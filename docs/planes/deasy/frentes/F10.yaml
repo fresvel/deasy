@@ -1,0 +1,20 @@
+id: F10
+titulo: 'El compilador documental: de la rama que existe a un servicio que compila'
+ciclo: exploratorio
+abierto: '2026-11-23'
+fases:
+  P1:
+    titulo: Lo que hay en la rama y lo que cuesta compilar
+    etapa: medicion
+  P2:
+    titulo: La forma elegida
+    etapa: decision
+  P3:
+    titulo: El servicio de compilación
+    etapa: cambio
+  P4:
+    titulo: El generador de Jinja (S8 del frente 0)
+    etapa: cambio
+  P5:
+    titulo: El compilador, publicado
+    etapa: registro

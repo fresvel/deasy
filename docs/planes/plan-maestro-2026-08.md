@@ -43,8 +43,8 @@ aquí**; la columna «Control detallado» dice dónde.
 | **7** · Método e infraestructura | Lo que evita que el resto se degrade: Sonar en CI, barreras de lint, contenedores vacíos | ⬜ | aquí, §Frente 7 | — |
 | **8** · Deuda de volumen | Los ficheros que el plan no registraba, medidos el 2026-08-09 | ⬜ | aquí, §Frente 8 | remedido · 2026-08-13 |
 | **9** · Capa de datos | **Siete fases** sobre el esquema y `config/postgres.js` — y **D7 audita el modelo**, lo que el frente 0 dejó abierto | 🟡 **D7 a 33 de 37**; las otras 6 fases ⬜ | [`plan_data/`](./plan_data/) | **2026-08-24** · lo que queda de D7 son **4 decisiones del dueño** |
-| **10** · Compilador documental | Auditar la rama que ya existe, y **heredó el generador de Jinja** (S8) | ⬜ **el coste subió**: la rama va **1 017 commits por detrás** y toca **57 ficheros**, no 21 | aquí, §Frente 10 | remedido **2026-08-24** |
-| **11** · Editor web de plantillas | **Son dos productos, no uno** | ⬜ | aquí, §Frente 11 | — |
+| **10** · Compilador documental | Auditar la rama que ya existe, y **heredó el generador de Jinja** (S8) | ➡️ **convertido el 2026-11-23**: es el frente `F10` del proyecto `deasy` (`plan estado F10`) | aquí queda el razonamiento, §Frente 10 | 2026-11-23 |
+| **11** · Editor web de plantillas | **Son dos productos, no uno** | ➡️ **convertido el 2026-11-23**: es el frente `F11` del proyecto `deasy` (`plan estado F11`) | aquí queda el razonamiento, §Frente 11 | 2026-11-23 |
 | **12** · Auditoría del modelo **dirigida por el dueño** | Que el modelo de negocio haga lo que la universidad quiere, no solo lo que el esquema declara. Se recorre la sección `/modelo/` del sitio página por página, y el cambio se decide **en la documentación** y baja al código | ⬜ **0 de 17** | [`auditoria-modelo-negocio-2026-08.md`](./auditoria-modelo-negocio-2026-08.md) | — |
 | **13** · Frontend de la identidad | Las pantallas alcanzan al modelo que se desmontó en nueve tablas: el menú sale de `category`, las claves ajenas se eligen escribiendo, el punto se marca en un mapa | 🟡 **12 de 18** · el editor genérico está cerrado; faltan las pestañas, `/perfil/datos` y el registro | [`frontend-identidad-2026-08.md`](./frontend-identidad-2026-08.md) | **2026-08-28** |
 | **14** · Identidad sin país fijo | El mismo código sirve en cualquier país: `instituciones` con su país, los tres tipos por `CHECK`, el login **sólo correo** — y con él se borra una colisión latente en autenticación, más otras cinco iguales que aparecieron al medir | ✅ **9 de 10** · `I10` es **deuda técnica documentada**: la dirección está fijada —app propia vinculada en el registro, número validado por Telegram— y espera a que la app exista y a que haya limitador de intentos | [`identidad-sin-pais-fijo-2026-08.md`](./identidad-sin-pais-fijo-2026-08.md) | **2026-08-29** |
@@ -633,7 +633,11 @@ motivo). No hace falta refactorizarlos para cerrar el frente; hace falta que dej
 
 ---
 
-## Frente 10 · El compilador documental: auditar la rama que existe — ⬜
+## Frente 10 · El compilador documental: auditar la rama que existe — ➡️ convertido
+
+> ➡️ **CONVERTIDO el 2026-11-23: es el frente `F10` del proyecto `deasy`.** Su estado lo imprime
+> `plan estado F10`; aquí sólo queda el razonamiento. La auditoría de la rama es `F10.P1.T1` y
+> `F10.P1.T2`, la decisión sobre ella `F10.P2.T1`, y el generador (S8) es la fase `F10.P4`.
 
 **Existe, tiene commit propio y nunca se fusionó.** `e53a59a` (2026-04-03), en
 **`origin/feature/compilador-latex`**: *«Compilador: Implementación del micro-servicio de compilación
@@ -724,7 +728,15 @@ ZIP, compilar y ver el PDF con los tokens dentro**, como ya consiguió el S1 (`r
 
 ---
 
-## Frente 11 · El editor web de plantillas — ⬜ · **son DOS productos, no uno**
+## Frente 11 · El editor web de plantillas — ➡️ convertido · **son DOS productos, no uno**
+
+> ➡️ **CONVERTIDO el 2026-11-23: es el frente `F11` del proyecto `deasy`.** Su estado lo imprime
+> `plan estado F11`; aquí sólo queda el razonamiento.
+>
+> **Y el producto B dejó de ser «decisión aparte» ese mismo día**: el dueño pidió el editor de
+> informes para quien no sabe LaTeX (`F11.P2.T1` a `T4`, citadas literal), y sus tareas son las fases
+> `F11.P4` a `F11.P6`. El producto A sigue sin decidir: es la pregunta `F11.P2.T7` y la decisión
+> `F11.P3.T5`. La regla «no antes del frente 10» está escrita como dependencias hacia `F10`.
 
 Idea del dueño (2026-08-13). Hoy el gestor sube su plantilla en Word/Excel y **un admin la pasa a
 LaTeX a mano**. La propuesta: un editor tipo Overleaf, en la web, para hacer ese paso.

@@ -1,0 +1,27 @@
+id: F11
+titulo: 'El editor web: el taller de plantillas y el editor de informes de quien no
+  sabe LaTeX'
+ciclo: exploratorio
+abierto: '2026-11-23'
+fases:
+  P1:
+    titulo: Lo que un informe lleva dentro
+    etapa: medicion
+  P2:
+    titulo: Lo que dijo el dueño
+    etapa: pregunta
+  P3:
+    titulo: La forma elegida
+    etapa: decision
+  P4:
+    titulo: Producto B · el documento de bloques y su traductor
+    etapa: cambio
+  P5:
+    titulo: Producto B · el editor
+    etapa: cambio
+  P6:
+    titulo: Producto B · el informe entra en Deasy
+    etapa: cambio
+  P7:
+    titulo: El editor, publicado
+    etapa: registro
