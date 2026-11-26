@@ -56,9 +56,9 @@
             :model-value="dondeElegido"
             @update:model-value="actualizar('donde', $event)"
           >
+            <option value="all_units">{{ rotuloDeTodas("") }}</option>
             <option value="all_units:jerarquica">{{ rotuloDeTodas("jerarquica") }}</option>
             <option value="all_units:colegiado">{{ rotuloDeTodas("colegiado") }}</option>
-            <option value="all_units">{{ rotuloDeTodas("") }}</option>
             <option value="unit_type">Por tipo de unidad</option>
             <option value="unit_exact">Una unidad concreta</option>
           </AdminSelectField>
@@ -132,9 +132,9 @@ const enBlanco = () => ({
   nombre: "",
   cargo_id: "",
   unit_scope_type: "all_units",
-  // NACE EN «TODAS LAS UNIDADES JERÁRQUICAS» (decisión del dueño, 2026-11-26): alcanzar también a
-  // los órganos es una elección consciente, no lo que sale por no tocar nada.
-  unit_naturaleza: "jerarquica",
+  // Nace SIN acotar, como siempre. Se probó que naciera en «todas las unidades jerárquicas» y el
+  // dueño lo revirtió el mismo día (2026-11-26).
+  unit_naturaleza: "",
   unit_type_id: "",
   unit_id: ""
 });
