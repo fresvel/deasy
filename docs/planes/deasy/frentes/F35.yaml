@@ -1,0 +1,20 @@
+id: F35
+titulo: 'WhatsApp sin navegador: whatsmeow sustituye a whatsapp-web.js como transporte'
+ciclo: exploratorio
+abierto: '2026-11-26'
+fases:
+  P1:
+    titulo: El ensayo con un teléfono real
+    etapa: medicion
+  P2:
+    titulo: Lo que decide el dueño
+    etapa: decision
+  P3:
+    titulo: El transporte nuevo, pieza a pieza
+    etapa: cambio
+  P4:
+    titulo: Que funciona de punta a punta
+    etapa: verificacion
+  P5:
+    titulo: Lo que queda escrito y lo que queda incierto
+    etapa: ''
