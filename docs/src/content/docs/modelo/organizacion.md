@@ -257,8 +257,27 @@ sola. La vista «Es órgano de» del selector enseña lo contrario: sólo las un
 Un órgano no cuenta entre las unidades que «dependen» de otra, ni se pliega como una rama: va
 siempre con su unidad.
 
+### Cómo se crea desde `/admin`
+
+Son tres pasos, y ninguno toca la base a mano:
+
+| Qué | Dónde | Cómo |
+|---|---|---|
+| El tipo colegiado | **Tipos de unidad** | Se agrega con la naturaleza «Colegiado» y su función. Es un paso que se da una vez por clase de órgano: «Consejo», «Comité» |
+| El órgano | **Organigrama** | El botón de agregar de la unidad a la que va a pertenecer. Al elegir un tipo colegiado, el diálogo pasa a decir «Agregar órgano» y lo une por «es órgano de» |
+| El asiento | **Organigrama**, en los puestos del órgano | Un puesto nuevo, y en «Quién lo ocupa» se elige el puesto de origen en lugar de «la persona que se le asigne» |
+
+El órgano nace en borrador, como cualquier unidad, y sus puestos también: se ponen en vigor en su
+pestaña «Vigencia». Un asiento enlazado recibe a su ocupante en cuanto se crea, y en la lista de
+puestos dice de quién depende y **no ofrece asignarlo ni dejarlo vacante**.
+
+De un órgano puede colgar otro órgano —una comisión de un consejo— o una unidad jerárquica —la
+secretaría de un directorio—: el diálogo ofrece los dos grupos de tipos.
+
 :::caution[Lo que todavía no hace]
-Falta que todo esto se pueda crear desde `/admin` sin tocar la base. Y no se dice cuál de dos
+No se dice quién **encabeza** un órgano: la jefatura de una unidad pide un puesto real o de
+promoción, y los asientos son simbólicos, así que el organigrama marca cada órgano como «sin
+jefatura». Tampoco se dice cuál de dos
 órganos de gobierno de la misma unidad está por encima del otro, como una junta de accionistas y
 su directorio: los dos se dibujan encima, uno sobre otro.
 

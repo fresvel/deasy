@@ -235,9 +235,14 @@
           Tipo de unidad
           <select v-model="createForm.unit_type_id" class="deasy-control deasy-control--select">
             <option value="">Selecciona…</option>
-            <option v-for="ut in unitTypes" :key="ut.id" :value="ut.id">{{ ut.name }}</option>
+            <optgroup v-for="grupo in tiposParaCrear" :key="grupo.rotulo" :label="grupo.rotulo">
+              <option v-for="ut in grupo.tipos" :key="ut.id" :value="ut.id">{{ ut.name }}</option>
+            </optgroup>
           </select>
         </label>
+        <p v-if="!hayTiposColegiados" class="m-0 text-xs text-muted">
+          Para agregar un órgano —un consejo, un comité— hace falta un tipo de unidad de naturaleza «colegiado». Se crea en Tipos de unidad.
+        </p>
         <label class="deasy-form-label">
           Slug <span class="font-normal text-muted">(opcional)</span>
           <input v-model="createForm.slug" type="text" class="deasy-control" placeholder="se deriva del nombre" />
@@ -429,6 +434,9 @@
                   <!-- VACANTE ES UN PUESTO QUE RIGE Y NO TIENE A NADIE. Uno suprimido o en borrador no
                        tiene vacante: no hay plaza que ocupar, y su estado ya lo dice arriba. -->
                   <AppTag v-else-if="esVacante(pos)" variant="neutral" outlined>Vacante</AppTag>
+                  <!-- UN ASIENTO POR DERECHO PROPIO dice de quién depende: es la respuesta a «¿por
+                       qué no puedo asignarlo?». -->
+                  <span v-if="pos.origen_position_id" class="truncate text-muted">Por derecho propio · quien ocupe {{ pos.origen_nombre }}</span>
                   <!-- Lo que se hace con el puesto tal como está: su perfil y quién lo ocupa. -->
                   <div v-if="editable" class="ml-auto flex items-center gap-2">
                     <AppButton
@@ -440,7 +448,9 @@
                     >
                       <IconFileDescription class="h-5 w-5" />
                     </AppButton>
-                    <template v-if="pos.person_id">
+                    <!-- Un asiento enlazado no se asigna ni se vacía a mano: lo sigue la base. -->
+                    <template v-if="pos.origen_position_id" />
+                    <template v-else-if="pos.person_id">
                       <AppButton
                         variant="success-soft"
                         icon-only
@@ -608,6 +618,21 @@
             </select>
           </label>
           <SToggle v-model="editPositionForm.is_unit_head" label="Jefatura" label-position="end" />
+          <!-- EL ASIENTO POR DERECHO PROPIO (frente 28, D-08): un puesto que no se asigna, porque lo
+               ocupa quien ocupe otro. La base copia cada entrada y cada salida. -->
+          <label class="deasy-form-label">
+            Quién lo ocupa
+            <select v-model="editPositionForm.origen_position_id" class="deasy-control deasy-control--select">
+              <option value="">La persona que se le asigne</option>
+              <optgroup label="Quien ocupe otro puesto">
+                <option v-for="p in puestosDeOrigen" :key="p.id" :value="String(p.id)">{{ p.etiqueta }}</option>
+              </optgroup>
+            </select>
+          </label>
+          <p v-if="origenElegido" class="m-0 text-xs text-icon">
+            Es un asiento por derecho propio: no se asigna a mano.
+            {{ origenElegido.ocupante ? `Hoy lo ocuparía ${origenElegido.ocupante}.` : "El puesto de origen está vacante, así que este también lo estará." }}
+          </p>
         </div>
 
         <!-- Un puesto nuevo puede nacer rigiendo o en borrador: se decide aquí, antes de crearlo. -->
@@ -803,7 +828,7 @@ const personQuery = ref("");
 const personResults = ref([]);
 const personSearching = ref(false);
 const editingPosition = ref(null);
-const editPositionForm = ref({ cargo_id: "", title: "", position_type: "real", is_unit_head: false });
+const editPositionForm = ref({ cargo_id: "", title: "", position_type: "real", is_unit_head: false, origen_position_id: "" });
 // El modal del puesto: dos pestañas, su error dentro, y sus vidas con el mismo composable que la
 // unidad —otra instancia, porque son dos modales que pueden estar abiertos a la vez—.
 const positionTab = ref("datos");
@@ -832,6 +857,23 @@ const cargarPuestosASuceder = async () => {
     puestosASuceder.value = [];
   }
 };
+// LOS PUESTOS QUE PUEDEN SER EL ORIGEN DE UN ASIENTO: todos menos el que se está editando. Se piden
+// al abrir el formulario, porque el ocupante que enseñan tiene que ser el de ese momento.
+const todosLosPuestos = ref([]);
+const cargarPuestosDeOrigen = async () => {
+  try {
+    const { data } = await adminSqlService.getPuestosDeOrigen();
+    todosLosPuestos.value = data?.puestos || [];
+  } catch {
+    todosLosPuestos.value = [];
+  }
+};
+const puestosDeOrigen = computed(() =>
+  todosLosPuestos.value.filter((p) => String(p.id) !== String(editingPosition.value?.id ?? ""))
+);
+const origenElegido = computed(() =>
+  todosLosPuestos.value.find((p) => String(p.id) === String(editPositionForm.value.origen_position_id)) || null
+);
 const empezarVidaDelPuesto = () => {
   vigenciaDelPuesto.empezarVidaNueva();
   positionError.value = "";
@@ -1569,7 +1611,8 @@ const refreshAfterPositionChange = async () => {
 // pedía los datos: el puesto nacía siempre en borrador y había que abrirlo otra vez para que rigiera.
 const openNewPosition = () => {
   editingPosition.value = { id: null, estado: "borrador" };
-  editPositionForm.value = { cargo_id: "", title: "", position_type: "real", is_unit_head: false };
+  editPositionForm.value = { cargo_id: "", title: "", position_type: "real", is_unit_head: false, origen_position_id: "" };
+  cargarPuestosDeOrigen();
   positionTab.value = "datos";
   positionError.value = "";
   vigenciaDelPuesto.prepararVida({ estado: "borrador" }, [], []);
@@ -1588,7 +1631,10 @@ const confirmCreatePosition = async () => {
   positionError.value = "";
   let creadoId = null;
   try {
-    const { data } = await adminSqlService.addUnitPosition(detailUnit.value.id, { ...form });
+    const { data } = await adminSqlService.addUnitPosition(detailUnit.value.id, {
+      ...form,
+      origen_position_id: form.origen_position_id ? Number(form.origen_position_id) : null
+    });
     creadoId = data?.id ?? null;
     if (vida.vigente_desde && creadoId) await vigenciaDelPuesto.guardarVida(creadoId);
     editingPosition.value = null;
@@ -1633,8 +1679,10 @@ const openEditPosition = (pos, pestana = "datos") => {
     cargo_id: pos.cargo_id || "",
     title: pos.title || "",
     position_type: pos.position_type || "real",
-    is_unit_head: Number(pos.is_unit_head) === 1
+    is_unit_head: Number(pos.is_unit_head) === 1,
+    origen_position_id: pos.origen_position_id ? String(pos.origen_position_id) : ""
   };
+  cargarPuestosDeOrigen();
   positionTab.value = pestana;
   positionError.value = "";
   // El puesto ya trae consigo su periodo de hoy y todas sus vidas: llegan con el detalle de la unidad.
@@ -1654,7 +1702,8 @@ const confirmEditPosition = async () => {
       cargo_id: form.cargo_id ? Number(form.cargo_id) : undefined,
       title: form.title,
       position_type: form.position_type,
-      is_unit_head: form.is_unit_head ? 1 : 0
+      is_unit_head: form.is_unit_head ? 1 : 0,
+      origen_position_id: form.origen_position_id ? Number(form.origen_position_id) : null
     });
     editingPosition.value = null;
     setFeedback("success", "Puesto actualizado.");
@@ -1778,6 +1827,12 @@ const relationTypeIdForCreate = () => {
   }
   return (relationTypes.value.find((r) => r.code === "org") || relationTypes.value[0])?.id || null;
 };
+// Un órgano se une por «es órgano de»; una unidad jerárquica, por la relación de la vista —o por la
+// orgánica, si la vista es la de los órganos, que no vale para ella—.
+const tipoDeRelacionAlCrear = (organo) => {
+  if (organo) return idDelTipoDeRelacion(ES_ORGANO);
+  return activeRelationType.value === ES_ORGANO ? idDelTipoDeRelacion("org") : relationTypeIdForCreate();
+};
 const openCreateUnit = (mode, parentUnitId, anchorName) => {
   if (!props.editable) return;
   createForm.value = { name: "", slug: "", unit_type_id: "" };
@@ -1787,28 +1842,52 @@ const onAddChild = (unitId) => {
   openCreateUnit("child", unitId, nodeNameById.value.get(String(unitId)));
 };
 
-const createDialogTitle = computed(() => "Agregar unidad hija");
+// UNA UNIDAD HIJA O UN ÓRGANO, EN EL MISMO DIÁLOGO (frente 28, D-07). Lo decide el tipo que se elige:
+// un tipo colegiado crea un órgano, unido a su unidad por «es órgano de» y no por la relación
+// jerárquica. De un órgano puede colgar cualquiera de las dos: otro órgano —una comisión de un
+// consejo— o una unidad jerárquica —la secretaría de un directorio, que depende de él—.
+const esColegiado = (tipo) => tipo?.naturaleza === "colegiado";
+const tipoElegidoAlCrear = computed(() =>
+  unitTypes.value.find((ut) => String(ut.id) === String(createForm.value.unit_type_id)) || null
+);
+const seCreaUnOrgano = computed(() => esColegiado(tipoElegidoAlCrear.value));
+const hayTiposColegiados = computed(() => unitTypes.value.some(esColegiado));
+const tiposParaCrear = computed(() =>
+  [
+    { rotulo: "Unidades", tipos: unitTypes.value.filter((ut) => !esColegiado(ut)) },
+    { rotulo: "Órganos colegiados", tipos: unitTypes.value.filter(esColegiado) }
+  ].filter((grupo) => grupo.tipos.length)
+);
+const createDialogTitle = computed(() => (seCreaUnOrgano.value ? "Agregar órgano" : "Agregar unidad"));
 const createDialogHint = computed(() => {
   const ctx = createContext.value;
-  return ctx ? `Se creará como hija de "${ctx.anchorName}".` : "";
+  if (!ctx) return "";
+  return seCreaUnOrgano.value
+    ? `Se creará como órgano de "${ctx.anchorName}": le pertenece, pero no depende de ella.`
+    : `Se creará como hija de "${ctx.anchorName}".`;
 });
+const idDelTipoDeRelacion = (code) => relationTypes.value.find((r) => r.code === code)?.id || null;
 
 const confirmCreateUnit = async () => {
   const ctx = createContext.value;
   const form = createForm.value;
   if (!ctx || !form.name.trim() || !form.unit_type_id) return;
   const parentId = ctx.parentUnitId;
+  const organo = seCreaUnOrgano.value;
   try {
     await adminSqlService.createUnitWithParent({
       name: form.name.trim(),
       slug: form.slug.trim() || undefined,
       unit_type_id: Number(form.unit_type_id),
       parent_unit_id: parentId || null,
-      relation_type_id: parentId ? relationTypeIdForCreate() : null
+      relation_type_id: parentId ? tipoDeRelacionAlCrear(organo) : null
     });
     createContext.value = null;
-    setFeedback("success", "Unidad creada.");
-    await loadGraph();
+    setFeedback("success", organo ? "Órgano creado." : "Unidad creada.");
+    // Un órgano recién creado tiene que verse: si los órganos estaban ocultos, se enseñan, y el
+    // cambio del interruptor ya recarga el grafo.
+    if (organo && activeRelationType.value === "org" && !mostrarOrganos.value) mostrarOrganos.value = true;
+    else await loadGraph();
   } catch (e) {
     setFeedback("error", e?.response?.data?.message || "No se pudo crear la unidad.");
   }
@@ -1876,7 +1955,15 @@ const onConnect = async ({ source, target }) => {
     setFeedback("error", "Elige un tipo de relación específico (no 'Todos') para crear aristas.");
     return;
   }
-  const rtId = relationTypes.value.find((r) => r.code === activeRelationType.value)?.id;
+  // Arrastrar hasta un órgano lo une como órgano de la unidad de origen, se esté en la vista que se
+  // esté: un órgano no cuelga de nadie por la relación jerárquica (frente 28, D-07).
+  const destino = (rawGraph.value.nodes || []).find((u) => String(u.id) === String(target));
+  const haciaUnOrgano = destino?.unit_naturaleza === "colegiado";
+  if (!haciaUnOrgano && activeRelationType.value === ES_ORGANO) {
+    setFeedback("error", "Sólo un órgano colegiado puede ser órgano de una unidad.");
+    return;
+  }
+  const rtId = haciaUnOrgano ? idDelTipoDeRelacion(ES_ORGANO) : idDelTipoDeRelacion(activeRelationType.value);
   if (!rtId) {
     setFeedback("error", "No se encontró el tipo de relación para crear la arista.");
     return;

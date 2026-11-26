@@ -47,6 +47,7 @@ import {
   getEfectosDeSuprimir,
   suprimirPuestosDeUnidad,
   getPuestosCandidatosASuceder,
+  getPuestosDeOrigen,
   getUnitDetail,
   getUnitProcesses,
   getUnitAttachableProcesses,
@@ -161,6 +162,7 @@ router.patch("/processes/:id/parent", requireSqlAdminPermission({ table: "proces
 router.get("/units/graph", requireSqlAdminPermission({ resource: "units", action: "read" }), getUnitGraph);
 router.post("/units/with-parent", requireSqlAdminPermission({ resource: "units", action: "create" }), createUnitWithParent);
 router.get("/estructura/efectos-de-suprimir/:clase/:id", requireSqlAdminPermission({ resource: "units", action: "read" }), getEfectosDeSuprimir);
+router.get("/estructura/puestos-de-origen", requireSqlAdminPermission({ resource: "units", action: "read" }), getPuestosDeOrigen);
 router.get("/estructura/puestos-candidatos-a-suceder", requireSqlAdminPermission({ resource: "units", action: "read" }), getPuestosCandidatosASuceder);
 router.post("/estructura/correcciones", requireSqlAdminPermission({ resource: "correcciones_estructura", action: "create" }), corregirEstructura);
 // EL FICHERO DE UN ACTO EXTERNO (F27.P4.T11). Cuatro rutas normales y dos de corrección: lo que

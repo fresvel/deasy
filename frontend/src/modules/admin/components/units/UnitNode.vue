@@ -47,7 +47,7 @@
       >
         <IconFocusCentered class="h-4 w-4" />
       </button>
-      <button v-if="data.editable" type="button" class="graph-node__btn" title="Agregar unidad hija" @click.stop="data.onAddChild?.(data.id)">
+      <button v-if="data.editable" type="button" class="graph-node__btn" title="Agregar unidad hija u órgano" @click.stop="data.onAddChild?.(data.id)">
         <IconCornerDownRight class="h-4 w-4" />
       </button>
     </div>

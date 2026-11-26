@@ -50,7 +50,7 @@ import {
   abrirOcupacion,
   suprimirPuestosDeLaUnidad
 } from "../datos/puestos.js";
-import { listarPuestosConOcupante } from "../datos/consulta/ocupantesDeLaUnidad.js";
+import { listarPuestosConOcupante, listarPuestosDeOrigen } from "../datos/consulta/ocupantesDeLaUnidad.js";
 import {
   listarProcesosQueAlcanzanLaUnidad,
   listarProcesosEnganchables
@@ -224,6 +224,7 @@ export default class OrgStructureService {
     const isHead = data.is_unit_head ? 1 : 0;
     this.assertUnitHeadAllowed(isHead, positionType);
     const profileJson = this.normalizePositionProfile(data.profile);
+    const origenId = this.normalizarOrigenDelAsiento(data.origen_position_id) ?? null;
     const slotNo = await siguienteSlot(this.pool, uId, cargoId);
     try {
       const id = await insertarPuesto(this.pool, {
@@ -233,15 +234,36 @@ export default class OrgStructureService {
         title: String(data.title || "").trim() || null,
         profile: profileJson,
         positionType,
-        isHead
+        isHead,
+        origenId
       });
       return { id };
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw conflict("La unidad ya tiene una jefatura asignada (solo se permite una).");
       }
-      throw error;
+      // Un enlace que cierra un circulo, o un puesto de origen que no existe, salen con su frase.
+      throw translateConstraintError(error, "unit_positions") || error;
     }
+  }
+
+  // EL ENLACE DEL ASIENTO POR DERECHO PROPIO (frente 28, D-08). `undefined` es «no lo toques»;
+  // vacio o `null`, «quitalo»; un numero, el puesto de origen. Que no cierre un circulo y que no
+  // sea el propio puesto lo comprueba la base, que es quien ve la cadena entera.
+  normalizarOrigenDelAsiento(valor) {
+    if (valor === undefined) return undefined;
+    if (valor === null || valor === "") return null;
+    const id = Number(valor);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new Error("El puesto de origen no es válido.");
+    }
+    return id;
+  }
+
+  // Los puestos entre los que elegir el origen de un asiento, con quien los ocupa hoy.
+  async listarPuestosDeOrigen() {
+    this.ensurePool();
+    return listarPuestosDeOrigen(this.pool);
   }
 
 
@@ -261,13 +283,15 @@ export default class OrgStructureService {
     if (data.position_type !== undefined) cambios.position_type = effType;
     if (data.is_unit_head !== undefined) cambios.is_unit_head = effHead;
     if (data.profile !== undefined) cambios.profile = this.normalizePositionProfile(data.profile);
+    const origenId = this.normalizarOrigenDelAsiento(data.origen_position_id);
+    if (origenId !== undefined) cambios.origen_position_id = origenId;
     try {
       await actualizarPuesto(this.pool, pid, cambios);
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw conflict("La unidad ya tiene una jefatura asignada (solo se permite una).");
       }
-      throw error;
+      throw translateConstraintError(error, "unit_positions") || error;
     }
     return { id: pid };
   }
@@ -348,7 +372,10 @@ export default class OrgStructureService {
     await conTransaccion(async (conexion) => {
       await cerrarOcupacionVigente(conexion, pid);
       await abrirOcupacion(conexion, pid, perId);
-    }, this.pool);
+    }, this.pool).catch((error) => {
+      // Un asiento enlazado no se asigna a mano: la base lo rechaza y dice que hacer.
+      throw translateConstraintError(error, "position_assignments") || error;
+    });
     return { ok: true };
   }
 
@@ -356,7 +383,11 @@ export default class OrgStructureService {
   // Quita el ocupante vigente de un puesto (cierra la ocupación).
   async unassignUnitPosition(positionId) {
     this.ensurePool();
-    await cerrarOcupacionVigente(this.pool, Number(positionId));
+    try {
+      await cerrarOcupacionVigente(this.pool, Number(positionId));
+    } catch (error) {
+      throw translateConstraintError(error, "position_assignments") || error;
+    }
     return { ok: true };
   }
 

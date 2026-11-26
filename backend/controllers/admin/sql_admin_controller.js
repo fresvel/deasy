@@ -518,6 +518,15 @@ export const getPuestosCandidatosASuceder = async (_req, res) => {
   }
 };
 
+// Los puestos entre los que elegir el origen de un asiento por derecho propio (frente 28, D-08).
+export const getPuestosDeOrigen = async (_req, res) => {
+  try {
+    res.json({ puestos: await service().listarPuestosDeOrigen() });
+  } catch (error) {
+    res.status(error.statusCode || 400).json({ message: error.message });
+  }
+};
+
 // Suprime de una vez los puestos que rigen en una unidad, con una misma fecha.
 export const suprimirPuestosDeUnidad = async (req, res) => {
   try {

@@ -561,6 +561,7 @@
       "estado",
       "id",
       "is_unit_head",
+      "origen_position_id",
       "position_type",
       "profile",
       "slot_no",
@@ -594,9 +595,11 @@
     "count": 9,
     "itemKeys": [
       "created_at",
+      "funcion",
       "id",
       "is_active",
       "name",
+      "naturaleza",
       "updated_at"
     ]
   },

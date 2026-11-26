@@ -295,6 +295,15 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "name", label: "Nombre", type: "text", required: true },
+      // QUE CLASE DE UNIDAD ES (frente 28, D-07). Una unidad «jerarquica» cuelga de otra y manda sobre
+      // las suyas; un «colegiado» es un organo —consejo, comite, junta— que PERTENECE a una unidad
+      // sin depender de ella. La funcion dice que hace el organo respecto de su unidad, y solo la
+      // lleva un colegiado: la base rechaza las dos combinaciones cruzadas, y no deja cambiar la
+      // naturaleza de un tipo que ya tiene unidades.
+      // SIN `required`: la base ya la pone a «jerarquica» si no llega, y exigirla aqui rechazaria
+      // el alta de un tipo que no la mande, que hasta el frente 28 era la unica forma de darlo.
+      { name: "naturaleza", label: "Naturaleza", type: "select", options: ["jerarquica", "colegiado"], defaultValue: "jerarquica" },
+      { name: "funcion", label: "Función del órgano", type: "select", options: ["gobierno", "asesoria", "control"] },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
       { name: "updated_at", label: "Actualizado", type: "datetime", readOnly: true }
@@ -1368,6 +1377,9 @@ export const SQL_TABLES = [
       // del puesto (`position_vigencias`, la tabla de abajo) y depende del dia en que se pregunta.
       { name: "estado", label: "Estado", type: "select", options: ["borrador", "programado", "vigente", "suprimido"], readOnly: true, virtual: true },
       { name: "is_unit_head", label: "Jefe de la unidad", type: "boolean", defaultValue: 0 },
+      // EL ASIENTO POR DERECHO PROPIO (frente 28, D-08): vacio en casi todos. Con un puesto aqui,
+      // este lo ocupa quien ocupe aquel, y la base copia cada entrada y cada salida.
+      { name: "origen_position_id", label: "Lo ocupa quien ocupe", type: "number" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
       { name: "updated_at", label: "Actualizado", type: "datetime", readOnly: true }
     ],

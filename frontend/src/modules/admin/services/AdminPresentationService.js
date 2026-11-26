@@ -77,6 +77,9 @@ class AdminPresentationService {
     },
     // La naturaleza con la que se acota «todas» en una línea (frente 28). Vacío = todas.
     unit_naturaleza: { jerarquica: "Unidades jerárquicas", colegiado: "Órganos colegiados" },
+    // La naturaleza de un tipo de unidad y, si es un órgano, qué hace respecto de su unidad (D-07).
+    naturaleza: { jerarquica: "Jerárquica", colegiado: "Colegiado" },
+    funcion: { gobierno: "Gobierno", asesoria: "Asesoría", control: "Control" },
     recipient_policy: {
       // SIN `exact_position` (frente 25, P25): la politica se retiro con su columna.
       all_matches: "Todos los puestos coincidentes",

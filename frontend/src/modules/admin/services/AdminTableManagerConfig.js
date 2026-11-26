@@ -222,6 +222,7 @@ export const FK_TABLE_MAP = {
   child_process_id: "processes",
   sucesor_unit_id: "units",
   sucesor_position_id: "unit_positions",
+  origen_position_id: "unit_positions",
   sucesor_process_id: "processes",
   // Y las que ya faltaban de antes, encontradas con la misma cuenta.
   created_by_person_id: "persons",

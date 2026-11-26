@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { actualizarPuesto } from "./puestos.js";
+import { actualizarPuesto, insertarPuesto } from "./puestos.js";
 
 // `actualizarPuesto` es lo unico de este modulo que no es una consulta literal: construye el SET por
 // interpolacion. Lo que lo hace seguro es que las columnas salgan de una lista CERRADA del propio
@@ -49,4 +49,25 @@ test("una columna que no esta en la lista no llega al SQL", async () => {
   assert.equal(tocadas, 1, "solo `title` es editable de las cuatro claves");
   assert.equal(ejecutor.visto[0].sql, "UPDATE unit_positions SET title = ? WHERE id = ?");
   assert.deepEqual(ejecutor.visto[0].params, ["Decano", 7]);
+});
+
+// EL ENLACE DEL ASIENTO POR DERECHO PROPIO (frente 28, D-08). `null` es un valor, no una ausencia:
+// es como se QUITA el enlace. Si se confundiera con «no llega», un asiento no podria dejar de serlo.
+test("el enlace del asiento se escribe, y con null se quita", async () => {
+  const ejecutor = espia();
+  assert.equal(await actualizarPuesto(ejecutor, 7, { origen_position_id: 11 }), 1);
+  assert.equal(await actualizarPuesto(ejecutor, 7, { origen_position_id: null }), 1);
+  assert.match(ejecutor.visto[0].sql, /SET origen_position_id = \? WHERE id = \?$/);
+  assert.deepEqual(ejecutor.visto[0].params, [11, 7]);
+  assert.deepEqual(ejecutor.visto[1].params, [null, 7]);
+});
+
+test("un puesto nace enlazado si se le da origen, y sin enlace si no", async () => {
+  const ejecutor = { visto: [], query: async (sql, params) => { ejecutor.visto.push({ sql, params }); return [{ insertId: 5 }]; } };
+  const base = { unitId: 1, cargoId: 2, slotNo: 1, title: null, profile: null, positionType: "simbolico", isHead: 0 };
+  assert.equal(await insertarPuesto(ejecutor, { ...base, origenId: 11 }), 5);
+  await insertarPuesto(ejecutor, base);
+  assert.match(ejecutor.visto[0].sql, /origen_position_id\)/);
+  assert.equal(ejecutor.visto[0].params.at(-1), 11);
+  assert.equal(ejecutor.visto[1].params.at(-1), null);
 });

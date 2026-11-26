@@ -12,7 +12,9 @@
 // construir el SET por interpolación sin abrir una inyección: una clave que no esté aquí se ignora.
 // SIN `is_active` (frente 27, D-03): un puesto ya no se apaga con una columna. Se le pone fin a su
 // vida en `position_vigencias`, que tiene su propio camino de escritura.
-const COLUMNAS_EDITABLES = ["title", "cargo_id", "position_type", "is_unit_head", "profile"];
+// `origen_position_id` es el enlace del asiento por derecho propio (frente 28, D-08): con `null` se
+// quita, y el asiento vuelve a asignarse a mano.
+const COLUMNAS_EDITABLES = ["title", "cargo_id", "position_type", "is_unit_head", "profile", "origen_position_id"];
 
 // El slot se autoincrementa por (unidad, cargo): "Docente 1", "Docente 2". No es un contador global.
 export const siguienteSlot = async (ejecutor, unitId, cargoId) => {
@@ -23,12 +25,13 @@ export const siguienteSlot = async (ejecutor, unitId, cargoId) => {
   return Number(filas?.[0]?.next_slot || 1);
 };
 
-export const insertarPuesto = async (ejecutor, { unitId, cargoId, slotNo, title, profile, positionType, isHead }) => {
+export const insertarPuesto = async (ejecutor, { unitId, cargoId, slotNo, title, profile, positionType, isHead, origenId = null }) => {
   const [resultado] = await ejecutor.query(
     // NACE EN BORRADOR (frente 27, D-03): sin ninguna vida. Ponerlo en vigor es un paso aparte.
-    `INSERT INTO unit_positions (unit_id, cargo_id, slot_no, title, profile, position_type, is_unit_head)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [unitId, cargoId, slotNo, title, profile, positionType, isHead]
+    // Si nace enlazado a un puesto de origen, la base le copia el ocupante en este mismo INSERT.
+    `INSERT INTO unit_positions (unit_id, cargo_id, slot_no, title, profile, position_type, is_unit_head, origen_position_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [unitId, cargoId, slotNo, title, profile, positionType, isHead, origenId]
   );
   return Number(resultado.insertId);
 };
