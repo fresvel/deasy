@@ -898,3 +898,53 @@ test("la naturaleza no se le mueve por debajo a una relacion: ni desde el tipo n
   // Solo estorba la relacion que NO ha terminado: una unidad sin padre cambia de tipo libremente.
   assert.match(unidad, /r\.child_unit_id = NEW\.id AND \(r\.vigente_hasta IS NULL OR r\.vigente_hasta > CURRENT_DATE\)/);
 });
+
+// --- FRENTE 28 · EL ASIENTO POR DERECHO PROPIO (D-08) ---------------------------------------------
+//
+// «Este puesto lo ocupa quien ocupe aquel». La base copia la ocupacion; nadie la escribe a mano.
+
+test("el puesto lleva su origen, y no puede ser el mismo", () => {
+  const desde = SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS unit_positions (");
+  const puestos = SCHEMA.slice(desde, SCHEMA.indexOf("uq_unit_cargo_slot", desde));
+  assert.match(puestos, /origen_position_id INT NULL/);
+  assert.match(puestos, /fk_unit_positions_origen FOREIGN KEY \(origen_position_id\) REFERENCES unit_positions\(id\)/);
+  assert.match(puestos, /ck_unit_positions_origen_no_propio CHECK \(origen_position_id IS DISTINCT FROM id\)/);
+});
+
+test("cada cambio de ocupacion llega a los asientos: alta, baja y cambio de vigente o de persona", () => {
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_position_assignments_asientos\s+AFTER INSERT OR DELETE OR UPDATE OF is_current, person_id ON position_assignments\s+FOR EACH ROW EXECUTE FUNCTION propagar_ocupacion_a_asientos\(\)/
+  );
+  const cuerpo = SCHEMA.slice(SCHEMA.indexOf("FUNCTION public.propagar_ocupacion_a_asientos()")).split("$$ LANGUAGE plpgsql;")[0];
+  assert.match(cuerpo, /up\.origen_position_id = puesto LOOP\s+PERFORM sincronizar_asiento\(asiento\.id\)/);
+});
+
+test("sincronizar un asiento no escribe si ya coincide, y restaura la marca que encontro", () => {
+  const cuerpo = SCHEMA.slice(SCHEMA.indexOf("FUNCTION public.sincronizar_asiento(")).split("$$ LANGUAGE plpgsql;")[0];
+  // Sin esto, una cadena de asientos se llamaria a si misma sin fin.
+  assert.match(cuerpo, /pa\.position_id = asiento AND pa\.is_current = 1 AND pa\.person_id = quien\s+\) THEN\s+RETURN;/);
+  // Una cadena anida llamadas: apagar la marca al salir dejaria a la de fuera sin permiso.
+  assert.match(cuerpo, /marca_previa TEXT := current_setting\('deasy\.sincronizando_asientos', true\)/);
+  assert.match(cuerpo, /set_config\('deasy\.sincronizando_asientos', COALESCE\(marca_previa, ''\), true\)/);
+});
+
+test("un asiento enlazado no se asigna ni se vacia a mano, salvo que ya no rija", () => {
+  const cuerpo = SCHEMA.slice(SCHEMA.indexOf("FUNCTION public.rechazar_ocupacion_manual_de_asiento()")).split("$$ LANGUAGE plpgsql;")[0];
+  assert.match(cuerpo, /current_setting\('deasy\.sincronizando_asientos', true\) = '1'/);
+  assert.match(cuerpo, /TG_OP = 'INSERT' AND NEW\.is_current = 1/);
+  // La supresion de un puesto cierra su ocupacion: por eso la regla solo estorba si el asiento rige.
+  assert.match(cuerpo, /NEW\.is_current = 0 AND puesto_rige\(NEW\.position_id\)/);
+  assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_position_assignments_asiento_manual\s+BEFORE INSERT OR UPDATE ON position_assignments/);
+});
+
+test("sin circulos, y al enlazar se copia lo que ya haya", () => {
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_unit_positions_sin_circulo\s+BEFORE INSERT OR UPDATE OF origen_position_id ON unit_positions[\s\S]{0,90}EXECUTE FUNCTION rechazar_circulo_de_asientos\(\)/
+  );
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_unit_positions_enlazar\s+AFTER INSERT OR UPDATE OF origen_position_id ON unit_positions[\s\S]{0,90}EXECUTE FUNCTION copiar_ocupacion_al_enlazar\(\)/
+  );
+});

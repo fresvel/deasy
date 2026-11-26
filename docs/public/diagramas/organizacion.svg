@@ -313,7 +313,7 @@
 </g>
 <!-- actos&#45;&gt;unit_relations -->
 <!-- actos&#45;&gt;unit_relations -->
-<g id="edge42" class="edge">
+<g id="edge44" class="edge">
 <title>actos:e&#45;&gt;unit_relations:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M2185.01,-3323.14C2493.24,-3323.14 2151.93,-3955.69 2445.57,-3969.89"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2445.75,-3973.4 2455.83,-3970.14 2445.91,-3966.4 2445.75,-3973.4"/>
@@ -322,7 +322,7 @@
 </g>
 <!-- actos&#45;&gt;unit_relations -->
 <!-- actos&#45;&gt;unit_relations -->
-<g id="edge44" class="edge">
+<g id="edge46" class="edge">
 <title>actos:e&#45;&gt;unit_relations:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M2185.01,-3323.14C2362.33,-3323.14 2278.43,-4061.2 2445.79,-4089.31"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2445.57,-4092.81 2455.83,-4090.14 2446.15,-4085.83 2445.57,-4092.81"/>
@@ -387,7 +387,7 @@
 </g>
 <!-- actos&#45;&gt;unit_vigencias -->
 <!-- actos&#45;&gt;unit_vigencias -->
-<g id="edge50" class="edge">
+<g id="edge52" class="edge">
 <title>actos:e&#45;&gt;unit_vigencias:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M2185.01,-3323.14C2369.67,-3323.14 2275.35,-3012.97 2449.65,-3001.47"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2449.95,-3004.96 2459.83,-3001.14 2449.72,-2997.96 2449.95,-3004.96"/>
@@ -396,7 +396,7 @@
 </g>
 <!-- actos&#45;&gt;unit_vigencias -->
 <!-- actos&#45;&gt;unit_vigencias -->
-<g id="edge52" class="edge">
+<g id="edge54" class="edge">
 <title>actos:e&#45;&gt;unit_vigencias:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M2185.01,-3323.14C2333.05,-3323.14 2309.47,-3130.49 2449.46,-3121.46"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2449.94,-3124.95 2459.83,-3121.14 2449.72,-3117.95 2449.94,-3124.95"/>
@@ -1067,7 +1067,7 @@
 </g>
 <!-- relation_unit_types&#45;&gt;unit_relations -->
 <!-- relation_unit_types&#45;&gt;unit_relations -->
-<g id="edge48" class="edge">
+<g id="edge50" class="edge">
 <title>relation_unit_types:e&#45;&gt;unit_relations:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M2151.01,-4337.14C2291.97,-4337.14 2310.49,-4444.69 2445.47,-4449.94"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2445.76,-4453.44 2455.83,-4450.14 2445.9,-4446.45 2445.76,-4453.44"/>
@@ -1167,7 +1167,7 @@
 <!-- unit_positions -->
 <g id="unit_positions" class="node">
 <title>unit_positions</title>
-<ellipse fill="none" stroke="black" stroke-width="0" cx="1914.01" cy="-929.14" rx="287.59" ry="511.89"/>
+<ellipse fill="none" stroke="black" stroke-width="0" cx="1914.01" cy="-899.14" rx="287.59" ry="554.24"/>
 <polygon fill="#1d71b8" stroke="transparent" points="1713.01,-1229.14 1713.01,-1289.14 2116.01,-1289.14 2116.01,-1229.14 1713.01,-1229.14"/>
 <polygon fill="none" stroke="#29235c" points="1713.01,-1229.14 1713.01,-1289.14 2116.01,-1289.14 2116.01,-1229.14 1713.01,-1229.14"/>
 <text text-anchor="start" x="1754.46" y="-1250.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#ffffff"> &#160;&#160;&#160;&#160;&#160;&#160;unit_positions &#160;&#160;&#160;&#160;&#160;&#160;</text>
@@ -1232,7 +1232,11 @@
 <text text-anchor="start" x="2014.35" y="-590.34" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">int4</text>
 <text text-anchor="start" x="2065.92" y="-590.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
 <text text-anchor="start" x="2074.81" y="-590.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
-<polygon fill="none" stroke="#29235c" stroke-width="2" points="1711.51,-568.14 1711.51,-1290.14 2116.51,-1290.14 2116.51,-568.14 1711.51,-568.14"/>
+<polygon fill="#e7e2dd" stroke="transparent" points="1713.01,-509.14 1713.01,-569.14 2116.01,-569.14 2116.01,-509.14 1713.01,-509.14"/>
+<polygon fill="none" stroke="#29235c" points="1713.01,-509.14 1713.01,-569.14 2116.01,-569.14 2116.01,-509.14 1713.01,-509.14"/>
+<text text-anchor="start" x="1724.01" y="-529.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">origen_position_id &#160;&#160;&#160;</text>
+<text text-anchor="start" x="2053.44" y="-530.34" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">int4</text>
+<polygon fill="none" stroke="#29235c" stroke-width="2" points="1711.51,-508.14 1711.51,-1290.14 2116.51,-1290.14 2116.51,-508.14 1711.51,-508.14"/>
 </g>
 <!-- unit_positions&#45;&gt;position_assignments -->
 <!-- unit_positions&#45;&gt;position_assignments -->
@@ -1260,6 +1264,15 @@
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2443.74,-1534.37 2453.83,-1531.14 2443.92,-1527.37 2443.74,-1534.37"/>
 <text text-anchor="middle" x="2447.6" y="-1502.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">*</text>
 <text text-anchor="middle" x="2108.12" y="-1208.74" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">1</text>
+</g>
+<!-- unit_positions&#45;&gt;unit_positions -->
+<!-- unit_positions&#45;&gt;unit_positions -->
+<g id="edge38" class="edge">
+<title>unit_positions:e&#45;&gt;unit_positions:w</title>
+<path fill="none" stroke="#29235c" stroke-width="3" d="M2116.01,-1199.14C2301.51,-1389.93 2301.51,-1471.51 1914.51,-1471.51 1532.43,-1471.51 1527.58,-748.64 1706.04,-546.67"/>
+<polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="1708.79,-548.85 1713.01,-539.14 1703.65,-544.09 1708.79,-548.85"/>
+<text text-anchor="middle" x="1706.79" y="-510.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">*</text>
+<text text-anchor="middle" x="2107.12" y="-1170.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">1</text>
 </g>
 <!-- unit_types -->
 <g id="unit_types" class="node">
@@ -1363,7 +1376,7 @@
 </g>
 <!-- unit_types&#45;&gt;units -->
 <!-- unit_types&#45;&gt;units -->
-<g id="edge56" class="edge">
+<g id="edge58" class="edge">
 <title>unit_types:e&#45;&gt;units:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M588.37,-4001.14C777.21,-4001.14 756.91,-3769.73 938.19,-3761.37"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="938.48,-3764.86 948.4,-3761.14 938.32,-3757.86 938.48,-3764.86"/>
@@ -1399,7 +1412,7 @@
 </g>
 <!-- units&#45;&gt;unit_positions -->
 <!-- units&#45;&gt;unit_positions -->
-<g id="edge38" class="edge">
+<g id="edge40" class="edge">
 <title>units:e&#45;&gt;unit_positions:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M1353.4,-4001.14C1585.1,-4001.14 1459.02,-3728.18 1494.05,-3499.14 1533.35,-3242.26 1450.9,-1194.18 1701.78,-1140.22"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="1702.44,-1143.67 1712.01,-1139.14 1701.7,-1136.71 1702.44,-1143.67"/>
@@ -1408,7 +1421,7 @@
 </g>
 <!-- units&#45;&gt;unit_relations -->
 <!-- units&#45;&gt;unit_relations -->
-<g id="edge40" class="edge">
+<g id="edge42" class="edge">
 <title>units:e&#45;&gt;unit_relations:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M1353.4,-4001.14C1511.59,-4001.14 1393.22,-3771.52 1530.05,-3692.14 1603.86,-3649.32 2230.78,-3639.55 2297.97,-3692.14 2525.3,-3870.07 2172.18,-4319.44 2445.83,-4329.95"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2445.76,-4333.45 2455.83,-4330.14 2445.89,-4326.45 2445.76,-4333.45"/>
@@ -1417,7 +1430,7 @@
 </g>
 <!-- units&#45;&gt;unit_relations -->
 <!-- units&#45;&gt;unit_relations -->
-<g id="edge46" class="edge">
+<g id="edge48" class="edge">
 <title>units:e&#45;&gt;unit_relations:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M1353.4,-4001.14C1485.13,-4001.14 1412.38,-3822.34 1530.05,-3763.14 1682.5,-3686.44 2163.38,-3658.23 2297.97,-3763.14 2521.85,-3937.64 2177.07,-4379.18 2445.59,-4389.94"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2445.76,-4393.44 2455.83,-4390.14 2445.9,-4386.44 2445.76,-4393.44"/>
@@ -1426,7 +1439,7 @@
 </g>
 <!-- units&#45;&gt;unit_vigencias -->
 <!-- units&#45;&gt;unit_vigencias -->
-<g id="edge54" class="edge">
+<g id="edge56" class="edge">
 <title>units:e&#45;&gt;unit_vigencias:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M1353.4,-4001.14C1526.85,-4001.14 1384.76,-3747.88 1530.05,-3653.14 1673.21,-3559.78 2150.12,-3696.86 2297.97,-3611.14 2409.46,-3546.49 2331.81,-3370.74 2449.8,-3361.51"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="2449.97,-3365.01 2459.83,-3361.14 2449.7,-3358.02 2449.97,-3365.01"/>

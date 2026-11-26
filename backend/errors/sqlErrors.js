@@ -85,6 +85,7 @@ const reglasDeArista = (tabla) => ({
 
 const MENSAJES_DE_CHECK = Object.freeze({
   ...Object.assign({}, ...Object.keys(TABLAS_DE_ARISTA).map(reglasDeArista)),
+  ck_unit_positions_origen_no_propio: "Un puesto no puede ser su propio puesto de origen.",
   ck_lineas_naturaleza_solo_en_todas:
     "La naturaleza solo acota a «todas las unidades»: un tipo de unidad o una unidad concreta ya la traen.",
   ck_unit_types_funcion_si_colegiado:

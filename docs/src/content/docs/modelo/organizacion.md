@@ -204,13 +204,43 @@ La base sostiene tres reglas, y las tres contestan con una frase:
 | Cada relación, con su clase de unidad | Colgar una unidad jerárquica por «es órgano de», o un órgano por la orgánica |
 | La naturaleza no se mueve por debajo | Cambiar la naturaleza de un tipo que ya tiene unidades, o pasar una unidad a un tipo de otra naturaleza mientras cuelga de alguien |
 
+### El asiento por derecho propio
+
+Los miembros de un órgano son **puestos**, como los de cualquier unidad. Y algunos se ocupan por
+derecho propio: quien dirige una escuela preside su consejo, sin que nadie lo nombre dos veces.
+
+Eso es una columna del puesto, `origen_position_id`: *este puesto lo ocupa quien ocupe aquél*. La
+regla no tiene excepciones:
+
+- Si el puesto de origen está **vacante**, el asiento está vacante.
+- Si alguien pasa a ocupar el puesto de origen —también un subrogante—, ocupa el asiento.
+
+**La ocupación la mantiene la base, no una persona.** Cada vez que alguien entra o sale del puesto
+de origen, la base escribe la misma entrada o salida en cada asiento enlazado, en la misma
+transacción. El asiento tiene así su fila en `position_assignments`, como cualquier puesto, y su
+historia: quién se sentó y entre qué fechas.
+
+| Regla | Qué significa |
+|---|---|
+| No se asigna a mano | Asignar o dejar vacante un asiento enlazado se rechaza: se cambia el puesto de origen, o se quita el enlace |
+| Sin círculos | Un asiento puede enlazar a otro asiento, pero la cadena no puede volver al punto de partida |
+| Al enlazar se copia | Si el puesto de origen ya tiene ocupante, el asiento lo recibe en ese momento |
+| Un origen, varios asientos | La misma persona puede sentarse por derecho propio en dos órganos |
+
+Quitar el enlace no toca la ocupación: el puesto conserva a quien tenía y vuelve a asignarse a mano.
+
+Lo que **no** se distingue es si quien se sienta es el titular o un subrogante: la ocupación de un
+puesto no guarda en calidad de qué se ocupa.
+
 :::caution[Lo que todavía no hace]
-Esto es la base del modelo, y lo demás está por llegar: el **asiento por derecho propio** —el
-puesto del órgano que ocupa quien ocupe otro puesto— y que el organigrama los dibuje junto a su
-unidad. Lo que sí está ya: una línea de proceso que va a todas las unidades puede
-[acotarse por naturaleza](/modelo/reparto/), para alcanzar sólo a las jerárquicas o sólo a los órganos. Hoy un órgano aparece
-en el organigrama como una raíz más. Tampoco se dice cuál de dos órganos de gobierno de la misma
-unidad está por encima del otro, como una junta de accionistas y su directorio.
+Falta que el organigrama dibuje los órganos junto a su unidad —hoy un órgano aparece como una raíz
+más— y que todo esto se pueda crear desde `/admin` sin tocar la base. Tampoco se dice cuál de dos
+órganos de gobierno de la misma unidad está por encima del otro, como una junta de accionistas y
+su directorio.
+
+Lo que sí está: una línea de proceso que va a todas las unidades puede
+[acotarse por naturaleza](/modelo/reparto/), para alcanzar sólo a las jerárquicas o sólo a los
+órganos.
 :::
 
 ## Corregir no es reorganizar
@@ -1224,6 +1254,7 @@ erDiagram
     smallint head_flag "generada, garantiza un solo jefe"
     timestamp created_at
     timestamp updated_at
+    int origen_position_id FK "el asiento por derecho propio: lo ocupa quien ocupe aquel"
   }
   position_assignments {
     int id PK "LA OCUPACION"

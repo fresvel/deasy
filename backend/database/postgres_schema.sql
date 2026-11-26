@@ -1218,9 +1218,18 @@ CREATE TABLE IF NOT EXISTS organizacion.unit_positions (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   cargo_id INT NOT NULL,
+  -- EL ASIENTO POR DERECHO PROPIO (frente 28, D-08): «este puesto lo ocupa quien ocupe aquel».
+  -- El presidente de un consejo es quien sea director; el director no se nombra dos veces. Vacia
+  -- en casi todos los puestos. La ocupacion del asiento la mantiene la base (`sincronizar_asiento`,
+  -- mas abajo, junto a los demas disparadores de `position_assignments`): asi las consultas que
+  -- resuelven al ocupante de un puesto siguen leyendo una sola tabla.
+  origen_position_id INT NULL,
   CONSTRAINT fk_unit_positions_unit FOREIGN KEY (unit_id) REFERENCES units(id),
-  CONSTRAINT fk_unit_positions_cargo FOREIGN KEY (cargo_id) REFERENCES cargos(id)
+  CONSTRAINT fk_unit_positions_cargo FOREIGN KEY (cargo_id) REFERENCES cargos(id),
+  CONSTRAINT fk_unit_positions_origen FOREIGN KEY (origen_position_id) REFERENCES unit_positions(id),
+  CONSTRAINT ck_unit_positions_origen_no_propio CHECK (origen_position_id IS DISTINCT FROM id)
 );
+CREATE INDEX IF NOT EXISTS idx_unit_positions_origen ON unit_positions (origen_position_id) WHERE origen_position_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_unit_cargo_slot ON unit_positions (unit_id, cargo_id, slot_no);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_unit_head ON unit_positions (unit_id, head_flag);
 CREATE INDEX IF NOT EXISTS idx_positions_unit_cargo ON unit_positions (unit_id, cargo_id);
@@ -4921,6 +4930,164 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER trg_position_assignments_after_update
 AFTER UPDATE ON position_assignments
 FOR EACH ROW EXECUTE FUNCTION trg_position_assignments_after_update_fn();
+
+-- =================================================================================================
+-- EL ASIENTO POR DERECHO PROPIO (frente 28, D-08)
+--
+-- Un puesto con `origen_position_id` lo ocupa SIEMPRE quien ocupe el puesto de origen, sin
+-- excepciones: vacante si aquel esta vacante, y con quien lo cubra aunque sea un subrogante. La
+-- base copia la ocupacion; nadie la escribe a mano. Cuatro reglas, las cuatro aqui:
+--
+--   1. un asiento enlazado no se asigna a mano;
+--   2. sin circulos: la cadena de origenes no puede volver al puesto del que salio;
+--   3. al crear el enlace se copia lo que ya haya en el puesto de origen;
+--   4. un puesto de origen puede alimentar varios asientos.
+--
+-- Va en la base y no en un servicio porque dos funciones de este fichero cierran ocupaciones sin
+-- pasar por el codigo --la supresion de un puesto y la de una persona--, y el asiento se quedaria
+-- desfasado sin que nada avisara. Se descarto calcularlo al leer: 29 consultas resuelven al
+-- ocupante por `position_assignments`, y la que se olvidara veria el asiento vacio.
+--
+-- La marca `deasy.sincronizando_asientos` dice a la regla 1 que quien escribe es esta
+-- sincronizacion. Es local a la transaccion, y cada llamada RESTAURA el valor que encontro: una
+-- cadena de asientos anida llamadas, y apagarla al salir dejaria a la de fuera sin permiso.
+-- =================================================================================================
+
+-- Deja el asiento con el mismo ocupante que su puesto de origen. Se puede llamar las veces que
+-- haga falta: si ya coincide, no escribe.
+CREATE OR REPLACE FUNCTION public.sincronizar_asiento(asiento INT) RETURNS void
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  origen INT;
+  quien INT;
+  marca_previa TEXT := current_setting('deasy.sincronizando_asientos', true);
+BEGIN
+  SELECT up.origen_position_id INTO origen FROM unit_positions up WHERE up.id = asiento;
+  IF origen IS NULL THEN
+    RETURN;
+  END IF;
+  SELECT pa.person_id INTO quien FROM position_assignments pa WHERE pa.position_id = origen AND pa.is_current = 1;
+  IF quien IS NOT NULL AND EXISTS (
+    SELECT 1 FROM position_assignments pa WHERE pa.position_id = asiento AND pa.is_current = 1 AND pa.person_id = quien
+  ) THEN
+    RETURN;
+  END IF;
+  PERFORM set_config('deasy.sincronizando_asientos', '1', true);
+  UPDATE position_assignments SET is_current = 0, end_date = CURRENT_DATE
+   WHERE position_id = asiento AND is_current = 1;
+  IF quien IS NOT NULL THEN
+    INSERT INTO position_assignments (position_id, person_id, start_date, is_current)
+    VALUES (asiento, quien, CURRENT_DATE, 1);
+  END IF;
+  PERFORM set_config('deasy.sincronizando_asientos', COALESCE(marca_previa, ''), true);
+END;
+$$ LANGUAGE plpgsql;
+
+-- REGLA 4 y el corazon de todo: cada cambio en la ocupacion de un puesto llega a sus asientos. Y
+-- como lo que escribe en el asiento es otra ocupacion, llega tambien a los asientos del asiento.
+CREATE OR REPLACE FUNCTION public.propagar_ocupacion_a_asientos() RETURNS trigger
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  puesto INT;
+  asiento RECORD;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    puesto := OLD.position_id;
+  ELSE
+    puesto := NEW.position_id;
+  END IF;
+  FOR asiento IN SELECT up.id FROM unit_positions up WHERE up.origen_position_id = puesto LOOP
+    PERFORM sincronizar_asiento(asiento.id);
+  END LOOP;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_position_assignments_asientos
+AFTER INSERT OR DELETE OR UPDATE OF is_current, person_id ON position_assignments
+FOR EACH ROW EXECUTE FUNCTION propagar_ocupacion_a_asientos();
+
+-- REGLA 1: un asiento enlazado no se asigna a mano, ni se deja vacante a mano mientras su origen
+-- siga ocupado. Lo que SI se deja: cerrar su ocupacion cuando el asiento ya no rige --lo hace la
+-- supresion de un puesto--, y las filas de historia, que no son la ocupacion vigente.
+CREATE OR REPLACE FUNCTION public.rechazar_ocupacion_manual_de_asiento() RETURNS trigger
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  origen INT;
+BEGIN
+  IF current_setting('deasy.sincronizando_asientos', true) = '1' THEN
+    RETURN NEW;
+  END IF;
+  SELECT up.origen_position_id INTO origen FROM unit_positions up WHERE up.id = NEW.position_id;
+  IF origen IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'INSERT' AND NEW.is_current = 1 THEN
+    RAISE EXCEPTION 'Este puesto lo ocupa quien ocupe otro puesto: no se asigna a mano. Asigna el puesto de origen, o quítale el enlace.'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.is_current = 1 AND (OLD.is_current <> 1 OR NEW.person_id <> OLD.person_id) THEN
+    RAISE EXCEPTION 'Este puesto lo ocupa quien ocupe otro puesto: su ocupante no se cambia a mano. Cambia el del puesto de origen, o quítale el enlace.'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.is_current = 1 AND NEW.is_current = 0 AND puesto_rige(NEW.position_id) AND EXISTS (
+    SELECT 1 FROM position_assignments pa WHERE pa.position_id = origen AND pa.is_current = 1 AND pa.person_id = OLD.person_id
+  ) THEN
+    RAISE EXCEPTION 'Este puesto lo ocupa quien ocupe otro puesto, y ese sigue ocupado: no se deja vacante a mano. Deja vacante el puesto de origen, o quítale el enlace.'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_position_assignments_asiento_manual
+BEFORE INSERT OR UPDATE ON position_assignments
+FOR EACH ROW EXECUTE FUNCTION rechazar_ocupacion_manual_de_asiento();
+
+-- REGLA 2: sin circulos. Se sube por la cadena de origenes desde el que se va a poner; si vuelve al
+-- puesto, se rechaza. El tope de pasos es por si una cadena ya estuviera rota de antes.
+CREATE OR REPLACE FUNCTION public.rechazar_circulo_de_asientos() RETURNS trigger
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  actual INT := NEW.origen_position_id;
+  pasos INT := 0;
+BEGIN
+  WHILE actual IS NOT NULL LOOP
+    IF actual = NEW.id OR pasos > 50 THEN
+      RAISE EXCEPTION 'El enlace cerraría un círculo: el puesto de origen acaba dependiendo de este mismo puesto.'
+        USING ERRCODE = 'restrict_violation';
+    END IF;
+    pasos := pasos + 1;
+    SELECT up.origen_position_id INTO actual FROM unit_positions up WHERE up.id = actual;
+  END LOOP;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_unit_positions_sin_circulo
+BEFORE INSERT OR UPDATE OF origen_position_id ON unit_positions
+FOR EACH ROW WHEN (NEW.origen_position_id IS NOT NULL)
+EXECUTE FUNCTION rechazar_circulo_de_asientos();
+
+-- REGLA 3: al crear o cambiar el enlace se copia lo que ya haya en el puesto de origen. Quitar el
+-- enlace NO toca la ocupacion: el puesto vuelve a asignarse a mano y conserva a quien tenia.
+CREATE OR REPLACE FUNCTION public.copiar_ocupacion_al_enlazar() RETURNS trigger
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+BEGIN
+  PERFORM sincronizar_asiento(NEW.id);
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_unit_positions_enlazar
+AFTER INSERT OR UPDATE OF origen_position_id ON unit_positions
+FOR EACH ROW WHEN (NEW.origen_position_id IS NOT NULL)
+EXECUTE FUNCTION copiar_ocupacion_al_enlazar();
 
 -- 4) Persona inactivada: cierra sus asignaciones de puesto y de rol.
 CREATE OR REPLACE FUNCTION public.trg_persons_after_update_fn() RETURNS trigger

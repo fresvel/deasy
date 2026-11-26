@@ -42,7 +42,8 @@ clases —jerárquicas y [órganos colegiados](/modelo/organizacion/#los-órgano
 Es lo que deja decir «las jefaturas de todas las unidades» sin alcanzar a quien preside un consejo
 aunque los dos tengan el mismo cargo. La naturaleza sólo acompaña a «todas»: un tipo de unidad ya
 la trae, y una unidad concreta también. El proceso por defecto va sin acotar, y por eso un órgano
-puede crear sus tareas sueltas como cualquier otra unidad.
+puede crear sus tareas sueltas como cualquier otra unidad. En el asistente, una línea nueva nace en
+«Todas las unidades jerárquicas»: alcanzar también a los órganos es una elección, no un descuido.
 
 La pregunta «¿esta línea alcanza a esta unidad?» se responde en **un solo sitio**, con dos formas
 que dicen lo mismo: `services/admin/processes/alcanceDeLaLinea.js` para quien ya tiene las filas en

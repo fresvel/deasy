@@ -112,6 +112,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `created_at` | timestamp | sí | — | — |
 | `updated_at` | timestamp | sí | — | — |
 | `cargo_id` | int | sí | `cargos.id` · impide borrar | — |
+| `origen_position_id` | int | no | `unit_positions.id` · impide borrar | — |
 
 ### `persons`
 
@@ -510,4 +511,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 305 columnas · 75 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 306 columnas · 76 referencias.** Leídas del catálogo de PostgreSQL.

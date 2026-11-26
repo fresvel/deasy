@@ -264,11 +264,13 @@ Table "unit_positions" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
   "updated_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
   "cargo_id" int4 [not null]
+  "origen_position_id" int4 [note: '''El asiento por derecho propio: este puesto lo ocupa SIEMPRE quien ocupe el puesto de origen —vacante si aquél lo está—. La base copia la ocupación a `position_assignments` (`sincronizar_asiento`); no se asigna a mano. Vacía en casi todos los puestos.''']
 
   Indexes {
     (unit_id, cargo_id, slot_no) [type: btree, unique, name: "uq_unit_cargo_slot"]
     (unit_id, head_flag) [type: btree, unique, name: "uq_unit_head"]
     (unit_id, cargo_id) [type: btree, name: "idx_positions_unit_cargo"]
+    origen_position_id [type: btree, name: "idx_unit_positions_origen"]
   }
 }
 
@@ -353,6 +355,7 @@ Ref "fk_position_vigencias_position":"unit_positions"."id" <? "position_vigencia
 Ref "fk_provincias_pais":"paises"."id" <? "provincias"."pais_id"
 Ref "fk_unit_equivalencias_antecesor":"unit_vigencias"."id" <? "unit_equivalencias"."antecesor_vigencia_id" [delete: cascade]
 Ref "fk_unit_equivalencias_sucesor":"units"."id" <? "unit_equivalencias"."sucesor_unit_id"
+Ref "fk_unit_positions_origen":"unit_positions"."id" ?<? "unit_positions"."origen_position_id"
 Ref "fk_unit_positions_unit":"units"."id" <? "unit_positions"."unit_id"
 Ref "fk_unit_relations_child":"units"."id" <? "unit_relations"."child_unit_id"
 Ref "fk_unit_relations_fin_acto":"actos"."id" ?<? "unit_relations"."fin_acto_id"
