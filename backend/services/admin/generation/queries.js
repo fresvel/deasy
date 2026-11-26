@@ -255,19 +255,12 @@ export const getPositionsForScope = async (connection, rule) => {
   // AQUI VIVIA LA RAMA `unit_subtree`, con una CTE RECURSIVA sin proteccion de ciclos. Se fue
   // con el valor (frente 25, P19): un subarbol cruza tipos de unidad y por tanto cargos, que es
   // incompatible con una obligacion que fija UN cargo.
-  if (rule.linea_unit_scope_type === "unit_exact") {
-    if (!rule.linea_unit_id) {
-      return [];
-    }
-    query += "\n      AND up.unit_id = ?";
-    params.push(rule.linea_unit_id);
-  } else if (rule.linea_unit_scope_type === "unit_type") {
-    if (!rule.linea_unit_type_id) {
-      return [];
-    }
-    query += "\n      AND u.unit_type_id = ?";
-    params.push(rule.linea_unit_type_id);
-  }
+  //
+  // EL AMBITO LO DECIDE `linea_alcanza_unidad` (frente 28): aqui habia dos ramas escritas a mano, y
+  // la misma pregunta estaba respondida en otros cuatro sitios. Un alcance sin ambito no acota,
+  // como hasta ahora: por eso el `all_units` de reserva.
+  query += "\n      AND linea_alcanza_unidad(?, ?, ?, up.unit_id, u.unit_type_id)";
+  params.push(rule.linea_unit_scope_type || "all_units", rule.linea_unit_id ?? null, rule.linea_unit_type_id ?? null);
 
   query += "\n    ORDER BY up.unit_id ASC, up.slot_no ASC, up.id ASC";
   const [rows] = await connection.query(query, params);

@@ -15,6 +15,7 @@
 // la descendencia de la unidad, y por eso hace falta el árbol entero en memoria.
 
 import HttpError from "../../errors/HttpError.js";
+import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
 
 // -------------------------------------------------------------------------------------------
 // Consultas
@@ -359,27 +360,8 @@ const seedMenuIndexes = (positions) => {
  * proceso que el lanzamiento no le dará —`applyRecipientPolicy` sí filtra—. Para cerrarlo hace
  * falta que `getUserPositions` traiga `up.is_unit_head`, que hoy no selecciona.
  */
-const positionMatchesRule = (position, rule) => {
-  // EL CARGO Y EL AMBITO VIENEN DE LA OBLIGACION, no de la regla (frente 25, P10): sus cuatro
-  // columnas eran copia de `lineas` y se retiraron. El prefijo `linea_` es deliberado — esta
-  // funcion recibe una fila que MEZCLA las dos tablas, y durante tres meses el nombre sin prefijo
-  // hizo creer que el ambito era de la regla, que es de donde venia la confusion.
-  if (rule.linea_cargo_id && Number(position.cargo_id) !== Number(rule.linea_cargo_id)) {
-    return false;
-  }
-  switch (rule.linea_unit_scope_type) {
-    case "all_units":
-      return true;
-    case "unit_type":
-      return rule.linea_unit_type_id && Number(position.unit_type_id) === Number(rule.linea_unit_type_id);
-    case "unit_exact":
-    default:
-      if (!rule.linea_unit_id) {
-        return false;
-      }
-      return Number(position.unit_id) === Number(rule.linea_unit_id);
-  }
-};
+// El predicado vive en `alcanceDeLaLinea.js` desde el frente 28: era gemelo del que usa el panel.
+const positionMatchesRule = (position, rule) => lineaAlcanzaAlPuesto(position, rule);
 
 /**
  * ¿El paso de flujo abierto que trae esta fila cuelga de este puesto? Se resuelve de lo más

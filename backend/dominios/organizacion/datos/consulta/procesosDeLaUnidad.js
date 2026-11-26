@@ -56,9 +56,7 @@ export const listarProcesosQueAlcanzanLaUnidad = async (ejecutor, unitId, unitTy
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      LEFT JOIN cargos c ON c.id = lin.cargo_id
-     WHERE lin.unit_id = ?
-        OR (lin.unit_type_id IS NOT NULL AND lin.unit_type_id = ?)
-        OR lin.unit_scope_type = 'all_units'
+     WHERE linea_alcanza_unidad(lin.unit_scope_type, lin.unit_id, lin.unit_type_id, ?, ?)
      ORDER BY (lin.unit_id = ?) DESC,
               FIELD(pdv.status, 'active', 'draft', 'retired'),
               p.name ASC, pdv.definition_version DESC`,

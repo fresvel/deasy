@@ -3008,6 +3008,27 @@ CREATE TABLE IF NOT EXISTS procesos.lineas (
   CONSTRAINT ck_lineas_no_sucede_a_si_misma CHECK (id IS DISTINCT FROM linea_anterior_id),
   CONSTRAINT ck_lineas_vigencia CHECK (effective_to IS NULL OR effective_to >= effective_from)
 );
+-- ¿ESTA LINEA ALCANZA A ESTA UNIDAD? La pregunta, para quien la hace DENTRO de una consulta. Estaba
+-- escrita a mano en cada una --tres, cada cual a su manera--, y su gemela en JavaScript, dos veces.
+-- La de JavaScript es `services/admin/processes/alcanceDeLaLinea.js`, y su test lee esta funcion
+-- para comprobar que dicen lo mismo: si cambias una, cambia la otra.
+--
+-- Recibe las tres columnas del ambito de la linea y los dos datos de la unidad. Es `IMMUTABLE` y
+-- de una sola expresion a proposito: el planificador la despliega dentro de la consulta, asi que
+-- los indices por `unit_id` y `unit_type_id` siguen sirviendo.
+CREATE OR REPLACE FUNCTION public.linea_alcanza_unidad(
+  ambito TEXT, ambito_unidad INT, ambito_tipo INT, unidad INT, tipo_de_unidad INT
+) RETURNS BOOLEAN
+  LANGUAGE sql IMMUTABLE
+AS $$
+  SELECT CASE ambito
+    WHEN 'all_units' THEN TRUE
+    WHEN 'unit_type' THEN ambito_tipo IS NOT NULL AND tipo_de_unidad = ambito_tipo
+    WHEN 'unit_exact' THEN ambito_unidad IS NOT NULL AND unidad = ambito_unidad
+    ELSE FALSE
+  END
+$$;
+
 -- LA IDENTIDAD de la linea son sus dos ejes dentro de su proceso. `NULLS NOT DISTINCT` porque
 -- «cualquier cargo» y «todas las unidades» son NULL y tienen que colisionar entre si.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_lineas_identidad

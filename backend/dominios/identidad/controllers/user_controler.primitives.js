@@ -1,6 +1,7 @@
 // Helpers puros de user_controler.js (sin acceso a datos ni estado de módulo).
 // Extraídos en la Fase 3 (God Object #2). Ver docs/docs-md-antiguos/refactor-2026-07/auditoria-refactor-user-controler-2026-07.md
 import { randomUUID } from "node:crypto";
+import { lineaAlcanzaAlPuesto } from "../../../services/admin/processes/alcanceDeLaLinea.js";
 
 // --- Rutas de almacenamiento (construcción, sin IO) ---
 
@@ -114,30 +115,10 @@ export const isAuthorizedUserScope = (req, requestedUserId) => {
 // llevaba `visited`, asi que un ciclo en `unit_relations` no lo colgaba --a diferencia de las dos
 // CTE recursivas que hacian lo mismo en SQL, que se fueron el mismo dia--.
 
-export const doesPositionMatchRule = (position, rule) => {
-  // SIN LA RAMA DEL PUESTO EXACTO (frente 25, P25): se fue con la columna.
-  // EL CARGO Y EL AMBITO VIENEN DE LA OBLIGACION (frente 25, P10). Con prefijo `linea_` porque la
-  // fila mezcla las dos tablas.
-  //
-  // ⚠️ ESTA FUNCION ES GEMELA DE `positionMatchesRule` en `UserMenuService.js`: el mismo predicado,
-  // escrito dos veces. No se unifica aqui para no mezclar dos cambios, pero queda dicho: si uno se
-  // corrige y el otro no, el menu y el panel dejan de coincidir sin que nada avise.
-  if (rule.linea_cargo_id && Number(position.cargo_id) !== Number(rule.linea_cargo_id)) {
-    return false;
-  }
-  switch (rule.linea_unit_scope_type) {
-    case "all_units":
-      return true;
-    case "unit_type":
-      return rule.linea_unit_type_id && Number(position.unit_type_id) === Number(rule.linea_unit_type_id);
-    case "unit_exact":
-    default:
-      if (!rule.linea_unit_id) {
-        return false;
-      }
-      return Number(position.unit_id) === Number(rule.linea_unit_id);
-  }
-};
+// EL PREDICADO YA NO SE ESCRIBE AQUI (frente 28): era gemelo de `positionMatchesRule`, en
+// `UserMenuService.js`, y los dos son hoy la misma funcion. Se conserva el nombre porque es el que
+// importan el panel y sus tests.
+export const doesPositionMatchRule = (position, rule) => lineaAlcanzaAlPuesto(position, rule);
 
 export const buildRuleDisplayLabel = (rule) => {
   // SIN EL ROTULO DEL PUESTO EXACTO (frente 25, P25): la regla ya no nombra una plaza.
