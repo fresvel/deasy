@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 387 columnas · 104 claves ajenas · 10 diagramas.**
+**43 tablas · 389 columnas · 104 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -34,7 +34,7 @@ cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: est
 
 ## La organización (1 de 2)
 
-**8 tablas** · 76 columnas · 17 claves ajenas propias. Apunta a `actos`, `cantones`, `estados_civiles`, `paises`, `relation_unit_types`, que salen como caja vacía.
+**8 tablas** · 78 columnas · 17 claves ajenas propias. Apunta a `actos`, `cantones`, `estados_civiles`, `paises`, `relation_unit_types`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -43,6 +43,8 @@ erDiagram
     int id PK
     varchar name
     smallint is_active
+    text naturaleza
+    text funcion
     timestamp created_at
     timestamp updated_at
   }

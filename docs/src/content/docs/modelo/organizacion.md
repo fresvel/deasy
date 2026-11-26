@@ -21,8 +21,9 @@ distintas**.
 
 Las unidades se relacionan entre sí formando el organigrama, y esa relación **tiene tipo propio**
 (`relation_unit_types`): la orgánica —código `org`, la que siembra el propio esquema— es la jerárquica
-de toda la vida, pero puede haber otras. Cada tipo declara además si **hereda permisos hacia abajo**
-(`is_inheritance_allowed`).
+de toda la vida, pero puede haber otras: la segunda que siembra el esquema es `organo`, la de los
+[órganos colegiados](#los-órganos-colegiados). Cada tipo declara además si **hereda permisos hacia
+abajo** (`is_inheritance_allowed`); hoy esa casilla sólo se guarda: ninguna regla la lee.
 
 **Una unidad no está «activa»: tiene vidas.** Desde el 2026-11-23 `units` no lleva `is_active`. Su
 vigencia vive en `unit_vigencias`, con una fila por cada vez que la unidad ha regido —puede regir,
@@ -160,6 +161,56 @@ Hay dos lecturas, y son dos vistas:
 - **`unit_relacion_actual`** — una por unidad: la que rige; si no, la programada; si no, el
   borrador; si no, la última que tuvo. Es lo que **dibuja** el organigrama, para que una unidad en
   borrador o ya suprimida tenga también su sitio.
+
+## Los órganos colegiados
+
+Un consejo, un directorio o un comité **es una unidad**. Tiene puestos, emite actos, puede tener
+sus procesos y sus documentos, como cualquier otra. Lo que lo distingue va en su **tipo de unidad**
+(`unit_types`), en dos columnas:
+
+| Columna | Valores | Qué dice |
+|---|---|---|
+| `naturaleza` | `linea` · `colegiado` | Si las unidades de ese tipo entran en la cadena de mando o son órganos |
+| `funcion` | `gobierno` · `asesoria` · `control` | Cómo se sitúa el órgano respecto de la cabeza de su unidad. Sólo la lleva un tipo colegiado |
+
+Las tres funciones son las que se repiten en cualquier organización: un órgano **gobierna** cuando
+está por encima de la cabeza de la unidad —la nombra y le pide cuentas, como un directorio al
+gerente—, **asesora** cuando está a su lado y recomienda, y **controla** cuando la vigila con
+independencia.
+
+Un órgano se une a su unidad por la relación **«es órgano de»** (`organo`), no por la orgánica. En
+esa relación el hijo es el órgano y el padre la unidad a la que pertenece.
+
+**Pertenecer y mandar son dos datos distintos**, y por eso van en dos sitios. Un directorio
+pertenece a la empresa *y* la gobierna: en la relación figura como hijo, y ahí «hijo» significa
+«pertenece», no «depende». Que esté por encima lo dice la función de su tipo.
+
+Cuatro cosas que se siguen de ahí:
+
+- **Un órgano pertenece a una sola unidad, y una unidad puede tener varios.** Es la regla de toda
+  relación —un padre por hijo y periodo—, sin excepciones.
+- **Un órgano puede pertenecer a otro órgano**: el comité de auditoría de un directorio.
+- **No entra en la cadena de mando.** Los niveles del organigrama, el alcance de un jefe y el menú
+  recorren sólo la relación orgánica, así que el jefe de una unidad no ve a su consejo como un
+  subordinado.
+- **No hay relación de órgano a órgano que diga cuál está por encima de cuál.** Qué órgano revisa
+  lo que decide otro depende del asunto, y eso lo dice el recorrido de cada proceso.
+
+La base sostiene tres reglas, y las tres contestan con una frase:
+
+| Regla | Qué rechaza |
+|---|---|
+| La función va si y sólo si el tipo es colegiado | Un tipo colegiado sin función, o uno de línea con ella |
+| Cada relación, con su clase de unidad | Colgar una unidad de línea por «es órgano de», o un órgano por la orgánica |
+| La naturaleza no se mueve por debajo | Cambiar la naturaleza de un tipo que ya tiene unidades, o pasar una unidad a un tipo de otra naturaleza mientras cuelga de alguien |
+
+:::caution[Lo que todavía no hace]
+Esto es la base del modelo, y lo demás está por llegar: el **asiento por derecho propio** —el
+puesto del órgano que ocupa quien ocupe otro puesto—, que un proceso dirigido a todas las unidades
+no alcance a los órganos, y que el organigrama los dibuje junto a su unidad. Hoy un órgano aparece
+en el organigrama como una raíz más. Tampoco se dice cuál de dos órganos de gobierno de la misma
+unidad está por encima del otro, como una junta de accionistas y su directorio.
+:::
 
 ## Corregir no es reorganizar
 
@@ -1077,6 +1128,8 @@ erDiagram
     int id PK
     varchar name "Facultad, Carrera, Direccion"
     smallint is_active
+    text naturaleza "linea o colegiado"
+    text funcion "gobierno, asesoria o control: solo si es colegiado"
     timestamp created_at
     timestamp updated_at
   }
@@ -1127,7 +1180,7 @@ erDiagram
   }
   relation_unit_types {
     int id PK
-    varchar code "org"
+    varchar code "org, organo"
     varchar name
     varchar description
     smallint is_inheritance_allowed "si hereda permisos hacia abajo"

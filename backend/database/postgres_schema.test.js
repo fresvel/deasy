@@ -852,3 +852,49 @@ test("quitar una equivalencia de algo que ya termino exige una correccion regist
   assert.match(bloqueRecorrido("correcciones_de_estructura"), /despues JSONB NULL/);
   assert.match(SCHEMA, /ck_correcciones_de_estructura_algo CHECK \(antes IS NOT NULL OR despues IS NOT NULL\)/);
 });
+
+// --- FRENTE 28 · LOS ORGANOS COLEGIADOS (D-07) ----------------------------------------------------
+//
+// Un organo es una unidad, y lo que lo distingue va en su TIPO. Pertenecer y mandar son dos datos:
+// la relacion «organo» dice a que unidad pertenece y `funcion` que autoridad tiene sobre ella.
+
+test("el tipo de unidad lleva naturaleza y funcion, y la funcion va si y solo si es colegiado", () => {
+  const desde = SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS unit_types (");
+  const tipos = SCHEMA.slice(desde, SCHEMA.indexOf("trg_unit_types_set_updated_at", desde));
+  assert.match(tipos, /naturaleza TEXT NOT NULL DEFAULT 'linea' CHECK \(naturaleza IN \('linea', 'colegiado'\)\)/);
+  assert.match(tipos, /funcion TEXT NULL CHECK \(funcion IN \('gobierno', 'asesoria', 'control'\)\)/);
+  // Juntas en la misma fila: es lo que permite que la base lo exija sin un disparador.
+  assert.match(tipos, /ck_unit_types_funcion_si_colegiado CHECK \(\(naturaleza = 'colegiado'\) = \(funcion IS NOT NULL\)\)/);
+});
+
+test("una instalacion nueva trae la relacion «es organo de», distinta de la organica", () => {
+  assert.match(SCHEMA, /INSERT INTO relation_unit_types[\s\S]{0,160}'organo',[\s\S]{0,200}WHERE code = 'organo'/);
+  // Los tres lectores de la cadena de mando piden `org`: si alguien renombra una de las dos, se nota.
+  assert.match(SCHEMA, /WHERE code = 'org'\s*\n\);/);
+});
+
+test("cada relacion admite su clase de unidad: por «organo» solo un colegiado, por la organica solo una de linea", () => {
+  const cuerpo = SCHEMA.slice(SCHEMA.indexOf("FUNCTION public.comprobar_naturaleza_de_arista()")).split("$$ LANGUAGE plpgsql;")[0];
+  assert.match(cuerpo, /codigo = 'organo' AND naturaleza_del_hijo IS DISTINCT FROM 'colegiado'/);
+  assert.match(cuerpo, /codigo = 'org' AND naturaleza_del_hijo = 'colegiado'/);
+  // Solo se mira el HIJO: el padre de un organo puede ser otro organo (el comite de un directorio).
+  assert.doesNotMatch(cuerpo, /parent_unit_id/);
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_unit_relations_naturaleza\s+BEFORE INSERT OR UPDATE OF relation_type_id, child_unit_id ON unit_relations\s+FOR EACH ROW EXECUTE FUNCTION comprobar_naturaleza_de_arista\(\)/
+  );
+});
+
+test("la naturaleza no se le mueve por debajo a una relacion: ni desde el tipo ni desde la unidad", () => {
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_unit_types_naturaleza_fija\s+BEFORE UPDATE OF naturaleza ON unit_types[\s\S]{0,120}EXECUTE FUNCTION rechazar_cambio_de_naturaleza_del_tipo\(\)/
+  );
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_units_naturaleza_fija\s+BEFORE UPDATE OF unit_type_id ON units[\s\S]{0,120}EXECUTE FUNCTION rechazar_cambio_de_naturaleza_de_la_unidad\(\)/
+  );
+  const unidad = SCHEMA.slice(SCHEMA.indexOf("FUNCTION public.rechazar_cambio_de_naturaleza_de_la_unidad()")).split("$$ LANGUAGE plpgsql;")[0];
+  // Solo estorba la relacion que NO ha terminado: una unidad sin padre cambia de tipo libremente.
+  assert.match(unidad, /r\.child_unit_id = NEW\.id AND \(r\.vigente_hasta IS NULL OR r\.vigente_hasta > CURRENT_DATE\)/);
+});

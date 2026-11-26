@@ -298,6 +298,8 @@ Table "unit_types" {
   "id" int4 [pk, not null, increment]
   "name" varchar(120) [not null]
   "is_active" int2 [not null, default: 1]
+  "naturaleza" text [not null, check: `naturaleza = ANY (ARRAY['linea'::text, 'colegiado'::text])`, default: 'linea', note: '''`linea`: la unidad de siempre, que entra en la cadena de mando. `colegiado`: un órgano —consejo, directorio, comité—, que PERTENECE a una unidad por la relación `organo` y no cuelga de nadie por la orgánica.''']
+  "funcion" text [check: `funcion = ANY (ARRAY['gobierno'::text, 'asesoria'::text, 'control'::text])`, note: '''Cómo se sitúa el órgano respecto de la cabeza de su unidad: `gobierno` (por encima), `asesoria` (al lado) o `control` (independiente). Sólo la lleva un tipo colegiado. Pertenecer y mandar son dos datos: la relación dice lo primero y esta columna lo segundo.''']
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
   "updated_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 }

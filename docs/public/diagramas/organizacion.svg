@@ -1264,7 +1264,7 @@
 <!-- unit_types -->
 <g id="unit_types" class="node">
 <title>unit_types</title>
-<ellipse fill="none" stroke="black" stroke-width="0" cx="385.37" cy="-3911.14" rx="287.59" ry="257.27"/>
+<ellipse fill="none" stroke="black" stroke-width="0" cx="385.37" cy="-3851.14" rx="287.59" ry="342.48"/>
 <polygon fill="#1d71b8" stroke="transparent" points="184.37,-4031.14 184.37,-4091.14 587.37,-4091.14 587.37,-4031.14 184.37,-4031.14"/>
 <polygon fill="none" stroke="#29235c" points="184.37,-4031.14 184.37,-4091.14 587.37,-4091.14 587.37,-4031.14 184.37,-4031.14"/>
 <text text-anchor="start" x="250.71" y="-4052.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#ffffff"> &#160;&#160;&#160;&#160;&#160;&#160;unit_types &#160;&#160;&#160;&#160;&#160;&#160;</text>
@@ -1289,17 +1289,27 @@
 <text text-anchor="start" x="546.17" y="-3872.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="184.37,-3791.14 184.37,-3851.14 587.37,-3851.14 587.37,-3791.14 184.37,-3791.14"/>
 <polygon fill="none" stroke="#29235c" points="184.37,-3791.14 184.37,-3851.14 587.37,-3851.14 587.37,-3791.14 184.37,-3791.14"/>
-<text text-anchor="start" x="195.37" y="-3811.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">created_at &#160;&#160;&#160;</text>
-<text text-anchor="start" x="389.72" y="-3812.34" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
+<text text-anchor="start" x="195.37" y="-3811.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">naturaleza &#160;&#160;&#160;</text>
+<text text-anchor="start" x="485.71" y="-3812.34" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">text</text>
 <text text-anchor="start" x="537.28" y="-3812.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
 <text text-anchor="start" x="546.17" y="-3812.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="184.37,-3731.14 184.37,-3791.14 587.37,-3791.14 587.37,-3731.14 184.37,-3731.14"/>
 <polygon fill="none" stroke="#29235c" points="184.37,-3731.14 184.37,-3791.14 587.37,-3791.14 587.37,-3731.14 184.37,-3731.14"/>
-<text text-anchor="start" x="195.04" y="-3751.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">updated_at &#160;&#160;&#160;</text>
-<text text-anchor="start" x="390.05" y="-3752.34" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
-<text text-anchor="start" x="537.61" y="-3752.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
-<text text-anchor="start" x="546.5" y="-3752.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
-<polygon fill="none" stroke="#29235c" stroke-width="2" points="182.87,-3730.14 182.87,-4092.14 587.87,-4092.14 587.87,-3730.14 182.87,-3730.14"/>
+<text text-anchor="start" x="195.37" y="-3751.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">funcion &#160;&#160;&#160;</text>
+<text text-anchor="start" x="524.8" y="-3752.34" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">text</text>
+<polygon fill="#e7e2dd" stroke="transparent" points="184.37,-3671.14 184.37,-3731.14 587.37,-3731.14 587.37,-3671.14 184.37,-3671.14"/>
+<polygon fill="none" stroke="#29235c" points="184.37,-3671.14 184.37,-3731.14 587.37,-3731.14 587.37,-3671.14 184.37,-3671.14"/>
+<text text-anchor="start" x="195.37" y="-3691.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">created_at &#160;&#160;&#160;</text>
+<text text-anchor="start" x="389.72" y="-3692.34" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
+<text text-anchor="start" x="537.28" y="-3692.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
+<text text-anchor="start" x="546.17" y="-3692.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
+<polygon fill="#e7e2dd" stroke="transparent" points="184.37,-3611.14 184.37,-3671.14 587.37,-3671.14 587.37,-3611.14 184.37,-3611.14"/>
+<polygon fill="none" stroke="#29235c" points="184.37,-3611.14 184.37,-3671.14 587.37,-3671.14 587.37,-3611.14 184.37,-3611.14"/>
+<text text-anchor="start" x="195.04" y="-3631.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">updated_at &#160;&#160;&#160;</text>
+<text text-anchor="start" x="390.05" y="-3632.34" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
+<text text-anchor="start" x="537.61" y="-3632.34" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
+<text text-anchor="start" x="546.5" y="-3632.34" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
+<polygon fill="none" stroke="#29235c" stroke-width="2" points="182.87,-3610.14 182.87,-4092.14 587.87,-4092.14 587.87,-3610.14 182.87,-3610.14"/>
 </g>
 <!-- units -->
 <g id="units" class="node">

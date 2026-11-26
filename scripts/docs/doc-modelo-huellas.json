@@ -41,6 +41,7 @@
   "actos": {
     "huella": "d7518f521cf0d368",
     "paginas": [
+      "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md",
@@ -724,6 +725,7 @@
   "position_equivalencias": {
     "huella": "be86ce62b027e821",
     "paginas": [
+      "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md",
@@ -733,6 +735,7 @@
   "position_vigencias": {
     "huella": "cfa5f19307c69f0b",
     "paginas": [
+      "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md",
@@ -780,6 +783,7 @@
   "process_equivalencias": {
     "huella": "597fffd2eb4e61e6",
     "paginas": [
+      "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md",
@@ -790,6 +794,7 @@
     "huella": "3043057da7ee7ad4",
     "paginas": [
       "datos/motor-de-procesos.md",
+      "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/proceso.md"
@@ -813,6 +818,7 @@
     "huella": "75224f520dfa060a",
     "paginas": [
       "datos/motor-de-procesos.md",
+      "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/proceso.md"
@@ -935,6 +941,7 @@
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
+      "modelo/estructura-con-memoria.md",
       "modelo/organizacion.md",
       "orden-de-lectura.md"
     ]
@@ -1125,6 +1132,7 @@
   "unit_equivalencias": {
     "huella": "090cb12897104f3e",
     "paginas": [
+      "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md"
@@ -1154,6 +1162,7 @@
     "paginas": [
       "complemento/mapa-con-campos.md",
       "datos/firmas-y-dominios.md",
+      "modelo/estructura-con-memoria.md",
       "modelo/index.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -1163,7 +1172,7 @@
     ]
   },
   "unit_types": {
-    "huella": "bc2dc25e196b08ab",
+    "huella": "57c8be712e12911a",
     "paginas": [
       "backend/crud-generico.md",
       "datos/firmas-y-dominios.md",
@@ -1179,6 +1188,7 @@
   "unit_vigencias": {
     "huella": "b999a8715afbb1c3",
     "paginas": [
+      "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md"
@@ -1199,6 +1209,7 @@
       "frontend/composables-y-deuda.md",
       "modelo/disparo.md",
       "modelo/entregable-concreto.md",
+      "modelo/estructura-con-memoria.md",
       "modelo/flujo-de-entrega.md",
       "modelo/lo-que-no-cierra.md",
       "modelo/mapa-completo.md",

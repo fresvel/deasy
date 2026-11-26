@@ -432,7 +432,7 @@
   "list_relation_unit_types": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 2,
     "itemKeys": [
       "code",
       "created_at",
