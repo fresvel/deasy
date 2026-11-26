@@ -948,3 +948,13 @@ test("sin circulos, y al enlazar se copia lo que ya haya", () => {
     /CREATE OR REPLACE TRIGGER trg_unit_positions_enlazar\s+AFTER INSERT OR UPDATE OF origen_position_id ON unit_positions[\s\S]{0,90}EXECUTE FUNCTION copiar_ocupacion_al_enlazar\(\)/
   );
 });
+
+// --- FRENTE 28 · UN ORGANO NO ES UNA RAIZ DEL ORGANIGRAMA -----------------------------------------
+test("los niveles bajan por las dos relaciones, y por «organo» el hijo hereda nivel y grupo", () => {
+  const niveles = SCHEMA.slice(SCHEMA.indexOf("CREATE VIEW organizacion.unit_org_levels AS")).split(";")[0];
+  // Raiz es quien no cuelga de nadie por NINGUNA de las dos: antes un organo lo era siempre.
+  assert.match(niveles, /rt\.code IN \('org', 'organo'\)\s+WHERE ur\.child_unit_id = u\.id/);
+  assert.match(niveles, /CASE WHEN rt\.code = 'org' THEN parent\.org_level \+ 1 ELSE parent\.org_level END AS org_level/);
+  assert.match(niveles, /CASE WHEN rt\.code = 'org' THEN child\.id ELSE parent\.propietaria_unit_id END AS propietaria_unit_id/);
+  assert.match(niveles, /COALESCE\(level3_unit_id, level2_unit_id, propietaria_unit_id\) AS group_unit_id/);
+});

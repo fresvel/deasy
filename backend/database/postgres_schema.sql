@@ -4229,6 +4229,17 @@ CREATE TABLE IF NOT EXISTS tareas.document_signatures (
 
 DROP VIEW IF EXISTS organizacion.unit_org_levels;
 -- Los niveles salen del ARBOL VIGENTE (frente 27, D-04): la raiz es la unidad sin arista vigente.
+--
+-- UN ORGANO TOMA EL NIVEL Y EL GRUPO DE LA UNIDAD A LA QUE PERTENECE (frente 28). Por diseño no
+-- cuelga de nadie por la organica, asi que sin esto salia como una RAIZ mas --y el menu de cada
+-- persona se agrupa con esta vista--. Baja por las dos relaciones, y cada una hace una cosa:
+--
+--   org     el hijo esta un nivel por debajo, y abre su propio grupo si le toca;
+--   organo  el hijo NO baja de nivel: hereda el nivel, la raiz y el grupo de su unidad.
+--
+-- `propietaria_unit_id` es la unidad jerarquica mas cercana: la propia, o la de la unidad a la que
+-- pertenece el organo --que puede ser otro organo, y por eso se arrastra--. Es lo que hace que el
+-- grupo de un organo de una unidad de primer nivel sea esa unidad y no el propio organo.
 CREATE VIEW organizacion.unit_org_levels AS
 WITH RECURSIVE org_tree AS (
   SELECT
@@ -4237,24 +4248,26 @@ WITH RECURSIVE org_tree AS (
     1 AS org_level,
     u.id AS root_unit_id,
     CAST(NULL AS INTEGER) AS level2_unit_id,
-    CAST(NULL AS INTEGER) AS level3_unit_id
+    CAST(NULL AS INTEGER) AS level3_unit_id,
+    u.id AS propietaria_unit_id
   FROM units u
   WHERE NOT EXISTS (
     SELECT 1
     FROM unit_arbol_vigente ur
-    INNER JOIN relation_unit_types rt ON rt.id = ur.relation_type_id AND rt.code = 'org'
+    INNER JOIN relation_unit_types rt ON rt.id = ur.relation_type_id AND rt.code IN ('org', 'organo')
     WHERE ur.child_unit_id = u.id
   )
   UNION ALL
   SELECT
     child.id AS unit_id,
     ur.parent_unit_id AS parent_unit_id,
-    parent.org_level + 1 AS org_level,
+    CASE WHEN rt.code = 'org' THEN parent.org_level + 1 ELSE parent.org_level END AS org_level,
     parent.root_unit_id AS root_unit_id,
-    CASE WHEN parent.org_level = 1 THEN child.id ELSE parent.level2_unit_id END AS level2_unit_id,
-    CASE WHEN parent.org_level = 2 THEN child.id ELSE parent.level3_unit_id END AS level3_unit_id
+    CASE WHEN rt.code = 'org' AND parent.org_level = 1 THEN child.id ELSE parent.level2_unit_id END AS level2_unit_id,
+    CASE WHEN rt.code = 'org' AND parent.org_level = 2 THEN child.id ELSE parent.level3_unit_id END AS level3_unit_id,
+    CASE WHEN rt.code = 'org' THEN child.id ELSE parent.propietaria_unit_id END AS propietaria_unit_id
   FROM unit_arbol_vigente ur
-  INNER JOIN relation_unit_types rt ON rt.id = ur.relation_type_id AND rt.code = 'org'
+  INNER JOIN relation_unit_types rt ON rt.id = ur.relation_type_id AND rt.code IN ('org', 'organo')
   INNER JOIN units child ON child.id = ur.child_unit_id
   INNER JOIN org_tree parent ON parent.unit_id = ur.parent_unit_id
 )
@@ -4265,7 +4278,7 @@ SELECT
   root_unit_id,
   level2_unit_id,
   level3_unit_id,
-  COALESCE(level3_unit_id, level2_unit_id, unit_id) AS group_unit_id
+  COALESCE(level3_unit_id, level2_unit_id, propietaria_unit_id) AS group_unit_id
 FROM org_tree;
 
 -- Estado de los jobs de firma masiva (POST /sign/batch/start). Persistido para sobrevivir reinicios del

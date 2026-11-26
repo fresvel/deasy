@@ -185,7 +185,7 @@ esa relación el hijo es el órgano y el padre la unidad a la que pertenece.
 pertenece a la empresa *y* la gobierna: en la relación figura como hijo, y ahí «hijo» significa
 «pertenece», no «depende». Que esté por encima lo dice la función de su tipo.
 
-Cuatro cosas que se siguen de ahí:
+Cinco cosas que se siguen de ahí:
 
 - **Un órgano pertenece a una sola unidad, y una unidad puede tener varios.** Es la regla de toda
   relación —un padre por hijo y periodo—, sin excepciones.
@@ -193,6 +193,9 @@ Cuatro cosas que se siguen de ahí:
 - **No entra en la cadena de mando.** Los niveles del organigrama, el alcance de un jefe y el menú
   recorren sólo la relación orgánica, así que el jefe de una unidad no ve a su consejo como un
   subordinado.
+- **Toma el nivel y el grupo de su unidad.** En los niveles del organigrama (`unit_org_levels`) un
+  órgano no es una raíz: hereda el nivel, la raíz y el grupo de la unidad a la que pertenece, y
+  con ese grupo aparece en el menú de sus miembros.
 - **No hay relación de órgano a órgano que diga cuál está por encima de cuál.** Qué órgano revisa
   lo que decide otro depende del asunto, y eso lo dice el recorrido de cada proceso.
 
@@ -233,8 +236,8 @@ Lo que **no** se distingue es si quien se sienta es el titular o un subrogante: 
 puesto no guarda en calidad de qué se ocupa.
 
 :::caution[Lo que todavía no hace]
-Falta que el organigrama dibuje los órganos junto a su unidad —hoy un órgano aparece como una raíz
-más— y que todo esto se pueda crear desde `/admin` sin tocar la base. Tampoco se dice cuál de dos
+Falta que el organigrama **dibuje** los órganos junto a su unidad —hoy los pinta como un nodo
+suelto— y que todo esto se pueda crear desde `/admin` sin tocar la base. Tampoco se dice cuál de dos
 órganos de gobierno de la misma unidad está por encima del otro, como una junta de accionistas y
 su directorio.
 
