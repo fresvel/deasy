@@ -316,6 +316,7 @@ erDiagram
     text unit_scope_type "all_units, unit_type, unit_exact"
     int unit_type_id FK "el DONDE, si es por tipo"
     int unit_id FK "el DONDE, si es una unidad"
+    text unit_naturaleza "solo con all_units: jerarquica o colegiado; vacio = todas"
     int linea_anterior_id FK "EL LINAJE"
     date effective_from
     date effective_to

@@ -47,6 +47,7 @@ const getUserPositions = async (pool, userId) => {
        u.name AS unit_name,
        u.label AS unit_label,
        u.unit_type_id,
+       (SELECT nat.naturaleza FROM unit_types nat WHERE nat.id = u.unit_type_id) AS unit_naturaleza,
        uol.group_unit_id AS group_unit_id,
        gu.name AS group_unit_name,
        gu.label AS group_unit_label,
@@ -88,6 +89,7 @@ const getProcessTargetRuleRows = async (pool) => {
        lin.unit_scope_type AS linea_unit_scope_type,
        lin.unit_id         AS linea_unit_id,
        lin.unit_type_id    AS linea_unit_type_id,
+       lin.unit_naturaleza AS linea_unit_naturaleza,
        lin.cargo_id        AS linea_cargo_id,
        lin.recipient_policy,
        EXISTS(

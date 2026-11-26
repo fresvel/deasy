@@ -12,7 +12,11 @@
 // mismo, y `alcanceDeLaLinea.test.js` lo comprueba leyendo el esquema. Si cambias una, cambia la otra.
 //
 // El ambito y su columna van juntos por el CHECK `ck_lineas_unit_scope`: `unit_type` trae
-// `unit_type_id`, `unit_exact` trae `unit_id`, y `all_units` ninguno de los dos.
+// `unit_type_id`, `unit_exact` trae `unit_id`, y `all_units` ninguno de los dos; solo `all_units`
+// admite `unit_naturaleza`.
+//
+// ⚠️ QUIEN LLAME CON UNA UNIDAD TIENE QUE TRAER SU `unit_naturaleza`. Si falta y la linea acota por
+// naturaleza, la respuesta es NO: se prefiere esconder un proceso a ofrecerlo a quien no le toca.
 
 const mismoId = (a, b) => Boolean(a) && Number(a) === Number(b);
 
@@ -23,7 +27,8 @@ const mismoId = (a, b) => Boolean(a) && Number(a) === Number(b);
 export const lineaAlcanzaLaUnidad = (unidad, linea) => {
   switch (linea?.linea_unit_scope_type) {
     case "all_units":
-      return true;
+      // «Todas» puede acotarse por naturaleza (frente 28): jerarquicas, organos, o sin acotar.
+      return !linea.linea_unit_naturaleza || unidad?.unit_naturaleza === linea.linea_unit_naturaleza;
     case "unit_type":
       return mismoId(linea.linea_unit_type_id, unidad?.unit_type_id);
     case "unit_exact":

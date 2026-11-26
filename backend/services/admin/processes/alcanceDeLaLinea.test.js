@@ -36,12 +36,25 @@ test("un puesto: el cargo de la línea filtra antes que el ámbito, y sin cargo 
   );
 });
 
+test("«todas» acotada por naturaleza: sólo las de esa naturaleza; sin acotar, cualquiera", () => {
+  const jerarquicas = { linea_unit_scope_type: "all_units", linea_unit_naturaleza: "jerarquica" };
+  const organos = { linea_unit_scope_type: "all_units", linea_unit_naturaleza: "colegiado" };
+  assert.equal(lineaAlcanzaLaUnidad({ ...UNIDAD, unit_naturaleza: "jerarquica" }, jerarquicas), true);
+  assert.equal(lineaAlcanzaLaUnidad({ ...UNIDAD, unit_naturaleza: "colegiado" }, jerarquicas), false);
+  assert.equal(lineaAlcanzaLaUnidad({ ...UNIDAD, unit_naturaleza: "colegiado" }, organos), true);
+  // Sin acotar —el Proceso por defecto— alcanza a las dos.
+  assert.equal(lineaAlcanzaLaUnidad({ ...UNIDAD, unit_naturaleza: "colegiado" }, { linea_unit_scope_type: "all_units" }), true);
+  // Y si quien llama no trae la naturaleza de la unidad, la respuesta es NO: mejor esconder.
+  assert.equal(lineaAlcanzaLaUnidad(UNIDAD, jerarquicas), false);
+});
+
 // LA OTRA FORMA DE LA MISMA PREGUNTA vive en el esquema, para quien pregunta dentro de una consulta.
 // Esto no ejecuta SQL: comprueba que la función dice lo mismo, rama por rama.
 test("la función del esquema dice lo mismo que la de aquí", () => {
   const esquema = fs.readFileSync(new URL("../../../database/postgres_schema.sql", import.meta.url), "utf8");
   const cuerpo = esquema.slice(esquema.indexOf("FUNCTION public.linea_alcanza_unidad(")).split("$$;")[0];
-  assert.match(cuerpo, /WHEN 'all_units' THEN TRUE/);
+  assert.match(cuerpo, /WHEN 'all_units' THEN ambito_naturaleza IS NULL OR EXISTS \(/);
+  assert.match(cuerpo, /ut\.id = tipo_de_unidad AND ut\.naturaleza = ambito_naturaleza/);
   assert.match(cuerpo, /WHEN 'unit_type' THEN ambito_tipo IS NOT NULL AND tipo_de_unidad = ambito_tipo/);
   assert.match(cuerpo, /WHEN 'unit_exact' THEN ambito_unidad IS NOT NULL AND unidad = ambito_unidad/);
   assert.match(cuerpo, /ELSE FALSE/);

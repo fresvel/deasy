@@ -75,6 +75,7 @@ export default class ProcessDefinitionVersionService {
          l.unit_scope_type,
          l.unit_type_id,
          l.unit_id,
+         l.unit_naturaleza,
          l.effective_to,
          ut.name AS unit_type_name,
          u.name AS unit_name,
@@ -129,7 +130,8 @@ export default class ProcessDefinitionVersionService {
     if (String(rows?.[0]?.slug || "") !== "default") {
       return;
     }
-    const sinVariacion = !linea?.cargo_id && String(linea?.unit_scope_type || "") === "all_units";
+    // «Todas» de verdad: una acotada por naturaleza ya es una variacion (frente 28).
+    const sinVariacion = !linea?.cargo_id && String(linea?.unit_scope_type || "") === "all_units" && !linea?.unit_naturaleza;
     if (!sinVariacion) {
       throw new Error("El proceso por defecto solo admite la linea \"sin variacion\" (cualquier cargo, todas las unidades). Puedes crear nuevas versiones de ella, pero no otra linea por cargo o por alcance.");
     }
@@ -350,7 +352,7 @@ export default class ProcessDefinitionVersionService {
       return null;
     }
     const [rows] = await connection.query(
-      `SELECT l.unit_scope_type, l.cargo_id, l.unit_type_id, l.unit_id,
+      `SELECT l.unit_scope_type, l.cargo_id, l.unit_type_id, l.unit_id, l.unit_naturaleza,
               c.name AS cargo_name, ut.name AS unit_type_name
          FROM process_definition_versions pdv
          INNER JOIN lineas l ON l.id = pdv.linea_id

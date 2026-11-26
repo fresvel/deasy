@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 389 columnas · 104 claves ajenas · 10 diagramas.**
+**43 tablas · 390 columnas · 104 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -262,7 +262,7 @@ erDiagram
 
 ## Lo que se declara (1 de 2)
 
-**6 tablas** · 50 columnas · 16 claves ajenas propias. Apunta a `actos`, `cargos`, `persons`, `unit_types`, `units`, que salen como caja vacía.
+**6 tablas** · 51 columnas · 16 claves ajenas propias. Apunta a `actos`, `cargos`, `persons`, `unit_types`, `units`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -324,6 +324,7 @@ erDiagram
     text unit_scope_type
     int unit_type_id FK
     int unit_id FK
+    text unit_naturaleza
     int linea_anterior_id FK
     date effective_from
     date effective_to

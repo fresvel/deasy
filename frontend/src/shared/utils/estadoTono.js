@@ -658,6 +658,7 @@ const CLASIFICACION = Object.freeze({
 
   /* Pares entre si: sin tono propio, todos NEUTRAL. */
   "lineas.unit_scope_type": null,
+  "lineas.unit_naturaleza": null,
   "process_target_rules.recipient_policy": null,
   "vinculos.item_mode": null,
   "unit_positions.position_type": null,

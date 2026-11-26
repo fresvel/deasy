@@ -206,8 +206,9 @@ La base sostiene tres reglas, y las tres contestan con una frase:
 
 :::caution[Lo que todavía no hace]
 Esto es la base del modelo, y lo demás está por llegar: el **asiento por derecho propio** —el
-puesto del órgano que ocupa quien ocupe otro puesto—, que un proceso dirigido a todas las unidades
-no alcance a los órganos, y que el organigrama los dibuje junto a su unidad. Hoy un órgano aparece
+puesto del órgano que ocupa quien ocupe otro puesto— y que el organigrama los dibuje junto a su
+unidad. Lo que sí está ya: una línea de proceso que va a todas las unidades puede
+[acotarse por naturaleza](/modelo/reparto/), para alcanzar sólo a las jerárquicas o sólo a los órganos. Hoy un órgano aparece
 en el organigrama como una raíz más. Tampoco se dice cuál de dos órganos de gobierno de la misma
 unidad está por encima del otro, como una junta de accionistas y su directorio.
 :::

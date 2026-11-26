@@ -108,6 +108,8 @@ const unitRelationNotSelf = (candidate) => {
 };
 
 const LINEA_UNIT_SCOPE_TYPES = new Set(["all_units", "unit_type", "unit_exact"]);
+// «Todas» puede acotarse por la naturaleza de la unidad (frente 28). Vacio = todas.
+const LINEA_NATURALEZAS = new Set(["jerarquica", "colegiado"]);
 
 const semanticVersionRequired = (candidate) => {
   if (!candidate.definition_version || !SEMANTIC_VERSION_REGEX.test(String(candidate.definition_version).trim())) {
@@ -127,6 +129,13 @@ const lineaScopeConsistent = (candidate) => {
   const scope = String(candidate.unit_scope_type || "all_units");
   if (!LINEA_UNIT_SCOPE_TYPES.has(scope)) {
     throw new Error("Selecciona un alcance valido para la linea.");
+  }
+  const naturaleza = String(candidate.unit_naturaleza || "");
+  if (naturaleza && !LINEA_NATURALEZAS.has(naturaleza)) {
+    throw new Error("La naturaleza de las unidades tiene que ser jerárquica o colegiada.");
+  }
+  if (naturaleza && scope !== "all_units") {
+    throw new Error("La naturaleza solo acota a «todas las unidades»: un tipo de unidad o una unidad concreta ya la traen.");
   }
   if (scope === "unit_type" && !candidate.unit_type_id) {
     throw new Error("Una linea por tipo de unidad requiere seleccionar el tipo de unidad.");

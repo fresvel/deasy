@@ -101,6 +101,7 @@ export default class TaskAssignmentService {
       `SELECT lin.unit_scope_type AS linea_unit_scope_type,
               lin.unit_id         AS linea_unit_id,
               lin.unit_type_id    AS linea_unit_type_id,
+              lin.unit_naturaleza AS linea_unit_naturaleza,
               lin.cargo_id        AS linea_cargo_id
          FROM process_definition_versions pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
@@ -121,8 +122,22 @@ export default class TaskAssignmentService {
         cargoIds.add(Number(rule.linea_cargo_id));
       }
       const scope = String(rule.linea_unit_scope_type || "unit_exact");
-      if (scope === "all_units") {
+      if (scope === "all_units" && !rule.linea_unit_naturaleza) {
         allUnits = true;
+        continue;
+      }
+      // «TODAS», PERO DE UNA NATURALEZA (frente 28): ya no es «sin restriccion de unidad», asi que
+      // se ENUMERAN --las jerarquicas, o los organos-- y `all_units` queda en falso. Quien consume
+      // esto solo distingue «cualquiera» de «esta lista», y asi no hay que enseñarle un tercer caso.
+      // La regla no se escribe aqui: la da `linea_alcanza_unidad`, la misma que usa el reparto.
+      if (scope === "all_units") {
+        const [rows] = await connection.query(
+          `SELECT u.id FROM units u
+            WHERE unidad_rige(u.id)
+              AND linea_alcanza_unidad('all_units', NULL, NULL, ?, u.id, u.unit_type_id)`,
+          [rule.linea_unit_naturaleza]
+        );
+        rows.forEach((row) => unitIds.add(Number(row.id)));
         continue;
       }
       // AQUI VIVIA LA RAMA `unit_subtree`, con la SEGUNDA CTE recursiva sin proteccion de ciclos.

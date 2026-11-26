@@ -85,6 +85,8 @@ const reglasDeArista = (tabla) => ({
 
 const MENSAJES_DE_CHECK = Object.freeze({
   ...Object.assign({}, ...Object.keys(TABLAS_DE_ARISTA).map(reglasDeArista)),
+  ck_lineas_naturaleza_solo_en_todas:
+    "La naturaleza solo acota a «todas las unidades»: un tipo de unidad o una unidad concreta ya la traen.",
   ck_unit_types_funcion_si_colegiado:
     "Un tipo de unidad colegiado lleva su función (gobierno, asesoría o control), y uno jerárquico no la lleva.",
   ck_correcciones_de_estructura_motivo: "Una corrección necesita su motivo, escrito (al menos 10 caracteres).",

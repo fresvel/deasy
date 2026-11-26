@@ -677,6 +677,14 @@ export const SQL_TABLES = [
       // `lineaScopeConsistent` en `validation.js`, que además da el mensaje que explica cuál falta.
       { name: "unit_type_id", label: "Tipo de unidad", type: "number", showWhen: { field: "unit_scope_type", equals: "unit_type" } },
       { name: "unit_id", label: "Unidad", type: "number", showWhen: { field: "unit_scope_type", equals: "unit_exact" } },
+      // «TODAS» ACOTADA POR NATURALEZA (frente 28). Vacio = todas, organos incluidos.
+      {
+        name: "unit_naturaleza",
+        label: "Solo unidades",
+        type: "select",
+        options: ["jerarquica", "colegiado"],
+        showWhen: { field: "unit_scope_type", equals: "all_units" }
+      },
       // EL LINAJE: si la obligacion cambia de manos es OTRA linea, y esta columna lo declara.
       // Suceder a una linea OBLIGA a haberla retirado antes, y lo impone un disparador.
       { name: "linea_anterior_id", label: "Sucede a la linea", type: "number" },

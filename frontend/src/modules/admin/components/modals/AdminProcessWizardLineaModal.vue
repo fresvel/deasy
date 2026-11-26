@@ -49,11 +49,16 @@
         </AdminFieldGroup>
 
         <AdminFieldGroup label="Dónde" group-class="md:col-span-4">
+          <!-- «TODAS» SON TRES OPCIONES (frente 28): sin acotar, sólo las jerárquicas o sólo los
+               órganos. En la base es el mismo alcance con una naturaleza al lado; aquí se elige
+               de una vez, porque quien define una línea piensa «a quién», no en dos columnas. -->
           <AdminSelectField
-            :model-value="form.unit_scope_type"
-            @update:model-value="actualizar('unit_scope_type', $event)"
+            :model-value="dondeElegido"
+            @update:model-value="actualizar('donde', $event)"
           >
-            <option value="all_units">Todas las unidades</option>
+            <option value="all_units">{{ rotuloDeTodas("") }}</option>
+            <option value="all_units:jerarquica">{{ rotuloDeTodas("jerarquica") }}</option>
+            <option value="all_units:colegiado">{{ rotuloDeTodas("colegiado") }}</option>
             <option value="unit_type">Por tipo de unidad</option>
             <option value="unit_exact">Una unidad concreta</option>
           </AdminSelectField>
@@ -99,7 +104,8 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { rotuloDeTodas } from "@/modules/admin/composables/processes/useProcessWizard.js";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AdminFieldGroup from "@/modules/admin/components/forms/AdminFieldGroup.vue";
 import AdminInputField from "@/modules/admin/components/forms/AdminInputField.vue";
@@ -126,14 +132,30 @@ const enBlanco = () => ({
   nombre: "",
   cargo_id: "",
   unit_scope_type: "all_units",
+  unit_naturaleza: "",
   unit_type_id: "",
   unit_id: ""
 });
 
 const form = ref(enBlanco());
 
-const actualizar = (campo, valor) => {
-  const siguiente = { ...form.value, [campo]: valor };
+// Lo que enseña el desplegable «Dónde»: el alcance y, si es «todas», su naturaleza, en un valor.
+const dondeElegido = computed(() =>
+  form.value.unit_scope_type === "all_units" && form.value.unit_naturaleza
+    ? `all_units:${form.value.unit_naturaleza}`
+    : form.value.unit_scope_type
+);
+
+const actualizar = (campo, valorCrudo) => {
+  let valor = valorCrudo;
+  const siguiente = { ...form.value };
+  if (campo === "donde") {
+    const [alcance, naturaleza = ""] = String(valorCrudo || "all_units").split(":");
+    campo = "unit_scope_type";
+    valor = alcance;
+    siguiente.unit_naturaleza = naturaleza;
+  }
+  siguiente[campo] = valor;
   // El alcance limpia SU columna, no la del cargo: el cargo es el otro eje y sobrevive a cualquier
   // alcance. Con la serie había que borrarlo, porque los dos ejes eran excluyentes.
   if (campo === "unit_scope_type") {

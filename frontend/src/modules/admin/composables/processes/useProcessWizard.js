@@ -29,6 +29,13 @@ export const LINEA_SCOPE_LABELS = {
   unit_exact: "Una unidad concreta"
 };
 
+// «TODAS» PUEDE ACOTARSE POR NATURALEZA (frente 28): sólo las unidades jerárquicas, sólo los órganos
+// colegiados, o sin acotar. Sin acotar se dice entero, para que quien la elija sepa que alcanza
+// también a los órganos.
+export const rotuloDeTodas = (naturaleza) =>
+  ({ jerarquica: "Todas las unidades jerárquicas", colegiado: "Todos los órganos colegiados" })[String(naturaleza || "")]
+    || "Todas las unidades y órganos";
+
 const slugify = (value, maxLength = 80) =>
   String(value || "")
     .normalize("NFKD")
@@ -130,7 +137,7 @@ export function useProcessWizard() {
             ? `${LINEA_SCOPE_LABELS.unit_type}: ${unitTypeNames.get(Number(row.unit_type_id)) || "?"}`
             : scope === "unit_exact"
               ? `${LINEA_SCOPE_LABELS.unit_exact}: ${unitNames.get(Number(row.unit_id)) || "?"}`
-              : LINEA_SCOPE_LABELS.all_units;
+              : rotuloDeTodas(row.unit_naturaleza);
           return {
             ...row,
             displayName: row.nombre || `Línea ${row.id}`,
@@ -180,7 +187,7 @@ export function useProcessWizard() {
       ? `${LINEA_SCOPE_LABELS.unit_type}: ${unitTypeOptions.value.find((u) => Number(u.id) === Number(row?.unit_type_id))?.name || "?"}`
       : scope === "unit_exact"
         ? `${LINEA_SCOPE_LABELS.unit_exact}: ${unitOptions.value.find((u) => Number(u.id) === Number(row?.unit_id))?.name || "?"}`
-        : LINEA_SCOPE_LABELS.all_units;
+        : rotuloDeTodas(row?.unit_naturaleza);
     return [proceso, cargo || "Cualquier cargo", donde].filter(Boolean).join(" · ");
   };
 
@@ -374,6 +381,8 @@ export function useProcessWizard() {
         unit_scope_type: scope,
         unit_type_id: unitTypeId,
         unit_id: unitId,
+        // Sólo «todas» lleva naturaleza; vacía significa todas, órganos incluidos.
+        unit_naturaleza: scope === "all_units" ? (form.unit_naturaleza || null) : null,
         effective_from: new Date().toISOString().slice(0, 10)
       };
       const res = await adminSqlService.create("lineas", fila);

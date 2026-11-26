@@ -320,6 +320,7 @@
             "display_label": "Todas las unidades",
             "linea_cargo_id": "<normalized>",
             "linea_unit_id": "<normalized>",
+            "linea_unit_naturaleza": null,
             "linea_unit_scope_type": "all_units",
             "linea_unit_type_id": "<normalized>",
             "recipient_policy": "all_matches",

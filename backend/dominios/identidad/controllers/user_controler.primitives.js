@@ -124,7 +124,11 @@ export const buildRuleDisplayLabel = (rule) => {
   // SIN EL ROTULO DEL PUESTO EXACTO (frente 25, P25): la regla ya no nombra una plaza.
   const parts = [];
   if (rule.linea_unit_scope_type === "all_units") {
-    parts.push("Todas las unidades");
+    // Acotada por naturaleza (frente 28) se dice con su nombre; sin acotar, como siempre.
+    parts.push(
+      { jerarquica: "Todas las unidades jerárquicas", colegiado: "Todos los órganos colegiados" }[rule.linea_unit_naturaleza]
+        || "Todas las unidades"
+    );
   } else if (rule.linea_unit_scope_type === "unit_type" && rule.unit_type_name) {
     parts.push(`Tipo: ${rule.unit_type_name}`);
   } else if (rule.linea_unit_scope_type === "unit_exact" && rule.unit_name) {

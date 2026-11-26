@@ -101,7 +101,7 @@
   "graft_linea_ejes_duplicados": {
     "status": 409,
     "body": {
-      "message": "Ya existe otro registro con esa combinación de «Proceso», «Cargo (vacio = cualquiera)», «Alcance», «Tipo de unidad», «Unidad»."
+      "message": "Ya existe otro registro con esa combinación de «Proceso», «Cargo (vacio = cualquiera)», «Alcance», «Tipo de unidad», «Unidad», «Solo unidades»."
     }
   },
   "graft_linea_update": {
@@ -345,6 +345,7 @@
       "process_id",
       "recipient_policy",
       "unit_id",
+      "unit_naturaleza",
       "unit_scope_type",
       "unit_type_id"
     ]
@@ -759,6 +760,7 @@
         "cargo_id",
         "cargo_name",
         "unit_id",
+        "unit_naturaleza",
         "unit_scope_type",
         "unit_type_id",
         "unit_type_name"

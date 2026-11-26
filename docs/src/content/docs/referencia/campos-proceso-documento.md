@@ -171,6 +171,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `unit_scope_type` | text | sí | — | `all_units` · `unit_type` · `unit_exact` |
 | `unit_type_id` | int | no | `unit_types.id` · impide borrar | — |
 | `unit_id` | int | no | `units.id` · impide borrar | — |
+| `unit_naturaleza` | text | no | — | `all_units` |
 | `linea_anterior_id` | int | no | `lineas.id` · impide borrar | — |
 | `effective_from` | date | sí | — | — |
 | `effective_to` | date | no | — | — |
@@ -509,4 +510,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 304 columnas · 75 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 305 columnas · 75 referencias.** Leídas del catálogo de PostgreSQL.

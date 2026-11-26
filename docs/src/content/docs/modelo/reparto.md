@@ -26,8 +26,29 @@ Hoy el «quién» entero es **una sola fila**, y por eso no puede contradecirse:
 
 | Pregunta | Columna de la obligación |
 |---|---|
-| **¿Hasta dónde llega?** | `unit_scope_type` (+ `unit_id` / `unit_type_id`) |
+| **¿Hasta dónde llega?** | `unit_scope_type` (+ `unit_id` / `unit_type_id` / `unit_naturaleza`) |
 | **¿Quién, dentro de ahí?** | `cargo_id` y `recipient_policy` |
+
+**«Todas las unidades» puede acotarse por naturaleza.** Desde el frente 28 las unidades son de dos
+clases —jerárquicas y [órganos colegiados](/modelo/organizacion/#los-órganos-colegiados)—, y
+`unit_naturaleza` dice a cuál de las dos llega una línea que va a todas:
+
+| `unit_naturaleza` | A quién alcanza | En pantalla |
+|---|---|---|
+| vacía | a todas, órganos incluidos | «Todas las unidades y órganos» |
+| `jerarquica` | sólo a las de la cadena de mando | «Todas las unidades jerárquicas» |
+| `colegiado` | sólo a los órganos | «Todos los órganos colegiados» |
+
+Es lo que deja decir «las jefaturas de todas las unidades» sin alcanzar a quien preside un consejo
+aunque los dos tengan el mismo cargo. La naturaleza sólo acompaña a «todas»: un tipo de unidad ya
+la trae, y una unidad concreta también. El proceso por defecto va sin acotar, y por eso un órgano
+puede crear sus tareas sueltas como cualquier otra unidad.
+
+La pregunta «¿esta línea alcanza a esta unidad?» se responde en **un solo sitio**, con dos formas
+que dicen lo mismo: `services/admin/processes/alcanceDeLaLinea.js` para quien ya tiene las filas en
+memoria —el menú y el panel—, y la función `linea_alcanza_unidad` de la base para quien pregunta
+dentro de una consulta —el reparto y el listado de procesos de una unidad—. Hasta noviembre de 2026
+estaba escrita cinco veces.
 
 `recipient_policy` está cerrada por `CHECK`, y su segundo valor cubre algo que un cargo **no puede
 expresar**:
@@ -176,5 +197,6 @@ erDiagram
     text unit_scope_type "all_units, unit_type, unit_exact"
     int unit_type_id FK
     int unit_id FK
+    text unit_naturaleza "solo con all_units: jerarquica o colegiado; vacio = todas"
   }
 ```

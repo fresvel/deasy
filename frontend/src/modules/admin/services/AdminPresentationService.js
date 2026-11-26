@@ -75,6 +75,8 @@ class AdminPresentationService {
       all_units: "Todas las unidades",
       context_exact: "Unidad del contexto"
     },
+    // La naturaleza con la que se acota «todas» en una línea (frente 28). Vacío = todas.
+    unit_naturaleza: { jerarquica: "Unidades jerárquicas", colegiado: "Órganos colegiados" },
     recipient_policy: {
       // SIN `exact_position` (frente 25, P25): la politica se retiro con su columna.
       all_matches: "Todos los puestos coincidentes",

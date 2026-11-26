@@ -25,13 +25,14 @@ Table "lineas" {
   "unit_scope_type" text [not null, check: `unit_scope_type = ANY (ARRAY['all_units'::text, 'unit_type'::text, 'unit_exact'::text])`, default: 'all_units']
   "unit_type_id" int4
   "unit_id" int4
+  "unit_naturaleza" text [check: `unit_naturaleza = ANY (ARRAY['jerarquica'::text, 'colegiado'::text])`, note: '''Acota el ámbito `all_units`: `jerarquica` (sólo unidades de la cadena de mando), `colegiado` (sólo órganos) o vacío (todas). Sólo acompaña a `all_units`. El Proceso por defecto va vacío, y por eso sirve también a los órganos.''']
   "linea_anterior_id" int4
   "effective_from" date [not null]
   "effective_to" date
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (process_id, cargo_id, unit_scope_type, unit_type_id, unit_id) [type: btree, unique, name: "uq_lineas_identidad"]
+    (process_id, cargo_id, unit_scope_type, unit_type_id, unit_id, unit_naturaleza) [type: btree, unique, name: "uq_lineas_identidad"]
     (process_id, nombre) [type: btree, unique, name: "uq_lineas_nombre_por_proceso"]
     linea_anterior_id [type: btree, name: "idx_lineas_anterior"]
     (process_id, effective_to) [type: btree, name: "idx_lineas_vigencia"]

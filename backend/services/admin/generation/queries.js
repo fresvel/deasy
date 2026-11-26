@@ -85,6 +85,7 @@ export const getLineaScopeMap = async (connection) => {
        lin.unit_scope_type AS linea_unit_scope_type,
        lin.unit_id         AS linea_unit_id,
        lin.unit_type_id    AS linea_unit_type_id,
+       lin.unit_naturaleza AS linea_unit_naturaleza,
        lin.cargo_id        AS linea_cargo_id
      FROM process_definition_versions pdv
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
@@ -259,8 +260,11 @@ export const getPositionsForScope = async (connection, rule) => {
   // EL AMBITO LO DECIDE `linea_alcanza_unidad` (frente 28): aqui habia dos ramas escritas a mano, y
   // la misma pregunta estaba respondida en otros cuatro sitios. Un alcance sin ambito no acota,
   // como hasta ahora: por eso el `all_units` de reserva.
-  query += "\n      AND linea_alcanza_unidad(?, ?, ?, up.unit_id, u.unit_type_id)";
-  params.push(rule.linea_unit_scope_type || "all_units", rule.linea_unit_id ?? null, rule.linea_unit_type_id ?? null);
+  query += "\n      AND linea_alcanza_unidad(?, ?, ?, ?, up.unit_id, u.unit_type_id)";
+  params.push(
+    rule.linea_unit_scope_type || "all_units", rule.linea_unit_id ?? null, rule.linea_unit_type_id ?? null,
+    rule.linea_unit_naturaleza ?? null
+  );
 
   query += "\n    ORDER BY up.unit_id ASC, up.slot_no ASC, up.id ASC";
   const [rows] = await connection.query(query, params);

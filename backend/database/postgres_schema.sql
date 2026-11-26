@@ -2981,6 +2981,15 @@ CREATE TABLE IF NOT EXISTS procesos.lineas (
   unit_scope_type TEXT CHECK (unit_scope_type IN ('all_units', 'unit_type', 'unit_exact')) NOT NULL DEFAULT 'all_units',
   unit_type_id INT NULL,
   unit_id INT NULL,
+  -- «TODAS» PUEDE ACOTARSE POR NATURALEZA (frente 28): solo las unidades jerarquicas, solo los
+  -- organos colegiados, o NULL para todas. Es lo que deja decir «las jefaturas de todas las
+  -- unidades» sin alcanzar a quien preside un consejo aunque compartan cargo. NULL sigue siendo
+  -- todas, y por eso el Proceso por defecto --sin cargo, todas-- sirve tambien a los organos.
+  --
+  -- Se descarto acotar por tipo de RELACION, que fue la primera idea: una relacion une dos unidades
+  -- y no clasifica a ninguna --las raices del organigrama no son hijas de nadie--. Lo que clasifica
+  -- a una unidad es la naturaleza de su tipo.
+  unit_naturaleza TEXT NULL CHECK (unit_naturaleza IN ('jerarquica', 'colegiado')),
   linea_anterior_id INT NULL,
   effective_from DATE NOT NULL,
   effective_to DATE NULL,
@@ -3000,6 +3009,8 @@ CREATE TABLE IF NOT EXISTS procesos.lineas (
     OR (unit_scope_type = 'unit_type'  AND unit_type_id IS NOT NULL AND unit_id IS NULL)
     OR (unit_scope_type = 'unit_exact' AND unit_type_id IS NULL     AND unit_id IS NOT NULL)
   ),
+  -- La naturaleza solo acota a «todas»: un tipo de unidad ya la trae, y una unidad concreta tambien.
+  CONSTRAINT ck_lineas_naturaleza_solo_en_todas CHECK (unit_naturaleza IS NULL OR unit_scope_type = 'all_units'),
   -- Lo que el frente 26 va a pedirle a las otras cinco autorreferenciales. En una tabla nueva, gratis.
   -- LA JEFATURA NO LLEVA CARGO, y no es capricho: si ya sabes el cargo no necesitas la jefatura, y
   -- pedir los dos resuelve a la INTERSECCION --«el Docente que ademas sea jefe de su unidad»--, que
@@ -3013,16 +3024,22 @@ CREATE TABLE IF NOT EXISTS procesos.lineas (
 -- La de JavaScript es `services/admin/processes/alcanceDeLaLinea.js`, y su test lee esta funcion
 -- para comprobar que dicen lo mismo: si cambias una, cambia la otra.
 --
--- Recibe las tres columnas del ambito de la linea y los dos datos de la unidad. Es `IMMUTABLE` y
--- de una sola expresion a proposito: el planificador la despliega dentro de la consulta, asi que
+-- Recibe las cuatro columnas del ambito de la linea y los dos datos de la unidad. Es de una sola
+-- expresion a proposito: el planificador la despliega dentro de la consulta, asi que
 -- los indices por `unit_id` y `unit_type_id` siguen sirviendo.
+--
+-- LA NATURALEZA SE LEE DEL TIPO DE LA UNIDAD, aqui dentro, para que quien pregunta no tenga que
+-- traerla: por eso es `STABLE` y nombra la tabla con su esquema --sin `SET search_path`, que
+-- impediria desplegarla--.
 CREATE OR REPLACE FUNCTION public.linea_alcanza_unidad(
-  ambito TEXT, ambito_unidad INT, ambito_tipo INT, unidad INT, tipo_de_unidad INT
+  ambito TEXT, ambito_unidad INT, ambito_tipo INT, ambito_naturaleza TEXT, unidad INT, tipo_de_unidad INT
 ) RETURNS BOOLEAN
-  LANGUAGE sql IMMUTABLE
+  LANGUAGE sql STABLE
 AS $$
   SELECT CASE ambito
-    WHEN 'all_units' THEN TRUE
+    WHEN 'all_units' THEN ambito_naturaleza IS NULL OR EXISTS (
+      SELECT 1 FROM organizacion.unit_types ut WHERE ut.id = tipo_de_unidad AND ut.naturaleza = ambito_naturaleza
+    )
     WHEN 'unit_type' THEN ambito_tipo IS NOT NULL AND tipo_de_unidad = ambito_tipo
     WHEN 'unit_exact' THEN ambito_unidad IS NOT NULL AND unidad = ambito_unidad
     ELSE FALSE
@@ -3032,7 +3049,7 @@ $$;
 -- LA IDENTIDAD de la linea son sus dos ejes dentro de su proceso. `NULLS NOT DISTINCT` porque
 -- «cualquier cargo» y «todas las unidades» son NULL y tienen que colisionar entre si.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_lineas_identidad
-  ON lineas (process_id, cargo_id, unit_scope_type, unit_type_id, unit_id) NULLS NOT DISTINCT;
+  ON lineas (process_id, cargo_id, unit_scope_type, unit_type_id, unit_id, unit_naturaleza) NULLS NOT DISTINCT;
 -- Y el nombre no se repite dentro de un proceso, porque es lo que se lee en pantalla. OJO: a
 -- diferencia de `uq_process_definition_series_code`, que era UNICO GLOBAL —asi que dos procesos no
 -- podian tener los dos una variacion «Coordinador»—, este es POR PROCESO. La serie era un catalogo

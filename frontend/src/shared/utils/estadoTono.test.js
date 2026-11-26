@@ -390,8 +390,11 @@ describe("la clasificación — no tiene eje bueno/malo, y su paleta lo respeta"
   // Y hoy son 15: `process_target_rules.unit_scope_type` se fue con `P10` (frente 25, 2026-10-14).
   // Era COPIA del de la línea, así que el registro tenía la misma clasificación dos veces — y
   // `lineas.unit_scope_type` se queda, que es donde el ámbito se declara.
-  it("las 15 columnas del registro están, y ninguna toma un tono de juicio", () => {
-    expect(COLUMNAS_DE_CLASIFICACION).toHaveLength(15);
+  //
+  // Y 16 desde el frente 28: `lineas.unit_naturaleza`, la naturaleza con la que se acota «todas las
+  // unidades». Jerárquica o colegiada son clases, no grados: ninguna es mejor que la otra.
+  it("las 16 columnas del registro están, y ninguna toma un tono de juicio", () => {
+    expect(COLUMNAS_DE_CLASIFICACION).toHaveLength(16);
     const PROHIBIDOS = [TONOS.SUCCESS, TONOS.WARNING, TONOS.DANGER, TONOS.SALMON];
     for (const ruta of COLUMNAS_DE_CLASIFICACION) {
       const corte = ruta.lastIndexOf(".");
@@ -400,7 +403,8 @@ describe("la clasificación — no tiene eje bueno/malo, y su paleta lo respeta"
       /* Se prueba con los valores reales de esa columna Y con uno inventado: ninguno puede
          salir verde ni rojo. Pintar `TC`/`MT`/`TP` de verde y rojo inventaría significado. */
       for (const v of ["automatic", "manual", "official", "single", "routed", "TC", "at_least",
-                       "task_assignee", "auto_one", "real", "unit_exact", "valor-inventado"]) {
+                       "task_assignee", "auto_one", "real", "unit_exact", "jerarquica", "colegiado",
+                       "valor-inventado"]) {
         expect(PROHIBIDOS).not.toContain(tonoClasificacion(tabla, columna, v));
       }
     }

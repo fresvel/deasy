@@ -34,6 +34,7 @@ export const getActiveUserPositions = async (pool, userId) => {
        u.name AS unit_name,
        u.label AS unit_label,
        u.unit_type_id,
+       (SELECT nat.naturaleza FROM unit_types nat WHERE nat.id = u.unit_type_id) AS unit_naturaleza,
        c.id AS cargo_id,
        c.name AS cargo_name
      FROM position_assignments pa
@@ -268,6 +269,7 @@ export const getDefinitionScope = async (pool, definitionId) => {
        lin.unit_scope_type AS linea_unit_scope_type,
        lin.unit_id         AS linea_unit_id,
        lin.unit_type_id    AS linea_unit_type_id,
+       lin.unit_naturaleza AS linea_unit_naturaleza,
        lin.cargo_id        AS linea_cargo_id,
        u.name AS unit_name,
        ut.name AS unit_type_name,
