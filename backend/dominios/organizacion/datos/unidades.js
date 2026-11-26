@@ -17,6 +17,9 @@
 export const listarNodosDelGrafo = async (ejecutor) => {
   const [filas] = await ejecutor.query(
     `SELECT u.id, u.name, u.label, u.slug, u.unit_type_id, ut.name AS unit_type_name,
+            -- SI ES UN ORGANO, Y CON QUE FUNCION (frente 28): de la funcion sale donde se dibuja
+            -- respecto de su unidad --encima si gobierna, a un costado si asesora o controla--.
+            ut.naturaleza AS unit_naturaleza, ut.funcion AS unit_funcion,
             -- LA VIGENCIA sale de la vista unit_vigencia_actual: el periodo que cuenta hoy. Sin fila
             -- alli la unidad no ha regido nunca y es un borrador. Las fechas van como TEXTO.
             v.vigencia_id, v.vigente_desde::text AS vigente_desde, v.vigente_hasta::text AS vigente_hasta,

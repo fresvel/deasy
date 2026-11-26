@@ -43,6 +43,18 @@
         >
           <IconAlertTriangle class="mr-1 h-4 w-4" /> Pendientes<span v-if="pendingCount" class="ml-1 font-semibold">· {{ pendingCount }}</span>
         </AppButton>
+        <!-- LOS ÓRGANOS COLEGIADOS, JUNTO A SU UNIDAD (frente 28). Es un interruptor y sólo está en
+             la vista orgánica: un consejo por escuela y un comité por carrera casi duplican los
+             nodos, y quien mira la cadena de mando tiene que poder quitarlos. -->
+        <AppButton
+          v-if="activeRelationType === 'org'"
+          :variant="mostrarOrganos ? 'primary-soft' : 'neutral-outline'"
+          :aria-pressed="mostrarOrganos"
+          title="Mostrar los órganos colegiados junto a su unidad"
+          @click="mostrarOrganos = !mostrarOrganos"
+        >
+          <IconUsersGroup class="mr-1 h-4 w-4" /> Órganos
+        </AppButton>
         <!-- Los dos botones con rótulo miden lo mismo porque van en una rejilla de columnas iguales:
              el patrón del mapa de procesos. -->
         <div class="grid auto-cols-fr grid-flow-col gap-2">
@@ -678,7 +690,7 @@ import { useNodeVigencia } from "@/modules/admin/composables/estructura/useNodeV
 import UnitNode from "./UnitNode.vue";
 import UnitEdge from "./UnitEdge.vue";
 import UnitPositionProfileWizard from "./UnitPositionProfileWizard.vue";
-import { IconAlertTriangle, IconArrowLeft, IconCalendarEvent, IconCalendarOff, IconCrown, IconDownload, IconFileDescription, IconFilter, IconId, IconPencil, IconPlus, IconRefresh, IconRestore, IconSearch, IconSettings, IconTrash, IconUserEdit, IconUserMinus, IconUserPlus, IconUsers } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconUsersGroup, IconArrowLeft, IconCalendarEvent, IconCalendarOff, IconCrown, IconDownload, IconFileDescription, IconFilter, IconId, IconPencil, IconPlus, IconRefresh, IconRestore, IconSearch, IconSettings, IconTrash, IconUserEdit, IconUserMinus, IconUserPlus, IconUsers } from "@tabler/icons-vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 
 const props = defineProps({
@@ -834,6 +846,8 @@ const searchTerm = ref("");
 const collapsedIds = ref(new Set());
 const highlightId = ref(null);
 const healthOnly = ref(false);
+// Los órganos se enseñan junto a su unidad en la vista orgánica, salvo que se apaguen.
+const mostrarOrganos = ref(true);
 const exporting = ref(false);
 let feedbackTimer = null;
 
@@ -940,9 +954,21 @@ const pendingCount = computed(
   () => (rawGraph.value.nodes || []).filter((u) => healthIssues(u).length).length
 );
 // Mapa padre→hijos (tipo de relación activo) para colapsar ramas.
+// UN ÓRGANO NO «DEPENDE» DE SU UNIDAD: le pertenece. Por eso la relación `organo` no entra en este
+// mapa, que es de donde salen la cuenta del pie del nodo, plegar una rama y enfocarla. Los órganos
+// van con su unidad, y de eso se ocupa `duenioDelOrgano`.
+const ES_ORGANO = "organo";
+const duenioDelOrgano = computed(() => {
+  const map = new Map();
+  (rawGraph.value.edges || []).forEach((e) => {
+    if (e.relation_type_code === ES_ORGANO) map.set(String(e.child_unit_id), String(e.parent_unit_id));
+  });
+  return map;
+});
 const childrenMap = computed(() => {
   const map = new Map();
   (rawGraph.value.edges || []).forEach((e) => {
+    if (e.relation_type_code === ES_ORGANO) return;
     const p = String(e.parent_unit_id);
     if (!map.has(p)) map.set(p, []);
     map.get(p).push(String(e.child_unit_id));
@@ -1095,18 +1121,92 @@ const avisarDeError = (mensaje) => {
   else setFeedback("error", mensaje);
 };
 
+// DÓNDE VA UN ÓRGANO RESPECTO DE SU UNIDAD, según la función de su tipo (decisión del dueño,
+// 2026-11-26): encima si la gobierna, a un costado si la asesora y al costado opuesto si la
+// controla. Un tipo sin función conocida se trata como asesor.
+const ladoDelOrgano = (funcion) =>
+  funcion === "gobierno" ? "arriba" : funcion === "control" ? "izquierda" : "derecha";
+const SEPARACION_X = 36;
+const SEPARACION_Y = 28;
+
 // Auto-layout jerárquico (top-down) con dagre.
+//
+// LOS ÓRGANOS NO PASAN POR DAGRE. Dagre ordena de padre a hijo, y en la relación `organo` el órgano
+// es el hijo: lo pondría DEBAJO de su unidad, como un subordinado. Así que dagre ordena sólo las
+// unidades —reservándole a cada una una caja con sitio para sus órganos— y los órganos se colocan
+// después, alrededor de la suya. El órgano de un órgano se coloca junto a la unidad del primero.
 const layout = (rawNodes, rawEdges) => {
+  const porId = new Map(rawNodes.map((n) => [n.id, n]));
+  const duenio = new Map();
+  rawEdges.filter((e) => e.data.code === ES_ORGANO).forEach((e) => duenio.set(e.target, e.source));
+  const unidadDe = (id) => {
+    let actual = id;
+    for (let pasos = 0; duenio.has(actual) && pasos < 20; pasos += 1) actual = duenio.get(actual);
+    return actual;
+  };
+  const organosDe = new Map();
+  duenio.forEach((_, organo) => {
+    const unidad = unidadDe(organo);
+    if (unidad === organo || !porId.has(unidad)) return;
+    const grupo = organosDe.get(unidad) || { arriba: [], derecha: [], izquierda: [] };
+    grupo[ladoDelOrgano(porId.get(organo).data.unit_funcion)].push(organo);
+    organosDe.set(unidad, grupo);
+  });
+  const colocadoAparte = new Set([...organosDe.values()].flatMap((g) => [...g.arriba, ...g.derecha, ...g.izquierda]));
+  const padreDe = new Map(rawEdges.filter((e) => e.data.code !== ES_ORGANO).map((e) => [e.target, e.source]));
+  const conPadre = new Set(padreDe.keys());
+
+  // La caja que dagre reserva: simétrica a los lados, para que la unidad quede centrada bajo su
+  // padre y sobre sus hijas. Un órgano de gobierno de una unidad CON padre va arriba y CORRIDO HACIA
+  // EL LADO CONTRARIO AL PADRE —justo encima, o del lado del padre, taparía la línea que le llega
+  // de él—, y por eso también pide costado.
+  const caja = (id) => {
+    const g = organosDe.get(id);
+    if (!g) return { ancho: NODE_W, alto: NODE_H, arriba: 0 };
+    const costados = g.derecha.length || g.izquierda.length || (g.arriba.length && conPadre.has(id)) ? 1 : 0;
+    const filas = Math.max(g.derecha.length, g.izquierda.length, 1);
+    const arriba = g.arriba.length * (NODE_H + SEPARACION_Y);
+    return {
+      ancho: NODE_W + 2 * costados * (NODE_W + SEPARACION_X),
+      alto: arriba + filas * (NODE_H + SEPARACION_Y) - SEPARACION_Y,
+      arriba
+    };
+  };
+
   const g = new dagre.graphlib.Graph();
   g.setGraph({ rankdir: "TB", nodesep: 45, ranksep: 75 });
   g.setDefaultEdgeLabel(() => ({}));
-  rawNodes.forEach((n) => g.setNode(n.id, { width: NODE_W, height: NODE_H }));
-  rawEdges.forEach((e) => g.setEdge(e.source, e.target));
-  dagre.layout(g);
-  return rawNodes.map((n) => {
-    const p = g.node(n.id);
-    return { ...n, position: { x: p.x - NODE_W / 2, y: p.y - NODE_H / 2 } };
+  rawNodes.filter((n) => !colocadoAparte.has(n.id)).forEach((n) => {
+    const { ancho, alto } = caja(n.id);
+    g.setNode(n.id, { width: ancho, height: alto });
   });
+  rawEdges
+    .filter((e) => e.data.code !== ES_ORGANO && !colocadoAparte.has(e.source) && !colocadoAparte.has(e.target))
+    .forEach((e) => g.setEdge(e.source, e.target));
+  dagre.layout(g);
+
+  const posiciones = new Map();
+  rawNodes.filter((n) => !colocadoAparte.has(n.id)).forEach((n) => {
+    const p = g.node(n.id);
+    const { alto, arriba } = caja(n.id);
+    const x = p.x - NODE_W / 2;
+    const y = p.y - alto / 2 + arriba;
+    posiciones.set(n.id, { x, y });
+    const grupo = organosDe.get(n.id);
+    if (!grupo) return;
+    const padre = g.node(padreDe.get(n.id));
+    const corrido = padre ? (padre.x > p.x ? -1 : 1) * (NODE_W + SEPARACION_X) / 2 : 0;
+    grupo.arriba.forEach((organo, i) => {
+      posiciones.set(organo, { x: x + corrido, y: y - (grupo.arriba.length - i) * (NODE_H + SEPARACION_Y) });
+    });
+    grupo.derecha.forEach((organo, i) => {
+      posiciones.set(organo, { x: x + NODE_W + SEPARACION_X, y: y + i * (NODE_H + SEPARACION_Y) });
+    });
+    grupo.izquierda.forEach((organo, i) => {
+      posiciones.set(organo, { x: x - NODE_W - SEPARACION_X, y: y + i * (NODE_H + SEPARACION_Y) });
+    });
+  });
+  return rawNodes.map((n) => ({ ...n, position: posiciones.get(n.id) || { x: 0, y: 0 } }));
 };
 
 const buildGraph = () => {
@@ -1116,9 +1216,23 @@ const buildGraph = () => {
     pilaDeEnfoque.value = [];
   }
   const rama = ramaEnfocada.value;
-  const apiNodes = (rawGraph.value.nodes || []).filter(
-    (u) => estadosVisibles.value.has(u.estado) && !hidden.has(String(u.id)) && (!rama || rama.has(String(u.id)))
-  );
+  // UN ÓRGANO VA CON SU UNIDAD: se enseña si ella se enseña —plegada, enfocada o filtrada— y no
+  // por la rama, donde no está. En la vista orgánica con los órganos apagados no sale ninguno; y en
+  // la vista «es órgano de» sólo salen los órganos y las unidades que tienen alguno.
+  const duenios = duenioDelOrgano.value;
+  const conOrganos = new Set([...duenios.keys(), ...duenios.values()]);
+  const pasaLosFiltros = (u) =>
+    estadosVisibles.value.has(u.estado) && !hidden.has(String(u.id)) && (!rama || rama.has(String(u.id)));
+  const porIdCrudo = new Map((rawGraph.value.nodes || []).map((u) => [String(u.id), u]));
+  const seEnsenia = (u, saltos = 0) => {
+    const id = String(u.id);
+    if (activeRelationType.value === "org" && !mostrarOrganos.value && u.unit_naturaleza === "colegiado") return false;
+    if (activeRelationType.value === ES_ORGANO && !conOrganos.has(id)) return false;
+    const duenio = porIdCrudo.get(duenios.get(id));
+    if (duenio && saltos < 20) return estadosVisibles.value.has(u.estado) && seEnsenia(duenio, saltos + 1);
+    return pasaLosFiltros(u);
+  };
+  const apiNodes = (rawGraph.value.nodes || []).filter((u) => seEnsenia(u));
   const visibleIds = new Set(apiNodes.map((u) => String(u.id)));
   // Cuántas unidades dependen de cada una ENTRE LAS QUE SE ESTÁN ENSEÑANDO por estado: es lo que
   // anuncia su pie, y no puede prometer nodos que el filtro esconde.
@@ -1155,6 +1269,34 @@ const buildGraph = () => {
     .filter((e) => visibleIds.has(String(e.parent_unit_id)) && visibleIds.has(String(e.child_unit_id)))
     .map((e) => {
       const color = colorForCode(e.relation_type_code);
+      // LA LÍNEA DE UN ÓRGANO sale del lado de la unidad donde él está, sin flecha —no es «depende
+      // de»—, y discontinua si la controla. No se reconecta arrastrando: en esta relación quién
+      // pertenece a quién no se cambia tirando de una línea.
+      if (e.relation_type_code === ES_ORGANO) {
+        const lado = ladoDelOrgano(porIdCrudo.get(String(e.child_unit_id))?.unit_funcion);
+        const conectores = {
+          arriba: ["organo-arriba", "de-abajo"],
+          derecha: ["organo-derecha", "de-izquierda"],
+          izquierda: ["organo-izquierda", "de-derecha"]
+        }[lado];
+        return {
+          id: `e${e.id}`,
+          type: "unit",
+          source: String(e.parent_unit_id),
+          target: String(e.child_unit_id),
+          sourceHandle: conectores[0],
+          targetHandle: conectores[1],
+          updatable: false,
+          style: { stroke: color, strokeWidth: 1.6, ...(lado === "izquierda" ? { strokeDasharray: "6 4" } : {}) },
+          data: {
+            relationId: e.id,
+            relationTypeId: e.relation_type_id,
+            code: e.relation_type_code,
+            editable: props.editable,
+            onDelete: openDeleteEdge
+          }
+        };
+      }
       return {
         id: `e${e.id}`,
         type: "unit",
@@ -1181,8 +1323,14 @@ const loadGraph = async () => {
   loading.value = true;
   error.value = "";
   try {
-    const { data } = await adminSqlService.getUnitGraph(activeRelationType.value);
-    rawGraph.value = { nodes: data.nodes || [], edges: data.edges || [] };
+    // LA VISTA ORGÁNICA CON ÓRGANOS PIDE TODAS LAS RELACIONES y se queda con dos: la orgánica y
+    // «es órgano de». Así no hace falta una segunda llamada ni un parámetro nuevo en la ruta.
+    const conOrganos = activeRelationType.value === "org" && mostrarOrganos.value;
+    const { data } = await adminSqlService.getUnitGraph(conOrganos ? "all" : activeRelationType.value);
+    const aristas = (data.edges || []).filter(
+      (e) => !conOrganos || e.relation_type_code === "org" || e.relation_type_code === ES_ORGANO
+    );
+    rawGraph.value = { nodes: data.nodes || [], edges: aristas };
     relationTypes.value = data.relationTypes || [];
     buildGraph();
   } catch (e) {
@@ -1814,6 +1962,7 @@ const onEdgeUpdate = async ({ edge, connection }) => {
 
 watch(estadosVisibles, buildGraph);
 watch(healthOnly, buildGraph);
+watch(mostrarOrganos, () => loadGraph());
 watch(activeRelationType, () => {
   // Otra relación es otro árbol: la rama enfocada deja de significar lo mismo.
   pilaDeEnfoque.value = [];

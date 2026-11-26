@@ -5,7 +5,8 @@
       `graph-node--estado-${tonoVigencia(data.estado)}`,
       data.estado === 'vigente' ? 'graph-node--activo bg-white' : 'graph-node--inactivo bg-white',
       data.highlighted ? 'graph-node--resaltado' : '',
-      data.dimmed ? 'graph-node--apagado' : ''
+      data.dimmed ? 'graph-node--apagado' : '',
+      esOrgano ? 'graph-node--organo' : ''
     ]"
     @mouseenter="hover = true"
     @mouseleave="hover = false"
@@ -18,8 +19,8 @@
          vigencia dentro, el nodo medía hasta 296 px donde el trazado reserva 210, y se pisaban.
          El texto se corta con puntos suspensivos: el nombre entero va en `title`. La esquina de
          arriba a la izquierda del nodo va recta (`rounded-tl-none`) porque ahí sigue la pestaña. -->
-    <span class="graph-node__tipo graph-node__tipo--franja" :title="data.unit_type_name || 'Sin tipo'">
-      <span class="graph-node__tipo-texto">{{ data.unit_type_name || 'Sin tipo' }}</span>
+    <span class="graph-node__tipo graph-node__tipo--franja" :title="rotuloDelTipo">
+      <span class="graph-node__tipo-texto">{{ rotuloDelTipo }}</span>
     </span>
 
     <!-- CUANDO EL MAPA SE VE DESDE ESTA UNIDAD, ella es la raíz y lleva la vuelta: a la vista de la que
@@ -113,6 +114,18 @@
         <Handle type="source" :position="Position.Bottom" class="graph-node__handle" />
       </div>
     </div>
+
+    <!-- LOS CONECTORES DE LOS ÓRGANOS (frente 28). Un órgano no cuelga por debajo: va ENCIMA de su
+         unidad si la gobierna y A UN COSTADO si la asesora o la controla, así que su línea sale de
+         otro lado del nodo. Van al final a propósito —el conector sin nombre de cada clase es el
+         primero del DOM, y es el que usan las líneas de la relación orgánica— y no se arrastran:
+         un órgano se une a su unidad desde su ficha, no tirando una línea. -->
+    <Handle id="organo-arriba" type="source" :position="Position.Top" class="graph-node__handle graph-node__handle--hidden" :connectable="false" />
+    <Handle id="organo-derecha" type="source" :position="Position.Right" class="graph-node__handle graph-node__handle--hidden" :connectable="false" />
+    <Handle id="organo-izquierda" type="source" :position="Position.Left" class="graph-node__handle graph-node__handle--hidden" :connectable="false" />
+    <Handle id="de-abajo" type="target" :position="Position.Bottom" class="graph-node__handle graph-node__handle--hidden" :connectable="false" />
+    <Handle id="de-izquierda" type="target" :position="Position.Left" class="graph-node__handle graph-node__handle--hidden" :connectable="false" />
+    <Handle id="de-derecha" type="target" :position="Position.Right" class="graph-node__handle graph-node__handle--hidden" :connectable="false" />
   </div>
 </template>
 
@@ -128,6 +141,17 @@ import {
 const props = defineProps({
   data: { type: Object, required: true }
 });
+
+// UN ÓRGANO COLEGIADO se distingue de una unidad jerárquica por el contorno, y su pestaña dice
+// además qué hace respecto de su unidad: gobierna, asesora o controla.
+const FUNCIONES = { gobierno: "gobierna", asesoria: "asesora", control: "controla" };
+const esOrgano = computed(() => props.data.unit_naturaleza === "colegiado");
+const rotuloDelTipo = computed(() => {
+  const tipo = props.data.unit_type_name || "Sin tipo";
+  const funcion = FUNCIONES[props.data.unit_funcion];
+  return esOrgano.value && funcion ? `${tipo} · ${funcion}` : tipo;
+});
+
 
 const hover = ref(false);
 /* Devuelve el NOMBRE DEL TONO, no una clase. Hasta el 2026-08-20 devolvia

@@ -564,6 +564,12 @@
        izquierda con el tono de su vigencia (`graph-node--estado-<tono>` pone `--tono-borde`). Va
        DESPUÉS de `--activo` / `--inactivo` porque esas dos fijan el color de los cuatro lados, y
        trae el borde entero: en la plantilla ya no hay utilidad `border`, que ganaría a esta regla. */
+    /* EL ÓRGANO COLEGIADO (frente 28): la misma pieza que una unidad, con el contorno discontinuo.
+       No lleva color propio a propósito —el color de la franja ya dice su vigencia—: lo que cambia
+       es la clase de cosa, y eso lo dice la línea. Va con las dos clases para ganarle a la regla de
+       abajo, que fija el contorno entero. */
+    .graph-node--franja.graph-node--organo { border-style: dashed; }
+
     .graph-node--franja {
         border: 1px solid var(--nodo-borde);
         border-left: 4px solid var(--nodo-franja);

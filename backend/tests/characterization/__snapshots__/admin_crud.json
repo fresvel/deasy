@@ -927,6 +927,8 @@
       "occupied_count",
       "positions_count",
       "slug",
+      "unit_funcion",
+      "unit_naturaleza",
       "unit_type_id",
       "unit_type_name",
       "vigencia_id",

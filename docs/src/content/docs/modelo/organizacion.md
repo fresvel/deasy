@@ -235,11 +235,32 @@ Quitar el enlace no toca la ocupación: el puesto conserva a quien tenía y vuel
 Lo que **no** se distingue es si quien se sienta es el titular o un subrogante: la ocupación de un
 puesto no guarda en calidad de qué se ocupa.
 
+### Cómo se ven en el organigrama
+
+Los órganos se dibujan **en el mismo organigrama**, pegados a la unidad a la que pertenecen, y el
+sitio lo decide la función de su tipo:
+
+| Función | Dónde va | Línea |
+|---|---|---|
+| Gobierno | encima de su unidad | continua |
+| Asesoría | a un costado | continua |
+| Control | al costado opuesto | discontinua |
+
+Un órgano lleva el contorno discontinuo, y su pestaña dice además qué hace: «Consejo · gobierna».
+Su línea no tiene flecha, porque no es «depende de».
+
+En la vista orgánica hay un interruptor, **Órganos**, que los quita: un consejo por escuela y un
+comité por carrera casi duplican los nodos, y quien mira la cadena de mando tiene que poder verla
+sola. La vista «Es órgano de» del selector enseña lo contrario: sólo las unidades que tienen
+órganos, con ellos.
+
+Un órgano no cuenta entre las unidades que «dependen» de otra, ni se pliega como una rama: va
+siempre con su unidad.
+
 :::caution[Lo que todavía no hace]
-Falta que el organigrama **dibuje** los órganos junto a su unidad —hoy los pinta como un nodo
-suelto— y que todo esto se pueda crear desde `/admin` sin tocar la base. Tampoco se dice cuál de dos
+Falta que todo esto se pueda crear desde `/admin` sin tocar la base. Y no se dice cuál de dos
 órganos de gobierno de la misma unidad está por encima del otro, como una junta de accionistas y
-su directorio.
+su directorio: los dos se dibujan encima, uno sobre otro.
 
 Lo que sí está: una línea de proceso que va a todas las unidades puede
 [acotarse por naturaleza](/modelo/reparto/), para alcanzar sólo a las jerárquicas o sólo a los
