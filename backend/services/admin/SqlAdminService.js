@@ -750,6 +750,7 @@ export default class SqlAdminService {
   // La logica de unidades/puestos/grafo vive ahora en SqlAdminService.orgStructure.js. Estos
   // delegadores conservan la firma para no tocar el controller ni los grafts de create()/update().
   assertUnitHeadAllowed(...args) { return this.orgStructure.assertUnitHeadAllowed(...args); }
+  comprobarJefatura(...args) { return this.orgStructure.comprobarJefatura(...args); }
   getUnitGraph(...args) { return this.orgStructure.getUnitGraph(...args); }
   wouldCreateUnitCycle(...args) { return this.orgStructure.wouldCreateUnitCycle(...args); }
   getUnitDetail(...args) { return this.orgStructure.getUnitDetail(...args); }

@@ -25,6 +25,7 @@ import {
   listarAristasDelGrafo,
   existeCaminoEntreUnidades,
   insertarUnidad,
+  naturalezaDeLaUnidad,
   insertarRelacion,
   aristaActualDeLaUnidad,
   laUnidadTieneVidaEnCurso,
@@ -72,10 +73,23 @@ export default class OrgStructureService {
 
   // F-C: la cabeza de unidad debe ser un puesto OCUPABLE (real/promoción); un simbólico no resolvería a una
   // persona. Se valida en la capa de app (no en trigger, para no acoplar el schema a una columna nueva).
-  assertUnitHeadAllowed(isHead, positionType) {
-    if (Number(isHead) === 1 && !["real", "promocion"].includes(String(positionType))) {
-      throw new Error("La cabeza de la unidad debe ser un puesto real o de promoción.");
+  //
+  // SALVO EN UN ORGANO COLEGIADO (frente 28, D-09): sus miembros son asientos simbolicos, y quien lo
+  // encabeza es su presidente. Ahi un simbolico SI resuelve a una persona: la que se le asigna, o
+  // la que ocupa su puesto de origen. Sin la naturaleza se aplica la regla de siempre.
+  assertUnitHeadAllowed(isHead, positionType, naturaleza = "jerarquica") {
+    if (Number(isHead) !== 1 || naturaleza === "colegiado") return;
+    if (!["real", "promocion"].includes(String(positionType))) {
+      throw new Error("La jefatura de una unidad debe ser un puesto real o de promoción. Sólo en un órgano colegiado puede ser un asiento simbólico.");
     }
+  }
+
+  // La misma regla, preguntando antes a la base de qué naturaleza es la unidad del puesto. Sin
+  // jefatura que comprobar no consulta nada.
+  async comprobarJefatura(isHead, positionType, unitId) {
+    if (Number(isHead) !== 1) return;
+    this.ensurePool();
+    this.assertUnitHeadAllowed(isHead, positionType, await naturalezaDeLaUnidad(this.pool, Number(unitId)));
   }
 
 
@@ -222,7 +236,7 @@ export default class OrgStructureService {
     }
     const positionType = ["real", "promocion", "simbolico"].includes(data.position_type) ? data.position_type : "real";
     const isHead = data.is_unit_head ? 1 : 0;
-    this.assertUnitHeadAllowed(isHead, positionType);
+    await this.comprobarJefatura(isHead, positionType, uId);
     const profileJson = this.normalizePositionProfile(data.profile);
     const origenId = this.normalizarOrigenDelAsiento(data.origen_position_id) ?? null;
     const slotNo = await siguienteSlot(this.pool, uId, cargoId);
@@ -276,7 +290,7 @@ export default class OrgStructureService {
     }
     const effType = data.position_type !== undefined ? data.position_type : existing.position_type;
     const effHead = data.is_unit_head !== undefined ? (data.is_unit_head ? 1 : 0) : existing.is_unit_head;
-    this.assertUnitHeadAllowed(effHead, effType);
+    await this.comprobarJefatura(effHead, effType, existing.unit_id);
     const cambios = {};
     if (data.title !== undefined) cambios.title = String(data.title || "").trim() || null;
     if (data.cargo_id !== undefined) cambios.cargo_id = Number(data.cargo_id);

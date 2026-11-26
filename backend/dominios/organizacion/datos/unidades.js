@@ -217,3 +217,16 @@ export const insertarRelacion = async (
   );
   return Number(resultado.insertId);
 };
+
+// LA NATURALEZA DE UNA UNIDAD —jerarquica o colegiado—, que sale de su tipo (frente 28, D-07).
+// Devuelve `null` si la unidad no existe.
+export const naturalezaDeLaUnidad = async (ejecutor, unitId) => {
+  const [filas] = await ejecutor.query(
+    `SELECT ut.naturaleza
+       FROM units u
+       INNER JOIN unit_types ut ON ut.id = u.unit_type_id
+      WHERE u.id = ?`,
+    [unitId]
+  );
+  return filas?.[0]?.naturaleza ?? null;
+};

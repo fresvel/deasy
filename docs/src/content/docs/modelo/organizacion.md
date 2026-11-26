@@ -274,10 +274,22 @@ puestos dice de quién depende y **no ofrece asignarlo ni dejarlo vacante**.
 De un órgano puede colgar otro órgano —una comisión de un consejo— o una unidad jerárquica —la
 secretaría de un directorio—: el diálogo ofrece los dos grupos de tipos.
 
+### Quién encabeza un órgano
+
+**Su presidente.** La jefatura de una unidad jerárquica tiene que ser un puesto real o de
+promoción; en un órgano colegiado puede ser un asiento simbólico, y se marca igual, con la corona
+del puesto. Así un proceso que se reparte «a la jefatura de la unidad» encuentra a alguien también
+en un consejo: a quien lo preside, sea por elección o por derecho propio.
+
+| Unidad | Puesto que puede ser su jefatura |
+|---|---|
+| Jerárquica | Real o de promoción |
+| Órgano colegiado | Cualquiera, también un asiento simbólico |
+
+La regla la aplica el programa al crear o editar el puesto, no la base.
+
 :::caution[Lo que todavía no hace]
-No se dice quién **encabeza** un órgano: la jefatura de una unidad pide un puesto real o de
-promoción, y los asientos son simbólicos, así que el organigrama marca cada órgano como «sin
-jefatura». Tampoco se dice cuál de dos
+No se dice cuál de dos
 órganos de gobierno de la misma unidad está por encima del otro, como una junta de accionistas y
 su directorio: los dos se dibujan encima, uno sobre otro.
 

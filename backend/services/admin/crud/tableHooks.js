@@ -388,20 +388,23 @@ export const TABLE_HOOKS = {
   },
 
   unit_positions: {
-    beforeCreate(ctx) {
-      ctx.service.assertUnitHeadAllowed(ctx.payload.is_unit_head, ctx.payload.position_type || "real");
+    // La jefatura pide un puesto real o de promocion, salvo en un organo colegiado (D-09): por eso
+    // la comprobacion necesita la unidad, y es asincrona.
+    async beforeCreate(ctx) {
+      await ctx.service.comprobarJefatura(ctx.payload.is_unit_head, ctx.payload.position_type || "real", ctx.payload.unit_id);
     },
 
     // En update se valida sobre los valores EFECTIVOS: lo que trae el PUT si viene, y si no lo que
     // ya tenía la fila. Validar solo `updates` dejaría pasar cambiar el tipo de una cabeza.
-    beforeUpdate(ctx) {
+    async beforeUpdate(ctx) {
       const effHead = ctx.updates.is_unit_head !== undefined
         ? ctx.updates.is_unit_head
         : ctx.existing.is_unit_head;
       const effType = ctx.updates.position_type !== undefined
         ? ctx.updates.position_type
         : ctx.existing.position_type;
-      ctx.service.assertUnitHeadAllowed(effHead, effType);
+      const effUnit = ctx.updates.unit_id !== undefined ? ctx.updates.unit_id : ctx.existing.unit_id;
+      await ctx.service.comprobarJefatura(effHead, effType, effUnit);
     }
   },
 
