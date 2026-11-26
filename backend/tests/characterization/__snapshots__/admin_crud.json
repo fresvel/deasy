@@ -207,7 +207,7 @@
   "graft_unit_positions_update_head_rechazada": {
     "status": 400,
     "body": {
-      "message": "La cabeza de la unidad debe ser un puesto real o de promoción."
+      "message": "La jefatura de una unidad debe ser un puesto real o de promoción. Sólo en un órgano colegiado puede ser un asiento simbólico."
     }
   },
   "graft_unit_relations_create": {
