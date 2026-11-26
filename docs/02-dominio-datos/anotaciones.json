@@ -58,7 +58,7 @@
     "pasos_declarados.accion": "ENTREGA o FIRMA. Es el discriminador que permite que las dos mitades del recorrido sean la misma tabla: lo que cambia entre ellas no es la estructura, es la accion que se pide.",
     "participantes_declarados.slot": "EL HUECO EN EL PAPEL: el nombre con el que la maqueta embebe el token de este firmante (`{{ signatures.<slot>.token }}`), que queda impreso en el PDF y que el firmador busca para estampar en sus coordenadas. Es del PARTICIPANTE y no del paso: con un hueco por paso, un paso de tres firmantes imprimia el token del primero y los otros dos no tenian marca. Nulo en entrega.",
     "turnos.accion": "DUPLICADA DEL RECORRIDO a proposito: la clave ajena es COMPUESTA `(recorrido_id, accion)`, y eso es lo que impide que un turno diga una accion distinta de la de su recorrido. Lo necesita el CHECK de `devuelto`, que solo es legal en entrega.",
-    "unit_types.naturaleza": "`linea`: la unidad de siempre, que entra en la cadena de mando. `colegiado`: un órgano —consejo, directorio, comité—, que PERTENECE a una unidad por la relación `organo` y no cuelga de nadie por la orgánica.",
+    "unit_types.naturaleza": "`jerarquica`: la unidad de siempre, que tiene un jefe y entra en la cadena de mando. `colegiado`: un órgano —consejo, directorio, comité—, que PERTENECE a una unidad por la relación `organo` y no cuelga de nadie por la orgánica.",
     "unit_types.funcion": "Cómo se sitúa el órgano respecto de la cabeza de su unidad: `gobierno` (por encima), `asesoria` (al lado) o `control` (independiente). Sólo la lleva un tipo colegiado. Pertenecer y mandar son dos datos: la relación dice lo primero y esta columna lo segundo."
   }
 }

@@ -71,7 +71,7 @@ parroquias.
 | Tabla | Qué guarda |
 |---|---|
 | `cargos` | Las denominaciones de puesto: Docente, Secretaria, Decano… |
-| `unit_types` | Los tipos de unidad: Facultad, Carrera, Dirección… Cada tipo dice si sus unidades son de línea o un órgano colegiado, y en ese caso su función |
+| `unit_types` | Los tipos de unidad: Facultad, Carrera, Dirección… Cada tipo dice si sus unidades son jerárquicas o un órgano colegiado, y en ese caso su función |
 | `relation_unit_types` | Los tipos de vínculo entre unidades. El principal es el orgánico (quién está debajo de quién); el otro, «es órgano de», une un órgano colegiado a la unidad a la que pertenece |
 | `term_types` | Los tipos de periodo: semestral, anual, permanente |
 | `signature_statuses` | Los estados de una firma |

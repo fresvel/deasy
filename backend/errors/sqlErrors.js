@@ -86,7 +86,7 @@ const reglasDeArista = (tabla) => ({
 const MENSAJES_DE_CHECK = Object.freeze({
   ...Object.assign({}, ...Object.keys(TABLAS_DE_ARISTA).map(reglasDeArista)),
   ck_unit_types_funcion_si_colegiado:
-    "Un tipo de unidad colegiado lleva su función (gobierno, asesoría o control), y uno de línea no la lleva.",
+    "Un tipo de unidad colegiado lleva su función (gobierno, asesoría o control), y uno jerárquico no la lleva.",
   ck_correcciones_de_estructura_motivo: "Una corrección necesita su motivo, escrito (al menos 10 caracteres).",
   ck_actos_un_solo_emisor:
     "Un acto tiene exactamente un emisor: una unidad o un emisor externo, no los dos ni ninguno.",

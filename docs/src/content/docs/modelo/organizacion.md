@@ -170,7 +170,7 @@ sus procesos y sus documentos, como cualquier otra. Lo que lo distingue va en su
 
 | Columna | Valores | Qué dice |
 |---|---|---|
-| `naturaleza` | `linea` · `colegiado` | Si las unidades de ese tipo entran en la cadena de mando o son órganos |
+| `naturaleza` | `jerarquica` · `colegiado` | Si las unidades de ese tipo entran en la cadena de mando o son órganos |
 | `funcion` | `gobierno` · `asesoria` · `control` | Cómo se sitúa el órgano respecto de la cabeza de su unidad. Sólo la lleva un tipo colegiado |
 
 Las tres funciones son las que se repiten en cualquier organización: un órgano **gobierna** cuando
@@ -200,8 +200,8 @@ La base sostiene tres reglas, y las tres contestan con una frase:
 
 | Regla | Qué rechaza |
 |---|---|
-| La función va si y sólo si el tipo es colegiado | Un tipo colegiado sin función, o uno de línea con ella |
-| Cada relación, con su clase de unidad | Colgar una unidad de línea por «es órgano de», o un órgano por la orgánica |
+| La función va si y sólo si el tipo es colegiado | Un tipo colegiado sin función, o uno jerárquico con ella |
+| Cada relación, con su clase de unidad | Colgar una unidad jerárquica por «es órgano de», o un órgano por la orgánica |
 | La naturaleza no se mueve por debajo | Cambiar la naturaleza de un tipo que ya tiene unidades, o pasar una unidad a un tipo de otra naturaleza mientras cuelga de alguien |
 
 :::caution[Lo que todavía no hace]
@@ -1128,7 +1128,7 @@ erDiagram
     int id PK
     varchar name "Facultad, Carrera, Direccion"
     smallint is_active
-    text naturaleza "linea o colegiado"
+    text naturaleza "jerarquica o colegiado"
     text funcion "gobierno, asesoria o control: solo si es colegiado"
     timestamp created_at
     timestamp updated_at

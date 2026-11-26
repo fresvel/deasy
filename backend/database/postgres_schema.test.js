@@ -861,7 +861,7 @@ test("quitar una equivalencia de algo que ya termino exige una correccion regist
 test("el tipo de unidad lleva naturaleza y funcion, y la funcion va si y solo si es colegiado", () => {
   const desde = SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS unit_types (");
   const tipos = SCHEMA.slice(desde, SCHEMA.indexOf("trg_unit_types_set_updated_at", desde));
-  assert.match(tipos, /naturaleza TEXT NOT NULL DEFAULT 'linea' CHECK \(naturaleza IN \('linea', 'colegiado'\)\)/);
+  assert.match(tipos, /naturaleza TEXT NOT NULL DEFAULT 'jerarquica' CHECK \(naturaleza IN \('jerarquica', 'colegiado'\)\)/);
   assert.match(tipos, /funcion TEXT NULL CHECK \(funcion IN \('gobierno', 'asesoria', 'control'\)\)/);
   // Juntas en la misma fila: es lo que permite que la base lo exija sin un disparador.
   assert.match(tipos, /ck_unit_types_funcion_si_colegiado CHECK \(\(naturaleza = 'colegiado'\) = \(funcion IS NOT NULL\)\)/);
@@ -873,7 +873,7 @@ test("una instalacion nueva trae la relacion «es organo de», distinta de la or
   assert.match(SCHEMA, /WHERE code = 'org'\s*\n\);/);
 });
 
-test("cada relacion admite su clase de unidad: por «organo» solo un colegiado, por la organica solo una de linea", () => {
+test("cada relacion admite su clase de unidad: por «organo» solo un colegiado, por la organica solo una jerarquica", () => {
   const cuerpo = SCHEMA.slice(SCHEMA.indexOf("FUNCTION public.comprobar_naturaleza_de_arista()")).split("$$ LANGUAGE plpgsql;")[0];
   assert.match(cuerpo, /codigo = 'organo' AND naturaleza_del_hijo IS DISTINCT FROM 'colegiado'/);
   assert.match(cuerpo, /codigo = 'org' AND naturaleza_del_hijo = 'colegiado'/);
