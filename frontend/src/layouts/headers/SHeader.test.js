@@ -61,25 +61,19 @@ describe("SHeader — el logo no es el boton", () => {
 });
 
 /**
- * LA CELDA DE MARCA sigue el ancho de la barra lateral. Si dejara de seguirlo, el header quedaria
- * alineado en UNO de los dos estados y torcido en el otro, que es justo de donde venia la queja:
- * con la barra colapsada el canto esta en x=88 y el boton ocupaba 80..116 — partido por la linea.
+ * LA CELDA DE MARCA YA NO SIGUE A LA BARRA LATERAL (2026-11-27). Lo hacía mientras la barra superior
+ * iba de borde a borde: el logo se centraba sobre la columna de la barra lateral, y estas pruebas
+ * fijaban que su ancho la siguiera en los dos estados. La barra superior es ahora una tarjeta
+ * flotante, separada de los bordes, así que no hay canto con el que alinearse: la marca es el logo
+ * con su nombre, pegada a la izquierda, y mide lo mismo con la barra lateral abierta que plegada.
  */
-describe("SHeader — la celda de marca sigue a la barra", () => {
+describe("SHeader — la marca", () => {
   const celda = (wrapper) => wrapper.find(".deasy-header-marca");
 
-  it("con la barra abierta mide lo que la barra", () => {
-    expect(celda(montar({ menuOpen: true })).classes()).toContain("xl:w-(--ancho-barra-lateral)");
-  });
-
-  it("con la barra colapsada mide lo que el rail", () => {
-    expect(celda(montar({ menuOpen: false })).classes()).toContain("xl:w-22");
-  });
-
-  it("los dos anchos son EXCLUYENTES: nunca los dos a la vez", () => {
+  it("no cambia de ancho con el estado de la barra lateral", () => {
     for (const menuOpen of [true, false]) {
-      const anchos = celda(montar({ menuOpen })).classes().filter((c) => c.startsWith("xl:w-"));
-      expect(anchos).toHaveLength(1);
+      const anchos = celda(montar({ menuOpen })).classes().filter((c) => c.includes("w-"));
+      expect(anchos).toEqual([]);
     }
   });
 
@@ -87,13 +81,7 @@ describe("SHeader — la celda de marca sigue a la barra", () => {
     expect(celda(montar({ menuOpen: true })).find('[aria-label="Ir al inicio"]').exists()).toBe(true);
   });
 
-  /* El vinculo solo existe de `xl` para arriba: por debajo la `aside` esta fuera de pantalla y no
-     hay columna con la que alinearse. Si estas clases perdieran el prefijo, el header reservaria
-     282 px de barra en un movil de 375. */
-  it("el vinculo con la barra es SOLO de xl para arriba", () => {
-    for (const menuOpen of [true, false]) {
-      const anchos = celda(montar({ menuOpen })).classes().filter((c) => c.includes("w-"));
-      expect(anchos.every((c) => c.startsWith("xl:"))).toBe(true);
-    }
+  it("lleva el nombre junto al logo", () => {
+    expect(celda(montar({ menuOpen: true })).find(".deasy-header-marca__nombre").text()).toBe("Deasy");
   });
 });
