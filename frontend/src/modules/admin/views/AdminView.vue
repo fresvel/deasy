@@ -131,65 +131,50 @@
                  </template>
                </AppPageHeader>
                
-               <div class="deasy-tile-grid deasy-tile-grid--simple">
-                 <!-- Un solo índice para los siete grupos. Antes eran cinco bloques calcados. -->
-                 <template v-if="showSectionIndex">
-                    <AppNavCard
-                      simple
-                      v-for="item in currentSectionItems"
-                      :key="item.key"
-                      :title="item.label"
-                      :description="item.description || 'Administra y configura los datos de esta sección.'"
-                      :icon="resolveIconMeta(item.icon, item.label).icon"
-                      show-arrow
-                      @click="openItem(item)"
-                    />
-                      <!-- LOS DOS MAPAS TIENEN TARJETA PROPIA (dueño, 2026-11-27). Al organigrama se
-                           entraba por la tarjeta «Unidades y cargos», que lo abría en lugar de sus
-                           tablas, y al mapa de procesos sólo por una pestaña. Ahora las tarjetas de
-                           tablas abren tablas, y cada mapa se abre desde la suya. -->
-                      <AppNavCard
-                      simple
-                        v-if="selectedSection === 'institucion' && tableMap.units"
-                        title="Organigrama"
-                        description="El mapa de las unidades y sus órganos: quién depende de quién, con sus puestos."
-                        :icon="IconSitemap"
-                        show-arrow
-                        @click="navigateToTable('units', UNIT_GRAPH_SLUG)"
-                      />
-                      <AppNavCard
-                      simple
-                        v-if="selectedSection === 'procesos' && tableMap.processes"
-                        title="Mapa de procesos"
-                        description="El mapa de los procesos, sus configuraciones y los entregables de cada una."
-                        :icon="IconSitemap"
-                        show-arrow
-                        @click="navigateToTable('processes', PROCESS_GRAPH_SLUG)"
-                      />
-                      <!-- Los canales NO son una tabla ni cuelgan de ninguna: su tarjeta va aqui,
-                           en la portada de Institucion, junto a las que si lo son. -->
-                      <AppNavCard
-                      simple
-                        v-if="selectedSection === 'institucion'"
-                        title="Canales de mensajería"
-                        description="Por dónde puede alguien demostrar que un teléfono es suyo. Estado de Telegram y WhatsApp."
-                        :icon="IconMessage2"
-                        show-arrow
-                        @click="abrirCanales()"
-                      />
-                      <!-- Los textos legales tampoco son una tabla: viven en el almacén, no en una
-                           columna. Y la tarjeta se esconde sin permiso de lectura, porque quien
-                           administra unidades no tiene por que ver el borrador de un texto legal. -->
-                      <AppNavCard
-                      simple
-                        v-if="selectedSection === 'institucion' && puedeVerLegales"
-                        title="Documentos legales"
-                        description="Términos de uso y tratamiento de datos: redactar, publicar y retirar. Lo publicado es inmutable."
-                        :icon="IconGavel"
-                        show-arrow
-                        @click="abrirLegales()"
-                      />
-                    <div v-if="traceabilityTables.length" class="deasy-tile-grid__fila mt-2">
+               <!-- LAS TARJETAS DEL MENÚ: CINCO POR PÁGINA, CENTRADAS (dueño, 2026-11-27). Con más de cinco
+                    no bajan a otra fila: se pasa de página con las flechas de los lados. La lista
+                    sale de `tarjetasDelIndice`, que junta las de tablas con las que no lo son —los
+                    dos mapas, canales y textos legales—. «Trazabilidad y soporte» va aparte, debajo
+                    y a todo el ancho: no es parte del menú. -->
+               <div class="deasy-tile-pager">
+                 <AppButton
+                   v-if="paginasDeTarjetas > 1"
+                   variant="neutral-outline"
+                   icon-only
+                   :disabled="paginaDeTarjetas === 0"
+                   title="Tarjetas anteriores"
+                   aria-label="Tarjetas anteriores"
+                   @click="paginaDeTarjetas -= 1"
+                 >
+                   <IconChevronLeft class="h-4 w-4" />
+                 </AppButton>
+                 <div class="deasy-tile-grid deasy-tile-grid--simple">
+                   <AppNavCard
+                     v-for="tarjeta in tarjetasVisibles"
+                     :key="tarjeta.key"
+                     simple
+                     :title="tarjeta.title"
+                     :description="tarjeta.description"
+                     :icon="tarjeta.icon"
+                     @click="tarjeta.abrir()"
+                   />
+                 </div>
+                 <AppButton
+                   v-if="paginasDeTarjetas > 1"
+                   variant="neutral-outline"
+                   icon-only
+                   :disabled="paginaDeTarjetas >= paginasDeTarjetas - 1"
+                   title="Más tarjetas"
+                   aria-label="Más tarjetas"
+                   @click="paginaDeTarjetas += 1"
+                 >
+                   <IconChevronRight class="h-4 w-4" />
+                 </AppButton>
+               </div>
+               <p v-if="paginasDeTarjetas > 1" class="deasy-tile-pager__cuenta">
+                 {{ paginaDeTarjetas + 1 }} de {{ paginasDeTarjetas }}
+               </p>
+                    <div v-if="showSectionIndex && traceabilityTables.length">
                       <button
                         type="button"
                         class="deasy-picker deasy-picker--flat justify-between"
@@ -201,7 +186,7 @@
                         </span>
                         <IconChevronDown class="h-4 w-4 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': traceabilityOpen }" />
                       </button>
-                      <div v-show="traceabilityOpen" class="deasy-tile-grid deasy-tile-grid--simple mt-3">
+                      <div v-show="traceabilityOpen" class="deasy-tile-grid deasy-tile-grid--suelta mt-3">
                         <AppNavCard
                       simple
                           v-for="table in traceabilityTables"
@@ -215,20 +200,6 @@
                         />
                       </div>
                     </div>
-                 </template>
-                 <template v-else>
-                    <AppNavCard
-                      simple
-                      v-for="group in homeGroups"
-                      :key="group.key"
-                      :title="group.label"
-                      :description="descriptionForGroup(group)"
-                      :icon="groupIconMeta(group).icon"
-                      show-arrow
-                      @click="openGroupFromHome(group)"
-                    />
-                 </template>
-               </div>
             </template>
           </div>
         </div>
@@ -273,7 +244,7 @@
 
 <script setup>
 
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
@@ -292,6 +263,8 @@ import {
   // importaba: en `<script setup>` eso no es un error, es `undefined`, asi que `AppNavCard` recibia
   // un icono vacio y la tarjeta salia sin glifo. No lo ve el build ni el lint.
   IconMessage2,
+  IconChevronLeft,
+  IconChevronRight,
   IconGavel,
   IconSitemap,
 } from '@tabler/icons-vue'
@@ -841,6 +814,77 @@ const openGroupFromHome = (group) => {
   }
   openGroupIndex(group);
 };
+
+// LAS TARJETAS DEL MENÚ, EN UNA SOLA LISTA. En el inicio son los grupos; en el índice de una
+// sección, sus ítems más las tarjetas que no son una tabla. Se pintan de cinco en cinco.
+const TARJETAS_POR_PAGINA = 5;
+const tarjetasDelIndice = computed(() => {
+  if (!showSectionIndex.value) {
+    return homeGroups.value.map((group) => ({
+      key: group.key,
+      title: group.label,
+      description: descriptionForGroup(group),
+      icon: groupIconMeta(group).icon,
+      abrir: () => openGroupFromHome(group)
+    }));
+  }
+  const tarjetas = currentSectionItems.value.map((item) => ({
+    key: item.key,
+    title: item.label,
+    description: item.description || "Administra y configura los datos de esta sección.",
+    icon: resolveIconMeta(item.icon, item.label).icon,
+    abrir: () => openItem(item)
+  }));
+  // Los dos mapas tienen tarjeta propia: al organigrama se entraba por «Unidades y cargos», que lo
+  // abría en lugar de sus tablas, y al mapa de procesos sólo por una pestaña.
+  if (selectedSection.value === "institucion" && tableMap.value.units) {
+    tarjetas.push({
+      key: "organigrama",
+      title: "Organigrama",
+      description: "El mapa de las unidades y sus órganos: quién depende de quién, con sus puestos.",
+      icon: IconSitemap,
+      abrir: () => navigateToTable("units", UNIT_GRAPH_SLUG)
+    });
+  }
+  if (selectedSection.value === "procesos" && tableMap.value.processes) {
+    tarjetas.push({
+      key: "mapa-de-procesos",
+      title: "Mapa de procesos",
+      description: "El mapa de los procesos, sus configuraciones y los entregables de cada una.",
+      icon: IconSitemap,
+      abrir: () => navigateToTable("processes", PROCESS_GRAPH_SLUG)
+    });
+  }
+  // Los canales y los textos legales tampoco son tablas. La de textos legales se esconde sin
+  // permiso de lectura: quien administra unidades no tiene por qué ver el borrador de un texto.
+  if (selectedSection.value === "institucion") {
+    tarjetas.push({
+      key: "canales",
+      title: "Canales de mensajería",
+      description: "Por dónde puede alguien demostrar que un teléfono es suyo. Estado de Telegram y WhatsApp.",
+      icon: IconMessage2,
+      abrir: () => abrirCanales()
+    });
+    if (puedeVerLegales.value) {
+      tarjetas.push({
+        key: "legales",
+        title: "Documentos legales",
+        description: "Términos de uso y tratamiento de datos: redactar, publicar y retirar. Lo publicado es inmutable.",
+        icon: IconGavel,
+        abrir: () => abrirLegales()
+      });
+    }
+  }
+  return tarjetas;
+});
+const paginaDeTarjetas = ref(0);
+const paginasDeTarjetas = computed(() => Math.max(1, Math.ceil(tarjetasDelIndice.value.length / TARJETAS_POR_PAGINA)));
+const tarjetasVisibles = computed(() => {
+  const desde = Math.min(paginaDeTarjetas.value, paginasDeTarjetas.value - 1) * TARJETAS_POR_PAGINA;
+  return tarjetasDelIndice.value.slice(desde, desde + TARJETAS_POR_PAGINA);
+});
+// Al cambiar de sección se vuelve a la primera página: la segunda de otra sección puede no existir.
+watch(() => selectedSection.value, () => { paginaDeTarjetas.value = 0; });
 
 const handleManagerGoBack = () => {
   if (!selectedTable.value) {

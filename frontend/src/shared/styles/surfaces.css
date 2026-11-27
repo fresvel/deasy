@@ -265,34 +265,32 @@
        Los índices del administrador: icono grande y nombre, en una caja pequeña de fondo azul
        claro. Al pasar el ratón se vuelve azul sólido, con el icono y el nombre en blanco.
        La rejilla las reparte a ancho fijo: caben las que caben, en vez de cuatro por fila. */
-    /* CINCO O SIETE POR FILA, Y CENTRADAS (dueño, 2026-11-27). La primera versión las repartía a
-       lo que cupiera y las pegaba a la izquierda: seis tarjetas dejaban un hueco a la derecha y
-       el número por fila dependía del ancho de la ventana. Ahora la fila tiene un tope de
-       tarjetas —tres, cinco o siete según el ancho— y lo que no llena la fila queda centrado.
-       El tope se pone con relleno a los lados, no con `max-width`: dentro de esta rejilla vive
-       también el bloque de «Trazabilidad», que ocupa la fila entera.
-       Cada tarjeta mide 11rem y el hueco 1rem: 3 → 35rem · 5 → 59rem · 7 → 83rem. */
+    /* CINCO POR PÁGINA, CENTRADAS (dueño, 2026-11-27). Las tarjetas del menú no bajan a otra fila
+       cuando son más de cinco: se pasa de página (`deasy-tile-pager`). Probé antes un tope de
+       tres, cinco o siete por fila según el ancho; con paginación el número es siempre el mismo.
+       Cada tarjeta mide 11rem. En una pantalla estrecha las cinco se parten en filas centradas. */
     .deasy-tile-grid--simple {
-        --fila: 35rem;
         @apply flex flex-wrap justify-center gap-4;
-        padding-inline: max(0px, calc((100% - var(--fila)) / 2));
     }
 
-    @media (min-width: 1280px) {
-        .deasy-tile-grid--simple { --fila: 59rem; }
-    }
-
-    @media (min-width: 1760px) {
-        .deasy-tile-grid--simple { --fila: 83rem; }
-    }
-
-    .deasy-tile-grid--simple > .deasy-tile-simple {
+    .deasy-tile-grid--simple > .deasy-tile-simple,
+    .deasy-tile-grid--suelta > .deasy-tile-simple {
         flex: 0 0 11rem;
     }
 
-    /* Lo que ocupa la fila entera dentro de la rejilla: el bloque de «Trazabilidad». */
-    .deasy-tile-grid__fila {
-        flex: 0 0 100%;
+    /* Las mismas tarjetas, sin centrar ni paginar: las de «Trazabilidad y soporte», que no son el
+       menú y se reparten de izquierda a derecha a todo el ancho. */
+    .deasy-tile-grid--suelta {
+        @apply flex flex-wrap justify-start gap-4;
+    }
+
+    /* La fila de tarjetas con sus dos flechas a los lados, y la cuenta de páginas debajo. */
+    .deasy-tile-pager {
+        @apply flex items-center justify-center gap-3;
+    }
+
+    .deasy-tile-pager__cuenta {
+        @apply m-0 text-center text-xs font-medium text-muted;
     }
 
     .deasy-tile-simple {
