@@ -1,6 +1,6 @@
 <template>
   <div
-    class="graph-node graph-node--config relative rounded-2xl rounded-tl-none border-l-4 px-2.5 py-2 transition-all"
+    class="graph-node graph-node--config relative rounded-2xl rounded-t-none border-l-4 px-2.5 py-2 transition-all"
     :class="[statusBorderClass, data.highlighted ? 'graph-node--resaltado' : '']"
     :title="data.definition_name"
     @mouseenter="hover = true"

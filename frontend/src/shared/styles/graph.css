@@ -37,26 +37,23 @@
         --nodo-franja: var(--tono-borde, var(--color-line-strong));
     }
 
-    /* LA PESTAÑA DEL TIPO DE UNIDAD, COMO LA DE UNA CARPETA. No es una etiqueta pegada encima: es
-       el mismo contorno del nodo, que sube por la izquierda, rodea el texto y baja de vuelta al
-       borde superior con una curva hacia fuera. Tres piezas hacen una sola línea:
-         · la pestaña tapa el borde superior del nodo en su ancho y no tiene borde abajo;
-         · su borde izquierdo continúa el del nodo (por eso va en `left: -1px`, sobre él);
-         · `::after` dibuja la curva de la derecha con un degradado radial —transparente, un
-           píxel del color del borde, y el relleno— y de paso tapa el tramo recto que sobraría.
-       El color del borde llega por `--nodo-borde`, que declara cada estado del nodo: un degradado
-       no puede heredar `border-color`.
+    /* EL TIPO DEL NODO VA EN UNA FRANJA ENCIMA, DE BORDE A BORDE (dueño, 2026-11-27). Fue una
+       pestaña de carpeta —con su curva y un tope de 84 px para no pisar la flecha del padre—, y
+       cortaba los rótulos largos: «Comisión de …» por «Comisión de control · controla». Una franja
+       entera no pisa la flecha, que llega a su borde de arriba, así que ya no hay tope ni curva.
+       Es el mismo contorno del nodo, que sube por los dos lados: tapa su borde superior, no tiene
+       borde abajo, y las dos esquinas de arriba del nodo van rectas en la plantilla
+       (`rounded-t-none`). El color del borde llega por `--nodo-borde`, que declara cada estado.
 
        Colores (decisión del dueño): los de la pestaña seleccionada de los menús —`brand-50` de
-       fondo y `brand-600` de texto, 5.8:1—, y en gris análogo cuando la unidad no rige.
-
-       El texto tiene tope de ancho: la flecha del padre entra por el centro del nodo (120 px) y
-       la pestaña, con su curva, acaba en 110. */
+       fondo y `brand-600` de texto, 5.8:1—, en gris análogo cuando el nodo no rige, y en verde
+       marino cuando es un órgano colegiado. */
     .graph-node__tipo {
         --tipo-fondo: var(--color-brand-50);
         position: absolute;
         bottom: 100%;
         left: -1px;
+        right: -1px;
         height: 20px;
         padding: 0 10px;
         border: 1px solid var(--nodo-borde);
@@ -70,25 +67,8 @@
         line-height: 19px;
     }
 
-    .graph-node__tipo::after {
-        content: "";
-        position: absolute;
-        right: -6px;
-        bottom: 0;
-        width: 6px;
-        height: 6px;
-        background: radial-gradient(
-            circle at 100% 0,
-            transparent 4.6px,
-            var(--nodo-borde) 5.2px,
-            var(--nodo-borde) 5.8px,
-            var(--tipo-fondo) 6.4px
-        );
-    }
-
     .graph-node__tipo-texto {
         display: block;
-        max-width: 84px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -111,16 +91,6 @@
         left: -4px;
         border-left: 4px solid var(--nodo-franja);
     }
-
-    /* EN LA UNIDAD LA PESTAÑA ES UNA FRANJA DE BORDE A BORDE (decisión del dueño, 2026-11-27).
-       Con la pestaña, el rótulo de un órgano se cortaba —«Comisión de …» por «Comisión de control ·
-       controla»—: el tope de 84 px existe para no pisar la flecha del padre, y una franja entera no
-       la pisa porque la flecha llega a su borde de arriba. Sin curva, así que `::after` sobra, y la
-       esquina de arriba a la derecha del nodo va recta en la plantilla (`rounded-t-none`).
-       El proceso, la configuración y el entregable conservan la pestaña. */
-    .graph-node--unidad .graph-node__tipo { right: -1px; }
-    .graph-node--unidad .graph-node__tipo::after { display: none; }
-    .graph-node--unidad .graph-node__tipo-texto { max-width: none; }
 
     /* Y LA DE UN ÓRGANO COLEGIADO VA EN VERDE MARINO: la unidad en el azul de la marca, el órgano
        en su color. Va ANTES de la regla del nodo que no rige, que tiene la misma especificidad y

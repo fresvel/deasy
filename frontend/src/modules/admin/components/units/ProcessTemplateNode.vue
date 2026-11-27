@@ -1,6 +1,6 @@
 <template>
   <div
-    class="graph-node graph-node--template graph-node--franja relative rounded-xl rounded-tl-none bg-white px-2.5 py-2 transition-all"
+    class="graph-node graph-node--template graph-node--franja relative rounded-xl rounded-t-none bg-white px-2.5 py-2 transition-all"
     :class="[`graph-node--estado-${tonoEstado}`, data.highlighted ? 'graph-node--resaltado' : '']"
     :title="`${data.display_name} · código de plantilla: ${data.template_code}`"
     @mouseenter="hover = true"
