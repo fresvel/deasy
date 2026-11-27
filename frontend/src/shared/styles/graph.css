@@ -586,7 +586,12 @@
        y la franja del tipo en verde marino (más arriba, junto a la pestaña). La barra de la
        izquierda sigue diciendo su vigencia, como en cualquier unidad. Va con las dos clases para ganarle a la regla de
        abajo, que fija el contorno entero. */
-    .graph-node--franja.graph-node--organo { border-style: dashed; }
+    .graph-node--franja.graph-node--organo {
+        border-style: dashed;
+        /* Y lo cierra por abajo una línea firme en el azul de la marca (dueño, 2026-11-27): verde
+           arriba, azul abajo. La barra de la izquierda no se toca, que es la que dice la vigencia. */
+        border-bottom: 2px solid var(--color-brand-500);
+    }
 
     .graph-node--franja {
         border: 1px solid var(--nodo-borde);
