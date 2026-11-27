@@ -34,6 +34,25 @@ export default class BarridaDeConversaciones {
     this.graciaMs = graciaMs;
   }
 
+  static SUFIJOS_DE_PERSONA = ["@c.us", "@lid"];
+
+  static esDePersona(chat) {
+    const id = String(chat?.id?._serialized ?? "");
+    return BarridaDeConversaciones.SUFIJOS_DE_PERSONA.some((sufijo) => id.endsWith(sufijo));
+  }
+
+  /**
+   * El teléfono de una conversación, o `null` si nadie lo probó.
+   *
+   * ⚠️ DE UN `@lid` NO SE DEDUCE NADA: es un identificador opaco. Su teléfono es el que el transporte
+   * apuntó cuando WhatsApp lo puso en el sobre de un mensaje, y si no hay, no hay.
+   */
+  static numeroDe(chat) {
+    if (chat?.telefono) return String(chat.telefono);
+    const id = String(chat?.id?._serialized ?? "");
+    return id.endsWith("@c.us") ? id.replace("@c.us", "") : null;
+  }
+
   /**
    * Una pasada.
    *
@@ -44,11 +63,18 @@ export default class BarridaDeConversaciones {
 
     // Sólo conversaciones de una persona. Un grupo no se borra ni se conserva por esta regla: el
     // canal ya los ignora al recibir, así que aquí tampoco se tocan.
-    const privados = (chats ?? []).filter((c) => !c.isGroup && String(c.id?._serialized ?? "").endsWith("@c.us"));
+    //
+    // ⚠️ UNA PERSONA LLEGA CON `@c.us` O CON `@lid`, y hasta el 2026-11-26 aquí sólo se miraba el
+    // primero. Las conversaciones con `@lid` --que es como llegan hoy los mensajes-- no entraban en
+    // la barrida: ni se revisaban ni se borraban.
+    const privados = (chats ?? []).filter((c) => !c.isGroup && BarridaDeConversaciones.esDePersona(c));
     const candidatos = privados.filter((c) => this.ahora() - (c.timestamp ?? 0) * 1000 > this.graciaMs);
     if (!candidatos.length) return { revisadas: privados.length, borradas: 0 };
 
-    const numeros = candidatos.map((c) => String(c.id._serialized).replace("@c.us", ""));
+    // Se pregunta por los números que se conocen. Y se pregunta SIEMPRE que haya candidatos, aunque
+    // ninguno tenga teléfono: borrar es irreversible, y una pasada sólo borra si el backend está ahí
+    // para contestar.
+    const numeros = [...new Set(candidatos.map((c) => BarridaDeConversaciones.numeroDe(c)).filter(Boolean))];
     const verificados = await this.deasy.numerosVerificados(numeros);
 
     // ⚠️ SIN RESPUESTA NO SE BORRA NADA. `null` significa que el backend no contestó; tratarlo como
@@ -60,8 +86,11 @@ export default class BarridaDeConversaciones {
 
     let borradas = 0;
     for (const chat of candidatos) {
-      const numero = String(chat.id._serialized).replace("@c.us", "");
-      if (verificados.has(numero)) continue;
+      // ⚠️ SIN TELÉFONO PROBADO, SE BORRA. Verificar exige que el transporte pruebe el teléfono; una
+      // conversación de la que nunca se supo ninguno no pudo verificar nada, así que no hay base
+      // legal que la sostenga.
+      const numero = BarridaDeConversaciones.numeroDe(chat);
+      if (numero && verificados.has(numero)) continue;
       try {
         await chat.delete();
         borradas += 1;

@@ -80,6 +80,79 @@ describe("BarridaDeConversaciones", () => {
     assert.equal(r.borradas, 1);
   });
 
+  // ── @lid ──────────────────────────────────────────────────────────────────────────────────────
+  //
+  // Hoy los mensajes llegan con `@lid`, un identificador opaco. Hasta el 2026-11-26 la barrida sólo
+  // miraba `@c.us`, así que esas conversaciones se le escapaban enteras.
+  const chatLid = (lid, telefono, extra = {}) => ({
+    ...chat(lid, extra),
+    id: { _serialized: `${lid}@lid` },
+    telefono,
+  });
+
+  it("una conversación con @lid se revisa con el teléfono que probó el transporte", async () => {
+    const verificada = chatLid("111222333", "593999111222");
+    const desconocida = chatLid("444555666", "593988000111");
+    const preguntados = [];
+
+    const r = await new BarridaDeConversaciones({
+      cliente: { async getChats() { return [verificada, desconocida]; } },
+      deasy: { async numerosVerificados(n) { preguntados.push(...n); return new Set(["593999111222"]); } },
+      ahora: () => AHORA,
+    }).unaPasada();
+
+    assert.deepEqual(preguntados, ["593999111222", "593988000111"], "se pregunta por el TELÉFONO, no por el lid");
+    assert.equal(verificada.borrado, false);
+    assert.equal(desconocida.borrado, true);
+    assert.equal(r.revisadas, 2);
+  });
+
+  it("un @lid del que nunca se supo el teléfono se borra: no pudo verificar nada", async () => {
+    const sinTelefono = chatLid("777888999", null);
+    const preguntados = [];
+
+    const r = await new BarridaDeConversaciones({
+      cliente: { async getChats() { return [sinTelefono]; } },
+      deasy: { async numerosVerificados(n) { preguntados.push(...n); return new Set(); } },
+      ahora: () => AHORA,
+    }).unaPasada();
+
+    assert.equal(sinTelefono.borrado, true);
+    assert.deepEqual(preguntados, [], "y su identificador opaco NUNCA se manda como si fuera un número");
+    assert.equal(r.borradas, 1);
+  });
+
+  it("🔴 con @lid también: si el backend NO contesta, no se borra NADA — ni la que no tiene teléfono", async () => {
+    const conTelefono = chatLid("111222333", "593999111222");
+    const sinTelefono = chatLid("777888999", null);
+
+    const r = await new BarridaDeConversaciones({
+      cliente: { async getChats() { return [conTelefono, sinTelefono]; } },
+      deasy: { async numerosVerificados() { return null; } },
+      ahora: () => AHORA,
+    }).unaPasada();
+
+    assert.equal(conTelefono.borrado, false);
+    assert.equal(sinTelefono.borrado, false, "una pasada con el backend caído no toca nada");
+    assert.equal(r.motivo, "sin_respuesta_del_backend");
+  });
+
+  it("🔴 y si SÓLO hay conversaciones sin teléfono y el backend no contesta, tampoco", async () => {
+    const sinTelefono = chatLid("777888999", null);
+    await new BarridaDeConversaciones({
+      cliente: { async getChats() { return [sinTelefono]; } },
+      deasy: { async numerosVerificados() { return null; } },
+      ahora: () => AHORA,
+    }).unaPasada();
+    assert.equal(sinTelefono.borrado, false);
+  });
+
+  it("un @lid recién abierto tampoco se toca", async () => {
+    const enCurso = chatLid("111222333", null, { hace: 30_000 });
+    await barrida([enCurso], new Set()).unaPasada();
+    assert.equal(enCurso.borrado, false);
+  });
+
   it("sin conversaciones que revisar, no pregunta al backend", async () => {
     let pregunto = false;
     const r = await new BarridaDeConversaciones({

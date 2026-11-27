@@ -44,13 +44,52 @@ export const tonoDe = (canal) => {
   return TONOS.WARNING;
 };
 
+/** Cuánto falta, en palabras. `null` si no hay fecha o ya pasó. */
+export const dentroDe = (iso, ahora = Date.now()) => {
+  if (!iso) return null;
+  const minutos = Math.ceil((new Date(iso).getTime() - ahora) / 60_000);
+  if (!(minutos > 0)) return null;
+  if (minutos < 60) return `en ${minutos} min`;
+  const horas = Math.ceil(minutos / 60);
+  if (horas < 48) return `en ${horas} h`;
+  return `en ${Math.ceil(horas / 24)} días`;
+};
+
+/**
+ * Los bloqueos de WhatsApp, cada uno con lo que hay que HACER. Los nombres los pone el transporte
+ * (`whatsapp/tablon.go`) y pasan por `channels/src/dominio/salud.js` sin traducir.
+ *
+ * Los tres acaban igual a propósito: ninguno se arregla reiniciando, y decirlo evita el reflejo.
+ */
+const BLOQUEOS = {
+  BANEO_TEMPORAL: (canal, ahora) => {
+    const falta = dentroDe(canal.bloqueoCaduca, ahora);
+    if (canal.bloqueoCaduca && !falta) {
+      return "WhatsApp bloqueó la cuenta un tiempo y el plazo ya venció: ahora sí, reinicia el servicio de WhatsApp para volver a conectar.";
+    }
+    return `WhatsApp bloqueó la cuenta temporalmente${falta ? `; se levanta ${falta}` : ""}. Esto NO se arregla reiniciando: hay que esperar, y revisar qué se estuvo enviando.`;
+  },
+  SESION_TOMADA: () =>
+    "Otro proceso abrió esta misma sesión de WhatsApp, y sólo puede haber uno. Esto NO se arregla reiniciando: hay que encontrar el que sobra y pararlo.",
+  CLIENTE_ANTICUADO: () =>
+    "WhatsApp ya no acepta la versión con la que está hecho este servicio. Esto NO se arregla reiniciando: hay que actualizarlo.",
+};
+
 /** Qué se le dice a quien mira, que es distinto del color y a veces más importante. */
-export const explicacionDe = (canal) => {
+export const explicacionDe = (canal, ahora = Date.now()) => {
   if (!canal) return "";
   if (canal.salud === "bloqueado") {
+    const propio = BLOQUEOS[canal.estadoPlataforma];
+    if (propio) return propio(canal, ahora);
     return `La plataforma responde ${canal.estadoPlataforma ?? "con un bloqueo"}. Esto NO se arregla reiniciando: hace falta que alguien lo mire.`;
   }
-  if (canal.salud === "sin_vincular") return "Hay que escanear el código para vincular la sesión.";
+  if (canal.salud === "sin_vincular") {
+    // Si hay un error guardado, el canal ESTUVO vinculado y dejó de estarlo: no es lo mismo que no
+    // haberlo vinculado nunca, y quien mira tiene que saber que alguien lo retiró.
+    return canal.ultimoError
+      ? `Se perdió la sesión: ${canal.ultimoError}. Hay que escanear el código para volver a vincularla.`
+      : "Hay que escanear el código para vincular la sesión.";
+  }
   if (canal.salud === "caido") return canal.ultimoError || "El canal no está funcionando.";
   if (canal.evidencia === "afirmacion") {
     // Se dice literalmente que no está probado. Callarlo es lo que convierte una suposición en un

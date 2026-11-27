@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { TONOS } from "@/shared/utils/estadoTono";
 
-import { desdeHace, explicacionDe, tonoDe } from "./semaforo.js";
+import { dentroDe, desdeHace, explicacionDe, tonoDe } from "./semaforo.js";
 
 describe("tonoDe · la regla que sostiene la pantalla", () => {
   it("NUNCA pinta verde con `evidencia: afirmacion`, aunque la salud diga «sano»", () => {
@@ -72,5 +72,69 @@ describe("desdeHace", () => {
 
   it("y días cuando pasa de dos", () => {
     expect(desdeHace("2026-08-30T12:00:00.000Z", ahora)).toBe("hace 3 días");
+  });
+});
+
+// Los estados que da el transporte de WhatsApp desde que es whatsmeow (2026-11-26). Antes eran los
+// `WAState` de whatsapp-web.js y la pantalla sólo podía repetir su nombre.
+describe("explicacionDe · los bloqueos de WhatsApp, cada uno con lo que hay que hacer", () => {
+  const AHORA = new Date("2026-11-26T12:00:00Z").getTime();
+
+  it("el baneo temporal dice cuándo se levanta", () => {
+    const texto = explicacionDe(
+      { salud: "bloqueado", estadoPlataforma: "BANEO_TEMPORAL", bloqueoCaduca: "2026-11-26T18:00:00Z" },
+      AHORA,
+    );
+    expect(texto).toMatch(/bloqueó la cuenta temporalmente; se levanta en 6 h/);
+    expect(texto).toMatch(/NO se arregla reiniciando/);
+  });
+
+  it("y sin caducidad no se inventa una", () => {
+    const texto = explicacionDe({ salud: "bloqueado", estadoPlataforma: "BANEO_TEMPORAL" }, AHORA);
+    expect(texto).toMatch(/bloqueó la cuenta temporalmente\./);
+    expect(texto).not.toMatch(/se levanta/);
+  });
+
+  it("vencido el plazo, AHORA SÍ hay que reiniciar — y se dice", () => {
+    // El transporte no vuelve a conectar por su cuenta después de un baneo.
+    const texto = explicacionDe(
+      { salud: "bloqueado", estadoPlataforma: "BANEO_TEMPORAL", bloqueoCaduca: "2026-11-26T11:00:00Z" },
+      AHORA,
+    );
+    expect(texto).toMatch(/el plazo ya venció/);
+    expect(texto).not.toMatch(/NO se arregla reiniciando/);
+  });
+
+  it("la sesión tomada dice que sobra un proceso", () => {
+    const texto = explicacionDe({ salud: "bloqueado", estadoPlataforma: "SESION_TOMADA" });
+    expect(texto).toMatch(/Otro proceso abrió esta misma sesión/);
+    expect(texto).toMatch(/NO se arregla reiniciando/);
+  });
+
+  it("el cliente anticuado dice que hay que actualizar", () => {
+    const texto = explicacionDe({ salud: "bloqueado", estadoPlataforma: "CLIENTE_ANTICUADO" });
+    expect(texto).toMatch(/hay que actualizarlo/);
+    expect(texto).toMatch(/NO se arregla reiniciando/);
+  });
+
+  it("desvinculado desde el teléfono no es lo mismo que nunca vinculado", () => {
+    expect(explicacionDe({ salud: "sin_vincular" })).toBe("Hay que escanear el código para vincular la sesión.");
+    expect(explicacionDe({ salud: "sin_vincular", ultimoError: "el teléfono retiró este dispositivo" }))
+      .toBe("Se perdió la sesión: el teléfono retiró este dispositivo. Hay que escanear el código para volver a vincularla.");
+  });
+});
+
+describe("dentroDe", () => {
+  const AHORA = new Date("2026-11-26T12:00:00Z").getTime();
+
+  it("dice cuánto falta, redondeando hacia arriba", () => {
+    expect(dentroDe("2026-11-26T12:20:00Z", AHORA)).toBe("en 20 min");
+    expect(dentroDe("2026-11-26T13:30:00Z", AHORA)).toBe("en 2 h");
+    expect(dentroDe("2026-11-30T12:00:00Z", AHORA)).toBe("en 4 días");
+  });
+
+  it("sin fecha, o con una que ya pasó, no dice nada", () => {
+    expect(dentroDe(null, AHORA)).toBe(null);
+    expect(dentroDe("2026-11-26T11:00:00Z", AHORA)).toBe(null);
   });
 });

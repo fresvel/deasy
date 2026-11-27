@@ -31,7 +31,9 @@ test("sin ningún canal no arranca: no tendría nada que hacer", () => {
 // Un despliegue con Telegram y sin WhatsApp es legítimo --es el de hoy-- y al revés también. Lo que
 // no vale es ninguno de los dos.
 test("basta con UNO de los canales", () => {
-  const soloWhatsApp = leerConfiguracion({ ...COMPLETO, TELEGRAM_BOT_TOKEN: "", WHATSAPP_NUMERO: "593987650000" });
+  const soloWhatsApp = leerConfiguracion({
+    ...COMPLETO, TELEGRAM_BOT_TOKEN: "", WHATSAPP_NUMERO: "593987650000", WHATSAPP_TRANSPORTE_CLAVE: "T",
+  });
   assert.equal(soloWhatsApp.whatsapp, "593987650000");
   assert.equal(soloWhatsApp.telegram, "");
 
@@ -39,11 +41,22 @@ test("basta con UNO de los canales", () => {
   assert.equal(soloTelegram.whatsapp, "", "sin número, no se monta WhatsApp");
 });
 
-// ⚠️ WhatsApp NO lleva credenciales en el entorno: la sesión se vincula escaneando un QR. Lo que se
-// declara es la intención de tenerlo.
-test("WhatsApp no pide credenciales, sólo su número", () => {
-  const c = leerConfiguracion({ ...COMPLETO, WHATSAPP_NUMERO: "593987650000" });
+// ⚠️ WhatsApp NO lleva credenciales DE WHATSAPP en el entorno: la sesión se vincula escaneando un QR.
+// Lo que se declara es la intención de tenerlo — y la clave para hablar con su transporte, que es
+// otro servicio de la misma red.
+test("WhatsApp pide su número y la clave de su transporte, nada de WhatsApp", () => {
+  const c = leerConfiguracion({ ...COMPLETO, WHATSAPP_NUMERO: "593987650000", WHATSAPP_TRANSPORTE_CLAVE: "T" });
   assert.equal(c.whatsapp, "593987650000");
+  assert.deepEqual(c.transporteDeWhatsApp, { base: "http://whatsapp:3051", clave: "T" });
+});
+
+test("con WhatsApp declarado y sin la clave del transporte, no arranca y dice cuál falta", () => {
+  assert.throws(() => leerConfiguracion({ ...COMPLETO, WHATSAPP_NUMERO: "593987650000" }), /WHATSAPP_TRANSPORTE_CLAVE/);
+});
+
+// Pedirla siempre rompería el despliegue que sólo tiene Telegram, que es el de hoy.
+test("sin WhatsApp, la clave del transporte no se pide", () => {
+  assert.equal(leerConfiguracion(COMPLETO).transporteDeWhatsApp, null);
 });
 
 // ── LA BARRIDA VIENE APAGADA ────────────────────────────────────────────────────────────────────
@@ -51,7 +64,9 @@ test("WhatsApp no pide credenciales, sólo su número", () => {
 // Borrar una conversación SE SINCRONIZA AL TELÉFONO vinculado y es irreversible. Un servicio que
 // llega borrando en cuanto arranca es lo último que se quiere en una máquina de desarrollo, donde la
 // línea suele ser un teléfono personal con su propia agenda.
-const BASE = { DEASY_API_URL: "http://b", INTERNAL_SERVICE_KEY: "K", WHATSAPP_NUMERO: "593999" };
+const BASE = {
+  DEASY_API_URL: "http://b", INTERNAL_SERVICE_KEY: "K", WHATSAPP_NUMERO: "593999", WHATSAPP_TRANSPORTE_CLAVE: "T",
+};
 
 test("sin declararla, la barrida está apagada", () => {
   assert.equal(leerConfiguracion(BASE).barrida, false);

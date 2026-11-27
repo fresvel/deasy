@@ -23,10 +23,19 @@ export const leerConfiguracion = (env = process.env) => {
   };
 
   const telegram = String(env.TELEGRAM_BOT_TOKEN ?? "").trim();
-  // ⚠️ WhatsApp NO necesita credenciales: la sesion se vincula escaneando un QR desde el telefono.
+  // ⚠️ WhatsApp NO necesita credenciales DE WHATSAPP: la sesion se vincula escaneando un QR desde el
+  // telefono.
   // Lo que se declara es la INTENCION de tenerlo, con el numero dedicado --que ademas es lo que la
   // pantalla necesita para componer el enlace `wa.me`.
   const whatsapp = String(env.WHATSAPP_NUMERO ?? "").trim();
+  // El transporte de WhatsApp es OTRO servicio (`whatsapp`, en Go). Su clave sólo se exige si el
+  // canal está declarado: pedirla siempre rompería el despliegue que sólo tiene Telegram.
+  const transporteDeWhatsApp = whatsapp
+    ? {
+        base: String(env.WHATSAPP_TRANSPORTE_URL ?? "").trim() || "http://whatsapp:3051",
+        clave: pedir("WHATSAPP_TRANSPORTE_CLAVE"),
+      }
+    : null;
 
   if (faltan.length) {
     throw new Error(`Faltan variables de entorno: ${faltan.join(", ")}.`);
@@ -51,5 +60,5 @@ export const leerConfiguracion = (env = process.env) => {
   // Decision del dueño, 2026-09-02.
   const barrida = String(env.BARRIDA_CONVERSACIONES ?? "").trim() === "1";
 
-  return { deasy, telegram, whatsapp, barrida };
+  return { deasy, telegram, whatsapp, transporteDeWhatsApp, barrida };
 };

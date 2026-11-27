@@ -139,13 +139,94 @@ describe("CanalWhatsApp · la sesión", () => {
     const dichos = [];
     console.error = (m) => dichos.push(String(m));
     // El baneo, con nombre propio. Ninguno de los otros eventos lo caza.
-    cliente.emitir("change_state", "TOS_BLOCK");
+    cliente.emitir("change_state", "BANEO_TEMPORAL", { caduca: "2026-11-27T06:00:00Z", motivo: "demasiados mensajes" });
     console.error = antes;
 
     const estado = await canal.estado();
     assert.equal(estado.salud, "bloqueado");
-    assert.equal(estado.estadoPlataforma, "TOS_BLOCK", "crudo, para poder decirlo por su nombre");
+    assert.equal(estado.estadoPlataforma, "BANEO_TEMPORAL", "crudo, para poder decirlo por su nombre");
+    assert.equal(estado.bloqueoCaduca, "2026-11-27T06:00:00Z", "y con cuándo caduca: hasta entonces reiniciar no sirve");
+    assert.match(estado.detalle, /BANEO_TEMPORAL.*demasiados mensajes/, "el detalle es lo que el vigilante pone en su aviso");
     assert.ok(dichos.some((d) => /NO se arregla reiniciando/.test(d)));
+  });
+
+  for (const plataforma of ["SESION_TOMADA", "CLIENTE_ANTICUADO"]) {
+    it(`«${plataforma}» también es un bloqueo, y no trae caducidad`, async () => {
+      const cliente = clienteFalso();
+      const canal = new CanalWhatsApp({ cliente });
+      await canal.iniciar();
+      cliente.emitir("ready");
+
+      const antes = console.error;
+      console.error = () => {};
+      cliente.emitir("change_state", plataforma, { caduca: null, motivo: null });
+      console.error = antes;
+
+      const estado = await canal.estado();
+      assert.equal(estado.salud, "bloqueado");
+      assert.equal(estado.estadoPlataforma, plataforma);
+      assert.equal(estado.bloqueoCaduca, null);
+    });
+  }
+
+  it("al volver a conectar, del bloqueo no queda nada", async () => {
+    const cliente = clienteFalso();
+    const canal = new CanalWhatsApp({ cliente });
+    await canal.iniciar();
+    const antes = console.error;
+    console.error = () => {};
+    cliente.emitir("change_state", "BANEO_TEMPORAL", { caduca: "2026-11-27T06:00:00Z", motivo: "x" });
+    console.error = antes;
+
+    cliente.emitir("ready");
+    cliente.emitir("change_state", "CONNECTED", { caduca: null, motivo: null });
+
+    const estado = await canal.estado();
+    assert.equal(estado.salud, "sano");
+    assert.equal(estado.bloqueoCaduca, null);
+    assert.equal(estado.ultimoError, null);
+  });
+
+  // El teléfono retira el dispositivo: la sesión ya no existe, y el transporte pide vincular de
+  // nuevo. La pantalla tiene que poder decir POR QUÉ hay otra vez un código.
+  it("desvinculado desde el teléfono: pide vincular y conserva el motivo", async () => {
+    const cliente = clienteFalso();
+    const canal = new CanalWhatsApp({ cliente });
+    await canal.iniciar();
+    cliente.emitir("ready");
+
+    const silencio = { error: console.error, log: console.log };
+    console.error = () => {};
+    console.log = () => {};
+    cliente.emitir("disconnected", "el teléfono retiró este dispositivo");
+    cliente.emitir("qr", "CODIGO-NUEVO");
+    Object.assign(console, silencio);
+
+    const estado = await canal.estado();
+    assert.equal(estado.salud, "sin_vincular");
+    assert.equal(estado.necesitaVinculacion, true);
+    assert.equal(estado.ultimoError, "el teléfono retiró este dispositivo");
+    assert.equal(estado.desde, null, "ya no está conectado desde ningún momento");
+  });
+
+  // Con el transporte caído no hay sesión que valga, ni código que enseñar.
+  it("si el transporte no contesta, el canal está caído y el código viejo deja de ofrecerse", async () => {
+    const cliente = clienteFalso();
+    const canal = new CanalWhatsApp({ cliente });
+    await canal.iniciar();
+    const silencio = { error: console.error, log: console.log };
+    console.error = () => {};
+    console.log = () => {};
+    cliente.emitir("qr", "CODIGO");
+    cliente.emitir("change_state", "TRANSPORTE_CAIDO", { caduca: null, motivo: "ECONNREFUSED" });
+    cliente.emitir("disconnected", "el transporte de WhatsApp no contesta (ECONNREFUSED)");
+    Object.assign(console, silencio);
+
+    const estado = await canal.estado();
+    assert.equal(estado.salud, "caido");
+    assert.equal(estado.necesitaVinculacion, false);
+    assert.equal(canal.codigoDeVinculacion(), null);
+    assert.match(estado.ultimoError, /transporte de WhatsApp no contesta/);
   });
 
   // Un canal que se desvincula y no lo dice es el fallo que ya costó seis horas de silencio con
@@ -165,7 +246,7 @@ describe("CanalWhatsApp · la sesión", () => {
 
     const estado = await canal.estado();
     assert.equal(estado.salud, "caido");
-    assert.match(estado.detalle, /desvinculado/);
+    assert.match(estado.detalle, /sesión perdida/);
     assert.equal(estado.ultimoError, "LOGOUT", "el motivo se guarda: sin él no hay nada que enseñar");
     assert.ok(dichos.some((d) => /sesión perdida/.test(d)), "tiene que decirlo en el registro");
   });

@@ -40,7 +40,7 @@
           <AppTag :variant="tonoDe(canal)">{{ etiquetaDe(canal) }}</AppTag>
         </div>
 
-        <p class="mt-3 text-sm text-body">{{ explicacionDe(canal) }}</p>
+        <p class="mt-3 text-sm text-body">{{ explicacionDe(canal, ahora) }}</p>
 
         <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <div v-if="canal.desde">

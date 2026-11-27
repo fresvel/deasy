@@ -20,6 +20,11 @@ base de Deasy. Eso es del backend. Aquí sólo hay canales y la política que in
 que llega por ellos.
 
 ```bash
-npm test     # los unitarios: no necesitan red, ni Telegram, ni un módem
+npm test     # los unitarios: no necesitan red, ni Telegram, ni WhatsApp
 npm start    # el servicio
 ```
+
+**WhatsApp no se sostiene aquí.** Su sesión vive en el servicio `whatsapp` (`../whatsapp/`, un
+proceso de Go con whatsmeow); aquí queda `CanalWhatsApp` y un cliente que le habla por la red
+interna. Es el único canal con contenedor propio, y sólo porque su transporte no cabe en un proceso
+de Node.

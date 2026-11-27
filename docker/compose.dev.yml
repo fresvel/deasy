@@ -180,6 +180,9 @@ services:
       DEASY_API_URL: http://backend:3030/deasy/v1
     depends_on:
       - backend
+      # No espera a que esté LISTO, sólo a que arranque: `channels` aguanta que el transporte tarde
+      # o no esté, y lo dice en su estado en vez de morirse.
+      - whatsapp
     # ⚠️ SE LEVANTA SOLO SI SE CAE, como el resto de la pila. Sin esto, el 2026-08-31 el contenedor
     # murio de un SIGKILL y estuvo TRECE HORAS parado sin que nada lo dijera: el bot dejo de
     # responder a todo el mundo y no habia error en ninguna parte --el backend seguia emitiendo
@@ -227,6 +230,45 @@ services:
       # El análisis completo, en docs/arquitecturas/channels-mas-de-una-intencion.md §5.
       - channels_whatsapp:/app/.wwebjs_auth
 
+  # El transporte de WhatsApp: un proceso de Go con whatsmeow. `channels` le habla por la red
+  # interna; el backend no sabe que existe. Ver `docs/arquitecturas/microservicio-channels.md`.
+  #
+  # Tiene contenedor propio porque está en otro lenguaje y no cabe en el proceso de Node de
+  # `channels`. Es la regla: un canal sale a su contenedor cuando su transporte no cabe ahí. Telegram
+  # cabe, y se queda dentro.
+  whatsapp:
+    build:
+      context: ..
+      dockerfile: docker/whatsapp/Dockerfile
+    env_file:
+      - .env.dev
+      - path: .env.dev.runtime
+        required: false
+    # Si se cae, se levanta solo: reconectar una sesión ya vinculada tarda un par de segundos
+    # (medido el 2026-11-26: 1,6 s tras un SIGKILL).
+    restart: unless-stopped
+    # ⚠️ SIN PUERTO PUBLICADO. Escucha en :3051 y sólo `channels` tiene por qué llegar.
+    #
+    # ⚠️ Y UNA SOLA INSTANCIA. WhatsApp admite una conexión por dispositivo vinculado: dos procesos
+    # sobre la misma sesión se la quitan el uno al otro, y el canal lo enseña como SESION_TOMADA.
+    deploy:
+      replicas: 1
+    volumes:
+      # ⚠️ LA SESIÓN DE WHATSAPP VIVE AQUÍ, en SQLite. Sin este volumen cada reinicio pide volver a
+      # escanear el código desde el teléfono, y eso es un canal caído hasta que alguien lo haga.
+      #
+      # No va en el PostgreSQL del proyecto a propósito: `test:char:run` resetea esa base, y se
+      # llevaría la sesión por delante.
+      #
+      # 🔴 AQUÍ HAY DATOS PERSONALES Y LAS CLAVES DE LA CUENTA. Lo que guarda: las claves con las que
+      # este dispositivo habla como la cuenta de WhatsApp, las sesiones cifradas con cada persona que
+      # ha escrito, su identificador y su teléfono, y de cada conversación la clave y la fecha de su
+      # último mensaje --lo mínimo para poder borrarla--. NO guarda el texto de ningún mensaje ni la
+      # agenda del teléfono. Necesita la misma política que la base: quién accede y si va a copias.
+      #
+      # ⚠️ NO lo borres «por limpiar»: deja el canal caído hasta que alguien escanee un código.
+      - whatsapp_sesion:/datos
+
   analytics:
     build:
       context: ..
@@ -250,6 +292,8 @@ volumes:
     name: deasy_${DEASY_STACK:-dev}_channels_node_modules
   channels_whatsapp:
     name: deasy_${DEASY_STACK:-dev}_channels_whatsapp
+  whatsapp_sesion:
+    name: deasy_${DEASY_STACK:-dev}_whatsapp_sesion
   frontend_node_modules:
     name: deasy_${DEASY_STACK:-dev}_frontend_node_modules
   docs_node_modules:

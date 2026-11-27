@@ -195,9 +195,67 @@ está migrando y con el que llegan hoy los mensajes: del `@lid` **no se deduce e
 diseñado precisamente para que no se pueda. Medido el 2026-09-01: cinco mensajes reales, los cinco
 con `@lid`, y el canal los descartaba **en silencio**.
 
-Lo que se hace es **preguntarle a WhatsApp** (`getContactLidAndPhone`, que consulta al servidor si
-el mapeo no está en caché) y **rechazar si no responde con un teléfono**. La regla:
+Lo que se hace es **tomar el teléfono que WhatsApp pone en el sobre del mensaje** —la dirección
+alternativa de quien escribe— y **rechazar si no viene o no es un teléfono**. La regla:
 **quedarse sin saber es un resultado legítimo; inventárselo, no.**
+
+(Hasta el 2026-11-26 se le preguntaba a WhatsApp Web con `getContactLidAndPhone`. El nombre sigue en
+el código porque es la costura entre el canal y su cliente; lo que cambió es de dónde sale la
+respuesta.)
+
+#### El transporte: un servicio aparte, sin navegador (frente 35, 2026-11-26)
+
+Hasta esa fecha WhatsApp se sostenía con `whatsapp-web.js`: un Chromium conduciendo WhatsApp Web
+dentro del contenedor de `channels`. Se sustituyó por **whatsmeow**, que habla el protocolo
+directamente. La decisión, las cinco opciones que se pesaron y lo medido con un teléfono real están
+en [`D-31`](../planes/deasy/decisiones/D-31.md).
+
+whatsmeow está escrito en Go y no cabe en el proceso de Node, así que vive en **su propio
+contenedor, `whatsapp`**, y `channels` le habla por la red interna:
+
+```
+backend ──▶ channels (Node)                      whatsapp (Go, whatsmeow) ──▶ WhatsApp
+            ├─ VerificacionDeTelefono            ├─ la sesión, en SQLite
+            ├─ CanalTelegram ──▶ Telegram        ├─ el código de vinculación
+            ├─ CanalWhatsApp                     ├─ recibir, contestar, borrar
+            │    └─ ClienteDeWhatsmeow ─────────▶└─ el registro de conversaciones
+            ├─ BarridaDeConversaciones
+            └─ ServidorDeEstado
+```
+
+**La regla, acordada con el dueño: un canal sale a su contenedor cuando su transporte no cabe en el
+proceso de Node; si cabe, se queda.** Por eso sale WhatsApp y Telegram no: sacarlo dejaría la
+política —que es una sola para todos los canales— repartida o detrás de otro salto de red, a cambio
+de nada.
+
+Lo que cada lado hace y no hace:
+
+| | `channels` | `whatsapp` |
+|---|---|---|
+| Sabe qué es una llave y qué es verificar | sí | **no** |
+| Habla con el backend | sí | **no** |
+| Sostiene la sesión de WhatsApp | no | sí |
+| Guarda algo en disco | no | la sesión y el registro de conversaciones |
+
+- **`channels` pregunta y el transporte contesta** (`GET /eventos`, con espera): la foto de la
+  sesión y los mensajes que `channels` aún no ha confirmado. Se pregunta en vez de avisar por el
+  mismo motivo que el backend con `channels`: quien puede estar muerto no puede ser el responsable
+  de avisar de que lo está. Si el transporte calla dos veces seguidas, el canal pasa a **caído**.
+- **Un mensaje se confirma después de tratarlo.** Si `channels` reinicia a medias, el transporte se
+  lo vuelve a dar. Los mensajes pendientes viven **en memoria**: el texto de un mensaje no toca el
+  disco en ninguno de los dos servicios.
+- **El transporte sólo contesta a quien ya escribió.** Un «enviar» hacia una conversación que nadie
+  abrió se rechaza: sería el modelo que se retiró del backend.
+- **No guarda la agenda del teléfono.** Al vincular, el teléfono le manda a cada dispositivo su
+  agenda entera (637 contactos en el ensayo). Esa sincronización no se puede apagar —es la que trae
+  las claves con las que se borra una conversación—, así que el transporte **no la guarda**: los dos
+  almacenes de whatsmeow que la recibirían están sustituidos por unos que la descartan.
+- **Lleva su propio registro de conversaciones**, porque whatsmeow no da lista de chats y borrar uno
+  exige la clave y la fecha de su último mensaje. Guarda eso, el identificador y el teléfono probado.
+  Nada más: lo comprueba una prueba que falla si alguien añade una columna.
+
+Lo que **sigue igual que antes**: la librería no es oficial y el número puede acabar bloqueado; y la
+recepción no se puede probar sola — el latido prueba el enlace, no la entrega.
 
 Así que hoy **ninguno de los dos canales entrega el número gratis**: Telegram pide un segundo paso,
 WhatsApp pide una resolución. Lo que ambos conservan —y es lo que vale— es que **el número lo afirma
@@ -346,6 +404,25 @@ publicado en el proxy y sólo el backend habla con él.
 **Lo que hay que administrar es una cosa:** alguien tiene que **ver un QR y escanearlo** con
 un teléfono para vincular la sesión de WhatsApp. Más el estado de cada canal.
 
+Los estados que da WhatsApp, con su nombre crudo hasta la pantalla (`PLATAFORMA` en
+`channels/src/dominio/salud.js`, que repite los de `whatsapp/tablon.go`):
+
+| Estado | Qué pasó | Veredicto | Qué hay que hacer |
+|---|---|---|---|
+| `CONNECTED` | la sesión está viva | sano | nada |
+| `SIN_LATIDO` · `DESCONECTADO` | el enlace con WhatsApp se cortó; reconecta solo | degradado | esperar |
+| `BANEO_TEMPORAL` | WhatsApp bloqueó la cuenta un tiempo; trae cuándo caduca | **bloqueado** | esperar al plazo y **entonces** reiniciar `whatsapp` |
+| `SESION_TOMADA` | otro proceso abrió la misma sesión | **bloqueado** | parar el que sobra |
+| `CLIENTE_ANTICUADO` | WhatsApp ya no acepta esta versión de whatsmeow | **bloqueado** | actualizar la librería |
+| `TRANSPORTE_CAIDO` | el servicio `whatsapp` no le contesta a `channels` | caído | mirar ese contenedor |
+| *(sin vincular, con motivo)* | el teléfono retiró el dispositivo | sin vincular | escanear el código nuevo |
+
+Los tres **bloqueados** no se arreglan reiniciando, y la pantalla lo dice con lo que hay que hacer
+en cada uno.
+
+**whatsmeow no tiene versiones etiquetadas**: `whatsapp/go.mod` fija un commit. Actualizarlo es un
+cambio deliberado —es lo que arregla un `CLIENTE_ANTICUADO`— y pasa por sus pruebas.
+
 ⚠️ **Y ahí está el riesgo:** quien vea ese QR **vincula la sesión a su propio teléfono**. Es
 una toma de control. Por eso **no tiene front propio**: sería un segundo sistema de acceso
 que mantener, con su propia lista de quién puede qué.
@@ -401,8 +478,11 @@ profundo, que el bot **no** recibe el número, que el contacto trae `phone_numbe
 
 **No** está verificado, y hay que mirarlo antes de escribir código:
 
-- El detalle actual de `whatsapp-web.js` — **su código anterior en este repositorio lleva
-  años muerto y tenía errores; se escribe de nuevo**, contra su documentación de hoy.
+- ~~El detalle actual de `whatsapp-web.js`.~~ **Ya no aplica: se sustituyó por whatsmeow el
+  2026-11-26** (frente 35).
+- **Si el teléfono del sobre se puede falsificar.** El canal afirma el número que WhatsApp pone
+  junto al mensaje cuando llega con `@lid`. Quien lo pone es el servidor, no quien escribe, pero no
+  se ha comprobado contra un cliente modificado. Es el riesgo `F35.P5.T2`.
 - ~~El detalle regulatorio ecuatoriano de recibir SMS en líneas de consumidor.~~ **Ya no hace
   falta: el SMS se descartó el 2026-09-01.**
 

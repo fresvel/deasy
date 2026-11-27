@@ -32,8 +32,8 @@ export default class ServidorDeEstado {
     this.arrancado = arrancado;
     this.servidor = null;
     // La comprobación ACTIVA se cachea: la pantalla sondea cada 5 s, y preguntarle a la plataforma
-    // doce veces por minuto es maltratarla --Telegram tiene sus límites, y `getState()` de WhatsApp
-    // cruza Puppeteer--. El estado pasivo se sirve siempre fresco; el activo, cada 30 s.
+    // doce veces por minuto es maltratarla --Telegram tiene sus límites, y la de WhatsApp es una ida y
+    // vuelta al transporte--. El estado pasivo se sirve siempre fresco; el activo, cada 30 s.
     this.cacheActiva = new Map();
     this.segundosDeCache = 30;
   }

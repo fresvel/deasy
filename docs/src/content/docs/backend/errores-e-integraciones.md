@@ -89,6 +89,12 @@ sesiones de Telegram y WhatsApp, y el backend le habla por `/internal` con una c
 Escribirle a alguien por iniciativa nuestra **dejó de existir a propósito** — es lo que hace que un
 número acabe bloqueado, y no hace falta: un enlace `wa.me` abre el WhatsApp del propio usuario.
 
+Desde el 2026-11-26 la sesión de WhatsApp **tampoco conduce un navegador**: la sostiene `whatsapp`,
+un proceso de Go con whatsmeow en su propio contenedor, al que sólo `channels` le habla. El backend
+no cambió —sigue hablando únicamente con `channels`— y lo único que nota es el vocabulario de la
+pestaña de canales, que ahora nombra `BANEO_TEMPORAL`, `SESION_TOMADA` y `CLIENTE_ANTICUADO` con lo
+que hay que hacer en cada uno.
+
 El cliente de `services/external/`, que validaba cédulas y números de WhatsApp contra un
 servicio externo **de pago** (`webservices.ec`), se retiró el 2026-12-01 con sus dos rutas,
 `GET /users/validate/cedula/:cedula` y `/validate/whatsapp/:phone`. Eran **públicas**, ninguna

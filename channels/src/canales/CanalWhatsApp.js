@@ -1,7 +1,7 @@
 import Canal from "../dominio/Canal.js";
 import MensajeEntrante from "../dominio/MensajeEntrante.js";
 import { llaveDe } from "../dominio/llave.js";
-import { ESTADOS_BLOQUEADO, EVIDENCIA, SALUD } from "../dominio/salud.js";
+import { ESTADOS_BLOQUEADO, EVIDENCIA, PLATAFORMA, SALUD } from "../dominio/salud.js";
 
 /**
  * WhatsApp.
@@ -21,14 +21,15 @@ import { ESTADOS_BLOQUEADO, EVIDENCIA, SALUD } from "../dominio/salud.js";
  * dejaba a cualquiera escribir en su nombre--. Ese modelo se retiró entero: aquí escribe el usuario,
  * y por eso no cuesta nada y no hay ataque de coste.
  *
- * ⚠️ **LA LIBRERÍA NO ES OFICIAL.** Conduce un WhatsApp Web real, y WhatsApp no lo autoriza: el
- * número puede acabar bloqueado. Con un número dedicado que SÓLO RECIBE el riesgo es bajo --lo que
+ * ⚠️ **LA LIBRERÍA NO ES OFICIAL.** whatsmeow habla el protocolo de WhatsApp como si fuera un
+ * dispositivo vinculado, y WhatsApp no lo autoriza: el número puede acabar bloqueado. Con un número dedicado que SÓLO RECIBE el riesgo es bajo --lo que
  * dispara los bloqueos es el envío masivo-- pero no es cero. Es la razón por la que Telegram va
  * primero en el selector.
  */
 export default class CanalWhatsApp extends Canal {
   /**
-   * @param {object} cliente  el cliente de `whatsapp-web.js`, inyectado para poder probar sin red
+   * @param {object} cliente  el cliente del transporte (`ClienteDeWhatsmeow`), inyectado para poder
+   *                          probar sin red
    * @param {Function} [dibujarQR]  cómo se enseña el QR de vinculación
    */
   constructor({ cliente, dibujarQR = () => {}, numero = null } = {}) {
@@ -43,9 +44,12 @@ export default class CanalWhatsApp extends Canal {
     this.qr = null;
     this.detalle = "sin iniciar";
     this.iniciado = false;
-    // El `WAState` crudo que diga la plataforma. Crudo A PROPÓSITO: que la pantalla pueda enseñar
-    // `TOS_BLOCK` con su nombre en vez de un genérico que no le dice nada a quien tiene que actuar.
+    // Lo que diga la plataforma, crudo (`PLATAFORMA` en `dominio/salud.js`). Crudo A PROPÓSITO: que
+    // la pantalla pueda enseñar `BANEO_TEMPORAL` con su nombre en vez de un genérico que no le dice
+    // nada a quien tiene que actuar.
     this.estadoPlataforma = null;
+    // Sólo con un baneo temporal: cuándo deja de estarlo.
+    this.bloqueoCaduca = null;
     this.desde = null;
     this.ultimoError = null;
     this.ultimoMensajeEn = null;
@@ -114,11 +118,15 @@ export default class CanalWhatsApp extends Canal {
 
     // ⚠️ SE AVISA AL PERDER LA SESIÓN. Un canal que se desvincula y no lo dice es el fallo que ya
     // costó seis horas de silencio con Telegram: desde fuera parece sano y nadie recibe nada.
+    //
+    // Llega por dos motivos y el texto los distingue: el teléfono retiró este dispositivo --y entonces
+    // detrás viene un código nuevo para volver a vincular-- o el transporte dejó de contestar.
     this.cliente.on("disconnected", (motivo) => {
       this.conectado = false;
-      this.detalle = `desvinculado: ${motivo}`;
+      this.desde = null;
+      this.detalle = `sesión perdida: ${motivo}`;
       this.ultimoError = String(motivo ?? "");
-      console.error(`[channels] ${this.nombre}: sesión perdida — ${motivo}. Hay que volver a vincular.`);
+      console.error(`[channels] ${this.nombre}: sesión perdida — ${motivo}.`);
     });
 
     this.cliente.on("auth_failure", (motivo) => {
@@ -129,30 +137,42 @@ export default class CanalWhatsApp extends Canal {
     });
 
     // ⚠️ **ESTE ES EL EVENTO QUE FALTABA, y cubre los tres modos de muerte que pasaban en silencio.**
-    // Ninguno de los otros seis los caza: `disconnected` no salta en un CONFLICT, y `auth_failure`
-    // sólo mira el arranque. Sin esto, un canal BANEADO seguía diciendo `conectado: true`.
+    // Sin él, un canal BANEADO seguía diciendo `conectado: true`.
     //
-    //   · TOS_BLOCK / SMB_TOS_BLOCK  → WhatsApp nos bloqueó. El baneo, con nombre propio.
-    //   · CONFLICT                   → otro dispositivo se llevó la sesión.
-    //   · DEPRECATED_VERSION         → WhatsApp cambió y la librería se quedó atrás.
+    //   · BANEO_TEMPORAL     → WhatsApp bloqueó la cuenta un tiempo. Trae cuándo caduca.
+    //   · SESION_TOMADA      → otro proceso abrió esta misma sesión.
+    //   · CLIENTE_ANTICUADO  → WhatsApp cambió y whatsmeow se quedó atrás.
     //
     // Los tres piden una acción de una persona y NO se arreglan reiniciando, y por eso su veredicto
     // es `bloqueado` y no `caido`.
-    this.cliente.on("change_state", (estado) => {
+    this.cliente.on("change_state", (estado, { caduca = null, motivo = null } = {}) => {
       this.estadoPlataforma = String(estado ?? "");
+      this.bloqueoCaduca = this.estadoPlataforma === PLATAFORMA.BANEO_TEMPORAL ? caduca : null;
       if (ESTADOS_BLOQUEADO.includes(this.estadoPlataforma)) {
         this.conectado = false;
+        this.desde = null;
+        // El detalle es lo que el vigilante del backend pone en su aviso: que diga qué pasa.
+        this.detalle = `la plataforma dice ${this.estadoPlataforma}${motivo ? ` (${motivo})` : ""}`;
+        this.ultimoError = motivo ? String(motivo) : this.ultimoError;
         console.error(
           `[channels] ${this.nombre}: la plataforma dice ${this.estadoPlataforma}. Esto NO se arregla reiniciando.`
         );
       }
+      // Con el transporte caído, un código que estuviera en pantalla ya no vale: no hay a quién
+      // enseñárselo. Cuando vuelva, mandará el suyo.
+      if (this.estadoPlataforma === PLATAFORMA.TRANSPORTE_CAIDO) {
+        this.qr = null;
+        this.qrGeneradoEn = null;
+      }
     });
 
-    this.cliente.on("message", (mensaje) => {
+    // Se DEVUELVE la promesa: el cliente espera a que el mensaje esté tratado antes de confirmárselo
+    // al transporte, y así un reinicio a medias no lo pierde.
+    this.cliente.on("message", (mensaje) =>
       this.procesar(mensaje).catch((error) => {
         console.error(`[channels] ${this.nombre}: no se pudo tratar un mensaje — ${error.message}`);
-      });
-    });
+      })
+    );
 
     await this.cliente.initialize();
   }
@@ -172,12 +192,12 @@ export default class CanalWhatsApp extends Canal {
    * funciona». Prometer un verde que no se sostiene es peor que admitir el hueco: un verde falso es
    * lo que hizo que nadie mirara durante trece horas.
    *
-   * ⚠️ La comprobación ACTIVA (`getState()`) la pide quien pregunta, no se hace aquí: cruza
-   * Puppeteer y no es gratis, así que se cachea fuera. Ver `ServidorDeEstado`.
+   * ⚠️ La comprobación ACTIVA (`getState()`) la pide quien pregunta, no se hace aquí: es una ida y
+   * vuelta al transporte, así que se cachea fuera. Ver `ServidorDeEstado`.
    */
   async estado() {
     const bloqueado = ESTADOS_BLOQUEADO.includes(this.estadoPlataforma ?? "");
-    const plataformaOk = this.estadoPlataforma === "CONNECTED";
+    const plataformaOk = this.estadoPlataforma === PLATAFORMA.CONECTADA;
     return {
       // ⚠️ **LA PRUEBA GANA A LA AFIRMACIÓN, y en los dos sentidos.** Si la plataforma contesta
       // `CONNECTED`, no se puede decir «caído» aunque nuestra bandera esté a false --pasó: salía
@@ -202,6 +222,8 @@ export default class CanalWhatsApp extends Canal {
       // A diferencia de Telegram, aquí SÍ hay algo que vincular: la sesión cuelga de un teléfono.
       necesitaVinculacion: Boolean(this.qr),
       estadoPlataforma: this.estadoPlataforma ?? null,
+      // Sólo con BANEO_TEMPORAL: la pantalla dice hasta cuándo, para que nadie reinicie por reiniciar.
+      bloqueoCaduca: this.bloqueoCaduca ?? null,
       desde: this.desde ?? null,
       ultimoError: this.ultimoError ?? null,
       ultimoMensajeEn: this.ultimoMensajeEn ?? null,
@@ -210,11 +232,11 @@ export default class CanalWhatsApp extends Canal {
   }
 
   /**
-   * La comprobación ACTIVA: se le pregunta A LA PÁGINA, no a nuestra variable.
+   * La comprobación ACTIVA: se le pregunta AL TRANSPORTE, no a nuestra variable.
    *
    * ⚠️ Es la diferencia entre «arrancó» y «funciona». `this.conectado` sólo dice que llegó un `ready`
-   * alguna vez; `getState()` cruza hasta WhatsApp Web y responde AHORA. No es gratis --pasa por
-   * Puppeteer--, así que quien la llama la cachea.
+   * alguna vez; `getState()` pregunta cómo está la sesión AHORA. Es una ida y vuelta por la red
+   * interna, así que quien la llama la cachea.
    */
   async comprobarPlataforma() {
     const estado = String((await this.cliente.getState?.()) ?? "");
@@ -302,11 +324,12 @@ export default class CanalWhatsApp extends Canal {
    * como número sería AFIRMAR UNO QUE NADIE HA PROBADO, que es lo contrario de para lo que existe
    * este canal.
    *
-   * Así que se le PREGUNTA a WhatsApp: `getContactLidAndPhone` devuelve el par y consulta al
-   * servidor si el mapeo no está en caché. Y si no lo devuelve, **se rechaza**: quedarse sin saber es
+   * Así que se le PREGUNTA al cliente: `getContactLidAndPhone` devuelve el par con el teléfono que
+   * WhatsApp puso en el sobre del mensaje. Y si no lo devuelve, **se rechaza**: quedarse sin saber es
    * un resultado legítimo; inventárselo, no.
    *
-   * Medido el 2026-09-01: cinco mensajes reales, los cinco con `@lid`.
+   * Medido el 2026-09-01: cinco mensajes reales, los cinco con `@lid`. Y el 2026-11-26, con
+   * whatsmeow: el mensaje llegó con `@lid` y su teléfono venía en el sobre.
    *
    * @returns {Promise<string|null>}  los dígitos del teléfono, o `null` si no se puede afirmar
    */

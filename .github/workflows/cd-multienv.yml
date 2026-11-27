@@ -217,6 +217,41 @@ jobs:
         working-directory: backend
         run: npm run test:unit
 
+  # Los canales de mensajería: `channels` (Node) y el transporte de WhatsApp (`whatsapp`, Go).
+  #
+  # Ninguno de los dos publica imagen —viven sólo en `compose.dev.yml`—, y por eso no cuelgan de
+  # `publish-images`. Pero hasta el 2026-11-26 tampoco los probaba nadie aquí: las pruebas de
+  # `channels` sólo corrían si alguien se acordaba de lanzarlas a mano.
+  canales-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+      # Sin `npm ci`: las pruebas de `channels` no importan ninguna dependencia, a propósito.
+      - name: Channels unit tests
+        working-directory: channels
+        run: npm test
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: whatsapp/go.mod
+          cache-dependency-path: whatsapp/go.sum
+      - name: WhatsApp transport · formato
+        working-directory: whatsapp
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: WhatsApp transport · vet
+        working-directory: whatsapp
+        run: go vet ./...
+      # Corren sin red: el cliente de WhatsApp va detrás de una interfaz y el almacén es un SQLite
+      # temporal. `-race` porque el tablón lo tocan a la vez la sesión y quien pregunta.
+      - name: WhatsApp transport · pruebas
+        working-directory: whatsapp
+        run: go test -race -count=1 ./...
+      - name: WhatsApp transport · compila
+        working-directory: whatsapp
+        run: go build -trimpath -o /tmp/whatsapp .
+
   compose-validate:
     runs-on: ubuntu-latest
     steps:

@@ -21,8 +21,9 @@ export const SALUD = Object.freeze({
   SIN_VINCULAR: "sin_vincular",
   /**
    * ⚠️ DISTINTO DE `CAIDO` A PROPÓSITO: un canal bloqueado NO SE ARREGLA REINICIANDO. Es
-   * `TOS_BLOCK` (baneo), `CONFLICT` (otro se llevó la sesión) o `DEPRECATED_VERSION` (WhatsApp
-   * cambió y la librería se quedó atrás). Cada uno pide una acción distinta de una persona.
+   * `BANEO_TEMPORAL` (WhatsApp bloqueó la cuenta un tiempo), `SESION_TOMADA` (otro proceso abrió la
+   * misma sesión) o `CLIENTE_ANTICUADO` (WhatsApp cambió y whatsmeow se quedó atrás). Cada uno pide
+   * una acción distinta de una persona.
    */
   BLOQUEADO: "bloqueado",
   CAIDO: "caido",
@@ -33,20 +34,38 @@ export const SALUD = Object.freeze({
 export const EVIDENCIA = Object.freeze({
   /** El bucle de Telegram respondió. Es el nivel más alto: el sondeo **es** la recepción. */
   SONDEO: "sondeo",
-  /** La plataforma contestó a una pregunta directa (`getState`). */
+  /** La plataforma contestó a una pregunta directa: el transporte dice cómo está la sesión AHORA. */
   PLATAFORMA: "plataforma",
   /** ⚠️ SÓLO la bandera interna del canal. Con esto NUNCA se pinta verde. */
   AFIRMACION: "afirmacion",
 });
 
 /**
- * Los estados de WhatsApp que significan «esto no se arregla solo».
- * Vienen de `WAState` de `whatsapp-web.js`, y se nombran aquí para no depender de importarla.
+ * Lo que el transporte de WhatsApp dice de la sesión. Los nombres los pone el servicio `whatsapp`
+ * (`whatsapp/tablon.go`) y viajan CRUDOS hasta la pantalla; si cambias uno, cámbialo en los dos
+ * sitios y en `semaforo.js` del frontend.
+ *
+ * Hasta el 2026-11-26 aquí estaban los `WAState` de `whatsapp-web.js` (`TOS_BLOCK`, `CONFLICT`,
+ * `DEPRECATED_VERSION`…). Se fueron con la librería.
  */
+export const PLATAFORMA = Object.freeze({
+  CONECTADA: "CONNECTED",
+  DESCONECTADA: "DESCONECTADO",
+  /** El servidor dejó de contestar al latido. La sesión puede seguir viva; no se sabe. */
+  SIN_LATIDO: "SIN_LATIDO",
+  /** WhatsApp bloqueó la cuenta durante un tiempo. Trae cuándo caduca. */
+  BANEO_TEMPORAL: "BANEO_TEMPORAL",
+  /** Otro proceso abrió esta misma sesión, y WhatsApp sólo deja una conexión por dispositivo. */
+  SESION_TOMADA: "SESION_TOMADA",
+  /** WhatsApp ya no acepta la versión de whatsmeow con la que está compilado el transporte. */
+  CLIENTE_ANTICUADO: "CLIENTE_ANTICUADO",
+  /** No es de WhatsApp: es `channels` diciendo que el servicio `whatsapp` no le contesta. */
+  TRANSPORTE_CAIDO: "TRANSPORTE_CAIDO",
+});
+
+/** Los que significan «esto no se arregla solo». */
 export const ESTADOS_BLOQUEADO = Object.freeze([
-  "TOS_BLOCK",
-  "SMB_TOS_BLOCK",
-  "CONFLICT",
-  "DEPRECATED_VERSION",
-  "PROXYBLOCK",
+  PLATAFORMA.BANEO_TEMPORAL,
+  PLATAFORMA.SESION_TOMADA,
+  PLATAFORMA.CLIENTE_ANTICUADO,
 ]);

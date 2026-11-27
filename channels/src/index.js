@@ -5,7 +5,8 @@ import ClienteDeDeasy from "./infra/ClienteDeDeasy.js";
 import ClienteDeTelegram from "./infra/ClienteDeTelegram.js";
 import CanalTelegram from "./canales/CanalTelegram.js";
 import CanalWhatsApp from "./canales/CanalWhatsApp.js";
-import { crearClienteDeWhatsApp, dibujarQREnConsola } from "./infra/ClienteDeWhatsApp.js";
+import ClienteDeWhatsmeow from "./infra/ClienteDeWhatsmeow.js";
+import { dibujarQREnConsola } from "./infra/qrEnConsola.js";
 import VerificacionDeTelefono from "./dominio/VerificacionDeTelefono.js";
 
 /**
@@ -22,14 +23,15 @@ const arrancar = async () => {
   const politica = new VerificacionDeTelefono(deasy);
 
   // Cada canal se monta SÓLO si su despliegue lo declara. Un servidor con Telegram y sin WhatsApp es
-  // legítimo --y es el de hoy-- y no debe arrastrar un Chromium arrancado para nada.
+  // legítimo --y es el de hoy-- y no debe abrir una sesión de WhatsApp para nada. El servicio
+  // `whatsapp` obedece a la misma variable: sin `WHATSAPP_NUMERO` se queda en pie sin conectarse.
   const canales = [];
   if (config.telegram) {
     canales.push(new CanalTelegram({ telegram: new ClienteDeTelegram({ token: config.telegram }) }));
   }
   if (config.whatsapp) {
     canales.push(new CanalWhatsApp({
-      cliente: crearClienteDeWhatsApp(),
+      cliente: new ClienteDeWhatsmeow(config.transporteDeWhatsApp),
       dibujarQR: dibujarQREnConsola,
       numero: config.whatsapp,
     }));
@@ -51,7 +53,8 @@ const arrancar = async () => {
   // esta regla conserva exactamente lo que tiene base legal.
   //
   // ⚠️ SOLO WHATSAPP. Telegram no acumula nada por su cuenta --el sondeo entrega y olvida-- mientras
-  // que WhatsApp Web sincroniza y guarda en el perfil de Chromium. La barrida existe por eso.
+  // que en WhatsApp la conversación se queda en el teléfono y en el registro del transporte. La
+  // barrida existe por eso.
   //
   // ⚠️ Y CADA SEIS HORAS, no cada minuto: borrar SE SINCRONIZA AL TELEFONO y es irreversible, asi que
   // no hay ninguna prisa por hacerlo seguido. Lo que importa es que se haga, no que se haga pronto.
