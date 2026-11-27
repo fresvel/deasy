@@ -189,7 +189,7 @@
                         show-arrow
                         @click="abrirLegales()"
                       />
-                    <div v-if="traceabilityTables.length" class="col-span-full mt-2">
+                    <div v-if="traceabilityTables.length" class="deasy-tile-grid__fila mt-2">
                       <button
                         type="button"
                         class="deasy-picker deasy-picker--flat justify-between"
@@ -201,7 +201,7 @@
                         </span>
                         <IconChevronDown class="h-4 w-4 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': traceabilityOpen }" />
                       </button>
-                      <div v-show="traceabilityOpen" class="deasy-tile-grid mt-3">
+                      <div v-show="traceabilityOpen" class="deasy-tile-grid deasy-tile-grid--simple mt-3">
                         <AppNavCard
                       simple
                           v-for="table in traceabilityTables"
