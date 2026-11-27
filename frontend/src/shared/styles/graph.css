@@ -112,6 +112,24 @@
         border-left: 4px solid var(--nodo-franja);
     }
 
+    /* EN LA UNIDAD LA PESTAÑA ES UNA FRANJA DE BORDE A BORDE (decisión del dueño, 2026-11-27).
+       Con la pestaña, el rótulo de un órgano se cortaba —«Comisión de …» por «Comisión de control ·
+       controla»—: el tope de 84 px existe para no pisar la flecha del padre, y una franja entera no
+       la pisa porque la flecha llega a su borde de arriba. Sin curva, así que `::after` sobra, y la
+       esquina de arriba a la derecha del nodo va recta en la plantilla (`rounded-t-none`).
+       El proceso, la configuración y el entregable conservan la pestaña. */
+    .graph-node--unidad .graph-node__tipo { right: -1px; }
+    .graph-node--unidad .graph-node__tipo::after { display: none; }
+    .graph-node--unidad .graph-node__tipo-texto { max-width: none; }
+
+    /* Y LA DE UN ÓRGANO COLEGIADO VA EN VERDE MARINO: la unidad en el azul de la marca, el órgano
+       en su color. Va ANTES de la regla del nodo que no rige, que tiene la misma especificidad y
+       tiene que ganarle: un órgano que no rige se ve gris, como cualquier unidad. */
+    .graph-node--organo .graph-node__tipo {
+        --tipo-fondo: var(--color-marino-100);
+        color: var(--color-marino-800);
+    }
+
     .graph-node--inactivo .graph-node__tipo {
         --tipo-fondo: var(--color-gray-100);
         color: var(--color-icon);
@@ -564,9 +582,9 @@
        izquierda con el tono de su vigencia (`graph-node--estado-<tono>` pone `--tono-borde`). Va
        DESPUÉS de `--activo` / `--inactivo` porque esas dos fijan el color de los cuatro lados, y
        trae el borde entero: en la plantilla ya no hay utilidad `border`, que ganaría a esta regla. */
-    /* EL ÓRGANO COLEGIADO (frente 28): la misma pieza que una unidad, con el contorno discontinuo.
-       No lleva color propio a propósito —el color de la franja ya dice su vigencia—: lo que cambia
-       es la clase de cosa, y eso lo dice la línea. Va con las dos clases para ganarle a la regla de
+    /* EL ÓRGANO COLEGIADO (frente 28): la misma pieza que una unidad, con el contorno discontinuo
+       y la franja del tipo en verde marino (más arriba, junto a la pestaña). La barra de la
+       izquierda sigue diciendo su vigencia, como en cualquier unidad. Va con las dos clases para ganarle a la regla de
        abajo, que fija el contorno entero. */
     .graph-node--franja.graph-node--organo { border-style: dashed; }
 

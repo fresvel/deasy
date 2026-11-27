@@ -1,6 +1,6 @@
 <template>
   <div
-    class="graph-node graph-node--unidad graph-node--franja relative rounded-xl rounded-tl-none px-3 py-2.5 transition-all"
+    class="graph-node graph-node--unidad graph-node--franja relative rounded-xl rounded-t-none px-3 py-2.5 transition-all"
     :class="[
       `graph-node--estado-${tonoVigencia(data.estado)}`,
       data.estado === 'vigente' ? 'graph-node--activo bg-white' : 'graph-node--inactivo bg-white',
@@ -13,12 +13,12 @@
   >
     <Handle type="target" :position="Position.Top" class="graph-node__handle" />
 
-    <!-- EL TIPO DE UNIDAD VA EN UNA PESTAÑA DE CARPETA (2026-11-24): el contorno del nodo sube, la
-         rodea y vuelve a bajar con una curva, como una sola pieza. Dice qué clase de cosa es el nodo
-         y casi nunca cambia; abajo queda lo que sí cambia —vigencia y puestos—. Con el tipo y la
-         vigencia dentro, el nodo medía hasta 296 px donde el trazado reserva 210, y se pisaban.
-         El texto se corta con puntos suspensivos: el nombre entero va en `title`. La esquina de
-         arriba a la izquierda del nodo va recta (`rounded-tl-none`) porque ahí sigue la pestaña. -->
+    <!-- EL TIPO DE UNIDAD VA EN UNA FRANJA SOBRE EL NODO, de borde a borde (2026-11-27; antes era una
+         pestaña de carpeta, que cortaba el rótulo de los órganos). Dice qué clase de cosa es el nodo
+         y casi nunca cambia; abajo queda lo que sí cambia —vigencia y puestos—. Azul en una unidad,
+         verde marino en un órgano colegiado.
+         Si aun así no cabe, se corta con puntos suspensivos: el nombre entero va en `title`. Las dos
+         esquinas de arriba del nodo van rectas (`rounded-t-none`) porque ahí sigue la franja. -->
     <span class="graph-node__tipo graph-node__tipo--franja" :title="rotuloDelTipo">
       <span class="graph-node__tipo-texto">{{ rotuloDelTipo }}</span>
     </span>

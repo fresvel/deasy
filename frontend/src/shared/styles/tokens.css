@@ -199,6 +199,14 @@
     --color-orange-900: #7e2410;
     --color-orange-950: #511c10;
 
+    /* VERDE MARINO: el color de los ÓRGANOS COLEGIADOS en el organigrama (frente 28). Lo eligió el
+       dueño el 2026-11-27 —`#54ff9f`, el 400— para que un órgano no se confunda con una unidad.
+       NO es un tono de estado: «vigente» sigue siendo `success`. El 100 es el 400 al 35 % sobre
+       blanco, y el 800 es el texto que va encima (5.88:1). Sólo se declaran los que se gastan. */
+    --color-marino-100: #c3ffde;
+    --color-marino-400: #54ff9f;
+    --color-marino-800: #0b6b3a;
+
     --color-blue-light-25: #f5fbff;
     --color-blue-light-50: #f0f9ff;
     --color-blue-light-100: #e0f2fe;

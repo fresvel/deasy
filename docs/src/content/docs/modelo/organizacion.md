@@ -246,7 +246,8 @@ sitio lo decide la función de su tipo:
 | Asesoría | a un costado | continua |
 | Control | al costado opuesto | discontinua |
 
-Un órgano lleva el contorno discontinuo, y su pestaña dice además qué hace: «Consejo · gobierna».
+Un órgano lleva el contorno discontinuo y la franja de arriba en verde —la de una unidad es azul—, y
+esa franja dice además qué hace: «Consejo · gobierna».
 Su línea no tiene flecha, porque no es «depende de».
 
 En la vista orgánica hay un interruptor, **Órganos**, que los quita: un consejo por escuela y un
