@@ -265,36 +265,50 @@
        Los índices del administrador: icono grande y nombre, en una caja pequeña de fondo azul
        claro. Al pasar el ratón se vuelve azul sólido, con el icono y el nombre en blanco.
        La rejilla las reparte a ancho fijo: caben las que caben, en vez de cuatro por fila. */
-    /* CINCO POR PÁGINA, CENTRADAS (dueño, 2026-11-27). Las tarjetas del menú no bajan a otra fila
-       cuando son más de cinco: se pasa de página (`deasy-tile-pager`). Probé antes un tope de
-       tres, cinco o siete por fila según el ancho; con paginación el número es siempre el mismo.
-       Cada tarjeta mide 11rem. En una pantalla estrecha las cinco se parten en filas centradas. */
+    /* UNA FILA DE CINCO, DEL ANCHO DE LA PÁGINA (dueño, 2026-11-27). Cada tarjeta mide un quinto
+       del ancho —menos los cuatro huecos—, así que cinco llenan la fila de borde a borde y
+       alinean con la cabecera de encima y el bloque de debajo. Con menos de cinco conservan ese
+       mismo tamaño y quedan centradas: una tarjeta mide igual en todas las secciones.
+       Antes eran de ancho fijo y flotaban en el centro, más estrechas que todo lo demás.
+       En pantallas estrechas pasan a tres y a dos por fila. */
     .deasy-tile-grid--simple {
+        --por-fila: 2;
         @apply flex flex-wrap justify-center gap-4;
     }
 
-    .deasy-tile-grid--simple > .deasy-tile-simple,
-    .deasy-tile-grid--suelta > .deasy-tile-simple {
-        flex: 0 0 11rem;
+    @media (min-width: 640px) {
+        .deasy-tile-grid--simple { --por-fila: 3; }
     }
 
-    /* Las mismas tarjetas, sin centrar ni paginar: las de «Trazabilidad y soporte», que no son el
-       menú y se reparten de izquierda a derecha a todo el ancho. */
+    @media (min-width: 1280px) {
+        .deasy-tile-grid--simple { --por-fila: 5; }
+    }
+
+    .deasy-tile-grid--simple > .deasy-tile-simple {
+        flex: 0 0 calc((100% - (var(--por-fila) - 1) * 1rem) / var(--por-fila));
+    }
+
+    /* Las mismas tarjetas, sin centrar ni paginar y a ancho fijo: las de «Trazabilidad y
+       soporte», que no son el menú y se reparten de izquierda a derecha. */
     .deasy-tile-grid--suelta {
         @apply flex flex-wrap justify-start gap-4;
     }
 
-    /* La fila de tarjetas con sus dos flechas a los lados, y la cuenta de páginas debajo. */
+    .deasy-tile-grid--suelta > .deasy-tile-simple {
+        flex: 0 0 11rem;
+    }
+
+    /* El paginador, bajo la fila y centrado: las dos flechas con la cuenta en medio. */
     .deasy-tile-pager {
-        @apply flex items-center justify-center gap-3;
+        @apply mt-4 flex items-center justify-center gap-3;
     }
 
     .deasy-tile-pager__cuenta {
-        @apply m-0 text-center text-xs font-medium text-muted;
+        @apply text-sm font-medium text-muted;
     }
 
     .deasy-tile-simple {
-        @apply flex h-36 w-full flex-col items-center justify-center gap-3 rounded-2xl border p-3 text-center transition-colors;
+        @apply flex h-40 w-full flex-col items-center justify-center gap-3 rounded-2xl border p-3 text-center transition-colors;
         /* El fondo es el azul claro de lo seleccionado, y el icono va OSCURO en reposo (dueño,
            2026-11-27): la primera versión era blanca con el icono azul. */
         border-color: var(--color-brand-100);
@@ -314,7 +328,7 @@
     }
 
     .deasy-tile-simple__icono {
-        @apply h-10 w-10 shrink-0;
+        @apply h-12 w-12 shrink-0;
     }
 
     /* LOS ICONOS, DE COLORES (prueba pedida por el dueño, 2026-11-27). Seis tonos que se repiten
@@ -330,7 +344,7 @@
     .deasy-tile-simple:hover .deasy-tile-simple__icono { color: var(--color-white); }
 
     .deasy-tile-simple__nombre {
-        @apply text-sm font-semibold leading-tight text-strong;
+        @apply text-base font-semibold leading-tight text-strong;
     }
 
     .deasy-tile-simple:hover .deasy-tile-simple__nombre {

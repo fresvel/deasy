@@ -131,14 +131,25 @@
                  </template>
                </AppPageHeader>
                
-               <!-- LAS TARJETAS DEL MENÚ: CINCO POR PÁGINA, CENTRADAS (dueño, 2026-11-27). Con más de cinco
-                    no bajan a otra fila: se pasa de página con las flechas de los lados. La lista
-                    sale de `tarjetasDelIndice`, que junta las de tablas con las que no lo son —los
-                    dos mapas, canales y textos legales—. «Trazabilidad y soporte» va aparte, debajo
-                    y a todo el ancho: no es parte del menú. -->
-               <div class="deasy-tile-pager">
+               <!-- LAS TARJETAS DEL MENÚ: UNA FILA DE CINCO, DEL ANCHO DE LA PÁGINA (dueño, 2026-11-27).
+                    Miden lo mismo en todas las secciones —un quinto del ancho— y la fila ocupa lo
+                    mismo que la cabecera de arriba y el bloque de abajo, así que los tres se leen
+                    como una columna. Con más de cinco no bajan a otra fila ni dejan una página con
+                    una sola tarjeta: las flechas desplazan la fila, que sigue llena. Con menos de
+                    cinco, quedan centradas. «Trazabilidad y soporte» va aparte: no es el menú. -->
+               <div class="deasy-tile-grid deasy-tile-grid--simple">
+                 <AppNavCard
+                   v-for="tarjeta in tarjetasVisibles"
+                   :key="tarjeta.key"
+                   simple
+                   :title="tarjeta.title"
+                   :description="tarjeta.description"
+                   :icon="tarjeta.icon"
+                   @click="tarjeta.abrir()"
+                 />
+               </div>
+               <div v-if="paginasDeTarjetas > 1" class="deasy-tile-pager">
                  <AppButton
-                   v-if="paginasDeTarjetas > 1"
                    variant="neutral-outline"
                    icon-only
                    :disabled="paginaDeTarjetas === 0"
@@ -148,19 +159,8 @@
                  >
                    <IconChevronLeft class="h-4 w-4" />
                  </AppButton>
-                 <div class="deasy-tile-grid deasy-tile-grid--simple">
-                   <AppNavCard
-                     v-for="tarjeta in tarjetasVisibles"
-                     :key="tarjeta.key"
-                     simple
-                     :title="tarjeta.title"
-                     :description="tarjeta.description"
-                     :icon="tarjeta.icon"
-                     @click="tarjeta.abrir()"
-                   />
-                 </div>
+                 <span class="deasy-tile-pager__cuenta">{{ paginaDeTarjetas + 1 }} de {{ paginasDeTarjetas }}</span>
                  <AppButton
-                   v-if="paginasDeTarjetas > 1"
                    variant="neutral-outline"
                    icon-only
                    :disabled="paginaDeTarjetas >= paginasDeTarjetas - 1"
@@ -171,10 +171,7 @@
                    <IconChevronRight class="h-4 w-4" />
                  </AppButton>
                </div>
-               <p v-if="paginasDeTarjetas > 1" class="deasy-tile-pager__cuenta">
-                 {{ paginaDeTarjetas + 1 }} de {{ paginasDeTarjetas }}
-               </p>
-                    <div v-if="showSectionIndex && traceabilityTables.length">
+                    <div v-if="showSectionIndex && traceabilityTables.length" class="mt-6">
                       <button
                         type="button"
                         class="deasy-picker deasy-picker--flat justify-between"
@@ -880,7 +877,11 @@ const tarjetasDelIndice = computed(() => {
 const paginaDeTarjetas = ref(0);
 const paginasDeTarjetas = computed(() => Math.max(1, Math.ceil(tarjetasDelIndice.value.length / TARJETAS_POR_PAGINA)));
 const tarjetasVisibles = computed(() => {
-  const desde = Math.min(paginaDeTarjetas.value, paginasDeTarjetas.value - 1) * TARJETAS_POR_PAGINA;
+  // LA FILA SIEMPRE VA LLENA: la última página no enseña «las que sobran», sino las cinco últimas.
+  // Con seis tarjetas, la segunda página son de la 2 a la 6, no la sexta sola.
+  const total = tarjetasDelIndice.value.length;
+  const pagina = Math.min(paginaDeTarjetas.value, paginasDeTarjetas.value - 1);
+  const desde = Math.max(0, Math.min(pagina * TARJETAS_POR_PAGINA, total - TARJETAS_POR_PAGINA));
   return tarjetasDelIndice.value.slice(desde, desde + TARJETAS_POR_PAGINA);
 });
 // Al cambiar de sección se vuelve a la primera página: la segunda de otra sección puede no existir.
