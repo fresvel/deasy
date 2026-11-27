@@ -28,12 +28,22 @@
           <option v-for="origen in mover.peticion.value.origenes" :key="origen" :value="origen">{{ ROTULO[origen] }}</option>
         </select>
       </label>
-      <!-- UNA CORRECCIÓN no tiene fecha: la relación estaba mal registrada desde el principio, y se
-           arregla en su sitio. Lo que pide es el motivo. -->
+      <!-- UNA CORRECCIÓN: la relación estaba mal registrada, y se arregla en su sitio con un motivo.
+           Si cambia de padre no lleva fecha. Si se quita, sí: no se borra, se cierra ese día con
+           origen «corrección», y así queda escrito que existió y que fue un error. -->
       <template v-if="form.origen === 'correccion'">
-        <p class="m-0 text-theme-xs text-muted">
+        <p v-if="mover.peticion.value.padreId" class="m-0 text-theme-xs text-muted">
           Se cambia el padre de la relación actual, sin abrir otra. Lo que decía antes queda en la bitácora de correcciones.
         </p>
+        <template v-else>
+          <p class="m-0 text-theme-xs text-muted">
+            La relación no se borra: se cierra ese día como corrección, y queda en la bitácora que existió por error.
+          </p>
+          <label class="deasy-form-label">
+            Rigió hasta
+            <input v-model="form.vigente_desde" type="date" class="deasy-control" />
+          </label>
+        </template>
         <label class="deasy-form-label">
           Motivo de la corrección
           <textarea v-model="form.motivo" rows="2" class="deasy-control" placeholder="Qué estaba mal registrado y por qué"></textarea>

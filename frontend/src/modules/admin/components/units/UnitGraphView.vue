@@ -1946,9 +1946,15 @@ const moverUnidad = useMoverNodo({
       parent_unit_id: padreId ? Number(padreId) : null,
       relation_type_id: tipoDelMovimiento
     }),
-  // Corregir arregla la relación de hoy en su sitio: le cambia el padre, con motivo.
-  corregir: ({ aristaId, padreId, motivo }) =>
-    adminSqlService.corregirEstructura({ tabla: "unit_relations", id: aristaId, cambios: { parent_unit_id: Number(padreId) }, motivo }),
+  // Corregir arregla la relación de hoy en su sitio, con motivo: le cambia el padre, o —si lo que
+  // se pidió fue quitarla— la cierra ese día con origen «corrección». No la borra.
+  corregir: ({ aristaId, padreId, hasta, motivo }) =>
+    adminSqlService.corregirEstructura({
+      tabla: "unit_relations",
+      id: aristaId,
+      cambios: padreId ? { parent_unit_id: Number(padreId) } : { vigente_hasta: hasta, fin_origen: "correccion" },
+      motivo
+    }),
   puedeCorregir: vigencia.puedeCorregir
 });
 // El cambio de padre que ya tiene fecha, dicho en el modal de la unidad: el organigrama dibuja el de hoy.

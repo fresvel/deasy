@@ -1479,9 +1479,15 @@ const confirmCreateProcess = async () => {
 // `false` si se canceló.
 const moverProceso = useMoverNodo({
   mover: (hijoId, padreId, extras) => adminSqlService.setProcessParent(Number(hijoId), padreId ? Number(padreId) : null, extras),
-  // Corregir arregla la relación de hoy en su sitio: le cambia el padre, con motivo.
-  corregir: ({ aristaId, padreId, motivo }) =>
-    adminSqlService.corregirEstructura({ tabla: "process_relations", id: aristaId, cambios: { parent_process_id: Number(padreId) }, motivo }),
+  // Corregir arregla la relación de hoy en su sitio, con motivo: le cambia el padre, o —si lo que
+  // se pidió fue quitarla— la cierra ese día con origen «corrección». No la borra.
+  corregir: ({ aristaId, padreId, hasta, motivo }) =>
+    adminSqlService.corregirEstructura({
+      tabla: "process_relations",
+      id: aristaId,
+      cambios: padreId ? { parent_process_id: Number(padreId) } : { vigente_hasta: hasta, fin_origen: "correccion" },
+      motivo
+    }),
   puedeCorregir: vigencia.puedeCorregir
 });
 // El cambio de padre que ya tiene fecha, dicho en el modal del proceso: lo que se ve es el padre de hoy.

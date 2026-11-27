@@ -33,13 +33,19 @@ export const fraseDelCambioProgramado = ({ estado, hasta, proximoPadre, proximoD
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
-/* QUÉ ORÍGENES SE OFRECEN. Mover una relación que YA RIGE es un cambio posterior a la carga, así que
-   «carga inicial» no tiene sentido ahí: o la institución lo movió —reorganización—, o estaba mal
-   registrado —corrección, si se tiene ese permiso y hay a dónde moverlo—. «Carga inicial» se queda
-   para la primera vez que se cuelga un nodo que ya tenía vida y ninguna relación. */
-export const origenesDelMovimiento = ({ relacionVigente, padreId, puedeCorregir }) => {
+/* QUÉ ORÍGENES SE OFRECEN. Mover o quitar una relación que YA RIGE es un cambio posterior a la
+   carga, así que «carga inicial» no tiene sentido ahí: o la institución lo cambió —reorganización—,
+   o estaba mal registrado —corrección, si se tiene ese permiso—. «Carga inicial» se queda para la
+   primera vez que se cuelga un nodo que ya tenía vida y ninguna relación.
+
+   La corrección se ofrece TAMBIÉN AL QUITAR, no sólo al cambiar de padre. Hasta el 2026-11-27 pedía
+   «a dónde moverlo», y quien había colgado algo donde no era sólo podía deshacerlo declarando una
+   reorganización, con un acto que no existía. Una relación que rigió por error se cierra con origen
+   «corrección» (la cuarta de las seis correcciones del modelo): no se borra, queda escrito que
+   existió y que fue un error. */
+export const origenesDelMovimiento = ({ relacionVigente, puedeCorregir }) => {
   if (!relacionVigente) return ["carga_inicial", "reorganizacion"];
-  return puedeCorregir && padreId ? ["reorganizacion", "correccion"] : ["reorganizacion"];
+  return puedeCorregir ? ["reorganizacion", "correccion"] : ["reorganizacion"];
 };
 
 export const useMoverNodo = ({ mover, corregir = null, puedeCorregir = false }) => {
@@ -76,8 +82,11 @@ export const useMoverNodo = ({ mover, corregir = null, puedeCorregir = false }) 
 
   const sePuedeConfirmar = computed(() => {
     const f = form.value;
-    // Una corrección no tiene fecha —arregla la relación en su sitio—: tiene motivo.
-    if (f.origen === "correccion") return String(f.motivo || "").trim().length >= 10;
+    // Una corrección tiene MOTIVO. Si cambia el padre no lleva fecha —arregla la relación en su
+    // sitio—; si la quita, sí: hasta qué día rigió por error.
+    if (f.origen === "correccion") {
+      return String(f.motivo || "").trim().length >= 10 && Boolean(peticion.value?.padreId || f.vigente_desde);
+    }
     return Boolean(f.vigente_desde && f.origen && (f.origen !== "reorganizacion" || f.acto_id));
   });
 
@@ -88,7 +97,10 @@ export const useMoverNodo = ({ mover, corregir = null, puedeCorregir = false }) 
     try {
       const f = form.value;
       if (f.origen === "correccion") {
-        await corregir({ aristaId: peticion.value.aristaId, padreId: peticion.value.padreId, motivo: f.motivo.trim() });
+        const { aristaId, padreId } = peticion.value;
+        await corregir(padreId
+          ? { aristaId, padreId, motivo: f.motivo.trim() }
+          : { aristaId, padreId: null, hasta: f.vigente_desde, motivo: f.motivo.trim() });
         cerrar(true);
         return;
       }

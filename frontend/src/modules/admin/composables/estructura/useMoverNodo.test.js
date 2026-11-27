@@ -75,8 +75,8 @@ describe("origenesDelMovimiento", () => {
   });
   it("con el permiso de corregir, y un padre al que moverla, ofrece también «corrección»", () => {
     expect(origenesDelMovimiento({ relacionVigente: true, padreId: 3, puedeCorregir: true })).toEqual(["reorganizacion", "correccion"]);
-    // Desvincular no es corregible: una corrección no borra la relación.
-    expect(origenesDelMovimiento({ relacionVigente: true, padreId: null, puedeCorregir: true })).toEqual(["reorganizacion"]);
+    // Desvincular TAMBIÉN es corregible: una corrección no borra la relación, la cierra con ese origen.
+    expect(origenesDelMovimiento({ relacionVigente: true, padreId: null, puedeCorregir: true })).toEqual(["reorganizacion", "correccion"]);
   });
   it("colgar por primera vez un nodo que ya tenía vida sí admite «carga inicial», y no «corrección»", () => {
     expect(origenesDelMovimiento({ relacionVigente: false, padreId: 3, puedeCorregir: true })).toEqual(["carga_inicial", "reorganizacion"]);
@@ -84,6 +84,24 @@ describe("origenesDelMovimiento", () => {
 });
 
 describe("useMoverNodo · corrección", () => {
+  it("quitar como corrección pide el motivo Y el día hasta el que rigió, y los manda sin padre", async () => {
+    const mover = vi.fn();
+    const corregir = vi.fn().mockResolvedValue({});
+    const m = useMoverNodo({ mover, corregir, puedeCorregir: true });
+    const hecho = m.pedir({ hijoId: 7, padreId: null, estadoDeLaArista: "vigente", estadoDelNodo: "vigente", aristaId: 12 });
+    expect(m.peticion.value.origenes).toEqual(["reorganizacion", "correccion"]);
+    m.form.value.origen = "correccion";
+    m.form.value.motivo = "Se colgó de la unidad equivocada";
+    m.form.value.vigente_desde = "";
+    expect(m.sePuedeConfirmar.value).toBe(false);
+    m.form.value.vigente_desde = "2026-11-27";
+    expect(m.sePuedeConfirmar.value).toBe(true);
+    await m.confirmar();
+    expect(await hecho).toBe(true);
+    expect(mover).not.toHaveBeenCalled();
+    expect(corregir).toHaveBeenCalledWith({ aristaId: 12, padreId: null, hasta: "2026-11-27", motivo: "Se colgó de la unidad equivocada" });
+  });
+
   it("corregir no manda fecha: manda la relación, el padre y el motivo, por su propio camino", async () => {
     const mover = vi.fn();
     const corregir = vi.fn().mockResolvedValue({});

@@ -370,7 +370,8 @@ en las relaciones de los dos árboles, en sus equivalencias y en el fichero de u
    20, no el 24».
 3. **Cambiar el padre de una relación que ya rige**, sin cerrarla.
 4. **Escribir el origen «corrección»** en un inicio o en un fin — por ejemplo, para cerrar algo que
-   rigió por error.
+   rigió por error. Es lo que hace el mapa al **quitar una relación** eligiendo «Corrección»: no
+   la borra, la cierra el día que se diga, con su motivo, y queda escrito que existió por error.
 5. **Quitar un sucesor de algo que ya terminó.** Mientras el fin es futuro, la equivalencia es un
    plan y se quita sin más; cuando ya ocurrió, quitarla es decir que lo escrito estaba mal.
 6. **Cambiar o quitar el fichero de un acto que ya ordena algo.** Mientras nada lo cita se cambia
