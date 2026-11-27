@@ -7,8 +7,8 @@
       data.highlighted ? 'graph-node--resaltado' : '',
       data.dimmed ? 'graph-node--apagado' : ''
     ]"
-    @mouseenter="hover = true"
-    @mouseleave="hover = false"
+    @mouseenter="entra"
+    @mouseleave="sale"
   >
     <Handle type="target" :position="Position.Top" class="graph-node__handle" />
 
@@ -41,18 +41,27 @@
       </button>
     </div>
 
-    <div v-if="hover" class="nodrag nopan graph-node__toolbar">
+    <!-- LAS ACCIONES, EN EL PUNTO POR DONDE SALDRÁ SU LÍNEA (dueño, 2026-11-27): el «+» de la mitad
+         izquierda del pie agrega un sub-proceso y el de la derecha una configuración, cada uno bajo
+         el conector de su clase. «Ver sólo esta rama» va en la esquina, cuadrado. -->
+    <div v-if="hover" class="nodrag nopan">
+      <template v-if="data.editable">
+        <button type="button" class="graph-node__punto graph-node__punto--abajo graph-node__punto--mitad-izq" title="Agregar sub-proceso" aria-label="Agregar sub-proceso" @click.stop="data.onAddChild?.(data.id)">
+          <IconPlus class="h-3.5 w-3.5" />
+        </button>
+        <button type="button" class="graph-node__punto graph-node__punto--abajo graph-node__punto--mitad-der" title="Agregar configuración" aria-label="Agregar configuración" @click.stop="data.onAddConfig?.(data.id)">
+          <IconPlus class="h-3.5 w-3.5" />
+        </button>
+      </template>
       <button
         v-if="data.hasChildren && !data.focused"
         type="button"
-        class="graph-node__btn"
+        class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--derecha"
         title="Ver sólo este proceso y lo que depende de él"
+        aria-label="Ver sólo este proceso y lo que depende de él"
         @click.stop="data.onFocus?.(data.id)"
       >
-        <IconFocusCentered class="h-4 w-4" />
-      </button>
-      <button v-if="data.editable" type="button" class="graph-node__btn" title="Agregar proceso hijo" @click.stop="data.onAddChild?.(data.id)">
-        <IconCornerDownRight class="h-4 w-4" />
+        <IconFocusCentered class="h-3.5 w-3.5" />
       </button>
     </div>
 
@@ -122,15 +131,16 @@
 
 <script setup>
 import { tonoVigencia, etiquetaVigencia } from "@/shared/utils/estadoTono.js";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { Handle, Position } from "@vue-flow/core";
-import { IconAlertTriangle, IconCornerDownRight, IconChevronRight, IconFocusCentered, IconArrowBackUp, IconSitemap, IconHierarchy2, IconTimeline } from "@tabler/icons-vue";
+import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
+import { IconAlertTriangle, IconChevronRight, IconPlus, IconFocusCentered, IconArrowBackUp, IconSitemap, IconHierarchy2, IconTimeline } from "@tabler/icons-vue";
 
 const props = defineProps({
   data: { type: Object, required: true }
 });
 
-const hover = ref(false);
+const { hover, entra, sale } = useHoverDelNodo();
 /* ⚠️ La cobertura de configuraciones NO usa `coberturaEstado`: aqui «cero activas» y «ninguna
    configuracion» no son dos grados de lo mismo, asi que no hay escalon `danger`. Un proceso sin
    configuraciones esta pendiente de definir, no roto — y ese caso ni llega aqui: pinta su propia

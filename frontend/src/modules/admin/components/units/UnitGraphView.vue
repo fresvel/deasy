@@ -249,7 +249,7 @@
             </optgroup>
           </select>
         </label>
-        <p v-if="!hayTiposColegiados" class="m-0 text-xs text-muted">
+        <p v-if="!hayTiposColegiados && !createContext?.clase" class="m-0 text-xs text-muted">
           Para agregar un órgano —un consejo, un comité— hace falta un tipo de unidad de naturaleza «colegiado». Se crea en Tipos de unidad.
         </p>
         <label class="deasy-form-label">
@@ -1302,6 +1302,7 @@ const buildGraph = () => {
         ...u,
         editable: props.editable,
         onAddChild,
+        organosQueAdmite: funcionesConTipo.value,
         onToggleCollapse: toggleCollapse,
         onFocus: enfocar,
         onUnfocus: volverDelEnfoque,
@@ -1844,14 +1845,29 @@ const tipoDeRelacionAlCrear = (organo) => {
   if (organo) return idDelTipoDeRelacion(ES_ORGANO);
   return activeRelationType.value === ES_ORGANO ? idDelTipoDeRelacion("org") : relationTypeIdForCreate();
 };
-const openCreateUnit = (mode, parentUnitId, anchorName) => {
+// `clase` dice QUÉ se va a agregar, porque el nodo lo pide desde un punto concreto: «gobierno»,
+// «asesoria» o «control» desde el «+» de ese lado, «hija» desde el de abajo de una unidad. Vacía
+// —el «+» de un órgano, o el botón «Unidad» de la barra— ofrece todos los tipos, como antes.
+const FUNCIONES_DE_ORGANO = Object.freeze({ gobierno: "de gobierno", asesoria: "de asesoría", control: "de control" });
+const tiposDeLaClase = (clase) => {
+  if (FUNCIONES_DE_ORGANO[clase]) return unitTypes.value.filter((ut) => esColegiado(ut) && ut.funcion === clase);
+  if (clase === "hija") return unitTypes.value.filter((ut) => !esColegiado(ut));
+  return unitTypes.value;
+};
+const openCreateUnit = (mode, parentUnitId, anchorName, clase = "") => {
   if (!props.editable) return;
-  createForm.value = { name: "", slug: "", unit_type_id: "" };
-  createContext.value = { mode, parentUnitId: parentUnitId || null, anchorName: anchorName || "" };
+  // Si la clase sólo admite un tipo, ya va elegido: es lo que se pidió con ese botón.
+  const candidatos = clase ? tiposDeLaClase(clase) : [];
+  createForm.value = { name: "", slug: "", unit_type_id: candidatos.length === 1 ? candidatos[0].id : "" };
+  createContext.value = { mode, parentUnitId: parentUnitId || null, anchorName: anchorName || "", clase };
 };
-const onAddChild = (unitId) => {
-  openCreateUnit("child", unitId, nodeNameById.value.get(String(unitId)));
+const onAddChild = (unitId, clase = "") => {
+  openCreateUnit("child", unitId, nodeNameById.value.get(String(unitId)), clase);
 };
+// Qué «+» de órgano ofrece un nodo: sólo los de una función que tenga algún tipo de unidad.
+const funcionesConTipo = computed(() =>
+  Object.fromEntries(Object.keys(FUNCIONES_DE_ORGANO).map((funcion) => [funcion, tiposDeLaClase(funcion).length > 0]))
+);
 
 // UNA UNIDAD HIJA O UN ÓRGANO, EN EL MISMO DIÁLOGO (frente 28, D-07). Lo decide el tipo que se elige:
 // un tipo colegiado crea un órgano, unido a su unidad por «es órgano de» y no por la relación
@@ -1863,17 +1879,22 @@ const tipoElegidoAlCrear = computed(() =>
 );
 const seCreaUnOrgano = computed(() => esColegiado(tipoElegidoAlCrear.value));
 const hayTiposColegiados = computed(() => unitTypes.value.some(esColegiado));
-const tiposParaCrear = computed(() =>
-  [
-    { rotulo: "Unidades", tipos: unitTypes.value.filter((ut) => !esColegiado(ut)) },
-    { rotulo: "Órganos colegiados", tipos: unitTypes.value.filter(esColegiado) }
-  ].filter((grupo) => grupo.tipos.length)
-);
-const createDialogTitle = computed(() => (seCreaUnOrgano.value ? "Agregar órgano" : "Agregar unidad"));
+const tiposParaCrear = computed(() => {
+  const tipos = tiposDeLaClase(createContext.value?.clase || "");
+  return [
+    { rotulo: "Unidades", tipos: tipos.filter((ut) => !esColegiado(ut)) },
+    { rotulo: "Órganos colegiados", tipos: tipos.filter(esColegiado) }
+  ].filter((grupo) => grupo.tipos.length);
+});
+const createDialogTitle = computed(() => {
+  const deFuncion = FUNCIONES_DE_ORGANO[createContext.value?.clase];
+  if (deFuncion) return `Agregar órgano ${deFuncion}`;
+  return seCreaUnOrgano.value ? "Agregar órgano" : "Agregar unidad";
+});
 const createDialogHint = computed(() => {
   const ctx = createContext.value;
   if (!ctx) return "";
-  return seCreaUnOrgano.value
+  return seCreaUnOrgano.value || FUNCIONES_DE_ORGANO[ctx.clase]
     ? `Se creará como órgano de "${ctx.anchorName}": le pertenece, pero no depende de ella.`
     : `Se creará como hija de "${ctx.anchorName}".`;
 });

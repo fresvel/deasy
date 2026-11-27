@@ -3,8 +3,8 @@
     class="graph-node graph-node--config relative rounded-2xl rounded-t-none border-l-4 px-2.5 py-2 transition-all"
     :class="[statusBorderClass, data.highlighted ? 'graph-node--resaltado' : '']"
     :title="data.definition_name"
-    @mouseenter="hover = true"
-    @mouseleave="hover = false"
+    @mouseenter="entra"
+    @mouseleave="sale"
   >
     <Handle type="target" :position="Position.Top" class="graph-node__handle graph-node__handle--sm" />
     <!-- Qué clase de nodo es, como en el proceso. La franja de estado de la izquierda sube con ella. -->
@@ -20,25 +20,32 @@
       </button>
     </div>
 
-    <div v-if="hover && (data.editable || (data.templatesCount && !data.focused))" class="nodrag nopan graph-node__toolbar graph-node__toolbar--sm">
+    <!-- LAS ACCIONES (dueño, 2026-11-27): «agregar entregable» cuelga de abajo, que es por donde
+         sale su línea, y sólo en un borrador —una configuración activa no admite entregables
+         nuevos: se versiona—. A la derecha, lo que crea algo AL LADO de ésta: una hermana, o su
+         versión siguiente. «Ver sólo esta configuración» va en la esquina, cuadrado. -->
+    <div v-if="hover" class="nodrag nopan">
+      <button v-if="data.editable && data.status === 'draft'" type="button" class="graph-node__punto graph-node__punto--abajo" title="Agregar entregable" aria-label="Agregar entregable" @click.stop="data.onAddTemplate?.(data)">
+        <IconPlus class="h-3.5 w-3.5" />
+      </button>
       <button
         v-if="data.templatesCount && !data.focused"
         type="button"
-        class="graph-node__btn graph-node__btn--sm"
+        class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--esquina"
         title="Ver sólo esta configuración y sus entregables"
+        aria-label="Ver sólo esta configuración y sus entregables"
         @click.stop="data.onFocus?.(`c-${data.definition_id}`)"
       >
-        <IconFocusCentered class="h-4 w-4" />
+        <IconFocusCentered class="h-3.5 w-3.5" />
       </button>
-      <button v-if="data.editable && data.status === 'draft'" type="button" class="graph-node__btn graph-node__btn--sm" title="Agregar entregable" @click.stop="data.onAddTemplate?.(data)">
-        <IconFilePlus class="h-4 w-4" />
-      </button>
-      <button v-if="data.editable && data.status !== 'draft'" type="button" class="graph-node__btn graph-node__btn--sm" title="Versionar configuración" @click.stop="data.onVersion?.(data)">
-        <IconGitBranch class="h-4 w-4" />
-      </button>
-      <button v-if="data.editable" type="button" class="graph-node__btn graph-node__btn--sm" title="Agregar configuración hermana" @click.stop="data.onAddSibling?.(data)">
-        <IconPlus class="h-4 w-4" />
-      </button>
+      <div v-if="data.editable" class="graph-node__toolbar graph-node__toolbar--sm">
+        <button type="button" class="graph-node__punto graph-node__punto--en-fila" title="Agregar configuración hermana" aria-label="Agregar configuración hermana" @click.stop="data.onAddSibling?.(data)">
+          <IconPlus class="h-3.5 w-3.5" />
+        </button>
+        <button v-if="data.status !== 'draft'" type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Versionar configuración" aria-label="Versionar configuración" @click.stop="data.onVersion?.(data)">
+          <IconGitBranch class="h-3.5 w-3.5" />
+        </button>
+      </div>
     </div>
     <p class="m-0 flex items-center gap-2">
       <span class="min-w-0 flex-1 truncate text-theme-xs font-semibold text-body">{{ data.definition_name }}</span>
@@ -73,14 +80,15 @@
 
 <script setup>
 import { tonoCicloVida } from "@/shared/utils/estadoTono.js";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { Handle, Position } from "@vue-flow/core";
-import { IconArrowBackUp, IconChevronRight, IconFilePlus, IconFileText, IconFocusCentered, IconGitBranch, IconPlus, IconSitemap } from "@tabler/icons-vue";
+import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
+import { IconArrowBackUp, IconChevronRight, IconFileText, IconFocusCentered, IconGitBranch, IconPlus, IconSitemap } from "@tabler/icons-vue";
 
 const props = defineProps({
   data: { type: Object, required: true }
 });
-const hover = ref(false);
+const { hover, entra, sale } = useHoverDelNodo();
 
 const statusLabel = computed(() => ({ active: "Activa", draft: "Borrador", retired: "Retirada" }[props.data.status] || props.data.status));
 // El estado se lee por el borde izquierdo y por la etiqueta; el fondo NO lo tiñe.

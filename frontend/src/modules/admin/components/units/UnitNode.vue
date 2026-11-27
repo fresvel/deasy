@@ -8,8 +8,8 @@
       data.dimmed ? 'graph-node--apagado' : '',
       esOrgano ? 'graph-node--organo' : ''
     ]"
-    @mouseenter="hover = true"
-    @mouseleave="hover = false"
+    @mouseenter="entra"
+    @mouseleave="sale"
   >
     <Handle type="target" :position="Position.Top" class="graph-node__handle" />
 
@@ -35,20 +35,43 @@
       </button>
     </div>
 
-    <!-- Toolbar de nodo (hover), al costado derecho para no tapar los conectores: colapsar / ver sólo
-         su rama / agregar hija. La unidad —datos, vigencia, puestos, procesos— se abre pulsando el nodo. -->
-    <div v-if="hover" class="nodrag nopan graph-node__toolbar">
+    <!-- LAS ACCIONES DEL NODO, CADA UNA EN EL PUNTO POR DONDE SALDRÁ SU LÍNEA (dueño, 2026-11-27).
+         Eran dos botones grises apilados a la derecha, y nada decía qué clase de cosa agregaba cada
+         uno. Ahora el «+» de arriba agrega un órgano de gobierno —que se dibuja encima—, el de la
+         derecha uno de asesoría, el de la izquierda uno de control, y el de abajo una unidad hija.
+         Los de órgano sólo salen si existe algún tipo de unidad con esa función.
+         «Ver sólo esta rama» no agrega nada: va en la esquina de abajo, cuadrado. -->
+    <div v-if="hover" class="nodrag nopan">
+      <template v-if="data.editable && !esOrgano">
+        <button v-if="data.organosQueAdmite?.gobierno" type="button" class="graph-node__punto graph-node__punto--arriba" title="Agregar órgano de gobierno" aria-label="Agregar órgano de gobierno" @click.stop="data.onAddChild?.(data.id, 'gobierno')">
+          <IconPlus class="h-3.5 w-3.5" />
+        </button>
+        <button v-if="data.organosQueAdmite?.asesoria" type="button" class="graph-node__punto graph-node__punto--derecha" title="Agregar órgano de asesoría" aria-label="Agregar órgano de asesoría" @click.stop="data.onAddChild?.(data.id, 'asesoria')">
+          <IconPlus class="h-3.5 w-3.5" />
+        </button>
+        <button v-if="data.organosQueAdmite?.control" type="button" class="graph-node__punto graph-node__punto--izquierda" title="Agregar órgano de control" aria-label="Agregar órgano de control" @click.stop="data.onAddChild?.(data.id, 'control')">
+          <IconPlus class="h-3.5 w-3.5" />
+        </button>
+      </template>
+      <button
+        v-if="data.editable"
+        type="button"
+        class="graph-node__punto graph-node__punto--abajo"
+        :title="esOrgano ? 'Agregar un órgano o una unidad a este órgano' : 'Agregar unidad hija'"
+        :aria-label="esOrgano ? 'Agregar un órgano o una unidad a este órgano' : 'Agregar unidad hija'"
+        @click.stop="data.onAddChild?.(data.id, esOrgano ? '' : 'hija')"
+      >
+        <IconPlus class="h-3.5 w-3.5" />
+      </button>
       <button
         v-if="data.hasChildren && !data.focused"
         type="button"
-        class="graph-node__btn"
+        class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--esquina"
         title="Ver sólo esta unidad y lo que depende de ella"
+        aria-label="Ver sólo esta unidad y lo que depende de ella"
         @click.stop="data.onFocus?.(data.id)"
       >
-        <IconFocusCentered class="h-4 w-4" />
-      </button>
-      <button v-if="data.editable" type="button" class="graph-node__btn" title="Agregar unidad hija u órgano" @click.stop="data.onAddChild?.(data.id)">
-        <IconCornerDownRight class="h-4 w-4" />
+        <IconFocusCentered class="h-3.5 w-3.5" />
       </button>
     </div>
 
@@ -131,10 +154,11 @@
 
 <script setup>
 import { coberturaEstado, tonoCobertura, tonoVigencia, etiquetaVigencia } from "@/shared/utils/estadoTono.js";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { Handle, Position } from "@vue-flow/core";
+import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
 import {
-  IconCornerDownRight, IconCrown, IconFocusCentered, IconArrowBackUp, IconSitemap,
+  IconCrown, IconFocusCentered, IconPlus, IconArrowBackUp, IconSitemap,
   IconAlertTriangle, IconChevronRight, IconHierarchy2, IconUsers
 } from "@tabler/icons-vue";
 
@@ -153,7 +177,7 @@ const rotuloDelTipo = computed(() => {
 });
 
 
-const hover = ref(false);
+const { hover, entra, sale } = useHoverDelNodo();
 /* Devuelve el NOMBRE DEL TONO, no una clase. Hasta el 2026-08-20 devolvia
    `graph-node__badge--${tono}` —clase ya retirada— y la plantilla escribia la geometria a mano; ahora es
    `AppTag` y esto vuelve a ser lo que el contrato de `estadoTono.js` pide: un nombre de tono. */

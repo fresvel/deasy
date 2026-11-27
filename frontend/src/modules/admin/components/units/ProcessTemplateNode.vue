@@ -3,25 +3,28 @@
     class="graph-node graph-node--template graph-node--franja relative rounded-xl rounded-t-none bg-white px-2.5 py-2 transition-all"
     :class="[`graph-node--estado-${tonoEstado}`, data.highlighted ? 'graph-node--resaltado' : '']"
     :title="`${data.display_name} · código de plantilla: ${data.template_code}`"
-    @mouseenter="hover = true"
-    @mouseleave="hover = false"
+    @mouseenter="entra"
+    @mouseleave="sale"
   >
     <Handle type="target" :position="Position.Top" class="graph-node__handle graph-node__handle--sm" />
     <!-- Qué clase de nodo es, como en el proceso. La franja de la izquierda sube con ella. -->
     <span class="graph-node__tipo graph-node__tipo--sm graph-node__tipo--franja"><span class="graph-node__tipo-texto">Entregable</span></span>
 
+    <!-- LAS ACCIONES, A LA DERECHA Y EN AZUL (dueño, 2026-11-27). De un entregable no cuelga nada,
+         así que no tiene punto de conexión: todo lo suyo crea algo a su lado. Redondo el «+» que
+         agrega un hermano; cuadrados los que parten de éste. -->
     <div v-if="hover && data.editable" class="nodrag nopan graph-node__toolbar graph-node__toolbar--sm">
-      <button v-if="data.parentConfigStatus === 'active'" type="button" class="graph-node__btn graph-node__btn--sm graph-node__btn--accent" title="Actualizar plantilla (nueva versión de plantilla + configuración, publica y activa juntas)" @click.stop="data.onGuidedUpdate?.(data)">
-        <IconRefresh class="h-4 w-4" />
+      <button type="button" class="graph-node__punto graph-node__punto--en-fila" title="Agregar entregable hermano" aria-label="Agregar entregable hermano" @click.stop="data.onAddSibling?.(data)">
+        <IconPlus class="h-3.5 w-3.5" />
       </button>
-      <button type="button" class="graph-node__btn graph-node__btn--sm" title="Versionar entregable (crea una versión en borrador)" @click.stop="data.onVersion?.(data)">
-        <IconGitBranch class="h-4 w-4" />
+      <button v-if="data.parentConfigStatus === 'active'" type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Actualizar plantilla (nueva versión de plantilla + configuración, publica y activa juntas)" aria-label="Actualizar plantilla" @click.stop="data.onGuidedUpdate?.(data)">
+        <IconRefresh class="h-3.5 w-3.5" />
       </button>
-      <button type="button" class="graph-node__btn graph-node__btn--sm" title="Crear un entregable a partir de este" @click.stop="data.onClone?.(data)">
-        <IconCopy class="h-4 w-4" />
+      <button type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Versionar entregable (crea una versión en borrador)" aria-label="Versionar entregable" @click.stop="data.onVersion?.(data)">
+        <IconGitBranch class="h-3.5 w-3.5" />
       </button>
-      <button type="button" class="graph-node__btn graph-node__btn--sm" title="Agregar entregable hermano" @click.stop="data.onAddSibling?.(data)">
-        <IconPlus class="h-4 w-4" />
+      <button type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Crear un entregable a partir de este" aria-label="Crear un entregable a partir de este" @click.stop="data.onClone?.(data)">
+        <IconCopy class="h-3.5 w-3.5" />
       </button>
     </div>
     <p class="m-0 flex items-center gap-2">
@@ -51,15 +54,15 @@
 
 <script setup>
 import { tonoCicloVida, etiquetaCicloVida } from "@/shared/utils/estadoTono.js";
-import { ref } from "vue";
 import { Handle, Position } from "@vue-flow/core";
+import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
 import { IconGitBranch, IconPlus, IconCopy, IconRefresh, IconAlertTriangle } from "@tabler/icons-vue";
 import { computed } from "vue";
 
 const props = defineProps({
   data: { type: Object, required: true }
 });
-const hover = ref(false);
+const { hover, entra, sale } = useHoverDelNodo();
 
 // Estado de la versión vinculada (badge en el nodo). El detalle de TODAS las versiones va en el drawer.
 const lifecycleState = computed(() => String(props.data.lifecycle_state || "published"));

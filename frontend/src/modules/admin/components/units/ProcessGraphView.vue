@@ -896,6 +896,7 @@ const buildGraph = () => {
       ...p,
       editable: props.editable,
       onAddChild,
+      onAddConfig,
       onToggleCollapse: toggleCollapse,
       onFocus: enfocar,
       onUnfocus: volverDelEnfoque,
@@ -1438,6 +1439,12 @@ const openCreateProcess = (mode, parentProcessId, anchorName) => {
 };
 const onAddChild = (processId) => {
   openCreateProcess("child", processId, nodeNameById.value.get(String(processId)));
+};
+// Una configuración nueva para el proceso, desde su nodo: el mismo asistente que abre «agregar
+// configuración hermana» y el botón de la ficha del proceso.
+const onAddConfig = (processId) => {
+  if (!props.editable) return;
+  emit("open-config-wizard", { processId: Number(processId), processName: nodeNameById.value.get(String(processId)) });
 };
 
 const createDialogTitle = computed(() => (createContext.value?.mode === "child" ? "Agregar sub-proceso" : "Agregar proceso"));

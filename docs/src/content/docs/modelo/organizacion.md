@@ -309,7 +309,7 @@ Son tres pasos, y ninguno toca la base a mano:
 | Qué | Dónde | Cómo |
 |---|---|---|
 | El tipo colegiado | **Tipos de unidad** | Se agrega con la naturaleza «Colegiado» y su función. Es un paso que se da una vez por clase de órgano: «Consejo», «Comité» |
-| El órgano | **Organigrama** | El botón de agregar de la unidad a la que va a pertenecer. Al elegir un tipo colegiado, el diálogo pasa a decir «Agregar órgano» y lo une por «es órgano de» |
+| El órgano | **Organigrama** | Al pasar el ratón por la unidad a la que va a pertenecer salen sus «+» azules, cada uno en el lado donde se dibujará lo que agrega: arriba, un órgano de gobierno; a la derecha, uno de asesoría; a la izquierda, uno de control; abajo, una unidad hija. El diálogo ya viene con los tipos de esa función, y lo une por «es órgano de» |
 | El asiento | **Organigrama**, en los puestos del órgano | Un puesto nuevo, y en «Quién lo ocupa» se elige el puesto de origen en lugar de «la persona que se le asigne» |
 
 El órgano nace en borrador, como cualquier unidad, y sus puestos también: se ponen en vigor en su
@@ -317,7 +317,8 @@ pestaña «Vigencia». Un asiento enlazado recibe a su ocupante en cuanto se cre
 puestos dice de quién depende y **no ofrece asignarlo ni dejarlo vacante**.
 
 De un órgano puede colgar otro órgano —una comisión de un consejo— o una unidad jerárquica —la
-secretaría de un directorio—: el diálogo ofrece los dos grupos de tipos.
+secretaría de un directorio—: su único «+», el de abajo, ofrece los dos grupos de tipos. Un «+» de
+órgano sólo aparece si existe algún tipo de unidad con esa función.
 
 ### Quién encabeza un órgano
 

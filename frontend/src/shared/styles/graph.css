@@ -354,6 +354,11 @@
     .graph-node__toolbar--izquierda {
         left: auto;
         right: 100%;
+        /* Arriba y en fila, no centrada: en el centro de ese costado sale el «+» del órgano de
+           control al pasar el ratón, y las dos cosas no pueden compartir sitio. */
+        top: 0;
+        transform: none;
+        flex-direction: row-reverse;
         padding-left: 0;
         padding-right: 8px;
     }
@@ -371,9 +376,9 @@
         height: 30px;
         width: 30px;
         border-radius: var(--radius-lg);
-        background: var(--color-white);
-        border: 1px solid var(--color-line);
-        color: var(--color-icon);
+        background: var(--color-brand-500);
+        border: 1px solid var(--color-brand-500);
+        color: var(--color-white);
         /* Era `rgba(15, 23, 42, 0.12)` escrito a mano: el MISMO triplete que `--elev-ink-rgb`,
            que es la tinta de sombra del sistema. Tokenizado el 2026-08-13. */
         box-shadow: 0 2px 6px rgba(var(--elev-ink-rgb), 0.12);
@@ -386,29 +391,96 @@
         border-radius: 8px;
     }
 
-    /* El hover tira del acento del nodo, así que cada tipo se ilumina con SU color sin
-       necesidad de una regla por variante. Mismos porcentajes que los botones de acción
-       de las tablas: relleno bajo, borde medio, texto el token. */
+    /* AZUL DE LA MARCA, Y NO EL ACENTO DE CADA NODO (dueño, 2026-11-27: «que sean de color azul
+       cuando aparecen»). Eran blancos con el icono gris y sólo tomaban color al pasar por encima;
+       sobre el lienzo claro casi no se veían aparecer. */
     .graph-node__btn:hover {
-        background: color-mix(in srgb, var(--graph-accent) 10%, var(--color-white));
-        border-color: color-mix(in srgb, var(--graph-accent) 45%, var(--color-white));
-        color: var(--graph-accent);
+        background: var(--color-brand-700);
+        border-color: var(--color-brand-700);
     }
 
-    /* La acción principal del nodo: relleno sólido en vez de contorno. Usa
-       `--graph-accent-solid` —el color sin aclarar— porque aquí lleva texto blanco
-       encima; ver el bloque de arriba. */
+    /* La acción principal de una barra —«volver a la vista anterior»—: un paso más oscura. */
     .graph-node__btn--accent {
-        background: var(--graph-accent-solid);
-        border-color: var(--graph-accent-solid);
-        color: var(--color-white);
+        background: var(--color-brand-600);
+        border-color: var(--color-brand-600);
     }
 
     .graph-node__btn--accent:hover {
-        background: color-mix(in srgb, var(--graph-accent-solid) 85%, var(--black));
-        border-color: color-mix(in srgb, var(--graph-accent-solid) 85%, var(--black));
-        color: var(--color-white);
+        background: var(--color-brand-700);
+        border-color: var(--color-brand-700);
     }
+
+    /* ── LOS PUNTOS DE ACCIÓN ──────────────────────────────────────────────────────────
+       Cada acción del nodo aparece EN EL PUNTO POR DONDE SALDRÁ SU LÍNEA (dueño, 2026-11-27):
+       encima, el órgano de gobierno; a los costados, el de asesoría y el de control; colgando
+       de abajo, lo que depende del nodo. Redondo lo que agrega; cuadrado lo que no —ver sólo
+       esta rama, versionar—.
+       Van FUERA de la caja y separados 6 px de su borde, para dejar a la vista el conector del
+       que se arrastra una línea. El hueco lo salva `useHoverDelNodo`, que no apaga al instante. */
+    .graph-node__punto {
+        position: absolute;
+        z-index: var(--z-capa-controles);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        border: 2px solid var(--color-white);
+        background: var(--color-brand-500);
+        color: var(--color-white);
+        box-shadow: 0 2px 6px rgba(var(--elev-ink-rgb), 0.18);
+        cursor: pointer;
+        transition: background 0.15s ease;
+    }
+
+    .graph-node__punto:hover { background: var(--color-brand-700); }
+
+    .graph-node__punto:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .graph-node__punto--cuadrado { border-radius: 8px; }
+
+    /* Encima de la franja del tipo, que mide 20 px sobre la caja: montado en su borde de arriba. */
+    .graph-node__punto--arriba {
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .graph-node__punto--abajo {
+        top: calc(100% + 6px);
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    /* El proceso tiene dos clases de hijos, y cada «+» va bajo el conector de la suya. */
+    .graph-node__punto--mitad-izq { left: 25%; }
+    .graph-node__punto--mitad-der { left: 75%; }
+
+    .graph-node__punto--derecha {
+        left: calc(100% + 6px);
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .graph-node__punto--izquierda {
+        right: calc(100% + 6px);
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    /* La esquina de abajo a la derecha: lo que no agrega nada. */
+    .graph-node__punto--esquina {
+        top: calc(100% + 6px);
+        right: 0;
+    }
+
+    /* Dentro de una barra —la columna de la derecha de la configuración y el entregable— el
+       punto no se coloca solo: lo ordena la barra. */
+    .graph-node__punto--en-fila { position: static; }
 
     /* EL BORDE IZQUIERDO QUE TIÑE UN NODO DE CONFIGURACION CON SU ESTADO.
      *
