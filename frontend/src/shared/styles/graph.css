@@ -443,9 +443,10 @@
 
     .graph-node__punto--cuadrado { border-radius: 8px; }
 
-    /* Encima de la franja del tipo, que mide 20 px sobre la caja: montado en su borde de arriba. */
+    /* Encima de la franja del tipo, que mide 20 px sobre la caja, y separado de ella como los
+       demás: en su borde de arriba está el conector por el que llega la línea del padre. */
     .graph-node__punto--arriba {
-        bottom: calc(100% + 8px);
+        bottom: calc(100% + 26px);
         left: 50%;
         transform: translateX(-50%);
     }
@@ -580,6 +581,14 @@
     width: 8px;
     height: 8px;
 }
+
+/* LOS CONECTORES DE ARRIBA VAN EN EL BORDE DE ARRIBA DE LA FRANJA DEL TIPO, no en el de la caja.
+   Mientras el tipo fue una pestaña a la izquierda, la línea llegaba al borde de la caja por su
+   derecha. Con la franja de borde a borde (2026-11-27) ese borde queda DEBAJO de ella: la línea se
+   metía por detrás de la franja y el conector quedaba tapado, sin poder soltar una línea en él.
+   La franja mide 20 px en la unidad y el proceso, y 18 en la configuración y el entregable. */
+.vue-flow__handle.vue-flow__handle-top.graph-node__handle { top: -20px; }
+.vue-flow__handle.vue-flow__handle-top.graph-node__handle--sm { top: -18px; }
 
 .vue-flow__handle.graph-node__handle--hidden {
     opacity: 0;
