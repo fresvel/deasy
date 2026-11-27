@@ -181,6 +181,30 @@ independencia.
 Un órgano se une a su unidad por la relación **«es órgano de»** (`organo`), no por la orgánica. En
 esa relación el hijo es el órgano y el padre la unidad a la que pertenece.
 
+Una escuela con sus tres órganos, y debajo las carreras que dependen de ella:
+
+```mermaid
+flowchart TB
+  CE(["Consejo de Escuela<br/>tipo Consejo · gobierna"])
+  ESC["Escuela"]
+  CC(["Comité de Calidad<br/>tipo Comité · asesora"])
+  CA(["Comisión de Auditoría<br/>tipo Comisión · controla"])
+  C1["Carrera A"]
+  C2["Carrera B"]
+
+  CE -. "es órgano de" .- ESC
+  CC -. "es órgano de" .- ESC
+  CA -. "es órgano de" .- ESC
+  ESC -- "orgánica" --> C1
+  ESC -- "orgánica" --> C2
+```
+
+Las líneas de puntos son la pertenencia, y las tres son iguales: la relación no dice quién está por
+encima, y por eso este esquema dibuja a los tres a la misma altura. En el organigrama de la
+aplicación el consejo va arriba, el comité a un lado y la comisión al otro, y eso sale de la
+**función** del tipo de cada uno. Las flechas continuas son la cadena de mando, y los órganos no
+están en ella.
+
 **Pertenecer y mandar son dos datos distintos**, y por eso van en dos sitios. Un directorio
 pertenece a la empresa *y* la gobierna: en la relación figura como hijo, y ahí «hijo» significa
 «pertenece», no «depende». Que esté por encima lo dice la función de su tipo.
@@ -217,6 +241,26 @@ regla no tiene excepciones:
 
 - Si el puesto de origen está **vacante**, el asiento está vacante.
 - Si alguien pasa a ocupar el puesto de origen —también un subrogante—, ocupa el asiento.
+
+```mermaid
+flowchart LR
+  P(["La persona que<br/>dirige la escuela"])
+  subgraph ESC["Escuela"]
+    DIR["Puesto: Director"]
+  end
+  subgraph CON["Consejo de Escuela"]
+    PRE["Asiento: Presidente"]
+    VOC["Asiento: Vocal<br/>por elección"]
+  end
+  P -- "se le designa" --> DIR
+  PRE -. "origen_position_id" .-> DIR
+  DIR == "la base copia la ocupación" ==> PRE
+  Q(["Otra persona"]) -- "se le designa" --> VOC
+```
+
+A la persona se la designa **una vez**, en el puesto de director. El asiento de presidente apunta a
+ese puesto y recibe a quien lo ocupe; el de vocal no apunta a nadie y se asigna a mano, como
+cualquier puesto.
 
 **La ocupación la mantiene la base, no una persona.** Cada vez que alguien entra o sale del puesto
 de origen, la base escribe la misma entrada o salida en cada asiento enlazado, en la misma
@@ -1215,6 +1259,7 @@ erDiagram
   unit_positions ||--o{ position_equivalencias : "lo sucede"
   relation_unit_types ||--o{ unit_relations : "tipo de vinculo"
   unit_positions ||--o{ position_assignments : "ocupada por"
+  unit_positions ||--o{ unit_positions : "lo ocupa quien ocupe"
   persons ||--o{ position_assignments : "ocupa"
 
   unit_types {

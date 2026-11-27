@@ -188,6 +188,8 @@ se va a cerrar y pide confirmarlo.
 - **Las líneas de un proceso no se mudan.** A qué proceso pertenece una línea no es un cambio con
   fecha: es inmutable, y una línea que cambia de sitio es otra línea que sucede a la anterior. Ver
   [De qué línea es un entregable](/modelo/entregable-concreto/).
-- **Los órganos de gobierno** —consejos, comités— no están modelados aquí.
+- **Los órganos colegiados** —consejos, comités— no se cuentan en esta página, pero heredan todo lo
+  de ella: son unidades, con sus vidas, y pertenecen a la suya por una relación con fechas y acto.
+  Ver [Los órganos colegiados](/modelo/organizacion/#los-órganos-colegiados).
 - **El esquema no migra una base anterior.** Una instalación de antes de este cambio se resetea;
   aplicar el esquema nuevo sobre ella no convierte sus casillas «activa» en periodos.
