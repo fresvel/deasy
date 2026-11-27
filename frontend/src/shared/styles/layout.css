@@ -96,6 +96,25 @@
         @apply mx-auto flex h-full w-full max-w-page flex-col gap-6 pb-6;
     }
 
+    /* CON LA BARRA LATERAL PLEGADA, EL CONTENIDO SE QUEDA CON LO QUE ELLA SUELTA (dueño, 2026-11-27).
+       El tope de 1500 es fijo, así que en una ventana donde ya estaba alcanzado —desde ~1830 px—
+       plegar la barra no ensanchaba nada: el contenido seguía midiendo 1500 y los 194 px liberados
+       se iban a márgenes, la mitad a cada lado. Se veía como «sólo se centra».
+       Ahora el tope sube justo lo que la barra deja de ocupar —de `--ancho-barra-lateral` a los
+       88 px del `xl:w-22` de su plantilla—, así que los márgenes son los mismos con la barra
+       abierta que plegada y lo que cambia es el ancho del contenido. Sigue habiendo tope: en una
+       ventana de 2560 las líneas no se alargan sin fin.
+       Sólo desde `xl`: por debajo la barra no se pliega, se sale de la pantalla. */
+    @media (min-width: 1280px) {
+        /* `--peek` es la barra plegada que se asoma por encima al pasar el ratón: sigue ocupando
+           88 px, así que el contenido no debe encogerse mientras dura. */
+        /* Con `:has()` y no con `~`: la clase del estado la lleva `.deasy-sidebar`, que vive DENTRO
+           del `<aside>`; el hermano de `<main>` es el `<aside>`, que no la lleva. */
+        .deasy-workspace-layout:has(.deasy-sidebar--collapsed, .deasy-sidebar--peek) .deasy-page {
+            max-width: calc(var(--container-page) + var(--ancho-barra-lateral) - 5.5rem);
+        }
+    }
+
     .deasy-workspace-header {
         @apply flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border px-1 py-1 shadow-none;
         border-color: var(--color-line);
