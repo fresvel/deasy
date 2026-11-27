@@ -539,6 +539,11 @@
      y por eso baja el contador en vez de subirlo. */
   --ancho-barra-lateral: 282px;
 
+  /* EL ALTO DE LA BARRA SUPERIOR. Eran 60 px escritos en TRES sitios —la cabecera, el `top` de la
+     barra lateral y el de su velo—, así que cambiarlo en uno descuadraba los otros dos. Desde el
+     2026-11-27 son 76: la barra es una tarjeta flotante de 56 con 10 de aire arriba y abajo. */
+  --alto-barra-superior: 76px;
+
   /* ELEVACION — una escala de TRES. `--elev-3-left` es el nivel 3 proyectando a la
      izquierda: el panel lateral se ancla al borde derecho de la pantalla, asi que su unico
      canto visible es el izquierdo. Misma opacidad, solo cambia la direccion. */

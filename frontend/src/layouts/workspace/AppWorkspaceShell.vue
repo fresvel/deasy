@@ -19,7 +19,7 @@
             :title="item.label"
             @click="emit('primary-nav', { key: item.key, active: isNavActive(item) })"
           >
-            <component :is="item.icon" class="h-5 w-5 shrink-0" />
+            <component :is="item.icon" class="h-5 w-5 shrink-0 lg:hidden" />
             <span class="deasy-primary-nav__label">{{ item.label }}</span>
           </router-link>
         </nav>

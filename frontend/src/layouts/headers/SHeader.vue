@@ -10,10 +10,12 @@
        🪤 Y los numeros de este comentario van en prosa, no como clase: el contador de valores
        arbitrarios lee el fichero ENTERO, comentarios incluidos, asi que citar la utilidad que
        acabas de retirar la mantiene viva en el censo. Cayo aqui mismo, en el commit que la quito. -->
-  <header
-    class="sticky top-0 z-(--z-barra-superior) flex h-[60px] w-full flex-col justify-center border-b border-line bg-white pr-3 text-body shadow-none transition-all duration-300"
-  >
-    <div class="mx-auto flex w-full max-w-[2560px] items-center gap-2 sm:gap-3">
+  <!-- LA BARRA ES UNA TARJETA FLOTANTE (dueño, 2026-11-27). Era una franja blanca de borde a borde
+       con una línea debajo y, dentro, una segunda caja con contorno alrededor del título y los
+       enlaces. Ahora es una sola superficie blanca, redondeada y separada de los bordes, sobre el
+       gris de la página: clara y mínima. El marco está en `layout.css` (`deasy-barra-superior`). -->
+  <header class="deasy-barra-superior">
+    <div class="deasy-barra-superior__tarjeta">
       <!-- ══ LA CELDA DE MARCA — mide lo que mide la barra lateral, 2026-08-17 ══════════════════
            El reparto es el de la pantalla: **lo que queda a la izquierda del canto de la `aside`
            pertenece a la barra; lo que queda a la derecha, al contenido**. Asi que aqui va el
@@ -33,17 +35,19 @@
            fuera de pantalla (x=-310) tras un velo, o sea que no hay canto con el que alinearse, y
            reservar 88 o 282 px de barra superior se comeria el titulo de la pagina en el ancho en
            que menos sobra. En ese tramo la celda mide lo que mide el logo, como siempre. -->
-      <div
-        class="deasy-header-marca"
-        :class="menuOpen ? 'xl:w-(--ancho-barra-lateral)' : 'xl:w-22'"
-      >
+      <!-- ⚠️ LO DE ARRIBA YA NO RIGE DESDE EL 2026-11-27: la celda de marca dejó de medir lo que la
+           barra lateral. La barra superior flota separada de los bordes, así que no hay canto con
+           el que alinear el logo; ahora la marca es el logo con su nombre al lado, pegada a la
+           izquierda. El nombre se esconde en pantallas estrechas, donde no sobra sitio. -->
+      <div class="deasy-header-marca">
         <AppLogo
           to="/home"
           size="sm"
-          class-name="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white p-1"
+          class-name="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl p-1"
           image-class="max-h-8 max-w-8 rounded-xl"
           aria-label="Ir al inicio"
         />
+        <span class="deasy-header-marca__nombre">Deasy</span>
       </div>
       <!-- ⚠️ ESTE BOTON Y EL LOGO NO HACEN LO MISMO, aunque esten pegados: el logo es un
            `<a href="/home">` que NAVEGA y este alterna la barra lateral. Se comprobo el

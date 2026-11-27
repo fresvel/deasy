@@ -115,10 +115,32 @@
         }
     }
 
-    .deasy-workspace-header {
-        @apply flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border px-1 py-1 shadow-none;
-        border-color: var(--color-line);
+    /* EL MARCO DE LA BARRA SUPERIOR (2026-11-27). La cabecera es la franja —del gris de la página,
+       sin línea debajo— y la tarjeta es lo que se ve: blanca, redondeada, con la sombra más leve
+       de la escala. Mide `--alto-barra-superior`, que comparte con la barra lateral. */
+    .deasy-barra-superior {
+        @apply sticky top-0 z-(--z-barra-superior) flex h-(--alto-barra-superior) w-full flex-col justify-center bg-surface px-3 py-2.5 text-body;
+    }
+
+    .deasy-barra-superior__tarjeta {
+        @apply mx-auto flex h-full w-full max-w-[2560px] items-center gap-2 rounded-2xl bg-white pl-1 pr-3 shadow-theme-sm sm:gap-3;
+    }
+
+    /* Los botones de icono de la barra van sin caja: el contorno de cada uno, repetido cuatro
+       veces en una fila, era lo que la hacía recargada. El fondo aparece al pasar el ratón. */
+    .deasy-barra-superior .deasy-nav-action {
+        border-color: transparent;
         background: transparent;
+    }
+
+    .deasy-barra-superior .deasy-nav-action:hover {
+        background: var(--color-gray-100);
+    }
+
+    /* AQUI HABIA UNA SEGUNDA CAJA: un contorno redondeado alrededor del título y los enlaces,
+       dentro de la barra. Con la barra convertida en tarjeta eran dos superficies anidadas. */
+    .deasy-workspace-header {
+        @apply flex w-full min-w-0 items-center justify-between gap-3;
     }
 
     .deasy-workspace-header__context {
@@ -145,7 +167,11 @@
        necesita su margen contra el borde. En `xl` manda el ancho y el padding estorbaria —
        descentraria el logo dentro de la columna, que es justo lo que se viene a arreglar. */
     .deasy-header-marca {
-        @apply flex shrink-0 items-center justify-center pl-3 transition-all duration-300 xl:pl-0;
+        @apply flex shrink-0 items-center gap-2 pl-2;
+    }
+
+    .deasy-header-marca__nombre {
+        @apply hidden text-xl font-bold tracking-tight text-strong sm:inline;
     }
 
     .deasy-context-header {
@@ -284,12 +310,20 @@
     }
 
     .deasy-primary-nav__item {
-        @apply inline-flex h-10 items-center gap-2 rounded-xl border border-transparent px-3 text-sm font-medium text-body transition-all hover:bg-surface hover:text-navy focus:outline-none focus:ring-2 focus:ring-primary/15;
+        @apply inline-flex h-10 items-center gap-2 rounded-xl border border-transparent px-3 text-sm font-semibold text-body transition-all hover:bg-surface hover:text-navy focus:outline-none focus:ring-2 focus:ring-primary/15;
     }
 
+    /* EL ENLACE ACTIVO: azul y con una línea debajo, no una pastilla (2026-11-27). Los enlaces son
+       sólo texto —el icono queda para cuando la etiqueta no cabe—, así que la pastilla azul clara
+       era lo único con relleno de toda la barra. */
     .deasy-primary-nav__item--active {
-        @apply border border-transparent font-semibold;
-        background: var(--color-brand-50);
+        @apply rounded-none border border-transparent font-semibold;
+        color: var(--color-brand-600);
+        box-shadow: inset 0 -2px 0 var(--color-brand-500);
+    }
+
+    .deasy-primary-nav__item--active:hover {
+        background: transparent;
         color: var(--color-brand-600);
     }
 
