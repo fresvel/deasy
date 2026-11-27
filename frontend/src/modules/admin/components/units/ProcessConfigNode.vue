@@ -21,11 +21,20 @@
     </div>
 
     <!-- LAS ACCIONES (dueño, 2026-11-27): «agregar entregable» cuelga de abajo, que es por donde
-         sale su línea, y sólo en un borrador —una configuración activa no admite entregables
-         nuevos: se versiona—. A la derecha, lo que crea algo AL LADO de ésta: una hermana, o su
-         versión siguiente. «Ver sólo esta configuración» va en la esquina, cuadrado. -->
+         sale su línea, y está SIEMPRE. En un borrador abre el gestor de entregables. En una
+         configuración activa o retirada ese gestor es de sólo lectura —no admite entregables
+         nuevos—, así que el «+» lleva a donde sí se puede: el asistente de su versión siguiente.
+         No hay «configuración hermana»: una configuración se agrega desde el proceso, que es de
+         quien cuelga. A la derecha queda sólo versionar; «ver sólo esta configuración», en la esquina. -->
     <div v-if="hover" class="nodrag nopan">
-      <button v-if="data.editable && data.status === 'draft'" type="button" class="graph-node__punto graph-node__punto--abajo" title="Agregar entregable" aria-label="Agregar entregable" @click.stop="data.onAddTemplate?.(data)">
+      <button
+        v-if="data.editable"
+        type="button"
+        class="graph-node__punto graph-node__punto--abajo"
+        :title="enBorrador ? 'Agregar entregable' : 'Agregar entregable: se hace en una versión nueva de esta configuración'"
+        aria-label="Agregar entregable"
+        @click.stop="enBorrador ? data.onAddTemplate?.(data) : data.onVersion?.(data)"
+      >
         <IconPlus class="h-3.5 w-3.5" />
       </button>
       <button
@@ -38,14 +47,9 @@
       >
         <IconFocusCentered class="h-3.5 w-3.5" />
       </button>
-      <div v-if="data.editable" class="graph-node__toolbar graph-node__toolbar--sm">
-        <button type="button" class="graph-node__punto graph-node__punto--en-fila" title="Agregar configuración hermana" aria-label="Agregar configuración hermana" @click.stop="data.onAddSibling?.(data)">
-          <IconPlus class="h-3.5 w-3.5" />
-        </button>
-        <button v-if="data.status !== 'draft'" type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Versionar configuración" aria-label="Versionar configuración" @click.stop="data.onVersion?.(data)">
-          <IconGitBranch class="h-3.5 w-3.5" />
-        </button>
-      </div>
+      <button v-if="data.editable && data.status !== 'draft'" type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--derecha" title="Versionar configuración" aria-label="Versionar configuración" @click.stop="data.onVersion?.(data)">
+        <IconGitBranch class="h-3.5 w-3.5" />
+      </button>
     </div>
     <p class="m-0 flex items-center gap-2">
       <span class="min-w-0 flex-1 truncate text-theme-xs font-semibold text-body">{{ data.definition_name }}</span>
@@ -89,6 +93,7 @@ const props = defineProps({
   data: { type: Object, required: true }
 });
 const { hover, entra, sale } = useHoverDelNodo();
+const enBorrador = computed(() => props.data.status === "draft");
 
 const statusLabel = computed(() => ({ active: "Activa", draft: "Borrador", retired: "Retirada" }[props.data.status] || props.data.status));
 // El estado se lee por el borde izquierdo y por la etiqueta; el fondo NO lo tiñe.

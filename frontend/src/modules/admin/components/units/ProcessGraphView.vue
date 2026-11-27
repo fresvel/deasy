@@ -955,7 +955,6 @@ const buildGraph = () => {
           onToggleTemplates: toggleTemplates,
           onAddTemplate: addTemplateToConfig,
           onVersion: versionConfig,
-          onAddSibling: addSiblingConfig,
           onFocus: enfocar,
           onUnfocus: volverDelEnfoque,
           onUnfocusAll: quitarElEnfoque,
@@ -987,7 +986,6 @@ const buildGraph = () => {
             editable: props.editable,
             parentConfigStatus: cfg.status,
             onVersion: versionTemplate,
-            onAddSibling: addSiblingTemplate,
             onClone: cloneTemplate,
             onGuidedUpdate: guidedUpdateTemplate,
             highlighted: false
@@ -1227,24 +1225,10 @@ const versionConfig = (cfg) => {
   closeDetail();
   emit("version-config", cfgPayload(cfg));
 };
-// Config: agregar hermana → nueva configuración del mismo proceso.
-const addSiblingConfig = (cfg) => {
-  closeDetail();
-  const proc = rawProcessById(cfg.process_id);
-  emit("open-config-wizard", { processId: cfg.process_id, processName: proc?.name });
-};
 // Entregable: versionar (solo ad_hoc; el botón ya se oculta en oficiales).
 const versionTemplate = (tpl) => {
   if (!tpl?.edicion_id) return;
   emit("version-template", { templateArtifactId: tpl.edicion_id, displayName: tpl.display_name, templateCode: tpl.template_code });
-};
-// Entregable: agregar hermano → gestor de plantillas de su misma configuración.
-const addSiblingTemplate = (tpl) => {
-  const cfg = (rawGraph.value.configs || []).find((c) => String(c.definition_id) === String(tpl.definition_id));
-  if (!cfg) return;
-  closeDetail();
-  const proc = rawProcessById(cfg.process_id);
-  emit("add-template", { definition: { ...cfg, process_name: proc?.name } });
 };
 // Entregable: crear uno nuevo a partir del actual (clona nombre/generador/campos/flujos en modo creación).
 const cloneTemplate = (tpl) => {

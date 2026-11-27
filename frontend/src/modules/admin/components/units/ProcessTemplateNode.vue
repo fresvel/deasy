@@ -11,12 +11,9 @@
     <span class="graph-node__tipo graph-node__tipo--sm graph-node__tipo--franja"><span class="graph-node__tipo-texto">Entregable</span></span>
 
     <!-- LAS ACCIONES, A LA DERECHA Y EN AZUL (dueño, 2026-11-27). De un entregable no cuelga nada,
-         así que no tiene punto de conexión: todo lo suyo crea algo a su lado. Redondo el «+» que
-         agrega un hermano; cuadrados los que parten de éste. -->
+         así que no tiene punto de conexión. No hay «entregable hermano»: un entregable se agrega
+         desde la configuración, que es de quien cuelga. Lo que queda parte de ÉSTE, y va cuadrado. -->
     <div v-if="hover && data.editable" class="nodrag nopan graph-node__toolbar graph-node__toolbar--sm">
-      <button type="button" class="graph-node__punto graph-node__punto--en-fila" title="Agregar entregable hermano" aria-label="Agregar entregable hermano" @click.stop="data.onAddSibling?.(data)">
-        <IconPlus class="h-3.5 w-3.5" />
-      </button>
       <button v-if="data.parentConfigStatus === 'active'" type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Actualizar plantilla (nueva versión de plantilla + configuración, publica y activa juntas)" aria-label="Actualizar plantilla" @click.stop="data.onGuidedUpdate?.(data)">
         <IconRefresh class="h-3.5 w-3.5" />
       </button>
@@ -56,7 +53,7 @@
 import { tonoCicloVida, etiquetaCicloVida } from "@/shared/utils/estadoTono.js";
 import { Handle, Position } from "@vue-flow/core";
 import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
-import { IconGitBranch, IconPlus, IconCopy, IconRefresh, IconAlertTriangle } from "@tabler/icons-vue";
+import { IconGitBranch, IconCopy, IconRefresh, IconAlertTriangle } from "@tabler/icons-vue";
 import { computed } from "vue";
 
 const props = defineProps({
