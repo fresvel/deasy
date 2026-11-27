@@ -1157,8 +1157,8 @@ CREATE OR REPLACE TRIGGER trg_relation_unit_types_set_updated_at BEFORE UPDATE O
 INSERT INTO relation_unit_types (code, name, description, is_inheritance_allowed, is_active)
 SELECT
   'org',
-  'Organica',
-  'Relacion jerarquica organizacional',
+  'Orgánica',
+  'Relación jerárquica de la organización',
   1,
   1
 WHERE NOT EXISTS (
@@ -1177,8 +1177,8 @@ WHERE NOT EXISTS (
 INSERT INTO relation_unit_types (code, name, description, is_inheritance_allowed, is_active)
 SELECT
   'organo',
-  'Es organo de',
-  'El organo colegiado pertenece a la unidad',
+  'Es órgano de',
+  'El órgano colegiado pertenece a la unidad',
   0,
   1
 WHERE NOT EXISTS (

@@ -296,8 +296,8 @@ Su línea no tiene flecha, porque no es «depende de».
 
 En la vista orgánica hay un interruptor, **Órganos**, que los quita: un consejo por escuela y un
 comité por carrera casi duplican los nodos, y quien mira la cadena de mando tiene que poder verla
-sola. La vista «Es órgano de» del selector enseña lo contrario: sólo las unidades que tienen
-órganos, con ellos.
+sola. La vista «Órganos y sus unidades» del selector enseña lo contrario: sólo las unidades que
+tienen órganos, con ellos.
 
 Un órgano no cuenta entre las unidades que «dependen» de otra, ni se pliega como una rama: va
 siempre con su unidad.

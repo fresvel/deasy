@@ -29,10 +29,19 @@
       </div>
       <!-- Derecha: qué se ve, crear, y las dos acciones sobre el grafo entero. -->
       <div class="flex flex-wrap items-center gap-2">
-        <select v-model="activeRelationType" class="deasy-control deasy-control--select w-44" aria-label="Tipo de relación" title="Tipo de relación">
-          <option v-for="rt in relationTypes" :key="rt.id" :value="rt.code">{{ rt.name }}</option>
-          <option value="all">Todos los tipos</option>
-        </select>
+        <!-- QUÉ VISTA DEL MAPA SE MIRA. Lleva su flecha a la vista: entre botones, una caja sin flecha
+             se leía como un rótulo y nadie la abría (el dueño no encontró la vista de los órganos,
+             2026-11-27). Y sus opciones se llaman como la VISTA, no como la arista: «Es órgano de»
+             nombra la relación; lo que se ve al elegirla son los órganos con sus unidades. -->
+        <div class="relative">
+          <select v-model="activeRelationType" class="deasy-control deasy-control--select w-56" aria-label="Qué relaciones se ven" title="Qué relaciones se ven">
+            <option v-for="rt in relationTypes" :key="rt.id" :value="rt.code">{{ rotuloDeLaVista(rt) }}</option>
+            <option value="all">Todos los tipos</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-muted">
+            <IconChevronDown class="h-4 w-4" />
+          </div>
+        </div>
         <!-- «Resaltar pendientes» como un botón que se queda pulsado: es un interruptor, y así mide
              y se pinta como sus vecinos. El tono cambia al activarlo, y además lo dice `aria-pressed`. -->
         <AppButton
@@ -715,7 +724,7 @@ import { useNodeVigencia } from "@/modules/admin/composables/estructura/useNodeV
 import UnitNode from "./UnitNode.vue";
 import UnitEdge from "./UnitEdge.vue";
 import UnitPositionProfileWizard from "./UnitPositionProfileWizard.vue";
-import { IconAlertTriangle, IconUsersGroup, IconArrowLeft, IconCalendarEvent, IconCalendarOff, IconCrown, IconDownload, IconFileDescription, IconFilter, IconId, IconPencil, IconPlus, IconRefresh, IconRestore, IconSearch, IconSettings, IconTrash, IconUserEdit, IconUserMinus, IconUserPlus, IconUsers } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconUsersGroup, IconArrowLeft, IconCalendarEvent, IconCalendarOff, IconChevronDown, IconCrown, IconDownload, IconFileDescription, IconFilter, IconId, IconPencil, IconPlus, IconRefresh, IconRestore, IconSearch, IconSettings, IconTrash, IconUserEdit, IconUserMinus, IconUserPlus, IconUsers } from "@tabler/icons-vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 
 const props = defineProps({
@@ -754,6 +763,8 @@ const vistaActiva = computed({
   get: () => ESTADOS_CON_CASILLA.filter((estado) => estadosVisibles.value.has(estado)),
   set: (marcados) => { estadosVisibles.value = new Set(marcados); }
 });
+// El selector de arriba elige una VISTA, y la de los órganos se llama por lo que enseña.
+const rotuloDeLaVista = (tipo) => (tipo.code === "organo" ? "Órganos y sus unidades" : tipo.name);
 const selectedEdge = ref(null);
 const editingEdge = ref(null);
 const editingTypeCode = ref("");
