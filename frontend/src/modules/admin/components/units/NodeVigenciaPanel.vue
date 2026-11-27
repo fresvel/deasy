@@ -90,6 +90,7 @@
         <AppAlert v-if="vigencia.suprime.value && vigencia.efectosQueSeQuedan.value.length" variant="danger">
           No se puede suprimir todavía: hay <strong>{{ fraseDeEfectos(vigencia.efectosQueSeQuedan.value) }}</strong>.
           Hay que resolverlo antes, y puede ser con esta misma fecha: lo que depende de este nodo se mueve a otro padre o se suprime, y sus puestos se suprimen.
+          <template v-if="organosQueImpiden">Sus órganos colegiados no dependen de ella, le pertenecen: cada uno pasa a ser órgano de otra unidad o se suprime.</template>
         </AppAlert>
         <!-- Los puestos se pueden suprimir de una vez, con la fecha y el origen que ya están escritos
              arriba. Lo hace quien usa el panel —la unidad—, que es quien sabe de puestos. -->
@@ -229,6 +230,11 @@ import { etiquetaOrigen, fraseDeEfectos, MOTIVO_MINIMO } from "@/modules/admin/c
 const puestosQueImpiden = computed(() => {
   if (!props.vigencia.suprime.value) return 0;
   return props.vigencia.efectosQueSeQuedan.value.find((e) => e.clave === "puestos")?.n || 0;
+});
+/* Y cuántos órganos colegiados (frente 28): se cuentan aparte de las unidades que dependen. */
+const organosQueImpiden = computed(() => {
+  if (!props.vigencia.suprime.value) return 0;
+  return props.vigencia.efectosQueSeQuedan.value.find((e) => e.clave === "organos")?.n || 0;
 });
 const cuantos = (efectos) => efectos.reduce((suma, e) => suma + e.n, 0);
 

@@ -1870,12 +1870,22 @@ $$ LANGUAGE plpgsql;
 --    de abajo arriba tambien pasa.
 --    Argumentos: tabla de relaciones, su columna de padre, columna del nodo en la tabla de vidas,
 --    sujeto.
+--
+--    DE UNA UNIDAD CUELGAN DOS CLASES DE COSAS, Y EL RECHAZO LAS NOMBRA POR SEPARADO (frente 28,
+--    D-07). Las unidades que DEPENDEN de ella --relacion organica-- y los organos colegiados que le
+--    PERTENECEN --relacion «organo»--. La regla es la misma para las dos: mientras sigan mas alla
+--    del fin, no se suprime. Lo que cambia es lo que hay que hacer con cada una, y un «3 unidades
+--    dependen de ella» que en realidad eran dos consejos y un comite mandaba a buscar unidades
+--    que no existen. Los procesos no tienen tipos de relacion: ahi no hay nada que separar.
 CREATE OR REPLACE FUNCTION public.rechazar_supresion_con_hijos() RETURNS trigger
   SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
 AS $$
 DECLARE
   nodo INT := (to_jsonb(NEW) ->> TG_ARGV[2])::INT;
   hijos INT;
+  organos INT := 0;
+  dependen INT;
+  partes TEXT[] := ARRAY[]::TEXT[];
   nombre TEXT;
 BEGIN
   IF NEW.vigente_hasta IS NULL THEN
@@ -1895,12 +1905,39 @@ BEGIN
   IF hijos > 0 THEN
     EXECUTE format('SELECT name FROM %I WHERE id = $1', CASE TG_ARGV[3] WHEN 'unidad' THEN 'units' ELSE 'processes' END)
       INTO nombre USING nodo;
-    RAISE EXCEPTION '«%» no se puede suprimir todavía: % después del %. Antes tienen que cambiar de padre o dejar de regir.',
+    IF TG_ARGV[3] <> 'unidad' THEN
+      RAISE EXCEPTION '«%» no se puede suprimir todavía: % después del %. Antes tienen que cambiar de padre o dejar de regir.',
+        nombre,
+        format('%s %s de él', hijos, CASE WHEN hijos = 1 THEN 'sub-proceso depende' ELSE 'sub-procesos dependen' END),
+        NEW.vigente_hasta
+        USING ERRCODE = 'restrict_violation';
+    END IF;
+    -- De esos hijos, cuantos son organos: las mismas condiciones, mas el tipo de la relacion.
+    SELECT COUNT(*) INTO organos
+      FROM unit_relations r
+      INNER JOIN relation_unit_types rt ON rt.id = r.relation_type_id AND rt.code = 'organo'
+     WHERE r.parent_unit_id = nodo AND r.vigente_desde >= NEW.vigente_desde
+       AND (r.vigente_hasta IS NULL OR r.vigente_hasta > NEW.vigente_hasta)
+       AND NOT EXISTS (
+         SELECT 1 FROM unit_vigencias otra
+          WHERE otra.unit_id = nodo AND otra.id <> NEW.id
+            AND otra.vigente_desde <= r.vigente_desde
+            AND (otra.vigente_hasta IS NULL OR otra.vigente_hasta > r.vigente_desde)
+       );
+    dependen := hijos - organos;
+    IF dependen > 0 THEN
+      partes := partes || format('%s %s de ella', dependen, CASE WHEN dependen = 1 THEN 'unidad depende' ELSE 'unidades dependen' END);
+    END IF;
+    IF organos > 0 THEN
+      partes := partes || format('%s %s', organos, CASE WHEN organos = 1 THEN 'órgano le pertenece' ELSE 'órganos le pertenecen' END);
+    END IF;
+    RAISE EXCEPTION '«%» no se puede suprimir todavía: % después del %. %',
       nombre,
-      CASE WHEN TG_ARGV[3] = 'unidad'
-           THEN format('%s %s de ella', hijos, CASE WHEN hijos = 1 THEN 'unidad depende' ELSE 'unidades dependen' END)
-           ELSE format('%s %s de él', hijos, CASE WHEN hijos = 1 THEN 'sub-proceso depende' ELSE 'sub-procesos dependen' END) END,
-      NEW.vigente_hasta
+      array_to_string(partes, ' y '),
+      NEW.vigente_hasta,
+      CASE WHEN organos = 0 THEN 'Antes tienen que cambiar de padre o dejar de regir.'
+           WHEN dependen = 0 THEN 'Antes tienen que pasar a otra unidad o dejar de regir.'
+           ELSE 'Antes las unidades tienen que cambiar de padre y los órganos pasar a otra unidad, o dejar de regir.' END
       USING ERRCODE = 'restrict_violation';
   END IF;
   RETURN NEW;

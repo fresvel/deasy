@@ -27,9 +27,19 @@ const CUENTAS = Object.freeze({
       sql: `SELECT COUNT(*) AS n FROM vacancies v
               INNER JOIN unit_positions up ON up.id = v.position_id
              WHERE up.unit_id = ? AND v.status = 'abierta'` },
+    // DOS CLASES DE HIJAS, POR SEPARADO (frente 28, D-07): las unidades que DEPENDEN de ella
+    // -relación orgánica, o cualquier otra que no sea la de órgano- y los órganos colegiados que
+    // le PERTENECEN. Impiden suprimir las dos, pero lo que hay que hacer con cada una es distinto,
+    // y contar un consejo como «unidad que depende» manda a buscar una unidad que no existe.
     { singular: "unidad que depende de ella", plural: "unidades que dependen de ella", seCierra: false,
       sql: `SELECT COUNT(*) AS n FROM unit_relations r
-             WHERE r.parent_unit_id = ? AND r.vigente_desde IS NOT NULL
+              INNER JOIN relation_unit_types rt ON rt.id = r.relation_type_id
+             WHERE r.parent_unit_id = ? AND rt.code <> 'organo' AND r.vigente_desde IS NOT NULL
+               AND (r.vigente_hasta IS NULL OR r.vigente_hasta > CURRENT_DATE)` },
+    { singular: "órgano que le pertenece", plural: "órganos que le pertenecen", seCierra: false, clave: "organos",
+      sql: `SELECT COUNT(*) AS n FROM unit_relations r
+              INNER JOIN relation_unit_types rt ON rt.id = r.relation_type_id
+             WHERE r.parent_unit_id = ? AND rt.code = 'organo' AND r.vigente_desde IS NOT NULL
                AND (r.vigente_hasta IS NULL OR r.vigente_hasta > CURRENT_DATE)` },
     { singular: "puesto que rige en ella", plural: "puestos que rigen en ella", seCierra: false, clave: "puestos",
       sql: `SELECT COUNT(DISTINCT up.id) AS n FROM unit_positions up

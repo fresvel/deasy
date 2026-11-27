@@ -377,6 +377,12 @@ una rama entera se hace de abajo arriba. La pantalla lo dice antes de intentarlo
 
 Lo mismo vale para un proceso con sub-procesos.
 
+**Sus órganos colegiados cuentan igual, pero se nombran aparte.** Un consejo o un comité no
+*depende* de la unidad: le *pertenece*. Tampoco se suprime la unidad mientras alguno siga más allá
+de su fin, y lo que hay que hacer con él es distinto: pasa a ser órgano de otra unidad, o se suprime.
+Por eso el aviso y el rechazo de la base dan las dos cifras por separado —«4 unidades dependen de
+ella y 2 órganos le pertenecen»— en vez de sumarlas como si todas fueran unidades.
+
 **Y una unidad tampoco se suprime mientras tenga puestos que sigan rigiendo.** Es la misma regla por
 el mismo motivo: un puesto que rige en una unidad que no rige es una contradicción, y qué pasa con
 cada uno —con quien lo ocupa y con sus entregables— lo decide quien reorganiza. Se suprimen antes, o
