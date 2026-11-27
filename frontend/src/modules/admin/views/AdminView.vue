@@ -248,7 +248,7 @@
                ref="adminManager"
                :table="selectedTable"
                :sibling-tabs="currentSiblingTabs"
-               :active-sibling-tab="graphTabActive ? ORG_GRAPH_TAB_KEY : (processGraphTabActive ? PROCESS_GRAPH_TAB_KEY : (selectedTable?.table || ''))"
+               :active-sibling-tab="selectedTable?.table || ''"
                :force-graph="graphTabActive"
                :force-process-graph="processGraphTabActive"
                :all-tables="tables"
@@ -315,10 +315,6 @@ const tables = ref([]);
 const loadingMeta = ref(false);
 const metaError = ref("");
 const pendingTableFilters = ref(null);
-// Organigrama como pestaña hermana de las tablas de Unidades (no una tabla real).
-const ORG_GRAPH_TAB_KEY = "__unit_graph__";
-// Mapa de procesos como pestaña hermana de las tablas de Procesos (no una tabla real).
-const PROCESS_GRAPH_TAB_KEY = "__process_graph__";
 // Canales de mensajería: la TERCERA pestaña que no es una tabla, y la primera que no cuelga de
 // ninguna. Se pinta AQUÍ y no dentro de `AdminTableManager` --donde viven los dos grafos-- a
 // propósito: ese componente ya es un God con dos injertos concentrados, y meterle un tercero que
@@ -603,14 +599,9 @@ const currentSiblingTabs = computed(() => {
     key: table.table,
     label: TABLE_TAB_LABEL_OVERRIDES[table.table] || table.label || table.table
   }));
-  // Pestaña hermana "Organigrama" para el grupo que contiene unidades.
-  if (availableTables.some((table) => table.table === "units")) {
-    tabs.push({ key: ORG_GRAPH_TAB_KEY, label: "Organigrama" });
-  }
-  // Pestaña hermana "Mapa de procesos" para el grupo que contiene procesos.
-  if (availableTables.some((table) => table.table === "processes")) {
-    tabs.push({ key: PROCESS_GRAPH_TAB_KEY, label: "Mapa de procesos" });
-  }
+  // AQUI SE AÑADIAN DOS PESTAÑAS QUE NO ERAN TABLAS, «Organigrama» y «Mapa de procesos». Desde el
+  // 2026-11-27 cada mapa se abre desde su tarjeta del índice y no lleva pestañas, así que una
+  // pestaña que al pulsarla hace desaparecer la fila de pestañas no tiene sitio aquí.
   return tabs;
 });
 
@@ -668,14 +659,6 @@ const adminShellHeaderSubtitle = computed(() =>
 // el guard de navigateAdmin sustituye al antiguo "si ya es la tabla activa, no hagas nada" (que con
 // los flags de grafo como refs había que combinar a mano).
 const handleSiblingTabChange = (tableName) => {
-  if (tableName === ORG_GRAPH_TAB_KEY) {
-    if (tableMap.value.units) navigateToTable("units", UNIT_GRAPH_SLUG);
-    return;
-  }
-  if (tableName === PROCESS_GRAPH_TAB_KEY) {
-    if (tableMap.value.processes) navigateToTable("processes", PROCESS_GRAPH_SLUG);
-    return;
-  }
   const targetTable = tableMap.value[tableName];
   if (targetTable) selectTable(targetTable);
 };

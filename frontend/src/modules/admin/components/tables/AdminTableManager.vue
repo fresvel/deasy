@@ -50,8 +50,12 @@
          `/admin/academia/unidades/organigrama` «Agregar» salia como una barra de lado a lado y
          «Regresar» encima, en su propia linea. Lo vio el dueño. La barra es lo que los pone en
          fila; un componente que solo emite botones necesita SIEMPRE quien los coloque. -->
+    <!-- NINGUNO DE LOS DOS MAPAS LLEVA ESTA BARRA (dueño, 2026-11-27). El organigrama la conservaba
+         por sus pestañas —eran la única forma de llegar a él y de salir—; desde que cada mapa tiene
+         su tarjeta en el índice y su «Regresar» en la columna de controles, las 17 pestañas sólo le
+         quitaban alto al lienzo. -->
     <AppTableToolbar
-      v-if="table && !mainSectionVisible && !subviewSectionVisible && !(isProcessesTable && processGraphMode)"
+      v-if="table && !mainSectionVisible && !subviewSectionVisible && !(isProcessesTable && processGraphMode) && !(isUnitsTable && unitGraphMode)"
       :title="tableHeaderTitle"
     >
       <template v-if="table && siblingTabs.length" #tabs>

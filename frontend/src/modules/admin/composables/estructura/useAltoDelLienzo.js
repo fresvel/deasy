@@ -15,12 +15,34 @@ export const ALTO_MINIMO = 448;
 export const altoDisponible = (altoDeLaVentana, arribaDelLienzo, margen = MARGEN_AL_PIE, minimo = ALTO_MINIMO) =>
   Math.max(minimo, Math.floor(altoDeLaVentana - arribaDelLienzo - margen));
 
+/* El antepasado que desplaza su contenido, si lo hay: es ÉL quien enseña la barra si el lienzo se
+   pasa, así que el pie contra el que se mide es el suyo y no el de la ventana. */
+const contenedorQueDesplaza = (elemento) => {
+  for (let e = elemento.parentElement; e && e !== document.documentElement; e = e.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(e).overflowY)) return e;
+  }
+  return null;
+};
+
 export const useAltoDelLienzo = (lienzo) => {
   const alto = ref(null);
-  const medir = () => {
+  const medir = async () => {
     const elemento = lienzo.value;
     if (!elemento) return;
-    alto.value = altoDisponible(window.innerHeight, elemento.getBoundingClientRect().top);
+    const arriba = elemento.getBoundingClientRect().top;
+    const contenedor = contenedorQueDesplaza(elemento);
+    // SIN BARRA DE DESPLAZAMIENTO (dueño, 2026-11-27). La primera versión medía contra el pie de
+    // la VENTANA, y el mapa vive dentro de un contenedor que desplaza y termina 40 px antes: el
+    // lienzo se pasaba 16 px y aparecía una barra para desplazar esos 16 px. Se mide contra el
+    // pie de ese contenedor, sin margen —el hueco de abajo ya lo ponen sus antepasados—.
+    alto.value = contenedor
+      ? altoDisponible(contenedor.getBoundingClientRect().bottom - parseFloat(getComputedStyle(contenedor).paddingBottom || 0), arriba, 0)
+      : altoDisponible(window.innerHeight, arriba);
+    // Y SE COMPRUEBA: si aun así el contenedor desborda —algo ocupa sitio debajo del lienzo—, se
+    // le quita justo lo que sobra. Una vez; el mínimo sigue mandando.
+    await nextTick();
+    const sobra = contenedor ? contenedor.scrollHeight - contenedor.clientHeight : 0;
+    if (sobra > 0) alto.value = Math.max(ALTO_MINIMO, alto.value - sobra);
   };
   let observador = null;
   onMounted(async () => {
