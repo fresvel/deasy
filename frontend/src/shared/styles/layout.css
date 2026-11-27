@@ -123,7 +123,7 @@
     }
 
     .deasy-barra-superior__tarjeta {
-        @apply mx-auto flex h-full w-full max-w-[2560px] items-center gap-2 rounded-2xl bg-white pl-1 pr-3 shadow-theme-sm sm:gap-3;
+        @apply mx-auto flex h-full w-full max-w-[2560px] items-center gap-2 rounded-2xl bg-chrome pl-1 pr-3 sm:gap-3;
     }
 
     /* Los botones de icono de la barra van sin caja: el contorno de cada uno, repetido cuatro
@@ -131,10 +131,12 @@
     .deasy-barra-superior .deasy-nav-action {
         border-color: transparent;
         background: transparent;
+        color: var(--chrome-texto);
     }
 
     .deasy-barra-superior .deasy-nav-action:hover {
-        background: var(--color-gray-100);
+        background: var(--chrome-realce);
+        color: var(--color-white);
     }
 
     /* AQUI HABIA UNA SEGUNDA CAJA: un contorno redondeado alrededor del título y los enlaces,
@@ -171,7 +173,7 @@
     }
 
     .deasy-header-marca__nombre {
-        @apply hidden text-xl font-bold tracking-tight text-strong sm:inline;
+        @apply hidden text-xl font-bold tracking-tight text-white sm:inline;
     }
 
     .deasy-context-header {
@@ -183,15 +185,17 @@
     }
 
     .deasy-context-header__title {
-        @apply truncate text-base font-semibold leading-tight text-strong;
+        @apply truncate text-base font-semibold leading-tight text-white;
     }
 
     .deasy-context-header__subtitle {
-        @apply mt-0.5 truncate text-theme-xs leading-tight text-muted;
+        @apply mt-0.5 truncate text-theme-xs leading-tight;
+        color: var(--chrome-texto-suave);
     }
 
     .deasy-secondary-nav {
-        @apply mt-4 min-h-0 flex-1 overflow-y-auto border-t border-line pt-4 pr-1 [scrollbar-width:thin];
+        @apply mt-4 min-h-0 flex-1 overflow-y-auto border-t pt-4 pr-1 [scrollbar-width:thin];
+        border-color: var(--chrome-linea);
     }
 
     /* ══ UNA SOLA BARRA — F4.C·B, 2026-08-16 ═══════════════════════════════════════════════════
@@ -225,7 +229,7 @@
     @media (min-width: 1280px) {
         .deasy-sidebar__flyout {
             @apply relative h-full w-full shrink-0 overflow-y-auto p-3 [scrollbar-width:thin];
-            background: var(--color-white);
+            background: var(--color-chrome);
         }
 
         /* ══ EL VISTAZO — el rail se abre al pasar el raton, y FLOTA ═══════════════════════════
@@ -250,7 +254,7 @@
            El ancho sale del MISMO sitio que el del estado abierto (`--ancho-barra-lateral`, en
            `tokens.css`): son el mismo panel, no dos. */
         .deasy-sidebar--peek .deasy-sidebar__flyout {
-            @apply absolute inset-y-0 left-0 border-r border-line;
+            @apply absolute inset-y-0 left-0;
             width: var(--ancho-barra-lateral);
             box-shadow: var(--elev-3);
         }
@@ -310,7 +314,13 @@
     }
 
     .deasy-primary-nav__item {
-        @apply inline-flex h-10 items-center gap-2 rounded-xl border border-transparent px-3 text-sm font-semibold text-body transition-all hover:bg-surface hover:text-navy focus:outline-none focus:ring-2 focus:ring-primary/15;
+        @apply inline-flex h-10 items-center gap-2 rounded-xl border border-transparent px-3 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-primary/15;
+        color: var(--chrome-texto);
+    }
+
+    .deasy-primary-nav__item:hover {
+        background: var(--chrome-realce);
+        color: var(--color-white);
     }
 
     /* EL ENLACE ACTIVO: azul y con una línea debajo, no una pastilla (2026-11-27). Los enlaces son
@@ -318,13 +328,13 @@
        era lo único con relleno de toda la barra. */
     .deasy-primary-nav__item--active {
         @apply rounded-none border border-transparent font-semibold;
-        color: var(--color-brand-600);
-        box-shadow: inset 0 -2px 0 var(--color-brand-500);
+        color: var(--color-white);
+        box-shadow: inset 0 -2px 0 var(--color-brand-400);
     }
 
     .deasy-primary-nav__item--active:hover {
         background: transparent;
-        color: var(--color-brand-600);
+        color: var(--color-white);
     }
 
     /* La etiqueta se esconde en pantallas medias: por debajo de `lg` el header tiene que caber
@@ -341,7 +351,13 @@
     }
 
     .deasy-user-menu__trigger {
-        @apply flex h-10 items-center gap-2 rounded-xl border border-transparent px-2 text-sm font-medium text-body transition-all hover:bg-surface hover:text-navy focus:outline-none focus:ring-2 focus:ring-primary/15;
+        @apply flex h-10 items-center gap-2 rounded-xl border border-transparent px-2 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-primary/15;
+        color: var(--chrome-texto);
+    }
+
+    .deasy-user-menu__trigger:hover {
+        background: var(--chrome-realce);
+        color: var(--color-white);
     }
 
     .deasy-user-menu__avatar {

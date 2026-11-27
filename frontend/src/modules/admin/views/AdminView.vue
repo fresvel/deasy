@@ -131,10 +131,11 @@
                  </template>
                </AppPageHeader>
                
-               <div class="deasy-tile-grid">
+               <div class="deasy-tile-grid deasy-tile-grid--simple">
                  <!-- Un solo índice para los siete grupos. Antes eran cinco bloques calcados. -->
                  <template v-if="showSectionIndex">
                     <AppNavCard
+                      simple
                       v-for="item in currentSectionItems"
                       :key="item.key"
                       :title="item.label"
@@ -148,6 +149,7 @@
                            tablas, y al mapa de procesos sólo por una pestaña. Ahora las tarjetas de
                            tablas abren tablas, y cada mapa se abre desde la suya. -->
                       <AppNavCard
+                      simple
                         v-if="selectedSection === 'institucion' && tableMap.units"
                         title="Organigrama"
                         description="El mapa de las unidades y sus órganos: quién depende de quién, con sus puestos."
@@ -156,6 +158,7 @@
                         @click="navigateToTable('units', UNIT_GRAPH_SLUG)"
                       />
                       <AppNavCard
+                      simple
                         v-if="selectedSection === 'procesos' && tableMap.processes"
                         title="Mapa de procesos"
                         description="El mapa de los procesos, sus configuraciones y los entregables de cada una."
@@ -166,6 +169,7 @@
                       <!-- Los canales NO son una tabla ni cuelgan de ninguna: su tarjeta va aqui,
                            en la portada de Institucion, junto a las que si lo son. -->
                       <AppNavCard
+                      simple
                         v-if="selectedSection === 'institucion'"
                         title="Canales de mensajería"
                         description="Por dónde puede alguien demostrar que un teléfono es suyo. Estado de Telegram y WhatsApp."
@@ -177,6 +181,7 @@
                            columna. Y la tarjeta se esconde sin permiso de lectura, porque quien
                            administra unidades no tiene por que ver el borrador de un texto legal. -->
                       <AppNavCard
+                      simple
                         v-if="selectedSection === 'institucion' && puedeVerLegales"
                         title="Documentos legales"
                         description="Términos de uso y tratamiento de datos: redactar, publicar y retirar. Lo publicado es inmutable."
@@ -198,6 +203,7 @@
                       </button>
                       <div v-show="traceabilityOpen" class="deasy-tile-grid mt-3">
                         <AppNavCard
+                      simple
                           v-for="table in traceabilityTables"
                           :key="table.table"
                           :title="table.label"
@@ -212,6 +218,7 @@
                  </template>
                  <template v-else>
                     <AppNavCard
+                      simple
                       v-for="group in homeGroups"
                       :key="group.key"
                       :title="group.label"

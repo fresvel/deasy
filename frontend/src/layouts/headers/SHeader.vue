@@ -43,7 +43,7 @@
         <AppLogo
           to="/home"
           size="sm"
-          class-name="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl p-1"
+          class-name="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-white p-1"
           image-class="max-h-8 max-w-8 rounded-xl"
           aria-label="Ir al inicio"
         />

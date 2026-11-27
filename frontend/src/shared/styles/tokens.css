@@ -288,6 +288,10 @@
        Son ahora el mismo valor, asi que uno de los dos sobra — se retira al colapsar la capa
        de clases, no aqui. */
     --color-navy: var(--color-gray-900);    /* 17.74 -> 17.75  titulares */
+    /* EL MARCO OSCURO: el fondo de la barra superior y de la barra lateral (dueño, 2026-11-27).
+       Es el mismo gris que los titulares, con nombre propio porque significa otra cosa: el día
+       que el marco cambie de tono no deben cambiar los títulos. Genera `bg-chrome`. */
+    --color-chrome: var(--color-gray-900);
     --color-strong: var(--color-gray-800);  /* 11.87 -> 14.70 */
     --color-body: var(--color-gray-700);    /*  9.91 -> 10.46 */
     /* ⚠️ ESTOS DOS TIENEN EL MISMO VALOR Y NO SON UN DUPLICADO. Se midio el 2026-08-17 buscando
@@ -543,6 +547,14 @@
      barra lateral y el de su velo—, así que cambiarlo en uno descuadraba los otros dos. Desde el
      2026-11-27 son 76: la barra es una tarjeta flotante de 56 con 10 de aire arriba y abajo. */
   --alto-barra-superior: 76px;
+
+  /* LO QUE VA ENCIMA DEL MARCO OSCURO. Blanco con alfa, no cuatro grises nuevos: sobre un fondo
+     oscuro la jerarquía se da con la opacidad. Texto principal, texto apagado, el realce de un
+     botón o un icono, y las líneas que separan grupos. */
+  --chrome-texto: color-mix(in srgb, var(--color-white) 86%, transparent);
+  --chrome-texto-suave: color-mix(in srgb, var(--color-white) 64%, transparent);
+  --chrome-realce: color-mix(in srgb, var(--color-white) 9%, transparent);
+  --chrome-linea: color-mix(in srgb, var(--color-white) 13%, transparent);
 
   /* ELEVACION — una escala de TRES. `--elev-3-left` es el nivel 3 proyectando a la
      izquierda: el panel lateral se ancla al borde derecho de la pantalla, asi que su unico

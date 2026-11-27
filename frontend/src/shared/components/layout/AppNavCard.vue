@@ -2,7 +2,7 @@
   <AppButton
     variant="plain"
     type="button"
-    :title="title"
+    :title="simple && description ? description : title"
     :aria-label="ariaLabel || title"
     :class-name="rootClasses"
     @click="$emit('click', $event)"
@@ -14,24 +14,34 @@
          descarta en silencio**, asi que las 16 tarjetas de `/admin` y `/perfil` salieron con su
          caja dibujada y **completamente vacias**. Ni el build ni los 403 tests ni los 26 gates lo
          vieron: lo vio la pantalla. El contenido va directo, sin envoltorio. -->
-    <div class="flex h-full w-full flex-col gap-4">
-      <div class="flex items-start justify-between gap-3">
-        <h3 :class="titleClasses">{{ title }}</h3>
-        <div v-if="showArrow" :class="arrowWrapperClasses">
-          <IconChevronRight class="w-6 h-6" />
+    <!-- LA TARJETA SIMPLE (dueño, 2026-11-27): el icono grande y el nombre, en una sola caja. La
+         completa —título fuera, caja dentro, descripción— repetía en la descripción lo que el
+         nombre ya decía y ocupaba cuatro veces más. La descripción no se pierde: pasa a ser el
+         texto de ayuda del botón, que sale al pasar el ratón. -->
+    <template v-if="simple">
+      <component :is="icon" class="deasy-tile-simple__icono" />
+      <span class="deasy-tile-simple__nombre">{{ title }}</span>
+    </template>
+    <template v-else>
+      <div class="flex h-full w-full flex-col gap-4">
+        <div class="flex items-start justify-between gap-3">
+          <h3 :class="titleClasses">{{ title }}</h3>
+          <div v-if="showArrow" :class="arrowWrapperClasses">
+            <IconChevronRight class="w-6 h-6" />
+          </div>
+        </div>
+        <div class="deasy-tile__slot">
+          <span :class="iconWrapperClasses">
+            <component :is="icon" :class="iconClasses" />
+          </span>
+          <span v-if="meta" class="text-sm font-semibold text-body">{{ meta }}</span>
+          <span v-if="description" class="text-xs font-medium leading-relaxed text-muted line-clamp-3">{{ description }}</span>
         </div>
       </div>
-      <div class="deasy-tile__slot">
-        <span :class="iconWrapperClasses">
-          <component :is="icon" :class="iconClasses" />
-        </span>
-        <span v-if="meta" class="text-sm font-semibold text-body">{{ meta }}</span>
-        <span v-if="description" class="text-xs font-medium leading-relaxed text-muted line-clamp-3">{{ description }}</span>
-      </div>
-    </div>
-    <AppTag v-if="badge" :variant="badgeVariant" class-name="mt-4 self-start">
-      {{ badge }}
-    </AppTag>
+      <AppTag v-if="badge" :variant="badgeVariant" class-name="mt-4 self-start">
+        {{ badge }}
+      </AppTag>
+    </template>
     </AppButton>
 </template>
 
@@ -59,6 +69,11 @@ const props = defineProps({
     default: ""
   },
   showArrow: {
+    type: Boolean,
+    default: false
+  },
+  /* Sólo icono y nombre, en una caja pequeña. La descripción pasa al texto de ayuda. */
+  simple: {
     type: Boolean,
     default: false
   },
@@ -109,7 +124,7 @@ defineEmits(["click"]);
    objeto. Por compartir `deasy-nav-card`, la baldosa heredaba **radio 12 y padding 20** cuando el
    resto del sistema la dibujaba a 16 y 24 — que es lo que hacia que `/admin` y `/perfil` no se
    parecieran a `/home`. Ahora es `deasy-tile`, la receta que `/home` y `/home/firmas` ya usaban. */
-const rootClasses = computed(() => ["group deasy-tile", props.className]);
+const rootClasses = computed(() => [props.simple ? "deasy-tile-simple" : "group deasy-tile", props.className]);
 
 const iconWrapperClasses = computed(() => [
   "deasy-tile__icon",

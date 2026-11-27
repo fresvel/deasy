@@ -261,6 +261,47 @@
         @apply grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4;
     }
 
+    /* ══ LA TARJETA SIMPLE Y SU REJILLA — 2026-11-27 ════════════════════════════════════════════
+       Los índices del administrador: icono grande y nombre, en una caja pequeña de fondo azul
+       claro. Al pasar el ratón se vuelve azul sólido, con el icono y el nombre en blanco.
+       La rejilla las reparte a ancho fijo: caben las que caben, en vez de cuatro por fila. */
+    .deasy-tile-grid--simple {
+        @apply gap-4;
+        grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    }
+
+    .deasy-tile-simple {
+        @apply flex h-36 w-full flex-col items-center justify-center gap-3 rounded-2xl border p-3 text-center transition-colors;
+        /* El fondo es el azul claro de lo seleccionado, y el icono va OSCURO en reposo (dueño,
+           2026-11-27): la primera versión era blanca con el icono azul. */
+        border-color: var(--color-brand-100);
+        background: var(--color-brand-50);
+        color: var(--color-chrome);
+    }
+
+    .deasy-tile-simple:hover {
+        border-color: var(--color-brand-500);
+        background: var(--color-brand-500);
+        color: var(--color-white);
+    }
+
+    .deasy-tile-simple:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .deasy-tile-simple__icono {
+        @apply h-10 w-10 shrink-0;
+    }
+
+    .deasy-tile-simple__nombre {
+        @apply text-sm font-semibold leading-tight text-strong;
+    }
+
+    .deasy-tile-simple:hover .deasy-tile-simple__nombre {
+        color: var(--color-white);
+    }
+
     /* ══ LA CAJA INTERIOR DE LA BALDOSA ══════════════════════════════════════════════════════
        La anatomia que el dueño eligio (2026-08-21): **el titulo va FUERA, sobre el fondo de la
        baldosa, y debajo una caja que sostiene el icono, el dato y la descripcion**. Es la forma

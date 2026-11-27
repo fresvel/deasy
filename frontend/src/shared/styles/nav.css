@@ -198,15 +198,30 @@
 
     .deasy-nav-section + .deasy-nav-section {
         @apply border-t pt-2.5;
-        border-color: var(--color-line);
+        border-color: var(--chrome-linea);
     }
 
+    /* EL MENÚ VUELVE A IR SOBRE EL MARCO OSCURO (dueño, 2026-11-27): la barra lateral y la superior
+       comparten `--color-chrome`. Los textos y los realces son blanco con alfa (`--chrome-*`); lo
+       seleccionado conserva su azul claro con texto de marca, que sobre el oscuro es lo único
+       con ese color. */
     .deasy-nav-group-title {
-        @apply flex w-full items-center justify-between rounded-2xl border border-transparent px-3 py-2.5 text-left text-sm font-medium text-strong transition-all;
+        @apply flex w-full items-center justify-between rounded-2xl border border-transparent px-3 py-2.5 text-left text-sm font-medium transition-all;
+        color: var(--chrome-texto);
+    }
+
+    .deasy-nav-group-title:hover {
+        background: var(--chrome-realce);
     }
 
     .deasy-nav-item {
-        @apply flex w-full items-start gap-2 rounded-2xl px-3 py-2 text-left text-sm font-medium text-body transition-all duration-200 hover:bg-surface hover:text-navy;
+        @apply flex w-full items-start gap-2 rounded-2xl px-3 py-2 text-left text-sm font-medium transition-all duration-200;
+        color: var(--chrome-texto);
+    }
+
+    .deasy-nav-item:hover {
+        background: var(--chrome-realce);
+        color: var(--color-white);
     }
 
     .deasy-nav-item__label {
@@ -227,17 +242,17 @@
     .deasy-nav-glyph,
     .deasy-nav-item__icon {
         @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border shadow-none;
-        color: var(--color-body);
-        border-color: var(--color-line);
-        background: var(--color-surface);
+        color: var(--chrome-texto);
+        border-color: transparent;
+        background: var(--chrome-realce);
     }
 
     /* El unico tono real. Va DESPUES a proposito: misma especificidad (0,1,0), gana por orden. */
     .deasy-nav-glyph--slate,
     .deasy-nav-item__icon--slate {
-        color: var(--color-muted);
-        border-color: var(--color-line);
-        background: var(--color-white);
+        color: var(--chrome-texto-suave);
+        border-color: transparent;
+        background: var(--chrome-realce);
     }
 
     /* ⚠️ EL ACTIVO PASA A LA RECETA DE TAILADMIN: `bg-brand-50` con texto de marca y SIN borde.
@@ -260,6 +275,13 @@
         color: var(--color-brand-600);
     }
 
+    .deasy-nav-item--active:hover,
+    .deasy-nav-item.router-link-active:hover,
+    .deasy-nav-item--subtle-active:hover {
+        background: var(--color-brand-50);
+        color: var(--color-brand-600);
+    }
+
     .deasy-nav-item--active .deasy-nav-item__icon,
     .deasy-nav-item--subtle-active .deasy-nav-glyph,
     .deasy-nav-item.router-link-active .deasy-nav-item__icon {
@@ -273,16 +295,20 @@
     }
 
     .deasy-nav-feedback--info {
-        @apply border border-line-strong bg-surface text-strong;
+        border: 1px solid var(--chrome-linea);
+        background: var(--chrome-realce);
+        color: var(--chrome-texto);
     }
 
     .deasy-nav-feedback--muted {
-        @apply border border-line-strong bg-surface text-icon;
+        border: 1px solid var(--chrome-linea);
+        background: var(--chrome-realce);
+        color: var(--chrome-texto-suave);
     }
 
     .deasy-nav-tree {
         @apply ml-0.5 mt-0.5 flex flex-col gap-1 border-l py-1.5 pl-2.5;
-        border-color: var(--color-line);
+        border-color: var(--chrome-linea);
     }
 
     /* El `h-9 w-9` estaba en el atributo, repetido en los TRES usos (la campana y las firmas de
@@ -408,7 +434,10 @@
     /* EL AVATAR PULSABLE de la barra lateral colapsada. Va sobre fondo oscuro, como el resto de
        `deasy-nav-*`, y por eso sus colores son blancos con alfa y no tokens de superficie. */
     .deasy-nav-avatar {
-        @apply relative flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-surface p-1.5 text-body transition-all hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary/15;
+        @apply relative flex h-12 w-12 items-center justify-center rounded-xl border p-1.5 transition-all focus:outline-none focus:ring-2 focus:ring-primary/15;
+        border-color: var(--chrome-linea);
+        background: var(--chrome-realce);
+        color: var(--chrome-texto);
     }
 }
 

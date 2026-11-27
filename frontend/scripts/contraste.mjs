@@ -146,6 +146,9 @@ const META = {
   "edge-plantilla": ["#ffffff", 3.0, "arista de plantilla (mapa de procesos)"],
   "white":          ["#ffffff", 1.0, "el fondo del sistema"],
   "navy-deep":      ["#ffffff", 1.0, "fondo oscuro de la barra lateral"],
+  /* [2026-11-27] El marco oscuro: el fondo de la barra superior y de la lateral. Es un FONDO, así
+     que lleva 1.0 como los otros; su texto va con blanco y alfa (`--chrome-texto`). */
+  "chrome":         ["#ffffff", 1.0, "fondo oscuro del marco: barra superior y lateral"],
   "gold":           ["#ffffff", 1.0, "acento decorativo"],
 };
 
@@ -211,7 +214,7 @@ if (sinHex.length) {
    primera version proponia `primary -> success-700`, o sea la marca en verde—. El tono es una
    decision de diseno; lo unico que se automatiza es a que ESCALON de esa familia se ancla. */
 const FAMILIA = {
-  primary: "brand", navy: "gray", strong: "gray", body: "gray", muted: "gray",
+  primary: "brand", navy: "gray", chrome: "gray", strong: "gray", body: "gray", muted: "gray",
   icon: "gray", line: "gray", "line-strong": "gray", surface: "gray",
   success: "success", danger: "error", warning: "warning", pending: "orange",
   "action-view": "blue-light", info: "blue-light",
@@ -243,7 +246,7 @@ const BASE = {
   "body": 10.46, "muted": 7.69, "icon": 7.69, "line": 1.24, "line-strong": 1.47,
   "surface": 1.05, "success": 5.41, "danger": 6.57, "warning": 5.43,
   "pending": 5.52, /* `action-upload` estuvo aqui con 11.45. Murio en F4 (2026-08-16) con su variante. */
-  "white": 1.00, "navy-deep": 17.84, "gold": 2.10,
+  "white": 1.00, "navy-deep": 17.84, "chrome": 17.75, "gold": 2.10,
   /* [2026-08-20 · F8] Las once aristas de grafo. **SIETE NO LLEGAN A 3:1**, y no es una regresion
      de hoy: median exactamente esto cuando eran hex dentro de `UnitGraphView.vue` y
      `ProcessGraphView.vue`. Lo que cambia es que ahora se ven y el trinquete las sujeta. Repintar
