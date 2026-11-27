@@ -37,7 +37,7 @@
        asi que se niega a encogerse por debajo de su contenido y el `overflow-y-auto` de mas abajo
        no llegaria a activarse nunca — la fila crecería y el desplazamiento volveria a la ventana. */
     .deasy-workspace-layout {
-        @apply mx-auto flex w-full min-h-0 max-w-[2560px] flex-1 flex-col items-stretch bg-surface xl:flex-row;
+        @apply mx-auto flex w-full min-h-0 max-w-[2560px] flex-1 flex-col items-stretch bg-chrome xl:flex-row;
     }
 
     /* EL MARCO DEL CONTENIDO — F13 paso 1, 2026-08-20.
@@ -62,6 +62,9 @@
     .deasy-workspace-content {
         @apply flex w-full min-w-0 min-h-0 flex-1 flex-col overflow-y-auto bg-surface
                px-3 py-4 transition-all duration-300 sm:px-4 lg:px-5;
+        /* La esquina que toca el marco oscuro va redondeada: el contenido se lee como una hoja
+           apoyada dentro de la «L», no como un tercer bloque pegado a los otros dos. */
+        @apply xl:rounded-tl-3xl;
     }
 
     /* EL TOPE DE ANCHO — adoptado de TailAdmin el 2026-08-16 (F4.C, delta 1).
@@ -115,15 +118,17 @@
         }
     }
 
-    /* EL MARCO DE LA BARRA SUPERIOR (2026-11-27). La cabecera es la franja —del gris de la página,
-       sin línea debajo— y la tarjeta es lo que se ve: blanca, redondeada, con la sombra más leve
-       de la escala. Mide `--alto-barra-superior`, que comparte con la barra lateral. */
+    /* EL MARCO: LA BARRA SUPERIOR Y LA LATERAL SON UNA SOLA PIEZA (dueño, 2026-11-27). La superior
+       fue unas horas una tarjeta flotante; al pasar las dos a oscuro quedaba una franja gris
+       entre ellas y se leían como dos objetos. Ahora la superior va de borde a borde, del mismo
+       color que la lateral y sin línea entre las dos: forman una «L», y el contenido se apoya
+       dentro con su esquina redondeada (`deasy-workspace-content`). */
     .deasy-barra-superior {
-        @apply sticky top-0 z-(--z-barra-superior) flex h-(--alto-barra-superior) w-full flex-col justify-center bg-surface px-3 py-2.5 text-body;
+        @apply sticky top-0 z-(--z-barra-superior) flex h-(--alto-barra-superior) w-full flex-col justify-center bg-chrome text-body;
     }
 
     .deasy-barra-superior__tarjeta {
-        @apply mx-auto flex h-full w-full max-w-[2560px] items-center gap-2 rounded-2xl bg-chrome pl-1 pr-3 sm:gap-3;
+        @apply mx-auto flex h-full w-full max-w-[2560px] items-center gap-2 pl-3 pr-4 sm:gap-3;
     }
 
     /* Los botones de icono de la barra van sin caja: el contorno de cada uno, repetido cuatro
@@ -173,7 +178,7 @@
     }
 
     .deasy-header-marca__nombre {
-        @apply hidden text-xl font-bold tracking-tight text-white sm:inline;
+        @apply hidden text-2xl font-bold tracking-tight text-white sm:inline;
     }
 
     .deasy-context-header {
@@ -185,7 +190,7 @@
     }
 
     .deasy-context-header__title {
-        @apply truncate text-base font-semibold leading-tight text-white;
+        @apply truncate text-lg font-semibold leading-tight text-white;
     }
 
     .deasy-context-header__subtitle {
@@ -314,7 +319,7 @@
     }
 
     .deasy-primary-nav__item {
-        @apply inline-flex h-10 items-center gap-2 rounded-xl border border-transparent px-3 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-primary/15;
+        @apply inline-flex h-10 items-center gap-2 rounded-xl border border-transparent px-3 text-base font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-primary/15;
         color: var(--chrome-texto);
     }
 
@@ -323,13 +328,14 @@
         color: var(--color-white);
     }
 
-    /* EL ENLACE ACTIVO: azul y con una línea debajo, no una pastilla (2026-11-27). Los enlaces son
-       sólo texto —el icono queda para cuando la etiqueta no cabe—, así que la pastilla azul clara
-       era lo único con relleno de toda la barra. */
+    /* LO SELECCIONADO SE VE IGUAL EN LA BARRA SUPERIOR Y EN LA LATERAL, Y EL MODELO ES ÉSTE (dueño,
+       2026-11-27): texto blanco con una línea gruesa debajo, sin pastilla. La lateral usaba una
+       pastilla azul clara para decir lo mismo; ahora copia esta receta (`nav.css`,
+       `.deasy-nav-item--active`). La línea es de 3 px: con 2 casi no se veía sobre el oscuro. */
     .deasy-primary-nav__item--active {
         @apply rounded-none border border-transparent font-semibold;
         color: var(--color-white);
-        box-shadow: inset 0 -2px 0 var(--color-brand-400);
+        box-shadow: inset 0 -3px 0 var(--color-brand-400);
     }
 
     .deasy-primary-nav__item--active:hover {
@@ -351,7 +357,7 @@
     }
 
     .deasy-user-menu__trigger {
-        @apply flex h-10 items-center gap-2 rounded-xl border border-transparent px-2 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-primary/15;
+        @apply flex h-10 items-center gap-2 rounded-xl border border-transparent px-2 text-base font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-primary/15;
         color: var(--chrome-texto);
     }
 
@@ -367,7 +373,7 @@
     /* El nombre desaparece antes que el avatar: por debajo de `md` la barra ya lleva el titulo de
        la pagina, la navegacion primaria y dos acciones. El avatar solo sigue siendo reconocible. */
     .deasy-user-menu__nombre {
-        @apply hidden max-w-40 truncate md:block;
+        @apply hidden max-w-56 truncate md:block;
     }
 
     .deasy-user-menu__panel {

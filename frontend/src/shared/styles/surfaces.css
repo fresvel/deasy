@@ -294,6 +294,18 @@
         @apply h-10 w-10 shrink-0;
     }
 
+    /* LOS ICONOS, DE COLORES (prueba pedida por el dueño, 2026-11-27). Seis tonos que se repiten
+       por orden, para que cada tarjeta se reconozca también por su color. No significan estado:
+       son los escalones 600 de las familias de la paleta, que sobre el azul claro se leen todos. */
+    .deasy-tile-simple:nth-child(6n + 1) .deasy-tile-simple__icono { color: var(--color-brand-600); }
+    .deasy-tile-simple:nth-child(6n + 2) .deasy-tile-simple__icono { color: var(--color-success-600); }
+    .deasy-tile-simple:nth-child(6n + 3) .deasy-tile-simple__icono { color: var(--color-orange-600); }
+    .deasy-tile-simple:nth-child(6n + 4) .deasy-tile-simple__icono { color: var(--color-blue-light-600); }
+    .deasy-tile-simple:nth-child(6n + 5) .deasy-tile-simple__icono { color: var(--color-warning-600); }
+    .deasy-tile-simple:nth-child(6n + 6) .deasy-tile-simple__icono { color: var(--color-marino-800); }
+
+    .deasy-tile-simple:hover .deasy-tile-simple__icono { color: var(--color-white); }
+
     .deasy-tile-simple__nombre {
         @apply text-sm font-semibold leading-tight text-strong;
     }
