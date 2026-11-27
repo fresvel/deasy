@@ -1,78 +1,84 @@
 <template>
   <div class="flex flex-col gap-3">
-    <!-- UNA SOLA FILA DE CONTROLES (2026-11-23). Eran dos —una con el título, el contador y los
-         botones, otra con buscar, resaltar y exportar—, y todo cabe en una. Todo lo que hay aquí
-         mide lo mismo de alto: los que eran una casilla suelta («Resaltar pendientes») y un icono
-         pequeño (la ayuda) son ahora botones como sus vecinos. El rótulo «Organigrama · N unidades ·
-         N relaciones» se fue: repetía la pestaña en la que ya estás. -->
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <!-- Izquierda: volver, ayuda y buscar. -->
-      <div class="flex flex-wrap items-center gap-2">
+    <AppAlert v-if="feedback.message" :variant="feedback.kind === 'error' ? 'danger' : 'success'">
+      {{ feedback.message }}
+    </AppAlert>
+
+    <div ref="graphCanvas" class="deasy-card graph-canvas">
+      <!-- LOS CONTROLES DEL MAPA, EN UNA COLUMNA (2026-11-27). Eran una fila encima del lienzo. -->
+      <GraphRail label="Controles del organigrama">
         <AppButton variant="neutral-outline" icon-only title="Regresar" aria-label="Regresar" @click="$emit('go-back')">
           <IconArrowLeft class="h-4 w-4" />
         </AppButton>
-        <AppInfoTip as-button placement="bottom-start" aria-label="Ayuda del organigrama">
-          <template v-if="editable">
-            Pulsa una unidad para abrirla: sus datos, su vigencia, sus puestos y sus procesos. Pasa el cursor
-            sobre ella para agregarle hijas, o arrastra desde su punto inferior al superior de otra para crear
-            una relación. Usa los botones de cada relación para cambiar su tipo o quitarla.
+        <template v-if="editable">
+          <span class="graph-rail__sep"></span>
+          <AppButton variant="primary-outline" icon-only :disabled="loading" title="Agregar unidad" aria-label="Agregar unidad" @click="$emit('create-unit')">
+            <IconPlus class="h-4 w-4" />
+          </AppButton>
+        </template>
+        <span class="graph-rail__sep"></span>
+        <GraphRailMenu title="Buscar unidad">
+          <template #icon><IconSearch class="h-4 w-4" /></template>
+          <template #default="{ cerrar }">
+            <input
+              v-model="searchTerm"
+              type="text"
+              aria-label="Buscar unidad"
+              placeholder="Nombre de la unidad…"
+              class="deasy-control"
+              @keyup.enter="buscarYCerrar(cerrar)"
+            />
+            <p class="graph-rail__nota">Escribe y pulsa Intro: el mapa se centra en la primera que coincida.</p>
           </template>
-          <template v-else>
-            Pulsa una unidad para ver sus datos, su vigencia, sus puestos y sus procesos. Vista de solo
-            lectura: no tienes permisos para editar.
+        </GraphRailMenu>
+        <!-- QUÉ VISTA DEL MAPA SE MIRA. Sus opciones se llaman como la VISTA, no como la arista:
+             «Es órgano de» nombra la relación; lo que se ve al elegirla son los órganos con sus
+             unidades. La leyenda de colores de las relaciones va aquí, que es donde se eligen. -->
+        <GraphRailMenu title="Qué relaciones se ven">
+          <template #icon><IconSitemap class="h-4 w-4" /></template>
+          <label v-for="rt in relationTypes" :key="rt.id" class="deasy-check-menu__item">
+            <input v-model="activeRelationType" type="radio" name="vista-del-organigrama" :value="rt.code" />
+            <span>{{ rotuloDeLaVista(rt) }}</span>
+          </label>
+          <label class="deasy-check-menu__item">
+            <input v-model="activeRelationType" type="radio" name="vista-del-organigrama" value="all" />
+            <span>Todos los tipos</span>
+          </label>
+          <template v-if="legend.length > 1">
+            <span class="graph-rail__sep"></span>
+            <span v-for="item in legend" :key="item.code" class="graph-rail__leyenda">
+              <span class="inline-block h-2.5 w-4 rounded-full" :style="{ backgroundColor: item.color }"></span>
+              {{ item.name }}
+            </span>
           </template>
-        </AppInfoTip>
-        <input v-model="searchTerm" type="text" aria-label="Buscar unidad" placeholder="Buscar unidad…" class="deasy-control w-52" @keyup.enter="searchAndCenter" />
-        <AppButton variant="neutral-outline" icon-only title="Buscar y centrar" aria-label="Buscar y centrar" @click="searchAndCenter">
-          <IconSearch class="h-4 w-4" />
-        </AppButton>
-      </div>
-      <!-- Derecha: qué se ve, crear, y las dos acciones sobre el grafo entero. -->
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- QUÉ VISTA DEL MAPA SE MIRA. Lleva su flecha a la vista: entre botones, una caja sin flecha
-             se leía como un rótulo y nadie la abría (el dueño no encontró la vista de los órganos,
-             2026-11-27). Y sus opciones se llaman como la VISTA, no como la arista: «Es órgano de»
-             nombra la relación; lo que se ve al elegirla son los órganos con sus unidades. -->
-        <div class="relative">
-          <select v-model="activeRelationType" class="deasy-control deasy-control--select w-56" aria-label="Qué relaciones se ven" title="Qué relaciones se ven">
-            <option v-for="rt in relationTypes" :key="rt.id" :value="rt.code">{{ rotuloDeLaVista(rt) }}</option>
-            <option value="all">Todos los tipos</option>
-          </select>
-          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-muted">
-            <IconChevronDown class="h-4 w-4" />
-          </div>
+        </GraphRailMenu>
+        <div class="graph-rail__menu">
+          <AppButton
+            :variant="healthOnly ? 'warning-soft' : 'neutral-outline'"
+            icon-only
+            :aria-pressed="healthOnly"
+            :title="pendingCount ? `Resaltar las ${pendingCount} unidades con pendientes` : 'Resaltar las unidades con pendientes'"
+            aria-label="Resaltar las unidades con pendientes"
+            @click="healthOnly = !healthOnly"
+          >
+            <IconAlertTriangle class="h-4 w-4" />
+          </AppButton>
+          <span v-if="pendingCount" class="graph-rail__insignia">{{ pendingCount }}</span>
         </div>
-        <!-- «Resaltar pendientes» como un botón que se queda pulsado: es un interruptor, y así mide
-             y se pinta como sus vecinos. El tono cambia al activarlo, y además lo dice `aria-pressed`. -->
-        <AppButton
-          :variant="healthOnly ? 'warning-soft' : 'neutral-outline'"
-          :aria-pressed="healthOnly"
-          title="Resaltar las unidades con pendientes"
-          @click="healthOnly = !healthOnly"
-        >
-          <IconAlertTriangle class="mr-1 h-4 w-4" /> Pendientes<span v-if="pendingCount" class="ml-1 font-semibold">· {{ pendingCount }}</span>
-        </AppButton>
-        <!-- LOS ÓRGANOS COLEGIADOS, JUNTO A SU UNIDAD (frente 28). Es un interruptor y sólo está en
-             la vista orgánica: un consejo por escuela y un comité por carrera casi duplican los
-             nodos, y quien mira la cadena de mando tiene que poder quitarlos. -->
+        <!-- LOS ÓRGANOS COLEGIADOS, JUNTO A SU UNIDAD (frente 28). Sólo en la vista orgánica: un
+             consejo por escuela y un comité por carrera casi duplican los nodos, y quien mira la
+             cadena de mando tiene que poder quitarlos. -->
         <AppButton
           v-if="activeRelationType === 'org'"
           :variant="mostrarOrganos ? 'primary-soft' : 'neutral-outline'"
+          icon-only
           :aria-pressed="mostrarOrganos"
-          title="Mostrar los órganos colegiados junto a su unidad"
+          :title="mostrarOrganos ? 'Ocultar los órganos colegiados' : 'Mostrar los órganos colegiados junto a su unidad'"
+          aria-label="Órganos colegiados"
           @click="mostrarOrganos = !mostrarOrganos"
         >
-          <IconUsersGroup class="mr-1 h-4 w-4" /> Órganos
+          <IconUsersGroup class="h-4 w-4" />
         </AppButton>
-        <!-- Los dos botones con rótulo miden lo mismo porque van en una rejilla de columnas iguales:
-             el patrón del mapa de procesos. -->
-        <div class="grid auto-cols-fr grid-flow-col gap-2">
-          <AppCheckMenu v-model="vistaActiva" label="Mostrar" :options="OPCIONES_DE_VISTA" />
-          <AppButton v-if="editable" variant="primary-outline" :disabled="loading" @click="$emit('create-unit')">
-            <IconPlus class="mr-1 h-4 w-4" /> Unidad
-          </AppButton>
-        </div>
-        <!-- La grilla de puntos del lienzo se pone y se quita: un interruptor, como «Órganos». -->
         <AppButton
           :variant="conGrilla ? 'primary-soft' : 'neutral-outline'"
           icon-only
@@ -83,28 +89,33 @@
         >
           <IconGridDots class="h-4 w-4" />
         </AppButton>
+        <GraphRailMenu title="Mostrar por estado">
+          <template #icon><IconEye class="h-4 w-4" /></template>
+          <label v-for="opcion in OPCIONES_DE_VISTA" :key="opcion.value" class="deasy-check-menu__item">
+            <input type="checkbox" :checked="vistaActiva.includes(opcion.value)" @change="alternarEstadoVisible(opcion.value)" />
+            <span>{{ opcion.label }}</span>
+          </label>
+        </GraphRailMenu>
+        <span class="graph-rail__sep"></span>
         <AppButton variant="neutral-outline" icon-only :disabled="loading" title="Refrescar" aria-label="Refrescar" @click="loadGraph">
           <IconRefresh class="h-4 w-4" :class="loading ? 'animate-spin' : ''" />
         </AppButton>
         <AppButton variant="neutral-outline" icon-only :disabled="exporting" title="Exportar PNG" aria-label="Exportar PNG" @click="exportPng">
           <IconDownload class="h-4 w-4" />
         </AppButton>
-      </div>
-    </div>
-
-    <!-- Leyenda de tipos de relación presentes -->
-    <div v-if="legend.length > 1" class="flex flex-wrap items-center gap-3">
-      <span v-for="item in legend" :key="item.code" class="inline-flex items-center gap-2 text-xs font-medium text-icon">
-        <span class="inline-block h-2.5 w-4 rounded-full" :style="{ backgroundColor: item.color }"></span>
-        {{ item.name }}
-      </span>
-    </div>
-
-    <AppAlert v-if="feedback.message" :variant="feedback.kind === 'error' ? 'danger' : 'success'">
-      {{ feedback.message }}
-    </AppAlert>
-
-    <div ref="graphCanvas" class="deasy-card graph-canvas">
+        <span class="graph-rail__sep"></span>
+        <AppInfoTip as-button placement="right" aria-label="Ayuda del organigrama">
+          <template v-if="editable">
+            Pulsa una unidad para abrirla: sus datos, su vigencia, sus puestos y sus procesos. Pasa el cursor
+            sobre ella para agregarle hijas u órganos, o arrastra desde su punto inferior al superior de otra para crear
+            una relación. Usa los botones de cada relación para cambiar su tipo o quitarla.
+          </template>
+          <template v-else>
+            Pulsa una unidad para ver sus datos, su vigencia, sus puestos y sus procesos. Vista de solo
+            lectura: no tienes permisos para editar.
+          </template>
+        </AppInfoTip>
+      </GraphRail>
       <div v-if="loading" class="flex h-full items-center justify-center text-sm text-muted">Cargando organigrama…</div>
       <div v-else-if="error" class="flex h-full items-center justify-center px-6 text-center text-sm text-danger">{{ error }}</div>
       <AppEmpty class="h-full" v-else-if="!nodes.length">No hay unidades para mostrar.</AppEmpty>
@@ -731,12 +742,13 @@ import NodeMoverModal from "./NodeMoverModal.vue";
 import { fraseDeEfectos } from "@/modules/admin/composables/estructura/useNodeVigencia.js";
 import { useMoverNodo, fraseDelCambioProgramado } from "@/modules/admin/composables/estructura/useMoverNodo.js";
 import ProfileSubsectionTabs from "@/modules/perfil/components/ProfileSubsectionTabs.vue";
-import AppCheckMenu from "@/shared/components/forms/AppCheckMenu.vue";
+import GraphRail from "@/modules/admin/components/units/GraphRail.vue";
+import GraphRailMenu from "@/modules/admin/components/units/GraphRailMenu.vue";
 import { useNodeVigencia } from "@/modules/admin/composables/estructura/useNodeVigencia.js";
 import UnitNode from "./UnitNode.vue";
 import UnitEdge from "./UnitEdge.vue";
 import UnitPositionProfileWizard from "./UnitPositionProfileWizard.vue";
-import { IconAlertTriangle, IconUsersGroup, IconArrowLeft, IconCalendarEvent, IconCalendarOff, IconChevronDown, IconCrown, IconDownload, IconGridDots, IconFileDescription, IconFilter, IconId, IconPencil, IconPlus, IconRefresh, IconRestore, IconSearch, IconSettings, IconTrash, IconUserEdit, IconUserMinus, IconUserPlus, IconUsers } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconUsersGroup, IconArrowLeft, IconCalendarEvent, IconCalendarOff, IconCrown, IconDownload, IconGridDots, IconFileDescription, IconFilter, IconId, IconPencil, IconPlus, IconRefresh, IconRestore, IconSearch, IconSettings, IconTrash, IconUserEdit, IconUserMinus, IconUserPlus, IconUsers, IconEye, IconSitemap } from "@tabler/icons-vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 
 const props = defineProps({
@@ -777,6 +789,18 @@ const vistaActiva = computed({
 });
 // El selector de arriba elige una VISTA, y la de los órganos se llama por lo que enseña.
 const rotuloDeLaVista = (tipo) => (tipo.code === "organo" ? "Órganos y sus unidades" : tipo.name);
+// Buscar desde el panel de la columna: centra el mapa y cierra el panel, que ya hizo su trabajo.
+const buscarYCerrar = (cerrar) => {
+  searchAndCenter();
+  cerrar();
+};
+// Marcar o desmarcar un estado en el panel «Mostrar por estado» de la columna.
+const alternarEstadoVisible = (estado) => {
+  const marcados = new Set(estadosVisibles.value);
+  if (marcados.has(estado)) marcados.delete(estado);
+  else marcados.add(estado);
+  estadosVisibles.value = marcados;
+};
 const selectedEdge = ref(null);
 const editingEdge = ref(null);
 const editingTypeCode = ref("");

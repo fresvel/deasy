@@ -1,28 +1,22 @@
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <!-- Izquierda: regresar y ayuda -->
-      <div class="flex items-center gap-2">
+    <AppAlert v-if="feedback.message" :variant="feedback.kind === 'error' ? 'danger' : 'success'">
+      {{ feedback.message }}
+    </AppAlert>
+
+    <div ref="graphCanvas" class="deasy-card graph-canvas">
+      <!-- LOS CONTROLES DEL MAPA, EN UNA COLUMNA (2026-11-27), como en el organigrama. -->
+      <GraphRail label="Controles del mapa de procesos">
         <AppButton variant="neutral-outline" icon-only title="Regresar" aria-label="Regresar" @click="$emit('go-back')">
           <IconArrowLeft class="h-4 w-4" />
         </AppButton>
-        <!-- Sin el rótulo «Mapa de procesos · N procesos · N relaciones»: repetía la pestaña en la que
-             ya se está. Y la ayuda es un botón del mismo alto que sus vecinos, como en el organigrama. -->
-        <AppInfoTip as-button placement="bottom-start" aria-label="Ayuda del mapa de procesos">
-          <template v-if="editable">
-            Jerarquía padre→hijo de procesos (procesos macro y sub-procesos). Pulsa un proceso para abrirlo; pasa el
-            cursor sobre él para agregarle hijos, o arrastra desde su punto inferior al superior de otro para
-            anidarlo. Usa el botón de la relación para desvincular (el hijo queda como raíz).
-          </template>
-          <template v-else>
-            Jerarquía padre→hijo de procesos (procesos macro y sub-procesos). Vista de solo lectura: no tienes
-            permisos para editar.
-          </template>
-        </AppInfoTip>
-      </div>
-      <!-- Derecha: niveles a mostrar (segmented) + refrescar + exportar + crear -->
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- La grilla de puntos del lienzo se pone y se quita: un interruptor, como «Órganos». -->
+        <template v-if="editable">
+          <span class="graph-rail__sep"></span>
+          <AppButton variant="primary-outline" icon-only :disabled="loading" title="Agregar proceso raíz" aria-label="Agregar proceso raíz" @click="openCreateProcess('root', null, '')">
+            <IconPlus class="h-4 w-4" />
+          </AppButton>
+        </template>
+        <span class="graph-rail__sep"></span>
         <AppButton
           :variant="conGrilla ? 'primary-soft' : 'neutral-outline'"
           icon-only
@@ -33,29 +27,33 @@
         >
           <IconGridDots class="h-4 w-4" />
         </AppButton>
+        <GraphRailMenu title="Mostrar">
+          <template #icon><IconEye class="h-4 w-4" /></template>
+          <label v-for="opcion in OPCIONES_DE_VISTA" :key="opcion.value" class="deasy-check-menu__item">
+            <input type="checkbox" :checked="vistaActiva.includes(opcion.value)" @change="alternarLoQueSeVe(opcion.value)" />
+            <span>{{ opcion.label }}</span>
+          </label>
+        </GraphRailMenu>
+        <span class="graph-rail__sep"></span>
         <AppButton variant="neutral-outline" icon-only :disabled="loading" title="Refrescar" aria-label="Refrescar" @click="loadGraph">
           <IconRefresh class="h-4 w-4" :class="loading ? 'animate-spin' : ''" />
         </AppButton>
         <AppButton variant="neutral-outline" icon-only :disabled="exporting" title="Exportar PNG" aria-label="Exportar PNG" @click="exportPng">
           <IconDownload class="h-4 w-4" />
         </AppButton>
-        <!-- Los dos botones con rótulo miden LO MISMO, y no porque se les fije un ancho: van en una
-             rejilla de columnas iguales y cada uno llena la suya. Así el ancho lo decide el más
-             largo de los dos, y un botón no lleva estilo por fuera. -->
-        <div class="grid auto-cols-fr grid-flow-col gap-2">
-          <AppCheckMenu v-model="vistaActiva" label="Mostrar" :options="OPCIONES_DE_VISTA" />
-          <AppButton v-if="editable" variant="primary-outline" :disabled="loading" title="Crear proceso raíz" @click="openCreateProcess('root', null, '')">
-            <IconPlus class="mr-1 h-4 w-4" /> Proceso
-          </AppButton>
-        </div>
-      </div>
-    </div>
-
-    <AppAlert v-if="feedback.message" :variant="feedback.kind === 'error' ? 'danger' : 'success'">
-      {{ feedback.message }}
-    </AppAlert>
-
-    <div ref="graphCanvas" class="deasy-card graph-canvas">
+        <span class="graph-rail__sep"></span>
+        <AppInfoTip as-button placement="right" aria-label="Ayuda del mapa de procesos">
+          <template v-if="editable">
+            Jerarquía padre→hijo de procesos (procesos macro y sub-procesos). Pulsa un proceso para abrirlo; pasa el
+            cursor sobre él para agregarle hijos, o arrastra desde su punto inferior al superior de otro para
+            anidarlo. Usa el botón de la relación para desvincular (el hijo queda como raíz).
+          </template>
+          <template v-else>
+            Jerarquía padre→hijo de procesos (procesos macro y sub-procesos). Vista de solo lectura: no tienes
+            permisos para editar.
+          </template>
+        </AppInfoTip>
+      </GraphRail>
       <div v-if="loading" class="flex h-full items-center justify-center text-sm text-muted">Cargando mapa de procesos…</div>
       <div v-else-if="error" class="flex h-full items-center justify-center px-6 text-center text-sm text-danger">{{ error }}</div>
       <AppEmpty class="h-full" v-else-if="!nodes.length">No hay procesos para mostrar.</AppEmpty>
@@ -557,7 +555,8 @@ import NodeVigenciaPanel from "./NodeVigenciaPanel.vue";
 import NodeMoverModal from "./NodeMoverModal.vue";
 import { useMoverNodo, fraseDelCambioProgramado } from "@/modules/admin/composables/estructura/useMoverNodo.js";
 import { useNodeVigencia } from "@/modules/admin/composables/estructura/useNodeVigencia.js";
-import AppCheckMenu from "@/shared/components/forms/AppCheckMenu.vue";
+import GraphRail from "@/modules/admin/components/units/GraphRail.vue";
+import GraphRailMenu from "@/modules/admin/components/units/GraphRailMenu.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -645,6 +644,13 @@ const vistaActiva = computed({
     if (quiere.has("entregables") !== showTemplates.value) toggleTemplatesView();
   }
 });
+// Marcar o desmarcar una casilla del panel «Mostrar» de la columna: pasa por el mismo `set`.
+const alternarLoQueSeVe = (valor) => {
+  const marcados = new Set(vistaActiva.value);
+  if (marcados.has(valor)) marcados.delete(valor);
+  else marcados.add(valor);
+  vistaActiva.value = OPCIONES_DE_VISTA.map((o) => o.value).filter((v) => marcados.has(v));
+};
 const selectedEdge = ref(null);
 const createContext = ref(null);
 const createForm = ref({ name: "", slug: "" });

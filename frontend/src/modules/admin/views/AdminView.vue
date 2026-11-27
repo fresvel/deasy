@@ -143,6 +143,26 @@
                       show-arrow
                       @click="openItem(item)"
                     />
+                      <!-- LOS DOS MAPAS TIENEN TARJETA PROPIA (dueño, 2026-11-27). Al organigrama se
+                           entraba por la tarjeta «Unidades y cargos», que lo abría en lugar de sus
+                           tablas, y al mapa de procesos sólo por una pestaña. Ahora las tarjetas de
+                           tablas abren tablas, y cada mapa se abre desde la suya. -->
+                      <AppNavCard
+                        v-if="selectedSection === 'institucion' && tableMap.units"
+                        title="Organigrama"
+                        description="El mapa de las unidades y sus órganos: quién depende de quién, con sus puestos."
+                        :icon="IconSitemap"
+                        show-arrow
+                        @click="navigateToTable('units', UNIT_GRAPH_SLUG)"
+                      />
+                      <AppNavCard
+                        v-if="selectedSection === 'procesos' && tableMap.processes"
+                        title="Mapa de procesos"
+                        description="El mapa de los procesos, sus configuraciones y los entregables de cada una."
+                        :icon="IconSitemap"
+                        show-arrow
+                        @click="navigateToTable('processes', PROCESS_GRAPH_SLUG)"
+                      />
                       <!-- Los canales NO son una tabla ni cuelgan de ninguna: su tarjeta va aqui,
                            en la portada de Institucion, junto a las que si lo son. -->
                       <AppNavCard
@@ -266,6 +286,7 @@ import {
   // un icono vacio y la tarjeta salia sin glifo. No lo ve el build ni el lint.
   IconMessage2,
   IconGavel,
+  IconSitemap,
 } from '@tabler/icons-vue'
 
 import axios from "@/core/services/httpClient";
@@ -386,8 +407,6 @@ const GROUP_DEFS = [
   { key: "seguridad",   label: "Seguridad",   main: ["Seguridad"], support: [] }
 ];
 
-// El grupo que abre el organigrama por defecto al entrar en su ítem de unidades.
-const INSTITUCION_GROUP_KEY = "institucion";
 
 // Slugs de URL: la ruta usa el nombre humano en vez de la clave interna. Se derivan de la etiqueta
 // para no mantener un mapa a mano — y por eso vale igual para los grupos y para los ítems.
@@ -813,10 +832,8 @@ const openGroupItem = (group, item) => {
   if (!group || !item) {
     return;
   }
-  if (group.key === INSTITUCION_GROUP_KEY && item.availableTables?.some((table) => table.table === "units")) {
-    navigateAdmin({ section: group.key, item: item.key, table: UNIT_GRAPH_SLUG });
-    return;
-  }
+  // AQUI SE DESVIABA «Unidades y cargos» AL ORGANIGRAMA. Desde el 2026-11-27 el organigrama tiene su
+  // tarjeta en el índice de Institución, y este ítem abre sus tablas como todos los demás.
   openSectionItem(group.key, item);
 };
 

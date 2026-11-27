@@ -246,6 +246,48 @@
         background: var(--color-gray-100);
     }
 
+    /* ── LA COLUMNA DE CONTROLES DEL MAPA (2026-11-27) ───────────────────────────────────
+       Una tarjeta estrecha arriba a la izquierda del lienzo, con todos los controles como
+       botones de icono del mismo tamaño (`GraphRail`). Va sobre el mapa pero fuera de
+       `.vue-flow`: no se exporta al PNG ni se mueve al desplazar el mapa. */
+    .graph-canvas { position: relative; }
+
+    .graph-rail {
+        @apply absolute left-3 top-3 z-(--z-capa-controles) flex flex-col gap-2 rounded-2xl border border-line bg-white p-2 shadow-theme-lg;
+    }
+
+    /* El separador entre grupos: navegar, crear, qué se ve, acciones, ayuda. */
+    .graph-rail__sep {
+        @apply mx-1 my-0.5 block h-px shrink-0 bg-line;
+    }
+
+    /* Un botón con algo colgando: el panel que abre, o la insignia con su cifra. */
+    .graph-rail__menu {
+        @apply relative flex;
+    }
+
+    /* EL PANEL SE ABRE AL COSTADO, no debajo: debajo está el botón siguiente. */
+    .graph-rail__panel {
+        @apply absolute left-full top-0 z-(--z-capa-emergente) ml-3 flex w-64 flex-col gap-1 rounded-2xl border border-line bg-white p-2 shadow-theme-lg;
+    }
+
+    .graph-rail__titulo {
+        @apply m-0 px-2 pb-1 pt-0.5 text-xs font-semibold text-muted;
+    }
+
+    .graph-rail__nota {
+        @apply m-0 px-2 pt-1 text-xs text-muted;
+    }
+
+    .graph-rail__leyenda {
+        @apply inline-flex items-center gap-2 px-2 py-0.5 text-xs font-medium text-icon;
+    }
+
+    /* La cifra de «pendientes», montada en la esquina del botón. No se pulsa: el botón es él. */
+    .graph-rail__insignia {
+        @apply pointer-events-none absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-warning-500 px-1 text-xs font-bold leading-none text-white;
+    }
+
     /* [2026-11-23] AQUI VIVIA EL CONTROL SEGMENTADO `graph-toggle` (que capas del grafo se ven).
        Parecia una eleccion excluyente --un carril con una opcion iluminada-- y eran tres
        interruptores independientes. Lo sustituye `AppCheckMenu`, una lista de casillas. */
