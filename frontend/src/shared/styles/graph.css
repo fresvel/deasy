@@ -240,6 +240,10 @@
     .graph-canvas {
         height: 70vh;
         min-height: 28rem;
+        /* GRIS CLARO, no el blanco de la tarjeta (dueño, 2026-11-27): los nodos son blancos, y
+           sobre un lienzo blanco sólo los separaba su contorno. Es el fondo de la página, un paso
+           más oscuro. Encima va, si se quiere, la grilla de puntos (`useGrillaDelMapa`). */
+        background: var(--color-gray-100);
     }
 
     /* [2026-11-23] AQUI VIVIA EL CONTROL SEGMENTADO `graph-toggle` (que capas del grafo se ven).

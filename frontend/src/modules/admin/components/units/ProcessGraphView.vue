@@ -22,6 +22,17 @@
       </div>
       <!-- Derecha: niveles a mostrar (segmented) + refrescar + exportar + crear -->
       <div class="flex flex-wrap items-center gap-2">
+        <!-- La grilla de puntos del lienzo se pone y se quita: un interruptor, como «Órganos». -->
+        <AppButton
+          :variant="conGrilla ? 'primary-soft' : 'neutral-outline'"
+          icon-only
+          :aria-pressed="conGrilla"
+          :title="conGrilla ? 'Quitar la grilla del mapa' : 'Poner la grilla del mapa'"
+          aria-label="Grilla del mapa"
+          @click="alternarGrilla"
+        >
+          <IconGridDots class="h-4 w-4" />
+        </AppButton>
         <AppButton variant="neutral-outline" icon-only :disabled="loading" title="Refrescar" aria-label="Refrescar" @click="loadGraph">
           <IconRefresh class="h-4 w-4" :class="loading ? 'animate-spin' : ''" />
         </AppButton>
@@ -63,7 +74,7 @@
         @node-click="onNodeClick"
         @edge-update="onEdgeUpdate"
       >
-        <Background pattern-color="#cbd5e1" :gap="20" />
+        <Background v-if="conGrilla" pattern-color="#98a2b3" :gap="20" :size="1.8" />
         <Controls />
         <template #node-process="nodeProps">
           <ProcessNode :data="nodeProps.data" />
@@ -555,6 +566,7 @@ import { ref, computed, watch, onMounted } from "vue";
 import { VueFlow, MarkerType, useVueFlow } from "@vue-flow/core";
 import { toBlob } from "html-to-image";
 import { Background } from "@vue-flow/background";
+import { useGrillaDelMapa } from "@/modules/admin/composables/estructura/useGrillaDelMapa.js";
 import { Controls } from "@vue-flow/controls";
 import dagre from "dagre";
 import { encuadrarAlAbrir, ZOOM_INICIAL } from "@/modules/admin/components/units/graphEncuadre.js";
@@ -565,7 +577,7 @@ import "@vue-flow/controls/dist/style.css";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppInfoTip from "@/shared/components/widgets/AppInfoTip.vue";
-import { IconArrowLeft, IconCalendarEvent, IconDownload, IconEye, IconId, IconPlus, IconRefresh, IconRocket, IconSettings, IconSitemap, IconUnlink, IconVersions } from "@tabler/icons-vue";
+import { IconArrowLeft, IconCalendarEvent, IconDownload, IconGridDots, IconEye, IconId, IconPlus, IconRefresh, IconRocket, IconSettings, IconSitemap, IconUnlink, IconVersions } from "@tabler/icons-vue";
 import ProcessNode from "./ProcessNode.vue";
 import ProcessConfigNode from "./ProcessConfigNode.vue";
 import ProcessTemplateNode from "./ProcessTemplateNode.vue";
@@ -1565,6 +1577,7 @@ const toggleTemplatesView = () => {
 };
 
 const graphCanvas = ref(null);
+const { conGrilla, alternarGrilla } = useGrillaDelMapa();
 
 const exportPng = async () => {
   // Acotado a la raiz propia (no document.*), y esto es CARGA ESTRUCTURAL, no estilo: ProcessGraph y
