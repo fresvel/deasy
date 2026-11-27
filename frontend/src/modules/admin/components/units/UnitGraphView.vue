@@ -4,7 +4,7 @@
       {{ feedback.message }}
     </AppAlert>
 
-    <div ref="graphCanvas" class="deasy-card graph-canvas">
+    <div ref="graphCanvas" class="deasy-card graph-canvas" :style="altoDelLienzo ? { height: `${altoDelLienzo}px` } : null">
       <!-- LOS CONTROLES DEL MAPA, EN UNA COLUMNA (2026-11-27). Eran una fila encima del lienzo. -->
       <GraphRail label="Controles del organigrama">
         <AppButton variant="neutral-outline" icon-only title="Regresar" aria-label="Regresar" @click="$emit('go-back')">
@@ -726,6 +726,7 @@ import { VueFlow, MarkerType, useVueFlow } from "@vue-flow/core";
 import { toBlob } from "html-to-image";
 import { Background } from "@vue-flow/background";
 import { useGrillaDelMapa } from "@/modules/admin/composables/estructura/useGrillaDelMapa.js";
+import { useAltoDelLienzo } from "@/modules/admin/composables/estructura/useAltoDelLienzo.js";
 import { Controls } from "@vue-flow/controls";
 import dagre from "dagre";
 import { encuadrarAlAbrir, ZOOM_INICIAL } from "@/modules/admin/components/units/graphEncuadre.js";
@@ -1157,6 +1158,7 @@ const searchAndCenter = () => {
 
 const graphCanvas = ref(null);
 const { conGrilla, alternarGrilla } = useGrillaDelMapa();
+const { alto: altoDelLienzo } = useAltoDelLienzo(graphCanvas);
 
 const exportPng = async () => {
   // Acotado a la raiz propia (no document.*): evita chocar con el canvas de ProcessGraph, que compartia clase.

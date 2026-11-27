@@ -238,6 +238,8 @@
        un suelo de `28rem` para que en pantallas bajas siga cabiendo un arbol de 3 niveles. */
 
     .graph-canvas {
+        /* El alto de verdad lo pone `useAltoDelLienzo`, que mide hasta el pie de la ventana; este
+           70vh es lo que se ve el instante antes de medir. */
         height: 70vh;
         min-height: 28rem;
         /* GRIS CLARO, no el blanco de la tarjeta (dueño, 2026-11-27): los nodos son blancos, y
