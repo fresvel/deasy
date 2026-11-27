@@ -64,7 +64,7 @@
                px-3 py-4 transition-all duration-300 sm:px-4 lg:px-5;
         /* La esquina que toca el marco oscuro va redondeada: el contenido se lee como una hoja
            apoyada dentro de la «L», no como un tercer bloque pegado a los otros dos. */
-        @apply xl:rounded-tl-3xl;
+        @apply xl:rounded-tl-xl;
     }
 
     /* EL TOPE DE ANCHO — adoptado de TailAdmin el 2026-08-16 (F4.C, delta 1).
