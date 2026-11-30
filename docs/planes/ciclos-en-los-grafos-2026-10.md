@@ -449,3 +449,86 @@ SELECT count(*) FROM b x JOIN b y ON x.parent_id = y.id AND y.parent_id = x.id;
 
 El coste por profundidad se midió con una cadena de 1 000 nodos y `\timing on`:
 **0,669 ms** a profundidad 5, **3,273 ms** a profundidad 1 000.
+
+---
+
+## 7 · Remedición del 2026-11-30: el frente 27 cambió lo que hay que decidir
+
+> Cerrado por `F26.P1.T3`. **Los §1, §2 y §6 son del 2026-11-12 y describen un modelo que ya no
+> existe en tres puntos.** No se reescriben —son el razonamiento de entonces—; lo que vale hoy es
+> esta sección. Medido sobre `develop` en `26f632b7`, PostgreSQL 17.10.
+
+`F26.P2.T1` esperaba a `F27.P3.T1` para no elegir el mecanismo dos veces. El frente 27 se cerró
+entero (77 de 77) y el 28 pasó por las mismas tablas, así que el censo se repitió antes de preguntar.
+
+### El censo: son OCHO, y dos ya no son columnas
+
+| Grafo | Forma | Autoapuntado | Ciclo de longitud > 1 |
+|---|---|---|---|
+| `organizacion.unit_relations` | aristas **fechadas**, por `relation_type_id` | `CHECK ck_unit_relations_no_propia` | **nada en la base**; guardia en código |
+| `procesos.process_relations` | aristas fechadas — **sustituye a `processes.parent_id`**, que ya no existe (F27, D-04) | `CHECK ck_process_relations_no_propia` | **nada en la base**; guardia en código |
+| `organizacion.unit_positions.origen_position_id` | columna — **nueva**, del frente 28 | `CHECK ck_unit_positions_origen_no_propio` | disparador `rechazar_circulo_de_asientos`: sube la cadena con tope de 50 pasos, **sin bloqueo** |
+| `procesos.lineas.linea_anterior_id` | columna | `CHECK ck_lineas_no_sucede_a_si_misma` | nada |
+| `plantillas.ediciones.parent_version_id` | columna | nada | nada |
+| `tareas.process_runs.source_run_id` | columna | nada | nada |
+| `tareas.task_items.source_task_item_id` | columna | nada | nada |
+| `chat.chat_messages.reply_to_message_id` | columna | nada | nada |
+
+`conrelid = confrelid` sigue dando **6**, pero no las mismas: salió `processes.parent_id` y entró
+`unit_positions.origen_position_id`. Las dos tablas de aristas siguen sin aparecer en esa consulta.
+
+Hay además **un noveno candidato que no se ha medido**: las tres tablas `unit_equivalencias`,
+`position_equivalencias` y `process_equivalencias` unen un antecesor con un sucesor, y
+`comprobar_equivalencia` sólo impide que un nodo se suceda a sí mismo.
+
+### Lo que el §2 decía y ya no es cierto
+
+| El documento decía | Hoy |
+|---|---|
+| Cero `CHECK` de autoapuntado | Cuatro de los ocho lo llevan |
+| Ningún disparador contra ciclos | Uno, en `unit_positions`, que es la opción **B** del §6: recorre sin bloquear |
+| Los guardias usan `UNION ALL` y **se cuelgan si ya hay un ciclo** | Usan `UNION` (commit `aacbf2e4`) y **terminan**. Siguen sin bloqueo |
+| `parent_id` es un número libre en `/admin` y rodea el guardia | La columna no existe. `process_relations` y `unit_relations` tienen ganchos `beforeCreate` y `beforeUpdate` en `tableHooks.js` que llaman al guardia |
+| Una arista del organigrama se reempareja con un `UPDATE` | Una arista **que ya rige** no cambia de padre ni de hijo (`rechazar_cambio_de_arista_empezada`), salvo corrección registrada. Reemparejar con `UPDATE` queda para el borrador |
+| 4 recorridos recursivos en producción y 1 en un test | 4 en producción, 0 en tests. Tres llevan `UNION`; sólo la vista `unit_org_levels` lleva `UNION ALL` |
+
+### Lo que sigue abierto, provocado en la pila C
+
+En una transacción revertida, con cuatro unidades de laboratorio puestas en vigor:
+
+| Provocación | Resultado |
+|---|---|
+| Ciclo `X→Y`, `Y→X` por la relación `org`, con dos `INSERT` directos | **entran los dos**: la base no lo impide |
+| Ciclo **cruzado**: `C` es órgano de `J`, y `J` cuelga por `org` de `C` | **entra**, y el guardia del código **no lo vería**: acota por tipo y responde 0 filas |
+| Leer `unit_org_levels` con esos ciclos dentro | **no se cuelga** (1,1 ms): devuelve 14 unidades y **ninguna de las cuatro** en ciclo |
+| El recorrido del alcance de un jefe, con `UNION` | termina: 2 filas |
+| El mismo recorrido con `UNION ALL`, como estaba antes | cancelado por `statement_timeout` a los 5 s |
+
+**El síntoma cambió de forma.** Ya no es una petición colgada: es que **las unidades de un ciclo
+desaparecen** de `unit_org_levels`, que es la vista con la que se agrupa el menú de cada persona.
+Como cada unidad tiene un solo padre vigente, un ciclo nunca se alcanza desde una raíz, y la vista
+empieza por las raíces. Una cláusula `CYCLE` ahí no lo arregla: no hay recorrido que entre al ciclo.
+
+**Y los huecos del guardia en código, leídos y no provocados:**
+
+- Lee sin `FOR UPDATE`, así que le cabe la carrera de dos sesiones que el §6 midió para la opción B.
+- Los ganchos del editor genérico lo llaman **con el pool y antes de abrir la transacción**
+  (`SqlAdminService.js`, `beforeCreate` y `beforeUpdate`). Las correcciones de estructura entran por
+  ese mismo camino.
+- `soloConsulta` en `sqlTables.js` lo respeta el frontend; el backend sigue aceptando la escritura.
+- `lineas.linea_anterior_id` sigue con **cero** vías en el código y editable en `/admin`.
+  `source_run_id`, `source_task_item_id` y `origen_position_id` también son un número libre ahí.
+
+### Qué implica para las tareas que quedan
+
+- `F26.P4.T3` nació de «un ciclo existente cuelga las CTE». Tres ya terminan y la cuarta no entra
+  al ciclo: lo que queda de esa tarea es **el patrón** y que nadie vuelva a escribir `UNION ALL`.
+- `F26.P4.T4` nombra `processes.parent_id`, que no existe. Su camino abierto es ahora el de las
+  aristas por el editor genérico, con el guardia fuera de la transacción.
+- `F26.P4.T1` está hecha en cuatro de los ocho por otros frentes. Quedan `ediciones`,
+  `process_runs`, `task_items` y `chat_messages`.
+- La cobertura citada (`FNDA:0`) es de un `lcov.info` del 2026-10-09, anterior a todo esto. Hoy la
+  caracterización cierra un ciclo por `PATCH /processes/:id/parent` y espera el 400; el organigrama
+  no tiene ninguna prueba que haga responder que sí a su guardia.
+
+Ninguna se reescribe hasta que `F26.P2.T1` tenga respuesta: la forma de las cuatro depende de ella.
