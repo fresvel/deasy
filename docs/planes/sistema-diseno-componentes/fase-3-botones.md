@@ -205,11 +205,11 @@ lo es.**
 
 **Pila B.** URL base `http://localhost:8188` (o `https://localhost:8543`).
 
-| Usuario | Cédula | Contraseña |
+| Usuario | Correo | Contraseña |
 |---|---|---|
-| admin | `1234567890` | `Demo1234!` |
-| gestor | `0987654321` | `Demo1234!` |
-| usuario | `1122334455` | `Demo1234!` |
+| admin | `admin@domain.com` | `Demo1234!` |
+| gestor | `gestor@domain.com` | `Demo1234!` |
+| usuario | `usuario@domain.com` | `Demo1234!` |
 
 ⚠️ El router bloquea `/home`, `/home/*` y `/perfil` **para el admin**. El dossier, los entregables y
 las firmas se ven **como gestor o usuario**.

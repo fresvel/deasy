@@ -2184,17 +2184,18 @@ Esta lista ahorra horas. Son incoherencias reales del repositorio, verificadas.
 \section{Usuarios y accesos de referencia}
 
 Los crea el \textbf{bootstrap} (\rt{/setup} $\rightarrow$ ``usar datos de ejemplo''). \textbf{No
-hay ningun seed SQL alternativo.}
+hay ningun seed SQL alternativo.} Se entra \textbf{por correo}; la cedula no sirve para iniciar
+sesion y se lista solo para las consultas SQL.
 
 \begin{center}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}P{2.4cm}P{3.4cm}P{3.0cm}L@{}}
+\begin{tabularx}{\textwidth}{@{}P{1.6cm}P{3.6cm}P{2.2cm}P{2.4cm}L@{}}
 \toprule
-\textbf{Perfil} & \textbf{Cedula} & \textbf{Contrasena} & \textbf{Notas} \\
+\textbf{Perfil} & \textbf{Correo} & \textbf{Contrasena} & \textbf{Cedula} & \textbf{Notas} \\
 \midrule
-admin   & \rt{1234567890} & \rt{Demo1234!}   & bloqueado en el espacio de usuario \\
-gestor  & \rt{0987654321} & \rt{Demo1234!}   & de momento tiene tambien rol de usuario \\
-usuario & \rt{1122334455} & \rt{Demo1234!}   & \\
+admin   & \rt{admin@domain.com}   & \rt{Demo1234!} & \rt{1234567897} & bloqueado en el espacio de usuario \\
+gestor  & \rt{gestor@domain.com}  & \rt{Demo1234!} & \rt{0927654327} & de momento tiene tambien rol de usuario \\
+usuario & \rt{usuario@domain.com} & \rt{Demo1234!} & \rt{1122334459} & \\
 \bottomrule
 \end{tabularx}
 \end{center}

@@ -11,15 +11,14 @@ Con la base vacia, el backend arranca en modo bootstrap y el frontend redirige a
 
 ## Credenciales
 
-El login es por **cedula**, no por correo. Los correos de ejemplo (`admin@domain.com`,
-`gestor@domain.com`, `usuario@domain.com`) sirven para notificaciones, no para
-autenticarse.
+El login es por **correo**, no por cedula. La cedula no sirve para autenticarse: se lista porque
+es con lo que se busca a la persona en una consulta SQL.
 
-| Rol | Cedula | Contrasena |
-| --- | --- | --- |
-| Admin | `1234567890` | `Demo1234!` |
-| Gestor | `0987654321` | `Demo1234!` |
-| Usuario | `1122334455` | `Demo1234!` |
+| Rol | Correo | Contrasena | Cedula |
+| --- | --- | --- | --- |
+| Admin | `admin@domain.com` | `Demo1234!` | `1234567897` |
+| Gestor | `gestor@domain.com` | `Demo1234!` | `0927654327` |
+| Usuario | `usuario@domain.com` | `Demo1234!` | `1122334459` |
 
 Dos notas que ahorran tiempo perdido:
 
@@ -56,7 +55,7 @@ El bootstrap deja un organigrama completo pero **muy poca carga operativa**: un 
 "Proceso por defecto", `routed`). Con eso `/home` no se puede verificar de verdad — no hay
 multiseleccion de procesos, ni encabezados de grupo, ni entregables `single`/`replicated`.
 
-Para poblar unidades, tareas y entregables de la **persona 3** (`1122334455`):
+Para poblar unidades, tareas y entregables de la **persona 3** (`1122334459`):
 
 ```bash
 bash scripts/docker-env.sh dev exec -T backend node /app/backend/scripts/seed_dev_rich.mjs

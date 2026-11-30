@@ -148,7 +148,7 @@ aparenta condicionar algo.
 `selectionMode === 'preset'`) sí filtran, así que el fantasma no se ve *fuera* del PDF ni en modo
 manual. Por eso `T1.7-a` es **navegador antes que editor**:
 
-- Entrar como **gestor** (cédula `0987654321` / `Demo1234!`) — el admin tiene bloqueado el espacio
+- Entrar como **gestor** (`gestor@domain.com` / `Demo1234!`) — el admin tiene bloqueado el espacio
   de usuario por `meta: { blockedForAdmin: true }`.
 - Abrir el panel de firma múltiple con un PDF cargado, modo **preset**, y mover el puntero dentro y
   fuera del visor.
