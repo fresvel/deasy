@@ -79,7 +79,7 @@ pub="$ROOT/docs/src/content/docs"
 if [ -d "$pub" ]; then
   # El `|| true` NO es cosmetico: con `set -o pipefail`, un grep que no encuentra nada
   # devuelve 1 y mata el script. O sea que la comprobacion EN VERDE abortaba la puerta.
-  n=$(grep -rniE 'Demo1234|Gestor1234|1234567890|0987654321|1122334455|deasy:deasy' "$pub" 2>/dev/null | wc -l || true)
+  n=$(grep -rniE 'Demo1234|1234567890|0987654321|1122334455|deasy:deasy' "$pub" 2>/dev/null | wc -l || true)
   comprobar "credenciales en docs/src" "$n" 0
 else
   echo "  (aun no hay contenido publicado)"

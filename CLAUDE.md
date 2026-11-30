@@ -33,7 +33,7 @@ SQL alternativo. Se entra **por correo**; el documento de identidad no sirve par
 | Usuario | Correo | Contraseña | Documento (para consultas SQL) | Marcador de firma |
 |---|---|---|---|---|
 | admin | `admin@domain.com` | `Demo1234!` | `1234567897` | `!-FIRMAdemo1-!` |
-| gestor (también tiene rol de usuario) | `gestor@domain.com` | `Gestor1234!` | `0927654327` | `!-FIRMAdemo2-!` |
+| gestor (también tiene rol de usuario) | `gestor@domain.com` | `Demo1234!` | `0927654327` | `!-FIRMAdemo2-!` |
 | usuario | `usuario@domain.com` | `Demo1234!` | `1122334459` | `!-FIRMAdemo3-!` |
 
 - Los marcadores de firma de prueba son fijos y están en dos sitios que van juntos:

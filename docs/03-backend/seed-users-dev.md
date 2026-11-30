@@ -18,13 +18,12 @@ autenticarse.
 | Rol | Cedula | Contrasena |
 | --- | --- | --- |
 | Admin | `1234567890` | `Demo1234!` |
-| Gestor | `0987654321` | `Gestor1234!` |
+| Gestor | `0987654321` | `Demo1234!` |
 | Usuario | `1122334455` | `Demo1234!` |
 
-Dos avisos que ahorran tiempo perdido:
+Dos notas que ahorran tiempo perdido:
 
-- **La contrasena del gestor no es `Demo1234!`**, es `Gestor1234!`. Es la unica que se sale del
-  patron.
+- **Los tres usuarios comparten la contrasena `Demo1234!`.**
 - El **gestor conserva ademas el rol de usuario** (`Usuario`, permisos `dossier.*`) aparte de
   `GestorProcesos`. Por eso sirve para probar el dossier propio sin cambiar de cuenta.
 

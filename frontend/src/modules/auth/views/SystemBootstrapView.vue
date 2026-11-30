@@ -395,7 +395,7 @@ const EXAMPLE_ADMIN = {
 };
 const EXAMPLE_GESTOR = {
   cedula: "0927654327", first_name: "Gestor", last_name: "Procesos",
-  email: "gestor@domain.com", whatsapp: "", password: "Gestor1234!", confirm_password: "Gestor1234!",
+  email: "gestor@domain.com", whatsapp: "", password: "Demo1234!", confirm_password: "Demo1234!",
   signature_token: "FIRMAdemo2"
 };
 const EXAMPLE_USUARIO = {

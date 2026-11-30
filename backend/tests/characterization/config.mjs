@@ -54,7 +54,7 @@ export const USERS = {
     label: "gestor",
     email: process.env.TEST_GESTOR_EMAIL ?? "gestor@domain.com",
     cedula: process.env.TEST_GESTOR_ID ?? "0927654327",
-    password: process.env.TEST_GESTOR_PASSWORD ?? "Gestor1234!",
+    password: process.env.TEST_GESTOR_PASSWORD ?? "Demo1234!",
   },
   // Usuario de baja privilegia — objetivo del test de 403.
   usuario: {

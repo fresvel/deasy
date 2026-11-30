@@ -288,5 +288,5 @@ Y en el navegador, porque ni el lint ni los tests ven un formulario roto:
 | F1 · F2 | `/admin/usuarios` y sus pestañas | admin `1234567897` / `Demo1234!` |
 | F3 | `/admin/usuarios/personas/persons` → «Agregar» | admin |
 | F4 | `/admin/usuarios/personas/{documentos_identidad,emails,telefonos,direcciones}` | admin |
-| F5 | `/perfil/datos` | **gestor** `0927654327` / `Gestor1234!` |
+| F5 | `/perfil/datos` | **gestor** `0927654327` / `Demo1234!` |
 | F6 | `/registro` (sin sesión) | — |

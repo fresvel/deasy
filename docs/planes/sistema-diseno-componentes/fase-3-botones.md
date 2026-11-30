@@ -208,7 +208,7 @@ lo es.**
 | Usuario | Cédula | Contraseña |
 |---|---|---|
 | admin | `1234567890` | `Demo1234!` |
-| gestor | `0987654321` | `Gestor1234!` |
+| gestor | `0987654321` | `Demo1234!` |
 | usuario | `1122334455` | `Demo1234!` |
 
 ⚠️ El router bloquea `/home`, `/home/*` y `/perfil` **para el admin**. El dossier, los entregables y

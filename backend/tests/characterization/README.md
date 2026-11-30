@@ -145,8 +145,7 @@ construida.
 | `SNAPSHOT_MODE` | `compare` | `update` para capturar/reescribir el golden |
 | `READINESS_PATH` | `/system/bootstrap/status` | endpoint de readiness |
 | `TEST_ADMIN_ID` / `TEST_GESTOR_ID` / `TEST_USUARIO_ID` | `1234567890` / `0987654321` / `1122334455` | cédulas del bootstrap |
-| `TEST_ADMIN_PASSWORD` / `TEST_USUARIO_PASSWORD` | `Demo1234!` | contraseñas del bootstrap |
-| `TEST_GESTOR_PASSWORD` | `Gestor1234!` | **ojo**: la del gestor es distinta |
+| `TEST_ADMIN_PASSWORD` / `TEST_GESTOR_PASSWORD` / `TEST_USUARIO_PASSWORD` | `Demo1234!` | contraseñas del bootstrap: la misma para los tres |
 | `FIXTURE_*` | ver `config.mjs` | ids de la fixture (persona, unidad, puesto, proceso) |
 
 ## Determinismo
