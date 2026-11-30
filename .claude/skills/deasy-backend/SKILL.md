@@ -15,6 +15,7 @@ arreglar un defecto, el skill `fresvel-code`.
 ```bash
 bash scripts/docker-env.sh dev exec -T backend npm run test:unit          # unitarios, junto a su módulo
 bash scripts/docker-env.sh dev exec -T backend npm run test:char:run      # contrato HTTP contra goldens
+bash scripts/docker-env.sh dev exec -T backend npm run check:todo         # TODAS las puertas de abajo en un comando, con resumen
 bash scripts/docker-env.sh dev exec -T backend npm run check:imports      # OBLIGATORIO tras mover código
 bash scripts/docker-env.sh dev exec -T backend npm run check:sql-comments # OBLIGATORIO tras tocar SQL
 bash scripts/docker-env.sh dev exec -T backend npm run check:sql-aliases  # OBLIGATORIO tras tocar SQL
@@ -27,6 +28,14 @@ El backend no tiene lint, pero sí tests: ejecútalos, no valides a mano. `npm r
 
 Los `check:` marcados OBLIGATORIO corren en CI, en el job `backend-checks` de `cd-multienv.yml`, en
 `pull_request` y en `push`. `check:params` no está en CI: es una decisión pendiente.
+
+`npm run check:todo` (`backend/scripts/check_todo.mjs`) corre de una vez todas las puertas de ese
+job, sin detenerse en la primera que falle: una línea por puerta (nombre, pasa o falla, duración),
+la salida completa sólo de las que fallaron y código 1 si alguna falla. No incluye `test:unit` ni
+`test:char:run`. Tres puertas del job viven en `scripts/` de la raíz y leen también `frontend/`
+(`docs/check-mapa-tablas.mjs`, `check-fk-buscador.mjs`, `check-categorias-admin.mjs`): el contenedor
+del backend sólo monta `backend/`, así que ahí salen como «omitida» y se lanzan desde el anfitrión
+con `node scripts/…`. Si cambias los pasos del job, cambia también la lista de `check_todo.mjs`.
 
 - **Nunca escribas un backtick dentro de un comentario `--` de SQL.** El SQL vive en plantillas de
   JavaScript y el backtick las cierra. Lo vigila `check:sql-comments`, a techo cero.
@@ -203,10 +212,9 @@ Con la pila de tu worktree (`bash scripts/stack.sh <letra> exec -T backend …`)
 
 | Si hiciste esto | Tiene que pasar |
 |---|---|
-| Cualquier cambio | `npm run test:unit` y `npm run check:instancias` |
-| Moviste código | `npm run check:imports` y `npm run check:rutas`, y arranca el backend |
-| Tocaste SQL | `npm run check:sql-comments` y `npm run check:sql-aliases` |
+| Cualquier cambio | `npm run test:unit` y `npm run check:todo` (todas las puertas `check:` obligatorias) |
+| Moviste código | además de `check:todo`, arranca el backend |
 | Cambiaste comportamiento o contrato HTTP | `npm run test:char:run` (resetea la base); el diff del golden es la prueba |
-| Añadiste una tabla o un escritor | `node scripts/docs/check-mapa-tablas.mjs` |
+| Añadiste una tabla o un escritor | `node scripts/docs/check-mapa-tablas.mjs`, desde el anfitrión: `check:todo` la omite dentro del contenedor |
 
 Después aplican las reglas de salida del `CLAUDE.md` raíz.

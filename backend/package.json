@@ -21,6 +21,7 @@
     "check:sql-aliases": "node scripts/check_sql_aliases.mjs",
     "check:instancias": "node scripts/check_module_instances.mjs",
     "check:rutas": "node scripts/check_relative_paths.mjs",
+    "check:todo": "node scripts/check_todo.mjs",
     "check:params": "node scripts/audit_bindparams.mjs",
     "recover:admin": "node scripts/bootstrap_admin_recovery.mjs",
     "seed:dev": "node scripts/seed_dev_rich.mjs",

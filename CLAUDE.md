@@ -181,6 +181,7 @@ de cada puerta. Lo que sigue rige siempre:
 ```bash
 bash scripts/docker-env.sh dev exec -T backend npm run test:unit          # unitarios, junto a su módulo
 bash scripts/docker-env.sh dev exec -T backend npm run test:char:run      # contrato HTTP contra goldens
+bash scripts/docker-env.sh dev exec -T backend npm run check:todo         # TODAS las puertas de abajo en un comando, con resumen
 bash scripts/docker-env.sh dev exec -T backend npm run check:imports      # OBLIGATORIO tras mover código
 bash scripts/docker-env.sh dev exec -T backend npm run check:sql-comments # OBLIGATORIO tras tocar SQL
 bash scripts/docker-env.sh dev exec -T backend npm run check:sql-aliases  # OBLIGATORIO tras tocar SQL

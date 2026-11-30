@@ -110,6 +110,7 @@ bash scripts/docker-env.sh dev exec -T frontend pnpm run build
 # Backend: no tiene lint, pero SI tiene tests
 bash scripts/docker-env.sh dev exec -T backend npm run test:unit
 bash scripts/docker-env.sh dev exec -T backend npm run test:char:run
+bash scripts/docker-env.sh dev exec -T backend npm run check:todo           # todas las puertas check: obligatorias, con resumen
 bash scripts/docker-env.sh dev exec -T backend npm run check:imports        # OBLIGATORIO tras mover codigo
 bash scripts/docker-env.sh dev exec -T backend npm run check:sql-comments   # OBLIGATORIO tras tocar SQL
 bash scripts/docker-env.sh dev exec -T backend npm run check:sql-aliases    # OBLIGATORIO tras tocar SQL
