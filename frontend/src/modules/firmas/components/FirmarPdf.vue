@@ -157,126 +157,77 @@
     </div>
 
     <div v-else-if="!multiOnly && !pdfReady">
-      <div
-        id="signature-launchers-grid"
-        class="deasy-tile-grid"
-      >
-
-        <div id="signature-launcher-sign" v-if="canShowLauncher('sign')" class="deasy-tile signature-workspace-card">
-          <PdfDropField
-            title="Firmar documento"
-            action-text="Seleccionar documento"
-            help-text="Arrastra y suelta o selecciona un PDF."
-            :icon="CustomIconSignature"
-            input-id="sign-pdf-input"
-            @files-selected="onPdfDropFiles($event, 'sign')"
-            class="h-full deasy-dropzone--workspace"
- />
-        </div>
-
-        <div id="signature-launcher-request" v-if="canShowLauncher('request')" class="deasy-tile signature-workspace-card">
-          <PdfDropField
-            title="Solicitar firmas"
-            action-text="Iniciar solicitud"
-            help-text="Envía el documento a otros usuarios."
-            :icon="CustomIconSend"
-            input-id="request-pdf-input"
-            @files-selected="onPdfDropFiles($event, 'request')"
-            class="h-full deasy-dropzone--workspace"
- />
-        </div>
-
-        <div id="signature-launcher-validate" v-if="canShowLauncher('validate')" class="deasy-tile signature-workspace-card">
-          <PdfDropField
-            title="Validar documento"
-            action-text="Validar documento"
-            help-text="Verifica firmas y estado del documento."
-            :icon="CustomIconShieldCheck"
-            input-id="validate-pdf-input"
-            @files-selected="onPdfDropFiles($event, 'validate')"
-            class="h-full deasy-dropzone--workspace"
- />
-        </div>
-
-        <div
+      <!-- LAS MISMAS TARJETAS QUE EL RESTO DE MENÚS (dueño, 2026-11-30). Las cuatro que aceptan
+           un PDF llevan el borde punteado: se suelta el archivo encima o se pulsa para elegirlo. -->
+      <div id="signature-launchers-grid" class="deasy-tile-grid--simple">
+        <PdfDropField
+          id="signature-launcher-sign"
+          v-if="canShowLauncher('sign')"
+          variant="tile"
+          title="Firmar documento"
+          help-text="Arrastra y suelta o selecciona un PDF."
+          :icon="ilustracionDe('firmar-documento')"
+          input-id="sign-pdf-input"
+          @files-selected="onPdfDropFiles($event, 'sign')"
+        />
+        <PdfDropField
+          id="signature-launcher-request"
+          v-if="canShowLauncher('request')"
+          variant="tile"
+          title="Solicitar firmas"
+          help-text="Envía el documento a otros usuarios. Arrastra y suelta o selecciona un PDF."
+          :icon="ilustracionDe('solicitar-firmas')"
+          input-id="request-pdf-input"
+          @files-selected="onPdfDropFiles($event, 'request')"
+        />
+        <PdfDropField
+          id="signature-launcher-validate"
+          v-if="canShowLauncher('validate')"
+          variant="tile"
+          title="Validar documento"
+          help-text="Verifica firmas y estado del documento. Arrastra y suelta o selecciona un PDF."
+          :icon="ilustracionDe('validar-documento')"
+          input-id="validate-pdf-input"
+          @files-selected="onPdfDropFiles($event, 'validate')"
+        />
+        <PdfDropField
           id="signature-launcher-multi"
           v-if="canShowLauncher('multi')"
-          class="deasy-tile signature-workspace-card"
-        >
-          <PdfDropField
-            title="Multifirmador"
-            action-text="Seleccionar PDFs"
-            help-text="Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna."
-            :icon="CustomIconFiles"
-            input-id="multi-pdf-input"
-            multiple
-            @files-selected="onPdfDropFiles($event, 'multi')"
-            class="h-full deasy-dropzone--workspace"
- />
-        </div>
-
-        <button
+          variant="tile"
+          title="Multifirmador"
+          help-text="Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna."
+          :icon="ilustracionDe('multifirmador')"
+          input-id="multi-pdf-input"
+          multiple
+          @files-selected="onPdfDropFiles($event, 'multi')"
+        />
+        <AppNavCard
           id="signature-launcher-received"
           v-if="enableHomeShortcuts && canShowLauncher('pending')"
-          type="button"
-          class="deasy-tile signature-workspace-card xl:col-start-1"
+          simple
+          title="Turnos recibidos"
+          description="Revisa turnos pendientes por atender."
+          :icon="ilustracionDe('turnos-recibidos')"
           @click="emit('open-home-pending')"
-        >
-          <h3 class="deasy-title deasy-title--panel mb-4 text-left">Turnos recibidos</h3>
-          <div class="flex flex-1 items-center justify-center rounded-xl border border-emerald-200/80 bg-white px-6 py-8">
-            <div class="flex flex-col items-center justify-center">
-              <CustomIconReceivedRequests />
-              <span class="mt-5 text-base font-semibold text-body">Ver turnos</span>
-              <p class="mt-2 max-w-[16rem] text-center text-xs leading-relaxed text-muted">
-                Revisa turnos pendientes por atender.
-              </p>
-            </div>
-          </div>
-        </button>
-
-        <button
+        />
+        <AppNavCard
           id="signature-launcher-database"
           v-if="canShowLauncher('database')"
-          type="button"
-          class="deasy-tile signature-workspace-card"
-          :class="enableHomeShortcuts ? 'xl:col-start-2' : ''"
+          simple
+          title="Buscar en BD"
+          :description="enableHomeShortcuts ? 'Consulta procesos con firma pendiente.' : 'Consulta turnos pendientes de Home.'"
+          :icon="ilustracionDe('buscar-en-bd')"
           @click="handleDatabaseEntry"
-        >
-          <h3 class="deasy-title deasy-title--panel mb-4 text-left">Buscar en BD</h3>
-          <div class="flex flex-1 items-center justify-center rounded-xl border border-blue-light-200/80 bg-white px-6 py-8">
-            <div class="flex flex-col items-center justify-center">
-              <CustomIconSearch />
-              <span class="mt-5 text-base font-semibold text-body">
-                {{ enableHomeShortcuts ? 'Procesos pendientes' : 'Bandeja de Home' }}
-              </span>
-              <p class="mt-2 max-w-[16rem] text-center text-xs leading-relaxed text-muted">
-                {{ enableHomeShortcuts
-                  ? 'Consulta procesos con firma pendiente.'
-                  : 'Consulta turnos pendientes de Home.' }}
-              </p>
-            </div>
-          </div>
-        </button>
-
-        <button
+        />
+        <AppNavCard
           id="signature-launcher-pending"
           v-if="enableHomeShortcuts && canShowLauncher('pending')"
-          type="button"
-          class="deasy-tile signature-workspace-card xl:col-start-3"
+          simple
+          title="Bandeja de pendientes"
+          description="Revisa y selecciona procesos pendientes."
+          :icon="ilustracionDe('bandeja-de-pendientes')"
           @click="emit('open-home-pending')"
-        >
-          <h3 class="deasy-title deasy-title--panel mb-4 text-left">Bandeja de pendientes</h3>
-          <div class="flex flex-1 items-center justify-center rounded-xl border border-blue-light-200/80 bg-white px-6 py-8">
-            <div class="flex flex-col items-center justify-center">
-              <CustomIconPendingTray />
-              <span class="mt-5 text-base font-semibold text-body">Tabla de procesos</span>
-              <p class="mt-2 max-w-[16rem] text-center text-xs leading-relaxed text-muted">
-                Revisa y selecciona procesos pendientes.
-              </p>
-            </div>
-          </div>
-        </button>
-
+        />
       </div>
       <AppAlert class="flex items-center gap-3 mt-6" v-if="uploadError">
         <div class="bg-white p-1 rounded-2xl border border-rose-100 text-danger">
@@ -947,13 +898,15 @@ import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
   import axios from '@/core/services/httpClient';
   import { pdfjsLib } from '@/core/utils/pdfjsSetup';
   import { Modal } from '@/shared/utils/modalController';
-  import { IconArrowLeft, IconSignature, IconSend, IconShieldCheck, IconX, IconFileUpload, IconFiles, IconSearch, IconCertificate, IconAlertCircle, IconCheck, IconInfoCircle, IconAlertTriangle, IconFileCheck, IconRefresh, IconListCheck, IconInbox } from '@tabler/icons-vue';
+  import { IconArrowLeft, IconSignature, IconSend, IconShieldCheck, IconX, IconFileUpload, IconSearch, IconCertificate, IconAlertCircle, IconCheck, IconInfoCircle, IconAlertTriangle, IconFileCheck, IconRefresh } from '@tabler/icons-vue';
   import { API_ROUTES } from '@/core/config/apiConfig';
   import { storeUser } from '@/core/utils/accessControl.js';
   import AppTag from '@/shared/components/data/AppTag.vue';
   import AppDataTable from '@/shared/components/data/AppDataTable.vue';
   import AppCounterNavigator from '@/shared/components/widgets/AppCounterNavigator.vue';
   import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
+  import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
+  import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
   import SignatureBox from '@/modules/firmas/components/SignatureBox.vue';
   import UserCertificatesPanel from '@/modules/firmas/components/UserCertificatesPanel.vue';
   import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
@@ -1001,18 +954,12 @@ const fieldId = (name) => `${uid}-${name}`;
     h(
       'div',
       {
-        class: `signature-workspace-icon deasy-icon-box deasy-icon-box--xl deasy-icon-box--outlined mx-auto ${colorClasses}`
+        class: `deasy-icon-box deasy-icon-box--xl deasy-icon-box--outlined mx-auto ${colorClasses}`
       },
       [h(IconComponent, { class: 'h-7 w-7', 'stroke-width': 1.5 })]
     );
 
   const CustomIconSignature = () => buildWorkspaceIcon(IconSignature, 'deasy-icon-box--info');
-  const CustomIconSearch = () => buildWorkspaceIcon(IconSearch, 'deasy-icon-box--neutral');
-  const CustomIconSend = () => buildWorkspaceIcon(IconSend, 'deasy-icon-box--success');
-  const CustomIconShieldCheck = () => buildWorkspaceIcon(IconShieldCheck, 'deasy-icon-box--warning');
-  const CustomIconFiles = () => buildWorkspaceIcon(IconFiles, 'deasy-icon-box--primary');
-  const CustomIconPendingTray = () => buildWorkspaceIcon(IconListCheck, 'deasy-icon-box--info');
-  const CustomIconReceivedRequests = () => buildWorkspaceIcon(IconInbox, 'deasy-icon-box--success');
   const normalizedLauncherMode = computed(() => String(props.launcherMode || "all").trim().toLowerCase());
   const canShowLauncher = (mode) => {
     const normalizedMode = String(mode || "").trim().toLowerCase();

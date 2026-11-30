@@ -13,12 +13,6 @@
     "  · una frase falsa que no use ninguna palabra retirada. Esto reduce el hueco; no lo cierra."
   ],
   "frases": {
-    "Iniciar solicitud": {
-      "motivo": "VERBO, el mismo caso: es la accion que CREA los turnos, no uno de ellos.",
-      "ficheros": [
-        "src/modules/firmas/components/FirmarPdf.vue"
-      ]
-    },
     "Solicitud singular": {
       "motivo": "VERBO: distingue pedir firma de a un documento frente al lote. No nombra una fila.",
       "ficheros": [

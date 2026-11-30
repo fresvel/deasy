@@ -1,16 +1,10 @@
 /* FIRMAS — lo propio del escritorio de firma y del multifirmador. Los dos tamaños de la
    zona de subida NO estan aqui: son variantes en `forms.css`. */
 
-/* El icono redondeado de las tarjetas del escritorio. Cuelga de la TARJETA, no de la zona
-   de subida: tres de las nueve tarjetas son lanzadores sin dropzone, y colgandolo de ahi
-   se quedaban sin margenes. */
+/* `.signature-workspace-card` se retiró el 2026-11-30: las tarjetas del escritorio de firmas
+   pasaron a la tarjeta simple de los menús (`.deasy-tile-simple`, surfaces.css). */
 
 @layer components {
-    .signature-workspace-card .signature-workspace-icon {
-        margin-top: 0.5rem;
-        margin-bottom: 1rem;
-    }
-
     /* EL BOTON DE FIRMAR SUPERPUESTO AL DOCUMENTO
      *
      * No sale de `AppButton` a proposito, y por el mismo motivo que los botones del lienzo del

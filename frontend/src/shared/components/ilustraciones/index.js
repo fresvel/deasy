@@ -8,6 +8,9 @@
  * Los componentes `Ilus*.vue` son la geometría de Icons8 Flat Color Icons (MIT, ver
  * frontend/NOTICE) con los rellenos sustituidos por clases `deasy-ilus-*`, que leen de un token.
  */
+import IlusApproval from "./IlusApproval.vue";
+import IlusOpenedFolder from "./IlusOpenedFolder.vue";
+import IlusSearch from "./IlusSearch.vue";
 import IlusAddressBook from "./IlusAddressBook.vue";
 import IlusApprove from "./IlusApprove.vue";
 import IlusAutomatic from "./IlusAutomatic.vue";
@@ -103,6 +106,13 @@ const POR_CLAVE = {
   "certificacion": IlusDiploma1,
   "investigacion": IlusBiotech,
   "certificados-firma": IlusDataEncryption,
+  "firmar-documento": IlusSignature,
+  "solicitar-firmas": IlusInvite,
+  "validar-documento": IlusApproval,
+  "multifirmador": IlusOpenedFolder,
+  "turnos-recibidos": IlusClock,
+  "buscar-en-bd": IlusSearch,
+  "bandeja-de-pendientes": IlusTodoList,
 };
 
 /* En orden: gana la primera regla que case con el nombre de la tabla. */

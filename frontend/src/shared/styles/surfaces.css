@@ -311,6 +311,26 @@
         box-shadow: 0 0 0 1px var(--color-brand-500), var(--focus-ring);
     }
 
+    /* LA TARJETA QUE ACEPTA UN ARCHIVO (dueño, 2026-11-30): borde PUNTEADO y más grueso, que es
+       lo que la distingue de la que sólo navega. Es la misma tarjeta; se suelta un PDF encima
+       o se pulsa para elegirlo. `--activa` es el archivo sobrevolándola, y pinta como el hover.
+       El foco llega al campo de archivo que lleva dentro, así que se lee con `:focus-within`. */
+    .deasy-tile-simple--soltar {
+        @apply cursor-pointer border-2 border-dashed;
+        border-color: var(--color-brand-300);
+    }
+
+    .deasy-tile-simple--soltar.deasy-tile-simple--activa {
+        border-color: var(--color-brand-500);
+        background: var(--color-brand-100);
+        box-shadow: var(--elev-3);
+    }
+
+    .deasy-tile-simple--soltar:focus-within {
+        border-color: var(--color-brand-500);
+        box-shadow: var(--focus-ring);
+    }
+
     .deasy-tile-simple__icono {
         @apply h-12 w-12 shrink-0 transition-transform;
     }
@@ -347,6 +367,8 @@
     .deasy-ilus-gray-600 { fill: var(--color-gray-600); }
     .deasy-ilus-gray-700 { fill: var(--color-gray-700); }
     .deasy-ilus-gray-800 { fill: var(--color-gray-800); }
+    .deasy-ilus-success-100 { fill: var(--color-success-100); }
+    .deasy-ilus-success-400 { fill: var(--color-success-400); }
     .deasy-ilus-success-500 { fill: var(--color-success-500); }
     .deasy-ilus-success-600 { fill: var(--color-success-600); }
     .deasy-ilus-error-300 { fill: var(--color-error-300); }

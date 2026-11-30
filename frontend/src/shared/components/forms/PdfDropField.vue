@@ -1,5 +1,31 @@
 <template>
-  <div :class="wrapperClasses">
+  <!-- LA VARIANTE `tile`: la tarjeta cuadrada de los menús, que además acepta un archivo. Misma
+       lógica de soltar y de elegir; sólo cambia el dibujo. El texto de ayuda pasa a `title`. -->
+  <label
+    v-if="variant === 'tile'"
+    :for="resolvedInputId"
+    class="deasy-tile-simple deasy-tile-simple--soltar"
+    :class="{ 'deasy-tile-simple--activa': active || internalActive, 'opacity-70': disabled }"
+    :title="helpText || actionText"
+    @dragover.prevent="handleDragOver"
+    @dragleave="handleDragLeave"
+    @drop="handleDrop"
+  >
+    <input
+      :id="resolvedInputId"
+      ref="inputRef"
+      type="file"
+      class="sr-only"
+      :accept="accept"
+      :multiple="multiple"
+      :disabled="disabled"
+      :aria-label="title"
+      @change="handleInputChange"
+    />
+    <component :is="icon" v-if="icon" class="deasy-tile-simple__icono" />
+    <span class="deasy-tile-simple__nombre">{{ title }}</span>
+  </label>
+  <div v-else :class="wrapperClasses">
     <div v-if="title" class="deasy-dropzone__header">
       <h3 v-if="variant === 'card'" class="deasy-dropzone__title">{{ title }}</h3>
       <label v-else :for="resolvedInputId" class="deasy-dropzone__label deasy-rotulo">{{ title }}</label>
