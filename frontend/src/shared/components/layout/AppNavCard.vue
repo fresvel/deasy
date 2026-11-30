@@ -19,6 +19,7 @@
          nombre ya decía y ocupaba cuatro veces más. La descripción no se pierde: pasa a ser el
          texto de ayuda del botón, que sale al pasar el ratón. -->
     <template v-if="simple">
+      <span v-if="badge" class="deasy-tile-simple__aviso">{{ badge }}</span>
       <component :is="icon" class="deasy-tile-simple__icono" />
       <span class="deasy-tile-simple__nombre">{{ title }}</span>
     </template>

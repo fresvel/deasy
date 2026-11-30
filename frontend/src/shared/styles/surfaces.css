@@ -277,7 +277,7 @@
     }
 
     .deasy-tile-simple {
-        @apply flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-2xl border p-3 text-center transition;
+        @apply flex aspect-square w-full flex-col items-center justify-center gap-3 relative rounded-2xl border p-3 text-center transition;
         /* El fondo es el azul claro de lo seleccionado, y el icono va OSCURO en reposo (dueño,
            2026-11-27): la primera versión era blanca con el icono azul. */
         border-color: var(--color-brand-100);
@@ -325,30 +325,54 @@
     .deasy-tile-simple:nth-child(6n + 5) .deasy-tile-simple__icono { color: var(--color-warning-600); }
     .deasy-tile-simple:nth-child(6n + 6) .deasy-tile-simple__icono { color: var(--color-marino-800); }
 
-    /* ══ LAS ILUSTRACIONES DE LA TARJETA — prueba, 2026-11-30 ══════════════════════════════════
-       Una imagen de varios colores en lugar del icono de trazo. Va en línea, y ningún relleno
-       es un valor: cada forma lleva una de estas clases, que lee de un token. Cambiar un tono
-       aquí lo cambia en todas las imágenes. Mide más que el icono porque tiene detalle. */
+    /* ══ LAS ILUSTRACIONES DE LA TARJETA — 2026-11-30 ═════════════════════════════════════════
+       Una imagen de varios colores en lugar del icono de trazo, en TODOS los menús de tarjetas.
+       Va en línea, y ningún relleno es un valor: cada forma lleva una de estas clases, que lee
+       de un token de la paleta. Las clases se llaman como su token y sólo están las que alguna
+       imagen usa. Mide más que el icono porque tiene detalle. */
     .deasy-tile-simple__icono.deasy-ilus {
         @apply h-20 w-20;
     }
 
-    .deasy-ilus__tinta { fill: var(--color-brand-700); }
-    .deasy-ilus__marca { fill: var(--color-brand-600); }
-    .deasy-ilus__medio { fill: var(--color-brand-400); }
-    .deasy-ilus__borde { fill: var(--color-brand-300); }
-    .deasy-ilus__claro { fill: var(--color-brand-200); }
-    .deasy-ilus__mar { fill: var(--color-blue-light-600); }
-    .deasy-ilus__cielo { fill: var(--color-blue-light-500); }
-    .deasy-ilus__verde { fill: var(--color-success-500); }
-    .deasy-ilus__verde-fuerte { fill: var(--color-success-600); }
-    .deasy-ilus__rojo { fill: var(--color-error-500); }
-    .deasy-ilus__rojo-fuerte { fill: var(--color-error-800); }
-    .deasy-ilus__naranja { fill: var(--color-orange-700); }
-    .deasy-ilus__gris-fuerte { fill: var(--color-gray-500); }
-    .deasy-ilus__gris { fill: var(--color-gray-400); }
-    .deasy-ilus__gris-claro { fill: var(--color-gray-300); }
-    .deasy-ilus__blanco { fill: var(--color-white); }
+    .deasy-ilus-brand-200 { fill: var(--color-brand-200); }
+    .deasy-ilus-brand-300 { fill: var(--color-brand-300); }
+    .deasy-ilus-brand-400 { fill: var(--color-brand-400); }
+    .deasy-ilus-brand-500 { fill: var(--color-brand-500); }
+    .deasy-ilus-brand-600 { fill: var(--color-brand-600); }
+    .deasy-ilus-brand-900 { fill: var(--color-brand-900); }
+    .deasy-ilus-gray-200 { fill: var(--color-gray-200); }
+    .deasy-ilus-gray-300 { fill: var(--color-gray-300); }
+    .deasy-ilus-gray-400 { fill: var(--color-gray-400); }
+    .deasy-ilus-gray-500 { fill: var(--color-gray-500); }
+    .deasy-ilus-gray-600 { fill: var(--color-gray-600); }
+    .deasy-ilus-gray-700 { fill: var(--color-gray-700); }
+    .deasy-ilus-gray-800 { fill: var(--color-gray-800); }
+    .deasy-ilus-success-500 { fill: var(--color-success-500); }
+    .deasy-ilus-success-600 { fill: var(--color-success-600); }
+    .deasy-ilus-error-300 { fill: var(--color-error-300); }
+    .deasy-ilus-error-400 { fill: var(--color-error-400); }
+    .deasy-ilus-error-500 { fill: var(--color-error-500); }
+    .deasy-ilus-error-600 { fill: var(--color-error-600); }
+    .deasy-ilus-error-700 { fill: var(--color-error-700); }
+    .deasy-ilus-warning-300 { fill: var(--color-warning-300); }
+    .deasy-ilus-orange-200 { fill: var(--color-orange-200); }
+    .deasy-ilus-orange-300 { fill: var(--color-orange-300); }
+    .deasy-ilus-orange-400 { fill: var(--color-orange-400); }
+    .deasy-ilus-orange-500 { fill: var(--color-orange-500); }
+    .deasy-ilus-orange-600 { fill: var(--color-orange-600); }
+    .deasy-ilus-orange-800 { fill: var(--color-orange-800); }
+    .deasy-ilus-blue-light-200 { fill: var(--color-blue-light-200); }
+    .deasy-ilus-blue-light-400 { fill: var(--color-blue-light-400); }
+    .deasy-ilus-blue-light-500 { fill: var(--color-blue-light-500); }
+    .deasy-ilus-blue-light-600 { fill: var(--color-blue-light-600); }
+    .deasy-ilus-white { fill: var(--color-white); }
+
+    /* El aviso: una cuenta en la esquina, para la tarjeta que tiene algo pendiente (las firmas
+       de `/home`). Texto blanco sobre el ámbar 700, que da más de 4.5:1. */
+    .deasy-tile-simple__aviso {
+        @apply absolute right-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-theme-xs font-semibold text-white;
+        background: var(--color-warning-700);
+    }
 
     /* EL NOMBRE (dueño, 2026-11-30): un paso menos de tamaño y de peso —14/20 medio en vez de
        16 seminegrita—, que al lado de una imagen a color pesaba demasiado. Reserva siempre dos
@@ -546,13 +570,10 @@
      * la paleta adoptada** — la que dice «atencion» es `warning`.
      *
      * `check:overrides` las tenia las tres (`deasy-tile` x2, `deasy-card` x1) en su grupo C. */
-    .deasy-tile--avisa,
+    /* `.deasy-tile--avisa` se retiró el 2026-11-30: su único consumidor era la baldosa de firmas
+       de `/home`, que pasó a tarjeta simple y avisa con `.deasy-tile-simple__aviso`. */
     .deasy-card--avisa {
         border-color: var(--color-warning-200);
-    }
-
-    .deasy-tile--avisa {
-        background-color: var(--color-warning-50);
     }
 
     /* LA TARJETA QUE SE ELIGE. Nace de elegir el canal de verificación del teléfono, donde tres

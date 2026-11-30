@@ -165,10 +165,8 @@
                           v-for="table in traceabilityTables"
                           :key="table.table"
                           :title="table.label"
-                          meta="Consultar"
                           :description="table.description || 'Registro técnico generado por el sistema durante la ejecución.'"
-                          :icon="tableIconMeta(table.table).icon"
-                          show-arrow
+                          :icon="ilustracionDeTabla(table.table)"
                           @click="selectTable(table)"
                         />
                       </div>
@@ -220,12 +218,7 @@
 import { computed, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
-import IlusUnidades from "@/shared/components/ilustraciones/IlusUnidades.vue";
-import IlusGeografia from "@/shared/components/ilustraciones/IlusGeografia.vue";
-import IlusPeriodos from "@/shared/components/ilustraciones/IlusPeriodos.vue";
-import IlusOrganigrama from "@/shared/components/ilustraciones/IlusOrganigrama.vue";
-import IlusCanales from "@/shared/components/ilustraciones/IlusCanales.vue";
-import IlusLegales from "@/shared/components/ilustraciones/IlusLegales.vue";
+import { ilustracionDe, ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 
@@ -238,12 +231,6 @@ import {
   IconArrowLeft,
   IconChevronDown,
   IconHome,
-  // ⚠️ `IconMessage2` FALTABA. La tarjeta de canales lo nombra desde que se escribio y nadie lo
-  // importaba: en `<script setup>` eso no es un error, es `undefined`, asi que `AppNavCard` recibia
-  // un icono vacio y la tarjeta salia sin glifo. No lo ve el build ni el lint.
-  IconMessage2,
-  IconGavel,
-  IconSitemap,
 } from '@tabler/icons-vue'
 
 import axios from "@/core/services/httpClient";
@@ -794,23 +781,15 @@ const openGroupFromHome = (group) => {
 
 // LAS TARJETAS DEL MENÚ, EN UNA SOLA LISTA. En el inicio son los grupos; en el índice de una
 // sección, sus ítems más las tarjetas que no son una tabla.
-// PRUEBA (dueño, 2026-11-30): las tarjetas de «Institución» llevan una ilustración de varios
-// colores en lugar del icono de trazo. Las que no están aquí conservan su icono.
-const ILUSTRACION_POR_TARJETA = {
-  "unidades-y-cargos": IlusUnidades,
-  geografia: IlusGeografia,
-  periodos: IlusPeriodos,
-  organigrama: IlusOrganigrama,
-  canales: IlusCanales,
-  legales: IlusLegales
-};
+// LAS IMÁGENES DE LAS TARJETAS salen del registro común de ilustraciones: los grupos por
+// `grupo:<clave>`, las categorías y las tarjetas sueltas por su clave.
 const tarjetasDelIndice = computed(() => {
   if (!showSectionIndex.value) {
     return homeGroups.value.map((group) => ({
       key: group.key,
       title: group.label,
       description: descriptionForGroup(group),
-      icon: groupIconMeta(group).icon,
+      icon: ilustracionDe(`grupo:${group.key}`),
       abrir: () => openGroupFromHome(group)
     }));
   }
@@ -818,7 +797,7 @@ const tarjetasDelIndice = computed(() => {
     key: item.key,
     title: item.label,
     description: item.description || "Administra y configura los datos de esta sección.",
-    icon: resolveIconMeta(item.icon, item.label).icon,
+    icon: ilustracionDe(item.key),
     abrir: () => openItem(item)
   }));
   // Los dos mapas tienen tarjeta propia: al organigrama se entraba por «Unidades y cargos», que lo
@@ -828,7 +807,7 @@ const tarjetasDelIndice = computed(() => {
       key: "organigrama",
       title: "Organigrama",
       description: "El mapa de las unidades y sus órganos: quién depende de quién, con sus puestos.",
-      icon: IconSitemap,
+      icon: ilustracionDe("organigrama"),
       abrir: () => navigateToTable("units", UNIT_GRAPH_SLUG)
     });
   }
@@ -837,7 +816,7 @@ const tarjetasDelIndice = computed(() => {
       key: "mapa-de-procesos",
       title: "Mapa de procesos",
       description: "El mapa de los procesos, sus configuraciones y los entregables de cada una.",
-      icon: IconSitemap,
+      icon: ilustracionDe("mapa-de-procesos"),
       abrir: () => navigateToTable("processes", PROCESS_GRAPH_SLUG)
     });
   }
@@ -848,7 +827,7 @@ const tarjetasDelIndice = computed(() => {
       key: "canales",
       title: "Canales de mensajería",
       description: "Por dónde puede alguien demostrar que un teléfono es suyo. Estado de Telegram y WhatsApp.",
-      icon: IconMessage2,
+      icon: ilustracionDe("canales"),
       abrir: () => abrirCanales()
     });
     if (puedeVerLegales.value) {
@@ -856,12 +835,12 @@ const tarjetasDelIndice = computed(() => {
         key: "legales",
         title: "Documentos legales",
         description: "Términos de uso y tratamiento de datos: redactar, publicar y retirar. Lo publicado es inmutable.",
-        icon: IconGavel,
+        icon: ilustracionDe("legales"),
         abrir: () => abrirLegales()
       });
     }
   }
-  return tarjetas.map((tarjeta) => ({ ...tarjeta, icon: ILUSTRACION_POR_TARJETA[tarjeta.key] || tarjeta.icon }));
+  return tarjetas;
 });
 
 const handleManagerGoBack = () => {

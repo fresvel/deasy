@@ -84,30 +84,23 @@
             </template>
           </AppPageHeader>
 
-          <div class="deasy-tile-grid">
+          <div class="deasy-tile-grid--simple">
             <template v-if="showProcessCrudIndex">
               <AppNavCard
                 v-for="table in processCrudTables"
                 :key="table.table"
+                simple
                 :title="table.label"
-                meta="Gestionar"
                 :description="table.description || 'Configura la estructura, relaciones y permisos propios de este submódulo.'"
-                :icon="tableIconMeta(table.table).icon"
-                show-arrow
-                class-name="min-h-[170px]"
+                :icon="ilustracionDeTabla(table.table)"
                 @click="selectTable(table)"
               />
               <AppNavCard
                 v-if="selectedProcessItem?.key === 'plantillas' && canCreateAdminTable('ediciones', currentUser)"
+                simple
                 title="Nueva plantilla de documento"
-                meta=""
                 description="Crear desde un generador o archivos"
-                :icon="IconPlus"
-                badge="Acción especial"
-                badge-variant="info"
-                class-name="min-h-[170px] bg-gradient-to-br from-blue-light-50 to-white border-blue-light-200 hover:border-blue-light-400"
-                icon-wrapper-class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info group-hover:border-blue-light-300 group-hover:bg-blue-light-50 group-hover:text-info transition-colors"
-                title-class="text-info group-hover:text-info"
+                :icon="ilustracionDe('nueva-plantilla')"
                 @click="openTemplateArtifactDraftFromHome"
               />
               <AppEmpty class="col-span-full" v-if="!processCrudTables.length">
@@ -122,10 +115,10 @@
               <AppNavCard
                 v-for="item in processMenuItems"
                 :key="item.key"
+                simple
                 :title="item.label"
                 :description="item.description || 'Administra y configura los datos de esta sección.'"
-                :icon="resolveIconMeta(item.icon, item.label).icon"
-                show-arrow
+                :icon="ilustracionDe(item.key)"
                 @click="openProcessItem(item)"
               />
               <div v-if="traceabilityTables.length" class="col-span-full mt-2">
@@ -140,15 +133,14 @@
                   </span>
                   <IconChevronDown class="h-4 w-4 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': traceabilityOpen }" />
                 </button>
-                <div v-show="traceabilityOpen" class="deasy-tile-grid mt-3">
+                <div v-show="traceabilityOpen" class="deasy-tile-grid--simple mt-3">
                   <AppNavCard
                     v-for="table in traceabilityTables"
                     :key="table.table"
+                    simple
                     :title="table.label"
-                    meta="Consultar"
                     :description="table.description || 'Registro técnico generado por el sistema durante la ejecución.'"
-                    :icon="tableIconMeta(table.table).icon"
-                    show-arrow
+                    :icon="ilustracionDeTabla(table.table)"
                     @click="selectTable(table)"
                   />
                 </div>
@@ -195,10 +187,10 @@ import {
   IconChevronDown,
   IconCircle,
   IconHome,
-  IconPlus,
 } from "@tabler/icons-vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
+import { ilustracionDe, ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import WorkspaceChatLauncher from "@/shared/components/widgets/WorkspaceChatLauncher.vue";
 import AdminTableManager from "@/modules/admin/components/tables/AdminTableManager.vue";
 import AdminOperationSummary from "@/modules/admin/components/tables/AdminOperationSummary.vue";
@@ -390,8 +382,6 @@ const shellHeaderTitle = computed(() =>
 const shellHeaderSubtitle = computed(() =>
   selectedTable.value ? "" : heroDescription.value
 );
-
-const tableIconMeta = (tableName = "") => resolveWorkspaceAdminTableIcon(tableName);
 
 const resolveIconMeta = (iconName, label = "") => {
   switch (iconName) {

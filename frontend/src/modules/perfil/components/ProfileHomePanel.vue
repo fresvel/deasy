@@ -21,17 +21,16 @@
     </AppPageHeader>
 
     <!-- Sections Grid -->
-    <div class="deasy-tile-grid">
+    <div class="deasy-tile-grid--simple">
       <!-- Cada tarjeta navega a la ruta de su seccion. Antes emitia la ETIQUETA al padre, que la
            comparaba contra su propio menu: si las dos listas divergian, el clic se tragaba en silencio. -->
       <AppNavCard
         v-for="section in sectionCards"
         :key="section.slug"
+        simple
         :title="section.label"
         :description="section.meta"
-        :icon="getIcon(section.cardIcon)"
-        icon-class="w-6 h-6 stroke-[1.5]"
-        show-arrow
+        :icon="ilustracionDe(section.slug)"
         @click="router.push({ name: section.name })"
       />
     </div>
@@ -52,10 +51,9 @@ import AppPageHeader from '@/shared/components/layout/AppPageHeader.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import { useRouter } from "vue-router";
 import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
-import {
-  IconCertificate, IconChecks, IconId, IconSquareCheck, IconCircleCheck, IconGlobe, IconArrowLeft
-} from '@tabler/icons-vue';
-import { PROFILE_CONTEXT, PROFILE_SECTIONS, cardIconFor } from "@/modules/perfil/profileSections.js";
+import { IconArrowLeft } from '@tabler/icons-vue';
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
+import { PROFILE_CONTEXT, PROFILE_SECTIONS } from "@/modules/perfil/profileSections.js";
 
 const router = useRouter();
 /* 🪤 `photo` ES UN REF Y EN EL TEMPLATE NO LLEVA `.value`. El markup escribia
@@ -67,24 +65,11 @@ const router = useRouter();
    (Encontrado el 2026-08-15 al verificar F3.4.) */
 const { currentUser, photo, dossierCounts, goBack } = inject(PROFILE_CONTEXT);
 
-const getIcon = (name) => {
-  const map = {
-    'certificate': IconCertificate,
-    'check-double': IconChecks,
-    'id-card': IconId,
-    'square-check': IconSquareCheck,
-    'check-circle': IconCircleCheck,
-    'globe': IconGlobe
-  };
-  return map[name] || IconCircleCheck;
-};
-
 const sectionCards = computed(() =>
   PROFILE_SECTIONS.map((section) => {
     const count = Number(dossierCounts.value?.[section.countKey] ?? 0);
     return {
       ...section,
-      cardIcon: cardIconFor(section),
       meta: section.countKey
         ? `${count} ${count === 1 ? "registro" : "registros"}`
         : "Gestiona tus certificados digitales"

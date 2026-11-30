@@ -1,0 +1,159 @@
+/* LAS ILUSTRACIONES DE LAS TARJETAS DE MENÚ — un solo registro para toda la aplicación.
+ *
+ * Cada menú de tarjetas (`AppNavCard` con `simple`) pide aquí su imagen por CLAVE: la del grupo,
+ * la de la categoría o la de la sección. Las tarjetas que abren una tabla la piden por el nombre
+ * de la tabla. Lo que no esté declarado cae en `IlusDataSheet`, para que una tarjeta nueva no
+ * salga nunca sin imagen.
+ *
+ * Los componentes `Ilus*.vue` son la geometría de Icons8 Flat Color Icons (MIT, ver
+ * frontend/NOTICE) con los rellenos sustituidos por clases `deasy-ilus-*`, que leen de un token.
+ */
+import IlusAddressBook from "./IlusAddressBook.vue";
+import IlusApprove from "./IlusApprove.vue";
+import IlusAutomatic from "./IlusAutomatic.vue";
+import IlusBiotech from "./IlusBiotech.vue";
+import IlusBriefcase from "./IlusBriefcase.vue";
+import IlusBusinessContact from "./IlusBusinessContact.vue";
+import IlusBusinessman from "./IlusBusinessman.vue";
+import IlusCalendar from "./IlusCalendar.vue";
+import IlusClock from "./IlusClock.vue";
+import IlusCollaboration from "./IlusCollaboration.vue";
+import IlusConferenceCall from "./IlusConferenceCall.vue";
+import IlusContacts from "./IlusContacts.vue";
+import IlusDataConfiguration from "./IlusDataConfiguration.vue";
+import IlusDataEncryption from "./IlusDataEncryption.vue";
+import IlusDataSheet from "./IlusDataSheet.vue";
+import IlusDepartment from "./IlusDepartment.vue";
+import IlusDiploma1 from "./IlusDiploma1.vue";
+import IlusDiploma2 from "./IlusDiploma2.vue";
+import IlusDocument from "./IlusDocument.vue";
+import IlusFeedback from "./IlusFeedback.vue";
+import IlusFile from "./IlusFile.vue";
+import IlusFilingCabinet from "./IlusFilingCabinet.vue";
+import IlusFlowChart from "./IlusFlowChart.vue";
+import IlusFolder from "./IlusFolder.vue";
+import IlusGlobe from "./IlusGlobe.vue";
+import IlusGraduationCap from "./IlusGraduationCap.vue";
+import IlusInspection from "./IlusInspection.vue";
+import IlusInvite from "./IlusInvite.vue";
+import IlusKey from "./IlusKey.vue";
+import IlusLibrary from "./IlusLibrary.vue";
+import IlusList from "./IlusList.vue";
+import IlusLock from "./IlusLock.vue";
+import IlusMindMap from "./IlusMindMap.vue";
+import IlusOrgUnit from "./IlusOrgUnit.vue";
+import IlusOrganization from "./IlusOrganization.vue";
+import IlusParallelTasks from "./IlusParallelTasks.vue";
+import IlusPlanner from "./IlusPlanner.vue";
+import IlusPlus from "./IlusPlus.vue";
+import IlusPrivacy from "./IlusPrivacy.vue";
+import IlusProcess from "./IlusProcess.vue";
+import IlusReading from "./IlusReading.vue";
+import IlusRules from "./IlusRules.vue";
+import IlusSerialTasks from "./IlusSerialTasks.vue";
+import IlusSignature from "./IlusSignature.vue";
+import IlusSms from "./IlusSms.vue";
+import IlusSurvey from "./IlusSurvey.vue";
+import IlusTemplate from "./IlusTemplate.vue";
+import IlusTimeline from "./IlusTimeline.vue";
+import IlusTodoList from "./IlusTodoList.vue";
+import IlusTreeStructure from "./IlusTreeStructure.vue";
+import IlusUpload from "./IlusUpload.vue";
+import IlusWorkflow from "./IlusWorkflow.vue";
+
+const POR_CLAVE = {
+  "grupo:institucion": IlusLibrary,
+  "grupo:procesos": IlusWorkflow,
+  "grupo:tareas": IlusTodoList,
+  "grupo:documentos": IlusDocument,
+  "grupo:usuarios": IlusConferenceCall,
+  "grupo:contratos": IlusDiploma2,
+  "grupo:seguridad": IlusLock,
+  "grupo:otros": IlusFolder,
+  "unidades-y-cargos": IlusDepartment,
+  "geografia": IlusGlobe,
+  "periodos": IlusCalendar,
+  "organigrama": IlusFlowChart,
+  "canales": IlusSms,
+  "legales": IlusRules,
+  "procesos": IlusProcess,
+  "entregables": IlusTemplate,
+  "plantillas": IlusTemplate,
+  "mapa-de-procesos": IlusMindMap,
+  "tareas": IlusInspection,
+  "documentos": IlusFile,
+  "recorrido": IlusTimeline,
+  "firmas": IlusSignature,
+  "personas": IlusBusinessman,
+  "datos-personales": IlusContacts,
+  "vacantes-y-contratos": IlusBriefcase,
+  "roles-y-permisos": IlusKey,
+  "nueva-plantilla": IlusPlus,
+  "mis-procesos": IlusWorkflow,
+  "centro-de-firmas": IlusSignature,
+  "mis-envios": IlusFeedback,
+  "centro-documental": IlusFilingCabinet,
+  "mi-dossier": IlusBusinessContact,
+  "mis-cargos": IlusBriefcase,
+  "mis-unidades": IlusOrganization,
+  "formacion": IlusGraduationCap,
+  "experiencia": IlusBriefcase,
+  "referencias": IlusAddressBook,
+  "capacitacion": IlusReading,
+  "certificacion": IlusDiploma1,
+  "investigacion": IlusBiotech,
+  "certificados-firma": IlusDataEncryption,
+};
+
+/* En orden: gana la primera regla que case con el nombre de la tabla. */
+const POR_TABLA = [
+  [/^accesos_sensibles$/, IlusPrivacy],
+  [/signature/, IlusSignature],
+  [/^turnos$/, IlusClock],
+  [/^recorridos$/, IlusTimeline],
+  [/^pasos_/, IlusSerialTasks],
+  [/^participantes_/, IlusCollaboration],
+  [/upload/, IlusUpload],
+  [/^document_|^acto_documentos$/, IlusDocument],
+  [/tenure/, IlusApprove],
+  [/^task_items$/, IlusInspection],
+  [/^tasks$/, IlusTodoList],
+  [/^process_runs$/, IlusParallelTasks],
+  [/^generadores_/, IlusAutomatic],
+  [/^ediciones$/, IlusTemplate],
+  [/^vinculos$/, IlusTreeStructure],
+  [/period_types$/, IlusPlanner],
+  [/^process_definition/, IlusDataConfiguration],
+  [/^process/, IlusProcess],
+  [/^lineas$/, IlusList],
+  [/^term/, IlusCalendar],
+  [/^cargo_role_map$|^role|^permission/, IlusKey],
+  [/^cargos$/, IlusBriefcase],
+  [/position/, IlusBusinessContact],
+  [/^unit_relations$|^relation_unit_types$/, IlusOrgUnit],
+  [/^unit/, IlusDepartment],
+  [/^instituciones$/, IlusLibrary],
+  [/^actos$|^tipos_de_acto$/, IlusDiploma1],
+  [/^correcciones_/, IlusSurvey],
+  [/^paises$|^provincias$|^cantones$|^parroquias$|^clases_parroquia$|^nomenclatura_territorial$/, IlusGlobe],
+  [/^persons$/, IlusBusinessman],
+  [/^direcciones$/, IlusAddressBook],
+  [/^telefono|^canales_/, IlusSms],
+  [/^emails$/, IlusInvite],
+  [/^documentos_identidad$/, IlusBusinessContact],
+  [/^categorias_visa$|^generos$|^estados_civiles$|^autoidentificaciones_|^tipos_discapacidad$|^parentescos$|^persona_/, IlusContacts],
+  [/^vacanc/, IlusBriefcase],
+  [/^contracts$/, IlusDiploma2],
+];
+
+export const ILUSTRACION_POR_DEFECTO = IlusDataSheet;
+
+export const tieneIlustracion = (clave = "") => Object.hasOwn(POR_CLAVE, String(clave));
+
+export const ilustracionDe = (clave = "") => POR_CLAVE[String(clave)] || ILUSTRACION_POR_DEFECTO;
+
+export const ilustracionDeTabla = (tabla = "") => {
+  const nombre = String(tabla).toLowerCase();
+  const regla = POR_TABLA.find(([patron]) => patron.test(nombre));
+  return regla ? regla[1] : ILUSTRACION_POR_DEFECTO;
+};

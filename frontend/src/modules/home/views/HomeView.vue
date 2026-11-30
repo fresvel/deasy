@@ -429,117 +429,21 @@
             </div>
 
             <!-- Tab: Inicio — launcher cards -->
-            <div v-if="homeDashTab === 'inicio'" class="deasy-tile-grid">
-
-              <button
-                type="button"
-                class="deasy-tile"
-                @click="scrollToProcessNav"
-              >
-                <h3 class="deasy-title deasy-title--panel mb-4">Mis procesos</h3>
-                <div class="deasy-tile__slot">
-                  <div class="flex flex-col items-center justify-center text-center">
-                    <IconChecklist class="h-10 w-10 text-muted" />
-                    <span class="mt-4 text-sm font-semibold text-body">{{ homeProcesses.length }} proceso(s) disponible(s)</span>
-                    <p class="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">Accede y gestiona las tareas y entregables de tus procesos activos.</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                class="deasy-tile"
-                :class="homeSignatureCount ? 'deasy-tile--avisa' : ''"
-                @click="navigateToGlobalSignaturePage"
-              >
-                <h3 class="deasy-title deasy-title--panel mb-4">Centro de firmas</h3>
-                <div class="deasy-tile__slot"
-                  :class="homeSignatureCount ? 'deasy-card--avisa' : ''">
-                  <div class="flex flex-col items-center justify-center text-center">
-                    <IconSignature class="h-10 w-10" :class="homeSignatureCount ? 'text-warning' : 'text-muted'" />
-                    <span class="mt-4 text-sm font-semibold text-body">
-                      {{ homeSignatureCount ? `${homeSignatureCount} firma(s) pendiente(s)` : 'Sin pendientes' }}
-                    </span>
-                    <p class="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">Firma, solicita y valida documentos electrónicos.</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                class="deasy-tile"
-                @click="openMySends"
-              >
-                <h3 class="deasy-title deasy-title--panel mb-4">Mis envíos</h3>
-                <div class="deasy-tile__slot">
-                  <div class="flex flex-col items-center justify-center text-center">
-                    <IconSend class="h-10 w-10 text-primary" />
-                    <span class="mt-4 text-sm font-semibold text-body">Documentos que has enviado</span>
-                    <p class="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">Memos, oficios y otros documentos que endosaste, con su estado.</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                class="deasy-tile"
-                @click="navigateToDocumentCenterPage"
-              >
-                <h3 class="deasy-title deasy-title--panel mb-4">Centro documental</h3>
-                <div class="deasy-tile__slot">
-                  <div class="flex flex-col items-center justify-center text-center">
-                    <IconFileDescription class="h-10 w-10 text-muted" />
-                    <span class="mt-4 text-sm font-semibold text-body">{{ homeDocumentCount }} documento(s) accesibles</span>
-                    <p class="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">Consulta y descarga los documentos accesibles de tu cuenta.</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                class="deasy-tile"
-                @click="navigateTo('perfil')"
-              >
-                <h3 class="deasy-title deasy-title--panel mb-4">Mi dossier</h3>
-                <div class="deasy-tile__slot">
-                  <div class="flex flex-col items-center justify-center text-center">
-                    <IconUserCheck class="h-10 w-10 text-muted" />
-                    <span class="mt-4 text-sm font-semibold text-body">{{ homeDossierCompletion }}% completado · {{ homeDossierTotal }} registro(s)</span>
-                    <p class="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">Gestiona tu perfil académico, experiencia y certificaciones.</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                class="deasy-tile"
-                @click="openCargosPanel"
-              >
-                <h3 class="deasy-title deasy-title--panel mb-4">Mis cargos</h3>
-                <div class="deasy-tile__slot">
-                  <div class="flex flex-col items-center justify-center text-center">
-                    <IconBriefcase class="h-10 w-10 text-muted" />
-                    <span class="mt-4 text-sm font-semibold text-body">{{ homeCargoCount }} cargo(s) asignado(s)</span>
-                    <p class="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">Consulta las unidades y cargos vinculados a tu cuenta.</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                class="deasy-tile"
-                @click="openUnitsPanel"
-              >
-                <h3 class="deasy-title deasy-title--panel mb-4">Mis unidades</h3>
-                <div class="deasy-tile__slot">
-                  <div class="flex flex-col items-center justify-center text-center">
-                    <IconBuildingMonument class="h-10 w-10 text-muted" />
-                    <span class="mt-4 text-sm font-semibold text-body">{{ unitsPanelData.length }} unidad(es) activa(s)</span>
-                    <p class="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">Revisa los procesos disponibles en cada una de tus unidades.</p>
-                  </div>
-                </div>
-              </button>
-
+            <!-- LAS MISMAS TARJETAS QUE EL RESTO DE MENÚS (dueño, 2026-11-30): imagen y nombre. El
+                 dato que cada una enseñaba —cuántos procesos, cuántos documentos— pasa al texto de
+                 ayuda, y el detalle sigue en la pestaña «Resumen». Sólo las firmas pendientes
+                 conservan su cuenta a la vista, en la esquina. -->
+            <div v-if="homeDashTab === 'inicio'" class="deasy-tile-grid--simple">
+              <AppNavCard
+                v-for="tarjeta in tarjetasDeInicio"
+                :key="tarjeta.key"
+                simple
+                :title="tarjeta.title"
+                :description="tarjeta.description"
+                :icon="tarjeta.icon"
+                :badge="tarjeta.badge"
+                @click="tarjeta.abrir()"
+              />
             </div>
 
             <!-- Tab: Resumen — layout 2 columnas -->
@@ -2134,6 +2038,8 @@ import { API_ROUTES } from '@/core/config/apiConfig';
 import { Modal } from '@/shared/utils/modalController';
 import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
+import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
+import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import SToggle from '@/shared/components/forms/SToggle.vue';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import WorkspaceChatLauncher from '@/shared/components/widgets/WorkspaceChatLauncher.vue';
@@ -2790,6 +2696,54 @@ const homePendingFillCount = computed(() =>
   documentCenterItems.value.reduce((total, item) => total + Number(item?.pending_fill_count || 0), 0)
 );
 const homeSignatureCount = computed(() => homeSignatureItems.value.length);
+
+// LAS TARJETAS DE «INICIO», en una lista: la misma tarjeta simple que el resto de menús. El dato
+// de cada una va delante de su descripción, que es el texto de ayuda de la tarjeta.
+const tarjetasDeInicio = computed(() => [
+  {
+    key: "mis-procesos",
+    title: "Mis procesos",
+    description: `${homeProcesses.value.length} proceso(s) disponible(s). Accede y gestiona las tareas y entregables de tus procesos activos.`,
+    abrir: () => scrollToProcessNav()
+  },
+  {
+    key: "centro-de-firmas",
+    title: "Centro de firmas",
+    description: `${homeSignatureCount.value ? `${homeSignatureCount.value} firma(s) pendiente(s)` : "Sin pendientes"}. Firma, solicita y valida documentos electrónicos.`,
+    badge: homeSignatureCount.value ? String(homeSignatureCount.value) : "",
+    abrir: () => navigateToGlobalSignaturePage()
+  },
+  {
+    key: "mis-envios",
+    title: "Mis envíos",
+    description: "Memos, oficios y otros documentos que endosaste, con su estado.",
+    abrir: () => openMySends()
+  },
+  {
+    key: "centro-documental",
+    title: "Centro documental",
+    description: `${homeDocumentCount.value} documento(s) accesibles. Consulta y descarga los documentos accesibles de tu cuenta.`,
+    abrir: () => navigateToDocumentCenterPage()
+  },
+  {
+    key: "mi-dossier",
+    title: "Mi dossier",
+    description: `${homeDossierCompletion.value}% completado · ${homeDossierTotal.value} registro(s). Gestiona tu perfil académico, experiencia y certificaciones.`,
+    abrir: () => navigateTo("perfil")
+  },
+  {
+    key: "mis-cargos",
+    title: "Mis cargos",
+    description: `${homeCargoCount.value} cargo(s) asignado(s). Consulta las unidades y cargos vinculados a tu cuenta.`,
+    abrir: () => openCargosPanel()
+  },
+  {
+    key: "mis-unidades",
+    title: "Mis unidades",
+    description: `${unitsPanelData.value.length} unidad(es) activa(s). Revisa los procesos disponibles en cada una de tus unidades.`,
+    abrir: () => openUnitsPanel()
+  }
+].map((tarjeta) => ({ badge: "", ...tarjeta, icon: ilustracionDe(tarjeta.key) })));
 
 const homeLoading = computed(() =>
   menuLoading.value
