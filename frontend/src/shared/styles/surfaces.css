@@ -288,19 +288,31 @@
     /* EL HOVER NO RELLENA (dueño, 2026-11-30): la tarjeta lleva una imagen de varios colores y
        pintarla de azul sólido la borraba justo cuando se la mira. Se intensifica lo mismo —el
        borde pasa al azul de marca y el fondo sube un escalón— y gana la sombra de la escala. */
+    /* QUE SE NOTE (dueño, 2026-11-30): con sólo el borde fino y la sombra suave el hover pasaba
+       desapercibido. Ahora son cuatro señales en la misma dirección: el borde dobla su grosor
+       —el segundo píxel es un anillo, para no mover el contenido—, la sombra sube al último
+       escalón, la tarjeta se levanta y la imagen crece. */
     .deasy-tile-simple:hover {
         border-color: var(--color-brand-500);
         background: var(--color-brand-100);
-        box-shadow: var(--elev-2);
+        box-shadow: 0 0 0 1px var(--color-brand-500), var(--elev-3);
+        transform: translateY(-0.25rem);
     }
 
+    .deasy-tile-simple:hover .deasy-tile-simple__icono {
+        transform: scale(1.1);
+    }
+
+    /* El foco de teclado es el anillo del sistema, y además el borde de marca: el anillo solo,
+       al 10 %, no se distingue sobre el azul claro de la tarjeta. */
     .deasy-tile-simple:focus-visible {
         outline: none;
-        box-shadow: var(--focus-ring);
+        border-color: var(--color-brand-500);
+        box-shadow: 0 0 0 1px var(--color-brand-500), var(--focus-ring);
     }
 
     .deasy-tile-simple__icono {
-        @apply h-12 w-12 shrink-0;
+        @apply h-12 w-12 shrink-0 transition-transform;
     }
 
     /* LOS ICONOS, DE COLORES (prueba pedida por el dueño, 2026-11-27). Seis tonos que se repiten
@@ -338,8 +350,16 @@
     .deasy-ilus__gris-claro { fill: var(--color-gray-300); }
     .deasy-ilus__blanco { fill: var(--color-white); }
 
+    /* EL NOMBRE (dueño, 2026-11-30): un paso menos de tamaño y de peso —14/20 medio en vez de
+       16 seminegrita—, que al lado de una imagen a color pesaba demasiado. Reserva siempre dos
+       líneas y empieza arriba: así la imagen queda a la misma altura en todas las tarjetas,
+       tenga el nombre una línea o dos. */
     .deasy-tile-simple__nombre {
-        @apply text-base font-semibold leading-tight text-strong;
+        @apply flex min-h-10 items-start justify-center text-theme-sm font-medium text-body;
+        /* Inter, dicho aquí: `.deasy-workspace` (layout.css) aplica `font-sans`, que sin
+           `--font-sans` declarado es la fuente del sistema, y pisa la Inter del `body`. Hasta
+           que eso se decida para todo el espacio de trabajo, el nombre de la tarjeta la pide. */
+        font-family: var(--typeface);
     }
 
     /* ══ LA CAJA INTERIOR DE LA BALDOSA ══════════════════════════════════════════════════════
