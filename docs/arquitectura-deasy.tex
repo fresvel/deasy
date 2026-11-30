@@ -1346,8 +1346,8 @@ El \rt{router.beforeEach} hace, en este orden:
         \rt{normal}, limpia la sesion y fuerza \rt{/setup}. Si la llamada falla, avisa por
         consola y \textbf{deja pasar} (que el backend este caido no bloquea el enrutado).
   \item Si no hay token valido y la ruta es privada, limpia la sesion y va a \rt{/}.
-  \item Si el usuario es administrador y la ruta tiene \rt{meta.blockedForAdmin}, redirige a
-        \rt{/admin}.
+  \item Si la ruta tiene \rt{meta.requiresUserSpace} y la cuenta solo administra
+        (\rt{AdminSistema} sin el rol \rt{Usuario}), redirige a \rt{/admin}.
   \item Comprueba \rt{meta.requiresProcessManagementAccess} y \rt{meta.requiresAdminAccess}.
 \end{enumerate}
 
@@ -1355,7 +1355,7 @@ El \rt{router.beforeEach} hace, en este orden:
 Porque vue-router \textbf{hereda el \rt{meta} a las rutas hijas}. \rt{/perfil} tiene ocho hijas
 (\rt{formacion}, \rt{experiencia}, \rt{referencias}, \rt{capacitacion}, \rt{certificacion},
 \rt{investigacion}, \rt{certificados-firma}...). Marcando solo el padre con
-\rt{blockedForAdmin: true}, las ocho quedan protegidas automaticamente. Si se comprobara por
+\rt{requiresUserSpace: true}, las ocho quedan protegidas automaticamente. Si se comprobara por
 nombre de ruta, habria que acordarse de anadir cada hija nueva a una lista.
 \end{concepto}
 
@@ -2193,19 +2193,19 @@ sesion y se lista solo para las consultas SQL.
 \toprule
 \textbf{Perfil} & \textbf{Correo} & \textbf{Contrasena} & \textbf{Cedula} & \textbf{Notas} \\
 \midrule
-admin   & \rt{admin@domain.com}   & \rt{Demo1234!} & \rt{1234567897} & bloqueado en el espacio de usuario \\
+admin   & \rt{admin@domain.com}   & \rt{Demo1234!} & \rt{1234567897} & tiene tambien rol de usuario \\
 gestor  & \rt{gestor@domain.com}  & \rt{Demo1234!} & \rt{0927654327} & de momento tiene tambien rol de usuario \\
 usuario & \rt{usuario@domain.com} & \rt{Demo1234!} & \rt{1122334459} & \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-\begin{aviso}[El admin no puede probar el dossier ni las firmas]
-El router bloquea el espacio de usuario para el administrador con
-\rt{meta: \{ blockedForAdmin: true \}} (el guard lo redirige a \rt{/admin}): \rt{/home},
-\rt{/home/documentos}, \rt{/home/firmas} y \rt{/perfil} con todas sus hijas, porque vue-router
-hereda el \rt{meta}. \textbf{Para probar el dossier o las firmas hay que entrar como gestor o
-como usuario.}
+\begin{aviso}[La cuenta que solo administra no tiene espacio de usuario]
+\rt{/home}, \rt{/home/documentos}, \rt{/home/firmas} y \rt{/perfil} con todas sus hijas llevan
+\rt{meta: \{ requiresUserSpace: true \}}. El guard redirige a \rt{/admin} solo a quien tiene
+\rt{AdminSistema} sin el rol \rt{Usuario}. El admin de ejemplo lleva los dos roles, asi que los
+tres usuarios de referencia entran. Sin datos de ejemplo, el bootstrap pregunta si la cuenta
+administradora es tambien de un usuario.
 \end{aviso}
 
 Puertos de \rt{dev}: proxy HTTP \textbf{8088} y HTTPS \textbf{8443} (la API bajo

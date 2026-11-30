@@ -15,7 +15,7 @@ empezar a entenderla. Hace siete cosas, en este orden, y cada una es un eslabón
 La siembra vive en `ensureDefaultProcess`, y la llama `initializeSystem` **siempre** — es decir, en el
 `/setup` de una instalación virgen, actives o no «Usar datos de ejemplo». Ese interruptor es todo o
 nada: añade el gestor, el usuario de prueba, los catálogos genéricos y el organigrama de
-demostración con sus puestos y personas; sin él se crea solo la cuenta administradora. Todo ocurre
+demostración con sus puestos y personas; sin él se crea solo la cuenta administradora, y la pantalla pregunta si esa cuenta es también de un usuario (recibe entonces el rol `Usuario` además de `AdminSistema`; el administrador de ejemplo lo lleva siempre). Todo ocurre
 dentro de **una sola transacción**: si algo falla, no queda medio sembrado.
 
 :::

@@ -52,9 +52,10 @@
  * Era el tercer boton redondo de la derecha. Su sitio natural es este menu —es lo que hace su
  * receta— y ademas libera espacio en una barra que ya lleva la navegacion primaria desde hoy.
  *
- * ⚠️ `/perfil` NO se ofrece al administrador. El router lo bloquea con `meta.blockedForAdmin` y el
- * guard lo manda a `/admin`, asi que un item que lleva a una redireccion es un item roto. Es el
- * mismo motivo por el que «Inicio» no aparece en la navegacion primaria para esa cuenta.
+ * ⚠️ `/perfil` NO se ofrece a quien no tiene espacio de usuario (la cuenta que solo administra): el
+ * guard la manda a `/admin`, asi que un item que lleva a una redireccion es un item roto. Es el
+ * mismo motivo por el que «Inicio» no aparece en la navegacion primaria para esa cuenta. Quien
+ * monta el menu lo decide y lo pasa en `puedeVerPerfil`.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { IconChevronDown, IconLogout, IconUser } from "@tabler/icons-vue";
@@ -63,8 +64,6 @@ const props = defineProps({
   nombre: { type: String, default: "Usuario" },
   subtitulo: { type: String, default: "" },
   foto: { type: String, default: "" },
-  /* El administrador tiene el espacio de usuario bloqueado por el router. */
-  esAdmin: { type: Boolean, default: false },
   /* `dossier` — el mismo permiso que condicionaba al item «Perfil» cuando vivia en la navegacion
      primaria. Viaja con el destino: si no puedes leer el dossier, el item no se ofrece. */
   puedeVerPerfil: { type: Boolean, default: true }
@@ -79,7 +78,7 @@ const items = [
 ];
 
 const itemsVisibles = computed(() =>
-  items.filter((i) => !i.soloUsuario || (!props.esAdmin && props.puedeVerPerfil))
+  items.filter((i) => !i.soloUsuario || props.puedeVerPerfil)
 );
 
 const cerrarSiEsFuera = (evento) => {

@@ -72,6 +72,14 @@
           <label :for="fieldId('confirm-password')" class="deasy-form-label">Confirmar contraseña</label>
           <input :id="fieldId('confirm-password')" v-model="form.confirm_password" type="password" autocomplete="new-password" class="deasy-control" placeholder="Repite la contraseña" />
         </div>
+        <div class="rounded-xl border p-3.5 transition-colors deasy-elegible md:col-span-2" :class="[adminAlsoUser ? 'deasy-elegible--activa' : '']">
+          <SToggle v-model="adminAlsoUser">
+            <span>
+              <span class="deasy-form-label">Esta cuenta también es de un usuario</span>
+              <span class="block text-xs text-muted">Actívalo si quien administra tiene además expediente, tareas y firmas propias: recibe el rol Usuario y entra a Inicio y a su perfil. Sin esto la cuenta solo administra.</span>
+            </span>
+          </SToggle>
+        </div>
       </div>
 
       <div class="flex justify-end pt-1">
@@ -205,7 +213,7 @@ const EXAMPLE_PRECONFIG = {
 
 // Lo que la pantalla anuncia que se va a crear.
 const EXAMPLE_ACCOUNTS = [
-  { role: "Administrador", person: EXAMPLE_ADMIN },
+  { role: "Administrador (también Usuario)", person: EXAMPLE_ADMIN },
   { role: "Gestor", person: EXAMPLE_GESTOR },
   { role: "Usuario", person: EXAMPLE_USUARIO }
 ];
@@ -216,6 +224,8 @@ const EXAMPLE_CONTENTS = [
 ];
 
 const useExampleData = ref(false);
+// Solo se pregunta al escribir la cuenta a mano: el administrador de ejemplo lo lleva siempre.
+const adminAlsoUser = ref(true);
 const form = reactive(blankPerson());
 
 const canSubmit = computed(() =>
@@ -258,8 +268,8 @@ const submitBootstrap = async () => {
 
   try {
     const payload = useExampleData.value
-      ? { ...EXAMPLE_ADMIN, gestor: EXAMPLE_GESTOR, usuario: EXAMPLE_USUARIO, preconfig: EXAMPLE_PRECONFIG }
-      : { ...form };
+      ? { ...EXAMPLE_ADMIN, tambien_usuario: true, gestor: EXAMPLE_GESTOR, usuario: EXAMPLE_USUARIO, preconfig: EXAMPLE_PRECONFIG }
+      : { ...form, tambien_usuario: adminAlsoUser.value };
     await SystemBootstrapService.initialize(payload);
     message.value = "Sistema inicializado correctamente. Serás redirigido al login.";
     isError.value = false;

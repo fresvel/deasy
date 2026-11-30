@@ -23,21 +23,19 @@ es con lo que se busca a la persona en una consulta SQL.
 Dos notas que ahorran tiempo perdido:
 
 - **Los tres usuarios comparten la contrasena `Demo1234!`.**
-- El **gestor conserva ademas el rol de usuario** (`Usuario`, permisos `dossier.*`) aparte de
-  `GestorProcesos`. Por eso sirve para probar el dossier propio sin cambiar de cuenta.
+- El **gestor y el admin llevan ademas el rol de usuario** (`Usuario`, permisos `dossier.*`) aparte
+  de `GestorProcesos` y `AdminSistema`. Por eso sirven para probar el dossier propio sin cambiar de
+  cuenta.
 
-## El admin no puede entrar a `/home` ni a `/perfil`
+## Quien entra al espacio de usuario
 
-El router del frontend marca esas rutas con `meta: { blockedForAdmin: true }` y el guard
-redirige al admin a `/admin`. Estan bloqueadas para el admin:
+`/home`, `/home/documentos`, `/home/firmas` y `/perfil` con sus rutas hijas llevan
+`meta: { requiresUserSpace: true }`. El guard solo deja fuera a la **cuenta que unicamente
+administra**: la que tiene `AdminSistema` y no tiene el rol `Usuario`. A esa la redirige a `/admin`.
 
-- `/home`
-- `/home/documentos`
-- `/home/firmas`
-- `/perfil` y todas sus rutas hijas (el `meta` se hereda)
-
-Es decir: **para probar el dossier o las firmas hay que entrar como gestor o como usuario**, no
-como admin.
+El admin de ejemplo lleva los dos roles, asi que **los tres usuarios de referencia entran** y
+cualquiera sirve para probar el dossier o las firmas. Una cuenta que solo administra aparece cuando
+el bootstrap se hace sin datos de ejemplo y se desactiva «Esta cuenta tambien es de un usuario».
 
 ## Reinstalar desde cero
 

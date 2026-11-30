@@ -78,12 +78,12 @@ vi.mock("@/core/utils/tokenUtils.js", () => ({
 const mockCanAccessAdmin = vi.fn();
 const mockCanAccessProcessManagement = vi.fn();
 const mockGetDefaultAuthenticatedRoute = vi.fn();
-const mockIsAdminUser = vi.fn();
+const mockCanAccessUserSpace = vi.fn();
 vi.mock("@/core/utils/accessControl.js", () => ({
   canAccessAdmin: (...args) => mockCanAccessAdmin(...args),
   canAccessProcessManagement: (...args) => mockCanAccessProcessManagement(...args),
-  getDefaultAuthenticatedRoute: (...args) => mockGetDefaultAuthenticatedRoute(...args),
-  isAdminUser: (...args) => mockIsAdminUser(...args)
+  canAccessUserSpace: (...args) => mockCanAccessUserSpace(...args),
+  getDefaultAuthenticatedRoute: (...args) => mockGetDefaultAuthenticatedRoute(...args)
 }));
 
 const mockGetStatus = vi.fn();
@@ -124,7 +124,7 @@ const asAuthenticatedUser = () => {
   localStorage.setItem("token", "token-de-prueba");
   mockGetStatus.mockResolvedValue({ installationMode: "normal" });
   mockIsTokenValid.mockImplementation((token) => Boolean(token));
-  mockIsAdminUser.mockReturnValue(false);
+  mockCanAccessUserSpace.mockReturnValue(true);
   mockCanAccessAdmin.mockReturnValue(true);
   mockCanAccessProcessManagement.mockReturnValue(true);
   mockGetDefaultAuthenticatedRoute.mockReturnValue("/home");
@@ -230,18 +230,18 @@ describe("tabla de rutas", () => {
     expect(componentes.map((c) => c.name)).toEqual(["HomeView", "DocumentCenterView", "SignatureCenterView"]);
   });
 
-  it("las hijas de /perfil HEREDAN blockedForAdmin del layout", () => {
+  it("las hijas de /perfil HEREDAN requiresUserSpace del layout", () => {
     // Se comprueba sobre el meta RESUELTO --lo que ve el guard-- y no sobre el registro: vue-router
     // fusiona el meta del padre al resolver, pero el registro hijo conserva el suyo a secas. Si esta
-    // herencia se rompiera, el admin entraria en /perfil/* y la lista de nombres ya no esta para pararlo.
-    expect(router.resolve("/perfil").meta.blockedForAdmin).toBe(true);
-    expect(router.resolve("/perfil/formacion").meta.blockedForAdmin).toBe(true);
-    expect(router.resolve("/perfil/certificados-firma").meta.blockedForAdmin).toBe(true);
+    // herencia se rompiera, la cuenta que solo administra entraria en /perfil/*.
+    expect(router.resolve("/perfil").meta.requiresUserSpace).toBe(true);
+    expect(router.resolve("/perfil/formacion").meta.requiresUserSpace).toBe(true);
+    expect(router.resolve("/perfil/certificados-firma").meta.requiresUserSpace).toBe(true);
   });
 
-  it("las pantallas de admin NO declaran blockedForAdmin", () => {
-    expect(router.resolve("/admin").meta.blockedForAdmin).toBeUndefined();
-    expect(router.resolve("/procesos").meta.blockedForAdmin).toBeUndefined();
+  it("las pantallas de admin NO declaran requiresUserSpace", () => {
+    expect(router.resolve("/admin").meta.requiresUserSpace).toBeUndefined();
+    expect(router.resolve("/procesos").meta.requiresUserSpace).toBeUndefined();
   });
 
   it("solo /admin y /procesos declaran meta de acceso", () => {
@@ -351,9 +351,9 @@ describe("contrato de URL de /admin (fase 3.5)", () => {
   });
 });
 
-describe("guard: el admin no entra en el espacio de usuario", () => {
-  // meta.blockedForAdmin. Documentado en CLAUDE.md: para probar dossier o firmas hay que entrar
-  // como gestor o usuario. Al partir /home en tres paginas (fase 3) hay que preservar las tres.
+describe("guard: sin espacio de usuario no se entra en /home ni en /perfil", () => {
+  // meta.requiresUserSpace. Quien no tiene espacio de usuario es la cuenta que SOLO administra
+  // (AdminSistema sin el rol Usuario); lo decide `canAccessUserSpace`, que aqui es un doble.
   it.each([
     ["/home"],
     ["/home/documentos"],
@@ -365,19 +365,22 @@ describe("guard: el admin no entra en el espacio de usuario", () => {
     ["/perfil/formacion"],
     ["/perfil/experiencia"],
     ["/perfil/certificados-firma"]
-  ])("%s redirige a /admin cuando el usuario es admin", async (path) => {
-    mockIsAdminUser.mockReturnValue(true);
+  ])("%s redirige a /admin a quien no tiene espacio de usuario", async (path) => {
+    mockCanAccessUserSpace.mockReturnValue(false);
     expect(await goTo(path)).toBe("admin");
   });
 
-  it("el admin si puede entrar en /procesos", async () => {
-    mockIsAdminUser.mockReturnValue(true);
+  it("sin espacio de usuario si se entra en /procesos", async () => {
+    mockCanAccessUserSpace.mockReturnValue(false);
     expect(await goTo("/procesos")).toBe("process-management");
   });
 
-  it("un usuario normal entra en /home sin estorbos", async () => {
-    expect(await goTo("/home")).toBe("home");
-  });
+  it.each([["/home", "home"], ["/perfil/formacion", "perfil-formacion"]])(
+    "con espacio de usuario, %s se sirve",
+    async (path, name) => {
+      expect(await goTo(path)).toBe(name);
+    }
+  );
 });
 
 describe("guard: permisos por meta", () => {

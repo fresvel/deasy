@@ -88,8 +88,9 @@ Son tres: **admin**, **gestor** y **usuario**.
 Las cédulas y contraseñas están en `CLAUDE.md`, en la raíz del repositorio — **no aquí, porque
 esta página es pública**. Un aviso que sí conviene tener a mano:
 
-- El router **bloquea el espacio de usuario para el admin** (`meta: { blockedForAdmin: true }`),
-  así que para probar el dossier o las firmas hay que entrar como gestor o usuario.
+- Los tres entran al espacio de usuario (`/home`, `/perfil`). El router sólo deja fuera a la cuenta
+  que únicamente administra: `AdminSistema` sin el rol `Usuario`, que no es el caso del admin de
+  ejemplo.
 
 ## Editar esta documentación
 

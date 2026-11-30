@@ -90,13 +90,13 @@ El `router.beforeEach` hace, en este orden:
 
 2.  Si no hay token válido y la ruta es privada, limpia la sesión y va a `/`.
 
-3.  Si el usuario es administrador y la ruta tiene `meta.blockedForAdmin`, redirige a `/admin`.
+3.  Si la ruta tiene `meta.requiresUserSpace` y la cuenta solo administra (`AdminSistema` sin el rol `Usuario`), redirige a `/admin`. Lo decide `canAccessUserSpace`, en `core/utils/accessControl.js`.
 
 4.  Comprueba `meta.requiresProcessManagementAccess` y `meta.requiresAdminAccess`.
 
 :::tip[Por que se usa meta y no nombres de ruta]
 
-Porque vue-router **hereda el `meta` a las rutas hijas**. `/perfil` tiene ocho hijas (`formacion`, `experiencia`, `referencias`, `capacitacion`, `certificacion`, `investigacion`, `certificados-firma`...). Marcando solo el padre con `blockedForAdmin: true`, las ocho quedan protegidas automáticamente. Si se comprobara por nombre de ruta, habría que acordarse de anadir cada hija nueva a una lista.
+Porque vue-router **hereda el `meta` a las rutas hijas**. `/perfil` tiene ocho hijas (`formacion`, `experiencia`, `referencias`, `capacitacion`, `certificacion`, `investigacion`, `certificados-firma`...). Marcando solo el padre con `requiresUserSpace: true`, las ocho quedan protegidas automáticamente. Si se comprobara por nombre de ruta, habría que acordarse de anadir cada hija nueva a una lista.
 
 :::
 

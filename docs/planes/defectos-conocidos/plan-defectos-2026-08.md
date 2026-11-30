@@ -148,8 +148,7 @@ aparenta condicionar algo.
 `selectionMode === 'preset'`) sí filtran, así que el fantasma no se ve *fuera* del PDF ni en modo
 manual. Por eso `T1.7-a` es **navegador antes que editor**:
 
-- Entrar como **gestor** (`gestor@domain.com` / `Demo1234!`) — el admin tiene bloqueado el espacio
-  de usuario por `meta: { blockedForAdmin: true }`.
+- Entrar como **gestor** (`gestor@domain.com` / `Demo1234!`).
 - Abrir el panel de firma múltiple con un PDF cargado, modo **preset**, y mover el puntero dentro y
   fuera del visor.
 - Preguntar: ¿la caja de vista previa **debe** existir? Si sí, el arreglo es incluir `display` en la

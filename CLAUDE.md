@@ -32,15 +32,16 @@ SQL alternativo. Se entra **por correo**; el documento de identidad no sirve par
 
 | Usuario | Correo | Contraseña | Documento (para consultas SQL) | Marcador de firma |
 |---|---|---|---|---|
-| admin | `admin@domain.com` | `Demo1234!` | `1234567897` | `!-FIRMAdemo1-!` |
+| admin (también tiene rol de usuario) | `admin@domain.com` | `Demo1234!` | `1234567897` | `!-FIRMAdemo1-!` |
 | gestor (también tiene rol de usuario) | `gestor@domain.com` | `Demo1234!` | `0927654327` | `!-FIRMAdemo2-!` |
 | usuario | `usuario@domain.com` | `Demo1234!` | `1122334459` | `!-FIRMAdemo3-!` |
 
 - Los marcadores de firma de prueba son fijos y están en dos sitios que van juntos:
   `SystemBootstrapView.vue` y `tests/characterization/setup/bootstrap_system.mjs`.
 - El JWT cambia en cada login y caduca a las 2 h.
-- El admin no entra al espacio de usuario (`/home`, `/perfil` y sus hijas): el router lo redirige a
-  `/admin`. Para probar el dossier o las firmas, entra como gestor o usuario.
+- Los tres entran al espacio de usuario (`/home`, `/perfil` y sus hijas). El router sólo deja fuera
+  a la cuenta que únicamente administra (`AdminSistema` sin el rol `Usuario`), que el bootstrap
+  crea si, sin datos de ejemplo, se responde que no a «Esta cuenta también es de un usuario».
 
 ## Monorepo layout
 

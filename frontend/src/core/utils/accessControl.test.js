@@ -23,6 +23,7 @@ import {
   canReadAdminTable,
   canCreateAdminTable,
   isAdminUser,
+  canAccessUserSpace,
   storeUser,
 } from '@/core/utils/accessControl.js'
 
@@ -179,6 +180,21 @@ describe('isAdminUser', () => {
   test('es true solo con el rol AdminSistema', () => {
     expect(isAdminUser({ access: { roleNames: ['AdminSistema'] } })).toBe(true)
     expect(isAdminUser({ access: { roleNames: ['GestorProcesos'] } })).toBe(false)
+  })
+})
+
+describe('canAccessUserSpace', () => {
+  test('quien no administra entra siempre', () => {
+    expect(canAccessUserSpace({ access: { roleNames: ['Usuario'] } })).toBe(true)
+    expect(canAccessUserSpace({ access: { roleNames: ['GestorProcesos'] } })).toBe(true)
+  })
+
+  test('la cuenta que solo administra se queda fuera', () => {
+    expect(canAccessUserSpace({ access: { roleNames: ['AdminSistema'] } })).toBe(false)
+  })
+
+  test('el administrador que ademas es Usuario entra', () => {
+    expect(canAccessUserSpace({ access: { roleNames: ['AdminSistema', 'Usuario'] } })).toBe(true)
   })
 })
 

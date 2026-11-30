@@ -25,9 +25,9 @@ import ProcessManagementView from "@/modules/procesos/views/ProcessManagementVie
 import { isTokenValid, clearAuthData } from "@/core/utils/tokenUtils.js";
 import {
   canAccessAdmin,
+  canAccessUserSpace,
   canAccessProcessManagement,
-  getDefaultAuthenticatedRoute,
-  isAdminUser
+  getDefaultAuthenticatedRoute
 } from "@/core/utils/accessControl.js";
 import axios from "@/core/services/httpClient";
 import { API_ROUTES } from "@/core/config/apiConfig";
@@ -35,9 +35,9 @@ import SystemBootstrapService from "@/modules/auth/services/SystemBootstrapServi
 
 const routes = [
   { path: "/", name: "login", component: Login },
-  { path: "/home", name: "home", component: HomeView, meta: { blockedForAdmin: true } },
-  { path: "/home/documentos", name: "home-documents", component: DocumentCenterView, meta: { blockedForAdmin: true } },
-  { path: "/home/firmas", name: "home-signatures", component: SignatureCenterView, meta: { blockedForAdmin: true } },
+  { path: "/home", name: "home", component: HomeView, meta: { requiresUserSpace: true } },
+  { path: "/home/documentos", name: "home-documents", component: DocumentCenterView, meta: { requiresUserSpace: true } },
+  { path: "/home/firmas", name: "home-signatures", component: SignatureCenterView, meta: { requiresUserSpace: true } },
   // /perfil es un LAYOUT con rutas hijas: cada seccion del dossier tiene URL propia, asi que ya se puede
   // enlazar, recargar con F5 y volver con el boton atras. Antes eran 7 ficheros *View.vue que NO eran
   // rutas: pestanas conmutadas por un string en espanol con tilde.
@@ -45,7 +45,7 @@ const routes = [
     path: "/perfil",
     component: PerfilView,
     // El meta se hereda a los hijos, asi que basta declararlo aqui para blindar /perfil/* entero.
-    meta: { blockedForAdmin: true },
+    meta: { requiresUserSpace: true },
     children: [
       { path: "", name: "perfil", component: ProfileHomePanel },
       { path: "formacion", name: "perfil-formacion", component: TitulosSection },
@@ -176,7 +176,8 @@ router.beforeEach(async (to) => {
     return getDefaultAuthenticatedRoute();
   }
 
-  if (isAdminUser() && to.meta?.blockedForAdmin) {
+  // Solo deja fuera a la cuenta que unicamente administra (`canAccessUserSpace`).
+  if (to.meta?.requiresUserSpace && !canAccessUserSpace()) {
     return '/admin';
   }
 

@@ -56,8 +56,9 @@
  *
  *   5. HAY ESTADOS QUE NO SALEN SOLOS. El drawer del organigrama se abre pulsando un nodo; el
  *      mapa de procesos necesita los toggles «Configuraciones» y «Entregables»; la tarjeta de
- *      entregable necesita `npm run seed:dev` y pulsar «Iniciar». Y el admin NO puede ver
- *      `/home` ni `/perfil` (`meta.blockedForAdmin`): hay que entrar como usuario o gestor.
+ *      entregable necesita `npm run seed:dev` y pulsar «Iniciar». Y una cuenta que solo
+ *      administra (AdminSistema sin el rol Usuario) NO puede ver `/home` ni `/perfil`
+ *      (`meta.requiresUserSpace`); los tres usuarios de referencia si.
  *
  * RUTAS DE REFERENCIA
  *   /login · /home · /home/firmas · /perfil · /admin

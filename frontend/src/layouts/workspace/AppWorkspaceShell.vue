@@ -51,8 +51,7 @@
             :nombre="username"
             :subtitulo="sidebarSubtitle"
             :foto="photo"
-            :es-admin="isAdminUser()"
-            :puede-ver-perfil="canReadResource('dossier')"
+            :puede-ver-perfil="canAccessUserSpace() && canReadResource('dossier')"
           />
         </div>
       </div>
@@ -114,9 +113,9 @@ import AppUserMenu from "@/shared/components/widgets/AppUserMenu.vue";
 import {
   canAccessAdmin,
   canAccessProcessManagement,
+  canAccessUserSpace,
   canReadResource,
-  hasAnyRole,
-  isAdminUser
+  hasAnyRole
 } from "@/core/utils/accessControl.js";
 
 const props = defineProps({
@@ -175,7 +174,7 @@ const isAuditorView = computed(() =>
 );
 
 const showSignatureAction = computed(() =>
-  !isAdminUser() && !isAuditorView.value && canReadResource("signature_flows")
+  canAccessUserSpace() && !isAuditorView.value && canReadResource("signature_flows")
 );
 
 const canShowAdminNav = computed(() =>
@@ -192,14 +191,14 @@ const canShowProcessManagementNav = computed(() =>
 );
 
 const primaryNavItems = computed(() => {
-  const adminOnly = isAdminUser();
+  const sinEspacioDeUsuario = !canAccessUserSpace();
   const items = [
     {
       key: "home",
       label: "Inicio",
       to: { name: "home" },
       icon: IconHome,
-      hideForAdminOnly: true,
+      requiresUserSpace: true,
       exactRouteNames: ["home"]
     },
     {
@@ -216,7 +215,7 @@ const primaryNavItems = computed(() => {
       label: "Documentos",
       to: { name: "home-documents" },
       icon: IconFileText,
-      hideForAdminOnly: true,
+      requiresUserSpace: true,
       requiresResource: "documents",
       exactRouteNames: ["home-documents"]
     },
@@ -225,7 +224,7 @@ const primaryNavItems = computed(() => {
       label: "Firmas",
       to: { name: "home-signatures" },
       icon: IconSignature,
-      hideForAdminOnly: true,
+      requiresUserSpace: true,
       hideForAuditor: true,
       requiresResource: "signature_flows",
       exactRouteNames: ["home-signatures"]
@@ -235,7 +234,7 @@ const primaryNavItems = computed(() => {
        el menu del avatar, a dos centimetros uno de otro. La receta §3.5 lo pone en el menu, y es
        donde lo busca cualquiera: el perfil se abre desde tu propia cara, no desde el menu de
        secciones. Su condicion de visibilidad viaja con el —`requiresResource: "dossier"` y oculto
-       para el administrador, que tiene `/perfil` bloqueado por el router—. */
+       para la cuenta que solo administra, que no tiene espacio de usuario—. */
     {
       key: "admin",
       label: "Sistema",
@@ -247,7 +246,7 @@ const primaryNavItems = computed(() => {
   ];
 
   return items.filter((item) => {
-    if (adminOnly && item.hideForAdminOnly) return false;
+    if (sinEspacioDeUsuario && item.requiresUserSpace) return false;
     if (isAuditorView.value && item.hideForAuditor) return false;
     if (item.requiresProcessManagement && !canShowProcessManagementNav.value) return false;
     if (item.requiresResource && !canReadResource(item.requiresResource)) return false;

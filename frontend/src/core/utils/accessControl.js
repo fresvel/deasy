@@ -159,5 +159,16 @@ export const canAccessProcessManagement = (user = getStoredUser()) =>
 export const isAdminUser = (user = getStoredUser()) =>
   hasAnyRole(SYSTEM_ADMIN_ROLES, user);
 
+// El espacio de usuario (`/home`, `/perfil` y sus hijas) es de quien tiene expediente propio.
+//
+// Para casi todos eso es cualquiera que entre. La excepcion es la cuenta que SOLO administra: un
+// `AdminSistema` sin el rol `Usuario` es una cuenta tecnica, sin expediente ni firmas, y no tiene
+// nada que hacer ahi. Administrar es un rol, no un tipo de persona: quien ademas lleva `Usuario`
+// entra a lo suyo como cualquiera. No se puede decidir por permisos, porque `hasPermission` le
+// concede todos al administrador.
+const USER_SPACE_ROLE = "Usuario";
+export const canAccessUserSpace = (user = getStoredUser()) =>
+  !isAdminUser(user) || hasAnyRole([USER_SPACE_ROLE], user);
+
 export const getDefaultAuthenticatedRoute = (user = getStoredUser()) =>
   isAdminUser(user) ? "/admin" : "/home";

@@ -1279,6 +1279,8 @@ export default class SystemBootstrapService {
     }
 
     const adminPayload = validateAdminPayload(payload);
+    // Solo `true` lo activa: un valor ausente o cualquier otra cosa deja una cuenta que solo administra.
+    const adminTambienUsuario = payload.tambien_usuario === true;
     // Gestor por defecto OPCIONAL (mismos campos que el admin).
     const gestorPayload = payload.gestor ? validateAdminPayload(payload.gestor) : null;
     // Usuario de prueba OPCIONAL (rol base "Usuario"): para validar el flujo operativo (Home/tareas/firmas).
@@ -1298,6 +1300,16 @@ export default class SystemBootstrapService {
         roleId: roleIds.get(ADMIN_ROLE_NAME),
         unitId
       });
+      // Administrar es un rol, no un tipo de persona. Si quien administra es ademas alguien con
+      // expediente y firmas propias, lleva tambien el rol base "Usuario"; si no, queda como cuenta
+      // tecnica y el frontend no le abre el espacio de usuario.
+      if (adminTambienUsuario) {
+        await ensureAdminRoleAssignment(connection, {
+          personId: admin.id,
+          roleId: roleIds.get(USUARIO_ROLE_NAME),
+          unitId
+        });
+      }
       // Gestor por defecto (opcional): persona + rol GestorProcesos.
       let gestor = null;
       if (gestorPayload) {
@@ -1351,7 +1363,8 @@ export default class SystemBootstrapService {
           cedula: adminPayload.cedula,
           email: adminPayload.email,
           first_name: adminPayload.first_name,
-          last_name: adminPayload.last_name
+          last_name: adminPayload.last_name,
+          tambien_usuario: adminTambienUsuario
         },
         gestor,
         usuario,

@@ -48,14 +48,15 @@ alternativo.** Son tres perfiles: **admin**, **gestor** y **usuario**.
 Las cédulas y contraseñas están en `CLAUDE.md`, en la raíz del repositorio — **no aquí, porque
 esta página es pública**. Un aviso que sí conviene tener a mano:
 
-- El **gestor tiene además rol de usuario**, de momento.
+- El **gestor y el admin tienen además rol de usuario**.
 
-:::caution[El admin no puede probar el dossier ni las firmas]
+:::note[La cuenta que solo administra no tiene espacio de usuario]
 
-El router bloquea el espacio de usuario para el administrador con `meta: { blockedForAdmin: true }`
-(el guard lo redirige a `/admin`): `/home`, `/home/documentos`, `/home/firmas` y `/perfil` con todas
-sus hijas, porque vue-router hereda el `meta`. **Para probar el dossier o las firmas hay que entrar
-como gestor o como usuario.**
+`/home`, `/home/documentos`, `/home/firmas` y `/perfil` con todas sus hijas llevan
+`meta: { requiresUserSpace: true }`. El guard redirige a `/admin` solo a quien tiene `AdminSistema`
+**sin** el rol `Usuario`. El admin de ejemplo lleva los dos roles, así que los tres usuarios de
+referencia entran. Sin datos de ejemplo, el bootstrap pregunta si la cuenta administradora es
+también de un usuario.
 
 :::
 

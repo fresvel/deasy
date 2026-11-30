@@ -219,8 +219,8 @@ Sección nueva en `PROFILE_SECTIONS` (`profileSections.js`, que ya es fuente ún
 **Contacto** (correo principal y su estado de verificación) · **Teléfono** (país, número, canales) ·
 **Dirección** (los tres selectores encadenados, calles, referencia y el mapa).
 
-⚠️ El router **bloquea `/perfil` para el admin** (`blockedForAdmin`), así que esto se prueba con
-**gestor** o **usuario**.
+Se prueba con cualquiera de los tres usuarios de referencia: desde el 2026-11-30 el admin de ejemplo
+lleva también el rol `Usuario` y entra a `/perfil`.
 
 ### F6 · La dirección en el registro — evaluación
 

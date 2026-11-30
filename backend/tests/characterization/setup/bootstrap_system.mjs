@@ -116,6 +116,8 @@ async function main() {
 
   const payload = {
     ...personPayload(USERS.admin, "Administrador", "Principal", "admin@domain.com", "0990000000", TOKEN_DE_FIRMA.admin),
+    // Igual que la pantalla con datos de ejemplo: el admin lleva tambien el rol Usuario.
+    tambien_usuario: true,
     // ⚠️ LOS TRES LLEVAN TELEFONO, Y HACE FALTA. Desde que la verificacion del telefono es
     // obligatoria (C8), una persona sembrada sin telefono no puede entrar a nada: el guard del
     // backend la corta en todas las rutas protegidas. Gestor y usuario no lo tenian, y con eso la
