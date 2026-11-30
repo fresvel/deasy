@@ -131,15 +131,14 @@
                  </template>
                </AppPageHeader>
                
-               <!-- LAS TARJETAS DEL MENÚ: UNA FILA DE CINCO, DEL ANCHO DE LA PÁGINA (dueño, 2026-11-27).
-                    Miden lo mismo en todas las secciones —un quinto del ancho— y la fila ocupa lo
-                    mismo que la cabecera de arriba y el bloque de abajo, así que los tres se leen
-                    como una columna. Con más de cinco no bajan a otra fila ni dejan una página con
-                    una sola tarjeta: las flechas desplazan la fila, que sigue llena. Con menos de
-                    cinco, quedan centradas. «Trazabilidad y soporte» va aparte: no es el menú. -->
-               <div class="deasy-tile-grid deasy-tile-grid--simple">
+               <!-- LAS TARJETAS DEL MENÚ: CUADRADAS Y TODAS IGUALES (dueño, 2026-11-30).
+                    La misma rejilla sirve al menú y a «Trazabilidad y soporte»: mismas columnas,
+                    mismo tamaño, de izquierda a derecha, y bajan de fila cuando no caben. Hasta
+                    entonces el menú iba a un quinto del ancho, con paginador, y trazabilidad a
+                    ancho fijo: dos tamaños en la misma pantalla. -->
+               <div class="deasy-tile-grid--simple">
                  <AppNavCard
-                   v-for="tarjeta in tarjetasVisibles"
+                   v-for="tarjeta in tarjetasDelIndice"
                    :key="tarjeta.key"
                    simple
                    :title="tarjeta.title"
@@ -147,29 +146,6 @@
                    :icon="tarjeta.icon"
                    @click="tarjeta.abrir()"
                  />
-               </div>
-               <div v-if="paginasDeTarjetas > 1" class="deasy-tile-pager">
-                 <AppButton
-                   variant="neutral-outline"
-                   icon-only
-                   :disabled="paginaDeTarjetas === 0"
-                   title="Tarjetas anteriores"
-                   aria-label="Tarjetas anteriores"
-                   @click="paginaDeTarjetas -= 1"
-                 >
-                   <IconChevronLeft class="h-4 w-4" />
-                 </AppButton>
-                 <span class="deasy-tile-pager__cuenta">{{ paginaDeTarjetas + 1 }} de {{ paginasDeTarjetas }}</span>
-                 <AppButton
-                   variant="neutral-outline"
-                   icon-only
-                   :disabled="paginaDeTarjetas >= paginasDeTarjetas - 1"
-                   title="Más tarjetas"
-                   aria-label="Más tarjetas"
-                   @click="paginaDeTarjetas += 1"
-                 >
-                   <IconChevronRight class="h-4 w-4" />
-                 </AppButton>
                </div>
                     <div v-if="showSectionIndex && traceabilityTables.length" class="mt-6">
                       <button
@@ -183,7 +159,7 @@
                         </span>
                         <IconChevronDown class="h-4 w-4 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': traceabilityOpen }" />
                       </button>
-                      <div v-show="traceabilityOpen" class="deasy-tile-grid deasy-tile-grid--suelta mt-3">
+                      <div v-show="traceabilityOpen" class="deasy-tile-grid--simple mt-3">
                         <AppNavCard
                       simple
                           v-for="table in traceabilityTables"
@@ -241,7 +217,7 @@
 
 <script setup>
 
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
@@ -260,8 +236,6 @@ import {
   // importaba: en `<script setup>` eso no es un error, es `undefined`, asi que `AppNavCard` recibia
   // un icono vacio y la tarjeta salia sin glifo. No lo ve el build ni el lint.
   IconMessage2,
-  IconChevronLeft,
-  IconChevronRight,
   IconGavel,
   IconSitemap,
 } from '@tabler/icons-vue'
@@ -813,8 +787,7 @@ const openGroupFromHome = (group) => {
 };
 
 // LAS TARJETAS DEL MENÚ, EN UNA SOLA LISTA. En el inicio son los grupos; en el índice de una
-// sección, sus ítems más las tarjetas que no son una tabla. Se pintan de cinco en cinco.
-const TARJETAS_POR_PAGINA = 5;
+// sección, sus ítems más las tarjetas que no son una tabla.
 const tarjetasDelIndice = computed(() => {
   if (!showSectionIndex.value) {
     return homeGroups.value.map((group) => ({
@@ -874,18 +847,6 @@ const tarjetasDelIndice = computed(() => {
   }
   return tarjetas;
 });
-const paginaDeTarjetas = ref(0);
-const paginasDeTarjetas = computed(() => Math.max(1, Math.ceil(tarjetasDelIndice.value.length / TARJETAS_POR_PAGINA)));
-const tarjetasVisibles = computed(() => {
-  // LA FILA SIEMPRE VA LLENA: la última página no enseña «las que sobran», sino las cinco últimas.
-  // Con seis tarjetas, la segunda página son de la 2 a la 6, no la sexta sola.
-  const total = tarjetasDelIndice.value.length;
-  const pagina = Math.min(paginaDeTarjetas.value, paginasDeTarjetas.value - 1);
-  const desde = Math.max(0, Math.min(pagina * TARJETAS_POR_PAGINA, total - TARJETAS_POR_PAGINA));
-  return tarjetasDelIndice.value.slice(desde, desde + TARJETAS_POR_PAGINA);
-});
-// Al cambiar de sección se vuelve a la primera página: la segunda de otra sección puede no existir.
-watch(() => selectedSection.value, () => { paginaDeTarjetas.value = 0; });
 
 const handleManagerGoBack = () => {
   if (!selectedTable.value) {
