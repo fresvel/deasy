@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col font-sans">
+  <div class="flex flex-col">
     
     <AppPageHeader
       size="hero"

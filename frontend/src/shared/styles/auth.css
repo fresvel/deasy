@@ -1,6 +1,8 @@
 @layer components {
 .deasy-auth-page {
-        @apply min-h-screen px-4 py-6 font-sans text-navy sm:px-6 lg:px-8;
+        /* Sin `font-sans`, por lo mismo que `.deasy-workspace` (layout.css): pisaba la Inter del
+           `body` con la fuente del sistema. */
+        @apply min-h-screen px-4 py-6 text-navy sm:px-6 lg:px-8;
         background-image:
             linear-gradient(180deg, rgba(var(--white-rgb), 0.99) 0%, color-mix(in srgb, var(--color-surface) 98%, transparent) 48%, var(--color-surface) 100%),
             radial-gradient(circle at top left, rgba(var(--navy-menu-rgb), 0.08), transparent 28rem),

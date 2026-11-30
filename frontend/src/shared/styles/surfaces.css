@@ -356,10 +356,6 @@
        tenga el nombre una línea o dos. */
     .deasy-tile-simple__nombre {
         @apply flex min-h-10 items-start justify-center text-theme-sm font-medium text-body;
-        /* Inter, dicho aquí: `.deasy-workspace` (layout.css) aplica `font-sans`, que sin
-           `--font-sans` declarado es la fuente del sistema, y pisa la Inter del `body`. Hasta
-           que eso se decida para todo el espacio de trabajo, el nombre de la tarjeta la pide. */
-        font-family: var(--typeface);
     }
 
     /* ══ LA CAJA INTERIOR DE LA BALDOSA ══════════════════════════════════════════════════════

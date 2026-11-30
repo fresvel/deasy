@@ -17,7 +17,10 @@
        coordenadas relativas al elemento. La pareja `getBoundingClientRect + pageX` es robusta a esto
        por construccion; lo que no lo seria es mezclar `clientX` con coordenadas de documento. */
     .deasy-workspace {
-        @apply flex h-screen flex-col overflow-hidden bg-surface font-sans text-body;
+        /* SIN `font-sans` (2026-11-30). Estaba aquí y, como `--font-sans` no se declara a propósito,
+           valía la fuente del SISTEMA y pisaba la Inter que `body` pone con `--typeface`: casi
+           todo el espacio de trabajo salía en otra letra que los títulos. La fuente se hereda. */
+        @apply flex h-screen flex-col overflow-hidden bg-surface text-body;
     }
 
     /* ══ EL PAPEL ES GRIS, LAS SUPERFICIES BLANCAS — F4.C·C, 2026-08-16 ═══════════════════════
