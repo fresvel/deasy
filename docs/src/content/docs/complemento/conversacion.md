@@ -62,7 +62,10 @@ fila se queda. Un mensaje borrado que fuera respuesta de otro dejaría un hueco 
 desapareciera.
 
 `reply_to_message_id` es una **autorreferencia**: los hilos de respuesta se modelan dentro de la
-misma tabla. Es una de las cinco autorreferencias del esquema.
+misma tabla. Es una de las seis autorreferencias del esquema. Una respuesta **no cambia de mensaje**
+una vez enviada, y un mensaje no se responde a sí mismo: lo impone la base, y así un hilo no puede
+cerrarse en círculo. Lo único que le puede pasar al enlace es vaciarse, cuando se borra el mensaje al
+que respondía.
 
 `content_type` sí está cerrado (`text` · `system` · `attachment`). **`delivery_state` no**, y además
 **no tiene catálogo en ninguna parte del código**: su dominio no existe escrito en ningún sitio. Es

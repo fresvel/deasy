@@ -3444,6 +3444,7 @@ CREATE TABLE IF NOT EXISTS plantillas.ediciones (
   publicada_flag SMALLINT GENERATED ALWAYS AS (CASE WHEN lifecycle_state = 'published' THEN 1 ELSE NULL END) STORED,
   is_active SMALLINT NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT ck_ediciones_no_viene_de_si_misma CHECK (id IS DISTINCT FROM parent_version_id),
   CONSTRAINT fk_ediciones_parent FOREIGN KEY (parent_version_id) REFERENCES ediciones(id),
   CONSTRAINT fk_ediciones_catalogo FOREIGN KEY (catalogo_documental_id) REFERENCES catalogo_documental(id),
   CONSTRAINT fk_ediciones_generador FOREIGN KEY (generador_id) REFERENCES generadores_de_documento(id)
@@ -3599,6 +3600,7 @@ CREATE TABLE IF NOT EXISTS tareas.process_runs (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_process_runs_definition FOREIGN KEY (process_definition_id) REFERENCES process_definition_versions(id),
   CONSTRAINT fk_process_runs_term FOREIGN KEY (term_id) REFERENCES terms(id),
+  CONSTRAINT ck_process_runs_no_viene_de_si_misma CHECK (id IS DISTINCT FROM source_run_id),
   CONSTRAINT fk_process_runs_source FOREIGN KEY (source_run_id) REFERENCES process_runs(id),
   CONSTRAINT fk_process_runs_creator FOREIGN KEY (created_by_user_id) REFERENCES persons(id)
 );
@@ -3727,6 +3729,7 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   CONSTRAINT fk_task_items_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE RESTRICT,
   CONSTRAINT fk_task_items_vinculo FOREIGN KEY (vinculo_id) REFERENCES vinculos(id),
   CONSTRAINT fk_task_items_created_by FOREIGN KEY (created_by_person_id) REFERENCES persons(id),
+  CONSTRAINT ck_task_items_no_viene_de_si_mismo CHECK (id IS DISTINCT FROM source_task_item_id),
   CONSTRAINT fk_task_items_source FOREIGN KEY (source_task_item_id) REFERENCES task_items(id),
   CONSTRAINT fk_task_items_target_unit FOREIGN KEY (target_unit_id) REFERENCES units(id),
   CONSTRAINT fk_task_items_responsible_position FOREIGN KEY (responsible_position_id) REFERENCES unit_positions(id),
@@ -4534,6 +4537,7 @@ CREATE TABLE IF NOT EXISTS chat.chat_messages (
   delivery_state VARCHAR(20),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_chat_messages_conversation FOREIGN KEY (conversation_id) REFERENCES chat_conversations(id) ON DELETE CASCADE,
+  CONSTRAINT ck_chat_messages_no_se_responde_a_si_mismo CHECK (id IS DISTINCT FROM reply_to_message_id),
   CONSTRAINT fk_chat_messages_reply FOREIGN KEY (reply_to_message_id) REFERENCES chat_messages(id) ON DELETE SET NULL,
   -- NO lleva CASCADE a proposito: borrar a una persona no puede llevarse la conversacion de los
   -- demas. El mensaje es de quien lo escribio, pero el hilo es de todos los que participaron.
@@ -4778,6 +4782,89 @@ CREATE OR REPLACE TRIGGER trg_lineas_proceso_inmutable
 BEFORE UPDATE OF process_id ON lineas
 FOR EACH ROW WHEN (OLD.process_id IS DISTINCT FROM NEW.process_id)
 EXECUTE FUNCTION rechazar_cambio_de_eslabon('process_id');
+
+-- LOS LINAJES NO CIERRAN UN CIRCULO (frente 26, D-10). Son las columnas con las que una fila dice
+-- DE CUAL VIENE: la edicion de la que sale otra edicion, la corrida que se relanzo, el entregable
+-- del que se copio otro, el mensaje al que se responde y la linea a la que sucede otra.
+--
+-- POR QUE BASTA CON NO DEJAR CAMBIARLAS. Una fila nueva apunta a una que ya existia, y a ella no
+-- le apunta nadie todavia, porque hace un momento no existia: queda siempre en la punta de la
+-- cadena. Para cerrar un circulo hay que volver a una fila VIEJA y cambiarle el enlace. Si el
+-- enlace no se cambia, no hay circulo, y no hace falta recorrer nada.
+--
+-- Las cuatro que escribe el programa llevan ese sello. La quinta, la de las lineas, la escribe
+-- una persona y tiene que poder corregirla: lleva la otra regla, mas abajo.
+CREATE OR REPLACE FUNCTION public.rechazar_cambio_de_linaje() RETURNS trigger
+  -- Un disparador no puede depender del search_path de quien lo dispara.
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+BEGIN
+  RAISE EXCEPTION 'No se puede cambiar %.% una vez escrito: dice de dónde viene la fila, y eso no cambia.',
+    TG_TABLE_NAME, TG_ARGV[0]
+    USING ERRCODE = 'restrict_violation';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_ediciones_linaje_inmutable
+BEFORE UPDATE OF parent_version_id ON ediciones
+FOR EACH ROW WHEN (OLD.parent_version_id IS DISTINCT FROM NEW.parent_version_id)
+EXECUTE FUNCTION rechazar_cambio_de_linaje('parent_version_id');
+
+CREATE OR REPLACE TRIGGER trg_process_runs_linaje_inmutable
+BEFORE UPDATE OF source_run_id ON process_runs
+FOR EACH ROW WHEN (OLD.source_run_id IS DISTINCT FROM NEW.source_run_id)
+EXECUTE FUNCTION rechazar_cambio_de_linaje('source_run_id');
+
+CREATE OR REPLACE TRIGGER trg_task_items_linaje_inmutable
+BEFORE UPDATE OF source_task_item_id ON task_items
+FOR EACH ROW WHEN (OLD.source_task_item_id IS DISTINCT FROM NEW.source_task_item_id)
+EXECUTE FUNCTION rechazar_cambio_de_linaje('source_task_item_id');
+
+-- El mensaje SI puede quedarse sin enlace: borrar el mensaje al que respondia lo vacia
+-- (ON DELETE SET NULL), y vaciar un enlace no cierra ningun circulo.
+CREATE OR REPLACE TRIGGER trg_chat_messages_linaje_inmutable
+BEFORE UPDATE OF reply_to_message_id ON chat_messages
+FOR EACH ROW WHEN (NEW.reply_to_message_id IS NOT NULL AND OLD.reply_to_message_id IS DISTINCT FROM NEW.reply_to_message_id)
+EXECUTE FUNCTION rechazar_cambio_de_linaje('reply_to_message_id');
+
+-- LA LINEA: EL ENLACE SE PUEDE CAMBIAR, Y LA BASE SOLO RECHAZA EL CAMBIO QUE CIERRA UN CIRCULO.
+-- Sube por la cadena desde la fila a la que se va a apuntar; si vuelve a esta, se rechaza. Lleva
+-- la cuenta de lo visitado para terminar aunque la cadena ya estuviera rota de antes, y un
+-- candado por tabla porque dos cambios a la vez no se verian el uno al otro (misma razon que en
+-- rechazar_ciclo_de_aristas).
+--
+-- Solo en UPDATE: al insertar, la fila es nueva y nadie puede venir de ella.
+-- Argumentos: la columna del enlace y la del nombre que se ensena en el mensaje.
+CREATE OR REPLACE FUNCTION public.rechazar_circulo_de_linaje() RETURNS trigger
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  actual BIGINT;
+  vistos BIGINT[] := ARRAY[]::BIGINT[];
+  nombre_de_esta TEXT;
+  nombre_de_la_otra TEXT;
+BEGIN
+  EXECUTE format('SELECT ($1).%I', TG_ARGV[0]) INTO actual USING NEW;
+  PERFORM pg_advisory_xact_lock(hashtext('ciclo:' || TG_TABLE_NAME));
+  WHILE actual IS NOT NULL AND NOT (actual = ANY (vistos)) LOOP
+    IF actual = NEW.id THEN
+      EXECUTE format('SELECT ($1).%I', TG_ARGV[1]) INTO nombre_de_esta USING NEW;
+      EXECUTE format('SELECT ($1).%I', TG_ARGV[0]) INTO actual USING NEW;
+      EXECUTE format('SELECT f.%I FROM %I f WHERE f.id = $1', TG_ARGV[1], TG_TABLE_NAME) INTO nombre_de_la_otra USING actual;
+      RAISE EXCEPTION 'El cambio cerraría un círculo: «%» ya viene de «%».', nombre_de_la_otra, nombre_de_esta
+        USING ERRCODE = 'restrict_violation';
+    END IF;
+    vistos := vistos || actual;
+    EXECUTE format('SELECT f.%I FROM %I f WHERE f.id = $1', TG_ARGV[0], TG_TABLE_NAME) INTO actual USING actual;
+  END LOOP;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_lineas_sin_circulo
+BEFORE UPDATE OF linea_anterior_id ON lineas
+FOR EACH ROW WHEN (NEW.linea_anterior_id IS NOT NULL AND OLD.linea_anterior_id IS DISTINCT FROM NEW.linea_anterior_id)
+EXECUTE FUNCTION rechazar_circulo_de_linaje('linea_anterior_id', 'nombre');
 
 
 -- Y `task_items.assigned_person_id` pasa a ser una CACHE DE UN SOLO ESCRITOR: este trigger.

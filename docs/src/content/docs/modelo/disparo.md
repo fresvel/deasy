@@ -43,6 +43,10 @@ ese periodo, pasan tres cosas en orden: la corrida vieja se marca `completed`, s
 (`UPDATE tasks SET process_run_id = …`). Es decir, se conserva el trabajo y se distingue la segunda
 vuelta de la primera; no se duplican tareas.
 
+`source_run_id` **se escribe al abrir la corrida y no cambia**: la base rechaza cualquier `UPDATE`
+que lo toque, también desde `/admin`, donde se ve en sólo lectura. Una corrida tampoco puede venir
+de sí misma. Con las dos cosas, la cadena de relanzamientos no puede cerrarse en círculo.
+
 :::
 
 ## Sin puestos no hay entregable

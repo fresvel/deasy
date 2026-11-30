@@ -36,7 +36,8 @@ Un entregable nace de una de dos formas, y lo dice `origin_kind`, que tiene `CHE
   defecto.
 - **`user_added`** — lo añadió una persona: una réplica en modo `replicated`, o una tarea suelta en
   modo `routed`. Guarda quién lo añadió (`created_by_person_id`) y, si es una copia, de cuál desciende
-  (`source_task_item_id`).
+  (`source_task_item_id`). Ese enlace **no cambia una vez escrito** —lo impone la base, y en `/admin`
+  es de sólo lectura—, y un entregable no desciende de sí mismo.
 
 ## Tres campos que hay que leer con cuidado
 

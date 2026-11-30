@@ -42,7 +42,10 @@ produce su PDF** (`generador_id`).
 ## Cómo se encadenan y cómo se publican
 
 Las ediciones se encadenan: cada una sabe de cuál desciende (`parent_version_id`, una clave ajena a
-la propia tabla). Y tienen el mismo ciclo de tres estados que las configuraciones de proceso
+la propia tabla). **Ese enlace se escribe al crear la edición y no cambia** (desde el 2026-11-30 lo
+impone la base). Es lo que garantiza que la cadena no se cierre en círculo: una edición nueva
+apunta a una que ya existía y a ella todavía no le apunta nadie, así que para cerrar un círculo
+habría que volver a una edición vieja y cambiarle el enlace. Y tienen el mismo ciclo de tres estados que las configuraciones de proceso
 —`lifecycle_state` con `draft`, `published` y `retired`— con la misma regla: **una sola publicada por
 entregable**. Publicar una edición retira automáticamente la anterior.
 

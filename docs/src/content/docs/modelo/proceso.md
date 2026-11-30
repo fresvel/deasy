@@ -112,7 +112,9 @@ La línea trae además dos cosas que hoy no se pueden expresar:
 - **Linaje y vigencia** (`linea_anterior_id`, `effective_from`/`effective_to`), que contestan *«¿cambió
   de manos esta obligación?»*. Hoy no se puede saber: la serie se elige **en cada versión**, así que
   «v1 por Coordinador, v2 por Director» es escribible y produce una historia falsa. Suceder a una
-  línea **obliga a haberla retirado antes**, y lo impone la base.
+  línea **obliga a haberla retirado antes**, y lo impone la base. El enlace a la línea anterior **sí
+  se puede corregir** —es el único linaje que escribe una persona—, y la base sólo rechaza el cambio
+  que cerraría un círculo: «El cambio cerraría un círculo: «A» ya viene de «B»».
 
 El arranque siembra la del «Proceso por defecto» —`cargo_id` vacío,
 `recipient_policy = 'all_matches'` y `unit_scope_type = 'all_units'`, porque un memo lo escribe quien

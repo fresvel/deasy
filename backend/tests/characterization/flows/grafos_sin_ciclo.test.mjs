@@ -1,4 +1,5 @@
-// La base rechaza una arista que cierra un ciclo (frente 26, D-01).
+// La base rechaza una arista que cierra un ciclo (frente 26, D-01), y un linaje no cierra un
+// círculo (D-10): los que escribe el programa no cambian, y el de las líneas se corrige sin cerrarlo.
 //
 // ── Por qué asierta contra SQL ────────────────────────────────────────────────────────────
 // La regla vive en un disparador, `rechazar_ciclo_de_aristas`, justamente para que valga por
@@ -121,4 +122,69 @@ test("organigrama: reemparejar un borrador no puede cerrar un ciclo, y fecharlo 
 test("procesos: un ciclo en el árbol de procesos se rechaza", async () => {
   const error = await errorDe(aristaDeProceso(1, 2), aristaDeProceso(2, 3), aristaDeProceso(3, 1));
   esRechazoPorCiclo(error, /«P3» ya depende de «P1»/);
+});
+
+// --- LOS LINAJES (D-10) ---------------------------------------------------------------------------
+
+const esRechazoDe = (error, frase) => {
+  assert.equal(error.code, "23001", `se esperaba el rechazo de un disparador y llegó: ${error.message}`);
+  assert.match(error.message, frase);
+};
+
+// Tres líneas ya retiradas, cada una de un proceso de la prueba: sólo una retirada puede ser sucedida.
+const LINEAS = `
+  INSERT INTO lineas (id, process_id, nombre, effective_from, effective_to)
+  SELECT 9000 + g, 9000 + g, 'L' || g, DATE '2020-01-01', DATE '2021-01-01' FROM generate_series(1, 3) g;
+  UPDATE lineas SET linea_anterior_id = 9001 WHERE id = 9002;
+  UPDATE lineas SET linea_anterior_id = 9002 WHERE id = 9003;
+`;
+const vieneDe = (linea, anterior) =>
+  `UPDATE lineas SET linea_anterior_id = ${anterior ? 9000 + anterior : "NULL"} WHERE id = ${9000 + linea};`;
+
+test("líneas: el cambio que cierra un círculo se rechaza, a dos y a tres pasos", async () => {
+  esRechazoDe(await errorDe(LINEAS, vieneDe(1, 3)), /cerraría un círculo: «L3» ya viene de «L1»/);
+  esRechazoDe(await errorDe(LINEAS, vieneDe(1, 2)), /cerraría un círculo: «L2» ya viene de «L1»/);
+});
+
+test("líneas: el enlace se corrige y se quita mientras no cierre un círculo", async () => {
+  // La 3 pasa a venir de la 1, la 2 se queda sin anterior y entonces la 1 puede venir de la 2.
+  entro(await errorDe(LINEAS, vieneDe(3, 1), vieneDe(2, null), vieneDe(1, 2)));
+});
+
+// Dos corridas y dos mensajes sobre filas de la fixture: lo que escribe el programa no cambia.
+const CORRIDAS = `
+  INSERT INTO process_runs (id, process_definition_id, source_run_id)
+  SELECT 9000 + g, (SELECT MIN(id) FROM process_definition_versions), CASE WHEN g = 2 THEN 9001 END
+    FROM generate_series(1, 3) g;
+`;
+const MENSAJES = `
+  INSERT INTO chat_conversations (id, type, created_by) VALUES (9001, 'group', (SELECT MIN(id) FROM persons));
+  INSERT INTO chat_messages (id, conversation_id, sender_person_id, content, reply_to_message_id)
+  SELECT 9000 + g, 9001, (SELECT MIN(id) FROM persons), 'm' || g, CASE WHEN g = 2 THEN 9001 END
+    FROM generate_series(1, 3) g;
+`;
+
+test("linajes del programa: el origen de una corrida no cambia, ni para quitarlo ni para ponerlo", async () => {
+  const noCambia = /No se puede cambiar process_runs\.source_run_id una vez escrito/;
+  esRechazoDe(await errorDe(CORRIDAS, "UPDATE process_runs SET source_run_id = 9003 WHERE id = 9002;"), noCambia);
+  esRechazoDe(await errorDe(CORRIDAS, "UPDATE process_runs SET source_run_id = NULL WHERE id = 9002;"), noCambia);
+  esRechazoDe(await errorDe(CORRIDAS, "UPDATE process_runs SET source_run_id = 9002 WHERE id = 9001;"), noCambia);
+  // Escribir el mismo valor no es cambiarlo: el editor genérico manda la fila entera.
+  entro(await errorDe(CORRIDAS, "UPDATE process_runs SET source_run_id = 9001, reason = 'igual' WHERE id = 9002;"));
+});
+
+test("linajes del programa: una fila no viene de sí misma", async () => {
+  const error = await errorDe(
+    "INSERT INTO process_runs (id, process_definition_id, source_run_id) VALUES (9009, (SELECT MIN(id) FROM process_definition_versions), 9009);"
+  );
+  assert.equal(error.code, "23514");
+  assert.equal(error.constraint, "ck_process_runs_no_viene_de_si_misma");
+});
+
+test("linajes del programa: una respuesta no cambia de mensaje, pero se queda sin él si se borra", async () => {
+  esRechazoDe(
+    await errorDe(MENSAJES, "UPDATE chat_messages SET reply_to_message_id = 9003 WHERE id = 9002;"),
+    /No se puede cambiar chat_messages\.reply_to_message_id una vez escrito/
+  );
+  entro(await errorDe(MENSAJES, "DELETE FROM chat_messages WHERE id = 9001;"));
 });

@@ -972,6 +972,34 @@ test("la organica y «es organo de» comparten grafo, y el ciclo se busca con ca
   assert.match(funcion.slice(0, funcion.indexOf("$$ LANGUAGE plpgsql")), /pg_advisory_xact_lock/);
 });
 
+// Los linajes (D-10). Como arriba: el comportamiento lo prueba `grafos_sin_ciclo.test.mjs`; aqui se
+// fija que cada columna sigue llevando su sello, porque solo dos de las cuatro se ejercitan alli.
+test("los cuatro linajes que escribe el programa no cambian, y ninguno viene de si mismo", () => {
+  const LINAJES = [
+    ["ediciones", "parent_version_id", "ck_ediciones_no_viene_de_si_misma"],
+    ["process_runs", "source_run_id", "ck_process_runs_no_viene_de_si_misma"],
+    ["task_items", "source_task_item_id", "ck_task_items_no_viene_de_si_mismo"],
+    ["chat_messages", "reply_to_message_id", "ck_chat_messages_no_se_responde_a_si_mismo"]
+  ];
+  for (const [tabla, columna, check] of LINAJES) {
+    assert.match(
+      SCHEMA,
+      new RegExp(
+        `CREATE OR REPLACE TRIGGER trg_${tabla}_linaje_inmutable\\s+BEFORE UPDATE OF ${columna} ON ${tabla}\\s+FOR EACH ROW WHEN \\([^\\n]*OLD\\.${columna} IS DISTINCT FROM NEW\\.${columna}\\)\\s+EXECUTE FUNCTION rechazar_cambio_de_linaje\\('${columna}'\\)`
+      )
+    );
+    assert.match(SCHEMA, new RegExp(`CONSTRAINT ${check} CHECK \\(id IS DISTINCT FROM ${columna}\\)`));
+  }
+});
+
+test("el enlace de una linea se puede cambiar, y lo vigila el disparador de circulo", () => {
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_lineas_sin_circulo\s+BEFORE UPDATE OF linea_anterior_id ON lineas[\s\S]{0,140}EXECUTE FUNCTION rechazar_circulo_de_linaje\('linea_anterior_id', 'nombre'\)/
+  );
+  assert.doesNotMatch(SCHEMA, /TRIGGER trg_lineas_linaje_inmutable/);
+});
+
 // --- FRENTE 28 · UN ORGANO NO ES UNA RAIZ DEL ORGANIGRAMA -----------------------------------------
 test("los niveles bajan por las dos relaciones, y por «organo» el hijo hereda nivel y grupo", () => {
   const niveles = SCHEMA.slice(SCHEMA.indexOf("CREATE VIEW organizacion.unit_org_levels AS")).split(";")[0];

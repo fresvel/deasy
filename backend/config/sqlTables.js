@@ -801,7 +801,7 @@ export const SQL_TABLES = [
         options: ["automatic", "manual"],
         defaultValue: "manual"
       },
-      { name: "source_run_id", label: "Corrida origen", type: "number" },
+      { name: "source_run_id", label: "Corrida origen", type: "number", readOnly: true },
       { name: "created_by_user_id", label: "Creada por", type: "number" },
       { name: "reason", label: "Motivo", type: "textarea" },
       {
@@ -873,7 +873,7 @@ export const SQL_TABLES = [
       { name: "title", label: "Titulo", type: "text" },
       { name: "sort_order", label: "Orden", type: "number", defaultValue: 1 },
       { name: "created_by_person_id", label: "Creado por", type: "number" },
-      { name: "source_task_item_id", label: "Entregable origen", type: "number" },
+      { name: "source_task_item_id", label: "Entregable origen", type: "number", readOnly: true },
       { name: "target_unit_id", label: "Unidad destino", type: "number" },
       // Obligatorio: es el ancla del entregable. Sin puesto no hay quien responda.
       { name: "responsible_position_id", label: "Puesto responsable", type: "number", required: true },
