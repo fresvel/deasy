@@ -220,6 +220,12 @@
 import { computed, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
+import IlusUnidades from "@/shared/components/ilustraciones/IlusUnidades.vue";
+import IlusGeografia from "@/shared/components/ilustraciones/IlusGeografia.vue";
+import IlusPeriodos from "@/shared/components/ilustraciones/IlusPeriodos.vue";
+import IlusOrganigrama from "@/shared/components/ilustraciones/IlusOrganigrama.vue";
+import IlusCanales from "@/shared/components/ilustraciones/IlusCanales.vue";
+import IlusLegales from "@/shared/components/ilustraciones/IlusLegales.vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 
@@ -788,6 +794,16 @@ const openGroupFromHome = (group) => {
 
 // LAS TARJETAS DEL MENÚ, EN UNA SOLA LISTA. En el inicio son los grupos; en el índice de una
 // sección, sus ítems más las tarjetas que no son una tabla.
+// PRUEBA (dueño, 2026-11-30): las tarjetas de «Institución» llevan una ilustración de varios
+// colores en lugar del icono de trazo. Las que no están aquí conservan su icono.
+const ILUSTRACION_POR_TARJETA = {
+  "unidades-y-cargos": IlusUnidades,
+  geografia: IlusGeografia,
+  periodos: IlusPeriodos,
+  organigrama: IlusOrganigrama,
+  canales: IlusCanales,
+  legales: IlusLegales
+};
 const tarjetasDelIndice = computed(() => {
   if (!showSectionIndex.value) {
     return homeGroups.value.map((group) => ({
@@ -845,7 +861,7 @@ const tarjetasDelIndice = computed(() => {
       });
     }
   }
-  return tarjetas;
+  return tarjetas.map((tarjeta) => ({ ...tarjeta, icon: ILUSTRACION_POR_TARJETA[tarjeta.key] || tarjeta.icon }));
 });
 
 const handleManagerGoBack = () => {

@@ -50,3 +50,13 @@ BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR P
 NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+────────────────────────────────────────────────────────────────────────────────────────────────
+
+Icons8 Flat Color Icons — https://github.com/icons8/flat-color-icons
+Publicados por Icons8 bajo licencia MIT («MIT or the Good Boy License», LICENSE.md del
+repositorio; «free icons for personal and commercial use. No credits required», README.md).
+
+De ahí viene la geometría de las ilustraciones de `src/shared/components/ilustraciones/`
+(department, globe, calendar, flow_chart, sms, rules). Los colores no son los originales: cada
+relleno se sustituyó por una clase que lee de un token de Deasy.

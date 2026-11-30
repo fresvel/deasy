@@ -263,7 +263,7 @@
 
     /* ══ LA TARJETA SIMPLE Y SU REJILLA — 2026-11-27 ════════════════════════════════════════════
        Los índices del administrador: icono grande y nombre, en una caja pequeña de fondo azul
-       claro. Al pasar el ratón se vuelve azul sólido, con el icono y el nombre en blanco. */
+       claro. Al pasar el ratón gana borde de marca y sombra; no se rellena. */
     /* CUADRADAS Y TODAS IGUALES (dueño, 2026-11-30). Una sola rejilla para el menú y para
        «Trazabilidad y soporte»: columnas de 10rem como mínimo que se reparten el ancho, así que
        la fila va de borde a borde —alinea con la cabecera— y dos rejillas del mismo ancho dan
@@ -277,7 +277,7 @@
     }
 
     .deasy-tile-simple {
-        @apply flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-2xl border p-3 text-center transition-colors;
+        @apply flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-2xl border p-3 text-center transition;
         /* El fondo es el azul claro de lo seleccionado, y el icono va OSCURO en reposo (dueño,
            2026-11-27): la primera versión era blanca con el icono azul. */
         border-color: var(--color-brand-100);
@@ -285,10 +285,13 @@
         color: var(--color-chrome);
     }
 
+    /* EL HOVER NO RELLENA (dueño, 2026-11-30): la tarjeta lleva una imagen de varios colores y
+       pintarla de azul sólido la borraba justo cuando se la mira. Se intensifica lo mismo —el
+       borde pasa al azul de marca y el fondo sube un escalón— y gana la sombra de la escala. */
     .deasy-tile-simple:hover {
         border-color: var(--color-brand-500);
-        background: var(--color-brand-500);
-        color: var(--color-white);
+        background: var(--color-brand-100);
+        box-shadow: var(--elev-2);
     }
 
     .deasy-tile-simple:focus-visible {
@@ -310,14 +313,33 @@
     .deasy-tile-simple:nth-child(6n + 5) .deasy-tile-simple__icono { color: var(--color-warning-600); }
     .deasy-tile-simple:nth-child(6n + 6) .deasy-tile-simple__icono { color: var(--color-marino-800); }
 
-    .deasy-tile-simple:hover .deasy-tile-simple__icono { color: var(--color-white); }
+    /* ══ LAS ILUSTRACIONES DE LA TARJETA — prueba, 2026-11-30 ══════════════════════════════════
+       Una imagen de varios colores en lugar del icono de trazo. Va en línea, y ningún relleno
+       es un valor: cada forma lleva una de estas clases, que lee de un token. Cambiar un tono
+       aquí lo cambia en todas las imágenes. Mide más que el icono porque tiene detalle. */
+    .deasy-tile-simple__icono.deasy-ilus {
+        @apply h-20 w-20;
+    }
+
+    .deasy-ilus__tinta { fill: var(--color-brand-700); }
+    .deasy-ilus__marca { fill: var(--color-brand-600); }
+    .deasy-ilus__medio { fill: var(--color-brand-400); }
+    .deasy-ilus__borde { fill: var(--color-brand-300); }
+    .deasy-ilus__claro { fill: var(--color-brand-200); }
+    .deasy-ilus__mar { fill: var(--color-blue-light-600); }
+    .deasy-ilus__cielo { fill: var(--color-blue-light-500); }
+    .deasy-ilus__verde { fill: var(--color-success-500); }
+    .deasy-ilus__verde-fuerte { fill: var(--color-success-600); }
+    .deasy-ilus__rojo { fill: var(--color-error-500); }
+    .deasy-ilus__rojo-fuerte { fill: var(--color-error-800); }
+    .deasy-ilus__naranja { fill: var(--color-orange-700); }
+    .deasy-ilus__gris-fuerte { fill: var(--color-gray-500); }
+    .deasy-ilus__gris { fill: var(--color-gray-400); }
+    .deasy-ilus__gris-claro { fill: var(--color-gray-300); }
+    .deasy-ilus__blanco { fill: var(--color-white); }
 
     .deasy-tile-simple__nombre {
         @apply text-base font-semibold leading-tight text-strong;
-    }
-
-    .deasy-tile-simple:hover .deasy-tile-simple__nombre {
-        color: var(--color-white);
     }
 
     /* ══ LA CAJA INTERIOR DE LA BALDOSA ══════════════════════════════════════════════════════
