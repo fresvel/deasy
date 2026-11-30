@@ -16,7 +16,7 @@
  * WCAG 1.4.11. El trío repetido no era un color mal puesto: era este componente, que faltaba.
  *
  * DE DONDE SALE EL COLOR
- * De la receta de `frontend/CLAUDE.md` §2.4, no de un tinte elegido a ojo: el borde se deriva al
+ * De la receta del skill `deasy-frontend` §2.5, no de un tinte elegido a ojo: el borde se deriva al
  * 71 % sobre blanco —el porcentaje al que llega a 3:1— y el relleno al 6 %, que es el que deja
  * pasar AA al texto que lleva encima (al 10 % `--color-warning` da 4.39 y NO pasa).
  * La variante declara un único token en `--tone` y una regla común lo gasta.

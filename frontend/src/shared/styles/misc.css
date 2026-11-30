@@ -157,7 +157,7 @@
        (`menu-group-title`) es 12 px, peso **400**, versalitas, SIN interletra y en `gray-400`. Los
        tres primeros se adoptan —de ahi que este bloque pase de `font-bold` a `font-medium` y
        pierda el `tracking-wide`—, pero su gris da **2.58:1 sobre blanco** y no llega a AA. Se
-       queda `--color-muted` (gray-600, 7.69:1), que `frontend/CLAUDE.md` llama «el SUELO, nada mas
+       queda `--color-muted` (gray-600, 7.69:1), que el skill `deasy-frontend` llama «el SUELO, nada mas
        claro para texto». La norma del repo gana a la fuente de diseño, que es justo lo que la
        propia skill de TailAdmin dice.
 

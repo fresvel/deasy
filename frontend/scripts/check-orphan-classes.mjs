@@ -117,7 +117,7 @@ const SIN_REGLA_A_PROPOSITO = /^(nodrag|nopan|nowheel|(group|peer)(\/[a-zA-Z0-9_
 /* ── 3. QUE ESCRIBEN LAS PLANTILLAS ─────────────────────────────────────────────────────────────
  * Solo atributos ESTATICOS: un `:algo` con expresion no es texto literal. Y no solo `class=` —
  * la clase llega tambien POR PROP (`table-class`, `body-class`, `class-name`…), que es por donde
- * entraron 8 usos de una clase inexistente mientras `frontend/CLAUDE.md` §2.12 ya lo advertia.
+ * entraron 8 usos de una clase inexistente mientras el skill `deasy-frontend` §2.9 ya lo advertia.
  *
  * El `-` del lookbehind es lo que hace que funcione: con el prefijo opcional delante, el motor
  * podria casar el `class` interior de `:table-class` —saltandose el `:` que marca el enlace

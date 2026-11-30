@@ -7,7 +7,7 @@
  *
  * En CSS, una regla FUERA de `@layer` gana **siempre** a una capada, por especifica que sea. No es
  * una preferencia de estilo: es que la regla capada deja de existir a efectos practicos, aunque se
- * lea perfecta en su fichero. `frontend/CLAUDE.md` §8 llama a esto «el patron dominante del repo».
+ * lea perfecta en su fichero. Ver el skill `deasy-frontend` §2.9.
  *
  * F6 lo desmonto y el recuento fue: **34 selectores fuera de capa -> 8**, de los que 5 son
  * legitimos. Por el camino aparecieron, todos invisibles para las 21 puertas que ya existian:
@@ -193,7 +193,7 @@ if (s1.length) {
     console.error(`
   Fuera de capa una regla gana SIEMPRE, da igual la especificidad — la contraria
   deja de existir aunque se lea perfecta en su fichero. Llevala a la capa que le
-  toque (§2.11 de frontend/CLAUDE.md), y si de verdad pelea con una hoja de
+  toque (§2.9 del skill deasy-frontend), y si de verdad pelea con una hoja de
   tercero sin capa, añadela a PERMITIDO con su motivo escrito.`);
 }
 

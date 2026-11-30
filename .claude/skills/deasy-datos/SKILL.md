@@ -217,7 +217,7 @@ No existen `task_assignments`, `task_item_handovers` ni `documents`.
    rechaza.
 
 El diseño y las decisiones, en
-[`docs/planes/plan_data/asignacion-y-relevo.md`](docs/planes/plan_data/asignacion-y-relevo.md).
+`docs/planes/plan_data/asignacion-y-relevo.md`.
 
 ## Antes de entregar
 

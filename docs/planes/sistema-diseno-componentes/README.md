@@ -94,5 +94,5 @@ La segunda vuelta está archivada en
 
 ## Las reglas del sistema viven en otro sitio
 
-[`frontend/CLAUDE.md`](../../../frontend/CLAUDE.md) — cada regla con el fallo real que la originó. Se
-carga sola al trabajar en el frontend. **Este directorio es el plan; ese fichero es la norma.**
+El skill del proyecto `deasy-frontend` (`.claude/skills/deasy-frontend/`), que se carga antes de
+trabajar en el frontend. **Este directorio es el plan; ese skill es la norma.**

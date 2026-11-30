@@ -59,6 +59,6 @@ Deasy es una app en claro y no se contempla modo oscuro. Si esto viene de una re
 TailAdmin, quítale las clases \`dark:\` al adaptarla: apuntan a su paleta (gray-900,
 gray-800…), no a la de Deasy, y aquí no pintan nada.
 
-El motivo largo está en este mismo script y en frontend/CLAUDE.md.
+El motivo largo está en este mismo script y en el skill deasy-frontend.
 `);
 process.exit(1);

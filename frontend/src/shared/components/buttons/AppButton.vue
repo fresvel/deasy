@@ -205,7 +205,7 @@ const classes = computed(() => [
      aplicacion. **No pintaba nada**: su unico consumidor eran dos reglas que cambiaban el boton
      segun donde estuviera —cabecera de pagina y barra de accion—, y murieron con F5.4. Retirada
      el 2026-08-17. Sobrevivio a `check:orphan-classes` porque **se componia en JavaScript**, que
-     es el agujero que `frontend/CLAUDE.md` §6.4 ya tenia fichado y que este mismo commit tapa. */
+     es el agujero que el skill `deasy-frontend` §6 ya tenia fichado y que este mismo commit tapa. */
   /* ⚠️ LA CONDICION ES `plain Y NO solo-icono`, y no `plain` a secas. Hasta el 2026-08-20 esta
      linea decia `variant === "plain" ? "" : "deasy-btn"` y la rama de abajo volvia a emitir
      `deasy-btn` junto a `--icon`: en los ~104 botones de solo icono la clase salia **DOS VECES**.

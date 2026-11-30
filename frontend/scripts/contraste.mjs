@@ -91,7 +91,7 @@ const TA = {
  * `#108353` por `#027a48`. La herramienta que define el criterio de aceptacion llevaba un mes
  * midiendo un fosil, y ningun gate lo veia porque no estaba enganchada a nada.
  *
- * Es exactamente el fallo que `frontend/CLAUDE.md` §2.1 describe para los tripletes `-rgb`: una
+ * Es exactamente el fallo que el skill `deasy-frontend` §2.1 describe para los tripletes `-rgb`: una
  * copia no se entera de que el original se movio. Asi que el color se LEE de `tokens.css`, y lo
  * unico que se escribe aqui es lo que no se puede deducir de un hex: sobre que fondo se juzga el
  * token, que minimo le toca y para que sirve. Eso es diseño, y va a mano a proposito. */
@@ -230,7 +230,7 @@ const f = (n) => n.toFixed(2).padStart(5);
  * de 228 controles, y `accent` pinta todos los `<a>` por la regla sin capa de `base.css`—, es un
  * rediseño que decide una persona (fases 5 y 6 del plan de la 3.ª vuelta).
  *
- * Asi que el criterio es el del §3 de `frontend/CLAUDE.md`, y es uno solo:
+ * Asi que el criterio es el del §3 del skill `deasy-frontend`, y es uno solo:
  *
  *     contraste_despues >= contraste_antes
  *

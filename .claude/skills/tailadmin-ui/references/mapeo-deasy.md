@@ -196,7 +196,7 @@ resuelve: o se borra la declaración muerta, o se capa la regla y se enciende. *
 
 ## 7. Reglas que no se negocian
 
-Están en **`frontend/CLAUDE.md`**, que se carga solo al trabajar ahí. Las cuatro que más afectan:
+Están en el skill **`deasy-frontend`**. Las cuatro que más afectan:
 
 1. **Cero literales de color fuera de `tokens.css`.** El gate está en 0 y ahí se queda.
 2. **Un token nuevo se justifica con DOS condiciones**: que Tailwind no traiga ya ese color (mide el

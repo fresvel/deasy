@@ -30,7 +30,7 @@ El firmador es `signer/` (`app.py`, `find_marker.py` y el ayudante Node `sigmake
 `MAX_DOCUMENTOS_POR_LOTE` de `backend/dominios/firmas/routes/index.js` (**200**): el primero acota
 los bytes y el segundo los documentos. Si subes uno, sube el otro. Cuando nginx corta responde 413
 con HTML, no JSON. Detalle en
-[`docs/src/content/docs/complemento/firma-en-lote.md`](docs/src/content/docs/complemento/firma-en-lote.md).
+`docs/src/content/docs/complemento/firma-en-lote.md`.
 
 **Temporales de multer.** Los PDF subidos quedan en `os.tmpdir()` y los suelta el `finally` de
 `processSinglePdfSigning`; todo camino que conteste antes los libera con `liberarTemporales`

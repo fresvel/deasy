@@ -173,7 +173,7 @@
        Con ella se va `--color-action-upload` de `tokens.css`, que no tenia otro consumidor. */
 
     /* ⚠️ EL RELLENO DE REPOSO TIENE DOS VALORES, y no es un matiz: se lo come el contenido que
-       lleva encima. §2.4 de `frontend/CLAUDE.md`, medido — **6 % si encima va TEXTO** (que pide
+       lleva encima. §2.5 del skill `deasy-frontend`, medido — **6 % si encima va TEXTO** (que pide
        4.5:1) y **10 % si encima va un ICONO** (que pide 3:1). Al 10 % con texto, `--color-warning`
        da 4.39 y NO pasa AA.
 
@@ -252,7 +252,7 @@
 
        ⚠️ NO SE PUEDE VERIFICAR CON DEVTOOLS MCP: ese Chrome dice `(hover: hover) = false`
        —no tiene raton— asi que nada de este bloque existe alli, aunque el elemento si entre
-       en `:hover`. Se lee la regla del CSSOM. Cuarta trampa de `frontend/CLAUDE.md`.
+       en `:hover`. Se lee la regla del CSSOM. Skill `deasy-frontend`, §4.
 
        ── LA DIRECCION, §5.2: el hover es el MISMO color, mas presente ────────────────
        Nunca otro color y nunca mas claro. Antes las siete iban cada una a su aire con la

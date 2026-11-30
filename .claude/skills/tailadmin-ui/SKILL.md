@@ -1,6 +1,6 @@
 ---
 name: tailadmin-ui
-description: La fuente de diseño ADOPTADA por Deasy desde el 2026-08-13 — su paleta (91 primitivas + escalas de tipografía, sombra y z-index) y su markup (sólo del repo HTML free, MIT, con atribución); NO su código Vue. Invócala al crear o rediseñar un componente visual, al necesitar el hex de una primitiva, o la receta de clases de un átomo (botón, input, card, tabla, modal, sidebar, chat). Lleva también `references/mapeo-deasy.md`, el sistema REAL de Deasy: los 22 tokens semánticos, las 52 reglas fuera de capa y con qué pelean. Las reglas vinculantes —contraste, capas, namespaces, verificación— siguen en `frontend/CLAUDE.md`, y ganan a lo que diga TailAdmin.
+description: La fuente de diseño ADOPTADA por Deasy desde el 2026-08-13 — su paleta (91 primitivas + escalas de tipografía, sombra y z-index) y su markup (sólo del repo HTML free, MIT, con atribución); NO su código Vue. Invócala al crear o rediseñar un componente visual, al necesitar el hex de una primitiva, o la receta de clases de un átomo (botón, input, card, tabla, modal, sidebar, chat). Lleva también `references/mapeo-deasy.md`, el sistema REAL de Deasy: los 22 tokens semánticos, las 52 reglas fuera de capa y con qué pelean. Las reglas vinculantes —contraste, capas, namespaces, verificación— siguen en el skill `deasy-frontend`, y ganan a lo que diga TailAdmin.
 ---
 
 # TailAdmin — la fuente de diseño de Deasy
@@ -45,7 +45,7 @@ description: La fuente de diseño ADOPTADA por Deasy desde el 2026-08-13 — su 
 > **La tipografía sigue siendo Inter**, cargada desde `index.html`. De TailAdmin se toma la *escala*
 > (`text-theme-xs` 12/18, `text-theme-sm` 14/20, `text-title-*`), no la familia `Outfit`.
 >
-> ⚠️ **`frontend/CLAUDE.md` sigue siendo la norma y gana a lo que diga esta skill** — contraste,
+> ⚠️ **El skill `deasy-frontend` es la norma y gana a lo que diga esta skill** — contraste,
 > capas, namespaces de Tailwind v4, y la regla de que ni el build, ni el lint, ni los tests ven un
 > estilo roto.
 
