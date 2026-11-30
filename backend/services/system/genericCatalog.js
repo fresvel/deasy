@@ -164,9 +164,6 @@ export const GENERIC_CATALOG = {
   ]
 };
 
-// Bloques que el wizard puede ofrecer como opcionales (claves de preconfig).
-export const PRECONFIG_BLOCKS = ["unit_types", "relation_unit_types", "cargos", "term_types", "example_units", "example_positions", "example_users"];
-
 const selectCatalogEntries = (selection, entries, getId) => {
   if (selection === true) {
     return entries;
@@ -178,22 +175,6 @@ const selectCatalogEntries = (selection, entries, getId) => {
   const selectedIds = new Set(selection.map((value) => String(value || "").trim()).filter(Boolean));
   return entries.filter((entry) => selectedIds.has(getId(entry)));
 };
-
-export const getGenericCatalogOptions = () => ({
-  unit_types: GENERIC_CATALOG.unit_types.map((name) => ({
-    id: name,
-    label: name
-  })),
-  cargos: GENERIC_CATALOG.cargos.map((cargo) => ({
-    id: cargo.code,
-    label: cargo.name
-  })),
-  term_types: GENERIC_CATALOG.term_types.map((termType) => ({
-    id: termType.code,
-    label: termType.name,
-    description: termType.description
-  }))
-});
 
 const ORG_RELATION = GENERIC_CATALOG.relation_unit_types.find((relation) => relation.code === "org");
 

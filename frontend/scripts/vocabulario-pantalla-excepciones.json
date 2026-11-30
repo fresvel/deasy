@@ -37,12 +37,6 @@
         "src/modules/admin/components/modals/AdminDraftArtifactModal.vue"
       ]
     },
-    "flujo operativo": {
-      "motivo": "Espaniol corriente: «probar el flujo operativo (Home, tareas, firmas)» es el recorrido de la PERSONA por la aplicacion.",
-      "ficheros": [
-        "src/modules/auth/views/SystemBootstrapView.vue"
-      ]
-    },
     "consistencia del flujo": {
       "motivo": "Espaniol corriente: avisa de que editar tablas tecnicas a mano puede romper el funcionamiento. No nombra el recorrido de un documento en concreto.",
       "ficheros": [

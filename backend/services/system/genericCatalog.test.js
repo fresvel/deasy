@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   GENERIC_CATALOG,
-  getGenericCatalogOptions,
   seedGenericCatalog
 } from "./genericCatalog.js";
 
@@ -22,23 +21,6 @@ class FakeConnection {
 
 const callsContaining = (connection, fragment) =>
   connection.calls.filter(({ sql }) => sql.includes(fragment));
-
-test("expone identificadores estables para los registros seleccionables", () => {
-  const options = getGenericCatalogOptions();
-
-  assert.deepEqual(
-    options.unit_types.map(({ id }) => id),
-    GENERIC_CATALOG.unit_types
-  );
-  assert.deepEqual(
-    options.cargos.map(({ id }) => id),
-    GENERIC_CATALOG.cargos.map(({ code }) => code)
-  );
-  assert.deepEqual(
-    options.term_types.map(({ id }) => id),
-    GENERIC_CATALOG.term_types.map(({ code }) => code)
-  );
-});
 
 test("siembra solo los registros seleccionados y descarta identificadores desconocidos", async () => {
   const connection = new FakeConnection();
@@ -73,7 +55,7 @@ test("siembra solo los registros seleccionados y descarta identificadores descon
   assert.equal(callsContaining(connection, "INSERT IGNORE INTO cargo_role_map").length, 1);
 });
 
-test("mantiene compatibilidad con true para seleccionar el catálogo completo", async () => {
+test("con true siembra el catálogo completo, que es lo que piden los datos de ejemplo", async () => {
   const connection = new FakeConnection();
   const result = await seedGenericCatalog(connection, {
     unit_types: true,

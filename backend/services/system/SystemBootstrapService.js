@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { getPostgresPool } from "../../config/postgres.js";
 import { almacenClient, ensureBucketExists, statAlmacenObject } from "../storage/almacen_service.js";
 import { ALMACEN_TEMPLATES_BUCKET } from "../admin/kernel/constants.js";
-import { getGenericCatalogOptions, seedGenericCatalog } from "./genericCatalog.js";
+import { seedGenericCatalog } from "./genericCatalog.js";
 import { PAISES, PROVINCIAS_EC, CANTONES_EC, PARROQUIAS_EC } from "../../dominios/organizacion/index.js";
 import { TelefonoService, EmailService, DocumentoIdentidadService } from "../../dominios/identidad/index.js";
 import DocumentosLegales from "../legal/DocumentosLegales.js";
@@ -1262,8 +1262,7 @@ export default class SystemBootstrapService {
       hasAnyAdmin,
       hasOperationalData,
       isVirginInstall,
-      environment: process.env.NODE_ENV || "development",
-      catalogOptions: getGenericCatalogOptions()
+      environment: process.env.NODE_ENV || "development"
     };
   }
 

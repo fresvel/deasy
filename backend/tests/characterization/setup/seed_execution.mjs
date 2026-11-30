@@ -42,7 +42,7 @@ async function assertTemplateLayer() {
   if (!rows.length) {
     throw new Error(
       `La definición ${DEFINITION_ID} no tiene plantilla ligada. ` +
-        `¿Corriste setup/bootstrap_system.mjs con preconfig por defecto?`
+        `¿Corriste setup/bootstrap_system.mjs?`
     );
   }
   console.log("[setup] capa de plantillas presente (artifact id=%s)", rows[0].id);

@@ -13,9 +13,10 @@ empezar a entenderla. Hace siete cosas, en este orden, y cada una es un eslabón
 :::note[Esto no es la casilla de «datos de ejemplo»]
 
 La siembra vive en `ensureDefaultProcess`, y la llama `initializeSystem` **siempre** — es decir, en el
-`/setup` de una instalación virgen, la marques como la marques. Lo que sí es opcional en ese
-formulario es el gestor, el usuario de prueba y los catálogos genéricos. Todo ocurre dentro de **una
-sola transacción**: si algo falla, no queda medio sembrado.
+`/setup` de una instalación virgen, actives o no «Usar datos de ejemplo». Ese interruptor es todo o
+nada: añade el gestor, el usuario de prueba, los catálogos genéricos y el organigrama de
+demostración con sus puestos y personas; sin él se crea solo la cuenta administradora. Todo ocurre
+dentro de **una sola transacción**: si algo falla, no queda medio sembrado.
 
 :::
 

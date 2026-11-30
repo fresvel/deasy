@@ -28,7 +28,7 @@ import { FIXTURE, USERS } from "../config.mjs";
 // golden, ni una plantilla, ni una nota--. El backend acepta pedirlo desde el 2026-11-10 y sortea
 // solo cuando no se pide, asi que una instalacion real no cambia.
 //
-// Los MISMOS tres valores estan en los datos de ejemplo de
+// Las MISMAS tres personas y la misma preconfiguracion estan en los datos de ejemplo de
 // `frontend/src/modules/auth/views/SystemBootstrapView.vue`, para que un reseteo por el harness y
 // uno por la pantalla de `/setup` dejen la base igual. Si cambias uno, cambia el otro.
 const TOKEN_DE_FIRMA = {
@@ -48,19 +48,16 @@ const personPayload = (user, firstName, lastName, email, whatsapp = "", signatur
   signature_token: signatureToken,
 });
 
-// El bootstrap ofrece los catálogos disponibles en su propio `status`. Los
-// tomamos enteros para que la fixture sea la instalación "con todo por defecto".
-const buildPreconfig = (catalogOptions = {}) => {
-  const idsOf = (key) => (catalogOptions[key] || []).map((option) => option.id);
-  return {
-    unit_types: idsOf("unit_types"),
-    relation_unit_types: true,
-    cargos: idsOf("cargos"),
-    term_types: idsOf("term_types"),
-    example_units: true,
-    example_positions: true,
-    example_users: true,
-  };
+// Todo lo opcional del bootstrap, de una vez: es lo mismo que manda `/setup` con «Usar datos de
+// ejemplo». `true` en un catálogo es «todas sus entradas».
+const PRECONFIG = {
+  unit_types: true,
+  relation_unit_types: true,
+  cargos: true,
+  term_types: true,
+  example_units: true,
+  example_positions: true,
+  example_users: true,
 };
 
 // La fixture asume que `unitPositionId` vive en `unitId` y tiene un cargo concreto.
@@ -128,7 +125,7 @@ async function main() {
     // crea el instalador, que responde por ellos. Es la misma decision, no una excepcion nueva.
     gestor: personPayload(USERS.gestor, "Gestor", "Procesos", "gestor@domain.com", "0990000001", TOKEN_DE_FIRMA.gestor),
     usuario: personPayload(USERS.usuario, "Usuario", "Prueba", "usuario@domain.com", "0990000002", TOKEN_DE_FIRMA.usuario),
-    preconfig: buildPreconfig(status.body?.catalogOptions),
+    preconfig: PRECONFIG,
   };
 
   const res = await post("/system/bootstrap/initialize", { body: payload });
