@@ -1148,19 +1148,26 @@ CREATE TABLE IF NOT EXISTS organizacion.relation_unit_types (
   description VARCHAR(255) NULL,
   is_inheritance_allowed SMALLINT NOT NULL DEFAULT 0,
   is_active SMALLINT NOT NULL DEFAULT 1,
+  -- CON QUE OTROS TIPOS COMPARTE GRAFO (frente 26, D-01). Dos tipos con el mismo valor son un solo
+  -- grafo a la hora de buscar ciclos: una unidad no puede acabar dependiendo de si misma bajando por
+  -- uno y volviendo por el otro. Vacio, el tipo es un grafo por si solo. Lo lee
+  -- rechazar_ciclo_de_aristas, y es un dato y no una lista de codigos dentro de la funcion para
+  -- que una institucion con otras relaciones no tenga que tocarla.
+  grafo VARCHAR(40) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE OR REPLACE TRIGGER trg_relation_unit_types_set_updated_at BEFORE UPDATE ON relation_unit_types FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 
-INSERT INTO relation_unit_types (code, name, description, is_inheritance_allowed, is_active)
+INSERT INTO relation_unit_types (code, name, description, is_inheritance_allowed, is_active, grafo)
 SELECT
   'org',
   'Orgánica',
   'Relación jerárquica de la organización',
   1,
-  1
+  1,
+  'estructura'
 WHERE NOT EXISTS (
   SELECT 1
   FROM relation_unit_types
@@ -1174,13 +1181,16 @@ WHERE NOT EXISTS (
 --
 -- No es la organica a proposito: los tres lectores de la cadena de mando --los niveles, el alcance
 -- de un jefe y el menu-- piden `org`, y un organo unido por esta otra no entra en ella.
-INSERT INTO relation_unit_types (code, name, description, is_inheritance_allowed, is_active)
+-- Comparte grafo con la organica (frente 26, D-01): los niveles bajan por las dos a la vez, asi que
+-- un ciclo que cruce de una a otra es un ciclo.
+INSERT INTO relation_unit_types (code, name, description, is_inheritance_allowed, is_active, grafo)
 SELECT
   'organo',
   'Es órgano de',
   'El órgano colegiado pertenece a la unidad',
   0,
-  1
+  1,
+  'estructura'
 WHERE NOT EXISTS (
   SELECT 1
   FROM relation_unit_types
@@ -1797,6 +1807,79 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- 2-bis) UNA ARISTA NO CIERRA UN CICLO (frente 26, D-01). Vale para los dos arboles y para toda
+--    via de escritura: el grafo, el editor generico, una correccion o un INSERT a mano.
+--
+--    Baja desde el HIJO de la arista nueva y, si llega a su PADRE, la rechaza. Como las aristas
+--    llevan fechas, un ciclo solo lo es si todas sus aristas coinciden algun dia: al bajar se
+--    arrastra el periodo comun y se deja de seguir un camino cuando se queda vacio. Un borrador
+--    no tiene fechas y cuenta como «siempre», porque puede entrar en vigor cualquier dia.
+--
+--    EL CANDADO. Dos sesiones que insertan a la vez una arista cada una no se ven: la fila de la
+--    otra todavia no existe, y bloquear las filas leidas no sirve de nada (medido: con FOR UPDATE
+--    entran las dos y queda el ciclo). Por eso se toma un candado por tabla hasta el fin de la
+--    transaccion: la segunda espera, vuelve a leer y ve la arista de la primera.
+--
+--    Argumentos: columna del padre, columna del hijo, tabla de los nodos y su columna de nombre.
+--    Y, solo si la tabla lleva varios tipos de relacion: la columna del tipo, la tabla de tipos y
+--    la columna que dice que tipos comparten grafo.
+CREATE OR REPLACE FUNCTION public.rechazar_ciclo_de_aristas() RETURNS trigger
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  padre INT;
+  hijo INT;
+  tipo INT;
+  periodo daterange := daterange(NEW.vigente_desde, NEW.vigente_hasta, '[)');
+  mismo_grafo TEXT := '';
+  mismos_extremos BOOLEAN := FALSE;
+  cierra BOOLEAN;
+  nombre_padre TEXT;
+  nombre_hijo TEXT;
+BEGIN
+  EXECUTE format('SELECT ($1).%I, ($1).%I', TG_ARGV[0], TG_ARGV[1]) INTO padre, hijo USING NEW;
+  IF TG_NARGS > 4 THEN
+    EXECUTE format('SELECT ($1).%I', TG_ARGV[4]) INTO tipo USING NEW;
+    mismo_grafo := format(
+      ' AND a.%1$I IN (SELECT t.id FROM %2$I t WHERE t.id = $5 OR t.%3$I = (SELECT n.%3$I FROM %2$I n WHERE n.id = $5))',
+      TG_ARGV[4], TG_ARGV[5], TG_ARGV[6]
+    );
+  END IF;
+  -- Acortar una arista, o ponerle fecha a un borrador, no puede cerrar nada que no estuviera ya.
+  IF TG_OP = 'UPDATE' THEN
+    EXECUTE format('SELECT ($1).%1$I = ($2).%1$I AND ($1).%2$I = ($2).%2$I', TG_ARGV[0], TG_ARGV[1])
+      INTO mismos_extremos USING NEW, OLD;
+    IF TG_NARGS > 4 THEN
+      EXECUTE format('SELECT $3 AND ($1).%1$I = ($2).%1$I', TG_ARGV[4]) INTO mismos_extremos USING NEW, OLD, mismos_extremos;
+    END IF;
+  END IF;
+  IF mismos_extremos AND periodo <@ daterange(OLD.vigente_desde, OLD.vigente_hasta, '[)') THEN
+    RETURN NEW;
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('ciclo:' || TG_TABLE_NAME));
+  EXECUTE format(
+    'WITH RECURSIVE baja AS (
+       SELECT a.%2$I AS nodo, daterange(a.vigente_desde, a.vigente_hasta, ''[)'') * $3 AS cuando
+         FROM %3$I a
+        WHERE a.%1$I = $1 AND a.id <> $4 AND daterange(a.vigente_desde, a.vigente_hasta, ''[)'') && $3%4$s
+       UNION
+       SELECT a.%2$I, daterange(a.vigente_desde, a.vigente_hasta, ''[)'') * b.cuando
+         FROM %3$I a INNER JOIN baja b ON a.%1$I = b.nodo
+        WHERE a.id <> $4 AND daterange(a.vigente_desde, a.vigente_hasta, ''[)'') && b.cuando%4$s
+     )
+     SELECT EXISTS (SELECT 1 FROM baja WHERE nodo = $2)',
+    TG_ARGV[0], TG_ARGV[1], TG_TABLE_NAME, mismo_grafo
+  ) INTO cierra USING hijo, padre, periodo, NEW.id, tipo;
+  IF cierra THEN
+    EXECUTE format('SELECT n.%1$I FROM %2$I n WHERE n.id = $1', TG_ARGV[3], TG_ARGV[2]) INTO nombre_padre USING padre;
+    EXECUTE format('SELECT n.%1$I FROM %2$I n WHERE n.id = $1', TG_ARGV[3], TG_ARGV[2]) INTO nombre_hijo USING hijo;
+    RAISE EXCEPTION 'La relación cerraría un ciclo: «%» ya depende de «%».', nombre_padre, nombre_hijo
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
 -- 3) La vida de un nodo arrastra a la arista en la que es HIJO, para que quien pone en vigor o
 --    suprime un nodo no tenga que fechar ademas su arista --es el mismo hecho, con el mismo acto--:
 --
@@ -2039,6 +2122,11 @@ WHEN (OLD.vigente_desde <= CURRENT_DATE AND (
   OR OLD.relation_type_id IS DISTINCT FROM NEW.relation_type_id
 ))
 EXECUTE FUNCTION rechazar_cambio_de_arista_empezada();
+
+-- NINGUNA ARISTA CIERRA UN CICLO, tampoco cruzando dos tipos que comparten grafo (frente 26, D-01).
+CREATE OR REPLACE TRIGGER trg_unit_relations_sin_ciclo
+BEFORE INSERT OR UPDATE OF parent_unit_id, child_unit_id, relation_type_id, vigente_desde, vigente_hasta ON unit_relations
+FOR EACH ROW EXECUTE FUNCTION rechazar_ciclo_de_aristas('parent_unit_id', 'child_unit_id', 'units', 'name', 'relation_type_id', 'relation_unit_types', 'grafo');
 
 CREATE OR REPLACE TRIGGER trg_unit_relations_borrado
 BEFORE DELETE ON unit_relations
@@ -2868,6 +2956,10 @@ WHEN (OLD.vigente_desde <= CURRENT_DATE AND (
   OLD.parent_process_id IS DISTINCT FROM NEW.parent_process_id OR OLD.child_process_id IS DISTINCT FROM NEW.child_process_id
 ))
 EXECUTE FUNCTION rechazar_cambio_de_arista_empezada();
+
+CREATE OR REPLACE TRIGGER trg_process_relations_sin_ciclo
+BEFORE INSERT OR UPDATE OF parent_process_id, child_process_id, vigente_desde, vigente_hasta ON process_relations
+FOR EACH ROW EXECUTE FUNCTION rechazar_ciclo_de_aristas('parent_process_id', 'child_process_id', 'processes', 'name');
 
 CREATE OR REPLACE TRIGGER trg_process_relations_borrado
 BEFORE DELETE ON process_relations

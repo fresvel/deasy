@@ -65,6 +65,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `description` | varchar(255) | no | — | — |
 | `is_inheritance_allowed` | smallint | sí | — | — |
 | `is_active` | smallint | sí | — | — |
+| `grafo` | varchar(40) | no | — | — |
 | `created_at` | timestamp | sí | — | — |
 | `updated_at` | timestamp | sí | — | — |
 
@@ -511,4 +512,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 306 columnas · 76 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 307 columnas · 76 referencias.** Leídas del catálogo de PostgreSQL.

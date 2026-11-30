@@ -949,6 +949,29 @@ test("sin circulos, y al enlazar se copia lo que ya haya", () => {
   );
 });
 
+// --- FRENTE 26 · NINGUNA ARISTA CIERRA UN CICLO ---------------------------------------------------
+// Que el disparador funciona lo prueba `tests/characterization/flows/grafos_sin_ciclo.test.mjs`,
+// contra la base. Aqui solo se fija que sigue ENGANCHADO a las dos tablas, y con que argumentos:
+// quitar los tres ultimos del organigrama lo dejaria buscando ciclos sin distinguir tipos.
+test("las dos tablas de aristas llevan el disparador que rechaza un ciclo", () => {
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_unit_relations_sin_ciclo\s+BEFORE INSERT OR UPDATE OF parent_unit_id, child_unit_id, relation_type_id, vigente_desde, vigente_hasta ON unit_relations\s+FOR EACH ROW EXECUTE FUNCTION rechazar_ciclo_de_aristas\('parent_unit_id', 'child_unit_id', 'units', 'name', 'relation_type_id', 'relation_unit_types', 'grafo'\)/
+  );
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_process_relations_sin_ciclo\s+BEFORE INSERT OR UPDATE OF parent_process_id, child_process_id, vigente_desde, vigente_hasta ON process_relations\s+FOR EACH ROW EXECUTE FUNCTION rechazar_ciclo_de_aristas\('parent_process_id', 'child_process_id', 'processes', 'name'\)/
+  );
+});
+
+test("la organica y «es organo de» comparten grafo, y el ciclo se busca con candado", () => {
+  for (const codigo of ["org", "organo"]) {
+    assert.match(SCHEMA, new RegExp(`SELECT\\s+'${codigo}',[^;]*?'estructura'\\s+WHERE NOT EXISTS`));
+  }
+  const funcion = SCHEMA.slice(SCHEMA.indexOf("FUNCTION public.rechazar_ciclo_de_aristas()"));
+  assert.match(funcion.slice(0, funcion.indexOf("$$ LANGUAGE plpgsql")), /pg_advisory_xact_lock/);
+});
+
 // --- FRENTE 28 · UN ORGANO NO ES UNA RAIZ DEL ORGANIGRAMA -----------------------------------------
 test("los niveles bajan por las dos relaciones, y por «organo» el hijo hereda nivel y grupo", () => {
   const niveles = SCHEMA.slice(SCHEMA.indexOf("CREATE VIEW organizacion.unit_org_levels AS")).split(";")[0];

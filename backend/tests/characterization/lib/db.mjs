@@ -30,6 +30,12 @@
 // (`POST /users/:id/general-tasks`, modo `routed`) y tiene que comprobar DE QUÉ cuelga el flujo que
 // se materializa: `task_item_id` relleno y `edicion_id` en `NULL` es *la* propiedad que
 // define el modo, y no hay respuesta HTTP que la diga. El endpoint devuelve ids y nada más.
+//
+// TERCERA EXCEPCIÓN, con nombre y fecha: `flows/grafos_sin_ciclo.test.mjs` (2026-11-30), frente 26.
+// La regla que impide un ciclo en el organigrama y en el árbol de procesos vive en un disparador
+// para valer también por las vías que no pasan por un servicio, y por HTTP sólo se llega a las
+// que ya llevan guardia en el código, que responde antes. Cada caso corre en una transacción
+// implícita que termina en error, así que no deja filas.
 
 import pg from "pg";
 // La MISMA lista de esquemas que usa el pool de la aplicacion, importada y no copiada: este pool es

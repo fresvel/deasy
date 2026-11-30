@@ -23,7 +23,9 @@ Las unidades se relacionan entre sí formando el organigrama, y esa relación **
 (`relation_unit_types`): la orgánica —código `org`, la que siembra el propio esquema— es la jerárquica
 de toda la vida, pero puede haber otras: la segunda que siembra el esquema es `organo`, la de los
 [órganos colegiados](#los-órganos-colegiados). Cada tipo declara además si **hereda permisos hacia
-abajo** (`is_inheritance_allowed`); hoy esa casilla sólo se guarda: ninguna regla la lee.
+abajo** (`is_inheritance_allowed`); hoy esa casilla sólo se guarda: ninguna regla la lee. Y con qué
+otros tipos **comparte grafo** (`grafo`), que es lo que decide dónde se busca un
+[ciclo](#de-quién-depende-una-unidad-y-desde-cuándo).
 
 **Una unidad no está «activa»: tiene vidas.** Desde el 2026-11-23 `units` no lleva `is_active`. Su
 vigencia vive en `unit_vigencias`, con una fila por cada vez que la unidad ha regido —puede regir,
@@ -138,7 +140,7 @@ cada unidad y hasta cuándo, que es lo que una columna «padre» no puede decir.
 | Rigiendo | Es la que cuenta para repartir trabajo, calcular niveles y resolver ámbitos |
 | Con fin pasado | Historia |
 
-Cuatro reglas, las cuatro en la base:
+Cinco reglas, las cinco en la base:
 
 - **Dos relaciones de la misma unidad no coinciden ni un día** (`ex_unit_relations_sin_solape`, con
   la extensión `btree_gist`). Es la versión con fechas de «un solo padre».
@@ -149,6 +151,18 @@ Cuatro reglas, las cuatro en la base:
 - **La vida de la unidad arrastra a su relación.** Poner en vigor una unidad pone en marcha su
   borrador de relación, con la misma fecha y el mismo acto; suprimirla la cierra. Es un solo hecho,
   y no hay que fecharlo dos veces.
+- **Ninguna relación cierra un ciclo** (`rechazar_ciclo_de_aristas`, desde el **2026-11-30**). Una
+  unidad no puede acabar dependiendo de sí misma, a ninguna distancia y por ninguna vía: el
+  organigrama, el editor de `/admin`, una corrección o un `INSERT` a mano reciben el mismo rechazo,
+  con su frase: «La relación cerraría un ciclo: «A» ya depende de «B»».
+
+Tres precisiones sobre esa última regla:
+
+| | |
+|---|---|
+| **Las fechas cuentan** | Un ciclo lo es si todas sus relaciones coinciden algún día. Que A dependiera de B hasta 2021 no impide que B dependa de A desde 2022. Un borrador no tiene fechas y cuenta como «siempre» |
+| **Los tipos que comparten grafo se miran juntos** | `org` y `organo` llevan `grafo = 'estructura'`: si un consejo es órgano de una dirección, esa dirección no puede colgar del consejo. Un tipo con `grafo` vacío es un grafo por sí solo, y un ciclo en él no dice nada de los demás |
+| **Las escrituras van de una en una** | La regla toma un candado por tabla hasta que la transacción termina. Dos personas que cierran entre las dos un ciclo a la vez no se verían la una a la otra; con el candado, la segunda espera y recibe el rechazo |
 
 Cada extremo lleva su **origen** —carga inicial, reorganización o corrección— y, si es una
 reorganización, el **acto** que la ordena, exactamente como en las vidas.
@@ -1325,6 +1339,7 @@ erDiagram
     varchar description
     smallint is_inheritance_allowed "si hereda permisos hacia abajo"
     smallint is_active
+    varchar grafo "con que tipos comparte grafo al buscar ciclos"
     timestamp created_at
     timestamp updated_at
   }

@@ -874,7 +874,7 @@
     ]
   },
   "relation_unit_types": {
-    "huella": "9d4521aa85b77f10",
+    "huella": "ee285b06370c9cb0",
     "paginas": [
       "complemento/index.md",
       "complemento/mapa-completo.md",
@@ -942,6 +942,7 @@
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
+      "confusiones.md",
       "modelo/estructura-con-memoria.md",
       "modelo/organizacion.md",
       "orden-de-lectura.md"

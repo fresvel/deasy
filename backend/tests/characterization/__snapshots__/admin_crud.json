@@ -438,6 +438,7 @@
       "code",
       "created_at",
       "description",
+      "grafo",
       "id",
       "is_active",
       "is_inheritance_allowed",

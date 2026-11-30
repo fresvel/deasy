@@ -322,6 +322,7 @@ export const SQL_TABLES = [
       { name: "description", label: "Descripcion", type: "textarea" },
       { name: "is_inheritance_allowed", label: "Herencia", type: "boolean", defaultValue: 0 },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
+      { name: "grafo", label: "Grafo compartido", type: "text" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
       { name: "updated_at", label: "Actualizado", type: "datetime", readOnly: true }
     ],

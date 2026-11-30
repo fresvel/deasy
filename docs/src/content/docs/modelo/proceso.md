@@ -223,8 +223,9 @@ depende del día y no se puede guardar. Ahora vive en **`process_relations`**, u
 con **la misma forma y las mismas reglas que la relación entre unidades**
 ([La organización](/modelo/organizacion/#de-quién-depende-una-unidad-y-desde-cuándo)): dos periodos
 del mismo proceso no coinciden, una relación empieza cuando sus dos procesos ya rigen, la que ya
-rige no se cambia ni se borra —se le pone fin y se abre otra—, y la vida del proceso arrastra a su
-relación.
+rige no se cambia ni se borra —se le pone fin y se abre otra—, la vida del proceso arrastra a su
+relación, y ninguna relación cierra un ciclo: un proceso no acaba dependiendo de sí mismo, lo
+escriba quien lo escriba.
 
 Sus dos vistas son `process_arbol_vigente` (lo que rige hoy; la raíz es el proceso sin relación
 vigente) y `process_relacion_actual` (lo que dibuja el mapa de procesos).

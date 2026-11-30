@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**55 tablas · 426 columnas · 81 claves ajenas · 11 diagramas.**
+**55 tablas · 427 columnas · 81 claves ajenas · 11 diagramas.**
 
 ## Cómo leerla
 
@@ -752,7 +752,7 @@ erDiagram
 
 ### Fuera de los subgrupos
 
-**2 tablas** · 19 columnas · 1 clave ajena propia. Apunta a `persons`, que sale como caja vacía.
+**2 tablas** · 20 columnas · 1 clave ajena propia. Apunta a `persons`, que sale como caja vacía.
 
 ```mermaid
 erDiagram
@@ -764,6 +764,7 @@ erDiagram
     varchar description
     smallint is_inheritance_allowed
     smallint is_active
+    varchar grafo
     timestamp created_at
     timestamp updated_at
   }
