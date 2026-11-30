@@ -1,0 +1,229 @@
+---
+name: deasy-datos
+description: Modelo de datos y de dominio de Deasy — esquemas de PostgreSQL por dominio, mapa de tablas (dominios.json) con sus niveles, artefactos generados (DBML, diagramas, páginas), Azimutt, motor de procesos, modos de emisión y el entregable. Cárgalo antes de tocar postgres_schema.sql, añadir o mover una tabla, o cambiar procesos, plantillas, tareas o entregables.
+---
+
+# Modelo de datos y de dominio de Deasy
+
+Cómo está organizado el modelo y qué puertas lo vigilan. Para montar o refrescar Azimutt con layouts, usa además el skill `azimutt-layouts`.
+
+## Las tablas viven en ocho esquemas de PostgreSQL, uno por dominio
+
+En `public` sólo están las funciones de los disparadores. Una tabla vive en el esquema de su dominio:
+`identidad.persons`, `firmas.signature_requests`, `plantillas.ediciones`. El `search_path` resuelve
+los nombres sin cualificar, así que las consultas no necesitan el prefijo.
+
+| | |
+|---|---|
+| Si **añades una tabla** | cualifícala con su dominio: `CREATE TABLE IF NOT EXISTS firmas.lo_que_sea (`. Sin el prefijo se crea en `identidad`, el primero del `search_path`. Lo caza la comprobación **A-bis** |
+| Si **añades un dominio** | va en tres sitios: el `SET search_path` del esquema, `ESQUEMAS` en `config/postgres.js` y el mapa. Los compara `config/postgres.searchPath.test.js` |
+
+- La lista de esquemas la usan tres pools: el de la aplicación (`config/postgres.js`), el del
+  inicializador y el del harness de caracterización (`tests/characterization/lib/db.mjs`). Los dos
+  últimos importan `ESQUEMAS`.
+- **`postgres_schema.sql` describe la forma y no migra** (contrato `TD7-s`): no tiene `ALTER TABLE`,
+  todo es `CREATE TABLE IF NOT EXISTS` con los `CHECK` en línea. Sobre una base que ya existe, un
+  `CHECK` nuevo ni se aplica ni falla; un esquema recreado desde cero sí lo aplica. Una base
+  anterior a los esquemas se resetea (`scripts/reset-system.sh dev`) o se reubica con
+  `scripts/migrar-a-esquemas.sql` antes de arrancar; si no, se crean tablas nuevas y vacías en el
+  esquema del dominio y las viejas quedan en `public`, en silencio.
+- Cuatro programas quitan el esquema del nombre al leer el fichero: `postprocess-dbml.mjs`,
+  `check-doc-modelo.mjs`, `postgres_schema.test.js` y los otros dos tests que lo leen. Comprueban la
+  forma de la tabla; dónde vive lo comprueba la puerta.
+- El esquema se aplica por nivel y no por dominio, porque ninguna relación sube de nivel y los
+  dominios se necesitan mutuamente.
+
+## El documento de identidad
+
+Vive en `documentos_identidad`, con su clase (`documento_nacional` · `pasaporte` ·
+`documento_extranjero`) y su país emisor. Cuál es el documento nacional lo decide
+`instituciones.pais_id`, que se edita en `/admin`. Se comprueba el dígito verificador de la cédula
+ecuatoriana: un número inventado no se puede insertar. El documento no sirve para iniciar sesión.
+
+## El mapa de las tablas — `scripts/docs/dominios.json` es la fuente única
+
+Tres palabras, tres significados, y no se mezclan:
+
+| | |
+|---|---|
+| **dominio** | de qué trata una tabla. Son **8**; de ahí salen los 8 diagramas y los 8 esquemas, y es donde vive su código |
+| **nivel** | de qué depende. **0** (abajo) a **7** (arriba). De aquí sale el orden de lectura y la regla de las claves ajenas |
+| **capa** | `routes` / `controllers` / `services` / `datos`, dentro del código de un dominio. Nada más |
+
+Un texto heredado que diga «capa 3» habla de un nivel. No hay un tercer eje de «módulos»; no lo
+introduzcas.
+
+Cada tabla aparece una vez, dentro de su dominio, y su valor es su nivel. Dos reglas:
+
+- **Nivel:** una clave ajena sólo apunta a su nivel o a uno inferior.
+- **Propiedad:** una tabla la escribe un solo sitio, con dos escritores transversales declarados por
+  nombre (el bootstrap y el editor genérico de `/admin`).
+
+```bash
+node scripts/docs/check-mapa-tablas.mjs
+```
+
+| | Qué caza |
+|---|---|
+| **0** | `dominios.json` vuelve a decir «tema» o «capa» |
+| **A** | una tabla del esquema sin dominio, o en dos |
+| **A-bis** | una tabla creada en el esquema de PostgreSQL equivocado |
+| **B** | una clave ajena que sube de nivel |
+| **C** | una tabla que escriben dos sitios, siendo nueva |
+| **D** | un flujo que escribe un dominio que no declaró |
+| **E** | una lectura que cruza dominios fuera de `datos/consulta/` |
+
+- La D cuenta los dominios de un flujo por dos vías: las tablas que escribe él mismo y los dominios
+  cuyo `datos/` importa. Importar la puerta (`index.js`) de un dominio para leer no cuenta.
+- La exención de la C es por fichero, no por carpeta.
+- Punto ciego de la C: `services/admin/SqlAdminService.js`, el editor genérico, construye el nombre
+  de la tabla. Lo cubren el catálogo de `sqlTables.js` y la A-bis.
+- C, D y E ignoran los comentarios (`sinProsa()` en `check-mapa-tablas.mjs`). Si escribes una puerta
+  que busca nombres en el código, quítale los comentarios antes de buscar.
+- **`_flujos`** son los ficheros que cruzan dominios por diseño, cada uno con los dominios que
+  escribe y su motivo. Escriben tablas de dos o tres dominios en una misma transacción, que abre
+  quien llama. La lista es cerrada: la D falla si un flujo escribe un dominio que no declaró, y avisa
+  si declara uno que ya no escribe o si se quedó con uno solo (entonces se mueve a su dominio).
+- Corre en CI en dos sitios: `docs-dbml.yml` (cambios de esquema y de mapa) y `backend-checks` de
+  `cd-multienv.yml` (cambios de código).
+
+Al tocar el mapa:
+
+1. **Si añades una tabla, ponla en un dominio con su nivel**:
+   `"<dominio>": { "tablas": { "<tabla>": <nivel> } }`. El generador y la puerta fallan a propósito
+   si está en ninguno o en dos.
+2. **Si la tabla nueva obliga a una clave ajena que sube, no está en el nivel que crees** o la
+   relación va al revés.
+3. **`_deuda_escritura` lleva el motivo de cada tabla con dos escritores y dice qué la cierra.** Se
+   cierra quitando líneas; no añadas una para callar la puerta. La forma de cerrarlas es que el
+   escritor de fuera pida por la puerta del dominio dueño en vez de escribir: el escritor sigue
+   siendo uno y los demás son llamadores. Antes de inventar un módulo nuevo, mira si el dueño ya
+   tiene lo que hace falta. Si mueves código, repasa las rutas que nombra la prosa de esa lista: la
+   puerta la usa por nombre de tabla y no avisa de una ruta vencida.
+
+El dominio no da un orden de lectura: hay cuatro parejas de dominios que se apuntan mutuamente
+(identidad↔organización, plantillas↔procesos, plantillas↔tareas, firmas↔tareas). Para eso existe el
+nivel.
+
+## Modelo de datos — GENERADO, no se escribe
+
+```bash
+bash scripts/docs/gen-dbml.sh            # regenera DBML + los diagramas
+bash scripts/docs/gen-dbml.sh --check    # y falla si hay deriva (lo que corre en CI)
+bash scripts/docs/gen-campos.sh <pila>   # regenera referencia/campos-proceso-documento.md
+```
+
+Son artefactos, y editarlos a mano no sirve (`.github/workflows/docs-dbml.yml` detecta la deriva):
+
+| Artefacto | Quién lo escribe |
+|---|---|
+| `docs/02-dominio-datos/consolidado.dbml`, `dominios/*.dbml`, `docs/public/diagramas/*.svg` | `gen-dbml.sh` |
+| `complemento/mapa-con-campos.md`, `modelo/mapa-con-campos.md` y las cifras entre marcas `<!-- gen:… -->` de `referencia/modelo-datos.md` | `scripts/docs/gen-mapa-campos.mjs`, dentro de `gen-dbml.sh` |
+| `referencia/campos-proceso-documento.md` | `backend/scripts/docs/gen-campos-md.mjs` (`gen-campos.sh`), vigilada por el trabajo `campos-al-dia` |
+
+- **Si cambias `postgres_schema.sql`, regenera en el mismo commit.**
+- `gen-campos.sh` lee la **base viva**, no el fichero del esquema. El orden es `reset` (o
+  `test:char:run`) y luego `gen-campos.sh`.
+- La agrupación de los mapas con campos sale de los dos mapas escritos a mano
+  (`complemento/mapa-completo.md` y `modelo/mapa-completo.md`). Si añades una tabla, dibújala en uno
+  de los dos, dentro de su subgrupo, o el generador falla a propósito.
+- Lo único que se escribe a mano es `docs/02-dominio-datos/anotaciones.json`: qué significa una
+  tabla o una columna. Se inyecta como nota en el DBML, y el generador falla si nombras algo que no
+  existe.
+- El generador levanta su propio PostgreSQL desechable (no toca ninguna pila) y aplica el esquema
+  con `ON_ERROR_STOP=1`: es lo que valida `postgres_schema.sql`.
+
+## Azimutt — el explorador interactivo (perfil `explorer`)
+
+Las credenciales de conexión van aquí porque `CLAUDE.md` no se publica. En el sitio de `docs/` sólo
+se nombran las variables. Son las de dev, que viven en `docker/.env.dev`.
+
+```bash
+bash scripts/stack.sh c --profile explorer up -d azimutt   # la app -> http://localhost:4900
+npx -y azimutt@latest gateway                              # la PASARELA, en el host -> :4177
+```
+
+Luego, en Azimutt: «From database connection» y pegar la cadena de la pila que uses:
+
+| Pila | Azimutt | Cadena de conexión |
+|---|---|---|
+| **A** | `:4700` | `postgresql://deasy:deasy@localhost:5432/deasy` |
+| **B** | `:4800` | `postgresql://deasy:deasy@localhost:5532/deasy` |
+| **C** | `:4900` | `postgresql://deasy:deasy@localhost:5632/deasy` |
+| **D** | `:5000` | `postgresql://deasy:deasy@localhost:5732/deasy` |
+
+1. **Sin la pasarela local no hay conexión viva**, y si no levantas la tuya Azimutt usa la alojada
+   de ellos: tu cadena de conexión sale de tu máquina.
+2. **La pasarela va en el host.** Se ata a `127.0.0.1` y no hay imagen publicada. Se apaga con Ctrl-C.
+3. **`localhost:<puerto publicado>`, no `postgres:5432`**: quien conecta es la pasarela, desde el host.
+4. **Importar el `.sql` no sirve**: da una foto y su parser se traga los `CREATE INDEX` y los triggers.
+5. **El plan `free` no guarda proyectos.** Por eso el compose fija `ORGANIZATION_DEFAULT_PLAN`.
+
+Son dos contenedores: la app y su propia base, separada de la del proyecto porque `test:char:run`
+resetea la de dev. Van tras un perfil y no arrancan por defecto.
+
+Azimutt lee en vivo cuando refrescas la fuente, y un layout guardado no incorpora tablas nuevas
+solo. Es para explorar; la documentación son los diagramas generados, y su puerta es la del DBML.
+
+## Process engine (core domain)
+Processes are modeled as `processes` + `process_definition_versions` + `process_target_rules` in PostgreSQL. The series → rule → flow model governs assignment: a series names the process, a rule distributes the process scope, and the flow distributes the steps. Templates (Jinja2) linked to a process determine whether it is document-producing.
+
+## Modos de emisión de entregables (single / replicated / routed) — LEER `docs/arquitecturas/modelo-emision-entregables.md`
+Cada plantilla ligada declara su modo en `vinculos.item_mode`:
+- **single**: entregable + flujo (entrega/firma) predefinidos en la plantilla; 1 instancia al lanzar.
+- **replicated**: flujo predefinido; el responsable crea N réplicas etiquetadas que heredan ese flujo.
+- **routed**: sin flujo predefinido; el usuario define entrega + firma al instanciar (runtime).
+
+Los tres modos están hechos. El editor de flujo en runtime es `useFlowBuilder.js` +
+`GeneralTaskModal.vue`, materializado por `materializeRuntimeFlowForTaskItem`. Routed no autora flujo.
+
+El **«Proceso por defecto»** es un routed para tareas ad-hoc que no pertenecen a ningún proceso
+(cualquier usuario, en cualquier momento). No es «memorandums».
+
+- **Resolvedores de paso:** `fill_flow_steps.resolver_type` y `signature_flow_steps.resolver_type`
+  admiten sólo `task_assignee` («Responsable del entregable»), `cargo_in_scope` («Por cargo») y
+  `specific_person`. Una plantilla *official* autora los dos primeros; *ad_hoc* añade el tercero.
+- **Ámbitos:** `unit_scope_type` admite `unit_exact`, `unit_subtree`, `unit_type`, `all_units` y
+  `context_exact`.
+- **No borres los `case` de `document_owner` del camino de ejecución.** El `CHECK` cubre la columna
+  `resolver_type`, pero el JSONB `signature_flow_steps.signers` no lo valida nadie y manda sobre
+  ella: un paso legado puede traer ese valor, y sin el `case` no firmaría nadie, en silencio. Es el
+  defecto 1.19, con su plan de cierre (filtrar y migrar, en ese orden).
+- Criterio: lo que la web no autora, no existe.
+
+## El entregable: qué se debe, quién lo debe, qué se produjo
+
+| Pregunta | Dónde vive |
+|---|---|
+| **Qué se debe** | `task_items`. Su identidad es *(tarea, plantilla, puesto que lo produce)* |
+| **Quién lo debe** | `task_item_tenures` — una fila por turno, con quién, en calidad de qué puesto, desde y hasta cuándo |
+| **Qué se produjo** | `document_versions` (la ronda: llenar → firmar) + `document_version_uploads` (cada corrección del archivo, con su autor) |
+
+No existen `task_assignments`, `task_item_handovers` ni `documents`.
+
+1. **`task_items.assigned_person_id` es una caché.** Su único escritor es el trigger
+   `trg_task_item_tenures_sync`, y en el editor genérico es de sólo lectura. Para mover el
+   responsable está el traspaso, no un `UPDATE`.
+2. **`responsible_position_id` es obligatorio.** Es el ancla (el puesto, no la persona) y el punto
+   por el que enganchan los cuatro caminos de relevo. Si el lanzamiento no encuentra a nadie, no
+   crea el entregable.
+3. **El relevo automático llega hasta antes de la fase de firma.** Esa lista de estados está
+   duplicada en JavaScript (`DOCUMENT_RELAYABLE_STATUSES`) y en el SQL de los triggers. La vigila
+   `DocumentStateService.test.js`, que lee el fichero del esquema y compara.
+4. **Las solicitudes pendientes siguen al responsable**, pero sólo las resueltas por
+   `task_assignee`. La regla es alinear al vigente: un relevo pasa por un estado intermedio sin
+   persona.
+5. **El «Para:» no existe.** El destinatario se deriva del flujo de firma. Un envío sin flujo se
+   rechaza.
+
+El diseño y las decisiones, en
+[`docs/planes/plan_data/asignacion-y-relevo.md`](docs/planes/plan_data/asignacion-y-relevo.md).
+
+## Antes de entregar
+
+| Si hiciste esto | Tiene que pasar |
+|---|---|
+| Cambiaste `postgres_schema.sql` | `bash scripts/docs/gen-dbml.sh` en el mismo commit, y `--check` en verde |
+| Añadiste o moviste una tabla | `node scripts/docs/check-mapa-tablas.mjs` |
+| Cambiaste columnas de proceso o documento | `reset` o `test:char:run`, y luego `bash scripts/docs/gen-campos.sh <pila>` |
+| Cambiaste el modelo | Las páginas del sitio en el mismo commit (skill `deasy-docs`) |

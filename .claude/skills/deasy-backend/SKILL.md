@@ -185,6 +185,18 @@ tu función y hace `commit`; ante cualquier error hace `rollback` y propaga el e
    AND filtros`, con las columnas del `SET` sin cualificar. Prueba el SQL nuevo con `PREPARE` en
    psql. `grep "UPDATE.*JOIN"` no encuentra nada, porque el SQL ocupa varias líneas.
 
+## Textos legales
+
+Viven sólo en el almacén (`deasy-legal`, con retención COMPLIANCE).
+
+- El bootstrap los deja precargados como borrador (`precargarBorradores`, con `textosIniciales()`),
+  uno por cada clase que no tenga ninguna fila, y no publica. Va después de `adoptarDelArchivo`.
+- En el harness los publica `npm run test:char:legal`, que corre dentro de `test:char:fixture`
+  después del bootstrap y antes del seed, usa la API del sistema y es idempotente.
+- Los textos están en `backend/services/legal/textos/` y los goldens dependen de su contenido byte a
+  byte.
+- Los buckets los crea el backend. Si el archivo legal está vacío, el arranque lo avisa.
+
 ## Antes de entregar
 
 Con la pila de tu worktree (`bash scripts/stack.sh <letra> exec -T backend …`):
