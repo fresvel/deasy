@@ -86,10 +86,8 @@ Los crea el bootstrap (`/setup` → «usar datos de ejemplo»); no hay ningún s
 Son tres: **admin**, **gestor** y **usuario**.
 
 Las cédulas y contraseñas están en `CLAUDE.md`, en la raíz del repositorio — **no aquí, porque
-esta página es pública**. Dos avisos que sí conviene tener a mano:
+esta página es pública**. Un aviso que sí conviene tener a mano:
 
-- La contraseña del **gestor no sigue el patrón** de las otras dos. Es la única excepción y se
-  pierde mucho tiempo con ella.
 - El router **bloquea el espacio de usuario para el admin** (`meta: { blockedForAdmin: true }`),
   así que para probar el dossier o las firmas hay que entrar como gestor o usuario.
 

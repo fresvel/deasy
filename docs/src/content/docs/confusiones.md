@@ -22,25 +22,23 @@ Esta lista ahorra horas. Son incoherencias reales del repositorio, verificadas.
 
 8.  **El radio es la escala de Tailwind y hoy son tres pasos.** Esto decia lo contrario —que `rounded-lg` valia 16px y la escala estaba invertida porque `theme.css` pisaba el espacio de nombres `--radius-*`— y **era cierto hasta que se arreglo**: ese fichero ya no existe y `--radius-lg` vale `.5rem`, o sea los 8px de Tailwind. Lo que sorprende ahora es otra cosa: de los 22 valores de radio que llego a haber, el 81% de los usos ya estaba en **tres** (16, 12 y la pastilla), y el resto era la misma pieza escrita de varias maneras. Queda **un** radio arbitrario en todo el frontend, y es relativo a proposito (`5%`, escala con su caja); lo sostiene `check:no-arbitrary` con techo.
 
-9.  **La contraseña del gestor no sigue el patrón de las otras dos.** Está en `CLAUDE.md`, que no se publica.
+9. No existe `artifact_stage`** pese a estar descrito en la documentación de arquitectura. La realidad es `ediciones.lifecycle_state` con tres valores.
 
-10. **No existe `artifact_stage`** pese a estar descrito en la documentación de arquitectura. La realidad es `ediciones.lifecycle_state` con tres valores.
-
-11. **No hay tabla de auditoria transversal.** Solo bitacoras especificas por dominio.
+10. No hay tabla de auditoria transversal.** Solo bitacoras especificas por dominio.
 
 12. ~~**`docker/docs/Dockerfile` es una imagen huerfana**~~ — **RESUELTO.** Hoy `docs` es un servicio de primera clase en `docker/compose.dev.yml`, y este sitio se sirve desde ahi.
 
-13. **`docker/README.md` documenta puertos de RabbitMQ en qa y prod que los overlays ya no publican.**
+12. `docker/README.md` documenta puertos de RabbitMQ en qa y prod que los overlays ya no publican.**
 
-14. **`program_router.js` y `unit_router.js` son literalmente el mismo router duplicado**, y `notification_router.js` duplica dos endpoints de `chat_router.js`.
+13. `program_router.js` y `unit_router.js` son literalmente el mismo router duplicado**, y `notification_router.js` duplica dos endpoints de `chat_router.js`.
 
-15. **`backend/public/` esta vacia** pese a montarse con `express.static`.
+14. `backend/public/` esta vacia** pese a montarse con `express.static`.
 
 16. ~~**Coexisten dos configuraciones de ESLint en el frontend**~~ — **RESUELTO**, `.eslintrc.js` ya no existe. Lo que sigue describe el problema de entonces:: `eslint.config.cjs` (flat config, la efectiva con ESLint 10) y `.eslintrc.js` (legacy, residual e inerte).
 
-17. **No hay `.env` dentro de `frontend/` ni de `backend/`**: viven en `docker/`, y el modelo de referencia es `docker/.env_model`.
+16. No hay `.env` dentro de `frontend/` ni de `backend/`**: viven en `docker/`, y el modelo de referencia es `docker/.env_model`.
 
-18. **`ad_hoc` y `user_added` suenan igual y son DOS EJES DISTINTOS.** `catalogo_documental.template_scope` (`official` | `ad_hoc`) dice **de quien es el papel**; `task_items.origin_kind` (`process_defined` | `user_added`) dice **de donde vino la obligacion**. Son independientes, y la combinacion mas comun es justo la que parece contradictoria: **toda** tarea ad-hoc de hoy es `user_added` **con un formato `official`** — alguien encarga a mano un documento con el formato de la institucion. La confusion esta tambien **en la pantalla**: el modal de borrador rotula el eje del formato con las palabras del otro (*«De usuario (ad-hoc)»* / *«De proceso (oficial)»*), y el presentador deja uno de los dos valores en latin. Los cuatro nombres estan decididos para cambiar a `origen` (`lanzamiento` | `encargo`) y `propiedad` (`institucional` | `personal`), que es la distincion que `emails.tipo` ya nombra asi.
+17. `ad_hoc` y `user_added` suenan igual y son DOS EJES DISTINTOS.** `catalogo_documental.template_scope` (`official` | `ad_hoc`) dice **de quien es el papel**; `task_items.origin_kind` (`process_defined` | `user_added`) dice **de donde vino la obligacion**. Son independientes, y la combinacion mas comun es justo la que parece contradictoria: **toda** tarea ad-hoc de hoy es `user_added` **con un formato `official`** — alguien encarga a mano un documento con el formato de la institucion. La confusion esta tambien **en la pantalla**: el modal de borrador rotula el eje del formato con las palabras del otro (*«De usuario (ad-hoc)»* / *«De proceso (oficial)»*), y el presentador deja uno de los dos valores en latin. Los cuatro nombres estan decididos para cambiar a `origen` (`lanzamiento` | `encargo`) y `propiedad` (`institucional` | `personal`), que es la distincion que `emails.tipo` ya nombra asi.
 
 ## Usuarios y accesos de referencia
 
@@ -48,10 +46,8 @@ Los crea el **bootstrap** (`/setup` → «usar datos de ejemplo»). **No hay nin
 alternativo.** Son tres perfiles: **admin**, **gestor** y **usuario**.
 
 Las cédulas y contraseñas están en `CLAUDE.md`, en la raíz del repositorio — **no aquí, porque
-esta página es pública**. Dos avisos que sí conviene tener a mano:
+esta página es pública**. Un aviso que sí conviene tener a mano:
 
-- La contraseña del **gestor no sigue el patrón** de las otras dos. Es la única excepción y se
-  pierde mucho tiempo con ella.
 - El **gestor tiene además rol de usuario**, de momento.
 
 :::caution[El admin no puede probar el dossier ni las firmas]
