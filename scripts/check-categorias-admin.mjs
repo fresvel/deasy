@@ -2,7 +2,7 @@
 // Detector de «categoria de tabla que /admin no enseña, y grupo que nombra una que no existe».
 //
 // POR QUE EXISTE. El editor generico de `/admin` agrupa sus tablas en SIETE grupos
-// (`AdminView.GROUP_DEFS`), y cada grupo nombra las CATEGORIAS que muestra. Las categorias las
+// (`AdminView.TODOS_LOS_GRUPOS`), y cada grupo nombra las CATEGORIAS que muestra. Las categorias las
 // declara el backend, una por tabla, en `config/sqlTables.js`. Son dos listas en dos lenguajes, en
 // dos lados del sistema, y **nadie las cruzaba**.
 //
@@ -51,12 +51,16 @@ const categoriasDeclaradas = () => {
   return new Set([...fuente.matchAll(/^\s*category: "([^"]+)"/gm)].map((m) => m[1]));
 };
 
-// Las que `/admin` enseña: todo lo que aparece en un `main:` o un `support:` de `GROUP_DEFS`.
+// Las que `/admin` enseña: todo lo que aparece en un `main:` o un `support:` de `TODOS_LOS_GRUPOS`.
+// Desde 9ce010a4 (2026-12-01) AdminView sirve DOS ámbitos, /admin y /procesos, y `GROUP_DEFS` es
+// sólo el FILTRO del ámbito (`TODOS_LOS_GRUPOS.filter(...)`): la lista literal se llama
+// `TODOS_LOS_GRUPOS`. Leyendo `GROUP_DEFS` esta puerta no encontraba ningún `main:` y daba por
+// invisibles todas las categorías, en rojo en CI desde ese commit sin que ninguna lo fuera.
 const categoriasEnseñadas = () => {
   const fuente = fs.readFileSync(VISTA, "utf8");
-  const ini = fuente.indexOf("const GROUP_DEFS");
+  const ini = fuente.indexOf("const TODOS_LOS_GRUPOS");
   if (ini < 0) {
-    console.error("check:categorias-admin FALLA — no encuentro `GROUP_DEFS` en AdminView.vue.");
+    console.error("check:categorias-admin FALLA — no encuentro `TODOS_LOS_GRUPOS` en AdminView.vue.");
     process.exit(1);
   }
   // Hasta el cierre del array, y SIN los comentarios: una categoria nombrada en una lapida
@@ -134,7 +138,7 @@ for (const c of presentacionHuerfana) {
   );
 }
 console.error(
-  "\nLas TRES listas: `backend/config/sqlTables.js` (category:), `AdminView.GROUP_DEFS`"
+  "\nLas TRES listas: `backend/config/sqlTables.js` (category:), `AdminView.TODOS_LOS_GRUPOS`"
   + " y `AdminView.CATEGORIA_UI`.\n"
 );
 process.exit(1);
