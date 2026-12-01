@@ -1195,6 +1195,7 @@ Table "role_permissions" {
 
 Table "roles" {
   "id" int4 [pk, not null, increment]
+  "code" varchar(40) [unique, not null, check: `(code)::text ~ '^[a-z][a-z0-9_]*$'::text`]
   "name" varchar(120) [unique, not null]
   "description" varchar(255)
   "is_active" int2 [not null, default: 1]

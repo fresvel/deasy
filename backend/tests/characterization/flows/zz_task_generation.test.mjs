@@ -98,11 +98,9 @@ test("POST /admin/terms/:termId/generate-tasks con periodo inexistente -> 404", 
   matchSnapshot(SUITE, "generate_tasks_periodo_inexistente", snapshotShape(res, OBJ_OPTS));
 });
 
-// OJO: aquí NO vale probar el 403 con el usuario "usuario". Parece de baja privilegia,
-// pero `cargo_role_map` lo ELEVA a GestorEjecucionProcesos por su cargo DOCENTE (ver
-// config.mjs), así que SÍ tiene process_execution.create y el lanzamiento le sale 200
-// — mutando la base antes del test de lanzamiento de abajo. El 403 por permisos ya está
-// cubierto en rbac.test.mjs; aquí basta la puerta de autenticación, que no muta.
+// Aquí basta la puerta de autenticación, que no muta. Lanzar es `lanzamientos.crear`, que
+// desde F33.P2.T2 sólo tienen Procesos y Administrador (decisión 1 de F33.P1.T6): el
+// "usuario" ya no lanza. Su 403 por permiso se fija en rbac.test.mjs.
 test("POST /admin/process-definitions/:id/launch sin token -> 401", async () => {
   const res = await post(`/admin/process-definitions/${DEFINITION_ID}/launch`, { body: { term_id: TERM_ID } });
   assert.equal(res.status, 401, `debería exigir token, devolvió ${res.status}`);

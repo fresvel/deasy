@@ -96,9 +96,9 @@ export const requireAnyRole = (roles = []) => async (req, res, next) => {
 
 export const requireRouteUserAccess = ({
   idParam = "id",
-  resource = "users",
-  action = "read",
-  elevatedRoles = action === "read" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
+  resource = "mi_cuenta",
+  action = "leer",
+  elevatedRoles = action === "leer" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
 } = {}) => async (req, res, next) => {
   try {
     const context = await ensureAccessContext(req, res);
@@ -123,9 +123,9 @@ export const requireRouteUserAccess = ({
 
 export const requireCedulaAccess = ({
   cedulaParam = "cedula",
-  resource = "account",
-  action = "read",
-  elevatedRoles = action === "read" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
+  resource = "mi_cuenta",
+  action = "leer",
+  elevatedRoles = action === "leer" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
 } = {}) => async (req, res, next) => {
   try {
     const context = await ensureAccessContext(req, res);
@@ -161,9 +161,9 @@ export const requireCedulaAccess = ({
  */
 export const requirePersonAccess = ({
   personParam = "personId",
-  resource = "account",
-  action = "read",
-  elevatedRoles = action === "read" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
+  resource = "mi_cuenta",
+  action = "leer",
+  elevatedRoles = action === "leer" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
 } = {}) => async (req, res, next) => {
   try {
     const context = await ensureAccessContext(req, res);
@@ -187,10 +187,10 @@ export const requirePersonAccess = ({
   }
 };
 
-export const requireDossierAccess = (action = "read") => requireCedulaAccess({
-  resource: "dossier",
+export const requireDossierAccess = (action = "leer") => requireCedulaAccess({
+  resource: "mi_dossier",
   action,
-  elevatedRoles: action === "read" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
+  elevatedRoles: action === "leer" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
 });
 
 // Corta a quien no tiene perfil de gestión ANTES de mirar la tabla, el método o el cuerpo

@@ -238,7 +238,7 @@
   "my_sends_ajeno_denegado": {
     "status": 403,
     "body": {
-      "message": "No autorizado."
+      "message": "No tienes permisos para realizar esta accion."
     }
   },
   "my_sends_usuario": {

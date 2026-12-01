@@ -86,7 +86,7 @@ export const API_ROUTES = {
   // ── LOS TEXTOS LEGALES, LADO ADMINISTRACION ────────────────────────────────────────────────
   // Cuelgan de `/admin` —la misma convencion que los canales— y NO de `/legal`, que es publico a
   // proposito. Son la misma tabla vista por dos audiencias: el visitante lee lo VIGENTE sin cuenta,
-  // y aqui se redacta, se publica y se retira con sesion y permiso (`legal_documents.*`).
+  // y aqui se redacta, se publica y se retira con sesion y permiso (`documentos_legales.*`).
   ADMIN_LEGAL_DOCUMENTOS: `${API_PREFIX}/admin/legal/documentos`,
   ADMIN_LEGAL_DOCUMENTO: (documentoId) => `${API_PREFIX}/admin/legal/documentos/${documentoId}`,
   ADMIN_LEGAL_DOCUMENTO_PUBLICAR: (documentoId) => `${API_PREFIX}/admin/legal/documentos/${documentoId}/publicar`,

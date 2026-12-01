@@ -70,46 +70,46 @@ router.param('cedula', async (req, res, next, valor) => {
 });
 
 // Obtener dossier completo del usuario
-router.get('/:cedula', requireDossierAccess('read'), dossierController.getDossierByUser);
+router.get('/:cedula', requireDossierAccess('leer'), dossierController.getDossierByUser);
 
 // Rutas para títulos
-router.post('/:cedula/titulos', requireDossierAccess('create'), dossierController.addTitulo);
-router.put('/:cedula/titulos/:tituloId', requireDossierAccess('update'), dossierController.updateTitulo);
-router.delete('/:cedula/titulos/:tituloId', requireDossierAccess('delete'), dossierController.deleteTitulo);
+router.post('/:cedula/titulos', requireDossierAccess('crear'), dossierController.addTitulo);
+router.put('/:cedula/titulos/:tituloId', requireDossierAccess('editar'), dossierController.updateTitulo);
+router.delete('/:cedula/titulos/:tituloId', requireDossierAccess('borrar'), dossierController.deleteTitulo);
 
 // Rutas para experiencia
-router.post('/:cedula/experiencia', requireDossierAccess('create'), dossierController.addExperiencia);
-router.put('/:cedula/experiencia/:experienciaId', requireDossierAccess('update'), dossierController.updateExperiencia);
-router.delete('/:cedula/experiencia/:experienciaId', requireDossierAccess('delete'), dossierController.deleteExperiencia);
+router.post('/:cedula/experiencia', requireDossierAccess('crear'), dossierController.addExperiencia);
+router.put('/:cedula/experiencia/:experienciaId', requireDossierAccess('editar'), dossierController.updateExperiencia);
+router.delete('/:cedula/experiencia/:experienciaId', requireDossierAccess('borrar'), dossierController.deleteExperiencia);
 
 // Rutas para referencias
-router.post('/:cedula/referencias', requireDossierAccess('create'), dossierController.addReferencia);
-router.put('/:cedula/referencias/:referenciaId', requireDossierAccess('update'), dossierController.updateReferencia);
-router.delete('/:cedula/referencias/:referenciaId', requireDossierAccess('delete'), dossierController.deleteReferencia);
+router.post('/:cedula/referencias', requireDossierAccess('crear'), dossierController.addReferencia);
+router.put('/:cedula/referencias/:referenciaId', requireDossierAccess('editar'), dossierController.updateReferencia);
+router.delete('/:cedula/referencias/:referenciaId', requireDossierAccess('borrar'), dossierController.deleteReferencia);
 
 // Rutas para formacion (capacitación)
-router.post('/:cedula/formacion', requireDossierAccess('create'), dossierController.addFormacion);
-router.put('/:cedula/formacion/:formacionId', requireDossierAccess('update'), dossierController.updateFormacion);
-router.delete('/:cedula/formacion/:formacionId', requireDossierAccess('delete'), dossierController.deleteFormacion);
+router.post('/:cedula/formacion', requireDossierAccess('crear'), dossierController.addFormacion);
+router.put('/:cedula/formacion/:formacionId', requireDossierAccess('editar'), dossierController.updateFormacion);
+router.delete('/:cedula/formacion/:formacionId', requireDossierAccess('borrar'), dossierController.deleteFormacion);
 
 // Rutas para certificaciones
-router.post('/:cedula/certificaciones', requireDossierAccess('create'), dossierController.addCertificacion);
-router.put('/:cedula/certificaciones/:certificacionId', requireDossierAccess('update'), dossierController.updateCertificacion);
-router.delete('/:cedula/certificaciones/:certificacionId', requireDossierAccess('delete'), dossierController.deleteCertificacion);
+router.post('/:cedula/certificaciones', requireDossierAccess('crear'), dossierController.addCertificacion);
+router.put('/:cedula/certificaciones/:certificacionId', requireDossierAccess('editar'), dossierController.updateCertificacion);
+router.delete('/:cedula/certificaciones/:certificacionId', requireDossierAccess('borrar'), dossierController.deleteCertificacion);
 
 // Rutas para investigación
-router.post('/:cedula/investigacion/:tipo', requireDossierAccess('create'), dossierController.addInvestigacionItem);
-router.put('/:cedula/investigacion/:tipo/:itemId', requireDossierAccess('update'), dossierController.updateInvestigacionItem);
-router.delete('/:cedula/investigacion/:tipo/:itemId', requireDossierAccess('delete'), dossierController.deleteInvestigacionItem);
+router.post('/:cedula/investigacion/:tipo', requireDossierAccess('crear'), dossierController.addInvestigacionItem);
+router.put('/:cedula/investigacion/:tipo/:itemId', requireDossierAccess('editar'), dossierController.updateInvestigacionItem);
+router.delete('/:cedula/investigacion/:tipo/:itemId', requireDossierAccess('borrar'), dossierController.deleteInvestigacionItem);
 
 // Ruta para subir documento PDF al dossier
-router.post('/:cedula/documentos/:tipoDocumento/:registroId', requireDossierAccess('update'), upload.single('archivo'), dossierController.uploadDossierDocument);
+router.post('/:cedula/documentos/:tipoDocumento/:registroId', requireDossierAccess('editar'), upload.single('archivo'), dossierController.uploadDossierDocument);
 
 // Ruta para obtener URL temporal del documento
-router.get('/:cedula/documentos/:tipoDocumento/:registroId', requireDossierAccess('read'), dossierController.getDossierDocumentUrl);
+router.get('/:cedula/documentos/:tipoDocumento/:registroId', requireDossierAccess('leer'), dossierController.getDossierDocumentUrl);
 
 // Ruta para eliminar documento PDF del dossier (sin eliminar el registro)
-router.delete('/:cedula/documentos/:tipoDocumento/:registroId', requireDossierAccess('delete'), dossierController.deleteDossierDocumentOnly);
+router.delete('/:cedula/documentos/:tipoDocumento/:registroId', requireDossierAccess('borrar'), dossierController.deleteDossierDocumentOnly);
 
 // Va al final a proposito: recoge lo que multer rechaza en CUALQUIERA de las rutas de arriba.
 router.use(handleUploadError);

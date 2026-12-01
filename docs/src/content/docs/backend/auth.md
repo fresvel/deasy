@@ -163,7 +163,7 @@ RBAC son las siglas de *Role-Based Access Control*, control de acceso basado en 
 ```mermaid
 %% diagrama 06 — RBAC: de recursos y acciones hasta el rol asignado
 flowchart TD
-    RXA["resources x actions"] --> PERM["permissions<br/>(#quot;dossier.read#quot;, #quot;signature_flows.update#quot;, ...)"]
+    RXA["resources + sus actions"] --> PERM["permissions<br/>(#quot;mi_dossier.leer#quot;, #quot;firmas.firmar#quot;, ...)"]
     PERM --> RPERM["role_permissions"]
     RPERM --> ROLES["roles"]
     ROLES --> RASG["role_assignments<br/>(persona + rol + UNIDAD)"]
@@ -171,13 +171,15 @@ flowchart TD
     CRM["cargo_role_map"] --> POSA
 ```
 
-Veinte recursos (`account`, `dossier`, `security`, `people`, `units`, `academic_terms`, `process_definitions`, `process_execution`, `templates`, `documents`, `fill_flows`, `signature_flows`, `contracts`, `channels`, `legal_documents`, `datos_sensibles`, `datos_pago`, `catalogos`, `bitacora_sensible`, `correcciones_estructura`) por cinco acciones (`read`, `create`, `update`, `delete`, `manage`) dan **100 permisos**, y hay **13 roles** — medido en la base sembrada el 2026-09-10. Aquí ponía «trece recursos» y «70 permisos», que ni siquiera cuadraban entre sí: trece por cinco son 65.
+Desde el 2026-12-01 (frente F33, decisiones D-24 y D-25) hay **tres roles** —`administrador`, `usuario` y `procesos`, con nombre visible Administrador, Usuario y Procesos— y **23 recursos, cada uno con sólo sus acciones**: **68 permisos** y **96 concesiones** en la base sembrada. Seis recursos son de **lo propio** (`mi_cuenta`, `mi_dossier`, `mis_tareas`, `mis_documentos`, `firmas`, `chat`) y diecisiete de **configuración** por área. El Usuario tiene sólo lo propio; Procesos, `procesos`, `plantillas` sin `codigo`, `lanzamientos` y la lectura de `estructura`, `puestos` y `calendario`; el Administrador, todo. El catálogo completo, con cada acción y qué protege, en [Permisos](/complemento/permisos/). Hasta esa fecha eran 13 roles y 20 recursos × 5 acciones = 100 permisos, y un mismo recurso abría lo propio y lo de todos.
+
+**Cada rol tiene un código fijo además de su nombre**, y el sistema lo reconoce por el código: `/setup` cuenta administradores por `administrador`, `recover:admin` y el bootstrap reparten por código, y quien no tiene rol vigente recibe el de código `usuario`. Renombrar un rol no reabre la instalación ni deja a nadie sin permisos; cambiar el código lo rechaza la base (`trg_roles_codigo_fijo`). `getUserAccess` devuelve `roleCodes` junto a `roleNames`, `isAdmin` sale del código y `hasAnyRole` compara códigos.
 
 Dos sutilezas importantes:
 
-1.  **Los roles son contextuales a una unidad.** Puedes ser `GestorProcesos` en la Facultad de Ingeniería y nadie en el resto de la universidad. La tabla `role_assignments` lleva `unit_id` y un `max_depth`: hasta que profundidad del subarbol organizativo se hereda el rol.
+1.  **Los roles se asignan en una unidad, pero valen en todo el sistema.** La tabla `role_assignments` lleva `unit_id` y un `max_depth` (hasta qué profundidad del subárbol se heredaría el rol), y ninguno de los dos interviene al calcular permisos: tener el rol Procesos en una facultad deja configurar procesos en toda la universidad. El ámbito por unidad es una fase propia de F33 (D-23).
 
-2.  **Hay roles derivados automáticamente del puesto.** La tabla `cargo_role_map` dice, por ejemplo, “el cargo DOCENTE otorga el rol GestorEjecucionProcesos”. Y un **trigger de PostgreSQL** (`trg_position_assignments_after_insert`) crea esas asignaciones con `source=’derived’` cuando alguien ocupa el puesto, y las revoca cuando lo deja. Ese mismo trigger **reasigna los entregables abiertos** al nuevo ocupante.
+2.  **Un cargo podría dar un rol solo, y hoy ninguno lo da.** La tabla `cargo_role_map` diría “el cargo X otorga el rol Y”, y un **trigger de PostgreSQL** (`trg_position_assignments_after_insert`) crearía esas asignaciones con `source=’derived’` al ocupar el puesto y las revocaría al dejarlo. Desde el 2026-12-01 la siembra la deja **vacía** (F33.P2.T3): hasta entonces todo docente recibía por su cargo el rol de ejecutor y con él leía tablas enteras. El trigger sigue, y además **reasigna los entregables abiertos** al nuevo ocupante.
 
 Los middlewares están en `backend/middlewares/rbac.js`:
 
@@ -185,17 +187,17 @@ Los middlewares están en `backend/middlewares/rbac.js`:
 |:----------------------------------|:-------------------------------------------------------------------------------------------------|
 | `loadAccessContext`               | Carga roles y permisos en `req.auth` / `req.access`; 401 si el usuario no existe o esta inactivo |
 | `requirePermissions(reqs, {all})` | Que tenga el permiso (OR por defecto, AND con `{all:true}`)                                      |
-| `requireAnyRole(roles)`           | Que tenga alguno de los roles indicados                                                          |
-| `requireRouteUserAccess({...})`   | Que sea **el dueno** del recurso **o** tenga rol elevado, *y* además el permiso                  |
+| `requireAnyRole(roles)`           | Que tenga alguno de los roles indicados, **por código**                                          |
+| `requireRouteUserAccess({...})`   | Que sea **el dueno** del recurso **o** tenga rol elevado (hoy sólo `administrador`), *y* además el permiso |
 | `requireCedulaAccess({...})`      | Igual, comparando por **número de documento**. Sólo lo usa el expediente                        |
 | `requirePersonAccess({...})`      | Igual, comparando por **id de persona**. La foto y el escaneo entran por aquí                   |
-| `requireDossierAccess(action)`    | Azucar sintáctico sobre el anterior con `resource: "dossier"`                                    |
+| `requireDossierAccess(action)`    | Azucar sintáctico sobre `requireCedulaAccess` con `resource: "mi_dossier"`                       |
 | `requireSqlAdminPermission(...)`  | Deduce el recurso desde `req.params.table` y la acción desde el método HTTP. **Una tabla del editor sin recurso queda cerrada** |
-| `requirePerfilDeGestion`          | Que quien llama tenga **perfil de gestión** (`tienePerfilDeGestion` de `config/rbacPolicy.js`). Va **antes** de `requireSqlAdminPermission` en `/admin/sql/:tabla`, en los cuatro métodos: el rol `Usuario` recibe 403 aunque tenga permisos sobre recursos que comparte con la gestión |
+| `requirePerfilDeGestion`          | Que quien llama tenga **perfil de gestión** (`tienePerfilDeGestion` de `config/rbacPolicy.js`). Va **antes** de `requireSqlAdminPermission` en `/admin/sql/:tabla`, en los cuatro métodos: el rol `usuario` recibe 403: sólo tiene recursos propios |
 
 :::note[La API de administración es sólo para la gestión (2026-12-01)]
 
-Hasta esa fecha `/admin/sql/:tabla` servía tablas enteras al rol `Usuario`, porque `requireSqlAdminPermission` sólo mira el recurso de la tabla y `Usuario` tiene, por ejemplo, `documents.create` y `process_execution.create` para trabajar con lo suyo. Ahora la ruta exige además el perfil de gestión. Por decisión del dueño, de momento ese perfil lo tienen el administrador y los gestores de procesos (`AdminSistema`, `GestorProcesos`, `GestorPlantillas`, `GestorDocumental`, `GestorFirmas`). `GestorEjecucionProcesos` **no** cuenta: es el rol del ejecutor, que todo docente recibe por su cargo, y con él cualquier docente leía esas tablas enteras. La condición vive en una sola función, `tienePerfilDeGestion`, que pasará a deducirse de permisos.
+Hasta esa fecha `/admin/sql/:tabla` servía tablas enteras al rol del usuario, porque `requireSqlAdminPermission` sólo mira el recurso de la tabla y ese rol compartía recursos con la gestión para trabajar con lo suyo. Ahora la ruta exige además el perfil de gestión, y desde F33.P2.T2 **se deduce de los permisos**: lo tiene quien tiene algún permiso sobre un recurso de configuración (Procesos y Administrador). El Usuario sólo tiene recursos propios y no entra. La condición vive en una sola función, `tienePerfilDeGestion`. Dentro, cada tabla pide además su recurso: el gestor (Procesos) no lee `tasks`, `turnos` ni `document_versions`, que son `ejecucion`, sólo del Administrador.
 
 Lo único que el usuario leía de esa API eran tres catálogos para los filtros de firmante; ahora tienen ruta propia en `/sign/signer-filters` ([la firma](/datos/firmas-y-dominios/)).
 
@@ -209,43 +211,43 @@ Por un **IDOR** real y cerrado. IDOR (*Insecure Direct Object Reference*) es el 
 
 :::danger[Una tabla sin recurso NO cae a ningún permiso por defecto]
 
-Hasta el 2026-09-10, `resolveTableResource` devolvía `process_definitions` para toda tabla que no estuviera en `TABLE_RESOURCE_MAP`. Diecinueve tablas —`documentos_identidad`, `emails`, `telefonos`, `direcciones` y todos los catálogos— quedaron así bajo el permiso de **procesos**: `GestorProcesos` podía editar cédulas, y `GestorTalentoHumano`, que gestiona personas, ni siquiera podía leerlas. Se midió con un `PUT` de cuerpo vacío, que responde 400 si la petición pasó el guard y 403 si no.
+Hasta el 2026-09-10, `resolveTableResource` devolvía `process_definitions` para toda tabla que no estuviera en `TABLE_RESOURCE_MAP`. Diecinueve tablas —`documentos_identidad`, `emails`, `telefonos`, `direcciones` y todos los catálogos— quedaron así bajo el permiso de **procesos**: el gestor de procesos podía editar cédulas, y el de talento humano, que gestiona personas, ni siquiera podía leerlas. Se midió con un `PUT` de cuerpo vacío, que responde 400 si la petición pasó el guard y 403 si no.
 
 Ahora una tabla sin recurso **resuelve a `null` y se niega**, y `config/rbacCatalog.test.js` exige que toda tabla de `sqlTables.js` tenga el suyo. El frontend ya no lleva su propia copia del mapa: `/admin/sql/meta` devuelve cada tabla con su `resource`, y sólo las que quien pregunta puede leer.
 
 :::
 
-**Dos recursos son sensibles** —`datos_sensibles` y `datos_pago`, con `sensible: true` en el catálogo— y tienen reglas propias: `Auditor` no los recibe, `Usuario` tampoco, y cada lectura ajena y cada escritura queda en `accesos_sensibles`. Quién los lee y cómo es el rastro, en [Permisos](/complemento/permisos/).
+**Dos recursos son sensibles** —`datos_sensibles` y `datos_pago`, con `sensible: true` en el catálogo— y tienen reglas propias: sólo los tiene el Administrador, y cada lectura ajena y cada escritura queda en `accesos_sensibles`. Quién los lee y cómo es el rastro, en [Permisos](/complemento/permisos/).
 
-El catalogo canonico esta en `backend/config/rbacCatalog.js` (352 líneas) y es la **fuente de verdad**, no la base. Llega a la base por dos caminos, y no hacen lo mismo:
+El catalogo canonico esta en `backend/config/rbacCatalog.js` y es la **fuente de verdad**, no la base. Llega a la base por dos caminos, y no hacen lo mismo:
 
 | Camino | Cuándo | Qué hace con lo que ya hay |
 |---|---|---|
-| `seedBaseRbacCatalog` (`SystemBootstrapService.js`) | `POST /system/bootstrap/initialize` —`409` si ya está instalado— y `npm run recover:admin` | **Reescribe**: borra y vuelve a escribir `role_permissions` de cada rol, y reactiva y renombra recursos, acciones y permisos |
+| `seedBaseRbacCatalog` (`SystemBootstrapService.js`) | `POST /system/bootstrap/initialize` —`409` si ya está instalado— y `npm run recover:admin` | **Reescribe y borra**: borra los roles, recursos, acciones, permisos y concesiones que el catálogo ya no tiene (con sus asignaciones y su mapa cargo-rol), borra y vuelve a escribir `role_permissions` de cada rol, y reactiva y renombra recursos, acciones y permisos. Un rol que ya existe **conserva su nombre**: se reconoce por el código |
 | `sincronizarCatalogoRbac` (`services/system/sincronizarCatalogoRbac.js`) | **Cada arranque del backend** | **Sólo añade**, y sólo concede lo que acaba de crear |
 
 Los dos sacan el código y la descripción de cada permiso de la misma lista, `PERMISSION_CATALOG`, así que un permiso llegado al arrancar es idéntico al sembrado al instalar.
 
 :::caution[Al arrancar sólo se AÑADE — y sólo se concede lo recién creado]
-Aquí ponía «NO se resiembra en cada arranque», y hasta el 2026-09-10 era verdad: el catálogo sólo llegaba a la base al instalar o al recuperar el admin. En una base ya instalada, los cuatro recursos de ese día (`datos_sensibles`, `datos_pago`, `catalogos`, `bitacora_sensible`) no llegaban nunca, y como una tabla sin permiso queda cerrada, sus tablas se quedaban **inaccesibles para todos menos `AdminSistema`**.
+Aquí ponía «NO se resiembra en cada arranque», y hasta el 2026-09-10 era verdad: el catálogo sólo llegaba a la base al instalar o al recuperar el admin. En una base ya instalada, los cuatro recursos de ese día (`datos_sensibles`, `datos_pago`, `catalogos`, `bitacora_sensible`) no llegaban nunca, y como una tabla sin permiso queda cerrada, sus tablas se quedaban **inaccesibles para todos menos el administrador**.
 
 Ahora cada arranque, en **una sola transacción**:
 
-1. Inserta los recursos, acciones y permisos del catálogo que falten (`ON CONFLICT DO NOTHING`). **No actualiza ni borra nada**: un permiso desactivado sigue desactivado y un nombre cambiado a mano se queda.
-2. Concede según `ROLE_PERMISSION_MATRIX` **sólo los permisos que acaba de crear**. Un permiso que ya existía no se vuelve a conceder: si un rol no lo tiene, es que alguien se lo quitó.
-3. Si no hay roles, no hace nada: una base virgen la siembra el bootstrap.
+1. Inserta los roles (por código), recursos, acciones y permisos del catálogo que falten (`ON CONFLICT DO NOTHING`). **No actualiza ni borra nada**: un permiso desactivado sigue desactivado y un nombre cambiado a mano se queda.
+2. Concede según `ROLE_PERMISSION_MATRIX` **sólo lo que acaba de crear**: a un rol nuevo, su paquete entero; a uno que ya existía, sólo los permisos nuevos. Un permiso que ya existía no se vuelve a conceder: si un rol no lo tiene, es que alguien se lo quitó.
+3. **No se apaga si no hay roles** (desde F33.P2.T2): en una base virgen siembra los tres roles y el catálogo entero. La instalación sigue abierta igual, porque `/setup` la da por hecha cuando hay un administrador asignado, no cuando hay roles. Medido el 2026-12-01 tras un reseteo: `3 rol(es), 23 recurso(s), 11 accion(es), 68 permiso(s) y 96 concesion(es)`, y `/setup` siguió en modo `bootstrap`.
 
 La transacción no es un adorno. Sin ella, un fallo entre crear un permiso y concederlo lo dejaría creado y sin conceder **para siempre**, porque en el arranque siguiente ya «existiría» y la regla 2 lo daría por quitado a mano.
 
 **Si falla, el backend arranca igual** y lo dice en el log (`CATALOGO RBAC SIN SINCRONIZAR`). Es a propósito, porque el fallo cae del lado seguro: lo nuevo sigue cerrado y nadie ve de más. Si todo va bien, el log dice `Catalogo RBAC al dia` o `Catalogo RBAC sincronizado: …`.
 
-Medido en una base con los cuatro recursos borrados a mano: al reiniciar volvieron 4 recursos, 20 permisos y 34 concesiones, las mismas que siembra el bootstrap. Un permiso preexistente quitado a un rol (`people.read` de `GestorFirmas`) no volvió, y un segundo reinicio no cambió nada.
+Medido el 2026-09-10 en una base con cuatro recursos borrados a mano: al reiniciar volvieron, con las mismas concesiones que siembra el bootstrap; un permiso preexistente quitado a un rol no volvió, y un segundo reinicio no cambió nada. Las mismas garantías, con el catálogo nuevo, las fija `sincronizarCatalogoRbac.test.js`.
 
 **Lo que el arranque NO propaga**, y sigue siendo del bootstrap o de `recover:admin`:
 
 - dar o quitar a un rol un permiso **que ya existe** (cambiar la matriz de un recurso viejo);
-- renombrar o redescribir recursos, acciones y permisos;
-- crear un **rol** nuevo: sus concesiones se saltan mientras el rol no exista.
+- renombrar o redescribir roles, recursos, acciones y permisos;
+- borrar lo que el catálogo ya no tiene.
 
 Y hay un caso que no puede distinguir: un permiso **borrado** de `permissions` —no quitado a un rol, borrado— es igual que uno que nunca existió, así que vuelve con sus concesiones.
 :::

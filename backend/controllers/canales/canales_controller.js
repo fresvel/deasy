@@ -38,7 +38,7 @@ export const estadoDeCanales = async (req, res) => {
     },
     // Se dice si PUEDE pedirlo, para que la pantalla no ofrezca un botón que va a dar 403. La
     // comprobación de verdad la hace la ruta del QR: esto es cortesía, no seguridad.
-    puedeVerQr: rbac().can(req.access, "channels", "manage"),
+    puedeVerQr: rbac().can(req.access, "canales", "vincular"),
     canales: respuesta.canales ?? [],
   });
 };

@@ -304,7 +304,7 @@ const exigirPasoEditable = async (ctx, pasoId) => {
 
 
 export const TABLE_HOOKS = {
-  // ⚠️ LA BITACORA NO SE ESCRIBE DESDE /admin -- ni AdminSistema, que tiene `manage` de todo--. Una
+  // ⚠️ LA BITACORA NO SE ESCRIBE DESDE /admin -- ni el administrador, que lo tiene todo--. Una
   // entrada dada de alta a mano es una entrada FALSA con aspecto de verdadera. Las altas las hace
   // `AccesosSensiblesService`; modificar y borrar los rechaza ademas el trigger del esquema.
   accesos_sensibles: {

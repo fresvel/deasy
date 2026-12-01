@@ -1,19 +1,19 @@
 import {
   ADMIN_ROLES,
+  CONFIG_RESOURCES,
   MANAGEMENT_ROLES,
   OPERATIVE_READ_ROLES,
   OPERATIVE_WRITE_ROLES,
-  PROCESS_MANAGEMENT_ROLES,
   SENSITIVE_RESOURCES,
   TABLE_RESOURCE_MAP
 } from "./rbacCatalog.js";
 
 export {
   ADMIN_ROLES,
+  CONFIG_RESOURCES,
   MANAGEMENT_ROLES,
   OPERATIVE_READ_ROLES,
   OPERATIVE_WRITE_ROLES,
-  PROCESS_MANAGEMENT_ROLES,
   SENSITIVE_RESOURCES,
   TABLE_RESOURCE_MAP
 };
@@ -22,8 +22,8 @@ export {
 //
 // ⚠️ HASTA EL 2026-09-10 DEVOLVIA `process_definitions` POR DEFECTO. Parecia prudente -- «algo la
 // protegera»-- y era lo contrario: diecinueve tablas, cedulas y correos incluidos, quedaron
-// gobernadas por el permiso de PROCESOS sin que nadie lo decidiera. GestorProcesos editaba cedulas y
-// GestorTalentoHumano, que gestiona personas, no las podia ni leer. Un valor por defecto en un control
+// gobernadas por el permiso de PROCESOS sin que nadie lo decidiera: el gestor de procesos editaba
+// cedulas y el de talento humano, que gestiona personas, no las podia ni leer. Un valor por defecto en un control
 // de acceso es un permiso que nadie ha concedido.
 //
 // `Object.hasOwn` y no `MAPA[nombre]`: en un objeto literal, «constructor» o «toString» devuelven
@@ -36,32 +36,31 @@ export const resolveTableResource = (tableName = "") => {
 // Si los accesos a este recurso van a la bitacora `accesos_sensibles`.
 export const esRecursoSensible = (resource) => SENSITIVE_RESOURCES.includes(resource);
 
+// La accion del catalogo que pide cada metodo HTTP en el editor de /admin. Un metodo que no es de
+// los cuatro no tiene accion, y sin accion no hay permiso.
 export const actionForHttpMethod = (method = "GET") => {
   const normalizedMethod = String(method || "GET").toUpperCase();
-  if (normalizedMethod === "GET") return "read";
-  if (normalizedMethod === "POST") return "create";
-  if (normalizedMethod === "PUT" || normalizedMethod === "PATCH") return "update";
-  if (normalizedMethod === "DELETE") return "delete";
-  return "manage";
+  if (normalizedMethod === "GET") return "leer";
+  if (normalizedMethod === "POST") return "crear";
+  if (normalizedMethod === "PUT" || normalizedMethod === "PATCH") return "editar";
+  if (normalizedMethod === "DELETE") return "borrar";
+  return null;
 };
 
 // QUIÉN TIENE PERFIL DE GESTIÓN, y es el ÚNICO sitio del backend que lo dice (F32.P1.T3).
 //
-// La API de administración (`/admin/sql/:tabla`) decidía sólo por el permiso del RECURSO de la
-// tabla, y el rol `Usuario` tiene `documents`, `fill_flows`, `signature_flows` y `process_execution`
-// para SUS documentos: medido el 2026-12-01, `usuario@domain.com` leía `tasks`, `turnos` y
-// `document_versions` enteras, sin filtrar por dueño. El permiso por recurso no basta para separar
-// «lo mío» de «lo de todos»; hace falta saber además si quien pide es un perfil de gestión.
-//
-// ⚠️ PROVISIONAL, por nombre de rol. Por decisión del dueño (F32.P2.T2, 2026-12-01) la gestión es
-// «por hoy sólo para el gestor de procesos», más el admin (AdminSistema). La lista es
-// `PROCESS_MANAGEMENT_ROLES`, que hasta hoy no usaba nadie. Quedan FUERA a sabiendas: Auditor,
-// GestorSeguridad, GestorTalentoHumano, GestorUnidades, GestorAcademico y GestorContratacion.
-// Y GestorEjecucionProcesos, el rol que todo DOCENTE recibe por su cargo: ejecuta, no gestiona
-// (F32.P2.T8, 2026-12-01).
-// La definición por PERMISO que pide D-21 es F32.P2.T4/T5: cuando llegue, se sustituye el cuerpo de
-// esta función y nada más — el middleware y el router la llaman por su nombre.
+// La API de administración (`/admin/sql/:tabla`) decide por el recurso de la tabla, pero ese recurso
+// no basta para separar «lo mío» de «lo de todos»: el editor no mira de quién es la fila. Hasta el
+// 2026-12-01 se decidía por una lista de NOMBRES de rol (`PROCESS_MANAGEMENT_ROLES`, provisional).
+// Desde F33.P2.T2 se deduce del PERMISO: tiene perfil de gestión quien tiene algún permiso sobre un
+// recurso de CONFIGURACIÓN (`ambito: "configuracion"` en el catálogo). El rol `usuario` sólo tiene
+// recursos propios (`mi_*`, `mis_*`, `firmas`, `chat`), así que no entra; `procesos` y
+// `administrador`, sí. Un rol nuevo de área entra solo, por lo que se le conceda.
+const PREFIJOS_DE_CONFIGURACION = CONFIG_RESOURCES.map((recurso) => `${recurso}.`);
+
 export const tienePerfilDeGestion = (access) => {
-  const roles = Array.isArray(access?.roleNames) ? access.roleNames : [];
-  return roles.some((rol) => PROCESS_MANAGEMENT_ROLES.includes(rol));
+  if (access?.isAdmin === true) return true;
+  const permisos = Array.isArray(access?.permissions) ? access.permissions : [];
+  return permisos.some((permiso) =>
+    PREFIJOS_DE_CONFIGURACION.some((prefijo) => String(permiso).startsWith(prefijo)));
 };

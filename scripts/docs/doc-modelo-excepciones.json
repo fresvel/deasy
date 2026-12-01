@@ -95,8 +95,7 @@
     "bitacora_sensible": {
       "motivo": "RBAC · recurso de permisos (`bitacora_sensible.read`) que protege la tabla `accesos_sensibles`; no es una tabla.",
       "paginas": [
-        "backend/auth.md",
-        "complemento/permisos.md"
+        "backend/auth.md"
       ]
     },
     "correcciones_estructura": {
@@ -288,12 +287,10 @@
       "motivo": "MEMORIA · cascara 1:1 sobre task_items, sin una sola columna propia.",
       "paginas": [
         "backend/acceso-a-datos.md",
-        "backend/auth.md",
         "backend/errores-e-integraciones.md",
         "backend/index.md",
         "complemento/permisos.md",
         "datos/index.md",
-        "frontend/index.md",
         "modelo/documento.md",
         "modelo/entregable-concreto.md",
         "modelo/flujo-de-firma.md",
@@ -704,15 +701,12 @@
     "process_definitions": {
       "motivo": "RBAC · uno de los 19 RECURSOS de permisos, no una tabla (ver complemento/permisos.md). Decia «13»: eran 15 antes del 2026-09-10 y el frente 20 anadio cuatro.",
       "paginas": [
-        "backend/auth.md",
-        "complemento/permisos.md",
-        "frontend/index.md"
+        "backend/auth.md"
       ]
     },
     "process_execution": {
       "motivo": "RBAC · recurso de permisos (`process_execution.create`), no una tabla.",
       "paginas": [
-        "backend/auth.md",
         "complemento/permisos.md"
       ]
     },
@@ -854,10 +848,7 @@
     "signature_flows": {
       "motivo": "RBAC · uno de los 13 RECURSOS de permisos, no una tabla (ver complemento/permisos.md).",
       "paginas": [
-        "backend/auth.md",
-        "complemento/permisos.md",
-        "frontend/index.md",
-        "modelo/flujo-de-firma.md"
+        "complemento/permisos.md"
       ]
     },
     "signature_request_id": {
@@ -1126,6 +1117,37 @@
       "paginas": [
         "modelo/organizacion.md",
         "modelo/proceso.md"
+      ]
+    },
+    "mi_cuenta": {
+      "motivo": "RBAC · recurso de LO PROPIO del catalogo de F33 (D-25; `mi_cuenta.leer`...), no una tabla (ver complemento/permisos.md).",
+      "paginas": [
+        "backend/auth.md",
+        "complemento/permisos.md"
+      ]
+    },
+    "mi_dossier": {
+      "motivo": "RBAC · recurso de LO PROPIO del catalogo de F33 (D-25; `mi_dossier.leer`...), no una tabla (ver complemento/permisos.md).",
+      "paginas": [
+        "backend/auth.md",
+        "complemento/expediente.md",
+        "complemento/permisos.md"
+      ]
+    },
+    "mis_tareas": {
+      "motivo": "RBAC · recurso de LO PROPIO del catalogo de F33 (D-25; `mis_tareas.leer`...), no una tabla (ver complemento/permisos.md).",
+      "paginas": [
+        "backend/auth.md",
+        "complemento/permisos.md",
+        "frontend/index.md"
+      ]
+    },
+    "mis_documentos": {
+      "motivo": "RBAC · recurso de LO PROPIO del catalogo de F33 (D-25; `mis_documentos.leer`...), no una tabla (ver complemento/permisos.md).",
+      "paginas": [
+        "backend/auth.md",
+        "complemento/permisos.md",
+        "frontend/index.md"
       ]
     }
   },

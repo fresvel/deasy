@@ -67,15 +67,56 @@ test("can concede todo a un admin vía el corto-circuito de hasPermission", () =
   assert.equal(rbac.can({ isAdmin: true }, "loquesea", "create"), true);
 });
 
-// --- hasAnyRole --------------------------------------------------------------
+// --- hasAnyRole: por CODIGO de rol (F33.P2.T1) --------------------------------
 
-test("hasAnyRole detecta la intersección de roles", () => {
-  const access = { roleNames: ["Usuario", "GestorProcesos"] };
-  assert.equal(rbac.hasAnyRole(access, ["GestorProcesos"]), true);
-  assert.equal(rbac.hasAnyRole(access, ["AdminSistema"]), false);
+test("hasAnyRole detecta la intersección por código de rol", () => {
+  const access = { roleNames: ["Usuario", "Procesos"], roleCodes: ["usuario", "procesos"] };
+  assert.equal(rbac.hasAnyRole(access, ["procesos"]), true);
+  assert.equal(rbac.hasAnyRole(access, ["administrador"]), false);
+});
+
+test("hasAnyRole no mira el nombre: un rol renombrado sigue siendo el mismo", () => {
+  const access = { roleNames: ["Dirección del sistema"], roleCodes: ["administrador"] };
+  assert.equal(rbac.hasAnyRole(access, ["administrador"]), true);
+  assert.equal(rbac.hasAnyRole({ roleNames: ["administrador"], roleCodes: [] }, ["administrador"]), false);
 });
 
 test("hasAnyRole es seguro ante access nulo o lista vacía", () => {
-  assert.equal(rbac.hasAnyRole(null, ["Usuario"]), false);
-  assert.equal(rbac.hasAnyRole({ roleNames: ["Usuario"] }, []), false);
+  assert.equal(rbac.hasAnyRole(null, ["usuario"]), false);
+  assert.equal(rbac.hasAnyRole({ roleCodes: ["usuario"] }, []), false);
+});
+
+// --- getUserAccess: el administrador y el rol base se reconocen por CÓDIGO ----
+
+const poolCon = ({ asignados = [], base = null, permisos = [] }) => {
+  const consultas = [];
+  return {
+    consultas,
+    async query(sql, params) {
+      consultas.push({ sql, params });
+      if (sql.includes("FROM role_assignments ra")) return [asignados];
+      if (sql.includes("FROM roles") && sql.includes("WHERE code = ?")) return [base ? [base] : []];
+      if (sql.includes("FROM role_permissions rp")) return [permisos.map((code) => ({ code }))];
+      throw new Error(`consulta no prevista: ${sql}`);
+    }
+  };
+};
+
+test("getUserAccess: un administrador RENOMBRADO sigue siendo administrador", async () => {
+  const pool = poolCon({ asignados: [{ id: 1, code: "administrador", name: "Dirección del sistema" }], permisos: ["seguridad.leer"] });
+  const access = await new RbacService(pool).getUserAccess(7);
+  assert.equal(access.isAdmin, true);
+  assert.deepEqual(access.roleCodes, ["administrador"]);
+  assert.deepEqual(access.roleNames, ["Dirección del sistema"]);
+});
+
+test("getUserAccess: sin rol vigente recibe el rol BASE, buscado por su código y no por su nombre", async () => {
+  const pool = poolCon({ base: { id: 3, code: "usuario", name: "Personal" }, permisos: ["mi_cuenta.leer"] });
+  const access = await new RbacService(pool).getUserAccess(7);
+  const consulta = pool.consultas.find(({ sql }) => sql.includes("WHERE code = ?"));
+  assert.deepEqual(consulta.params, ["usuario"]);
+  assert.deepEqual(access.roleCodes, ["usuario"]);
+  assert.equal(access.roles[0].source, "fallback");
+  assert.deepEqual(access.permissions, ["mi_cuenta.leer"]);
+  assert.equal(access.isAdmin, false);
 });

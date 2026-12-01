@@ -13,8 +13,10 @@ import DocumentosLegales from "../legal/DocumentosLegales.js";
 import { textosIniciales } from "../legal/textosIniciales.js";
 import {
   ACTION_CATALOG,
-  ADMIN_ROLE_NAME,
+  ADMIN_ROLE_CODE,
+  BASE_ROLE_CODE,
   PERMISSION_CATALOG,
+  PROCESOS_ROLE_CODE,
   RESOURCE_CATALOG,
   ROLE_CATALOG,
   ROLE_PERMISSION_MATRIX,
@@ -26,8 +28,6 @@ const BOOTSTRAP_UNIT_NAME = "Raiz del sistema";
 const BOOTSTRAP_UNIT_LABEL = "Sistema";
 const BOOTSTRAP_UNIT_SLUG = "root-system";
 const MANUAL_ROLE_SOURCE = "manual";
-const GESTOR_ROLE_NAME = "GestorProcesos";
-const USUARIO_ROLE_NAME = "Usuario";
 
 const TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const TOKEN_LENGTH = 10;
@@ -136,19 +136,20 @@ const validateAdminPayload = (payload = {}) => {
   };
 };
 
+// El rol se reconoce por su CODIGO (F33.P2.T1). Si ya existe, NO se le pisa el nombre ni la
+// descripcion: quien lo renombro en /admin lo renombro a proposito, y un `recover:admin` no es quien
+// para deshacerlo. Solo se reactiva. `ON CONFLICT (code)` explicito: `roles` tiene DOS columnas
+// unicas (code y name) y el traductor de `ON DUPLICATE KEY` no sabria cual elegir.
 const upsertRole = async (connection, role) => {
   await connection.query(
-    `INSERT INTO roles (name, description, is_active)
-     VALUES (?, ?, 1)
-     ON DUPLICATE KEY UPDATE
-       description = VALUES(description),
-       is_active = 1`,
-    [role.name, role.description]
+    `INSERT INTO roles (code, name, description, is_active)
+     VALUES (?, ?, ?, 1)
+     ON CONFLICT (code) DO UPDATE SET is_active = 1`,
+    [role.code, role.name, role.description]
   );
-  const row = await fetchOne(connection, "SELECT id FROM roles WHERE name = ? LIMIT 1", [role.name]);
+  const row = await fetchOne(connection, "SELECT id FROM roles WHERE code = ? LIMIT 1", [role.code]);
   return Number(row.id);
 };
-
 const upsertResource = async (connection, resource) => {
   await connection.query(
     `INSERT INTO resources (code, name, description, is_active)
@@ -246,14 +247,51 @@ const conectarArchivoLegal = async () => {
     return [];
   }
 };
+// LO QUE EL CATALOGO YA NO TIENE SE BORRA (F33.P2.T2, D-24). Antes el bootstrap solo hacia upsert,
+// y un rol o un recurso retirado de `rbacCatalog.js` seguia en la base con sus concesiones. Se borra
+// en el orden de las claves ajenas, que no tienen cascada:
+//   roles retirados       -> sus concesiones, su mapa cargo-rol, la visibilidad de vacantes que los
+//                            nombra, las relaciones de sus asignaciones y sus asignaciones.
+//   permisos retirados    -> sus concesiones (y los de un recurso o una accion retirados, tambien).
+//   recursos y acciones retirados, al final.
+const borrarLoRetirado = async (connection) => {
+  const codigosDeRol = ROLE_CATALOG.map((role) => role.code);
+  const codigosDePermiso = PERMISSION_CATALOG.map((permission) => permission.code);
+  const codigosDeRecurso = RESOURCE_CATALOG.map((resource) => resource.code);
+  const codigosDeAccion = ACTION_CATALOG.map((action) => action.code);
+  const rolesRetirados = `SELECT r.id FROM roles r WHERE r.code NOT IN (?)`;
+
+  await connection.query(`DELETE FROM role_permissions WHERE role_id IN (${rolesRetirados})`, [codigosDeRol]);
+  await connection.query(`DELETE FROM cargo_role_map WHERE role_id IN (${rolesRetirados})`, [codigosDeRol]);
+  await connection.query(`DELETE FROM vacancy_visibility WHERE role_id IN (${rolesRetirados})`, [codigosDeRol]);
+  await connection.query(
+    `DELETE FROM role_assignment_relation_types
+      WHERE role_assignment_id IN (
+        SELECT ra.id FROM role_assignments ra WHERE ra.role_id IN (${rolesRetirados})
+      )`,
+    [codigosDeRol]
+  );
+  await connection.query(`DELETE FROM role_assignments WHERE role_id IN (${rolesRetirados})`, [codigosDeRol]);
+  await connection.query(`DELETE FROM roles WHERE code NOT IN (?)`, [codigosDeRol]);
+
+  const permisosRetirados = `SELECT p.id FROM permissions p WHERE p.code NOT IN (?)`;
+  await connection.query(`DELETE FROM role_permissions WHERE permission_id IN (${permisosRetirados})`, [codigosDePermiso]);
+  await connection.query(`DELETE FROM permissions WHERE code NOT IN (?)`, [codigosDePermiso]);
+  await connection.query(`DELETE FROM resources WHERE code NOT IN (?)`, [codigosDeRecurso]);
+  await connection.query(`DELETE FROM actions WHERE code NOT IN (?)`, [codigosDeAccion]);
+};
+
+// Siembra el catalogo RBAC y devuelve el mapa CODIGO de rol -> id.
 const seedBaseRbacCatalog = async (connection) => {
+  await borrarLoRetirado(connection);
+
   const roleIds = new Map();
   const resourceIds = new Map();
   const actionIds = new Map();
   const permissionIds = new Map();
 
   for (const role of ROLE_CATALOG) {
-    roleIds.set(role.name, await upsertRole(connection, role));
+    roleIds.set(role.code, await upsertRole(connection, role));
   }
 
   for (const resource of RESOURCE_CATALOG) {
@@ -274,8 +312,8 @@ const seedBaseRbacCatalog = async (connection) => {
     permissionIds.set(permission.code, permissionId);
   }
 
-  for (const [roleName, resourceMatrix] of Object.entries(ROLE_PERMISSION_MATRIX)) {
-    const roleId = roleIds.get(roleName);
+  for (const [roleCode, resourceMatrix] of Object.entries(ROLE_PERMISSION_MATRIX)) {
+    const roleId = roleIds.get(roleCode);
     if (!roleId) continue;
     await connection.query("DELETE FROM role_permissions WHERE role_id = ?", [roleId]);
     for (const [resourceCode, actionCodes] of Object.entries(resourceMatrix)) {
@@ -1220,7 +1258,7 @@ export default class SystemBootstrapService {
            FROM role_assignments ra
            INNER JOIN roles r ON r.id = ra.role_id
            INNER JOIN persons p ON p.id = ra.person_id
-           WHERE r.name = ?
+           WHERE r.code = ?
              AND r.is_active = 1
              AND ra.is_current = 1
              AND (ra.end_date IS NULL OR ra.end_date >= CURDATE())
@@ -1238,7 +1276,7 @@ export default class SystemBootstrapService {
                0
              )
          ) AS has_operational_data`,
-      [ADMIN_ROLE_NAME]
+      [ADMIN_ROLE_CODE]
     );
 
     const row = rows?.[0] || {};
@@ -1283,7 +1321,7 @@ export default class SystemBootstrapService {
     const adminTambienUsuario = payload.tambien_usuario === true;
     // Gestor por defecto OPCIONAL (mismos campos que el admin).
     const gestorPayload = payload.gestor ? validateAdminPayload(payload.gestor) : null;
-    // Usuario de prueba OPCIONAL (rol base "Usuario"): para validar el flujo operativo (Home/tareas/firmas).
+    // Usuario de prueba OPCIONAL (rol base `usuario`): para validar el flujo operativo (Home/tareas/firmas).
     const usuarioPayload = payload.usuario ? validateAdminPayload(payload.usuario) : null;
     // Bloques de catálogos genéricos OPCIONALES a preconfigurar.
     const preconfig = payload.preconfig && typeof payload.preconfig === "object" ? payload.preconfig : {};
@@ -1297,32 +1335,33 @@ export default class SystemBootstrapService {
       const admin = await upsertAdminPerson(connection, adminPayload);
       await ensureAdminRoleAssignment(connection, {
         personId: admin.id,
-        roleId: roleIds.get(ADMIN_ROLE_NAME),
+        roleId: roleIds.get(ADMIN_ROLE_CODE),
         unitId
       });
       // Administrar es un rol, no un tipo de persona. Si quien administra es ademas alguien con
-      // expediente y firmas propias, lleva tambien el rol base "Usuario"; si no, queda como cuenta
+      // expediente y firmas propias, lleva tambien el rol base (`usuario`); si no, queda como cuenta
       // tecnica y el frontend no le abre el espacio de usuario.
       if (adminTambienUsuario) {
         await ensureAdminRoleAssignment(connection, {
           personId: admin.id,
-          roleId: roleIds.get(USUARIO_ROLE_NAME),
+          roleId: roleIds.get(BASE_ROLE_CODE),
           unitId
         });
       }
-      // Gestor por defecto (opcional): persona + rol GestorProcesos.
+      // Gestor por defecto (opcional): persona + rol `procesos`.
       let gestor = null;
       if (gestorPayload) {
         const gestorPerson = await upsertAdminPerson(connection, gestorPayload);
         await ensureAdminRoleAssignment(connection, {
           personId: gestorPerson.id,
-          roleId: roleIds.get(GESTOR_ROLE_NAME),
+          roleId: roleIds.get(PROCESOS_ROLE_CODE),
           unitId
         });
-        // Rol base "Usuario" además del funcional: permite al gestor gestionar su propio dossier (dossier.*).
+        // Rol base `usuario` además de `procesos`: Procesos configura y no ejecuta; su trabajo propio
+        // (expediente, tareas, firmas) lo hace con el rol de Usuario (D-24).
         await ensureAdminRoleAssignment(connection, {
           personId: gestorPerson.id,
-          roleId: roleIds.get(USUARIO_ROLE_NAME),
+          roleId: roleIds.get(BASE_ROLE_CODE),
           unitId
         });
         gestor = {
@@ -1339,7 +1378,7 @@ export default class SystemBootstrapService {
         const usuarioPerson = await upsertAdminPerson(connection, usuarioPayload);
         await ensureAdminRoleAssignment(connection, {
           personId: usuarioPerson.id,
-          roleId: roleIds.get(USUARIO_ROLE_NAME),
+          roleId: roleIds.get(BASE_ROLE_CODE),
           unitId
         });
         usuario = {
@@ -1391,7 +1430,7 @@ export default class SystemBootstrapService {
       const admin = await upsertAdminPerson(connection, adminPayload);
       await ensureAdminRoleAssignment(connection, {
         personId: admin.id,
-        roleId: roleIds.get(ADMIN_ROLE_NAME),
+        roleId: roleIds.get(ADMIN_ROLE_CODE),
         unitId
       });
       await connection.commit();

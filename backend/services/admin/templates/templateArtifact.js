@@ -467,11 +467,11 @@ export default class TemplateArtifactService {
   // Aplica una re-subida de código (ZIP del subárbol process/jinja2/src) editado por el admin:
   // verifica que los archivos protegidos no cambiaron (hash vs manifest), que solo se tocó Contenido/,
   // sanea contra inyecciones LaTeX y, si todo es válido, crea una NUEVA versión con el contenido editado.
-  // Solo AdminSistema (gate también en la ruta).
+  // Solo quien tiene `plantillas.codigo` (gate también en la ruta).
   async applyTemplateArtifactSource(artifactId, zipFilePath, actor = {}) {
     this.ensurePool();
-    if (!Array.isArray(actor?.roleNames) || !actor.roleNames.includes("AdminSistema")) {
-      const error = new Error("Solo AdminSistema puede editar el código de la plantilla.");
+    if (actor?.puedeEditarCodigo !== true) {
+      const error = new Error("Editar el código de la plantilla requiere el permiso plantillas.codigo.");
       error.statusCode = 403;
       throw error;
     }

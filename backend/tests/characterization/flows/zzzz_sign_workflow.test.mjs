@@ -8,7 +8,7 @@
 //
 // EL ORDEN DE GUARDS QUE ESTE FICHERO CONGELA (de fuera hacia dentro):
 //   1. `authMiddleware`                        -> 401  "Token requerido"
-//   2. `requirePermissions("fill_flows.update")` -> 403 (NO alcanzable, ver limitaciones)
+//   2. `requirePermissions("mis_tareas.editar")` -> 403 (NO alcanzable, ver limitaciones)
 //   3. id del turno no numérico o cero         -> 400  "Turno de entrega inválido."
 //   4. el turno no existe                      -> 404  "Turno de entrega no encontrado."
 //   5. el actor no es el asignado              -> 403  "No puedes operar una solicitud ... otro usuario."
@@ -28,7 +28,7 @@
 // transiciones reversibles, y la aprobación —irreversible— la ÚLTIMA.
 //
 // LO QUE NO SE PUEDE CUBRIR (para que el siguiente sepa dónde va a ciegas):
-//   · El 403 POR PERMISO. El rol base `Usuario` incluye `fill_flows.update`, y toda persona del
+//   · El 403 POR PERMISO. El rol base `usuario` incluye `mis_tareas.editar`, y toda persona del
 //     bootstrap lo tiene, así que ninguna identidad sembrada puede rebotar en ese middleware. El
 //     403 que sí se fija aquí es el de PROPIEDAD, que vive dentro del controller.
 //   · `reactivatePreviousFillStepIfNeeded` (devolver reactiva el paso ANTERIOR). Los flujos de la
@@ -63,7 +63,7 @@
 //   sin objeto detrás: si algún día se añade el `stat`, ese golden se cae y hay que sembrar el almacén.
 //
 // DEFECTOS CONGELADOS A PROPÓSITO (patrón §3.1.b: el diff del golden será la prueba del arreglo):
-//   4. Con `is_manual = 1` y sin responsable, CUALQUIER usuario con `fill_flows.update` se apropia
+//   4. Con `is_manual = 1` y sin responsable, CUALQUIER usuario con `mis_tareas.editar` se apropia
 //      de la solicitud al iniciarla (el UPDATE le pone su propio id).
 
 import { test, before, after } from "node:test";

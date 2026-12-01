@@ -1,5 +1,6 @@
 import { getPostgresPool } from "../../config/postgres.js";
 import { ADMIN_ROLES } from "../../config/rbacPolicy.js";
+import { ADMIN_ROLE_CODE, BASE_ROLE_CODE, PROCESOS_ROLE_CODE } from "../../config/rbacCatalog.js";
 
 const uniqueStrings = (values = []) =>
   [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))];
@@ -22,28 +23,21 @@ export default class RbacService {
       return this.emptyAccess();
     }
 
+    // El orden (rol principal primero) y el rol base van por CODIGO, no por nombre: renombrar un rol
+    // en /admin no cambia ni quien es el principal ni a quien se le da el rol base (F33.P2.T1).
     const [roleRows] = await this.pool.query(
       `SELECT DISTINCT
          r.id,
+         r.code,
          r.name,
          r.description,
          ra.unit_id,
          ra.source,
-         CASE r.name
-           WHEN 'AdminSistema' THEN 1
-           WHEN 'GestorSeguridad' THEN 2
-           WHEN 'GestorTalentoHumano' THEN 3
-           WHEN 'GestorUnidades' THEN 4
-           WHEN 'GestorAcademico' THEN 5
-           WHEN 'GestorProcesos' THEN 6
-           WHEN 'GestorPlantillas' THEN 7
-           WHEN 'GestorEjecucionProcesos' THEN 8
-           WHEN 'GestorDocumental' THEN 9
-           WHEN 'GestorFirmas' THEN 10
-           WHEN 'GestorContratacion' THEN 11
-           WHEN 'Auditor' THEN 12
-           WHEN 'Usuario' THEN 13
-           ELSE 14
+         CASE r.code
+           WHEN ? THEN 1
+           WHEN ? THEN 2
+           WHEN ? THEN 3
+           ELSE 4
          END AS role_sort_order
        FROM role_assignments ra
        INNER JOIN roles r ON r.id = ra.role_id
@@ -52,27 +46,31 @@ export default class RbacService {
          AND r.is_active = 1
          AND (ra.end_date IS NULL OR ra.end_date >= CURDATE())
        ORDER BY role_sort_order, r.name ASC`,
-      [numericUserId]
+      [ADMIN_ROLE_CODE, PROCESOS_ROLE_CODE, BASE_ROLE_CODE, numericUserId]
     );
 
     let roles = roleRows.map((row) => ({
       id: Number(row.id),
+      code: row.code,
       name: row.name,
       description: row.description || "",
       unit_id: row.unit_id ? Number(row.unit_id) : null,
       source: row.source || "manual"
     }));
 
+    // Quien no tiene ningun rol vigente recibe el rol BASE, reconocido por su codigo.
     if (!roles.length) {
       const [fallbackRows] = await this.pool.query(
-        `SELECT id, name, description
+        `SELECT id, code, name, description
          FROM roles
-         WHERE name = 'Usuario' AND is_active = 1
-         LIMIT 1`
+         WHERE code = ? AND is_active = 1
+         LIMIT 1`,
+        [BASE_ROLE_CODE]
       );
       if (fallbackRows[0]) {
         roles = [{
           id: Number(fallbackRows[0].id),
+          code: fallbackRows[0].code,
           name: fallbackRows[0].name,
           description: fallbackRows[0].description || "",
           unit_id: null,
@@ -84,13 +82,15 @@ export default class RbacService {
     const roleIds = uniqueStrings(roles.map((role) => role.id));
     const permissions = roleIds.length ? await this.getPermissionsForRoles(roleIds) : [];
     const roleNames = uniqueStrings(roles.map((role) => role.name));
+    const roleCodes = uniqueStrings(roles.map((role) => role.code));
 
     return {
       roles,
       roleNames,
+      roleCodes,
       primaryRole: roleNames[0] || null,
       permissions,
-      isAdmin: roleNames.some((roleName) => ADMIN_ROLES.includes(roleName))
+      isAdmin: roleCodes.some((roleCode) => ADMIN_ROLES.includes(roleCode))
     };
   }
 
@@ -154,6 +154,7 @@ export default class RbacService {
     return {
       roles: [],
       roleNames: [],
+      roleCodes: [],
       primaryRole: null,
       permissions: [],
       isAdmin: false
@@ -165,9 +166,12 @@ export default class RbacService {
   // única diferencia intencional: aquí `access.isAdmin` viene precomputado; allí se deriva
   // de los roles (SYSTEM_ADMIN_ROLES). Al tocar esta lógica, revisa también el espejo.
   // Ambos lados tienen tests que fallan por separado si uno deriva (RbacService.test.js).
+  //
+  // `roles` son CODIGOS de rol (`administrador`, `procesos`, `usuario`), no nombres: el nombre se
+  // puede cambiar en /admin y el codigo no (F33.P2.T1).
   hasAnyRole(access, roles = []) {
     const allowedRoles = new Set(roles);
-    return Boolean(access?.roleNames?.some((roleName) => allowedRoles.has(roleName)));
+    return Boolean(access?.roleCodes?.some((roleCode) => allowedRoles.has(roleCode)));
   }
 
   hasPermission(access, permissionCode) {

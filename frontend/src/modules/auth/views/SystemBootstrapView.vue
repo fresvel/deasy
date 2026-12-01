@@ -214,7 +214,7 @@ const EXAMPLE_PRECONFIG = {
 // Lo que la pantalla anuncia que se va a crear.
 const EXAMPLE_ACCOUNTS = [
   { role: "Administrador (también Usuario)", person: EXAMPLE_ADMIN },
-  { role: "Gestor", person: EXAMPLE_GESTOR },
+  { role: "Procesos (también Usuario)", person: EXAMPLE_GESTOR },
   { role: "Usuario", person: EXAMPLE_USUARIO }
 ];
 const EXAMPLE_CONTENTS = [

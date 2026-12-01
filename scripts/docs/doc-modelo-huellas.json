@@ -41,6 +41,7 @@
   "actos": {
     "huella": "d7518f521cf0d368",
     "paginas": [
+      "complemento/permisos.md",
       "modelo/estructura-con-memoria.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -279,11 +280,9 @@
   "contracts": {
     "huella": "1c9aafcb188ad0fd",
     "paginas": [
-      "backend/auth.md",
       "complemento/empleo.md",
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
-      "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
       "modelo/mapa-con-campos.md",
       "orden-de-lectura.md"
@@ -306,6 +305,7 @@
       "complemento/index.md",
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
+      "complemento/permisos.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md",
@@ -353,6 +353,7 @@
   "document_versions": {
     "huella": "b7dd0f2713169479",
     "paginas": [
+      "backend/auth.md",
       "complemento/credenciales.md",
       "datos/firmas-y-dominios.md",
       "datos/index.md",
@@ -403,6 +404,7 @@
     "paginas": [
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
+      "complemento/permisos.md",
       "modelo/organizacion.md",
       "orden-de-lectura.md"
     ]
@@ -436,6 +438,7 @@
     "huella": "538af1b5711eb3fb",
     "paginas": [
       "arquitectura-y-patrones.md",
+      "complemento/permisos.md",
       "confusiones.md",
       "datos/index.md",
       "datos/modos-y-plantillas.md",
@@ -805,6 +808,7 @@
   "process_runs": {
     "huella": "de1d4955580f140a",
     "paginas": [
+      "complemento/permisos.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
       "modelo/disparo.md",
@@ -862,6 +866,7 @@
   "recorridos": {
     "huella": "c6e4f96d8bbc0e23",
     "paginas": [
+      "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
@@ -935,16 +940,16 @@
     ]
   },
   "roles": {
-    "huella": "5d997f6de63f019f",
+    "huella": "8a3650cb513769ae",
     "paginas": [
       "backend/auth.md",
       "complemento/empleo.md",
-      "complemento/expediente.md",
       "complemento/index.md",
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
       "confusiones.md",
+      "frontend/index.md",
       "modelo/estructura-con-memoria.md",
       "modelo/organizacion.md",
       "orden-de-lectura.md"
@@ -1026,6 +1031,7 @@
   "tasks": {
     "huella": "117429c3ce8272c6",
     "paginas": [
+      "backend/auth.md",
       "backend/index.md",
       "datos/firmas-y-dominios.md",
       "datos/index.md",
@@ -1075,6 +1081,7 @@
     "huella": "e2d989f2787caddc",
     "paginas": [
       "complemento/expediente.md",
+      "complemento/permisos.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/proceso.md",
@@ -1085,6 +1092,7 @@
   "terms": {
     "huella": "a141545e7a9ab0f1",
     "paginas": [
+      "complemento/permisos.md",
       "frontend/index.md",
       "modelo/disparo.md",
       "modelo/mapa-completo.md",
@@ -1116,8 +1124,10 @@
   "turnos": {
     "huella": "b12cb45204c5c6fe",
     "paginas": [
+      "backend/auth.md",
       "complemento/credenciales.md",
       "complemento/firma-en-lote.md",
+      "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
@@ -1148,6 +1158,7 @@
       "arquitectura-y-patrones.md",
       "complemento/empleo.md",
       "complemento/mapa-con-campos.md",
+      "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
       "modelo/disparo.md",
       "modelo/entregable-concreto.md",
@@ -1202,7 +1213,6 @@
     "huella": "3f5f0a184eba2803",
     "paginas": [
       "arquitectura-y-patrones.md",
-      "backend/auth.md",
       "backend/index.md",
       "complemento/conversacion.md",
       "complemento/empleo.md",

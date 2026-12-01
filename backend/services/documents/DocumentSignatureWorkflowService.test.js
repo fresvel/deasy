@@ -233,11 +233,11 @@ test("aptitud: sin ni un paso declarado la razón es que no hay receta, no que f
 });
 
 // ── QUIÉN PUEDE VER EL RECORRIDO (auditoría de rutas, 2026-12-01) ───────────────────────────────
-// `signature_flows.read` lo tiene el rol `Usuario`: no puede ser lo que decida. Deciden la
-// administración de firmas, la propiedad del entregable y la participación en el recorrido.
-const USUARIO = { isAdmin: false, permissions: ["signature_flows.read", "signature_flows.update"] };
+// `firmas.leer` lo tiene el rol `usuario`: no puede ser lo que decida. Deciden la supervisión de
+// lo de todos (`ejecucion.leer`), la propiedad del entregable y la participación en el recorrido.
+const USUARIO = { isAdmin: false, permissions: ["firmas.leer", "firmas.firmar"] };
 const ADMIN = { isAdmin: true, permissions: [] };
-const GESTOR_FIRMAS = { isAdmin: false, permissions: ["signature_flows.manage"] };
+const SUPERVISOR = { isAdmin: false, permissions: ["ejecucion.leer"] };
 
 const snapshotDe = ({ responsable = 10, encargo = 11, turnos = [], assignees = [] } = {}) => ({
   readiness: {
@@ -261,12 +261,12 @@ test("recorrido: lo ven el responsable del entregable y quien lo encargó", () =
   assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe(), userId: 11, access: USUARIO }), true);
 });
 
-test("recorrido: lo ve el administrador, y quien administra las firmas, aunque no participe", () => {
+test("recorrido: lo ve el administrador, y quien supervisa la ejecución, aunque no participe", () => {
   assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe(), userId: 99, access: ADMIN }), true);
-  assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe(), userId: 99, access: GESTOR_FIRMAS }), true);
+  assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe(), userId: 99, access: SUPERVISOR }), true);
 });
 
-test("recorrido: un AJENO con signature_flows.read no lo ve", () => {
+test("recorrido: un AJENO con firmas.leer no lo ve", () => {
   const snapshot = snapshotDe({ turnos: [20], assignees: [20, 21] });
   assert.equal(puedeVerElRecorrido({ snapshot, userId: 99, access: USUARIO }), false);
   assert.equal(puedeVerElRecorrido({ snapshot, userId: 0, access: USUARIO }), false, "sin usuario, nadie");

@@ -97,33 +97,34 @@ router.get("/stats/operation", requireAnyRole(MANAGEMENT_ROLES), getOperationSta
 // el segmento es el nombre de la tabla —el CRUD generico sirve `/admin/sql/:table` con el mismo
 // nombre—, asi que renombrar la tabla y dejar la ruta vieja habria dejado el nombre muerto en el
 // espacio de URLs y dos nombres para la misma cosa.
-router.post("/generadores_de_documento/sync", requireSqlAdminPermission({ resource: "templates", action: "update" }), syncTemplateSeeds);
-router.get("/generadores_de_documento/:id/preview", requireSqlAdminPermission({ resource: "templates", action: "read" }), getTemplateSeedPreview);
-router.get("/generadores_de_documento/:id/download", requireSqlAdminPermission({ resource: "templates", action: "read" }), downloadTemplateSeedArchive);
-router.get("/ediciones/:id/download", requireSqlAdminPermission({ resource: "templates", action: "read" }), downloadTemplateArtifactArchive);
-router.get("/ediciones/:id/schema", requireSqlAdminPermission({ resource: "templates", action: "read" }), getTemplateArtifactSchema);
-router.patch("/ediciones/:id/active", requireSqlAdminPermission({ resource: "templates", action: "update" }), setTemplateArtifactActive);
-router.post("/ediciones/:id/version", requireSqlAdminPermission({ resource: "templates", action: "create" }), createTemplateArtifactVersion);
-router.patch("/ediciones/:id/publish", requireSqlAdminPermission({ resource: "templates", action: "update" }), publishTemplateArtifact);
-router.patch("/ediciones/:id/retire", requireSqlAdminPermission({ resource: "templates", action: "update" }), retireTemplateArtifact);
-router.get("/ediciones/versions", requireSqlAdminPermission({ resource: "templates", action: "read" }), getTemplateVersions);
-router.post("/ediciones/use-in-config", requireSqlAdminPermission({ resource: "templates", action: "update" }), useTemplateVersionInConfig);
-router.post("/ediciones/guided-update", requireSqlAdminPermission({ resource: "templates", action: "update" }), startGuidedTemplateUpdate);
-router.post("/ediciones/guided-update/finish", requireSqlAdminPermission({ resource: "templates", action: "update" }), finishGuidedTemplateUpdate);
-router.get("/process_definitions/:id/activation-diff", requireSqlAdminPermission({ resource: "templates", action: "read" }), getConfigActivationDiff);
-router.get("/process_definitions/:id/target-scope", requireSqlAdminPermission({ resource: "templates", action: "read" }), getProcessTargetScope);
-router.get("/process_definitions/:id/resolvable-cargos", requireSqlAdminPermission({ resource: "templates", action: "read" }), listResolvableCargos);
-// Edición de código LaTeX: descarga/re-subida del contrato. SOLO AdminSistema (es código ejecutable).
-router.get("/ediciones/:id/source", requireAnyRole(["AdminSistema"]), downloadTemplateArtifactSource);
+router.post("/generadores_de_documento/sync", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), syncTemplateSeeds);
+router.get("/generadores_de_documento/:id/preview", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateSeedPreview);
+router.get("/generadores_de_documento/:id/download", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), downloadTemplateSeedArchive);
+router.get("/ediciones/:id/download", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), downloadTemplateArtifactArchive);
+router.get("/ediciones/:id/schema", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateArtifactSchema);
+router.patch("/ediciones/:id/active", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), setTemplateArtifactActive);
+router.post("/ediciones/:id/version", requireSqlAdminPermission({ resource: "plantillas", action: "crear" }), createTemplateArtifactVersion);
+router.patch("/ediciones/:id/publish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), publishTemplateArtifact);
+router.patch("/ediciones/:id/retire", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), retireTemplateArtifact);
+router.get("/ediciones/versions", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateVersions);
+router.post("/ediciones/use-in-config", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), useTemplateVersionInConfig);
+router.post("/ediciones/guided-update", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), startGuidedTemplateUpdate);
+router.post("/ediciones/guided-update/finish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), finishGuidedTemplateUpdate);
+router.get("/process_definitions/:id/activation-diff", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getConfigActivationDiff);
+router.get("/process_definitions/:id/target-scope", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getProcessTargetScope);
+router.get("/process_definitions/:id/resolvable-cargos", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), listResolvableCargos);
+// Edición de código LaTeX: descarga/re-subida del contrato. Es código que se ejecuta, y por eso tiene
+// su acción propia, `plantillas.codigo`, que el rol Procesos no tiene (D-25).
+router.get("/ediciones/:id/source", requireSqlAdminPermission({ resource: "plantillas", action: "codigo" }), downloadTemplateArtifactSource);
 router.post(
   "/ediciones/:id/source",
-  requireAnyRole(["AdminSistema"]),
+  requireSqlAdminPermission({ resource: "plantillas", action: "codigo" }),
   draftArtifactUpload.single("source"),
   applyTemplateArtifactSource
 );
 router.post(
   "/ediciones/draft",
-  requireSqlAdminPermission({ resource: "templates", action: "create" }),
+  requireSqlAdminPermission({ resource: "plantillas", action: "crear" }),
   draftArtifactUpload.fields([
     { name: "pdf_file", maxCount: 1 },
     { name: "docx_file", maxCount: 1 },
@@ -134,7 +135,7 @@ router.post(
 );
 router.put(
   "/ediciones/draft/:id",
-  requireSqlAdminPermission({ resource: "templates", action: "update" }),
+  requireSqlAdminPermission({ resource: "plantillas", action: "editar" }),
   draftArtifactUpload.fields([
     { name: "pdf_file", maxCount: 1 },
     { name: "docx_file", maxCount: 1 },
@@ -143,38 +144,38 @@ router.put(
   ]),
   updateTemplateArtifactDraft
 );
-router.get("/processes/graph", requireSqlAdminPermission({ table: "processes", action: "read" }), getProcessGraph);
-router.post("/processes/with-parent", requireSqlAdminPermission({ table: "processes", action: "create" }), createProcessWithParent);
-router.get("/processes/:id/detail", requireSqlAdminPermission({ table: "processes", action: "read" }), getProcessDetail);
-router.patch("/processes/:id/parent", requireSqlAdminPermission({ table: "processes", action: "update" }), setProcessParent);
-router.get("/units/graph", requireSqlAdminPermission({ resource: "units", action: "read" }), getUnitGraph);
-router.post("/units/with-parent", requireSqlAdminPermission({ resource: "units", action: "create" }), createUnitWithParent);
-router.get("/estructura/efectos-de-suprimir/:clase/:id", requireSqlAdminPermission({ resource: "units", action: "read" }), getEfectosDeSuprimir);
-router.get("/estructura/puestos-de-origen", requireSqlAdminPermission({ resource: "units", action: "read" }), getPuestosDeOrigen);
-router.get("/estructura/puestos-candidatos-a-suceder", requireSqlAdminPermission({ resource: "units", action: "read" }), getPuestosCandidatosASuceder);
-router.post("/estructura/correcciones", requireSqlAdminPermission({ resource: "correcciones_estructura", action: "create" }), corregirEstructura);
+router.get("/processes/graph", requireSqlAdminPermission({ table: "processes", action: "leer" }), getProcessGraph);
+router.post("/processes/with-parent", requireSqlAdminPermission({ table: "processes", action: "crear" }), createProcessWithParent);
+router.get("/processes/:id/detail", requireSqlAdminPermission({ table: "processes", action: "leer" }), getProcessDetail);
+router.patch("/processes/:id/parent", requireSqlAdminPermission({ table: "processes", action: "editar" }), setProcessParent);
+router.get("/units/graph", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getUnitGraph);
+router.post("/units/with-parent", requireSqlAdminPermission({ resource: "estructura", action: "crear" }), createUnitWithParent);
+router.get("/estructura/efectos-de-suprimir/:clase/:id", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getEfectosDeSuprimir);
+router.get("/estructura/puestos-de-origen", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getPuestosDeOrigen);
+router.get("/estructura/puestos-candidatos-a-suceder", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getPuestosCandidatosASuceder);
+router.post("/estructura/correcciones", requireSqlAdminPermission({ resource: "correcciones", action: "crear" }), corregirEstructura);
 // EL FICHERO DE UN ACTO EXTERNO (F27.P4.T11). Cuatro rutas normales y dos de corrección: lo que
 // separa cambiar un fichero «sin trámite» de corregirlo es el PERMISO, y el permiso lo pone la ruta.
-router.get("/estructura/vidas/:clase", requireSqlAdminPermission({ resource: "units", action: "read" }), listarVidasConSuNodo);
-router.get("/estructura/actos/documentos-firmados", requireSqlAdminPermission({ resource: "units", action: "read" }), buscarDocumentosFirmadosParaActo);
-router.post("/estructura/actos/:id/documento", requireSqlAdminPermission({ resource: "units", action: "update" }), enlazarDocumentoDelActo);
-router.delete("/estructura/actos/:id/documento", requireSqlAdminPermission({ resource: "units", action: "update" }), desenlazarDocumentoDeActo);
-router.get("/estructura/actos/documentos", requireSqlAdminPermission({ resource: "units", action: "read" }), listarActosDocumentos);
-router.get("/estructura/actos/:id/adjunto", requireSqlAdminPermission({ resource: "units", action: "read" }), descargarFicheroDelActo);
-router.post("/estructura/actos/:id/adjunto", requireSqlAdminPermission({ resource: "units", action: "update" }), actoUpload.single("archivo"), adjuntarFicheroAlActo);
-router.delete("/estructura/actos/:id/adjunto", requireSqlAdminPermission({ resource: "units", action: "update" }), quitarFicheroDelActo);
-router.post("/estructura/actos/:id/adjunto/correccion", requireSqlAdminPermission({ resource: "correcciones_estructura", action: "create" }), actoUpload.single("archivo"), corregirFicheroDelActo);
-router.post("/estructura/actos/:id/adjunto/correccion/quitar", requireSqlAdminPermission({ resource: "correcciones_estructura", action: "create" }), quitarFicheroDelActoComoCorreccion);
-router.patch("/units/:id/parent", requireSqlAdminPermission({ resource: "units", action: "update" }), setUnitParent);
-router.get("/units/:id/detail", requireSqlAdminPermission({ resource: "units", action: "read" }), getUnitDetail);
-router.get("/units/:id/processes", requireSqlAdminPermission({ resource: "units", action: "read" }), getUnitProcesses);
-router.get("/units/:id/attachable-processes", requireSqlAdminPermission({ resource: "units", action: "read" }), getUnitAttachableProcesses);
-router.post("/units/:id/positions", requireSqlAdminPermission({ resource: "people", action: "create" }), addUnitPosition);
-router.post("/units/:id/positions/suprimir", requireSqlAdminPermission({ resource: "people", action: "update" }), suprimirPuestosDeUnidad);
-router.put("/units/positions/:positionId", requireSqlAdminPermission({ resource: "people", action: "update" }), updateUnitPosition);
-router.delete("/units/positions/:positionId", requireSqlAdminPermission({ resource: "people", action: "delete" }), removeUnitPosition);
-router.post("/units/positions/:positionId/assign", requireSqlAdminPermission({ resource: "people", action: "update" }), assignUnitPosition);
-router.post("/units/positions/:positionId/unassign", requireSqlAdminPermission({ resource: "people", action: "update" }), unassignUnitPosition);
+router.get("/estructura/vidas/:clase", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), listarVidasConSuNodo);
+router.get("/estructura/actos/documentos-firmados", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), buscarDocumentosFirmadosParaActo);
+router.post("/estructura/actos/:id/documento", requireSqlAdminPermission({ resource: "estructura", action: "editar" }), enlazarDocumentoDelActo);
+router.delete("/estructura/actos/:id/documento", requireSqlAdminPermission({ resource: "estructura", action: "editar" }), desenlazarDocumentoDeActo);
+router.get("/estructura/actos/documentos", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), listarActosDocumentos);
+router.get("/estructura/actos/:id/adjunto", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), descargarFicheroDelActo);
+router.post("/estructura/actos/:id/adjunto", requireSqlAdminPermission({ resource: "estructura", action: "editar" }), actoUpload.single("archivo"), adjuntarFicheroAlActo);
+router.delete("/estructura/actos/:id/adjunto", requireSqlAdminPermission({ resource: "estructura", action: "editar" }), quitarFicheroDelActo);
+router.post("/estructura/actos/:id/adjunto/correccion", requireSqlAdminPermission({ resource: "correcciones", action: "crear" }), actoUpload.single("archivo"), corregirFicheroDelActo);
+router.post("/estructura/actos/:id/adjunto/correccion/quitar", requireSqlAdminPermission({ resource: "correcciones", action: "crear" }), quitarFicheroDelActoComoCorreccion);
+router.patch("/units/:id/parent", requireSqlAdminPermission({ resource: "estructura", action: "editar" }), setUnitParent);
+router.get("/units/:id/detail", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getUnitDetail);
+router.get("/units/:id/processes", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getUnitProcesses);
+router.get("/units/:id/attachable-processes", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getUnitAttachableProcesses);
+router.post("/units/:id/positions", requireSqlAdminPermission({ resource: "puestos", action: "crear" }), addUnitPosition);
+router.post("/units/:id/positions/suprimir", requireSqlAdminPermission({ resource: "puestos", action: "editar" }), suprimirPuestosDeUnidad);
+router.put("/units/positions/:positionId", requireSqlAdminPermission({ resource: "puestos", action: "editar" }), updateUnitPosition);
+router.delete("/units/positions/:positionId", requireSqlAdminPermission({ resource: "puestos", action: "borrar" }), removeUnitPosition);
+router.post("/units/positions/:positionId/assign", requireSqlAdminPermission({ resource: "puestos", action: "editar" }), assignUnitPosition);
+router.post("/units/positions/:positionId/unassign", requireSqlAdminPermission({ resource: "puestos", action: "editar" }), unassignUnitPosition);
 // El CRUD genérico exige además PERFIL DE GESTIÓN (F32.P1.T3): el permiso del recurso solo no
 // separa al usuario, que tiene `documents`/`process_execution` para lo suyo, de quien gestiona todo.
 router.get("/:table", requirePerfilDeGestion, requireSqlAdminPermission(), listSqlRows);

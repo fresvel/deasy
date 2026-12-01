@@ -21,7 +21,7 @@ control de ejecución es la fuente de esta página.
 | `TD7-b` | Lanzamiento → edición | Un proceso puede lanzarse con una edición **todavía en borrador**. La inmutabilidad de `published` se apoya en que un `draft` nunca tenga instancias vivas, y eso **nadie lo comprueba al lanzar**: medido, `launch.js` no menciona `lifecycle_state` ni una vez | Decidir si el lanzamiento rechaza un borrador, **y una prueba que congele la respuesta** |
 | `TD7-e` | Estados sin `CHECK` | **Cuatro** columnas de estado no declaran su dominio en la base: `tasks.status`, `task_items.document_status`, `document_versions.status` y `signature_batch_jobs.status`. Un valor mal escrito entra sin resistencia | Decidir cuáles bajan a la base. **Va detrás de D2**, o se cimentaría un vocabulario que aún se está unificando |
 | `TD7-k2` | Silla desactivada | Desactivar un puesto **no cierra su ocupación**. La persona sigue figurando como titular vigente de una silla que ya no existe | Decidir si debe cerrarse, o si es correcto que una silla inactiva conserve a su ocupante |
-| `TD7-r2` | Cadena de contratación | `aplications`, `offers` y las tres tablas de origen de contrato **no las toca ningún código**, y el rol `GestorContratacion` promete tres cosas de las que solo existe una | Decidir si la cadena **se implementa o se retira** |
+| `TD7-r2` | Cadena de contratación | `aplications`, `offers` y las tres tablas de origen de contrato **no las toca ningún código**, y hasta el 2026-12-01 un rol de contratación prometía tres cosas de las que solo existe una (hoy las protege el recurso `empleo`, sólo del Administrador) | Decidir si la cadena **se implementa o se retira** |
 
 :::tip[El caso de la lista de firmantes se CERRÓ el 2026-10-08, y en el orden que decía]
 

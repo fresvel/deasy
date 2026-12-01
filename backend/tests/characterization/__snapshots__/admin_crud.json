@@ -251,12 +251,8 @@
   "list_cargo_role_map": {
     "status": 200,
     "isArray": true,
-    "count": 4,
-    "itemKeys": [
-      "cargo_id",
-      "id",
-      "role_id"
-    ]
+    "count": 0,
+    "itemKeys": []
   },
   "list_cargos": {
     "status": 200,
@@ -459,8 +455,9 @@
   "list_roles": {
     "status": 200,
     "isArray": true,
-    "count": 13,
+    "count": 3,
     "itemKeys": [
+      "code",
       "description",
       "id",
       "is_active",

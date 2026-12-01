@@ -48,6 +48,7 @@ import {
   requirePermissions,
   requireRouteUserAccess
 } from "../../../middlewares/rbac.js";
+import { ADMIN_ROLES } from "../../../config/rbacPolicy.js";
 import multer from "multer";
 import os from "node:os";
 import {
@@ -121,7 +122,7 @@ const uploadAttachment = multer({
 });
 
 router.post('/', limitaYCuenta('registro'), validatePassword, createUser)
-router.get('/', authMiddleware, loadAccessContext, requirePermissions("people.read"), getUsers)
+router.get('/', authMiddleware, loadAccessContext, requirePermissions("personas.leer"), getUsers)
 
 // PÚBLICA, como el login: la usa quien no puede entrar. Pide la contraseña, así que no es un
 // oráculo de existencia — ver `RecuperarCorreoService`.
@@ -169,84 +170,84 @@ router.get(
   '/:id/menu',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "account", action: "read" }),
+  requireRouteUserAccess({ resource: "mi_cuenta", action: "leer" }),
   getUserMenu
 );
 router.get(
   '/:id/process-definitions/:definitionId/panel',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "process_execution", action: "read" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   getUserProcessDefinitionPanel
 );
 router.get(
   '/:id/document-center',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "read" }),
+  requireRouteUserAccess({ resource: "mis_documentos", action: "leer" }),
   getUserDocumentCenter
 );
 router.get(
   '/:id/signature-center',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "signature_flows", action: "read" }),
+  requireRouteUserAccess({ resource: "firmas", action: "leer" }),
   getUserGlobalSignatureCenter
 );
 router.post(
   '/:id/process-definitions/:definitionId/tasks',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "process_execution", action: "create" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "crear" }),
   createUserProcessTask
 );
 router.post(
   '/:id/general-tasks',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "process_execution", action: "create" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "crear" }),
   createGeneralTask
 );
 router.get(
   '/:id/addable-catalogo_documental',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "process_execution", action: "create" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "crear" }),
   listAddableDeliverables
 );
 router.get(
   '/:id/task-recipients',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "process_execution", action: "create" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "crear" }),
   searchTaskRecipients
 );
 router.get(
   '/:id/flow-catalog',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "process_execution", action: "create" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "crear" }),
   listFlowCatalog
 );
 router.get(
   '/:id/my-sends',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "process_execution", action: "read" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   listMySends
 );
 router.get(
   '/:id/my-received',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "process_execution", action: "read" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   listMyReceived
 );
 router.post(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/upload-file',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "update", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
   uploadDeliverable.single('file'),
   uploadDeliverablePdf
 );
@@ -254,28 +255,28 @@ router.get(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/observations',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "read", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   listTaskItemObservations
 );
 router.post(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/observations',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "update", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
   addTaskItemObservation
 );
 router.post(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/observations/:observationId/resolve',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "update", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
   resolveTaskItemObservation
 );
 router.get(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/attachments',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "read", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   listDeliverableAttachments
 );
 // Historial de relevos del entregable (defecto 1.10). Mismos middlewares y mismo permiso que los
@@ -284,14 +285,14 @@ router.get(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/handovers',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "read", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   listDeliverableHandovers
 );
 router.post(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/attachments',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "update", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
   uploadAttachment.single('file'),
   uploadDeliverableAttachment
 );
@@ -299,46 +300,46 @@ router.get(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/attachments/:attachmentId/download',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "read", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   downloadDeliverableAttachment
 );
 router.delete(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/attachments/:attachmentId',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "update", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
   deleteDeliverableAttachment
 );
 router.get(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/template-download',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "read" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   downloadDeliverableTemplate
 );
 router.get(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/file',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "read" }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   downloadDeliverableFile
 );
 router.post(
   '/:id/process-definitions/:definitionId/task-items/:taskItemId/reset-workflow',
   authMiddleware,
   loadAccessContext,
-  requireRouteUserAccess({ resource: "documents", action: "update", elevatedRoles: ["AdminSistema", "GestorEjecucionProcesos", "GestorDocumental"] }),
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
   resetDeliverableWorkflow
 );
 
 //perfil 
 router.get('/me', authMiddleware, loadAccessContext, getMyProfile);
-router.patch('/me', authMiddleware, loadAccessContext, requirePermissions("account.update"), updateMyProfile);
-router.get('/me/certificates', authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), listMyCertificates);
-router.post('/me/certificates', authMiddleware, loadAccessContext, requirePermissions("signature_flows.update"), uploadCertificate.single('certificate'), uploadMyCertificate);
-router.put('/me/certificates/:certificateId/default', authMiddleware, loadAccessContext, requirePermissions("signature_flows.update"), setMyDefaultCertificate);
-router.get('/me/certificates/:certificateId/download', authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), downloadMyCertificate);
-router.delete('/me/certificates/:certificateId', authMiddleware, loadAccessContext, requirePermissions("signature_flows.update"), deleteMyCertificate);
+router.patch('/me', authMiddleware, loadAccessContext, requirePermissions("mi_cuenta.editar"), updateMyProfile);
+router.get('/me/certificates', authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), listMyCertificates);
+router.post('/me/certificates', authMiddleware, loadAccessContext, requirePermissions("firmas.firmar"), uploadCertificate.single('certificate'), uploadMyCertificate);
+router.put('/me/certificates/:certificateId/default', authMiddleware, loadAccessContext, requirePermissions("firmas.firmar"), setMyDefaultCertificate);
+router.get('/me/certificates/:certificateId/download', authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), downloadMyCertificate);
+router.delete('/me/certificates/:certificateId', authMiddleware, loadAccessContext, requirePermissions("firmas.firmar"), deleteMyCertificate);
 
 // Lectura autenticada de la foto. Basta con tener sesion activa: los avatares se
 // muestran entre companeros, lo que se corta es el acceso anonimo por /uploads.
@@ -348,7 +349,7 @@ router.put(
   '/:personId/photo',
   authMiddleware,
   loadAccessContext,
-  requirePersonAccess({ resource: "account", action: "update", elevatedRoles: ["AdminSistema", "GestorTalentoHumano"] }),
+  requirePersonAccess({ resource: "mi_cuenta", action: "editar", elevatedRoles: ADMIN_ROLES }),
   (req, res, next) => {
     uploadProfilePhoto.single('photo')(req, res, (err) => {
       if (err) {
@@ -369,7 +370,7 @@ router.get(
   '/:personId/documento/escaneo',
   authMiddleware,
   loadAccessContext,
-  requirePersonAccess({ resource: "account", action: "read", elevatedRoles: ["AdminSistema", "GestorTalentoHumano"] }),
+  requirePersonAccess({ resource: "mi_cuenta", action: "leer", elevatedRoles: ADMIN_ROLES }),
   descargarEscaneoDocumento
 );
 
@@ -377,7 +378,7 @@ router.put(
   '/:personId/documento/escaneo',
   authMiddleware,
   loadAccessContext,
-  requirePersonAccess({ resource: "account", action: "update", elevatedRoles: ["AdminSistema", "GestorTalentoHumano"] }),
+  requirePersonAccess({ resource: "mi_cuenta", action: "editar", elevatedRoles: ADMIN_ROLES }),
   (req, res, next) => {
     uploadEscaneoDocumento.single('escaneo')(req, res, (err) => {
       if (err) {

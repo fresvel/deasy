@@ -72,11 +72,11 @@ export const USERS = {
 //   persons 1/2/3 = admin/gestor/usuario · process 1 = "Proceso por defecto"
 //   unit_position 25 = Docente en la unidad 8 ("Tecnologías de la Información")
 //
-// El CARGO de la posición no es indiferente: `cargo_role_map` eleva DOCENTE a
-// GestorEjecucionProcesos (que tiene documents.*), mientras que ASISTENTE no eleva
-// nada. Con un cargo sin elevación, el test de ownership del document-center ajeno
-// nunca llega a la comprobación de propiedad: lo corta antes la puerta genérica de
-// RBAC, y el test pasaría (403) sin comprobar lo que dice comprobar.
+// Desde F33.P2.T3 (2026-12-01) el cargo NO da rol: `cargo_role_map` está vacío y el
+// "usuario" tiene sólo el rol base `usuario`. Ese rol ya trae `mis_documentos.leer`,
+// así que el test de ownership del document-center ajeno llega a la comprobación de
+// propiedad sin depender de ningún rol de ejecutor. El cargo DOCENTE sigue fijado
+// porque lo usa la generación de tareas (las reglas del proceso por defecto).
 export const FIXTURE = {
   adminPersonId: Number(process.env.FIXTURE_ADMIN_PERSON_ID ?? 1),
   gestorPersonId: Number(process.env.FIXTURE_GESTOR_PERSON_ID ?? 2),

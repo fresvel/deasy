@@ -29,13 +29,13 @@ const router = express.Router();
 router.use(firmasRouter);
 
 // ── Lo que sigue es de `tareas` ─────────────────────────────────────────────────────────────────
-router.post("/fill-requests/:requestId/start", authMiddleware, loadAccessContext, requirePermissions("fill_flows.update"), startFillRequest);
-router.post("/fill-requests/:requestId/approve", authMiddleware, loadAccessContext, requirePermissions("fill_flows.update"), express.json(), approveFillRequest);
-router.post("/fill-requests/:requestId/return", authMiddleware, loadAccessContext, requirePermissions("fill_flows.update"), express.json(), returnFillRequest);
-router.post("/fill-requests/:requestId/reject", authMiddleware, loadAccessContext, requirePermissions("fill_flows.update"), express.json(), rejectFillRequest);
-router.post("/fill-requests/:requestId/cancel", authMiddleware, loadAccessContext, requirePermissions("fill_flows.update"), express.json(), cancelFillRequest);
+router.post("/fill-requests/:requestId/start", authMiddleware, loadAccessContext, requirePermissions("mis_tareas.editar"), startFillRequest);
+router.post("/fill-requests/:requestId/approve", authMiddleware, loadAccessContext, requirePermissions("mis_tareas.editar"), express.json(), approveFillRequest);
+router.post("/fill-requests/:requestId/return", authMiddleware, loadAccessContext, requirePermissions("mis_tareas.editar"), express.json(), returnFillRequest);
+router.post("/fill-requests/:requestId/reject", authMiddleware, loadAccessContext, requirePermissions("mis_tareas.editar"), express.json(), rejectFillRequest);
+router.post("/fill-requests/:requestId/cancel", authMiddleware, loadAccessContext, requirePermissions("mis_tareas.editar"), express.json(), cancelFillRequest);
 
-router.get("/documents/:documentVersionId/signature-flow", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), getSignatureFlow);
+router.get("/documents/:documentVersionId/signature-flow", authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), getSignatureFlow);
 
 // Va al final a proposito: recoge lo que multer rechaza en CUALQUIERA de las rutas de arriba,
 // incluidas las del router del dominio.

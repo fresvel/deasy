@@ -90,7 +90,7 @@ El `router.beforeEach` hace, en este orden:
 
 2.  Si no hay token válido y la ruta es privada, limpia la sesión y va a `/`.
 
-3.  Si la ruta tiene `meta.requiresUserSpace` y la cuenta solo administra (`AdminSistema` sin el rol `Usuario`), redirige a `/admin`. Lo decide `canAccessUserSpace`, en `core/utils/accessControl.js`.
+3.  Si la ruta tiene `meta.requiresUserSpace` y la cuenta solo administra (el rol de código `administrador` sin el rol `usuario`), redirige a `/admin`. Lo decide `canAccessUserSpace`, en `core/utils/accessControl.js`.
 
 4.  Comprueba `meta.requiresProcessManagementAccess` y `meta.requiresAdminAccess`.
 
@@ -98,7 +98,7 @@ El `router.beforeEach` hace, en este orden:
 
 Desde el 2026-12-01 las dos rutas montan `AdminView` con un ámbito distinto (`props: { ambito }`), y cada una enseña sólo sus grupos: `/admin` la institución, los usuarios, los contratos y la seguridad; `/procesos` los procesos, las tareas y los documentos. El menú sale en las dos de la categoría que declara el backend, y cada tarjeta y tabla sólo si el rol puede leerla. Las URLs viejas `/admin/procesos|tareas|documentos/…` redirigen a `/procesos/…`.
 
-A `/procesos` se entra por **leer**: un rol de gestión (incluido `Auditor`) o el permiso de lectura de `process_definitions` o `templates` (`canAccessProcessManagement`). No por `documents`, `fill_flows` ni `signature_flows`, que tiene el rol base `Usuario`.
+A `/procesos` se entra por **leer**: el rol `procesos` o `administrador`, o el permiso de lectura de `procesos` o `plantillas` (`canAccessProcessManagement`). No por lo propio (`mis_tareas`, `mis_documentos`, `firmas`), que tiene el rol base `usuario`. Los roles se comparan por su **código** (`access.roleCodes`), no por el nombre; que el frontend deduzca todo de permisos es F33.P3.
 
 :::
 
@@ -118,7 +118,7 @@ El guard hace una petición HTTP (el estado de bootstrap) antes de *cada* navega
 
 :::
 
-`src/core/utils/accessControl.js` es un **espejo declarado** de `RbacService.js` del backend: `hasAnyRole`, `hasPermission` (donde `AdminSistema` pasa todo), `canAccessResource(resource, action)` con respaldo a `.manage`, y un mapa de unas 50 tablas a su recurso RBAC.
+`src/core/utils/accessControl.js` es un **espejo declarado** de `RbacService.js` del backend: `hasAnyRole`, `hasPermission` (donde el rol de código `administrador` pasa todo), `canAccessResource(resource, action)` con las acciones del catálogo (`leer`, `crear`, `editar`, `borrar`…), y un mapa de unas 50 tablas a su recurso RBAC.
 
 :::caution[El RBAC del frontend es solo cosmetico]
 

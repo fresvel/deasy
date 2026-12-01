@@ -17,7 +17,9 @@ export const registrarRecursosDeTablas = (tablas = []) => {
   }
 };
 
-const SYSTEM_ADMIN_ROLES = ["AdminSistema"];
+// Los roles se reconocen por su CODIGO (`administrador`, `procesos`, `usuario`), que no cambia al
+// renombrar un rol (F33.P2.T1). El backend lo envia en `access.roleCodes`.
+const SYSTEM_ADMIN_ROLES = ["administrador"];
 export const getStoredUser = () => {
   if (typeof window === "undefined") return null;
   const raw = window.localStorage.getItem("user");
@@ -55,9 +57,10 @@ const normalizeList = (values = []) =>
 
 export const getUserRoles = (user = getStoredUser()) => {
   const accessRoles = normalizeList(user?.access?.roleNames);
+  const accessCodes = normalizeList(user?.access?.roleCodes);
   const publicRoles = normalizeList(user?.roles);
   const legacyRole = user?.role ? [String(user.role).trim()] : [];
-  return [...new Set([...accessRoles, ...publicRoles, ...legacyRole].filter(Boolean))];
+  return [...new Set([...accessCodes, ...accessRoles, ...publicRoles, ...legacyRole].filter(Boolean))];
 };
 
 export const getUserPermissions = (user = getStoredUser()) => {
@@ -83,17 +86,17 @@ export const hasPermission = (permissionCode, user = getStoredUser()) => {
   return getUserPermissions(user).includes(permissionCode);
 };
 
-export const canAccessResource = (resource, action = "read", user = getStoredUser()) => {
+export const canAccessResource = (resource, action = "leer", user = getStoredUser()) => {
   if (!resource || !action) return false;
   return hasPermission(`${resource}.${action}`, user) ||
     hasPermission(`${resource}.manage`, user);
 };
 
 export const canReadResource = (resource, user = getStoredUser()) =>
-  canAccessResource(resource, "read", user);
+  canAccessResource(resource, "leer", user);
 
 export const canWriteResource = (resource, user = getStoredUser()) =>
-  ["create", "update", "delete", "manage"].some((action) =>
+  ["crear", "editar", "borrar"].some((action) =>
     canAccessResource(resource, action, user)
   );
 
@@ -119,43 +122,33 @@ export const resolveAdminTableResource = (tableName = "") =>
   recursosDeTabla.get(String(tableName || "").trim()) ?? null;
 
 export const canReadAdminTable = (tableName, user = getStoredUser()) =>
-  canAccessResource(resolveAdminTableResource(tableName), "read", user);
+  canAccessResource(resolveAdminTableResource(tableName), "leer", user);
 
 export const canCreateAdminTable = (tableName, user = getStoredUser()) =>
-  canAccessResource(resolveAdminTableResource(tableName), "create", user);
+  canAccessResource(resolveAdminTableResource(tableName), "crear", user);
 
 export const canUpdateAdminTable = (tableName, user = getStoredUser()) =>
-  canAccessResource(resolveAdminTableResource(tableName), "update", user);
+  canAccessResource(resolveAdminTableResource(tableName), "editar", user);
 
 export const canDeleteAdminTable = (tableName, user = getStoredUser()) =>
-  canAccessResource(resolveAdminTableResource(tableName), "delete", user);
+  canAccessResource(resolveAdminTableResource(tableName), "borrar", user);
 
 export const canAccessAdmin = (user = getStoredUser()) =>
-  hasAnyRole(["AdminSistema", "GestorSeguridad", "Auditor"], user) ||
-  ["security"].some((resource) =>
-    canAccessResource(resource, "read", user)
-  );
+  hasAnyRole(SYSTEM_ADMIN_ROLES, user) ||
+  canAccessResource("seguridad", "leer", user);
 
 /* QUIÉN ENTRA A /procesos (2026-12-01). Desde que /admin/procesos se unió aquí, esta es la única
- * puerta a las tablas de procesos, así que se entra por LEER, no por escribir: el `Auditor`, que sólo
- * lee, entraba antes por /admin y no puede quedarse fuera. Dentro, cada tarjeta y cada tabla se
- * enseñan sólo si se pueden leer (`canReadAdminTable`), y escribir sigue pidiendo su permiso.
+ * puerta a las tablas de procesos, así que se entra por LEER, no por escribir. Dentro, cada tarjeta y
+ * cada tabla se enseñan sólo si se pueden leer (`canReadAdminTable`), y escribir sigue pidiendo su
+ * permiso.
  *
- * ⚠️ NO entra por `documents`, `fill_flows` ni `signature_flows`: el rol base `Usuario` los tiene
- * —sube y firma SUS documentos— y con ellos cualquier persona vería «Procesos» en el menú. Por eso
- * la lectura que cuenta es la de la DECLARACIÓN: `process_definitions` o `templates`. */
+ * ⚠️ NO entra por lo propio (`mis_tareas`, `mis_documentos`, `firmas`): el rol base `usuario` lo
+ * tiene, y con ello cualquier persona vería «Procesos» en el menú. La lectura que cuenta es la de
+ * la DECLARACIÓN: `procesos` o `plantillas` (F33.P2.T2; F33.P3 lo deduce todo de permisos). */
 export const canAccessProcessManagement = (user = getStoredUser()) =>
-  hasAnyRole([
-    "AdminSistema",
-    "Auditor",
-    "GestorProcesos",
-    "GestorPlantillas",
-    "GestorEjecucionProcesos",
-    "GestorDocumental",
-    "GestorFirmas"
-  ], user) ||
-  ["process_definitions", "templates"].some((resource) =>
-    canAccessResource(resource, "read", user)
+  hasAnyRole(["administrador", "procesos"], user) ||
+  ["procesos", "plantillas"].some((resource) =>
+    canAccessResource(resource, "leer", user)
   );
 
 export const isAdminUser = (user = getStoredUser()) =>
@@ -164,11 +157,11 @@ export const isAdminUser = (user = getStoredUser()) =>
 // El espacio de usuario (`/home`, `/perfil` y sus hijas) es de quien tiene expediente propio.
 //
 // Para casi todos eso es cualquiera que entre. La excepcion es la cuenta que SOLO administra: un
-// `AdminSistema` sin el rol `Usuario` es una cuenta tecnica, sin expediente ni firmas, y no tiene
-// nada que hacer ahi. Administrar es un rol, no un tipo de persona: quien ademas lleva `Usuario`
+// `administrador` sin el rol `usuario` es una cuenta tecnica, sin expediente ni firmas, y no tiene
+// nada que hacer ahi. Administrar es un rol, no un tipo de persona: quien ademas lleva `usuario`
 // entra a lo suyo como cualquiera. No se puede decidir por permisos, porque `hasPermission` le
 // concede todos al administrador.
-const USER_SPACE_ROLE = "Usuario";
+const USER_SPACE_ROLE = "usuario";
 export const canAccessUserSpace = (user = getStoredUser()) =>
   !isAdminUser(user) || hasAnyRole([USER_SPACE_ROLE], user);
 

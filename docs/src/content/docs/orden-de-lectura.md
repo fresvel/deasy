@@ -146,7 +146,7 @@ Al revés no pasa nunca.
 | `role_permissions` | Qué permisos tiene cada rol |
 | `role_assignments` | **Que esta persona tiene este rol en esta unidad**, desde cuándo y hasta cuándo. Puede alcanzar también a las unidades de debajo, y hasta qué profundidad |
 | `role_assignment_relation_types` | Por qué tipo de vínculo se propaga ese alcance hacia abajo |
-| `cargo_role_map` | Qué rol le toca automáticamente a quien ocupa cierto puesto |
+| `cargo_role_map` | Qué rol le tocaría automáticamente a quien ocupa cierto puesto (hoy vacía: ningún cargo da rol) |
 | `email_verification_codes` | El código que se manda al correo para comprobar que es suyo |
 | `password_reset_codes` | El código para recuperar la contraseña |
 | `telefono_verification_keys` | La llave de un intento de comprobar un teléfono por WhatsApp o Telegram |

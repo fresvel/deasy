@@ -1,12 +1,12 @@
 ---
 title: "Permisos: qué puede hacer cada quien"
-description: "Las ocho tablas del RBAC con todos sus campos: recursos × acciones dan permisos, los permisos se agrupan en roles, y el rol se asigna a una persona en una unidad. Con dos hallazgos: la unidad no gobierna nada y max_depth no lo lee nadie."
+description: "Las ocho tablas del RBAC con todos sus campos: cada recurso con sus acciones da los permisos, los permisos se agrupan en tres roles con código fijo, y el rol se asigna a una persona en una unidad. Con dos hallazgos: la unidad no gobierna nada y max_depth no lo lee nadie."
 sidebar:
   label: "5 · Permisos"
   order: 5
 ---
 
-Ocho tablas y **49 columnas** que contestan una sola pregunta: *¿esta persona puede hacer esto?* Es
+Ocho tablas y **50 columnas** que contestan una sola pregunta: *¿esta persona puede hacer esto?* Es
 la familia de la que depende todo lo demás — sin ella no se firma, no se aprueba y no se ve un
 expediente.
 
@@ -16,75 +16,120 @@ esa página no tiene.
 
 ## La cadena, en una frase
 
-> **Un recurso por una acción da un permiso · los permisos se agrupan en un rol · el rol se le da a
-> una persona en una unidad.**
+> **Un recurso con una de sus acciones da un permiso · los permisos se agrupan en un rol · el rol se
+> le da a una persona en una unidad.**
 
-Y hay un atajo que evita tener que dar roles a mano: **un cargo puede otorgar un rol solo**, y de eso
-se encarga un trigger.
+Hay además un atajo que daría roles sin darlos a mano —**un cargo puede otorgar un rol solo**, con un
+trigger—, y desde el 2026-12-01 **está vacío**: ningún cargo da rol (ver [§4](#4--el-atajo-el-cargo-que-otorga-rol)).
+
+## Mínimo privilegio: tres roles y un catálogo nuevo (2026-12-01)
+
+Hasta el 2026-12-01 había **13 roles, 20 recursos × 5 acciones = 100 permisos y 272 concesiones**, y
+un mismo recurso (`documents`, `process_execution`, `signature_flows`) abría a la vez lo propio y lo
+de todos. El dueño decidió borrarlo todo y empezar por el mínimo privilegio (decisiones D-24 y D-25
+del frente F33). El bootstrap **borra** los roles, recursos, permisos y concesiones que el catálogo ya
+no tiene; la fuente única es `backend/config/rbacCatalog.js`.
 
 ## 1 · De qué se puede hacer algo: recursos y acciones
 
 `resources` y `actions` son dos catálogos gemelos —`id · code · name · description · is_active ·
-created_at · updated_at`, idénticos— y su producto cartesiano es `permissions`.
+created_at · updated_at`, idénticos—, y `permissions` los cruza. **Ya no es el producto cartesiano:
+cada recurso declara sólo sus acciones**, y la siembra crea sólo esos permisos.
 
-Medido en la base sembrada el 2026-11-24: **20 recursos × 5 acciones = 100 permisos**, exactamente. No hay ni uno de
-más ni uno de menos: la siembra genera la matriz completa.
+Medido en la base sembrada el 2026-12-01: **23 recursos, 11 acciones, 68 permisos**. Las acciones son
+`leer` · `crear` · `editar` · `borrar` · `codigo` · `firmar` · `pedir` · `escribir` · `vincular` ·
+`redactar` · `publicar`. Los recursos son de dos clases:
 
-Los 20 recursos son `account` · `dossier` · `security` · `people` · `units` · `academic_terms` ·
-`process_definitions` · `process_execution` · `templates` · `documents` · `fill_flows` ·
-`signature_flows` · `contracts` · `channels` · `legal_documents` · `datos_sensibles` · `datos_pago` ·
-`catalogos` · `bitacora_sensible` · `correcciones_estructura` —los cuatro anteriores al último, del 2026-09-10 (ver [§5](#5--lo-sensible-quién-lo-ve-y-quién-lo-vio)); el último, del 2026-11-24: corregir la estructura es un permiso aparte del de editarla (ver [La organización](/modelo/organizacion/#corregir-no-es-reorganizar))—. Las 5 acciones, `read` · `create` · `update` ·
-`delete` · `manage`.
+**Lo propio** (6). El trabajo de quien llama; el servicio filtra por él.
 
-:::caution[Un recurso donde `read` y `manage` NO son una gradación]
-En **`channels`** la diferencia entre los dos no es «ver menos» o «ver más»: `read` enseña si los
-canales están vivos, y **`manage` enseña el código de vinculación de WhatsApp**. Quien escanea ese
-código decide **qué cuenta de WhatsApp *es* el canal de la institución** — a partir de ahí las
-verificaciones de teléfono del sistema pasan por un WhatsApp que eligió quien escaneó.
+| Recurso | Acciones | Qué protege |
+|---|---|---|
+| `mi_cuenta` | leer, editar | `/users/me`, el menú, la foto y el escaneo del documento propios |
+| `mi_dossier` | leer, crear, editar, borrar | El expediente propio (`/dossier/:cedula/*`) |
+| `mis_tareas` | leer, crear, editar | El panel, las tareas, los entregables (`task-items/*`) y el llenado (`/sign/fill-requests/*`) |
+| `mis_documentos` | leer | El centro documental propio y `/sign/download` |
+| `firmas` | leer, firmar, pedir | Firmar, validar, el lote, el centro de firmas, el recorrido y los certificados propios |
+| `chat` | leer, escribir | Las conversaciones en las que se participa |
 
-Es una toma de control de la identidad del canal, no «un dato de administración». Por eso quien
-vigila (`Auditor`, que tiene `read` de todo menos lo sensible) **no puede vincular**, y pedir el código queda
-registrado con quién lo pidió.
+**La configuración, por área** (17). Cada área será un rol propio (D-23).
+
+| Recurso | Acciones | Tablas del editor de `/admin` |
+|---|---|---|
+| `procesos` | leer, crear, editar, borrar | 7: procesos, líneas, configuraciones, vigencias, relaciones, equivalencias |
+| `plantillas` | leer, crear, editar, borrar, **codigo** | 5: generadores, ediciones, vínculos, pasos y participantes declarados |
+| `lanzamientos` | leer, crear | `process_runs`; lanzar y generar tareas |
+| `ejecucion` | leer, editar | 8: lo de **todos**: tareas, entregables, tenencias, recorridos, turnos, versiones, subidas y firmas |
+| `estructura` | leer, crear, editar, borrar | 11: unidades, tipos, relaciones, vigencias, equivalencias y actos |
+| `correcciones` | leer, crear | `correcciones_de_estructura` |
+| `puestos` | leer, crear, editar, borrar | `cargos`, `unit_positions`, `position_assignments` |
+| `personas` | leer, crear, editar, borrar | 6: personas, correos, teléfonos, canales, direcciones y certificados |
+| `datos_sensibles` | leer, editar | `documentos_identidad`, `persona_autoidentificacion` |
+| `datos_pago` | leer, editar | Ninguna todavía: la reserva de las cuentas bancarias |
+| `bitacora` | leer | `accesos_sensibles` |
+| `empleo` | leer, crear, editar, borrar | 8 de vacantes y contratos |
+| `seguridad` | leer, crear, editar, borrar | 8 del RBAC |
+| `calendario` | leer, crear, editar, borrar | `term_types`, `terms` |
+| `catalogos` | leer, crear, editar, borrar | 15: geografía, vocabularios, visas, estados de firma, la institución |
+| `canales` | leer, vincular | El estado de los canales y el código de vinculación |
+| `documentos_legales` | leer, redactar, publicar | Los textos legales |
+
+Las 78 tablas del editor tienen recurso, y ninguna uno propio: el editor de `/admin` no mira de quién
+es la fila.
+
+:::caution[Acciones que NO son una gradación]
+En **`canales`**, `leer` enseña si los canales están vivos y **`vincular` enseña el código de
+vinculación de WhatsApp**: quien lo escanea decide **qué cuenta de WhatsApp *es* el canal de la
+institución**. En **`documentos_legales`**, quien `redacta` no `publica`: publicar sella el texto diez
+años con retención COMPLIANCE. Y en **`plantillas`**, `codigo` (descargar y volver a subir el código
+de la plantilla) va aparte porque es código que se ejecuta: el rol Procesos edita plantillas y no lo
+tiene.
 :::
 
-**`manage` no es una acción más: es el comodín.** Quien tiene `X.manage` pasa cualquier comprobación
-sobre `X`, porque el chequeo (`hasPermissionOrManage`) mira primero el permiso exacto y después el
-`manage` del mismo recurso. Por eso `AdminSistema` tiene los 95 y no hace falta enumerarle nada.
+**Ya no hay comodín.** La acción `manage` desapareció con el catálogo viejo. El administrador pasa
+cualquier comprobación porque `RbacService` lo reconoce por el **código** de su rol (`isAdmin`), y
+además tiene concedidos los 68 permisos.
 
 :::note[Una unicidad declarada dos veces]
 `permissions` lleva **dos** índices únicos: `uq_permissions_resource_action` sobre
 `(resource_id, action_id)` y `uq_permissions_code` sobre `code`. Son redundantes — `code` se deriva
-de recurso × acción (`"dossier.read"`), así que si el par es único el código también lo es.
+de recurso y acción (`"mi_dossier.leer"`), así que si el par es único el código también lo es.
 
 No hace daño y hay un argumento a favor: el `code` es lo que viaja por el código de la aplicación
-(`requirePermissions("dossier.read")`), y protegerlo directamente evita que un seed mal escrito meta
+(`requirePermissions("firmas.leer")`), y protegerlo directamente evita que un seed mal escrito meta
 dos filas con el mismo texto y distinto par. Se anota porque es el único caso del esquema donde la
 misma regla se declara por dos caminos.
 :::
 
 ## 2 · Qué se agrupa: roles y sus permisos
 
-`roles` es la tabla más pequeña del esquema —**cuatro columnas**: `id`, `name` único,
-`description`, `is_active`— y ni siquiera lleva `created_at`.
+`roles` es la tabla más pequeña del esquema —**cinco columnas**: `id`, **`code`** único, `name`
+único, `description`, `is_active`— y ni siquiera lleva `created_at`.
+
+**El código es fijo y el nombre no.** El sistema reconoce a sus roles por el código: `/setup` cuenta
+administradores por `administrador`, quien no tiene rol vigente recibe el de código `usuario`, y el
+bootstrap reparte por código. Así, **renombrar un rol en `/admin` no reabre la instalación ni deja a
+nadie sin permisos**. Un disparador (`trg_roles_codigo_fijo`) rechaza cambiar el código, y el editor
+de `/admin` lo enseña de sólo lectura. Hasta el 2026-12-01 `/setup` contaba administradores por el
+texto `AdminSistema`.
 
 `role_permissions` es la tabla-join, con `uq_role_permissions (role_id, permission_id)`. En la base
-sembrada son **266 filas** repartidas en 13 roles (medido el 2026-09-10):
+sembrada son **96 filas** repartidas en 3 roles (medido el 2026-12-01):
 
-| Rol | Permisos | Rol | Permisos |
-|---|:--:|---|:--:|
-| `AdminSistema` | **95** | `GestorTalentoHumano` | 13 |
-| `GestorProcesos` · `GestorEjecucionProcesos` | 22 | `GestorFirmas` · `GestorPlantillas` | 12 |
-| `Auditor` · `GestorDocumental` | 17 | `GestorAcademico` · `GestorUnidades` | 11 |
-| `Usuario` | 14 | `GestorSeguridad` · `GestorContratacion` | 10 |
+| Código | Nombre | Permisos | Qué tiene |
+|---|---|:--:|---|
+| `administrador` | Administrador | **68** | Todo |
+| `usuario` | Usuario | 15 | Sólo lo propio: `mi_cuenta`, `mi_dossier`, `mis_tareas`, `mis_documentos`, `firmas`, `chat` |
+| `procesos` | Procesos | 13 | `procesos` y `plantillas` (sin `codigo`), `lanzamientos`, y `leer` de `estructura`, `puestos` y `calendario` |
 
-Dos lecturas que importan para revisar el modelo:
+Tres lecturas que importan para revisar el modelo:
 
-- **`Usuario` tiene 14 permisos, y no es el rol vacío.** Es el rol **base**: da `dossier` de lectura,
-  creación y actualización, más lo operativo de Home, tareas, documentos y firmas propios. Toda
-  persona lo necesita — un `Gestor*` **sin** `Usuario` recibe un 403 al abrir su propia ficha.
-- **`GestorContratacion` tiene 10 permisos —5 sobre `contracts`—, y ese dominio no está implementado.** Es
-  la otra cara del aviso de [Empleo y contratación](/complemento/empleo/): el permiso existe, la
-  pantalla no.
+- **Procesos configura y no ejecuta.** Su trabajo propio (expediente, tareas, firmas) lo hace con su
+  rol de Usuario: el gestor de los datos de ejemplo lleva los dos. Tampoco lee personas —elegir a
+  alguien no es leer su ficha— ni ve lo de otros.
+- **Ver lo de otra persona es sólo del Administrador**: `ejecucion.leer` y `personas.leer`. Lo propio
+  va siempre por los recursos `mi_*`.
+- **Tener perfil de gestión se deduce de los permisos**: lo tiene quien tiene algún recurso de
+  configuración (`tienePerfilDeGestion`). Es lo que abre `/admin/sql/:tabla`; el Usuario no lo tiene.
 
 ## 3 · A quién y dónde: las asignaciones
 
@@ -95,7 +140,8 @@ source  →  manual · derived
 ```
 
 `manual` es la que pone un gestor; `derived` la que crea el trigger a partir del cargo. En la base
-sembrada, **68 manuales y 28 derivadas**.
+sembrada (2026-12-01), **45 manuales y ninguna derivada**: 43 `usuario`, 1 `administrador` y 1
+`procesos`.
 
 Lleva vigencia propia (`start_date` / `end_date`), la marca de revocación (`revoked_at`,
 `revoked_reason`) y **`derived_from_assignment_id`**, que apunta a la ocupación de puesto que la
@@ -111,15 +157,13 @@ si dejas el puesto que te lo derivaba, conservas el que te dieron a mano.
 ## 4 · El atajo: el cargo que otorga rol
 
 `cargo_role_map` son **dos claves ajenas y nada más** —`cargo_id`, `role_id`, con
-`uq_cargo_role_map` sobre el par—. Dice cosas como *«el cargo Docente otorga el rol
-GestorEjecucionProcesos»*. En la siembra hay cuatro:
+`uq_cargo_role_map` sobre el par—. Diría cosas como *«el cargo X otorga el rol Y»*. **Desde el
+2026-12-01 la siembra no pone ninguna fila**: ningún cargo da rol. Hasta entonces Docente daba el rol
+de ejecutor y Coordinador, Director y Jefe daban roles de gestión, y con ellos todo docente leía por
+`/admin/sql` tablas enteras de tareas y versiones. Tampoco el bootstrap reparte ya un rol de ejecutor
+a mano: cada persona de los datos de ejemplo recibe sólo el rol `usuario`.
 
-| Cargo | Rol que otorga |
-|---|---|
-| Coordinador | `GestorProcesos` |
-| Director | `GestorProcesos` |
-| Docente | `GestorEjecucionProcesos` |
-| Jefe | `GestorTalentoHumano` |
+La tabla y su trigger siguen, para quien quiera que un cargo dé un rol de área.
 
 **Quien lo aplica no es el código: es un trigger.**
 `trg_position_assignments_after_insert` crea las asignaciones con `source = 'derived'` cuando alguien
@@ -134,38 +178,36 @@ parchear los cinco es exactamente como se pierde uno.
 
 ## 5 · Lo sensible: quién lo ve y quién lo vio
 
-Cuatro de los diecinueve recursos entraron juntos el 2026-09-10, y dos llevan `sensible: true` en el
-catálogo. La marca no es decorativa: cambia tres reglas.
+Dos recursos llevan `sensible: true` en el catálogo, y la marca no es decorativa: sus accesos van a
+la bitácora, cuyo `CHECK` sobre `accesos_sensibles.recurso` nombra estos dos códigos.
 
 | Recurso | Qué protege | Leen | Escriben |
 |---|---|---|---|
-| **`datos_sensibles`** | `documentos_identidad` (entera) y `persona_autoidentificacion`; después, la salud y las cargas familiares | `AdminSistema` · `GestorTalentoHumano` | `AdminSistema` |
-| **`datos_pago`** | Las cuentas bancarias | `AdminSistema` · `GestorTalentoHumano` | `AdminSistema` |
-| `catalogos` | Geografía, vocabularios de persona, categorías de visa e `instituciones` | Todos los roles menos `Usuario` | `AdminSistema` |
-| `bitacora_sensible` | `accesos_sensibles` | `AdminSistema` · `Auditor` | Nadie desde `/admin` |
-| `correcciones_estructura` | `correcciones_de_estructura` | `AdminSistema` · `Auditor` | Nadie desde `/admin`: sólo el camino de correcciones, que tiene `AdminSistema` |
+| **`datos_sensibles`** | `documentos_identidad` (entera) y `persona_autoidentificacion`; después, la salud y las cargas familiares | Administrador | Administrador |
+| **`datos_pago`** | Las cuentas bancarias (reserva: aún no protege tablas) | Administrador | Administrador |
+| `catalogos` | Geografía, vocabularios de persona, categorías de visa, estados de firma e `instituciones` | Administrador | Administrador |
+| `bitacora` | `accesos_sensibles` | Administrador | Nadie desde `/admin` |
+| `correcciones` | `correcciones_de_estructura` | Administrador | Nadie desde `/admin`: sólo el camino de correcciones |
 
 **Por qué son sensibles.** La LOPDP nombra literalmente, en su Art. 4, «etnia, identidad de género,
 identidad cultural, […] condición migratoria, orientación sexual, salud», y el Art. 25 hace
 **categorías especiales** de los datos sensibles, los de niñas, niños y adolescentes, los de salud y
 los de discapacidad. La visa trae la condición migratoria —el catálogo incluye «Solicitante de
 protección internacional»—, y por eso `documentos_identidad` va **entera**: el editor no separa filas
-por tipo, y ningún rol aparte de Talento Humano y `AdminSistema` necesita hojear cédulas en `/admin`.
+por tipo, y hoy sólo el Administrador necesita hojear cédulas en `/admin`.
 
 **La cuenta bancaria no es un dato sensible para la ley, y aun así va aparte.** Lo peligroso no es que
 se lea sino que se **cambie**: es el blanco del desvío de nómina, y el aviso I-091818-PSA del IC3 (FBI)
 nombra a la educación entre los sectores más afectados. En ese fraude el atacante ya tiene la
 contraseña —y oculta los avisos del correo—, así que el control que funciona es una confirmación
-humana: una cuenta nueva o cambiada queda pendiente hasta que la confirme Talento Humano.
+humana: una cuenta nueva o cambiada quedará pendiente hasta que la confirme quien administre los pagos.
 
-Las tres reglas:
+Las dos reglas:
 
-1. **`Auditor` no los lee.** Su matriz se calcula como «todo en lectura», y ahora es *todo menos lo
-   sensible*. Antes cada recurso nuevo le daba lectura por construcción, sin que nadie lo decidiera.
-2. **`Usuario` no los tiene, aunque el titular sí ve y edita lo suyo.** El editor de `/admin` no mira
-   de quién es la fila: `datos_sensibles.read` en `Usuario` sería leer los de todos. Lo propio va por
+1. **`usuario` no los tiene, aunque el titular sí ve y edita lo suyo.** El editor de `/admin` no mira
+   de quién es la fila: `datos_sensibles.leer` en `usuario` sería leer los de todos. Lo propio va por
    `/users/me`, que ya comprueba que eres tú.
-3. **Cada lectura ajena y cada escritura queda en `accesos_sensibles`.**
+2. **Cada lectura ajena y cada escritura queda en `accesos_sensibles`.**
 
 ### La bitácora
 
@@ -175,7 +217,7 @@ pregunta que responde es *quién vio lo de esta persona*. Una página de 50 fila
 
 **Por dónde entra una escritura, y todas quedan:** el editor de `/admin`; el perfil del titular
 (`PATCH /users/me`: su documento, su género y su etnia); el alta del registro; y el escaneo del
-documento, que también pueden subir o bajar `AdminSistema` y `GestorTalentoHumano`. En los cuatro la
+documento, que también puede subir o bajar el Administrador. En los cuatro la
 entrada va en la misma transacción que el cambio. Lo que el titular **cambia** de sí mismo sí se apunta
 —a diferencia de lo que lee—: un cambio es un hecho que hay que poder reconstruir, y en el desvío de
 nómina quien cambia la cuenta entra con las credenciales del titular. Hasta el 2026-09-10 sólo apuntaba
@@ -183,10 +225,10 @@ el editor de `/admin`, aunque el esquema prometía «toda escritura». **No se a
 sistema** —el bootstrap y los datos de ejemplo—: ahí no escribe ninguna persona.
 
 - **Sólo admite altas.** Un trigger rechaza `UPDATE` y `DELETE`, y el editor rechaza el alta a mano
-  con un 403, también a `AdminSistema`: una entrada fabricada tendría aspecto de verdadera.
+  con un 403, también al Administrador: una entrada fabricada tendría aspecto de verdadera.
 - **Sin claves ajenas**, como `consentimientos`: la evidencia tiene que sobrevivir a la persona.
 - **De una escritura guarda los nombres de los campos, nunca los valores.** Copiar ahí la discapacidad
-  de alguien haría de la bitácora otra copia del dato, y esta la lee `Auditor`.
+  de alguien haría de la bitácora otra copia del dato, y esta la lee quien vigila.
 - **Una lectura se apunta antes de devolver las filas**: si la bitácora falla, no sale nada.
 - **Una escritura se apunta dentro de su propia transacción**: si la entrada no se puede escribir, el
   cambio se deshace. No queda ninguna escritura confirmada sobre una tabla sensible sin su entrada.
@@ -215,11 +257,12 @@ código**, no deducidas.
 ocurrencias en todo el fichero—, y `requirePermissions` decide mirando **sólo** si la cadena del
 permiso está en el conjunto plano de la persona.
 
-La consecuencia es concreta: **ser `GestorProcesos` en la Facultad de Ingeniería te deja gestionar
-procesos en toda la universidad.** La unidad se guarda, se enseña y no se comprueba.
+La consecuencia es concreta: **tener el rol Procesos en la Facultad de Ingeniería te deja configurar
+procesos en toda la universidad.** La unidad se guarda, se enseña y no se comprueba. El ámbito por
+unidad es una fase propia del frente F33 (D-23).
 
 ⚠️ [Autenticación y autorización](/backend/auth/) afirma lo contrario —*«Los roles son contextuales a
-una unidad. Puedes ser GestorProcesos en la Facultad de Ingeniería y nadie en el resto»*—. Como
+una unidad»*—. Como
 intención del modelo es correcto; **como descripción del comportamiento actual, no**.
 :::
 
@@ -259,7 +302,7 @@ erDiagram
 
   resources {
     int id PK
-    varchar code "dossier, security, documents... 13 en total"
+    varchar code "mi_dossier, procesos, firmas... 23 en total"
     varchar name
     varchar description
     smallint is_active
@@ -269,7 +312,7 @@ erDiagram
 
   actions {
     int id PK
-    varchar code "read, create, update, delete, manage"
+    varchar code "leer, crear, editar, borrar, codigo, firmar... 11"
     varchar name
     varchar description
     smallint is_active
@@ -281,7 +324,7 @@ erDiagram
     int id PK
     int resource_id FK
     int action_id FK
-    varchar code "UNICO: 'dossier.read'. Lo que viaja por el codigo"
+    varchar code "UNICO: 'mi_dossier.leer'. Lo que viaja por el codigo"
     varchar description
     smallint is_active
     timestamp created_at
@@ -296,7 +339,8 @@ erDiagram
 
   roles {
     int id PK
-    varchar name "UNICO. 13 roles"
+    varchar code "UNICO y FIJO: administrador, usuario, procesos"
+    varchar name "UNICO. Lo que se ve; se puede cambiar"
     varchar description
     smallint is_active
   }
@@ -310,7 +354,7 @@ erDiagram
   roles ||--o{ role_assignments : "que rol"
   units ||--o{ role_assignments : "en que unidad SE GUARDA"
   position_assignments ||--o{ role_assignments : "si es derivada, de que ocupacion"
-  cargos ||--o{ cargo_role_map : "el cargo otorga"
+  cargos ||--o{ cargo_role_map : "el cargo otorgaria (VACIA)"
   roles ||--o{ cargo_role_map : "este rol"
   role_assignments ||--o{ role_assignment_relation_types : "SIN USO: 0 filas"
   relation_unit_types ||--o{ role_assignment_relation_types : "por que via se heredaria"
@@ -347,7 +391,8 @@ erDiagram
 
 :::note[El repliegue silencioso]
 Si una persona **no tiene ninguna asignación vigente**, `RbacService` no la deja sin permisos: le
-devuelve el rol `Usuario` con `source: "fallback"`. Es lo que evita que alguien recién creado se
+devuelve el rol de código `usuario` —lo busca por el código, no por el nombre— con
+`source: "fallback"`. Es lo que evita que alguien recién creado se
 quede sin poder ver su propia ficha — pero conviene saberlo al depurar, porque un usuario **sin
-ningún rol en la base** se comporta como si tuviera `Usuario`.
+ningún rol en la base** se comporta como si tuviera el rol `usuario`.
 :::

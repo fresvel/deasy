@@ -89,7 +89,7 @@ Las cédulas y contraseñas están en `CLAUDE.md`, en la raíz del repositorio �
 esta página es pública**. Un aviso que sí conviene tener a mano:
 
 - Los tres entran al espacio de usuario (`/home`, `/perfil`). El router sólo deja fuera a la cuenta
-  que únicamente administra: `AdminSistema` sin el rol `Usuario`, que no es el caso del admin de
+  que únicamente administra: el rol Administrador sin el rol Usuario, que no es el caso del admin de
   ejemplo.
 
 ## Editar esta documentación

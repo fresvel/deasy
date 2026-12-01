@@ -64,8 +64,8 @@ const PRECONFIG = {
 // Si el catálogo de ejemplo del bootstrap cambia, hay que enterarse AQUÍ:
 //  - unidad equivocada -> 400 opaco tres pasos después ("No tienes una posición
 //    vigente en la unidad indicada").
-//  - cargo equivocado -> el usuario pierde la elevación de `cargo_role_map` y el
-//    test de ownership deja de comprobar ownership sin que nadie se entere.
+//  - cargo equivocado -> la generación de tareas del proceso por defecto deja de
+//    alcanzar a "usuario" (ningún cargo da rol desde F33.P2.T3: no se trata de permisos).
 const assertFixtureOrgMatches = async (token) => {
   const [positionsRes, cargosRes] = await Promise.all([
     get("/admin/sql/unit_positions", { token }),
@@ -92,8 +92,7 @@ const assertFixtureOrgMatches = async (token) => {
     throw new Error(
       `Desajuste de fixture: unit_position ${FIXTURE.unitPositionId} tiene cargo ` +
         `"${cargo?.code}", pero la fixture espera "${FIXTURE.unitPositionCargoCode}". ` +
-        `El cargo determina la elevación de rol (cargo_role_map) y con ella los permisos ` +
-        `que los tests de RBAC dan por supuestos.`,
+        `El cargo decide a quién alcanzan las tareas que la fixture genera.`,
     );
   }
 

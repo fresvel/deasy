@@ -87,12 +87,17 @@ export const getTemplateSeedPreview = async (req, res) => {
 
 const buildArtifactDraftActor = (req) => {
   const roleNames = req.access?.roleNames || [];
-  const isDesigner = roleNames.includes("AdminSistema") || roleNames.includes("GestorProcesos");
+  const permisos = req.access?.permissions || [];
+  const tienePermiso = (codigo) => req.access?.isAdmin === true || permisos.includes(codigo);
+  // Diseñador: quien puede crear plantillas (Procesos y Administrador), por PERMISO y no por nombre de rol.
+  const isDesigner = tienePermiso("plantillas.crear");
   return {
     personId: Number(req.user?.uid || req.auth?.userId || 0) || null,
     roleNames,
-    // Diseñador (admin/gestor de procesos): puede crear plantillas sin vincular.
-    // Ejecutor (gestor de ejecución): debe vincular a un proceso existente o 'default'.
+    // Editar el código de una plantilla es `plantillas.codigo` (D-25); lo comprueba también el servicio.
+    puedeEditarCodigo: tienePermiso("plantillas.codigo"),
+    // Diseñador: puede crear plantillas sin vincular. Quien no lo es debe vincular a un proceso
+    // existente o 'default'.
     requireProcessLink: !isDesigner,
   };
 };

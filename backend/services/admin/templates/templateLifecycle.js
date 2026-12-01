@@ -1510,7 +1510,7 @@ export default class TemplateLifecycleService {
         ? await this._persistDraftEdit({ connection, existingArtifact, almacenamiento, identidad })
         : await this._persistDraftCreation({ connection, processDefinitionId, almacenamiento, identidad });
 
-      // Vínculo a proceso destino. Obligatorio para ejecutores (GestorEjecucionProcesos): su
+      // Vínculo a proceso destino. Obligatorio para quien no es diseñador (sin `plantillas.crear`): su
       // plantilla debe colgar de un proceso ya definido o de 'default'. Opcional para diseñadores.
       // El requisito al crear ya se validó en el fail-fast; en edición el vínculo previo se conserva.
       await this._linkDraftToProcessDefinition({

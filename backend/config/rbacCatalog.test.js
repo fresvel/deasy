@@ -1,23 +1,31 @@
-// La politica de acceso de las tablas del editor de /admin y de los recursos sensibles (frente 20, P8).
+// El catalogo RBAC y la politica de acceso de las tablas del editor de /admin (frente 20, P8; F33).
 //
-// POR QUE EXISTE. Tres defectos que ningun test veia, medidos el 2026-09-10:
-//   1. Diecinueve tablas sin entrada en TABLE_RESOURCE_MAP caian a `process_definitions`, y
-//      GestorProcesos editaba cedulas. Nadie se entero, porque una tabla olvidada no da error: da un
-//      permiso.
-//   2. La matriz de Auditor se calculaba sobre el catalogo ENTERO, asi que añadir un recurso sensible
-//      le daba lectura sin que nadie lo decidiera.
-//   3. Nada fijaba quien lee lo sensible: un `read` de mas en cualquier rol pasaba en verde.
+// POR QUE EXISTE. Defectos que ningun test veia:
+//   1. (2026-09-10) Diecinueve tablas sin entrada en TABLE_RESOURCE_MAP caian a `process_definitions`,
+//      y el gestor de procesos editaba cedulas. Una tabla olvidada no da error: da un permiso.
+//   2. (2026-09-10) Nada fijaba quien lee lo sensible: una lectura de mas en cualquier rol pasaba.
+//   3. (2026-12-01, D-24/D-25) Trece roles, recursos × 5 acciones y un mismo recurso que abria lo
+//      propio y lo de todos. Aqui se fija el catalogo nuevo: tres roles, cada recurso con sus acciones
+//      y las concesiones exactas de D-25.
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 
 import { SQL_TABLES } from "./sqlTables.js";
-import { RESOURCE_CATALOG, ROLE_PERMISSION_MATRIX, SENSITIVE_RESOURCES, TABLE_RESOURCE_MAP } from "./rbacCatalog.js";
+import {
+  ACTION_CATALOG,
+  PERMISSION_CATALOG,
+  RESOURCE_CATALOG,
+  ROLE_CATALOG,
+  ROLE_PERMISSION_MATRIX,
+  SENSITIVE_RESOURCES,
+  TABLE_RESOURCE_MAP
+} from "./rbacCatalog.js";
 import { resolveTableResource } from "./rbacPolicy.js";
 import { COLUMNA_TITULAR } from "../services/auth/AccesosSensiblesService.js";
 
 const RECURSOS = RESOURCE_CATALOG.map((recurso) => recurso.code);
-const ESCRITURA = ["create", "update", "delete", "manage"];
-const TODAS = ["read", ...ESCRITURA];
+const TODAS = ACTION_CATALOG.map((accion) => accion.code);
+const ESCRITURA = TODAS.filter((accion) => accion !== "leer");
 
 const rolesCon = (recurso, acciones) =>
   Object.entries(ROLE_PERMISSION_MATRIX)
@@ -50,36 +58,90 @@ describe("toda tabla del editor tiene recurso", () => {
   });
 });
 
+describe("el catalogo de D-24 y D-25", () => {
+  it("tiene tres roles, cada uno con su codigo fijo y su nombre", () => {
+    assert.deepEqual(
+      ROLE_CATALOG.map(({ code, name }) => [code, name]),
+      [["administrador", "Administrador"], ["usuario", "Usuario"], ["procesos", "Procesos"]]
+    );
+  });
+
+  it("23 recursos: 6 propios y 17 de configuracion", () => {
+    assert.equal(RESOURCE_CATALOG.length, 23);
+    assert.deepEqual(
+      RESOURCE_CATALOG.filter((r) => r.ambito === "propio").map((r) => r.code),
+      ["mi_cuenta", "mi_dossier", "mis_tareas", "mis_documentos", "firmas", "chat"]
+    );
+    assert.equal(RESOURCE_CATALOG.filter((r) => r.ambito === "configuracion").length, 17);
+  });
+
+  it("cada recurso declara SOLO sus acciones, y todas existen: 68 permisos, no recursos × acciones", () => {
+    for (const recurso of RESOURCE_CATALOG) {
+      assert.ok(recurso.acciones.length > 0, recurso.code);
+      for (const accion of recurso.acciones) assert.ok(TODAS.includes(accion), `${recurso.code}.${accion}`);
+    }
+    assert.equal(PERMISSION_CATALOG.length, 68);
+    assert.equal(new Set(PERMISSION_CATALOG.map((p) => p.code)).size, 68);
+  });
+
+  it("ejecucion no tiene reconciliar (decision 4) y plantillas tiene codigo", () => {
+    assert.deepEqual(RESOURCE_CATALOG.find((r) => r.code === "ejecucion").acciones, ["leer", "editar"]);
+    assert.ok(RESOURCE_CATALOG.find((r) => r.code === "plantillas").acciones.includes("codigo"));
+  });
+
+  it("la matriz solo concede permisos que existen", () => {
+    const codigos = new Set(PERMISSION_CATALOG.map((p) => p.code));
+    for (const [rol, matriz] of Object.entries(ROLE_PERMISSION_MATRIX)) {
+      for (const [recurso, acciones] of Object.entries(matriz)) {
+        for (const accion of acciones) assert.ok(codigos.has(`${recurso}.${accion}`), `${rol}: ${recurso}.${accion}`);
+      }
+    }
+  });
+
+  it("Administrador lo tiene todo (68); Usuario solo lo propio (15); Procesos lo de D-25 (13)", () => {
+    const cuantas = (rol) => Object.values(ROLE_PERMISSION_MATRIX[rol]).flat().length;
+    assert.equal(cuantas("administrador"), 68);
+    assert.equal(cuantas("usuario"), 15);
+    assert.equal(cuantas("procesos"), 13);
+    assert.deepEqual(
+      Object.keys(ROLE_PERMISSION_MATRIX.usuario).sort(),
+      ["chat", "firmas", "mi_cuenta", "mi_dossier", "mis_documentos", "mis_tareas"]
+    );
+    assert.deepEqual(ROLE_PERMISSION_MATRIX.procesos, {
+      procesos: ["leer", "crear", "editar", "borrar"],
+      plantillas: ["leer", "crear", "editar", "borrar"],
+      lanzamientos: ["leer", "crear"],
+      estructura: ["leer"],
+      puestos: ["leer"],
+      calendario: ["leer"]
+    });
+  });
+
+  it("Procesos no edita codigo de plantillas, ni lee personas, ni ve lo de otros (decisiones 5 y 9)", () => {
+    assert.ok(!ROLE_PERMISSION_MATRIX.procesos.plantillas.includes("codigo"));
+    assert.equal(ROLE_PERMISSION_MATRIX.procesos.personas, undefined);
+    assert.equal(ROLE_PERMISSION_MATRIX.procesos.ejecucion, undefined);
+  });
+
+  it("el usuario no lanza procesos (decision 1)", () => {
+    assert.deepEqual(rolesCon("lanzamientos", TODAS), ["administrador", "procesos"]);
+  });
+});
+
 describe("los recursos sensibles", () => {
-  it("son datos_sensibles y datos_pago", () => {
+  it("son datos_sensibles y datos_pago, los dos codigos que admite el CHECK de accesos_sensibles", () => {
     assert.deepEqual([...SENSITIVE_RESOURCES].sort(), ["datos_pago", "datos_sensibles"]);
   });
 
-  it("Auditor NO los lee, y sigue leyendo todo lo demas", () => {
-    const auditor = ROLE_PERMISSION_MATRIX.Auditor;
+  it("los lee y los escribe SOLO el Administrador", () => {
     for (const recurso of SENSITIVE_RESOURCES) {
-      assert.equal(auditor[recurso], undefined, `Auditor no puede tener ${recurso}`);
-    }
-    for (const recurso of RECURSOS.filter((r) => !SENSITIVE_RESOURCES.includes(r))) {
-      assert.deepEqual(auditor[recurso], ["read"], `Auditor deberia leer ${recurso}`);
+      assert.deepEqual(rolesCon(recurso, TODAS), ["administrador"], recurso);
     }
   });
 
-  it("los leen SOLO AdminSistema y GestorTalentoHumano", () => {
-    for (const recurso of SENSITIVE_RESOURCES) {
-      assert.deepEqual(rolesCon(recurso, TODAS), ["AdminSistema", "GestorTalentoHumano"], recurso);
-    }
-  });
-
-  it("los escribe SOLO AdminSistema", () => {
-    for (const recurso of SENSITIVE_RESOURCES) {
-      assert.deepEqual(rolesCon(recurso, ESCRITURA), ["AdminSistema"], recurso);
-    }
-  });
-
-  it("Usuario no tiene NINGUNO: el editor de /admin no mira de quien es la fila", () => {
-    const usuario = ROLE_PERMISSION_MATRIX.Usuario;
-    for (const recurso of [...SENSITIVE_RESOURCES, "bitacora_sensible", "catalogos", "people"]) {
+  it("Usuario no tiene NINGUN recurso de configuracion: el editor de /admin no mira de quien es la fila", () => {
+    const usuario = ROLE_PERMISSION_MATRIX.usuario;
+    for (const recurso of [...SENSITIVE_RESOURCES, "bitacora", "catalogos", "personas", "ejecucion"]) {
       assert.equal(usuario[recurso], undefined, recurso);
     }
   });
@@ -100,21 +162,18 @@ describe("los recursos sensibles", () => {
   });
 });
 
-describe("catalogos y bitacora", () => {
-  it("los catalogos los leen todos los roles menos Usuario, y los escribe solo AdminSistema", () => {
-    const gestores = Object.keys(ROLE_PERMISSION_MATRIX).filter((rol) => rol !== "Usuario").sort();
-    assert.deepEqual(rolesCon("catalogos", ["read"]), gestores);
-    assert.deepEqual(rolesCon("catalogos", ESCRITURA), ["AdminSistema"]);
+describe("catalogos, correcciones y bitacora", () => {
+  it("los catalogos, las correcciones y la bitacora son solo del Administrador", () => {
+    for (const recurso of ["catalogos", "correcciones", "bitacora"]) {
+      assert.deepEqual(rolesCon(recurso, TODAS), ["administrador"], recurso);
+    }
+    assert.deepEqual(rolesCon("catalogos", ESCRITURA), ["administrador"]);
   });
 
-  // CORREGIR LA ESTRUCTURA NO ES EDITARLA (frente 27, D-05): quien edita unidades o procesos no
-  // puede reescribir lo que ya rigio. Si esto cambia, que sea a proposito.
-  it("corregir la estructura es solo de AdminSistema, y su bitacora la lee ademas Auditor", () => {
-    assert.deepEqual(rolesCon("correcciones_estructura", ["create"]), ["AdminSistema"]);
-    assert.deepEqual(rolesCon("correcciones_estructura", ["read"]), ["AdminSistema", "Auditor"]);
-  });
-
-  it("la bitacora la leen AdminSistema y Auditor, y nadie mas", () => {
-    assert.deepEqual(rolesCon("bitacora_sensible", TODAS), ["AdminSistema", "Auditor"]);
+  it("las 78 tablas del editor se reparten en los recursos de configuracion, ninguna en uno propio", () => {
+    assert.equal(Object.keys(TABLE_RESOURCE_MAP).length, 78);
+    const propios = new Set(RESOURCE_CATALOG.filter((r) => r.ambito === "propio").map((r) => r.code));
+    const enPropio = Object.entries(TABLE_RESOURCE_MAP).filter(([, recurso]) => propios.has(recurso));
+    assert.deepEqual(enPropio, []);
   });
 });

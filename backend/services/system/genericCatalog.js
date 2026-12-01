@@ -3,6 +3,7 @@
 // PUCESE-específicos (unidades reales, personas, procesos). Se ofrecen como bloques opcionales en el
 // wizard de bootstrap y se siembran de forma idempotente.
 import bcrypt from "bcrypt";
+import { BASE_ROLE_CODE } from "../../config/rbacCatalog.js";
 
 // Genera N puestos de Docente (slots 1..N) para una unidad, todos del mismo tipo (real|simbolico).
 const docenteSlots = (unitSlug, positionType, count) =>
@@ -62,13 +63,12 @@ export const GENERIC_CATALOG = {
     { code: "ASISTENTE", name: "Asistente" },
     { code: "JEFE", name: "Jefe" }
   ],
-  // Mapa cargo (por nombre) -> rol (por nombre, resuelto contra el catálogo RBAC base).
-  cargo_role_map: [
-    { cargo: "Coordinador", role: "GestorProcesos" },
-    { cargo: "Director", role: "GestorProcesos" },
-    { cargo: "Docente", role: "GestorEjecucionProcesos" },
-    { cargo: "Jefe", role: "GestorTalentoHumano" }
-  ],
+  // Mapa cargo (por nombre) -> rol (por CODIGO, resuelto contra el catálogo RBAC base). VACÍO a
+  // propósito (F33.P2.T3, decisión de F33.P1.T5): ningún cargo da rol. La tabla `cargo_role_map` y
+  // su disparador siguen, para quien quiera que un cargo dé un rol de área; pero el sistema no siembra
+  // ninguno. Hasta el 2026-12-01 Docente daba el rol de ejecutor y Coordinador, Director y Jefe daban
+  // roles de gestión: con ellos todo docente leía tablas enteras por /admin/sql (F32.P2.T8).
+  cargo_role_map: [],
   term_types: [
     { code: "SEM", name: "Semestre", description: "Periodo académico semestral" },
     { code: "TRI", name: "Trimestre", description: "Periodo académico trimestral" },
@@ -301,21 +301,15 @@ const seedExamplePositions = async (connection) => {
 };
 
 // Crea los USUARIOS de ejemplo (GENERIC_CATALOG.example_users, contraseña Demo1234!), los ocupa en su puesto
-// (position_assignments) y les asigna el rol EJECUTOR (GestorEjecucionProcesos → recibe/ejecuta tarjetas) salvo
-// que el cargo ya lo derive; el rol propio del cargo lo DERIVA la ocupación (trigger). Idempotente: omite puestos
-// ya ocupados; reutiliza la persona por cédula/email. Requiere unidades+puestos de ejemplo sembrados antes.
+// (position_assignments) y les asigna el rol base `usuario`. Ningún otro: el rol de ejecutor que se repartía a
+// mano hasta el 2026-12-01 ya no existe (F33.P2.T3), y el que un cargo pudiera dar lo DERIVA la ocupación
+// (disparador sobre position_assignments, con `cargo_role_map`, hoy vacío). Idempotente: omite puestos ya
+// ocupados; reutiliza la persona por cédula/email. Requiere unidades+puestos de ejemplo sembrados antes.
 const DEMO_USER_PASSWORD = "Demo1234!";
-const EXECUTOR_ROLE_NAME = "GestorEjecucionProcesos";
-// Rol base que gobierna el dossier personal (dossier.read/create/update). Toda persona debe tenerlo además de su rol
-// funcional; sin él, un usuario con solo roles Gestor* recibe 403 al cargar su propio dossier en Home.
-const BASE_USER_ROLE_NAME = "Usuario";
-
 const seedExampleUsers = async (connection, roleIds = new Map()) => {
   const users = GENERIC_CATALOG.example_users || [];
   if (!users.length) return 0;
 
-  const cargoNameByCode = new Map(GENERIC_CATALOG.cargos.map((c) => [c.code, c.name]));
-  const roleByCargoName = new Map(GENERIC_CATALOG.cargo_role_map.map((m) => [m.cargo, m.role]));
   const passwordHash = await bcrypt.hash(DEMO_USER_PASSWORD, 10);
 
   let created = 0;
@@ -394,24 +388,8 @@ const seedExampleUsers = async (connection, roleIds = new Map()) => {
       [positionId, personId]
     );
 
-    // El rol del cargo (cargo_role_map) lo DERIVA la ocupación (trigger sobre position_assignments), no se asigna a
-    // mano (evita duplicados). Solo se asegura el rol EJECUTOR cuando el cargo no lo deriva por sí mismo (todos
-    // salvo Docente, cuyo cargo ya mapea a GestorEjecucionProcesos).
-    const mappedRole = roleByCargoName.get(cargoNameByCode.get(u.cargo_code));
-    if (mappedRole !== EXECUTOR_ROLE_NAME) {
-      const execRoleId = roleIds.get(EXECUTOR_ROLE_NAME);
-      if (execRoleId) {
-        await connection.query(
-          `INSERT IGNORE INTO role_assignments
-             (role_id, unit_id, source, person_id, max_depth, start_date, is_current, assigned_at)
-           VALUES (?, ?, 'manual', ?, 0, CURDATE(), 1, NOW())`,
-          [execRoleId, unitId, personId]
-        );
-      }
-    }
-
-    // Rol base "Usuario": gobierna el dossier personal, independiente del rol funcional del cargo.
-    const baseRoleId = roleIds.get(BASE_USER_ROLE_NAME);
+    // Rol base `usuario`: su propio trabajo (expediente, tareas, documentos, firmas, chat).
+    const baseRoleId = roleIds.get(BASE_ROLE_CODE);
     if (baseRoleId) {
       await connection.query(
         `INSERT IGNORE INTO role_assignments
@@ -426,7 +404,7 @@ const seedExampleUsers = async (connection, roleIds = new Map()) => {
 };
 
 // Siembra idempotente de los bloques seleccionados. Reutiliza la conexión/transacción del bootstrap y el
-// mapa roleIds (name->id) ya producido por seedBaseRbacCatalog para resolver cargo_role_map.
+// mapa roleIds (código->id) ya producido por seedBaseRbacCatalog para resolver cargo_role_map.
 export const seedGenericCatalog = async (connection, preconfig = {}, roleIds = new Map()) => {
   const seeded = {};
   const selectedUnitTypes = selectCatalogEntries(

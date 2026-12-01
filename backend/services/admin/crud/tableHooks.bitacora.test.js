@@ -1,4 +1,4 @@
-// La bitacora no se escribe desde el editor de /admin, tampoco AdminSistema: `manage` de todo no
+// La bitacora no se escribe desde el editor de /admin, tampoco el administrador: tenerlo todo no
 // incluye fabricar rastro. El DELETE y el UPDATE los rechaza ademas el trigger del esquema.
 import { strict as assert } from "node:assert";
 import { it } from "node:test";

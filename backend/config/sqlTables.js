@@ -1258,11 +1258,13 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
+      // El codigo lo pone el catalogo (rbacCatalog.js) y no cambia (trg_roles_codigo_fijo).
+      { name: "code", label: "Codigo", type: "text", readOnly: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "description", label: "Descripcion", type: "textarea" },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 }
     ],
-    searchFields: ["name"]
+    searchFields: ["code", "name"]
   },
   {
     table: "cargo_role_map",

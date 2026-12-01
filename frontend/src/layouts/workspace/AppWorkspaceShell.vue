@@ -51,7 +51,7 @@
             :nombre="username"
             :subtitulo="sidebarSubtitle"
             :foto="photo"
-            :puede-ver-perfil="canAccessUserSpace() && canReadResource('dossier')"
+            :puede-ver-perfil="canAccessUserSpace() && canReadResource('mi_dossier')"
           />
         </div>
       </div>
@@ -159,18 +159,18 @@ const emit = defineEmits([
 const route = useRoute();
 
 const isAuditorView = computed(() =>
-  hasAnyRole(["Auditor"]) && !hasAnyRole(["AdminSistema"])
+  hasAnyRole(["auditor"]) && !hasAnyRole(["administrador"])
 );
 
 const showSignatureAction = computed(() =>
-  canAccessUserSpace() && !isAuditorView.value && canReadResource("signature_flows")
+  canAccessUserSpace() && !isAuditorView.value && canReadResource("firmas")
 );
 
 const canShowAdminNav = computed(() =>
   canAccessAdmin() &&
   (
-    hasAnyRole(["AdminSistema", "GestorSeguridad", "Auditor"]) ||
-    canReadResource("security")
+    hasAnyRole(["administrador"]) ||
+    canReadResource("seguridad")
   )
 );
 
@@ -204,7 +204,7 @@ const primaryNavItems = computed(() => {
       to: { name: "home-documents" },
       icon: IconFileText,
       requiresUserSpace: true,
-      requiresResource: "documents",
+      requiresResource: "mis_documentos",
       exactRouteNames: ["home-documents"]
     },
     {
@@ -214,14 +214,14 @@ const primaryNavItems = computed(() => {
       icon: IconSignature,
       requiresUserSpace: true,
       hideForAuditor: true,
-      requiresResource: "signature_flows",
+      requiresResource: "firmas",
       exactRouteNames: ["home-signatures"]
     },
     /* ⚠️ AQUI ESTABA EL ITEM «Perfil» — se fue al menu de la esquina el 2026-08-16.
        Al montar `AppUserMenu` quedaba DUPLICADO: el mismo destino en la navegacion primaria y en
        el menu del avatar, a dos centimetros uno de otro. La receta §3.5 lo pone en el menu, y es
        donde lo busca cualquiera: el perfil se abre desde tu propia cara, no desde el menu de
-       secciones. Su condicion de visibilidad viaja con el —`requiresResource: "dossier"` y oculto
+       secciones. Su condicion de visibilidad viaja con el —`requiresResource: "mi_dossier"` y oculto
        para la cuenta que solo administra, que no tiene espacio de usuario—. */
     {
       key: "admin",

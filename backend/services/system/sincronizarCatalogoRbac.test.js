@@ -18,8 +18,8 @@ import {
   permissionCode
 } from "../../config/rbacCatalog.js";
 
-// Los cuatro recursos de P8: los que una base instalada antes del 2026-09-10 no tiene.
-const NUEVOS = ["datos_sensibles", "datos_pago", "catalogos", "bitacora_sensible"];
+// Dos recursos que una base instalada «antes» no tendria: uno propio y uno de configuracion.
+const NUEVOS = ["chat", "datos_pago"];
 
 const crearBase = (tablas) => {
   let datos = structuredClone(tablas);
@@ -39,17 +39,17 @@ const crearBase = (tablas) => {
       sentencias.push(s);
       if (fallarEn?.test(s)) throw new Error("la base se cayo a medias");
       let m;
-      if (s === "SELECT COUNT(*) AS total FROM roles") return [[{ total: String(datos.roles.length) }]];
-      if ((m = s.match(/^SELECT code FROM (resources|actions|permissions)$/))) {
+      if ((m = s.match(/^SELECT code FROM (roles|resources|actions|permissions)$/))) {
         return [datos[m[1]].map(({ code }) => ({ code }))];
       }
-      if ((m = s.match(/^SELECT id, code FROM (resources|actions|permissions)$/))) {
+      if ((m = s.match(/^SELECT id, code FROM (roles|resources|actions|permissions)$/))) {
         return [datos[m[1]].map(({ id, code }) => ({ id, code }))];
       }
-      if (s === "SELECT id, name AS code FROM roles") return [datos.roles.map(({ id, name }) => ({ id, code: name }))];
-      if ((m = s.match(/^INSERT INTO (resources|actions) \(code, name, description, is_active\)/))) {
+      if ((m = s.match(/^INSERT INTO (roles|resources|actions) \(code, name, description, is_active\)/))) {
         const [code, name, description] = params;
-        if (datos[m[1]].some((fila) => fila.code === code)) return [{ affectedRows: 0 }];
+        if (datos[m[1]].some((fila) => fila.code === code || (m[1] === "roles" && fila.name === name))) {
+          return [{ affectedRows: 0 }];
+        }
         datos[m[1]].push({ id: siguienteId++, code, name, description, is_active: 1 });
         return [{ affectedRows: 1 }];
       }
@@ -86,7 +86,7 @@ const crearBase = (tablas) => {
 
 // Lo que dejaria el bootstrap de hoy: el catalogo entero y la matriz entera.
 const instalacionCompleta = () => {
-  const roles = ROLE_CATALOG.map((rol, i) => ({ id: i + 1, name: rol.name }));
+  const roles = ROLE_CATALOG.map((rol, i) => ({ id: i + 1, code: rol.code, name: rol.name }));
   const resources = RESOURCE_CATALOG.map((r, i) => ({ id: 100 + i, code: r.code, name: r.name, description: r.description, is_active: 1 }));
   const actions = ACTION_CATALOG.map((a, i) => ({ id: 200 + i, code: a.code, name: a.name, description: a.description, is_active: 1 }));
   const idDe = (lista, code) => lista.find((fila) => fila.code === code).id;
@@ -100,83 +100,113 @@ const instalacionCompleta = () => {
   }));
   const role_permissions = Object.entries(ROLE_PERMISSION_MATRIX).flatMap(([rol, matriz]) =>
     Object.entries(matriz).flatMap(([recurso, acciones]) => acciones.map((accion) => ({
-      role_id: roles.find((r) => r.name === rol).id,
+      role_id: roles.find((r) => r.code === rol).id,
       permission_id: idDe(permissions, permissionCode(recurso, accion))
     }))));
   return { roles, resources, actions, permissions, role_permissions };
 };
 
-// Una base instalada ANTES de P8, y con un permiso que un administrador le quito a un rol a mano.
+// Una base instalada ANTES de que existieran `chat` y `datos_pago`, y con un permiso que un
+// administrador le quito a un rol a mano (`firmas.pedir` a `usuario`).
 const instalacionAntigua = () => {
   const base = instalacionCompleta();
   const viejos = new Set(base.permissions.filter((p) => NUEVOS.includes(p.code.split(".")[0])).map((p) => p.id));
   base.role_permissions = base.role_permissions.filter((rp) => !viejos.has(rp.permission_id));
   base.permissions = base.permissions.filter((p) => !viejos.has(p.id));
   base.resources = base.resources.filter((r) => !NUEVOS.includes(r.code));
-  const firmas = base.roles.find((r) => r.name === "GestorFirmas").id;
-  const peopleRead = base.permissions.find((p) => p.code === "people.read").id;
-  base.role_permissions = base.role_permissions.filter((rp) => !(rp.role_id === firmas && rp.permission_id === peopleRead));
+  const usuario = base.roles.find((r) => r.code === "usuario").id;
+  const pedir = base.permissions.find((p) => p.code === "firmas.pedir").id;
+  base.role_permissions = base.role_permissions.filter((rp) => !(rp.role_id === usuario && rp.permission_id === pedir));
   return base;
 };
 
 const concedidos = (datos, rol) => {
-  const roleId = datos.roles.find((r) => r.name === rol).id;
+  const roleId = datos.roles.find((r) => r.code === rol).id;
   const codigos = new Map(datos.permissions.map((p) => [p.id, p.code]));
   return datos.role_permissions.filter((rp) => rp.role_id === roleId).map((rp) => codigos.get(rp.permission_id)).sort();
 };
 
-const esperadosDeLosNuevos = (rol) =>
+const paqueteDe = (rol, filtro = () => true) =>
   Object.entries(ROLE_PERMISSION_MATRIX[rol] ?? {})
-    .filter(([recurso]) => NUEVOS.includes(recurso))
+    .filter(([recurso]) => filtro(recurso))
     .flatMap(([recurso, acciones]) => acciones.map((accion) => permissionCode(recurso, accion)))
     .sort();
 
+const totalDeConcesiones = () => ROLE_CATALOG.reduce((suma, rol) => suma + paqueteDe(rol.code).length, 0);
+
 describe("sincronizarCatalogoRbac", () => {
-  it("sin roles no hay instalacion: no escribe nada", async () => {
+  it("sin roles NO se apaga: siembra los tres roles, el catalogo y la matriz entera (F33.P2.T2)", async () => {
     const base = crearBase({ roles: [], resources: [], actions: [], permissions: [], role_permissions: [] });
     const resultado = await sincronizarCatalogoRbac(base.pool);
-    assert.equal(resultado.instalado, false);
-    assert.deepEqual(base.sentencias.filter((s) => !s.startsWith("SELECT")), []);
-    assert.equal(base.estado.confirmadas, 0);
-    assert.equal(base.estado.liberadas, 1);
+    assert.deepEqual([...resultado.roles].sort(), ROLE_CATALOG.map((r) => r.code).sort());
+    assert.equal(resultado.recursos.length, RESOURCE_CATALOG.length);
+    assert.equal(resultado.acciones.length, ACTION_CATALOG.length);
+    assert.equal(resultado.permisos.length, PERMISSION_CATALOG.length);
+    assert.equal(resultado.concesiones, totalDeConcesiones());
+    for (const { code } of ROLE_CATALOG) {
+      assert.deepEqual(concedidos(base.datos, code), paqueteDe(code), code);
+    }
+    assert.equal(base.estado.confirmadas, 1);
   });
 
-  it("trae los cuatro recursos de P8 y concede sus permisos EXACTAMENTE segun la matriz", async () => {
+  it("trae los recursos que faltan y concede sus permisos EXACTAMENTE segun la matriz", async () => {
     const base = crearBase(instalacionAntigua());
     const resultado = await sincronizarCatalogoRbac(base.pool);
 
+    assert.deepEqual(resultado.roles, []);
     assert.deepEqual([...resultado.recursos].sort(), [...NUEVOS].sort());
     assert.deepEqual(resultado.acciones, []);
-    assert.equal(resultado.permisos.length, NUEVOS.length * ACTION_CATALOG.length);
-    const totalEsperado = ROLE_CATALOG.reduce((suma, rol) => suma + esperadosDeLosNuevos(rol.name).length, 0);
+    const permisosNuevos = PERMISSION_CATALOG.filter((p) => NUEVOS.includes(p.resourceCode));
+    assert.equal(resultado.permisos.length, permisosNuevos.length);
+    const totalEsperado = ROLE_CATALOG.reduce((suma, rol) => suma + paqueteDe(rol.code, (r) => NUEVOS.includes(r)).length, 0);
     assert.equal(resultado.concesiones, totalEsperado);
 
-    for (const { name } of ROLE_CATALOG) {
-      const nuevosDelRol = concedidos(base.datos, name).filter((codigo) => NUEVOS.includes(codigo.split(".")[0]));
-      assert.deepEqual(nuevosDelRol, esperadosDeLosNuevos(name), name);
+    for (const { code } of ROLE_CATALOG) {
+      const nuevosDelRol = concedidos(base.datos, code).filter((codigo) => NUEVOS.includes(codigo.split(".")[0]));
+      assert.deepEqual(nuevosDelRol, paqueteDe(code, (r) => NUEVOS.includes(r)), code);
     }
-    const talento = concedidos(base.datos, "GestorTalentoHumano");
-    assert.ok(talento.includes("datos_sensibles.read") && talento.includes("datos_pago.read"));
-    const auditor = concedidos(base.datos, "Auditor");
-    assert.ok(auditor.includes("catalogos.read") && auditor.includes("bitacora_sensible.read"));
-    assert.ok(!auditor.some((codigo) => codigo.startsWith("datos_sensibles.") || codigo.startsWith("datos_pago.")));
+    assert.ok(concedidos(base.datos, "usuario").includes("chat.escribir"));
+    assert.ok(!concedidos(base.datos, "usuario").some((codigo) => codigo.startsWith("datos_pago.")));
+    assert.ok(!concedidos(base.datos, "procesos").some((codigo) => codigo.startsWith("chat.")));
   });
 
   it("NO devuelve un permiso que ya existia y alguien quito a un rol", async () => {
     const base = crearBase(instalacionAntigua());
     await sincronizarCatalogoRbac(base.pool);
-    assert.ok(!concedidos(base.datos, "GestorFirmas").includes("people.read"));
+    assert.ok(!concedidos(base.datos, "usuario").includes("firmas.pedir"));
+  });
+
+  it("repone un rol que falta, con su paquete entero, sin tocar los demas", async () => {
+    const tablas = instalacionCompleta();
+    const procesos = tablas.roles.find((r) => r.code === "procesos").id;
+    tablas.roles = tablas.roles.filter((r) => r.id !== procesos);
+    tablas.role_permissions = tablas.role_permissions.filter((rp) => rp.role_id !== procesos);
+    const base = crearBase(tablas);
+    const resultado = await sincronizarCatalogoRbac(base.pool);
+    assert.deepEqual(resultado.roles, ["procesos"]);
+    assert.deepEqual(concedidos(base.datos, "procesos"), paqueteDe("procesos"));
+    assert.equal(resultado.concesiones, paqueteDe("procesos").length);
+  });
+
+  it("un rol RENOMBRADO no se vuelve a crear: se reconoce por su codigo (F33.P2.T1)", async () => {
+    const tablas = instalacionCompleta();
+    tablas.roles.find((r) => r.code === "usuario").name = "Personal";
+    const base = crearBase(tablas);
+    const resultado = await sincronizarCatalogoRbac(base.pool);
+    assert.deepEqual(resultado.roles, []);
+    assert.equal(base.datos.roles.length, ROLE_CATALOG.length);
+    assert.equal(base.datos.roles.find((r) => r.code === "usuario").name, "Personal");
   });
 
   it("solo añade: ni UPDATE ni DELETE, y un permiso desactivado sigue desactivado", async () => {
     const tablas = instalacionAntigua();
-    tablas.permissions.find((p) => p.code === "account.read").is_active = 0;
-    tablas.resources.find((r) => r.code === "units").name = "Nombre que puso un administrador";
+    tablas.permissions.find((p) => p.code === "mi_cuenta.leer").is_active = 0;
+    tablas.resources.find((r) => r.code === "estructura").name = "Nombre que puso un administrador";
     const base = crearBase(tablas);
     await sincronizarCatalogoRbac(base.pool);
     assert.deepEqual(base.sentencias.filter((s) => /^(UPDATE|DELETE)\b/i.test(s)), []);
-    assert.equal(base.datos.permissions.find((p) => p.code === "account.read").is_active, 0);
-    assert.equal(base.datos.resources.find((r) => r.code === "units").name, "Nombre que puso un administrador");
+    assert.equal(base.datos.permissions.find((p) => p.code === "mi_cuenta.leer").is_active, 0);
+    assert.equal(base.datos.resources.find((r) => r.code === "estructura").name, "Nombre que puso un administrador");
   });
 
   it("es idempotente: la segunda vez no crea ni concede nada, y la base no cambia", async () => {
@@ -185,17 +215,15 @@ describe("sincronizarCatalogoRbac", () => {
     const trasLaPrimera = structuredClone(base.datos);
     const segunda = await sincronizarCatalogoRbac(base.pool);
     assert.deepEqual(
-      { recursos: segunda.recursos, acciones: segunda.acciones, permisos: segunda.permisos, concesiones: segunda.concesiones },
-      { recursos: [], acciones: [], permisos: [], concesiones: 0 }
+      { roles: segunda.roles, recursos: segunda.recursos, acciones: segunda.acciones, permisos: segunda.permisos, concesiones: segunda.concesiones },
+      { roles: [], recursos: [], acciones: [], permisos: [], concesiones: 0 }
     );
     assert.deepEqual(base.datos, trasLaPrimera);
-    assert.deepEqual(base.sentencias.slice(-6).filter((s) => s.startsWith("INSERT")), []);
   });
 
   it("sobre una instalacion al dia no escribe ni una fila", async () => {
     const base = crearBase(instalacionCompleta());
-    const resultado = await sincronizarCatalogoRbac(base.pool);
-    assert.equal(resultado.instalado, true);
+    await sincronizarCatalogoRbac(base.pool);
     assert.deepEqual(base.sentencias.filter((s) => !s.startsWith("SELECT")), []);
   });
 
@@ -212,7 +240,7 @@ describe("sincronizarCatalogoRbac", () => {
 
     base.fallarEn(null);
     const reintento = await sincronizarCatalogoRbac(base.pool);
-    assert.equal(reintento.permisos.length, NUEVOS.length * ACTION_CATALOG.length);
-    assert.ok(concedidos(base.datos, "GestorTalentoHumano").includes("datos_sensibles.read"));
+    assert.equal(reintento.permisos.length, PERMISSION_CATALOG.filter((p) => NUEVOS.includes(p.resourceCode)).length);
+    assert.ok(concedidos(base.datos, "usuario").includes("chat.leer"));
   });
 });

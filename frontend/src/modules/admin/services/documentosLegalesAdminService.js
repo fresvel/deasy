@@ -6,7 +6,7 @@ import axios from "@/core/services/httpClient";
  *
  * ⚠️ **NO es el servicio del registro.** `modules/auth/services/documentosLegalesService.js` lee lo
  * VIGENTE y es público a propósito —hay que poder leer lo que se acepta antes de tener cuenta—.
- * Éste vive bajo `/admin`, exige sesión y permiso (`legal_documents.*`), y es el único que escribe.
+ * Éste vive bajo `/admin`, exige sesión y permiso (`documentos_legales.*`), y es el único que escribe.
  * Son dos audiencias distintas sobre el mismo modelo, así que son dos módulos; fundirlos obligaría
  * al de registro a arrastrar rutas que un visitante no puede llamar.
  *

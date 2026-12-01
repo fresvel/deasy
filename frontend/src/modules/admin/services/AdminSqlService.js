@@ -59,7 +59,7 @@ export class AdminSqlService {
   }
 
   /* CORREGIR algo de la estructura que ya rigió: { tabla, id?, cambios, motivo }. Pide un permiso
-     propio (`correcciones_estructura.create`) y deja el antes y el después en su bitácora. */
+     propio (`correcciones.crear`) y deja el antes y el después en su bitácora. */
   corregirEstructura(payload) {
     return this.httpClient.post(API_ROUTES.ADMIN_SQL_ESTRUCTURA_CORRECCIONES, payload);
   }

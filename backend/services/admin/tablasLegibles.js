@@ -14,4 +14,4 @@ const rbac = () => (_rbac ??= new RbacService());
 export const tablasLegibles = (tablas = [], access = null, puede = (a, recurso, accion) => rbac().can(a, recurso, accion)) =>
   tablas
     .map((tabla) => ({ ...tabla, resource: resolveTableResource(tabla.table) }))
-    .filter((tabla) => tabla.resource && puede(access, tabla.resource, "read"));
+    .filter((tabla) => tabla.resource && puede(access, tabla.resource, "leer"));

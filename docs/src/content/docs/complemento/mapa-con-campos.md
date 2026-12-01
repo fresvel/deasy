@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**55 tablas · 427 columnas · 81 claves ajenas · 11 diagramas.**
+**55 tablas · 428 columnas · 81 claves ajenas · 11 diagramas.**
 
 ## Cómo leerla
 
@@ -472,7 +472,7 @@ erDiagram
 
 ### Qué puedes hacer
 
-**8 tablas** · 49 columnas · 12 claves ajenas propias. Apunta a `cargos`, `persons`, `position_assignments`, `relation_unit_types`, `units`, que salen como caja vacía.
+**8 tablas** · 50 columnas · 12 claves ajenas propias. Apunta a `cargos`, `persons`, `position_assignments`, `relation_unit_types`, `units`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -512,6 +512,7 @@ erDiagram
   }
   roles {
     int id PK
+    varchar code UK
     varchar name UK
     varchar description
     smallint is_active

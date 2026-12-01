@@ -1,15 +1,12 @@
 // Characterization: RBAC.
 // Fija rechazos por permiso y por propiedad (ownership) tal cual son hoy.
-// Estos 403 son comportamiento que la migración/refactor NO debe alterar.
 //
-// NOTA de acoplamiento con el setup: setup/seed_execution.mjs asigna a la
-// persona "usuario" (id 3) un puesto que le confiere el rol
-// GestorEjecucionProcesos (gana people.read, documents.*, process_execution.*,
-// etc.). Por eso las denegaciones se fijan sobre el LÍMITE admin — permisos que
-// ni el usuario base ni el GestorEjecucionProcesos tienen (people.create,
-// process_definitions.create) — de modo que el 403 es estable corra o no el
-// setup. (Con datos: el middleware de permisos responde antes que el
-// controlador, así que el body {} no dispara validación.)
+// Desde F33.P2.T2/T3 (2026-12-01) la fixture tiene tres roles: admin = administrador +
+// usuario; gestor = procesos + usuario; "usuario" = usuario. Ningún cargo da rol
+// (`cargo_role_map` vacío), así que "usuario" no tiene más que lo propio (`mi_*`,
+// `mis_*`, `firmas`, `chat`). Las denegaciones se fijan sobre permisos que sólo
+// tiene el administrador. (Con datos: el middleware de permisos responde antes que
+// el controlador, así que el body {} no dispara validación.)
 
 import { test, before } from "node:test";
 import { get, post, put, del } from "../lib/http.mjs";
@@ -25,7 +22,7 @@ before(async () => {
   await waitForReady();
 });
 
-test("usuario sin people.create -> POST /admin/sql/units/:id/positions -> 403", async () => {
+test("usuario sin puestos.crear -> POST /admin/sql/units/:id/positions -> 403", async () => {
   const token = await tokenFor("usuario");
   const res = await post("/admin/sql/units/1/positions", { token, body: {} });
   matchSnapshot(SUITE, "usuario_people_create_denied", snapshotShape(res));
@@ -44,22 +41,23 @@ test("sin token en ruta protegida -> 401 token requerido", async () => {
 
 // Caso positivo: el admin SÍ pasa el gate. Fijamos solo el status para no atar
 // el golden a la lista completa de personas (eso lo cubre processes/tasks).
-test("admin con people.read -> GET /users -> 200", async () => {
+test("admin con personas.leer -> GET /users -> 200", async () => {
   const token = await tokenFor("admin");
   const res = await get("/users", { token });
   matchSnapshot(SUITE, "admin_list_users_status", { status: res.status });
 });
 
 // F32.P1.T3/T4: el CRUD genérico /admin/sql/:tabla exige PERFIL DE GESTIÓN además del permiso del
-// recurso. Gestor y admin pasan; "usuario" no. En esta fixture "usuario" ocupa el puesto 25
-// (DOCENTE), que por `cargo_role_map` le da GestorEjecucionProcesos: hasta F32.P2.T8 (2026-12-01)
-// ese rol contaba como gestión y el docente leía estas tablas enteras. Ya no.
+// recurso. Estas tres tablas son del recurso `ejecucion` (lo de TODOS), que desde F33.P2.T2 sólo
+// tiene el Administrador (decisión 9 de F33.P1.T6): el admin pasa (200); el gestor (procesos +
+// usuario) tiene perfil de gestión pero no `ejecucion.leer` (403); "usuario" ni siquiera tiene
+// perfil de gestión (403, más abajo).
 const TABLAS_DE_GESTION = ["tasks", "turnos", "document_versions"];
 
 for (const tabla of TABLAS_DE_GESTION) {
   // Sólo el status, para no atar el golden a las filas.
   for (const quien of ["gestor", "admin"]) {
-    test(`${quien} con perfil de gestión -> GET /admin/sql/${tabla} -> 200`, async () => {
+    test(`${quien} -> GET /admin/sql/${tabla} (ejecucion.leer)`, async () => {
       const token = await tokenFor(quien);
       const res = await get(`/admin/sql/${tabla}`, { token });
       matchSnapshot(SUITE, `${quien}_sql_${tabla}_get_status`, { status: res.status });
@@ -80,8 +78,8 @@ test("usuario -> GET /sign/signer-filters/units sin unit_type_id -> 400", async 
   matchSnapshot(SUITE, "usuario_signer_filters_units_sin_tipo", snapshotShape(res));
 });
 
-// El docente (rol Usuario + GestorEjecucionProcesos por su cargo) recibe 403 en los cuatro métodos,
-// y la puerta corta ANTES de mirar el cuerpo: por eso POST/PUT/DELETE van sin cuerpo válido.
+// El usuario (sólo rol `usuario`, aunque ocupe un puesto de docente) recibe 403 en los cuatro
+// métodos, y la puerta corta ANTES de mirar el cuerpo: por eso POST/PUT/DELETE van sin cuerpo válido.
 const METODOS = { get, post, put, delete: del };
 for (const tabla of TABLAS_DE_GESTION) {
   for (const [metodo, llamar] of Object.entries(METODOS)) {
@@ -179,11 +177,11 @@ for (const [metodo, ruta] of RETIRADAS_LOTE_3) {
   });
 }
 
-// El RECORRIDO de firma de un documento lleva nombres y cargos: `signature_flows.read` (lo tiene
-// el rol `Usuario`) ya no basta. Lo ven quien participa, quien responde del entregable y quien
-// administra las firmas (`puedeVerElRecorrido`). En esta fixture sólo hay UNA versión documental,
-// la del entregable de "usuario": no existe una versión en la que "usuario" no participe. El caso
-// AJENO se fija con "gestor", que tiene `signature_flows.read` y no participa en ella.
+// El RECORRIDO de firma de un documento lleva nombres y cargos: `firmas.leer` (lo tiene el rol
+// `usuario`) ya no basta. Lo ven quien participa, quien responde del entregable y quien supervisa
+// la ejecución (`ejecucion.leer`, `puedeVerElRecorrido`). En esta fixture sólo hay UNA versión
+// documental, la del entregable de "usuario": no existe una versión en la que "usuario" no
+// participe. El caso AJENO se fija con "gestor", que tiene `firmas.leer` y no participa en ella.
 const versionDeLaFixture = async () => {
   const admin = await tokenFor("admin");
   const dvs = await get("/admin/sql/document_versions", { token: admin });

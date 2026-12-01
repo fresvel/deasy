@@ -70,7 +70,7 @@ router.post(
   "/",
   authMiddleware,
   loadAccessContext,
-  requirePermissions("signature_flows.update"),
+  requirePermissions("firmas.firmar"),
   upload.fields([{ name: "pdf", maxCount: 1 }]),
   requestSign
 );
@@ -79,7 +79,7 @@ router.post(
   "/validate",
   authMiddleware,
   loadAccessContext,
-  requirePermissions("signature_flows.read"),
+  requirePermissions("firmas.leer"),
   upload.fields([{ name: "pdf", maxCount: 1 }]),
   validateSignedDocument
 );
@@ -88,23 +88,23 @@ router.post(
   "/batch/start",
   authMiddleware,
   loadAccessContext,
-  requirePermissions("signature_flows.update"),
+  requirePermissions("firmas.firmar"),
   upload.fields([{ name: "pdf", maxCount: MAX_DOCUMENTOS_POR_LOTE }]),
   requestSignBatchStart
 );
 
-router.get("/batch/:jobId", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), getSignBatchStatus);
-router.get("/batch/:jobId/download", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), downloadSignBatch);
+router.get("/batch/:jobId", authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), getSignBatchStatus);
+router.get("/batch/:jobId/download", authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), downloadSignBatch);
 
-router.get("/download", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), downloadSigned);
+router.get("/download", authMiddleware, loadAccessContext, requirePermissions("mis_documentos.leer"), downloadSigned);
 
 // LOS FILTROS PARA ELEGIR FIRMANTES (F32.P1.T2): tipos de unidad, cargos y las unidades de un tipo.
 // El multifirmador los leía por `/admin/sql/:tabla`, la API de administración, que F32.P1.T3 cierra
 // a quien no tiene perfil de gestión. Sólo lectura y sólo id + nombre (+ etiqueta de la unidad).
-// Piden `signature_flows.read`, el mismo permiso que `/validate` y `/download`: lo tiene el rol
-// `Usuario`, que es quien firma.
-router.get("/signer-filters", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), getFiltrosDeFirmantes);
-router.get("/signer-filters/units", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), getUnidadesDelFiltro);
+// Piden `firmas.leer`, el mismo permiso que `/validate`: lo tiene el rol `usuario`, que es quien
+// firma.
+router.get("/signer-filters", authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), getFiltrosDeFirmantes);
+router.get("/signer-filters/units", authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), getUnidadesDelFiltro);
 
 // EL TOPE SE DICE CON SU CIFRA. `handleUploadError` --el de `middlewares/uploadError.js`, que recoge
 // lo de todos los routers-- no puede nombrarla: no sabe cuanto vale el limite de cada uno. Aqui si.

@@ -710,13 +710,12 @@ export const getSignatureFlowSnapshot = async ({
 
 // ── QUIEN PUEDE VER EL RECORRIDO DE UN DOCUMENTO ──────────────────────────────────────────────
 //
-// El snapshot lleva nombres y cargos de cada firmante, asi que no basta con `signature_flows.read`:
-// ese permiso lo tiene el rol `Usuario`, y con el solo cualquier persona leia el recorrido de
-// cualquier documento cambiando el id de la URL (auditoria de rutas, 2026-12-01). Lo ven:
+// El snapshot lleva nombres y cargos de cada firmante, asi que no basta con `firmas.leer`: ese
+// permiso lo tiene el rol `usuario`, y con el solo cualquier persona leia el recorrido de cualquier
+// documento cambiando el id de la URL (auditoria de rutas, 2026-12-01). Lo ven:
 //
-//   · quien ADMINISTRA las firmas: `signature_flows.manage`, que el administrador tiene siempre
-//     (`hasPermission` lo da por `isAdmin`). El catalogo de roles se rehace en F33: si cambia quien
-//     administra, cambia SOLO esta linea.
+//   · quien SUPERVISA lo de todos: `ejecucion.leer` (D-25, solo el Administrador; `hasPermission`
+//     se lo da tambien por `isAdmin`). Si cambia quien supervisa, cambia SOLO esta linea.
 //   · quien RESPONDE del entregable: su responsable (`ti.assigned_person_id`) o quien lo encargo
 //     (`ti.created_by_person_id`). Es el mismo criterio de propiedad que `puedeAccederAlDocumento`
 //     (dominios/firmas/datos/consulta/documentos.js) usa para descargar el PDF.
@@ -730,7 +729,7 @@ export const getSignatureFlowSnapshot = async ({
 // Una version que NO EXISTE se deja pasar: su snapshot sale vacio (`document_version_not_found`), no
 // hay recorrido que proteger y el contrato del 200 esta fijado en `zzzz_sign_batch`.
 export const puedeVerElRecorrido = ({ snapshot, userId, access }) => {
-  if (rbacService().can(access, "signature_flows", "manage")) return true;
+  if (rbacService().can(access, "ejecucion", "leer")) return true;
   if (snapshot?.readiness?.reason === "document_version_not_found") return true;
 
   const uid = Number(userId || 0);

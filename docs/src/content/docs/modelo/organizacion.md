@@ -369,8 +369,8 @@ Cambiar algo que **ya rigió** puede ser dos cosas opuestas, y el sistema las se
 
 Una corrección **reescribe la historia**, y por eso pide lo que un cambio normal no:
 
-- **Un permiso propio**, `correcciones_estructura`, distinto del de editar la estructura. Quien
-  administra unidades o procesos no lo tiene.
+- **Un permiso propio**, `correcciones.crear`, distinto del de editar la estructura
+  (`estructura.editar`). Hoy sólo lo tiene el Administrador.
 - **Un motivo escrito.**
 - **El antes y el después**, en `correcciones_de_estructura`: quién, cuándo, por qué, qué decía la
   fila y qué dice ahora. Sólo admite altas —ni se modifica ni se borra—, y es **la única memoria**
@@ -831,7 +831,7 @@ muerto no puede mandar eventos**, y preguntando su silencio sí queda anotado.
 :::
 
 Y de aquí sale el aviso: cuando un canal lleva **más de cinco minutos** mal, se avisa **una vez** —
-por correo y por notificación— a quien tenga el permiso `channels.read`. Una vez, no una por vuelta:
+por correo y por notificación— a quien tenga el permiso `canales.leer`. Una vez, no una por vuelta:
 un vigilante que avisa de más deja de leerse, y entonces el aviso que importaba se pierde entre los
 que no.
 
@@ -1072,8 +1072,9 @@ distintos, no dos nombres del mismo.
 :::caution[El género y la etnia no están en `persons`]
 Entraron como columnas el 2026-09-08 y salieron dos días después a **`persona_autoidentificacion`**,
 una fila por persona con `person_id` de clave. No es cosmética: la LOPDP (Art. 4) los nombra entre los
-**datos sensibles** —«etnia, identidad de género»—, y `persons` la leen nueve roles por `people.read`,
-entre ellos `GestorFirmas`. Leer el nombre de alguien autorizaba a leer su etnia.
+**datos sensibles** —«etnia, identidad de género»—, y en septiembre de 2026 `persons` la leían nueve
+roles por su permiso de personas, entre ellos el de firmas. Leer el nombre de alguien autorizaba a
+leer su etnia.
 
 El permiso se da sobre una **tabla**, no sobre una columna —el editor de `/admin` no sabe ocultar
 columnas por rol—, así que la tabla aparte es lo que permite protegerlos con su propio recurso,

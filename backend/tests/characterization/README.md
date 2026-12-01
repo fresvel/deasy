@@ -77,11 +77,11 @@ en vez de sustituirlo.
 
 `setup/bootstrap_system.mjs` inicializa el sistema con datos de ejemplo y
 **verifica la fixture**: que `unit_position 25` viva en la unidad 8 y tenga cargo
-`DOCENTE`. Esa verificación no es cosmética — `cargo_role_map` eleva DOCENTE a
-`GestorEjecucionProcesos` (con `documents.*`). Con un cargo sin elevación, el test
-de ownership del document-center ajeno nunca llega a comprobar la propiedad: lo
-corta antes la puerta genérica de RBAC, y el test pasaría (403) sin probar lo que
-dice probar.
+`DOCENTE`. Desde F33.P2.T3 ningún cargo da rol (`cargo_role_map` está vacío): el
+cargo decide a quién alcanzan las tareas que genera la fixture, no sus permisos.
+"usuario" tiene sólo el rol base `usuario`, que ya trae `mis_documentos.leer`, así
+que el test de ownership del document-center ajeno llega a comprobar la propiedad
+sin depender de ningún rol de ejecutor.
 
 `setup/seed_execution.mjs` produce los datos de runtime **usando el sistema**, no
 sembrando:

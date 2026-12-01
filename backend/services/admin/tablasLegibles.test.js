@@ -8,12 +8,12 @@ const conPermisos = (permisos) => (_access, recurso, accion) => permisos.include
 
 describe("tablasLegibles", () => {
   it("cada tabla viaja con el recurso que la protege", () => {
-    const [persons] = tablasLegibles(TABLAS, null, conPermisos(["people.read"]));
-    assert.deepEqual(persons, { table: "persons", resource: "people" });
+    const [persons] = tablasLegibles(TABLAS, null, conPermisos(["personas.leer"]));
+    assert.deepEqual(persons, { table: "persons", resource: "personas" });
   });
 
   it("solo salen las que se pueden leer", () => {
-    assert.deepEqual(tablasLegibles(TABLAS, null, conPermisos(["people.read"])).map((t) => t.table), ["persons"]);
+    assert.deepEqual(tablasLegibles(TABLAS, null, conPermisos(["personas.leer"])).map((t) => t.table), ["persons"]);
   });
 
   it("una tabla sin recurso no sale ni a quien lo puede todo", () => {

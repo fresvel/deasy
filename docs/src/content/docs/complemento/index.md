@@ -44,7 +44,7 @@ Duplicar una cifra garantiza que en dos semanas haya dos versiones distintas de 
 | **A quién se contrata** — vacante → postulación → oferta → contrato | 8 | [Empleo y contratación](/complemento/empleo/) |
 | **Cómo se habla** — conversaciones, mensajes y avisos | 6 | [La conversación](/complemento/conversacion/) |
 | **Qué has hecho antes** — el expediente académico | 2 | [El expediente](/complemento/expediente/) |
-| **Qué puedes hacer** — recursos × acciones, permisos, roles y los derivados del cargo | 8 | [Permisos](/complemento/permisos/) |
+| **Qué puedes hacer** — recursos con sus acciones, permisos, roles y los derivados del cargo | 8 | [Permisos](/complemento/permisos/) |
 | **Firmar en tanda** — el progreso de un lote | 1 | [La firma en lote](/complemento/firma-en-lote/) |
 | Y una suelta: `relation_unit_types`, el tipo de vínculo entre unidades | 1 | [La organización](/modelo/organizacion/) |
 

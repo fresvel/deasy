@@ -1070,9 +1070,10 @@ El acceso al expediente es lo que motivó `requireDossierAccess`, y detrás hay 
 cerrado**: el guard miraba *la tarea* en vez de *el entregable*, y un docente podía descargar el
 documento de otro. El detalle, en [Autenticación y autorización](/backend/auth/).
 
-Consecuencia que muerde al probar: **toda persona necesita el rol base `Usuario`** para ver su propio
-expediente — es el rol que otorga `dossier: read, create, update`. Los roles de gestión **no lo
-incluyen**, así que un `Gestor*` sin `Usuario` recibe un 403 al abrir su propia ficha.
+Consecuencia que muerde al probar: **toda persona necesita el rol base `usuario`** para ver su propio
+expediente — es el rol que otorga `mi_dossier` (leer, crear, editar, borrar). El rol Procesos **no lo
+incluye**, así que quien sólo tenga Procesos recibe un 403 al abrir su propia ficha: el gestor de los
+datos de ejemplo lleva los dos.
 :::
 
 ### El diagrama del modelo que se retira

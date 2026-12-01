@@ -1,343 +1,236 @@
-export const ADMIN_ROLE_NAME = "AdminSistema";
+// EL CATALOGO RBAC (frente 33, D-24 y D-25). Es la unica fuente: lo siembra el bootstrap
+// (`seedBaseRbacCatalog`, que ademas BORRA lo que aqui ya no esta) y lo repone el arranque
+// (`sincronizarCatalogoRbac`, que solo añade).
+//
+// TRES ROLES Y NINGUNO MAS (D-24). Cada uno con un CODIGO FIJO ademas del nombre que se ve: el
+// sistema reconoce a sus roles por el codigo --el administrador de `/setup`, el rol base que recibe
+// quien no tiene ninguno--, asi que renombrar un rol en /admin no reabre la instalacion ni deja a
+// nadie sin permisos. Hasta el 2026-12-01 `/setup` contaba administradores por el TEXTO
+// `AdminSistema` y `RbacService` daba `Usuario` por nombre.
+//
+// CADA RECURSO DECLARA SOLO SUS ACCIONES (D-25). Antes los permisos salian de recursos × 5 acciones
+// (100 permisos, la mitad sin nadie que los mirara) y un mismo recurso --`documents`,
+// `process_execution`, `signature_flows`-- abria lo propio y lo de todos. Ahora hay dos clases:
+//   · LO PROPIO (`ambito: "propio"`): el trabajo de quien llama; el servicio filtra por el.
+//   · LA CONFIGURACION (`ambito: "configuracion"`), por area: cada area sera un rol (D-23).
+// Tener algun recurso de configuracion es lo que hace a alguien PERFIL DE GESTION
+// (`tienePerfilDeGestion`, en rbacPolicy.js).
+
+export const ADMIN_ROLE_CODE = "administrador";
+export const BASE_ROLE_CODE = "usuario";
+export const PROCESOS_ROLE_CODE = "procesos";
 
 export const ROLE_CATALOG = [
-  { name: "AdminSistema", description: "Administra seguridad, bootstrap, configuracion critica y gobierno global del sistema." },
-  { name: "GestorSeguridad", description: "Gestiona roles, permisos, asignaciones y relaciones de seguridad." },
-  { name: "GestorTalentoHumano", description: "Gestiona personas, cargos, puestos y ocupaciones institucionales." },
-  { name: "GestorUnidades", description: "Gestiona unidades, tipos de unidad y relaciones jerarquicas." },
-  { name: "GestorAcademico", description: "Gestiona periodos y catalogos academicos asociados." },
-  { name: "GestorProcesos", description: "Gestiona procesos base, configuraciones, versiones, reglas y disparadores." },
-  { name: "GestorPlantillas", description: "Gestiona seeds, artifacts y plantillas asociadas a procesos." },
-  { name: "GestorEjecucionProcesos", description: "Gestiona corridas, tareas, entregables y asignaciones operativas." },
-  { name: "GestorDocumental", description: "Gestiona documentos, versiones y flujos de entrega documental." },
-  { name: "GestorFirmas", description: "Gestiona flujos, solicitudes, estados y validacion operativa de firmas." },
-  { name: "GestorContratacion", description: "Gestiona vacantes, postulaciones, ofertas, contratos y origenes contractuales." },
-  { name: "Auditor", description: "Consulta informacion transversal sin permisos de escritura." },
-  { name: "Usuario", description: "Acceso operativo base a Home, tareas, documentos, firmas y dossier propios." }
+  {
+    code: ADMIN_ROLE_CODE,
+    name: "Administrador",
+    description: "Administra todo el sistema: configuracion, seguridad, personas y lo de cualquiera."
+  },
+  {
+    code: BASE_ROLE_CODE,
+    name: "Usuario",
+    description: "Su propio trabajo: cuenta, expediente, tareas, documentos, firmas y chat."
+  },
+  {
+    code: PROCESOS_ROLE_CODE,
+    name: "Procesos",
+    description: "Configura procesos, plantillas y lanzamientos. No ejecuta: para eso usa su rol de Usuario."
+  }
 ];
 
+export const ACTION_CATALOG = [
+  { code: "leer", name: "Leer", description: "Consultar registros." },
+  { code: "crear", name: "Crear", description: "Crear registros." },
+  { code: "editar", name: "Editar", description: "Modificar registros." },
+  { code: "borrar", name: "Borrar", description: "Eliminar registros." },
+  { code: "codigo", name: "Editar codigo", description: "Descargar y volver a subir el codigo de una plantilla." },
+  { code: "firmar", name: "Firmar", description: "Firmar documentos y gestionar los certificados propios." },
+  { code: "pedir", name: "Pedir", description: "Pedir firmas a otras personas." },
+  { code: "escribir", name: "Escribir", description: "Escribir mensajes." },
+  { code: "vincular", name: "Vincular", description: "Ver el codigo de vinculacion de un canal." },
+  { code: "redactar", name: "Redactar", description: "Crear y editar borradores." },
+  { code: "publicar", name: "Publicar", description: "Publicar y retirar." }
+];
+
+const CRUD = ["leer", "crear", "editar", "borrar"];
+
 export const RESOURCE_CATALOG = [
-  { code: "account", name: "Cuenta", description: "Datos de cuenta y sesion." },
-  { code: "dossier", name: "Dossier", description: "Perfil profesional y evidencias." },
-  { code: "security", name: "Seguridad", description: "Roles, permisos, recursos, acciones y asignaciones de seguridad." },
-  { code: "people", name: "Talento humano", description: "Personas, cargos, puestos y ocupaciones." },
-  { code: "units", name: "Unidades", description: "Unidades, tipos y relaciones institucionales." },
-  { code: "academic_terms", name: "Periodos academicos", description: "Tipos de periodo y periodos." },
-  { code: "process_definitions", name: "Configuraciones de proceso", description: "Procesos base, configuraciones, versiones, reglas y disparadores." },
-  { code: "process_execution", name: "Ejecucion de procesos", description: "Corridas, tareas, entregables y asignaciones." },
-  { code: "templates", name: "Plantillas", description: "Seeds, artifacts y plantillas de procesos configurados." },
-  { code: "documents", name: "Documentos", description: "Documentos, versiones y ciclo documental operativo." },
-  { code: "fill_flows", name: "Entrega documental", description: "Flujos, pasos, instancias y solicitudes de entrega." },
-  { code: "signature_flows", name: "Firmas", description: "Flujos, solicitudes, estados y firmas documentales." },
-  { code: "contracts", name: "Contratacion", description: "Vacantes, postulaciones, ofertas, contratos y origenes." },
-  // ⚠️ `read` ENSEÑA EL ESTADO; `manage` ENSEÑA EL QR, y no es una gradacion cualquiera: QUIEN ESCANEA
-  // EL QR DECIDE QUE CUENTA DE WHATSAPP ES EL CANAL DE LA INSTITUCION. Es una toma de control de la
-  // identidad del canal, no «ver un dato». Quien vigila no tiene por que poder vincular.
-  //
-  // Lo bueno de que la matriz derive de este catalogo es que el reparto sale solo: AdminSistema
-  // hereda las cinco acciones (ve el QR) y Auditor solo `read` (ve el estado, no el QR).
-  //
-  // `create`, `update` y `delete` existen porque el catalogo da cinco acciones a todo recurso, pero
-  // aqui NO LOS MIRA NADIE: esta pantalla es de solo lectura a proposito. Ver
-  // docs/arquitecturas/pestana-de-canales.md §7.
-  { code: "channels", name: "Canales de mensajeria", description: "Estado de Telegram y WhatsApp, y el codigo de vinculacion." },
-  // ⚠️ `update` EDITA EL BORRADOR; `manage` PUBLICA Y RETIRA, y la distancia entre las dos es toda
-  // la diferencia entre un texto que se puede corregir y uno que YA NO SE PUEDE TOCAR NUNCA MAS.
-  // Publicar copia el texto a un bucket con retencion COMPLIANCE: a partir de ese clic nadie --ni
-  // quien administra el sistema-- puede borrarlo ni cambiarlo hasta que venza el plazo. Y retirar
-  // decide que texto se le ofrece a quien se registra, que es lo que despues habra que demostrar
-  // ante la autoridad (Art. 5 del Reglamento de la LOPDP).
-  //
-  // Por eso quien redacta no publica: redactar es `update`, comprometer a la institucion es
-  // `manage`. Con una sola accion, corregir una coma y sellar diez años serian el mismo permiso.
-  //
-  // `create` y `delete` existen porque el catalogo da cinco acciones a todo recurso, pero aqui NO
-  // LOS MIRA NADIE: crear un borrador es `update` (es el primer paso de redactar) y BORRAR NO
-  // EXISTE -- un documento legal se retira, jamas se elimina, porque hay gente cuya prueba de
-  // consentimiento apunta a el.
-  { code: "legal_documents", name: "Documentos legales", description: "Terminos de uso y tratamiento de datos: borrador, publicacion y retirada." },
-  // ⚠️ LOS DOS RECURSOS SENSIBLES (frente 20, P8), marcados con `sensible: true`. La marca NO es
-  // decorativa: `READ_ALL_RESOURCES` -- la matriz de Auditor-- se calcula EXCLUYENDOLOS. Antes se
-  // calculaba sobre el catalogo entero, y eso queria decir que añadir un recurso le daba a Auditor
-  // lectura SIN QUE NADIE LO DECIDIERA. Una discapacidad no es informacion de auditoria.
-  //
-  // Y NINGUNO de los dos se le da a `Usuario`, aunque el titular si lee y edita lo suyo: el editor de
-  // /admin no mira de quien es la fila, asi que `datos_sensibles.read` en Usuario seria leer los de
-  // TODOS. Lo propio va por /users/me, que ya comprueba que eres tu.
+  // ── Lo propio ────────────────────────────────────────────────────────────────────────────────
+  { code: "mi_cuenta", ambito: "propio", acciones: ["leer", "editar"], name: "Mi cuenta", description: "Datos de la cuenta propia, foto y escaneo del documento propios." },
+  { code: "mi_dossier", ambito: "propio", acciones: CRUD, name: "Mi expediente", description: "El expediente profesional propio y sus evidencias." },
+  { code: "mis_tareas", ambito: "propio", acciones: ["leer", "crear", "editar"], name: "Mis tareas", description: "Tareas y entregables propios: panel, envios, recibidos, entrega y llenado." },
+  { code: "mis_documentos", ambito: "propio", acciones: ["leer"], name: "Mis documentos", description: "Los documentos propios y su descarga." },
+  { code: "firmas", ambito: "propio", acciones: ["leer", "firmar", "pedir"], name: "Firmas", description: "Firmar, validar, pedir firmas y los certificados propios." },
+  { code: "chat", ambito: "propio", acciones: ["leer", "escribir"], name: "Chat", description: "Conversaciones de proceso y de unidad en las que participa." },
+
+  // ── La configuracion, por area ───────────────────────────────────────────────────────────────
+  { code: "procesos", ambito: "configuracion", acciones: CRUD, name: "Procesos", description: "Procesos, lineas, configuraciones, vigencias y relaciones." },
+  // `codigo` va aparte porque el codigo de una plantilla es codigo que se ejecuta: Procesos edita
+  // plantillas y no lo tiene.
+  { code: "plantillas", ambito: "configuracion", acciones: [...CRUD, "codigo"], name: "Plantillas", description: "Generadores, ediciones, vinculos y los pasos y participantes declarados." },
+  { code: "lanzamientos", ambito: "configuracion", acciones: ["leer", "crear"], name: "Lanzamientos", description: "Lanzar procesos y generar sus tareas en un periodo." },
+  // Supervision de lo de TODOS. Sin `reconciliar`: la ruta se retiro (decision 4 de F33.P1.T6).
+  { code: "ejecucion", ambito: "configuracion", acciones: ["leer", "editar"], name: "Ejecucion", description: "Tareas, entregables, turnos, versiones y firmas de todas las personas." },
+  { code: "estructura", ambito: "configuracion", acciones: CRUD, name: "Estructura", description: "Unidades, tipos, relaciones, vigencias, equivalencias y actos." },
+  // CORREGIR LA ESTRUCTURA NO ES EDITARLA (frente 27, D-05): reescribe algo que ya rigio. `crear`
+  // registra una correccion; `leer` lee su bitacora. Una correccion no se edita ni se borra.
+  { code: "correcciones", ambito: "configuracion", acciones: ["leer", "crear"], name: "Correcciones de la estructura", description: "Corregir, con motivo, lo que ya rigio; y leer su bitacora." },
+  { code: "puestos", ambito: "configuracion", acciones: CRUD, name: "Puestos", description: "Cargos, puestos y ocupaciones." },
+  { code: "personas", ambito: "configuracion", acciones: CRUD, name: "Personas", description: "Personas, correos, telefonos, direcciones y certificados de otras personas." },
+  // ⚠️ LOS DOS RECURSOS SENSIBLES (frente 20, P8): sus accesos van a la bitacora `accesos_sensibles`,
+  // cuyo CHECK nombra estos dos codigos. No se renombran sin cambiar el CHECK.
   {
     code: "datos_sensibles",
+    ambito: "configuracion",
+    acciones: ["leer", "editar"],
     name: "Datos sensibles",
-    description: "Categorias especiales de la LOPDP (Art. 25): etnia, identidad de genero, condicion migratoria, salud, cargas familiares.",
+    description: "Categorias especiales de la LOPDP (Art. 25): documentos de identidad, etnia, discapacidad.",
     sensible: true
   },
-  // Lo peligroso de una cuenta bancaria no es que se LEA sino que se CAMBIE: es el blanco del desvio
-  // de nomina (IC3, I-091818-PSA, que nombra a la educacion entre los sectores mas afectados). La LOPDP
-  // no la cuenta como dato sensible, y aun asi va aparte y fuera de Auditor por ese motivo.
-  { code: "datos_pago", name: "Datos de pago", description: "Cuentas bancarias para pagos.", sensible: true },
-  // Geografia del INEC, vocabularios de persona, categorias de visa, la institucion. Hasta P8 no tenian
-  // recurso y caian al de procesos, asi que GestorProcesos podia EDITAR la division politica del pais.
-  // Los leen todos los gestores -- rellenan desplegables--; los escribe solo quien tiene `manage`.
-  { code: "catalogos", name: "Catalogos", description: "Geografia, vocabularios de persona, categorias de visa y la institucion." },
-  // Leer la bitacora es de quien vigila, y NO es leer el dato: Auditor ve QUIEN accedio a lo de
-  // alguien, no lo que vio.
-  { code: "bitacora_sensible", name: "Bitacora de accesos", description: "Quien leyo o cambio datos sensibles y de pago, y cuando." },
-  // CORREGIR LA ESTRUCTURA NO ES EDITARLA (frente 27, D-05, punto 5). Editar es registrar lo que la
-  // institucion decide; corregir es reescribir algo que ya rigio porque estaba mal escrito. Lo
-  // segundo cambia la historia, y por eso NO lo tiene quien edita la estructura: `GestorUnidades` y
-  // `GestorProcesos` se quedan sin el a proposito.
-  //
-  // `create` REGISTRA una correccion; `read` lee la bitacora. `update`, `delete` y `manage` existen
-  // porque el catalogo da cinco acciones a todo recurso, pero NO LOS MIRA NADIE: una correccion no
-  // se modifica ni se borra -- lo rechaza la base--.
-  { code: "correcciones_estructura", name: "Correcciones de la estructura", description: "Corregir, con motivo, vigencias y relaciones de unidades, procesos y puestos que ya rigieron; y leer su bitacora." }
+  // Reserva de `cuentas_bancarias` (P6 de persona-datos-completos-2026-09): aun no protege tablas,
+  // y la bitacora ya lo admite. Decision 7 de F33.P1.T6.
+  { code: "datos_pago", ambito: "configuracion", acciones: ["leer", "editar"], name: "Datos de pago", description: "Cuentas bancarias para pagos.", sensible: true },
+  { code: "bitacora", ambito: "configuracion", acciones: ["leer"], name: "Bitacora de accesos", description: "Quien leyo o cambio datos sensibles y de pago, y cuando." },
+  { code: "empleo", ambito: "configuracion", acciones: CRUD, name: "Empleo", description: "Vacantes, postulaciones, ofertas, contratos y sus origenes." },
+  { code: "seguridad", ambito: "configuracion", acciones: CRUD, name: "Seguridad", description: "Roles, recursos, acciones, permisos y asignaciones." },
+  { code: "calendario", ambito: "configuracion", acciones: CRUD, name: "Calendario", description: "Tipos de periodo y periodos." },
+  { code: "catalogos", ambito: "configuracion", acciones: CRUD, name: "Catalogos", description: "Geografia, vocabularios de persona, categorias de visa, estados de firma y la institucion." },
+  // `leer` ENSEÑA EL ESTADO; `vincular` ENSEÑA EL QR, y quien escanea el QR decide que cuenta de
+  // WhatsApp es el canal de la institucion. Ver docs/arquitecturas/pestana-de-canales.md §7.
+  { code: "canales", ambito: "configuracion", acciones: ["leer", "vincular"], name: "Canales de mensajeria", description: "Estado de Telegram y WhatsApp, y el codigo de vinculacion." },
+  // Quien redacta no publica: publicar sella el texto diez años en un bucket con retencion
+  // COMPLIANCE, y retirar decide que se le ofrece a quien se registra. Un documento legal no se borra.
+  { code: "documentos_legales", ambito: "configuracion", acciones: ["leer", "redactar", "publicar"], name: "Documentos legales", description: "Terminos de uso y tratamiento de datos: borrador, publicacion y retirada." }
 ];
 
 export const SENSITIVE_RESOURCES = RESOURCE_CATALOG
   .filter((resource) => resource.sensible)
   .map((resource) => resource.code);
 
-export const ACTION_CATALOG = [
-  { code: "read", name: "Leer", description: "Consultar registros." },
-  { code: "create", name: "Crear", description: "Crear registros." },
-  { code: "update", name: "Actualizar", description: "Modificar registros." },
-  { code: "delete", name: "Eliminar", description: "Eliminar registros." },
-  { code: "manage", name: "Administrar", description: "Administracion completa del modulo." }
-];
+export const CONFIG_RESOURCES = RESOURCE_CATALOG
+  .filter((resource) => resource.ambito === "configuracion")
+  .map((resource) => resource.code);
 
 export const permissionCode = (resourceCode, actionCode) => `${resourceCode}.${actionCode}`;
 
-// Los permisos que salen del catalogo: cada recurso por cada accion, con su codigo y su descripcion.
-//
-// Vive aqui, y no dentro de quien siembra, porque ahora siembran DOS: el bootstrap
-// (`seedBaseRbacCatalog`, que reescribe) y la sincronizacion del arranque (`sincronizarCatalogoRbac`,
-// que solo añade). Si cada uno compusiera el codigo y la descripcion a su manera, el mismo permiso
-// saldria distinto segun el camino por el que hubiera llegado a la base.
+const ACCIONES_POR_CODIGO = new Map(ACTION_CATALOG.map((action) => [action.code, action]));
+
+// Los permisos que salen del catalogo: cada recurso por SUS acciones. Lo comparten el bootstrap y la
+// sincronizacion del arranque, para que un permiso sea identico llegue por donde llegue.
 export const PERMISSION_CATALOG = RESOURCE_CATALOG.flatMap((resource) =>
-  ACTION_CATALOG.map((action) => ({
-    code: permissionCode(resource.code, action.code),
+  resource.acciones.map((actionCode) => ({
+    code: permissionCode(resource.code, actionCode),
     resourceCode: resource.code,
-    actionCode: action.code,
-    description: `${action.name} ${resource.name}`.trim()
+    actionCode,
+    description: `${ACCIONES_POR_CODIGO.get(actionCode).name} ${resource.name}`.trim()
   }))
 );
 
-const MANAGE_ALL_RESOURCES = Object.fromEntries(
-  RESOURCE_CATALOG.map((resource) => [resource.code, ["read", "create", "update", "delete", "manage"]])
+const todasLasAcciones = (filtro = () => true) => Object.fromEntries(
+  RESOURCE_CATALOG.filter(filtro).map((resource) => [resource.code, [...resource.acciones]])
 );
 
-// ⚠️ «TODO» MENOS LO SENSIBLE. Ver `sensible: true` en el catalogo: sin este filtro, cada recurso
-// nuevo le daba a Auditor lectura sobre el por construccion.
-const READ_ALL_RESOURCES = Object.fromEntries(
-  RESOURCE_CATALOG
-    .filter((resource) => !resource.sensible)
-    .map((resource) => [resource.code, ["read"]])
-);
-
+// Las concesiones de D-25, por CODIGO de rol.
 export const ROLE_PERMISSION_MATRIX = {
-  AdminSistema: MANAGE_ALL_RESOURCES,
-  GestorSeguridad: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    security: ["read", "create", "update", "delete", "manage"],
-    people: ["read"],
-    units: ["read"]
-  },
-  GestorTalentoHumano: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    // Lee lo sensible y lo de pago, y NO lo escribe: lo escribe el titular desde su perfil, y en
-    // /admin solo AdminSistema. Decision del dueño, 2026-09-10.
-    datos_sensibles: ["read"],
-    datos_pago: ["read"],
-    people: ["read", "create", "update", "delete", "manage"],
-    units: ["read"],
-    contracts: ["read"],
-    security: ["read"]
-  },
-  GestorUnidades: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    units: ["read", "create", "update", "delete", "manage"],
-    people: ["read"],
-    academic_terms: ["read"],
-    process_definitions: ["read"]
-  },
-  GestorAcademico: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    academic_terms: ["read", "create", "update", "delete", "manage"],
-    units: ["read"],
-    process_definitions: ["read"],
-    process_execution: ["read"]
-  },
-  GestorProcesos: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    units: ["read"],
-    people: ["read"],
-    academic_terms: ["read"],
-    process_definitions: ["read", "create", "update", "delete", "manage"],
-    process_execution: ["read", "create", "update"],
-    templates: ["read", "create", "update", "delete", "manage"],
-    documents: ["read"],
-    fill_flows: ["read"],
-    signature_flows: ["read"]
-  },
-  GestorPlantillas: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    templates: ["read", "create", "update", "delete", "manage"],
-    process_definitions: ["read"],
-    documents: ["read"],
-    fill_flows: ["read"],
-    signature_flows: ["read"]
-  },
-  GestorEjecucionProcesos: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    people: ["read"],
-    units: ["read"],
-    academic_terms: ["read"],
-    process_definitions: ["read"],
-    process_execution: ["read", "create", "update", "delete", "manage"],
-    templates: ["read", "create", "update"],
-    documents: ["read", "create", "update"],
-    fill_flows: ["read", "update"],
-    signature_flows: ["read", "update"]
-  },
-  GestorDocumental: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    documents: ["read", "create", "update", "delete", "manage"],
-    fill_flows: ["read", "create", "update", "delete", "manage"],
-    templates: ["read"],
-    process_definitions: ["read"],
-    process_execution: ["read"],
-    signature_flows: ["read"]
-  },
-  GestorFirmas: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    signature_flows: ["read", "create", "update", "delete", "manage"],
-    documents: ["read", "update"],
-    fill_flows: ["read"],
-    people: ["read"]
-  },
-  GestorContratacion: {
-    account: ["read", "update"],
-    catalogos: ["read"],
-    contracts: ["read", "create", "update", "delete", "manage"],
-    people: ["read"],
-    units: ["read"]
-  },
-  Auditor: READ_ALL_RESOURCES,
-  Usuario: {
-    account: ["read", "update"],
-    dossier: ["read", "create", "update"],
-    documents: ["read", "create", "update"],
-    fill_flows: ["read", "update"],
-    signature_flows: ["read", "update"],
-    process_execution: ["read", "create"]
+  [ADMIN_ROLE_CODE]: todasLasAcciones(),
+  [BASE_ROLE_CODE]: todasLasAcciones((resource) => resource.ambito === "propio"),
+  [PROCESOS_ROLE_CODE]: {
+    procesos: CRUD,
+    plantillas: CRUD,
+    lanzamientos: ["leer", "crear"],
+    estructura: ["leer"],
+    puestos: ["leer"],
+    calendario: ["leer"]
   }
 };
 
-export const ADMIN_ROLES = ["AdminSistema"];
-export const MANAGEMENT_ROLES = ROLE_CATALOG
-  .map((role) => role.name)
-  .filter((roleName) => roleName !== "Usuario");
+// ── Listas por CODIGO de rol que aun deciden rutas. Las retira F33.P2.T4 (permiso en vez de rol). ──
+export const ADMIN_ROLES = [ADMIN_ROLE_CODE];
+export const MANAGEMENT_ROLES = [ADMIN_ROLE_CODE, PROCESOS_ROLE_CODE];
+// Ver lo de otra persona es solo del Administrador (decision 9 de F33.P1.T6).
+export const OPERATIVE_READ_ROLES = [ADMIN_ROLE_CODE];
+export const OPERATIVE_WRITE_ROLES = [ADMIN_ROLE_CODE];
 
-// Quién GESTIONA procesos: los configura o los administra. GestorEjecucionProcesos NO está, por
-// decisión del dueño (F32.P2.T8, 2026-12-01): es el rol del EJECUTOR, que `cargo_role_map` da
-// automáticamente a todo DOCENTE (genericCatalog.js), y con él cualquier docente leía por
-// /admin/sql las tablas tasks, turnos y document_versions enteras.
-export const PROCESS_MANAGEMENT_ROLES = [
-  "AdminSistema",
-  "GestorProcesos",
-  "GestorPlantillas",
-  "GestorDocumental",
-  "GestorFirmas"
-];
-
-export const OPERATIVE_READ_ROLES = [
-  "AdminSistema",
-  "Auditor",
-  "GestorProcesos",
-  "GestorEjecucionProcesos",
-  "GestorDocumental",
-  "GestorFirmas"
-];
-
-export const OPERATIVE_WRITE_ROLES = [
-  "AdminSistema",
-  "GestorEjecucionProcesos",
-  "GestorDocumental"
-];
-
+// El recurso que protege cada tabla del editor de /admin. Agrupacion de F33.P1.T6.
 export const TABLE_RESOURCE_MAP = {
-  actions: "security",
-  aplications: "contracts",
-  cargo_role_map: "security",
-  cargos: "people",
-  contract_origin_recruitment: "contracts",
-  contract_origin_renewal: "contracts",
-  contract_origins: "contracts",
-  contracts: "contracts",
-  document_signatures: "signature_flows",
-  document_versions: "documents",
-  document_version_uploads: "documents",
-  generadores_de_documento: "templates",
-  offers: "contracts",
-  permissions: "security",
-  person_certificates: "signature_flows",
-  persons: "people",
-  position_assignments: "people",
-  lineas: "process_definitions",
-  vinculos: "templates",
-  process_definition_period_types: "process_definitions",
-  process_definition_versions: "process_definitions",
-  process_runs: "process_execution",
-  processes: "process_definitions",
-  process_vigencias: "process_definitions",
-  process_relations: "process_definitions",
-  process_equivalencias: "process_definitions",
-  relation_unit_types: "units",
-  tipos_de_acto: "units",
-  actos: "units",
-  acto_documentos: "units",
-  resources: "security",
-  role_assignment_relation_types: "security",
-  role_assignments: "security",
-  role_permissions: "security",
-  roles: "security",
-  pasos_declarados: "signature_flows",
-  participantes_declarados: "signature_flows",
-  recorridos: "process_execution",
-  turnos: "process_execution",
-  signature_statuses: "signature_flows",
-  task_item_tenures: "process_execution",
-  task_items: "process_execution",
-  tasks: "process_execution",
-  ediciones: "templates",
-  term_types: "academic_terms",
-  terms: "academic_terms",
-  unit_positions: "people",
-  unit_relations: "units",
-  unit_vigencias: "units",
-  position_vigencias: "units",
-  unit_equivalencias: "units",
-  position_equivalencias: "units",
-  unit_types: "units",
-  units: "units",
-  vacancies: "contracts",
-  vacancy_visibility: "contracts",
-
-  // ── Frente 20, P8. HASTA AQUI NO HABIA ENTRADA para estas diecinueve tablas, y una tabla sin
-  // entrada caia a `process_definitions` en silencio: GestorProcesos editaba cedulas (medido con un
-  // PUT de cuerpo vacio: 400 «Falta la llave primaria», o sea, habia pasado el guard). Ahora una tabla
-  // sin entrada queda CERRADA, y `rbacCatalog.test.js` exige que toda tabla de sqlTables.js tenga la
-  // suya.
-  //
-  // Catalogos: se leen para rellenar desplegables; los escribe quien tiene `catalogos.manage`.
+  // procesos (7)
+  processes: "procesos",
+  lineas: "procesos",
+  process_definition_period_types: "procesos",
+  process_definition_versions: "procesos",
+  process_vigencias: "procesos",
+  process_relations: "procesos",
+  process_equivalencias: "procesos",
+  // plantillas (5)
+  generadores_de_documento: "plantillas",
+  ediciones: "plantillas",
+  vinculos: "plantillas",
+  pasos_declarados: "plantillas",
+  participantes_declarados: "plantillas",
+  // lanzamientos (1)
+  process_runs: "lanzamientos",
+  // ejecucion (8): lo de todos
+  tasks: "ejecucion",
+  task_items: "ejecucion",
+  task_item_tenures: "ejecucion",
+  recorridos: "ejecucion",
+  turnos: "ejecucion",
+  document_versions: "ejecucion",
+  document_version_uploads: "ejecucion",
+  document_signatures: "ejecucion",
+  // estructura (11)
+  units: "estructura",
+  unit_types: "estructura",
+  unit_relations: "estructura",
+  relation_unit_types: "estructura",
+  unit_vigencias: "estructura",
+  position_vigencias: "estructura",
+  unit_equivalencias: "estructura",
+  position_equivalencias: "estructura",
+  tipos_de_acto: "estructura",
+  actos: "estructura",
+  acto_documentos: "estructura",
+  // correcciones (1)
+  correcciones_de_estructura: "correcciones",
+  // puestos (3)
+  cargos: "puestos",
+  unit_positions: "puestos",
+  position_assignments: "puestos",
+  // personas (6). Los certificados de firma de otras personas son datos de la persona.
+  persons: "personas",
+  emails: "personas",
+  telefonos: "personas",
+  telefono_canales: "personas",
+  direcciones: "personas",
+  person_certificates: "personas",
+  // datos_sensibles (2). `documentos_identidad` ENTERA: la visa trae la condicion migratoria y el
+  // editor no separa filas por tipo.
+  documentos_identidad: "datos_sensibles",
+  persona_autoidentificacion: "datos_sensibles",
+  // bitacora (1): la escribe el sistema, nunca /admin (hook en tableHooks).
+  accesos_sensibles: "bitacora",
+  // empleo (8)
+  vacancies: "empleo",
+  vacancy_visibility: "empleo",
+  aplications: "empleo",
+  offers: "empleo",
+  contracts: "empleo",
+  contract_origins: "empleo",
+  contract_origin_recruitment: "empleo",
+  contract_origin_renewal: "empleo",
+  // seguridad (8)
+  roles: "seguridad",
+  resources: "seguridad",
+  actions: "seguridad",
+  permissions: "seguridad",
+  role_permissions: "seguridad",
+  role_assignments: "seguridad",
+  role_assignment_relation_types: "seguridad",
+  cargo_role_map: "seguridad",
+  // calendario (2)
+  term_types: "calendario",
+  terms: "calendario",
+  // catalogos (15)
   autoidentificaciones_etnicas: "catalogos",
   canales_mensajeria: "catalogos",
   cantones: "catalogos",
@@ -352,18 +245,5 @@ export const TABLE_RESOURCE_MAP = {
   parroquias: "catalogos",
   provincias: "catalogos",
   tipos_discapacidad: "catalogos",
-  // Los satelites de la persona: la misma proteccion que `persons`.
-  direcciones: "people",
-  emails: "people",
-  telefono_canales: "people",
-  telefonos: "people",
-  // Sensibles (LOPDP, Art. 25). `documentos_identidad` ENTERA, cedulas incluidas: la visa trae la
-  // condicion migratoria -- con categorias como «Solicitante de proteccion internacional»-- y el
-  // editor no separa filas por tipo. Por su descripcion, ningun rol aparte de Talento Humano y
-  // AdminSistema necesita hojear cedulas en /admin. Decision del dueño, 2026-09-10.
-  documentos_identidad: "datos_sensibles",
-  persona_autoidentificacion: "datos_sensibles",
-  // La bitacora: la leen Auditor y AdminSistema, y nadie la escribe desde /admin (hook en tableHooks).
-  accesos_sensibles: "bitacora_sensible",
-  correcciones_de_estructura: "correcciones_estructura"
+  signature_statuses: "catalogos"
 };

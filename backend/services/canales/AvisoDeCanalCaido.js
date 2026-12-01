@@ -18,7 +18,7 @@ import { crearNotificacion } from "../../dominios/chat/index.js";
  *
  * ── A QUIÉN ─────────────────────────────────────────────────────────────────────────────────────
  *
- * A quien tenga el permiso **`channels.read`**, que sale del RBAC en vez de una lista aparte: si
+ * A quien tenga el permiso **`canales.leer`**, que sale del RBAC en vez de una lista aparte: si
  * mañana alguien recibe el permiso, empieza a recibir avisos sin tocar código, y si se le quita,
  * dejan de llegarle. Una segunda lista sería una segunda cosa que mantener y que se olvida.
  */
@@ -52,7 +52,7 @@ export default class AvisoDeCanalCaido {
     ]);
   }
 
-  /** Sale del RBAC: quien tenga `channels.read` o `channels.manage`. */
+  /** Sale del RBAC: quien tenga `canales.leer` o `canales.vincular`. */
   async quienDebeSaberlo() {
     const [filas] = await this.#pool().query(
       `SELECT DISTINCT p.id, e.direccion
@@ -63,7 +63,7 @@ export default class AvisoDeCanalCaido {
          INNER JOIN resources r ON r.id = perm.resource_id
          INNER JOIN actions a ON a.id = perm.action_id
          LEFT JOIN emails e ON e.person_id = p.id
-        WHERE r.code = 'channels' AND a.code IN ('read', 'manage')`
+        WHERE r.code = 'canales' AND a.code IN ('leer', 'vincular')`
     );
     return filas ?? [];
   }

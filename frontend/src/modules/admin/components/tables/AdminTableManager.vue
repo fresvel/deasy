@@ -1949,7 +1949,7 @@ const hasUnassignedTemplateArtifactFilters = computed(() =>
 );
 const table = computed(() => props.table);
 const currentTableName = computed(() => props.table?.table || "");
-// Tablas runtime (Trazabilidad y soporte): la escritura directa se restringe a AdminSistema con modo avanzado
+// Tablas runtime (Trazabilidad y soporte): la escritura directa se restringe al administrador con modo avanzado
 // activo. Estado local de UI (advancedRuntimeMode), NO es un permiso ni se persiste; el backend valida igual.
 const advancedRuntimeMode = ref(false);
 const isCurrentTableTraceability = computed(() => isTraceabilityTable(currentTableName.value));
@@ -2892,7 +2892,7 @@ const handleDownloadRecordArchive = async () => {
 };
 
 // Edición de código LaTeX (solo admin): descargar el contrato y re-subir el ZIP editado.
-const isAdminUser = computed(() => hasAnyRole(["AdminSistema"]));
+const isAdminUser = computed(() => hasAnyRole(["administrador"]));
 const templateSourceBusy = ref(false);
 
 const handleDownloadTemplateSource = async () => {

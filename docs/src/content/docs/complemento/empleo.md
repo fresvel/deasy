@@ -33,9 +33,9 @@ vacantes o contratos antes de dejar borrarlo. Lee para **negarse**; nunca escrib
 
 Se documenta igual, y entero, por dos motivos: el modelo está **completo y es coherente**
 —vocabularios cerrados, claves ajenas, subtipos, cuatro invariantes impuestas por la base—, y hay un
-rol, **`GestorContratacion`**, que en el catálogo de permisos promete gestionar *«vacantes,
-postulaciones, ofertas, contratos y orígenes contractuales»*. Quien lea el esquema o el catálogo de
-roles va a creer que esto funciona.
+recurso, **`empleo`**, que en el catálogo de permisos protege *«vacantes, postulaciones, ofertas,
+contratos y sus orígenes»* (hasta el 2026-12-01 había incluso un rol de contratación). Quien lea el
+esquema o el catálogo de permisos va a creer que esto funciona.
 
 Es el hallazgo **H3** de la auditoría del modelo y sigue siendo **una decisión pendiente**: o se
 implementa, o se retira del esquema y del catálogo de roles. Lo que no puede quedarse es a medias y

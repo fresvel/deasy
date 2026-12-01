@@ -32,7 +32,7 @@ test("siembra solo los registros seleccionados y descarta identificadores descon
       cargos: ["COORDINADOR", "NO_EXISTE"],
       term_types: ["SEM"]
     },
-    new Map([["GestorProcesos", 7]])
+    new Map([["procesos", 7]])
   );
 
   assert.deepEqual(result, {
@@ -52,7 +52,12 @@ test("siembra solo los registros seleccionados y descarta identificadores descon
     callsContaining(connection, "INSERT IGNORE INTO term_types").map(({ params }) => params[0]),
     ["SEM"]
   );
-  assert.equal(callsContaining(connection, "INSERT IGNORE INTO cargo_role_map").length, 1);
+  // F33.P2.T3: ningún cargo da rol. Aunque el rol exista y el cargo se siembre, el mapa queda vacío.
+  assert.equal(callsContaining(connection, "INSERT IGNORE INTO cargo_role_map").length, 0);
+});
+
+test("el catálogo genérico no lleva ningún cargo que dé un rol (F33.P2.T3)", () => {
+  assert.deepEqual(GENERIC_CATALOG.cargo_role_map, []);
 });
 
 test("con true siembra el catálogo completo, que es lo que piden los datos de ejemplo", async () => {

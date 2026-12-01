@@ -415,9 +415,9 @@ const canalesTabActive = computed(() =>
   selectedSection.value === "institucion" && routeTableSlug.value === CANALES_SLUG);
 const legalesTabActive = computed(() =>
   selectedSection.value === "institucion" && routeTableSlug.value === LEGALES_SLUG);
-// ⚠️ ESTO SOLO DECIDE QUE SE ENSEÑA. Quien manda es el backend (`legal_documents.*`): esconder la
+// ⚠️ ESTO SOLO DECIDE QUE SE ENSEÑA. Quien manda es el backend (`documentos_legales.*`): esconder la
 // tarjeta evita ofrecer una pantalla que devolveria 403, no protege nada por si mismo.
-const puedeVerLegales = computed(() => canAccessResource("legal_documents", "read", currentUser.value));
+const puedeVerLegales = computed(() => canAccessResource("documentos_legales", "leer", currentUser.value));
 
 // La URL ES el estado de navegación, como en el resto del admin: no hay un `ref` que diga «estoy en
 // canales». Se entra navegando y se sale navegando, así que un enlace directo funciona y recargar
