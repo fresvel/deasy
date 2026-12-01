@@ -2,6 +2,24 @@
   "admin_list_users_status": {
     "status": 200
   },
+  "admin_sql_document_versions_get_status": {
+    "status": 200
+  },
+  "admin_sql_tasks_get_status": {
+    "status": 200
+  },
+  "admin_sql_turnos_get_status": {
+    "status": 200
+  },
+  "gestor_sql_document_versions_get_status": {
+    "status": 200
+  },
+  "gestor_sql_tasks_get_status": {
+    "status": 200
+  },
+  "gestor_sql_turnos_get_status": {
+    "status": 200
+  },
   "no_token_denied": {
     "status": 401,
     "body": {
@@ -24,6 +42,15 @@
     "status": 403,
     "body": {
       "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "usuario_signer_filters_status": {
+    "status": 200
+  },
+  "usuario_signer_filters_units_sin_tipo": {
+    "status": 400,
+    "body": {
+      "message": "unit_type_id debe ser un entero positivo."
     }
   }
 }

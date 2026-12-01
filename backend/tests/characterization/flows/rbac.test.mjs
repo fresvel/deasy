@@ -54,3 +54,34 @@ test("admin con people.read -> GET /users -> 200", async () => {
   const res = await get("/users", { token });
   matchSnapshot(SUITE, "admin_list_users_status", { status: res.status });
 });
+
+// F32.P1.T3/T4: el CRUD genérico /admin/sql/:tabla exige PERFIL DE GESTIÓN además del permiso del
+// recurso. Aquí sólo se fija el lado POSITIVO (gestor y admin pasan). El 403 del rol Usuario NO se
+// puede fijar con la persona "usuario" de esta fixture: su puesto 25 (DOCENTE) la eleva por
+// `cargo_role_map` a GestorEjecucionProcesos, que está en PROCESS_MANAGEMENT_ROLES, así que para
+// la puerta ES un perfil de gestión (medido 2026-12-01: GET 200 con filas).
+const TABLAS_DE_GESTION = ["tasks", "turnos", "document_versions"];
+
+for (const tabla of TABLAS_DE_GESTION) {
+  // Sólo el status, para no atar el golden a las filas.
+  for (const quien of ["gestor", "admin"]) {
+    test(`${quien} con perfil de gestión -> GET /admin/sql/${tabla} -> 200`, async () => {
+      const token = await tokenFor(quien);
+      const res = await get(`/admin/sql/${tabla}`, { token });
+      matchSnapshot(SUITE, `${quien}_sql_${tabla}_get_status`, { status: res.status });
+    });
+  }
+}
+
+// F32.P1.T2: el filtro del firmante es una ruta propia del dominio firmas, abierta al usuario.
+test("usuario -> GET /sign/signer-filters -> 200", async () => {
+  const token = await tokenFor("usuario");
+  const res = await get("/sign/signer-filters", { token });
+  matchSnapshot(SUITE, "usuario_signer_filters_status", { status: res.status });
+});
+
+test("usuario -> GET /sign/signer-filters/units sin unit_type_id -> 400", async () => {
+  const token = await tokenFor("usuario");
+  const res = await get("/sign/signer-filters/units", { token });
+  matchSnapshot(SUITE, "usuario_signer_filters_units_sin_tipo", snapshotShape(res));
+});
