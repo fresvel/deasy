@@ -165,8 +165,15 @@ const cerrarVistazoSiElFocoSalio = (event) => {
   cerrarVistazo();
 };
 
-/* El cierre al pulsar FUERA se queda como estaba: eso si es una intencion, no un roce. */
-const handlePointerDownOutside = (event) => {
+/* El cierre al pulsar FUERA se queda como estaba: eso si es una intencion, no un roce.
+
+   ⚠️ VA EN `click`, NO EN `pointerdown` (2026-12-01). Con `pointerdown` la barra se plegaba al
+   PRESIONAR, la columna pasaba de 282 a 88 px y el contenido se corria 194 px a la izquierda antes
+   de soltar el boton: el `click` caia en otro elemento (o en ninguno) y se perdia. Habia que pulsar
+   dos veces una tarjeta del indice —«Geografia» en /admin/institucion— para entrar. En `click`
+   (fase de captura) el clic ya tiene su destino cuando la barra se pliega, y el re-render de Vue
+   llega despues del manejador del destino: un solo clic navega y, ademas, cierra la barra. */
+const handleClickOutside = (event) => {
   if (!props.show || !isDesktopViewport()) {
     return;
   }
@@ -181,13 +188,13 @@ onMounted(() => {
   if (typeof window === "undefined") {
     return;
   }
-  window.addEventListener("pointerdown", handlePointerDownOutside, true);
+  window.addEventListener("click", handleClickOutside, true);
 });
 
 onBeforeUnmount(() => {
   if (typeof window === "undefined") {
     return;
   }
-  window.removeEventListener("pointerdown", handlePointerDownOutside, true);
+  window.removeEventListener("click", handleClickOutside, true);
 });
 </script>

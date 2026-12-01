@@ -124,7 +124,7 @@ describe("AppWorkspaceSidebar — lo que ya habia y sigue", () => {
     const fuera = document.createElement("button");
     document.body.appendChild(fuera);
 
-    const evento = new window.Event("pointerdown", { bubbles: true });
+    const evento = new window.Event("click", { bubbles: true });
     Object.defineProperty(evento, "target", { value: fuera });
     window.dispatchEvent(evento);
 
@@ -132,10 +132,23 @@ describe("AppWorkspaceSidebar — lo que ya habia y sigue", () => {
     fuera.remove();
   });
 
+  it("presionar fuera (pointerdown) NO la cierra: el clic aun no tiene destino", async () => {
+    const wrapper = montar({ show: true, attachTo: document.body });
+    const fuera = document.createElement("button");
+    document.body.appendChild(fuera);
+
+    const evento = new window.Event("pointerdown", { bubbles: true });
+    Object.defineProperty(evento, "target", { value: fuera });
+    window.dispatchEvent(evento);
+
+    expect(wrapper.emitted("close-mobile")).toBeUndefined();
+    fuera.remove();
+  });
+
   it("pulsar DENTRO no la cierra", async () => {
     const wrapper = montar({ show: true, attachTo: document.body });
 
-    const evento = new window.Event("pointerdown", { bubbles: true });
+    const evento = new window.Event("click", { bubbles: true });
     Object.defineProperty(evento, "target", { value: barra(wrapper).element });
     window.dispatchEvent(evento);
 
@@ -144,12 +157,12 @@ describe("AppWorkspaceSidebar — lo que ya habia y sigue", () => {
 });
 
 describe("AppWorkspaceSidebar — limpieza", () => {
-  it("desmontar retira el listener global de `pointerdown`", () => {
+  it("desmontar retira el listener global de `click`", () => {
     const quitar = vi.spyOn(window, "removeEventListener");
     const wrapper = montar({ show: false });
     wrapper.unmount();
 
-    expect(quitar).toHaveBeenCalledWith("pointerdown", expect.any(Function), true);
+    expect(quitar).toHaveBeenCalledWith("click", expect.any(Function), true);
     quitar.mockRestore();
   });
 });

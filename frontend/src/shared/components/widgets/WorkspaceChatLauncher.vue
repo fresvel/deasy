@@ -11,7 +11,7 @@
     aria-label="Abrir chat"
     title="Abrir chat"
     @click="openLauncher" icon-only>
-    <IconMessages class="relative z-(--z-capa-base) h-7 w-7 sm:h-8 sm:w-8" />
+    <IlusCollaboration class="deasy-fab__ilus relative z-(--z-capa-base) h-9 w-9 sm:h-10 sm:w-10" />
   </AppButton>
 
   <div
@@ -279,6 +279,7 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppCloseButton from '@/shared/components/buttons/AppCloseButton.vue';
+import IlusCollaboration from '@/shared/components/ilustraciones/IlusCollaboration.vue';
 import ProcessDefinitionPanelService from '@/core/services/ProcessDefinitionPanelService.js';
 import realtimeClient from '@/core/services/realtimeClient.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";

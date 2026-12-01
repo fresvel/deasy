@@ -6,14 +6,11 @@ description: Cómo se escribe la interfaz de Deasy (Vue 3, Vite, Tailwind v4) �
 # Frontend de Deasy
 
 Reglas vigentes del sistema de diseño y de cómo se escribe la interfaz. Para la paleta de
-primitivas, las recetas de markup y el mapeo de tokens, usa el skill `tailadmin-ui`. El plan y la
-bitácora del sistema de diseño están en `docs/planes/sistema-diseno-componentes/`, y el detalle
-técnico en `docs/planes/referencia/frontend.md`.
+primitivas, las recetas de markup y el mapeo de tokens, usa el skill `tailadmin-ui`; para las imágenes a color de las tarjetas y del botón del chat, `deasy-ilustraciones`. El plan y la bitácora del sistema de diseño están en `docs/planes/sistema-diseno-componentes/`, y el detalle técnico en `docs/planes/referencia/frontend.md`.
 
 ## 1. Dónde vive cada cosa
 
-Los estilos viven en `frontend/src/shared/styles/`, un módulo por familia. `main.js` importa sólo
-`index.css`, que los encadena.
+Los estilos viven en `frontend/src/shared/styles/`, un módulo por familia. `main.js` importa sólo `index.css`, que los encadena.
 
 | Módulo | Qué va aquí |
 |---|---|
@@ -39,16 +36,9 @@ Los estilos viven en `frontend/src/shared/styles/`, un módulo por familia. `mai
             background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 ```
 
-- **Para el alfa, `color-mix()`, no un triplete `-rgb`.** Da el mismo color y lee del token; un
-  triplete es una copia a mano que no se entera cuando el token cambia. Los cuatro tripletes que
-  existen (`--white-rgb`, `--step-rgb`, `--navy-menu-rgb`, `--elev-ink-rgb`) no tienen token gemelo.
-- Si tienes que usar un triplete, se escribe `rgba(var(--x-rgb), 0.5)`, nunca
-  `rgb(var(--x)/0.5)`: la sintaxis por comas no admite la barra del alfa, el navegador descarta la
-  regla y el color cae a `currentColor` sin aviso. Lo mismo dentro de un `shadow-[…]`: una sombra
-  con token va en `box-shadow:` a pelo.
-- `color-no-hex` no ve los hex dentro de `@apply` (`text-[#8a93a8]`) ni los `rgb()/rgba()`
-  numéricos, y `stylelint` sólo mira `src/**/*.css`. El contador en verde no prueba que no haya
-  colores sueltos.
+- **Para el alfa, `color-mix()`, no un triplete `-rgb`.** Da el mismo color y lee del token; un triplete es una copia a mano que no se entera cuando el token cambia. Los cuatro tripletes que existen (`--white-rgb`, `--step-rgb`, `--navy-menu-rgb`, `--elev-ink-rgb`) no tienen token gemelo.
+- Si tienes que usar un triplete, se escribe `rgba(var(--x-rgb), 0.5)`, nunca `rgb(var(--x)/0.5)`: la sintaxis por comas no admite la barra del alfa, el navegador descarta la regla y el color cae a `currentColor` sin aviso. Lo mismo dentro de un `shadow-[…]`: una sombra con token va en `box-shadow:` a pelo.
+- `color-no-hex` no ve los hex dentro de `@apply` (`text-[#8a93a8]`) ni los `rgb()/rgba()` numéricos, y `stylelint` sólo mira `src/**/*.css`. El contador en verde no prueba que no haya colores sueltos.
 
 ### 2.2 Dos capas: primitivas y semánticos. Sólo se escribe la segunda
 
@@ -83,8 +73,7 @@ Un color se declara una sola vez, en el `@theme` de `tokens.css`:
 @theme { --color-primary: var(--color-brand-500); }   /* da bg-primary, text-primary, border-primary… */
 ```
 
-`--color-` es el namespace de Tailwind, y lo que va detrás es el nombre de la utilidad. Tres nombres
-no son el recorte obvio:
+`--color-` es el namespace de Tailwind, y lo que va detrás es el nombre de la utilidad. Tres nombres no son el recorte obvio:
 
 | | | porque |
 |---|---|---|
@@ -120,17 +109,14 @@ relleno  reposo 10%   hover 16%   sobre var(--color-white)   <- si encima va un 
 ```
 
 - El 71 % del borde es el porcentaje al que llega a 3:1 sobre blanco (WCAG 1.4.11).
-- El relleno al 6 % es lo que deja al texto de encima por encima de 4.5:1; al 10 % sólo vale si
-  encima va un icono (3:1).
-- La receta se escribe una vez: cada variante declara su token en `--tone` y una regla común lo
-  gasta (el mecanismo de `--tooltip-bg` de `buttons.css`).
+- El relleno al 6 % es lo que deja al texto de encima por encima de 4.5:1; al 10 % sólo vale si encima va un icono (3:1).
+- La receta se escribe una vez: cada variante declara su token en `--tone` y una regla común lo gasta (el mecanismo de `--tooltip-bg` de `buttons.css`).
 - Antes de añadir una opacidad nueva del mismo color, mira si ya existe una a menos de ΔE 2.
 
 ### 2.6 No hay modo oscuro, y `dark:` está prohibido
 
 Deasy es una app en claro. Sus zonas oscuras (la barra lateral) son color explícito
-(`text-white/55`, `border-white/8`). Tailwind v4 compila `dark:` a
-`@media (prefers-color-scheme: dark)`, así que cualquier `dark:` se activaría solo en un sistema en
+(`text-white/55`, `border-white/8`). Tailwind v4 compila `dark:` a `@media (prefers-color-scheme: dark)`, así que cualquier `dark:` se activaría solo en un sistema en
 oscuro.
 
 | | Qué cubre |
@@ -256,8 +242,7 @@ Toda entrega de un cambio visual lleva cuatro cosas, aunque el cambio parezca tr
 
 1. **La auditoría** que lo motivó, con cifras: cuántos elementos hay, cuántos no conformaban,
    cuántos quedan.
-2. **La comparación antes/después, medida.** Los valores computados que cambiaron, el diff del CSS
-   construido o la huella. «El subrayado pasa de 0 a 2 px en `rgb(70,95,255)`» es una comparación;
+2. **La comparación antes/después, medida.** Los valores computados que cambiaron, el diff del CSS construido o la huella. «El subrayado pasa de 0 a 2 px en `rgb(70,95,255)`» es una comparación;
    «ahora se ve mejor» no lo es.
 3. **La ruta exacta para verlo:**
    - la URL más profunda a la que el router llegue solo, con protocolo y puerto de la pila usada
@@ -267,8 +252,7 @@ Toda entrega de un cambio visual lleva cuatro cosas, aunque el cambio parezca tr
      elegir una fila. Se dan enteros: qué botón, en qué fila, con qué rótulo.
 4. **Lo que no se pudo verificar y por qué.**
 
-«Mira los campos», «revisa el admin» y la raíz seguida de una lista de clics no son rutas. Si el
-cambio toca varias pantallas, se dan las rutas de todas.
+«Mira los campos», «revisa el admin» y la raíz seguida de una lista de clics no son rutas. Si el cambio toca varias pantallas, se dan las rutas de todas.
 
 Ejemplo:
 
@@ -321,15 +305,9 @@ JavaScript. La única excepción es `modalController.js`, que reparte la altura.
 
 ## 6. Calidad de código
 
-- **Las utilidades repetidas se convierten en clase.** Si el mismo puñado aparece tres veces, dale
-  nombre en su módulo con `@apply`. Antes, mira si la clase ya existe.
-- **Nada de estilos en línea.** `vue/no-static-inline-styles` está en error. `:style` con valor
-  calculado es legítimo (posiciones de firma sobre el PDF, anchos de barra); `:style` con un literal
-  dentro no lo es, aunque la regla lo deje pasar.
-- **No hay `<style scoped>`, y no vuelvas a meter uno.** Vue añade el `data-v-*` al último elemento
-  del selector, así que si ese elemento vive en un componente hijo el selector no casa; `:deep()` no
-  lo arregla si el ancla también es de otro componente. Además un `<style scoped>` no está en
-  ninguna capa y gana a todo lo capado.
+- **Las utilidades repetidas se convierten en clase.** Si el mismo puñado aparece tres veces, dale nombre en su módulo con `@apply`. Antes, mira si la clase ya existe.
+- **Nada de estilos en línea.** `vue/no-static-inline-styles` está en error. `:style` con valor calculado es legítimo (posiciones de firma sobre el PDF, anchos de barra); `:style` con un literal dentro no lo es, aunque la regla lo deje pasar.
+- **No hay `<style scoped>`, y no vuelvas a meter uno.** Vue añade el `data-v-*` al último elemento del selector, así que si ese elemento vive en un componente hijo el selector no casa; `:deep()` no lo arregla si el ancla también es de otro componente. Además un `<style scoped>` no está en ninguna capa y gana a todo lo capado.
 - **Una clase construida en runtime es invisible para `grep`:**
   ```js
   `deasy-tag--${props.variant}`                                    // AppTag.vue
@@ -353,11 +331,7 @@ JavaScript. La única excepción es `modalController.js`, que reparte la altura.
   `MultiSignerPanel.vue`. No añadas más a ellos: extrae.
 - **La pantalla dice lo que dice el modelo.** Lo vigila
   `frontend/scripts/check-vocabulario-pantalla.mjs`, dentro de `pnpm run lint` y con alias
-  `pnpm run check:vocabulario-pantalla`. Mira sólo lo que se lee: nodos de texto, atributos que
-  llevan texto, literales dentro de `{{ … }}` y las cadenas del `<script>` que salen por una clave
-  de texto o por `showFeedbackToast`/`new Error`. Las excepciones llevan motivo y están atadas a sus
-  ficheros (`frontend/scripts/vocabulario-pantalla-excepciones.json`); la puerta también falla si
-  una excepción deja de usarse. No caza una frase falsa que no use ninguna palabra retirada.
+  `pnpm run check:vocabulario-pantalla`. Mira sólo lo que se lee: nodos de texto, atributos que llevan texto, literales dentro de `{{ … }}` y las cadenas del `<script>` que salen por una clave de texto o por `showFeedbackToast`/`new Error`. Las excepciones llevan motivo y están atadas a sus ficheros (`frontend/scripts/vocabulario-pantalla-excepciones.json`); la puerta también falla si una excepción deja de usarse. No caza una frase falsa que no use ninguna palabra retirada.
 
 ## 7. Comandos y puertas
 

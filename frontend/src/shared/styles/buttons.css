@@ -414,7 +414,7 @@
        ⚠️ Se declara como DESCENDIENTE (`.deasy-btn svg`) y no como hijo directo a proposito:
        la mitad de los iconos van envueltos en un `<span>`. Y una utilidad en la plantilla
        sigue ganando —vive en `@layer utilities`, que va despues de `components`—, asi que el
-       boton flotante del chat conserva sus 32 px sin necesidad de excepcion. */
+       boton flotante del chat conserva sus 40 px sin necesidad de excepcion. */
     .deasy-btn svg,
     .deasy-btn img {
         @apply h-5 w-5;
@@ -603,12 +603,45 @@
 
     /* EL BOTON FLOTANTE — uno solo en toda la aplicacion: el que abre el chat.
        Va `fixed` sobre el contenido, asi que no puede compartir la caja del sistema: necesita
-       ser redondo, grande y con sombra de elevacion para despegarse de la pagina. Estaba entero
-       en el `class-name`, 18 utilidades. */
+       ser grande y con sombra de elevacion para despegarse de la pagina.
+
+       Habla el idioma de las tarjetas de menu (dueño, 2026-12-01): una ilustracion a color en
+       vez del glifo de trazo, el mismo radio de 16 y el mismo hover —borde doble, la sombra mas
+       alta, se levanta y la imagen crece—. Va en blanco y no en el azul claro de la tarjeta
+       porque flota sobre cualquier cosa, tambien sobre las tarjetas.
+       El borde es el primario al 73 %, el primer porcentaje que llega a 3:1 sobre blanco (WCAG
+       1.4.11): medido, 3.05. El 71 % de la receta general da 2.95, y el gris de antes 1.24. Y el foco no se veia: `focus:ring-4` sin color pintaba un anillo
+       transparente. Ahora es el del sistema, mas el borde de marca. */
     .deasy-fab {
-        @apply fixed bottom-6 right-4 inline-flex h-14 w-14 items-center justify-center rounded-xl border border-line bg-white text-info transition hover:-translate-y-0.5 hover:border-blue-light-200 hover:bg-blue-light-50 focus:outline-none focus:ring-4 sm:right-6 sm:h-16 sm:w-16;
+        @apply fixed bottom-6 right-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border bg-white transition sm:right-6 sm:h-16 sm:w-16;
         z-index: var(--z-boton-chat);
-        box-shadow: 0 1px 2px rgba(var(--elev-ink-rgb), 0.05), 0 14px 34px rgba(var(--elev-ink-rgb), 0.12);
+        border-color: color-mix(in srgb, var(--color-primary) 73%, var(--color-white));
+        box-shadow: var(--elev-2);
+    }
+
+    /* El tamaño de la imagen va en la plantilla (`h-9 w-9 sm:h-10 sm:w-10`), no aquí:
+       `.deasy-btn svg` la dejaría en 20 px, y una utilidad le gana sin excepción. */
+    .deasy-fab__ilus {
+        @apply transition-transform;
+    }
+
+    @media (hover: hover) {
+        .deasy-fab:hover {
+            border-color: var(--color-brand-500);
+            background: var(--color-brand-50);
+            box-shadow: 0 0 0 1px var(--color-brand-500), var(--elev-3);
+            transform: translateY(-0.25rem);
+        }
+
+        .deasy-fab:hover .deasy-fab__ilus {
+            transform: scale(1.1);
+        }
+    }
+
+    .deasy-fab:focus-visible {
+        outline: none;
+        border-color: var(--color-brand-500);
+        box-shadow: 0 0 0 1px var(--color-brand-500), var(--focus-ring), var(--elev-2);
     }
 
 

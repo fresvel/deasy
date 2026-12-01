@@ -354,6 +354,7 @@
         @apply h-20 w-20;
     }
 
+    /* ilustraciones:inicio — generado por el skill deasy-ilustraciones; no se edita a mano */
     .deasy-ilus-brand-200 { fill: var(--color-brand-200); }
     .deasy-ilus-brand-300 { fill: var(--color-brand-300); }
     .deasy-ilus-brand-400 { fill: var(--color-brand-400); }
@@ -388,6 +389,7 @@
     .deasy-ilus-blue-light-500 { fill: var(--color-blue-light-500); }
     .deasy-ilus-blue-light-600 { fill: var(--color-blue-light-600); }
     .deasy-ilus-white { fill: var(--color-white); }
+    /* ilustraciones:fin */
 
     /* El aviso: una cuenta en la esquina, para la tarjeta que tiene algo pendiente (las firmas
        de `/home`). Texto blanco sobre el ámbar 700, que da más de 4.5:1. */

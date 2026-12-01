@@ -13,6 +13,7 @@ Aquí está lo que rige siempre. El detalle de cada área vive en un skill del p
 |---|---|
 | `backend/` | `deasy-backend` |
 | `frontend/` | `deasy-frontend`, y `tailadmin-ui` para paleta y recetas de componentes |
+| La imagen de una tarjeta de menú o del botón del chat | `deasy-ilustraciones` |
 | `postgres_schema.sql`, tablas, procesos, plantillas, tareas o entregables | `deasy-datos` |
 | `signer/`, `backend/dominios/firmas/` o el marcador de firma | `deasy-firmas` |
 | `docs/` o un cambio que el sitio describe | `deasy-docs` |
@@ -24,11 +25,9 @@ Aquí está lo que rige siempre. El detalle de cada área vive en un skill del p
 
 ## Usuarios de referencia
 
-Todo el sistema está dockerizado. `scripts/docker-env.sh` levanta entornos y ejecuta comandos dentro
-de los contenedores.
+Todo el sistema está dockerizado. `scripts/docker-env.sh` levanta entornos y ejecuta comandos dentro de los contenedores.
 
-Los usuarios de referencia los crea el bootstrap (`/setup` → «usar datos de ejemplo»). No hay seed
-SQL alternativo. Se entra **por correo**; el documento de identidad no sirve para iniciar sesión.
+Los usuarios de referencia los crea el bootstrap (`/setup` → «usar datos de ejemplo»). No hay seed SQL alternativo. Se entra **por correo**; el documento de identidad no sirve para iniciar sesión.
 
 | Usuario | Correo | Contraseña | Documento (para consultas SQL) | Marcador de firma |
 |---|---|---|---|---|
@@ -39,9 +38,7 @@ SQL alternativo. Se entra **por correo**; el documento de identidad no sirve par
 - Los marcadores de firma de prueba son fijos y están en dos sitios que van juntos:
   `SystemBootstrapView.vue` y `tests/characterization/setup/bootstrap_system.mjs`.
 - El JWT cambia en cada login y caduca a las 2 h.
-- Los tres entran al espacio de usuario (`/home`, `/perfil` y sus hijas). El router sólo deja fuera
-  a la cuenta que únicamente administra (`AdminSistema` sin el rol `Usuario`), que el bootstrap
-  crea si, sin datos de ejemplo, se responde que no a «Esta cuenta también es de un usuario».
+- Los tres entran al espacio de usuario (`/home`, `/perfil` y sus hijas). El router sólo deja fuera a la cuenta que únicamente administra (`AdminSistema` sin el rol `Usuario`), que el bootstrap crea si, sin datos de ejemplo, se responde que no a «Esta cuenta también es de un usuario».
 
 ## Monorepo layout
 
@@ -70,8 +67,7 @@ bash scripts/docker-env.sh dev down
 ### ⛔ Regla de entrada: si vas a cambiar código, primero tu worktree
 
 Una sesión que vaya a modificar el repositorio no trabaja en el worktree principal
-(`~/Documentos/Pucese/deasy`, que está en `develop`). Antes de tocar un fichero se crea el suyo, con
-rama propia salida de `develop`:
+(`~/Documentos/Pucese/deasy`, que está en `develop`). Antes de tocar un fichero se crea el suyo, con rama propia salida de `develop`:
 
 ```bash
 git worktree list                                            # ¿qué hay ya, y en qué rama?
@@ -82,46 +78,32 @@ cd ../deasy-<algo> && bash scripts/stack.sh <letra> up -d    # y su pila, desde 
 Al terminar: commit en la rama → `merge --ff-only` en `develop` → `stack.sh <letra> down` →
 `git worktree remove` + `git branch -d`. **El push lo hace el usuario.**
 
-Es obligatorio porque aquí trabajan varias sesiones a la vez. Dos que editen el mismo árbol se pisan
-los ficheros sin conflicto de git, y además comparten la pila: un `test:char:run` resetea la base que
-la otra está usando. La rama separada permite descartar el trabajo entero si sale mal.
+Es obligatorio porque aquí trabajan varias sesiones a la vez. Dos que editen el mismo árbol se pisan los ficheros sin conflicto de git, y además comparten la pila: un `test:char:run` resetea la base que la otra está usando. La rama separada permite descartar el trabajo entero si sale mal.
 
-En el principal sólo se queda lo que no cambia el árbol: leer, medir, consultar la base y responder
-preguntas. En cuanto vayas a escribir, código o documentación, worktree. Si el usuario te asigna uno
-(«trabaja en `deasy-defectos`»), ése, y no toques los demás.
+En el principal sólo se queda lo que no cambia el árbol: leer, medir, consultar la base y responder preguntas. En cuanto vayas a escribir, código o documentación, worktree. Si el usuario te asigna uno («trabaja en `deasy-defectos`»), ése, y no toques los demás.
 
 ### ⛔ Regla de salida: cómo se entrega lo que acabas de hacer
 
-Estas tres reglas están aquí, además de en el `CLAUDE.md` de su carpeta, porque los `CLAUDE.md` de
-carpeta se inyectan una sola vez y una compactación se los lleva. El detalle, los precedentes y los
-ejemplos siguen siendo normativos y viven en su carpeta.
+Estas tres reglas están aquí, además de en el `CLAUDE.md` de su carpeta, porque los `CLAUDE.md` de carpeta se inyectan una sola vez y una compactación se los lleva. El detalle, los precedentes y los ejemplos siguen siendo normativos y viven en su carpeta.
 
-**1 · Cerraste una tarea de un plan → enseña el avance en ese turno.** No al cerrar la fase ni cuando
-lo pidan. Son dos tablas: el mapa completo (una fila por fase, con sus tareas en la segunda columna y
-el estado pegado a cada nombre) y el detalle de la fase en curso (una fila por tarea, con qué
-entrega). Di siempre de qué nivel hablas (frente, fase o tarea), recuenta el denominador antes de
-enseñarlo y no colapses varias tareas en una fila.
+**1 · Cerraste una tarea de un plan → enseña el avance en ese turno.** No al cerrar la fase ni cuando lo pidan. Son dos tablas: el mapa completo (una fila por fase, con sus tareas en la segunda columna y el estado pegado a cada nombre) y el detalle de la fase en curso (una fila por tarea, con qué entrega). Di siempre de qué nivel hablas (frente, fase o tarea), recuenta el denominador antes de enseñarlo y no colapses varias tareas en una fila.
 → Formato exacto: **§6 de [`docs/planes/CLAUDE.md`](docs/planes/CLAUDE.md)**.
 
-El avance de un frente convertido no se cuenta a mano: lo imprime `plan estado <frente>` (skill
-`plan-trabajo`), y su puerta es `PLAN_RAIZ=docs/planes python3 docs/planes/herramienta/plan verificar`,
-que corre en CI. Qué frentes están convertidos lo dice
-[`docs/planes/INDICE.md`](docs/planes/INDICE.md), que es generado.
+El avance de un frente convertido no se cuenta a mano: lo imprime `plan estado <frente>` (skill `plan-trabajo`), y su puerta es `PLAN_RAIZ=docs/planes python3 docs/planes/herramienta/plan verificar`, que corre en CI. Qué frentes están convertidos lo dice [`docs/planes/INDICE.md`](docs/planes/INDICE.md), que es generado.
 
 **2 · Entregaste un cambio visual → van cuatro cosas, aunque parezca trivial.**
 **(a)** la auditoría que lo motivó, con cifras: cuántos hay, cuántos no conformaban, cuántos quedan;
 **(b)** el antes y el después medidos: valores computados, diff del CSS construido o
-`scripts/css-huella.mjs`; **(c)** la ruta exacta: la URL más profunda a la que el router llegue solo,
-con protocolo y puerto de tu pila, con qué usuario y contraseña, y sólo los clics que la URL no puede
-sustituir (abrir un modal, elegir una fila); **(d)** lo que no pudiste verificar, y por qué.
+`scripts/css-huella.mjs`; 
+**(c)** la ruta exacta: la URL más profunda a la que el router llegue solo, con protocolo y puerto de tu pila, con qué usuario y contraseña, y sólo los clics que la URL no puede
+sustituir (abrir un modal, elegir una fila); 
+**(d)** lo que no pudiste verificar, y por qué.
 
-«Mira los campos», «revisa el admin» y «la raíz más cuatro clics» no son rutas: las pestañas de admin
-son segmentos de ruta. Si el cambio toca varias pantallas, se dan las rutas de todas.
+«Mira los campos», «revisa el admin» y «la raíz más cuatro clics» no son rutas: las pestañas de admin son segmentos de ruta. Si el cambio toca varias pantallas, se dan las rutas de todas.
 → Ejemplos y trampas del instrumental: skill **`deasy-frontend`**, §4.
 
 **3 · Cambiaste el comportamiento o el modelo → la documentación publicada va en el mismo commit.**
-No sólo el plan: el sitio, `docs/src/content/docs/`. Hay puerta en CI (`docs-links.yml`), pero no
-basta por sí sola:
+No sólo el plan: el sitio, `docs/src/content/docs/`. Hay puerta en CI (`docs-links.yml`), pero no basta por sí sola:
 
 ```bash
 node scripts/docs/check-doc-modelo.mjs             # comprueba
@@ -134,9 +116,7 @@ El detalle de cada puerta de documentación está en el skill `deasy-docs`.
 
 ### Pilas paralelas: A, B, C y D — `scripts/stack.sh`
 
-Si hay varias sesiones trabajando a la vez, cada una necesita su pila. Los montajes de código son
-relativos (`../backend:/app/backend`), así que levantar `dev` desde otro worktree recrea los mismos
-contenedores apuntando al código nuevo, sin crear una pila distinta.
+Si hay varias sesiones trabajando a la vez, cada una necesita su pila. Los montajes de código son relativos (`../backend:/app/backend`), así que levantar `dev` desde otro worktree recrea los mismos contenedores apuntando al código nuevo, sin crear una pila distinta.
 
 ```bash
 bash scripts/stack.sh status                              # qué pila hay y qué worktree monta cada una
@@ -153,20 +133,14 @@ bash scripts/stack.sh b down                              # SOLO al retirar el w
 | **C** | `deasy-c` | 8288 | 8643 | 5632 | 9200 | 4200 | 5872 | 4521 | 4900 |
 | **D** | `deasy-d` | 8388 | 8743 | 5732 | 9300 | 4300 | 5972 | 4621 | 5000 |
 
-- **La pila A es la `dev`.** Mismo proyecto, volúmenes y puertos: `docker-env.sh dev` y `stack.sh a`
-  son la misma. No hay una quinta pila.
+- **La pila A es la `dev`.** Mismo proyecto, volúmenes y puertos: `docker-env.sh dev` y `stack.sh a` son la misma. No hay una quinta pila.
 - Cada pila tiene base, almacén, RabbitMQ, `node_modules` y red propios.
-- **La pila vive con su worktree, no con la sesión.** Se baja (`stack.sh <letra> down`) el día que se
-  retira el worktree que monta, y entonces es obligatorio: si no, la letra queda ocupada. Si te vas
-  y tu worktree sigue vivo, `stack.sh <letra> stop`: libera la RAM y conserva volúmenes, base y
-  `node_modules`; `start` la devuelve en segundos.
+- **La pila vive con su worktree, no con la sesión.** Se baja (`stack.sh <letra> down`) el día que se retira el worktree que monta, y entonces es obligatorio: si no, la letra queda ocupada. Si te vas y tu worktree sigue vivo, `stack.sh <letra> stop`: libera la RAM y conserva volúmenes, base y `node_modules`; `start` la devuelve en segundos.
 - El primer `up --build` de cada pila cuesta un `npm install` completo, porque el volumen de
   `node_modules` es suyo.
-- `stack.sh` comprueba que la pila que vas a usar monta el worktree desde el que la llamas y se niega
-  si no coincide, salvo en `down`/`status`/`ps`/`config`. Para saltárselo a sabiendas,
+- `stack.sh` comprueba que la pila que vas a usar monta el worktree desde el que la llamas y se niega si no coincide, salvo en `down`/`status`/`ps`/`config`. Para saltárselo a sabiendas,
   `DEASY_STACK_FORCE=1`.
-- `docker/compose.dev.yml` parametriza puertos y nombres de volumen con `${…:-dev}`: sin variables
-  se comporta como la pila A.
+- `docker/compose.dev.yml` parametriza puertos y nombres de volumen con `${…:-dev}`: sin variables se comporta como la pila A.
 
 **Al encargar trabajo a un subagente, dile qué pila usar** («usa la pila B») y que anteponga
 `bash scripts/stack.sh b` a todo. Si no se lo dices, usará la A.
@@ -175,9 +149,7 @@ bash scripts/stack.sh b down                              # SOLO al retirar el w
 
 ### Backend
 
-**Antes de crear, editar, mover o revisar algo en `backend/`, carga el skill `deasy-backend`.** Ahí
-están las capas, el código por dominios, las transacciones, las reglas al mover código y el detalle
-de cada puerta. Lo que sigue rige siempre:
+**Antes de crear, editar, mover o revisar algo en `backend/`, carga el skill `deasy-backend`.** Ahí están las capas, el código por dominios, las transacciones, las reglas al mover código y el detalle de cada puerta. Lo que sigue rige siempre:
 
 ```bash
 bash scripts/docker-env.sh dev exec -T backend npm run test:unit          # unitarios, junto a su módulo
@@ -192,10 +164,8 @@ bash scripts/docker-env.sh dev exec -T backend npm run test:unit:coverage # lcov
 ```
 
 - El backend no tiene lint, pero sí tests: ejecútalos, no valides a mano.
-- Los controllers son transporte: validan, llaman a un servicio y traducen a HTTP. Sin pool, sin SQL
-  y sin transacciones.
-- Una tabla la escribe sólo el `datos/` de su dominio dueño; lo que lee de otros dominios va en
-  `datos/consulta/`. De un dominio sólo se importa su `index.js`.
+- Los controllers son transporte: validan, llaman a un servicio y traducen a HTTP. Sin pool, sin SQL y sin transacciones.
+- Una tabla la escribe sólo el `datos/` de su dominio dueño; lo que lee de otros dominios va en `datos/consulta/`. De un dominio sólo se importa su `index.js`.
 - No instancies nada a nivel de módulo: se resuelve al primer uso.
 - La transacción se abre con `conTransaccion`, en un servicio o un flujo.
 - Las consultas van en plantilla de JavaScript, sin backticks en los comentarios `--`.
@@ -210,8 +180,7 @@ bash scripts/docker-env.sh dev exec -T frontend pnpm run lint       # build + es
 bash scripts/docker-env.sh dev exec -T frontend pnpm run test:unit  # vitest run
 ```
 
-- Para cambios de frontend: lint + `test:unit`, y además verificar en el navegador. Ni el build, ni
-  el lint, ni los tests ven un estilo roto.
+- Para cambios de frontend: lint + `test:unit`, y además verificar en el navegador. Ni el build, ni el lint, ni los tests ven un estilo roto.
 - Ningún color a mano: se escribe el token semántico (`--color-*` en `tokens.css`).
 - `dark:` está prohibido, `z-index` va siempre con nombre y un modal no declara altura.
 - No hay estilos en línea ni `<style scoped>`.
@@ -224,8 +193,7 @@ bash scripts/docker-env.sh dev exec -T frontend pnpm run test:unit  # vitest run
 
 - Las tablas viven en ocho esquemas de PostgreSQL, uno por dominio. Una tabla nueva se crea
   cualificada (`firmas.lo_que_sea`) y se declara en `scripts/docs/dominios.json` con su nivel.
-- Una clave ajena sólo apunta a su nivel o a uno inferior, y una tabla la escribe un solo sitio.
-  Lo comprueba `node scripts/docs/check-mapa-tablas.mjs`.
+- Una clave ajena sólo apunta a su nivel o a uno inferior, y una tabla la escribe un solo sitio. Lo comprueba `node scripts/docs/check-mapa-tablas.mjs`.
 - El DBML, los diagramas y las páginas de mapa y de campos son generados: no se editan. Si cambias
   `postgres_schema.sql`, `bash scripts/docs/gen-dbml.sh` va en el mismo commit.
 - `postgres_schema.sql` describe la forma y no migra una base existente.
@@ -239,8 +207,7 @@ bash scripts/docker-env.sh dev exec -T frontend pnpm run test:unit  # vitest run
 
 ### Firma
 
-- El tope de cuerpo de nginx (`client_max_body_size`, 200m) y `MAX_DOCUMENTOS_POR_LOTE` (200) van
-  emparejados: si subes uno, sube el otro. Detalle en el skill `deasy-firmas`.
+- El tope de cuerpo de nginx (`client_max_body_size`, 200m) y `MAX_DOCUMENTOS_POR_LOTE` (200) van emparejados: si subes uno, sube el otro. Detalle en el skill `deasy-firmas`.
 
 ## Environments & ports
 

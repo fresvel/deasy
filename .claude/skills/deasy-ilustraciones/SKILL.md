@@ -1,0 +1,80 @@
+---
+name: deasy-ilustraciones
+description: Las ilustraciones a color de Deasy — las imágenes de las tarjetas de menú y del botón del chat — sacadas de Icons8 Flat Color Icons y pasadas a tokens con un script. Cárgalo antes de poner, cambiar o quitar la imagen de una tarjeta, de un botón grande o de cualquier sitio que hoy lleve un icono de trazo y deba llevar una imagen, y cuando pidan «ponle un gráfico / una imagen a…».
+---
+
+# Las ilustraciones de Deasy
+
+Las tarjetas de menú (`AppNavCard` con `simple`, `PdfDropField` con `variant="tile"`) y el botón
+flotante del chat no llevan un icono de trazo sino una **ilustración a color**. Todas salen de una
+sola colección y se pintan con los tokens de la paleta. Carga también `deasy-frontend`: sus reglas
+de color, verificación y entrega valen aquí igual.
+
+## 1. De dónde salen y cómo están hechas
+
+| | |
+|---|---|
+| Colección | **Icons8 Flat Color Icons**, MIT, fijada al commit `1bf90d5f…` (329 imágenes). Atribución en `frontend/NOTICE` |
+| Componentes | `frontend/src/shared/components/ilustraciones/Ilus<Nombre>.vue`, uno por imagen: la geometría original y, en cada relleno, una clase `deasy-ilus-<token>` |
+| Colores | `surfaces.css`, entre los marcadores `ilustraciones:inicio` y `ilustraciones:fin`: `.deasy-ilus-brand-600 { fill: var(--color-brand-600); }`… Sólo las clases que alguna imagen usa |
+| Registro | `ilustraciones/index.js`: qué tarjeta lleva qué imagen, por clave (`ilustracionDe("geografia")`) o por nombre de tabla (`ilustracionDeTabla("document_signatures")`). Lo que no esté cae en `IlusDataSheet`, nunca en nada |
+
+**Ningún componente ni el bloque de color se escriben a mano.** Los escribe el script, y
+`comprobar` falla si alguien los tocó. El registro sí es a mano: decidir qué imagen dice qué es
+trabajo de una persona.
+
+## 2. El script
+
+```bash
+S=.claude/skills/deasy-ilustraciones/scripts/ilustraciones.py
+python3 -I $S lista --buscar chat            # qué hay en la colección; ● = ya está en Deasy
+python3 -I $S hoja comments sms faq --salida /ruta/hoja.png
+                                             # hoja de contacto, ya con los colores de Deasy
+python3 -I $S anadir comments                # escribe IlusComments.vue y rehace el bloque de color
+python3 -I $S generar                        # rehace todas (p. ej. si cambió la paleta)
+python3 -I $S comprobar                      # sale con 1 si un componente o el bloque difieren
+```
+
+- Corre en el anfitrión con la biblioteca estándar de Python; no toca la base ni los contenedores.
+- Descarga sólo los SVG que pide, del commit fijado, y los guarda en `~/.cache/deasy-ilustraciones/`.
+  Con `--desde <carpeta svg/>` lee una copia local en vez de descargar.
+- **Qué imágenes hay lo dicen los componentes**: cada uno nombra su icono en la cabecera. No hay
+  lista aparte que mantener. Para quitar una, se borra su `.vue`, se saca del registro y se corre
+  `generar`, que retira las clases de color que nadie usa.
+- **Cómo se pasa un color a token:** la familia la decide el tono (rojo → `error`, naranja →
+  `orange`, verde → `success`, azul → `brand` o `blue-light`, poco croma → `gray`, casi blanco →
+  `white`); el escalón, el que más se parece en luminosidad (L* de CIELAB). `brand` y `gray` no
+  bajan de 200: más claros se pierden sobre el fondo azul claro de la tarjeta.
+- Rechaza lo que no se puede pasar a tokens sin perder algo: degradados, filtros, opacidades,
+  trazos con color, imágenes incrustadas, scripts, y lienzos que no sean de 48×48.
+
+## 3. Cómo se elige una imagen
+
+1. **Una sola colección.** Mezclar dos se nota en tarjetas contiguas: el grosor y la perspectiva
+   cambian. Si la colección no tiene el concepto, se dice, no se trae de otra.
+2. **Que se lea al tamaño real**: 80 px en la tarjeta, 40 px en el botón del chat. Una figura
+   central, no una escena. Se mira en la hoja de contacto antes de añadir.
+3. **Que diga la cosa, no su vecina.** `sms` ya es «canales de mensajería»; el chat, que es gente
+   hablando, es `collaboration`. Antes de reutilizar una imagen, mira en `index.js` qué significa ya.
+4. **No para iconos pequeños.** El menú lateral, los botones de 36 px y los de tabla siguen con
+   Tabler: a 20 px una ilustración no se lee.
+
+## 4. Añadir una, de principio a fin
+
+1. `lista --buscar …` y `hoja …` con los candidatos; mírala.
+2. `anadir <nombre>`.
+3. Regístrala en `index.js` (o impórtala donde va, si es un caso único como el botón del chat).
+4. **El tamaño se da con utilidades en la plantilla** dentro de un botón: `.deasy-btn svg` deja
+   cualquier SVG en 20 px y una utilidad le gana. En la tarjeta lo da `.deasy-tile-simple__icono`.
+5. `comprobar`, `pnpm run lint` (incluye `css-prune`, que avisa si quedó una clase de color sin
+   uso) y `pnpm run test:unit`, en el contenedor de tu pila.
+6. Verificación en el navegador y entrega con las cuatro cosas de `deasy-frontend` §4.
+
+## 5. Trampas medidas
+
+- **Una transición engaña al medir.** `.deasy-btn` lleva `transition-all`: el estilo de foco leído
+  en el mismo instante de `focus()` es todavía el de reposo. Espera ~400 ms antes de leerlo.
+- **`offsetParent` es `null` en todo elemento `fixed`**: no sirve para saber si el panel del chat
+  está abierto. Usa `getBoundingClientRect()`.
+- **La receta de borde al 71 % no llega a 3:1 con el primario actual**: da 2.95. El botón del chat
+  usa 73 % (3.05). Medido el 2026-12-01; la receta general de `deasy-frontend` §2.5 no se cambió.
