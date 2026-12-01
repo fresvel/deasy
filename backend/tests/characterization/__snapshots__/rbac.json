@@ -52,5 +52,77 @@
     "body": {
       "message": "unit_type_id debe ser un entero positivo."
     }
+  },
+  "usuario_sql_document_versions_delete_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_document_versions_get_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_document_versions_post_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_document_versions_put_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_tasks_delete_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_tasks_get_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_tasks_post_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_tasks_put_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_turnos_delete_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_turnos_get_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_turnos_post_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "usuario_sql_turnos_put_denied": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
   }
 }

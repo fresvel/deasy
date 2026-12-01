@@ -246,11 +246,14 @@ export const MANAGEMENT_ROLES = ROLE_CATALOG
   .map((role) => role.name)
   .filter((roleName) => roleName !== "Usuario");
 
+// Quién GESTIONA procesos: los configura o los administra. GestorEjecucionProcesos NO está, por
+// decisión del dueño (F32.P2.T8, 2026-12-01): es el rol del EJECUTOR, que `cargo_role_map` da
+// automáticamente a todo DOCENTE (genericCatalog.js), y con él cualquier docente leía por
+// /admin/sql las tablas tasks, turnos y document_versions enteras.
 export const PROCESS_MANAGEMENT_ROLES = [
   "AdminSistema",
   "GestorProcesos",
   "GestorPlantillas",
-  "GestorEjecucionProcesos",
   "GestorDocumental",
   "GestorFirmas"
 ];

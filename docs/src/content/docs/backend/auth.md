@@ -195,7 +195,7 @@ Los middlewares están en `backend/middlewares/rbac.js`:
 
 :::note[La API de administración es sólo para la gestión (2026-12-01)]
 
-Hasta esa fecha `/admin/sql/:tabla` servía tablas enteras al rol `Usuario`, porque `requireSqlAdminPermission` sólo mira el recurso de la tabla y `Usuario` tiene, por ejemplo, `documents.create` y `process_execution.create` para trabajar con lo suyo. Ahora la ruta exige además el perfil de gestión. Por decisión del dueño, de momento ese perfil lo tienen el administrador y los gestores de procesos (`AdminSistema`, `GestorProcesos`, `GestorPlantillas`, `GestorEjecucionProcesos`, `GestorDocumental`, `GestorFirmas`). La condición vive en una sola función, `tienePerfilDeGestion`, que pasará a deducirse de permisos.
+Hasta esa fecha `/admin/sql/:tabla` servía tablas enteras al rol `Usuario`, porque `requireSqlAdminPermission` sólo mira el recurso de la tabla y `Usuario` tiene, por ejemplo, `documents.create` y `process_execution.create` para trabajar con lo suyo. Ahora la ruta exige además el perfil de gestión. Por decisión del dueño, de momento ese perfil lo tienen el administrador y los gestores de procesos (`AdminSistema`, `GestorProcesos`, `GestorPlantillas`, `GestorDocumental`, `GestorFirmas`). `GestorEjecucionProcesos` **no** cuenta: es el rol del ejecutor, que todo docente recibe por su cargo, y con él cualquier docente leía esas tablas enteras. La condición vive en una sola función, `tienePerfilDeGestion`, que pasará a deducirse de permisos.
 
 Lo único que el usuario leía de esa API eran tres catálogos para los filtros de firmante; ahora tienen ruta propia en `/sign/signer-filters` ([la firma](/datos/firmas-y-dominios/)).
 

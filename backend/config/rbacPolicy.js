@@ -57,6 +57,8 @@ export const actionForHttpMethod = (method = "GET") => {
 // «por hoy sólo para el gestor de procesos», más el admin (AdminSistema). La lista es
 // `PROCESS_MANAGEMENT_ROLES`, que hasta hoy no usaba nadie. Quedan FUERA a sabiendas: Auditor,
 // GestorSeguridad, GestorTalentoHumano, GestorUnidades, GestorAcademico y GestorContratacion.
+// Y GestorEjecucionProcesos, el rol que todo DOCENTE recibe por su cargo: ejecuta, no gestiona
+// (F32.P2.T8, 2026-12-01).
 // La definición por PERMISO que pide D-21 es F32.P2.T4/T5: cuando llegue, se sustituye el cuerpo de
 // esta función y nada más — el middleware y el router la llaman por su nombre.
 export const tienePerfilDeGestion = (access) => {

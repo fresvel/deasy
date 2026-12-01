@@ -12,7 +12,7 @@
 // controlador, así que el body {} no dispara validación.)
 
 import { test, before } from "node:test";
-import { get, post } from "../lib/http.mjs";
+import { get, post, put, del } from "../lib/http.mjs";
 import { tokenFor } from "../lib/auth.mjs";
 import { snapshotShape } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
@@ -56,10 +56,9 @@ test("admin con people.read -> GET /users -> 200", async () => {
 });
 
 // F32.P1.T3/T4: el CRUD genérico /admin/sql/:tabla exige PERFIL DE GESTIÓN además del permiso del
-// recurso. Aquí sólo se fija el lado POSITIVO (gestor y admin pasan). El 403 del rol Usuario NO se
-// puede fijar con la persona "usuario" de esta fixture: su puesto 25 (DOCENTE) la eleva por
-// `cargo_role_map` a GestorEjecucionProcesos, que está en PROCESS_MANAGEMENT_ROLES, así que para
-// la puerta ES un perfil de gestión (medido 2026-12-01: GET 200 con filas).
+// recurso. Gestor y admin pasan; "usuario" no. En esta fixture "usuario" ocupa el puesto 25
+// (DOCENTE), que por `cargo_role_map` le da GestorEjecucionProcesos: hasta F32.P2.T8 (2026-12-01)
+// ese rol contaba como gestión y el docente leía estas tablas enteras. Ya no.
 const TABLAS_DE_GESTION = ["tasks", "turnos", "document_versions"];
 
 for (const tabla of TABLAS_DE_GESTION) {
@@ -85,3 +84,16 @@ test("usuario -> GET /sign/signer-filters/units sin unit_type_id -> 400", async 
   const res = await get("/sign/signer-filters/units", { token });
   matchSnapshot(SUITE, "usuario_signer_filters_units_sin_tipo", snapshotShape(res));
 });
+
+// El docente (rol Usuario + GestorEjecucionProcesos por su cargo) recibe 403 en los cuatro métodos,
+// y la puerta corta ANTES de mirar el cuerpo: por eso POST/PUT/DELETE van sin cuerpo válido.
+const METODOS = { get, post, put, delete: del };
+for (const tabla of TABLAS_DE_GESTION) {
+  for (const [metodo, llamar] of Object.entries(METODOS)) {
+    test(`usuario (docente) -> ${metodo.toUpperCase()} /admin/sql/${tabla} -> 403`, async () => {
+      const token = await tokenFor("usuario");
+      const res = await llamar(`/admin/sql/${tabla}`, { token });
+      matchSnapshot(SUITE, `usuario_sql_${tabla}_${metodo}_denied`, { status: res.status, body: res.body });
+    });
+  }
+}

@@ -28,6 +28,10 @@ describe("tienePerfilDeGestion", () => {
     }
   });
 
+  it("el ejecutor (GestorEjecucionProcesos, que todo DOCENTE recibe por su cargo) NO (F32.P2.T8)", () => {
+    assert.equal(tienePerfilDeGestion({ roleNames: ["GestorEjecucionProcesos", "Usuario"] }), false);
+  });
+
   it("sin contexto o sin roles, no", () => {
     assert.equal(tienePerfilDeGestion(undefined), false);
     assert.equal(tienePerfilDeGestion({}), false);
