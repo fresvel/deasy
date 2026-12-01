@@ -458,7 +458,8 @@
       "motivo": "RBAC · uno de los 13 RECURSOS de permisos, no una tabla (ver complemento/permisos.md).",
       "paginas": [
         "backend/auth.md",
-        "complemento/permisos.md"
+        "complemento/permisos.md",
+        "frontend/index.md"
       ]
     },
     "fill_requests": {
@@ -702,7 +703,8 @@
       "motivo": "RBAC · uno de los 19 RECURSOS de permisos, no una tabla (ver complemento/permisos.md). Decia «13»: eran 15 antes del 2026-09-10 y el frente 20 anadio cuatro.",
       "paginas": [
         "backend/auth.md",
-        "complemento/permisos.md"
+        "complemento/permisos.md",
+        "frontend/index.md"
       ]
     },
     "process_execution": {
@@ -851,7 +853,8 @@
       "motivo": "RBAC · uno de los 13 RECURSOS de permisos, no una tabla (ver complemento/permisos.md).",
       "paginas": [
         "backend/auth.md",
-        "complemento/permisos.md"
+        "complemento/permisos.md",
+        "frontend/index.md"
       ]
     },
     "signature_request_id": {

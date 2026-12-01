@@ -64,7 +64,6 @@ vi.mock("@/modules/perfil/components/sections/CapacitacionSection.vue", () => ({
 vi.mock("@/modules/perfil/components/sections/CertificacionSection.vue", () => ({ default: stub("CertificacionSection") }));
 vi.mock("@/modules/perfil/components/sections/InvestigacionSection.vue", () => ({ default: stub("InvestigacionSection") }));
 vi.mock("@/modules/admin/views/AdminView.vue", () => ({ default: stub("AdminView") }));
-vi.mock("@/modules/procesos/views/ProcessManagementView.vue", () => ({ default: stub("ProcessManagementView") }));
 
 // --- Dependencias de decision.
 const mockIsTokenValid = vi.fn();
@@ -165,7 +164,7 @@ describe("tabla de rutas", () => {
     ["/recover-password", "recover-password", "RecoverPasswordView"],
     ["/setup", "system-bootstrap", "SystemBootstrapView"],
     ["/admin", "admin", "AdminView"],
-    ["/procesos", "process-management", "ProcessManagementView"],
+    ["/procesos", "process-management", "AdminView"],
     ["/verify-email", "verify-email", "VerifyEmail"]
   ])("%s resuelve a la ruta '%s' servida por %s", (path, name, component) => {
     const resolved = router.resolve(path);
@@ -342,6 +341,23 @@ describe("contrato de URL de /admin (fase 3.5)", () => {
     expect(resolved.name).toBe("admin");
     expect(resolved.matched[0].components.default.name).toBe("AdminView");
     expect(resolved.params).toMatchObject(params);
+  });
+
+  // /admin y /procesos son la misma vista con dos ámbitos (2026-12-01): las secciones de procesos
+  // se fueron de /admin, y su URL vieja lleva a /procesos con los mismos params.
+  it("/procesos monta AdminView en el ámbito de procesos, y /admin en el de sistema", () => {
+    expect(router.resolve("/procesos").matched[0].props.default).toEqual({ ambito: "procesos" });
+    expect(router.resolve("/admin").matched[0].props.default).toEqual({ ambito: "sistema" });
+  });
+
+  it.each([
+    ["/admin/procesos", "/procesos/procesos"],
+    ["/admin/procesos/procesos/mapa", "/procesos/procesos/procesos/mapa"],
+    ["/admin/tareas/tareas/tasks", "/procesos/tareas/tareas/tasks"],
+    ["/admin/documentos", "/procesos/documentos"]
+  ])("%s redirige a %s", async (desde, hasta) => {
+    await router.push(desde);
+    expect(router.currentRoute.value.fullPath).toBe(hasta);
   });
 
   it("sigue siendo UNA ruta parametrizada, no children (a diferencia de /perfil)", () => {

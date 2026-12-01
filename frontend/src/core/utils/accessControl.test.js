@@ -24,6 +24,7 @@ import {
   canCreateAdminTable,
   isAdminUser,
   canAccessUserSpace,
+  canAccessProcessManagement,
   storeUser,
 } from '@/core/utils/accessControl.js'
 
@@ -232,5 +233,27 @@ describe('storeUser', () => {
   test('sin usuario no escribe nada', () => {
     storeUser(null)
     expect(almacen.has('user')).toBe(false)
+  })
+})
+
+// --- canAccessProcessManagement: la única puerta a las tablas de procesos (2026-12-01) ------
+describe('canAccessProcessManagement', () => {
+  test('el Auditor entra: sólo lee, y /procesos es ya la única puerta a esas tablas', () => {
+    expect(canAccessProcessManagement({ roles: ['Auditor'], permissions: [] })).toBe(true)
+  })
+
+  test('leer la declaración (procesos o plantillas) basta para entrar', () => {
+    expect(canAccessProcessManagement({ roles: [], permissions: ['process_definitions.read'] })).toBe(true)
+    expect(canAccessProcessManagement({ roles: [], permissions: ['templates.read'] })).toBe(true)
+  })
+
+  test('el rol base Usuario NO entra, aunque suba y firme sus documentos', () => {
+    // Son los permisos del rol `Usuario` sobre estos recursos, tal como los siembra el bootstrap.
+    const usuario = {
+      roles: ['Usuario'],
+      permissions: ['documents.create', 'documents.read', 'documents.update', 'fill_flows.read', 'fill_flows.update',
+        'process_execution.create', 'process_execution.read', 'signature_flows.read', 'signature_flows.update']
+    }
+    expect(canAccessProcessManagement(usuario)).toBe(false)
   })
 })

@@ -40,7 +40,7 @@ Se usan **solo** en el modulo admin, para dos grafos interactivos:
 
 `dagre` calcula el layout jerarquico de arriba a abajo automáticamente, así no hay que posicionar nodos a mano. Ambos se cargan con `defineAsyncComponent(() => import(...))`, de modo que Vue Flow y dagre **quedan fuera del bundle inicial** y solo se descargan al abrir esas dos pantallas.
 
-Se alcanzan por URL: `/admin/academia/unidades/organigrama` y `/admin/gestiones/procesos/mapa`.
+Se alcanzan por URL: `/admin/institucion/unidades-y-cargos/organigrama` y `/procesos/procesos/procesos/mapa`.
 
 :::note
 

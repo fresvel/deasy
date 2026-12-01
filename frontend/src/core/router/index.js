@@ -20,7 +20,6 @@ import CapacitacionSection from "@/modules/perfil/components/sections/Capacitaci
 import CertificacionSection from "@/modules/perfil/components/sections/CertificacionSection.vue";
 import InvestigacionSection from "@/modules/perfil/components/sections/InvestigacionSection.vue";
 import AdminView from "@/modules/admin/views/AdminView.vue";
-import ProcessManagementView from "@/modules/procesos/views/ProcessManagementView.vue";
 import { isTokenValid, clearAuthData } from "@/core/utils/tokenUtils.js";
 import {
   canAccessAdmin,
@@ -64,8 +63,15 @@ const routes = [
   // «Olvidé mi correo», que NO es «olvidé mi contraseña»: pide el documento y la contraseña.
   { path: "/recover-email", name: "recover-email", component: RecoverEmail },
   { path: "/setup", name: "system-bootstrap", component: SystemBootstrapView },
-  { path: "/admin/:section?/:item?/:table?", name: "admin", component: AdminView, meta: { requiresAdminAccess: true } },
-  { path: "/procesos", name: "process-management", component: ProcessManagementView, meta: { requiresProcessManagementAccess: true, managementSection: "processes" } },
+  // /admin y /procesos son la MISMA vista con dos ámbitos (2026-12-01): cada una enseña sólo sus
+  // grupos. Las secciones de procesos que vivían en /admin redirigen a /procesos con la misma ruta,
+  // para que un marcador viejo no acabe en una pantalla vacía.
+  {
+    path: "/admin/:section(procesos|tareas|documentos)/:item?/:table?",
+    redirect: (to) => ({ name: "process-management", params: to.params })
+  },
+  { path: "/admin/:section?/:item?/:table?", name: "admin", component: AdminView, props: { ambito: "sistema" }, meta: { requiresAdminAccess: true } },
+  { path: "/procesos/:section?/:item?/:table?", name: "process-management", component: AdminView, props: { ambito: "procesos" }, meta: { requiresProcessManagementAccess: true, managementSection: "processes" } },
   { path: '/verify-email', name: 'verify-email', component: VerifyEmail },
   // El registro en TRES PASOS (C8). Son rutas de sesion --hacen falta el token que devuelve el
   // alta-- pero NO exigen la cuenta completa: son justamente lo que la completa.

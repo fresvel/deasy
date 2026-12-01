@@ -136,24 +136,26 @@ export const canAccessAdmin = (user = getStoredUser()) =>
     canAccessResource(resource, "read", user)
   );
 
+/* QUIÉN ENTRA A /procesos (2026-12-01). Desde que /admin/procesos se unió aquí, esta es la única
+ * puerta a las tablas de procesos, así que se entra por LEER, no por escribir: el `Auditor`, que sólo
+ * lee, entraba antes por /admin y no puede quedarse fuera. Dentro, cada tarjeta y cada tabla se
+ * enseñan sólo si se pueden leer (`canReadAdminTable`), y escribir sigue pidiendo su permiso.
+ *
+ * ⚠️ NO entra por `documents`, `fill_flows` ni `signature_flows`: el rol base `Usuario` los tiene
+ * —sube y firma SUS documentos— y con ellos cualquier persona vería «Procesos» en el menú. Por eso
+ * la lectura que cuenta es la de la DECLARACIÓN: `process_definitions` o `templates`. */
 export const canAccessProcessManagement = (user = getStoredUser()) =>
   hasAnyRole([
     "AdminSistema",
+    "Auditor",
     "GestorProcesos",
     "GestorPlantillas",
     "GestorEjecucionProcesos",
     "GestorDocumental",
     "GestorFirmas"
   ], user) ||
-  ["process_definitions", "process_execution", "templates"].some((resource) =>
-    ["create", "update", "delete", "manage"].some((action) =>
-      canAccessResource(resource, action, user)
-    )
-  ) ||
-  ["documents", "fill_flows", "signature_flows"].some((resource) =>
-    ["create", "delete", "manage"].some((action) =>
-      canAccessResource(resource, action, user)
-    )
+  ["process_definitions", "templates"].some((resource) =>
+    canAccessResource(resource, "read", user)
   );
 
 export const isAdminUser = (user = getStoredUser()) =>

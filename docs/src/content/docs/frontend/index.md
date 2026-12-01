@@ -24,7 +24,7 @@ flowchart LR
   modules --> firmas["firmas/ (8)<br/>firma de PDFs"]
   modules --> auth["auth/ (8)<br/>login, registro, bootstrap"]
   modules --> dossier["dossier/ (1)<br/>solo el servicio"]
-  modules --> procesos["procesos/ (1)"]
+  modules --> procesos["procesos/ (1)<br/>solo los conteos de operación"]
 ```
 
 :::note[Lo que NO existe]
@@ -93,6 +93,14 @@ El `router.beforeEach` hace, en este orden:
 3.  Si la ruta tiene `meta.requiresUserSpace` y la cuenta solo administra (`AdminSistema` sin el rol `Usuario`), redirige a `/admin`. Lo decide `canAccessUserSpace`, en `core/utils/accessControl.js`.
 
 4.  Comprueba `meta.requiresProcessManagementAccess` y `meta.requiresAdminAccess`.
+
+:::note[/admin y /procesos son la misma vista]
+
+Desde el 2026-12-01 las dos rutas montan `AdminView` con un ámbito distinto (`props: { ambito }`), y cada una enseña sólo sus grupos: `/admin` la institución, los usuarios, los contratos y la seguridad; `/procesos` los procesos, las tareas y los documentos. El menú sale en las dos de la categoría que declara el backend, y cada tarjeta y tabla sólo si el rol puede leerla. Las URLs viejas `/admin/procesos|tareas|documentos/…` redirigen a `/procesos/…`.
+
+A `/procesos` se entra por **leer**: un rol de gestión (incluido `Auditor`) o el permiso de lectura de `process_definitions` o `templates` (`canAccessProcessManagement`). No por `documents`, `fill_flows` ni `signature_flows`, que tiene el rol base `Usuario`.
+
+:::
 
 :::tip[Por que se usa meta y no nombres de ruta]
 

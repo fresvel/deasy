@@ -2,10 +2,10 @@
   <AppWorkspaceShell
     :menu-open="vmenu"
     :show-notify="vnotify"
-    current-section="admin"
+    :current-section="AMBITO.seccionDelMenu"
     :photo="userPhoto"
     :username="userFullName"
-    sidebar-subtitle="Administración"
+    :sidebar-subtitle="AMBITO.subtitulo"
     @menu-toggle="toggleMenu"
     @close-mobile="closeMenu"
     @notify="toggleNotify"
@@ -117,7 +117,7 @@
             </div>
             <AppAlert class="text-center" v-else-if="metaError">{{ metaError }}</AppAlert>
             <template v-else>
-               <AppPageHeader size="hero" shell-class="mb-8" :overline="adminHeroKicker" :overline-icon="IconSettings" :title="adminHeroTitle" :description="adminHeroDescription">
+               <AppPageHeader size="hero" shell-class="mb-8" :overline="adminHeroKicker" :overline-icon="AMBITO.icono" :title="adminHeroTitle" :description="adminHeroDescription">
                  <template #media><component :is="adminHeroIlus" /></template>
                  <template #actions>
                    <AppBackButton @click="handleHeroBack" />
@@ -143,6 +143,8 @@
                      :title="item.title"
                      :description="item.description"
                      :icon="item.icon"
+                     :dato="item.dato || ''"
+                     :aria-label="item.datoQue ? `${item.title}: ${item.datoQue}` : ''"
                      @click="item.abrir()"
                    />
                    <AppNavCard
@@ -198,7 +200,8 @@
 
 <script setup>
 import { IconHistory,
-  IconSettings } from "@tabler/icons-vue";
+  IconSettings,
+  IconSitemap } from "@tabler/icons-vue";
 
 import { computed, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
@@ -226,6 +229,7 @@ import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import WorkspaceChatLauncher from "@/shared/components/widgets/WorkspaceChatLauncher.vue";
 import AdminTableManager from "@/modules/admin/components/tables/AdminTableManager.vue";
 import { API_ROUTES } from "@/core/config/apiConfig";
+import { conteosDeOperacion } from "@/modules/procesos/utils/conteosDeOperacion.js";
 import {
   resolveWorkspaceAdminGroupIcon,
   resolveWorkspaceAdminTableIcon,
@@ -234,6 +238,42 @@ import {
 } from "@/shared/utils/workspaceNavIcons.js";
 import { canAccessResource, canReadAdminTable, isTraceabilityTable, registrarRecursosDeTablas } from "@/core/utils/accessControl.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
+
+/* UNA VISTA, DOS ÁMBITOS (dueño, 2026-12-01). `/admin` y `/procesos` eran dos pantallas sobre las
+   mismas tablas y el mismo editor: `AdminView` derivaba su menú de la categoría del backend y
+   `ProcessManagementView` lo tenía escrito a mano (le faltaban tres tablas y el mapa). Ahora las dos
+   rutas montan esta vista y cada una enseña sólo sus grupos: `sistema` la institución, los usuarios,
+   los contratos y la seguridad; `procesos` lo que se declara, lo que se dispara y lo que se produce.
+   Dentro, cada tarjeta y cada tabla sigue saliendo sólo si el rol puede leerla. */
+const props = defineProps({
+  ambito: { type: String, default: "sistema", validator: (v) => ["sistema", "procesos"].includes(v) }
+});
+
+const AMBITOS = {
+  sistema: {
+    ruta: "admin",
+    grupos: ["institucion", "usuarios", "contratos", "seguridad"],
+    seccionDelMenu: "admin",
+    subtitulo: "Administración",
+    titulo: "Panel de administración",
+    rotulo: "Administración",
+    icono: IconSettings,
+    ilustracion: "panel-de-administracion",
+    descripcion: "Accesos organizados para crear, editar, leer y eliminar datos del sistema."
+  },
+  procesos: {
+    ruta: "process-management",
+    grupos: ["procesos", "tareas", "documentos"],
+    seccionDelMenu: "processes",
+    subtitulo: "Gestión de procesos",
+    titulo: "Procesos",
+    rotulo: "Procesos",
+    icono: IconSitemap,
+    ilustracion: "grupo:procesos",
+    descripcion: "Lo que se declara, lo que se dispara y lo que se produce: procesos, tareas y documentos."
+  }
+};
+const AMBITO = AMBITOS[props.ambito];
 
 const { menuOpen: vmenu, showNotify: vnotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
   useWorkspaceChrome();
@@ -312,7 +352,7 @@ const CATEGORIA_UI = {
 // nombre no decía nada. Se parte siguiendo la frontera que el propio modelo documenta en /modelo/
 // —«declarar no crea trabajo»—: Procesos es lo que se DECLARA, Tareas lo que se DISPARA y
 // Documentos lo que se PRODUCE y se firma.
-const GROUP_DEFS = [
+const TODOS_LOS_GRUPOS = [
   { key: "institucion", label: "Institución", main: ["Estructura", "Geografia", "Calendario"], support: [] },
   { key: "procesos",    label: "Procesos",    main: ["Procesos", "Plantillas"], support: [] },
   { key: "tareas",      label: "Tareas",      main: ["Tareas"], support: [] },
@@ -328,6 +368,11 @@ const GROUP_DEFS = [
   { key: "contratos",   label: "Contratos",   main: ["Contratos"], support: [] },
   { key: "seguridad",   label: "Seguridad",   main: ["Seguridad"], support: [] }
 ];
+
+// Los grupos de este ámbito, en su orden. Las categorías de TODOS sirven para la red de «Otros».
+const GROUP_DEFS = TODOS_LOS_GRUPOS.filter((group) => AMBITO.grupos.includes(group.key));
+const CATEGORIAS_CONOCIDAS = new Set(TODOS_LOS_GRUPOS.flatMap((group) => [...group.main, ...group.support]));
+const CATEGORIAS_DEL_AMBITO = new Set(GROUP_DEFS.flatMap((group) => [...group.main, ...group.support]));
 
 
 // Slugs de URL: la ruta usa el nombre humano en vez de la clave interna. Se derivan de la etiqueta
@@ -372,9 +417,11 @@ const groupedTables = computed(() => {
 
   // El cajón «Otros» se conserva como RED, no como destino: si una tabla declara una categoría que
   // ningún grupo recoge, tiene que verse en pantalla en vez de desaparecer. Con la taxonomía al día
-  // está vacío, y que aparezca es la señal de que falta declarar algo.
-  const huerfanas = visibleTables.value.filter((table) => !conocidas.has(table.table));
-  if (huerfanas.length) {
+  // está vacío, y que aparezca es la señal de que falta declarar algo. Mira los grupos de LOS DOS
+  // ámbitos —una tabla de procesos no es huérfana en /admin— y sólo se enseña en el de sistema.
+  const huerfanas = visibleTables.value.filter((table) =>
+    !conocidas.has(table.table) && !CATEGORIAS_CONOCIDAS.has(table.category));
+  if (huerfanas.length && props.ambito === "sistema") {
     groups.push({ key: "otros", label: "Otros", main: [], support: [], mainTables: huerfanas, supportTables: [] });
   }
 
@@ -538,7 +585,8 @@ const currentGroup = computed(() => GROUP_DEFS.find((g) => g.key === selectedSec
 // Tablas runtime (registros materializados por los flujos): el panel «Trazabilidad y soporte», ya
 // filtradas por permiso de lectura (visibleTables).
 const traceabilityTables = computed(() =>
-  visibleTables.value.filter((table) => isTraceabilityTable(table.table))
+  visibleTables.value.filter((table) =>
+    isTraceabilityTable(table.table) && CATEGORIAS_DEL_AMBITO.has(table.category))
 );
 
 const HERO_POR_GRUPO = {
@@ -555,24 +603,26 @@ const HERO_POR_GRUPO = {
 const adminHeroIlus = computed(() =>
   HERO_POR_GRUPO[selectedSection.value]
     ? ilustracionDe(`grupo:${selectedSection.value}`)
-    : ilustracionDe("panel-de-administracion")
+    : ilustracionDe(AMBITO.ilustracion)
 );
 
-const adminHeroTitle = computed(() => currentGroup.value?.label || "Panel de administración");
+const adminHeroTitle = computed(() => currentGroup.value?.label || AMBITO.titulo);
 
 /* Las partes de la pantalla: el menú y, en una sección, la trazabilidad; cada una en su panel. */
 const seccionesDeLaSeccion = computed(() => [
   { key: "menu", titulo: adminHeroTitle.value, icono: IconSettings, items: tarjetasDelIndice.value },
-  { key: "trazabilidad", titulo: "Trazabilidad y soporte", icono: IconHistory, items: showSectionIndex.value ? traceabilityTables.value : [] }
+  // En procesos la trazabilidad va también en la portada, como iba en la antigua /procesos.
+  { key: "trazabilidad", titulo: "Trazabilidad y soporte", icono: IconHistory,
+    items: showSectionIndex.value || props.ambito === "procesos" ? traceabilityTables.value : [] }
 ]);
 
 const adminHeroDescription = computed(() =>
   HERO_POR_GRUPO[selectedSection.value]?.description
-  || "Accesos organizados para crear, editar, leer y eliminar datos del sistema."
+  || AMBITO.descripcion
 );
 
 const adminHeroKicker = computed(() =>
-  selectedTable.value ? 'Tabla activa' : 'Administración'
+  selectedTable.value ? 'Tabla activa' : AMBITO.rotulo
 );
 
 const adminShellHeaderTitle = computed(() =>
@@ -706,7 +756,7 @@ const navigateAdmin = (target = {}) => {
   }
   // push (no replace): cada accion de navegacion crea UNA entrada de historial para que el boton
   // atras recorra tabla -> indice -> inicio.
-  router.push({ name: "admin", params }).catch(() => {});
+  router.push({ name: AMBITO.ruta, params }).catch(() => {});
 };
 
 // Navega a una tabla resolviendo su seccion/item. `slug` permite abrir un grafo (organigrama/mapa),
@@ -750,14 +800,6 @@ const openGroupItem = (group, item) => {
   openSectionItem(group.key, item);
 };
 
-// Abrir un ítem: el mismo camino para los siete grupos. Antes eran cinco funciones calcadas.
-const openItem = (item) => {
-  if (!item) {
-    return;
-  }
-  openGroupItem(currentGroup.value, item);
-};
-
 const openGroupFromHome = (group) => {
   if (!group) {
     return;
@@ -769,7 +811,35 @@ const openGroupFromHome = (group) => {
 // sección, sus ítems más las tarjetas que no son una tabla.
 // LAS IMÁGENES DE LAS TARJETAS salen del registro común de ilustraciones: los grupos por
 // `grupo:<clave>`, las categorías y las tarjetas sueltas por su clave.
+const tarjetaDeItem = (group, item) => {
+  const conteo = conteos.value[item.key];
+  return {
+    key: item.key,
+    title: item.label,
+    description: item.description || "Administra y configura los datos de esta sección.",
+    icon: ilustracionDe(item.key),
+    dato: conteo?.total || "",
+    datoQue: conteo?.que || "",
+    abrir: () => openGroupItem(group, item)
+  };
+};
+
+const tarjetaDelMapaDeProcesos = () => ({
+  key: "mapa-de-procesos",
+  title: "Mapa de procesos",
+  description: "El mapa de los procesos, sus configuraciones y los entregables de cada una.",
+  icon: ilustracionDe("mapa-de-procesos"),
+  abrir: () => navigateToTable("processes", PROCESS_GRAPH_SLUG)
+});
+
 const tarjetasDelIndice = computed(() => {
+  // La portada de procesos no enseña sus tres grupos sino lo que hay dentro —como la antigua
+  // /procesos—: las categorías de los tres, con su contador, y el mapa.
+  if (!showSectionIndex.value && props.ambito === "procesos") {
+    const tarjetas = GROUP_DEFS.flatMap((group) => menuItemsDe(group.key).map((item) => tarjetaDeItem(group, item)));
+    if (tableMap.value.processes) tarjetas.push(tarjetaDelMapaDeProcesos());
+    return tarjetas;
+  }
   if (!showSectionIndex.value) {
     return homeGroups.value.map((group) => ({
       key: group.key,
@@ -779,13 +849,7 @@ const tarjetasDelIndice = computed(() => {
       abrir: () => openGroupFromHome(group)
     }));
   }
-  const tarjetas = currentSectionItems.value.map((item) => ({
-    key: item.key,
-    title: item.label,
-    description: item.description || "Administra y configura los datos de esta sección.",
-    icon: ilustracionDe(item.key),
-    abrir: () => openItem(item)
-  }));
+  const tarjetas = currentSectionItems.value.map((item) => tarjetaDeItem(currentGroup.value, item));
   // Los dos mapas tienen tarjeta propia: al organigrama se entraba por «Unidades y cargos», que lo
   // abría en lugar de sus tablas, y al mapa de procesos sólo por una pestaña.
   if (selectedSection.value === "institucion" && tableMap.value.units) {
@@ -798,13 +862,7 @@ const tarjetasDelIndice = computed(() => {
     });
   }
   if (selectedSection.value === "procesos" && tableMap.value.processes) {
-    tarjetas.push({
-      key: "mapa-de-procesos",
-      title: "Mapa de procesos",
-      description: "El mapa de los procesos, sus configuraciones y los entregables de cada una.",
-      icon: ilustracionDe("mapa-de-procesos"),
-      abrir: () => navigateToTable("processes", PROCESS_GRAPH_SLUG)
-    });
+    tarjetas.push(tarjetaDelMapaDeProcesos());
   }
   // Los canales y los textos legales tampoco son tablas. La de textos legales se esconde sin
   // permiso de lectura: quien administra unidades no tiene por qué ver el borrador de un texto.
@@ -853,6 +911,19 @@ const goAdminHome = () => {
 };
 
 
+// Los conteos de operación (sólo lectura), en la esquina de su tarjeta: tareas abiertas, documentos,
+// entregas y firmas. Sólo en procesos, que es donde están esas tarjetas. Si falla, salen sin número.
+const operationStats = ref(null);
+const conteos = computed(() => conteosDeOperacion(operationStats.value));
+const fetchOperationStats = async () => {
+  try {
+    const response = await axios.get(API_ROUTES.ADMIN_SQL_OPERATION_STATS);
+    operationStats.value = response.data || null;
+  } catch {
+    operationStats.value = null;
+  }
+};
+
 const fetchMeta = async () => {
   loadingMeta.value = true;
   metaError.value = "";
@@ -896,6 +967,7 @@ onMounted(() => {
     }
   }
   fetchMeta();
+  if (props.ambito === "procesos") fetchOperationStats();
 });
 
 </script>

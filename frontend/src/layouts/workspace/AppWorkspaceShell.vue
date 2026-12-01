@@ -185,10 +185,9 @@ const canShowAdminNav = computed(() =>
   )
 );
 
-const canShowProcessManagementNav = computed(() =>
-  !isAuditorView.value &&
-  canAccessProcessManagement()
-);
+/* El auditor también: desde el 2026-12-01 /procesos es la única puerta a esas tablas (ver
+   `canAccessProcessManagement`). */
+const canShowProcessManagementNav = computed(() => canAccessProcessManagement());
 
 const primaryNavItems = computed(() => {
   const sinEspacioDeUsuario = !canAccessUserSpace();
