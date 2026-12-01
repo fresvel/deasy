@@ -102,14 +102,21 @@ distintos aunque se parezcan. Un token sin consumidor se borra.
 Declara un token por significado y saca los matices con `color-mix()`:
 
 ```css
-borde    reposo 71%   hover 85%   sobre var(--color-white)
-texto    reposo el token          hover 85% sobre var(--black)
-relleno  reposo  6%   hover 16%   sobre var(--color-white)   <- si encima va TEXTO
-relleno  reposo 10%   hover 16%   sobre var(--color-white)   <- si encima va un ICONO
+/* Superficies (avisos, celdas, fondos teñidos) */
+borde    73%                    sobre var(--color-white)   /* 3.05:1 con el primario actual */
+relleno   6%                    sobre var(--color-white)   <- si encima va TEXTO
+relleno  10%                    sobre var(--color-white)   <- si encima va un ICONO
+
+/* Botones (`buttons.css`) — el REPOSO ES SÓLIDO desde el 2026-12-01 */
+de tono (-outline)  reposo: fondo y borde = token, texto blanco      hover: token 85% hacia var(--black)
+suave   (-soft)     reposo: relleno 16%, borde 85%, texto 85% negro  hover: relleno 24%, texto 75% negro
+neutro              reposo: gray-100, borde line-strong, texto navy  hover: gray-200, borde gray-400
 ```
 
-- El 71 % del borde es el porcentaje al que llega a 3:1 sobre blanco (WCAG 1.4.11).
+- El borde de un componente tiene que llegar a 3:1 sobre blanco (WCAG 1.4.11). El 71 % lo hacía con el primario de antes; con el de hoy da 2.95, así que se usa el **73 %** (3.05).
 - El relleno al 6 % es lo que deja al texto de encima por encima de 4.5:1; al 10 % sólo vale si encima va un icono (3:1).
+- **Los botones no tienen un reposo «de contorno».** El dueño pidió (2026-12-01) que el hover de entonces, el sólido, fuera el reposo, y que el hover sea el mismo tono oscurecido. Las variantes se siguen llamando `-outline` porque renombrar son 84 usos; no dibujan un contorno.
+- **El rojo de peligro es `--color-danger` = `error-600`** (4.83:1 sobre blanco). Sobre un fondo rosado no llega a 4.5: ahí el texto va en `--color-danger-ink` (`error-700`).
 - La receta se escribe una vez: cada variante declara su token en `--tone` y una regla común lo gasta (el mecanismo de `--tooltip-bg` de `buttons.css`).
 - Antes de añadir una opacidad nueva del mismo color, mira si ya existe una a menos de ΔE 2.
 
@@ -278,6 +285,8 @@ Ejemplo:
   (`--overlay-backdrop`) es un fondo, no una sombra.
 - **Densidad.** La tabla de administración es el peor caso del sistema: si un componente se ve bien
   ahí, se ve bien en todas partes.
+- **Las pantallas equivalentes se ven igual.** Lo que el dueño aprueba en una pantalla se lleva a
+  todas las de su clase (ver §8). La heterogeneidad entre pantallas es lo que más le molesta.
 
 ### La altura (`z-index`) es otra escala
 
@@ -366,6 +375,76 @@ bash scripts/stack.sh b exec -T frontend node scripts/contraste.mjs muted=gray-6
   de las dos ve las clases compuestas en runtime: su salida es «revisa esto», no «borra esto».
 - Las dependencias se instalan dentro del contenedor: el volumen de `node_modules` sombrea el de la
   imagen.
+
+## 8. Patrones de pantalla (decididos con el dueño, 2026-11-30 a 2026-12-01)
+
+Cada uno salió de varias pruebas con el dueño; lo descartado va anotado para no volver a
+proponerlo. Si una pantalla nueva entra en uno de estos casos, usa el componente: no copies su
+markup.
+
+### 8.1 Las tarjetas de menú — `AppNavCard` con `simple`
+
+- Cuadradas, todas del mismo tamaño, en `deasy-tile-grid--simple`; con una **ilustración a color**
+  (skill `deasy-ilustraciones`), nunca un icono de trazo. Fondo `brand-50`; el hover sube y marca
+  doble borde.
+- La descripción no se pinta: va en el `title` (sale al pasar el ratón).
+- **Un número en la esquina tiene dos colores y dos significados:** `badge` (ámbar `warning-700`)
+  es algo que **pide** atención —entregas pendientes—; `dato` (azul `--color-info`) es un número
+  que **informa** —conteos, estadísticas—. Si hay `badge`, gana él.
+- Una tarjeta que es zona de soltar (`PdfDropField variant="tile"`) lleva el borde discontinuo.
+
+### 8.2 La cabecera de portada — `AppPageHeader size="hero"`
+
+La llevan todas las portadas: `/admin` y sus secciones, `/procesos` y sus subgrupos, `/perfil`,
+`/home/firmas`, Canales de mensajería y Documentos legales.
+
+- **Sin caja y sin fondo.** Sólo dos rayas en `--color-chrome` (el color del navbar): la
+  izquierda de 4 px y la de abajo de 2 px, unidas por una curva de 16 px, con una sombra gris sólo
+  bajo la de abajo. *Descartado:* caja blanca de cuatro bordes; degradado azul («típico de IA»);
+  fondo blanco (dibuja arriba y a la derecha contra el gris de la página); raya de 2 px con sombra
+  azul.
+- **Imagen de 64 px**, la ilustración de su grupo o tarjeta, suelta (sin caja). En `/perfil`, la foto.
+- **Dos líneas a la altura de la imagen:** arriba el título (30 px en 36 de línea, peso 600) con un
+  **ⓘ** de 22 px —la altura de sus mayúsculas— que guarda la descripción en un tooltip
+  (`AppInfoTip marca`); abajo el rótulo (14 px, peso 400, gris `muted`) con delante, en el azul de
+  marca, el icono del menú superior de esa zona (`overlineIcon`: Sistema, Procesos, Firmas, Mi
+  perfil). 36 + 4 + 24 = 64. Título y rótulo se recortan con «…» antes que partirse.
+  *Descartado:* tres líneas (no cuadran con la imagen); rótulo en mayúsculas o en azul (se lee
+  como enlace); raya corta delante del rótulo.
+- **A la derecha, `AppBackButton`.**
+- Separación hasta el contenido: 32 px. Si el armazón ya pone hueco entre bloques (`deasy-page`
+  da 24), el `shell-class` lo compensa (`mb-2`); mídelo.
+
+### 8.3 Volver — `AppBackButton`
+
+Un solo botón para toda la aplicación, como `AppCloseButton`: sin variante ni tamaño. Es sólo la
+ilustración de la flecha de regreso (`up_left`, `brand-600`) de 40 px en un área de 48 que se tiñe
+de `brand-50` al pasar el ratón; el texto «Volver» va en `aria-label` y `title`. *Descartado:* el
+`neutral-outline` con flecha, el `primary-soft` sin ella, y una píldora blanca con la flecha en un
+círculo. Un «Volver» de un asistente (paso anterior) no es esto: es paginación (G4).
+
+### 8.4 Cerrar — `AppCloseButton`
+
+Redonda, de 36 px, roja sólida (`--color-danger`) en reposo. En todas las ✕.
+
+### 8.5 Las partes de una pantalla de menú — `AppPanelesConPestana`
+
+Cuando una pantalla tiene grupos de tarjetas, cada grupo va en un `AppPanelConPestana`:
+
+- **El panel:** arriba una tira `brand-50` a todo el ancho de la columna con el icono y el título
+  en `--color-chrome`, **sin ningún borde**; debajo el cuerpo blanco con borde `line-strong` a los
+  lados y abajo y `--elev-1`. *Descartado:* tarjeta blanca sin cabecera («las columnas casi no se
+  ven»); rótulo como pestaña pequeña sobre franja gris; raya inferior azul o en `chrome`; bordes
+  arriba y a los lados de la tira.
+- **Un grupo →** una columna a todo el ancho, tarjetas **centradas** (`--centrado`: `auto-fit` de
+  10-11rem). `/home` › Inicio, portada de `/admin`, subgrupo de `/procesos`, `/perfil`.
+- **Dos grupos →** dos columnas en pantalla ancha (apiladas en la estrecha). `/home` › Resumen, y
+  el menú + «Trazabilidad y soporte» de `/procesos` y de las secciones de `/admin`.
+- **Más de dos →** de dos en dos, con un contador «Bloques» encima. Nunca una tercera columna.
+- **Si las tarjetas no caben en dos filas, el panel pagina**, con `AppCounterNavigator` en su
+  pestaña. Mide su ancho con un `ResizeObserver`; mide después de que el menú lateral termine de
+  plegarse o darás un número de columnas viejo.
+- La pantalla no lleva botón «Actualizar»: los datos se cargan al entrar.
 
 ## Antes de entregar
 
