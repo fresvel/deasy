@@ -183,13 +183,15 @@
    (`body-class`, `content-class`, `footer-class`), que pasan a ganar.
    ═══════════════════════════════════════════════════════════════════════════════════ */
 @layer components {
-    .deasy-dialog-root .deasy-dialog-header button {
+    /* La ✕ queda fuera (2026-12-01): lleva el rojo de la receta de contorno de `buttons.css`, y
+       esta regla, más específica, la devolvía al gris en todos los modales. */
+    .deasy-dialog-root .deasy-dialog-header button:not(.deasy-btn--close) {
       background: var(--color-white);
       color: var(--color-icon);
       border: 1px solid var(--color-line-strong);
     }
 
-    .deasy-dialog-root .deasy-dialog-header button:hover {
+    .deasy-dialog-root .deasy-dialog-header button:not(.deasy-btn--close):hover {
       background: var(--color-surface);
       color: var(--color-navy);
     }

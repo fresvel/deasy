@@ -100,11 +100,15 @@
     .deasy-btn--success-outline { --tone: var(--color-success); }
     .deasy-btn--warning-outline { --tone: var(--color-warning); }
     .deasy-btn--danger-outline  { --tone: var(--color-danger); }
+    /* La ✕ de cerrar va en el rojo del sistema (dueño, 2026-12-01): en gris sobre blanco, con un
+       borde de 1.47:1, no se encontraba. Toma la receta de contorno entera, hover incluido. */
+    .deasy-btn--close           { --tone: var(--color-danger); }
 
     .deasy-btn--primary-outline,
     .deasy-btn--success-outline,
     .deasy-btn--warning-outline,
-    .deasy-btn--danger-outline {
+    .deasy-btn--danger-outline,
+    .deasy-btn--close {
         @apply bg-white;
         border-color: var(--tone);
         color: var(--tone);
@@ -312,7 +316,8 @@
         .deasy-btn--primary-outline:hover,
         .deasy-btn--success-outline:hover,
         .deasy-btn--warning-outline:hover,
-        .deasy-btn--danger-outline:hover {
+        .deasy-btn--danger-outline:hover,
+        .deasy-btn--close:hover {
             border-color: var(--tone);
             background: var(--tone);
             color: var(--color-white);
@@ -340,10 +345,9 @@
        borde y `--color-icon` de icono, que es lo que de verdad renderizaban las ✕ de los
        modales. Las dos que viven fuera de un panel (`AdminFeedbackToast` y la del velo) se
        alinean con ellas. */
+    /* Sólo la caja: el color y el hover los pone la receta de contorno, arriba. */
     .deasy-btn--close {
-        @apply h-9 w-9 min-h-9 rounded-lg border bg-white p-0 hover:border-line-strong hover:bg-surface hover:text-navy;
-        border-color: var(--color-line-strong);
-        color: var(--color-icon);
+        @apply h-9 w-9 min-h-9 rounded-lg border p-0;
     }
 
     /* ── NAVEGACION DE SECCION — no es un boton, y por eso ya no se llama asi ────────
