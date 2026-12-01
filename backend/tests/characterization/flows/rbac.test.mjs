@@ -97,3 +97,22 @@ for (const tabla of TABLAS_DE_GESTION) {
     });
   }
 }
+
+// Rutas RETIRADAS el 2026-12-01 (F33): servían datos SIN sesión y nadie las usaba. `GET /tarea?usuario=`
+// devolvía las tareas de cualquier persona con sólo su cédula; `/program` y `/units` listaban y creaban
+// unidades. Lo que las sustituye está protegido: `/admin/program`, `/admin/sql/units/*` y
+// `/tarea/supervised-stuck`. Se fija que ya no existen, sin token, para que no vuelvan.
+const RUTAS_RETIRADAS = [
+  ["get", `/tarea?usuario=${"1122334459"}`],
+  ["get", "/program"],
+  ["get", "/units"],
+  ["post", "/program"],
+  ["post", "/units"],
+];
+for (const [metodo, ruta] of RUTAS_RETIRADAS) {
+  test(`sin token -> ${metodo.toUpperCase()} ${ruta} -> ya no existe`, async () => {
+    const res = await (metodo === "get" ? get : post)(ruta, {});
+    const clave = `retirada_${metodo}_${ruta.split("?")[0].replace(/\W+/g, "_")}`;
+    matchSnapshot(SUITE, clave, { status: res.status });
+  });
+}

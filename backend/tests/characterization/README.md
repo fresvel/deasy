@@ -33,8 +33,6 @@ tests/characterization/
   flows/
     auth.test.mjs       # login OK/KO, whoami, roles
     rbac.test.mjs       # 403 esperado por permiso
-    processes.test.mjs  # GETs estables de procesos/series/reglas
-    tasks.test.mjs      # tareas del usuario / del proceso
     signature.test.mjs  # estado de firma / entregables (usuario admin)
     chat.test.mjs       # conversaciones, mensajes, notificaciones
     execution.test.mjs  # capa de ejecución poblada (requiere el setup)

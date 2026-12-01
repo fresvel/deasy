@@ -23,9 +23,7 @@ import { ROUTES, DOCS_PATH, DOCS_JSON_PATH } from "./config/apiPaths.js";
 import sign_router from "./routes/sign_router.js";
 
 import {
-  programRouter as program_router,
   systemRouter as system_router,
-  unitRouter as unit_router,
 } from "./dominios/organizacion/index.js";
 import tarea_router from "./routes/tarea_router.js"
 import { chatRouter as chat_router, notificationRouter as notification_router } from "./dominios/chat/index.js";
@@ -180,9 +178,9 @@ app.use(ROUTES.email, email_router)
 // y dejaria pasar todo: seria una puerta pintada. Por eso se monta el par, y no solo la puerta.
 //
 // DONDE SE APLICA: solo en los routers donde la autenticacion ya es obligatoria para TODAS sus
-// rutas. `program`, `units` y parte de `tarea` no piden autenticacion NINGUNA hoy
-// --hallazgo del 2026-08-31, anotado en el plan--; cerrarlas es un arreglo aparte y mas grande que
-// este, y colarlo aqui seria cambiar comportamiento dentro de otra tarea.
+// rutas. `program`, `units` y `GET /tarea?usuario=` no pedian autenticacion NINGUNA (hallazgo del
+// 2026-08-31) y no tenian quien las usara: se retiraron el 2026-12-01 (F33). `tarea` conserva solo
+// `/supervised-stuck`, con `authMiddleware` ruta a ruta.
 //
 // `users` se queda fuera a proposito: ahi viven el alta, el acceso y LOS DOS PASOS DE VERIFICACION,
 // asi que cerrarlo dejaria a la gente sin poder completar lo que se le exige. Y `internal` tampoco,
@@ -197,8 +195,6 @@ const exigeCuentaCompleta = [authMiddleware, soloVerificados];
 
 app.use(ROUTES.admin, ...exigeCuentaCompleta, admin_router)
 
-app.use(ROUTES.program, program_router)
-app.use(ROUTES.units, unit_router)
 
 
 app.use(ROUTES.tarea, tarea_router)

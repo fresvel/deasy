@@ -11,8 +11,6 @@
 // viene aquí porque **6 de sus 8 rutas** son de organizacion —la institución y la geografía—, y
 // partirlo ahora obligaría a montar dos routers en el mismo prefijo sin ninguna necesidad. Se parte
 // el día que el bootstrap se mueva a `transversal/`, y queda escrito para que ese día se vea.
-export { default as programRouter } from "./routes/program_router.js";
-export { default as unitRouter } from "./routes/unit_router.js";
 export { default as systemRouter } from "./routes/system_router.js";
 
 // El alta de unidades desde el editor de `/admin` (la ruta vive en `routes/admin_router.js`).

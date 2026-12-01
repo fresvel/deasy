@@ -26,6 +26,21 @@
       "message": "Token requerido"
     }
   },
+  "retirada_get__program": {
+    "status": 404
+  },
+  "retirada_get__tarea": {
+    "status": 404
+  },
+  "retirada_get__units": {
+    "status": 404
+  },
+  "retirada_post__program": {
+    "status": 404
+  },
+  "retirada_post__units": {
+    "status": 404
+  },
   "usuario_others_document_center_denied": {
     "status": 403,
     "body": {

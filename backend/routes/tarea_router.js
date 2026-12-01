@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { getuserTarea } from "../controllers/tareas/tareas_controler.js";
 import {
   getMySupervisedStuckTasks,
   supervisorHandoverTaskItem,
@@ -9,8 +8,8 @@ import { authMiddleware } from "../middlewares/auth.js";
 
 const router = new Router();
 
-
-router.get('/', getuserTarea);
+// `GET /` (las tareas de cualquier persona por su cédula, SIN sesión) se retiró el 2026-12-01 (F33):
+// nadie la usaba y servía datos ajenos a quien la pidiera.
 
 // Scope por jefe: entregables atascados en las unidades que el usuario encabeza + descendientes.
 router.get('/supervised-stuck', authMiddleware, getMySupervisedStuckTasks);

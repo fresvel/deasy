@@ -7,8 +7,6 @@ export const PATHS = {
   internal: "/internal",
   usersLogin: "/users/login",
   admin: "/admin",
-  units: "/units",
-  program: "/program",
   tarea: "/tarea",
   vacancies: "/vacancies",
   chat: "/chat",

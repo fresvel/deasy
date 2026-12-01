@@ -12,7 +12,6 @@ export const API_PREFIX = `${NORMALIZED_API_BASE_URL}/deasy/v1`;
 export const API_ROUTES = {
   BASE: NORMALIZED_API_BASE_URL,
   PREFIX: API_PREFIX,
-  UNITS: `${API_PREFIX}/units`,
   TAREA_SUPERVISED_STUCK: `${API_PREFIX}/tarea/supervised-stuck`,
   // Las dos acciones del jefe sobre un entregable atascado de su unidad (D1.b y D2). No piden rol de
   // admin: la legitimidad la da encabezar la unidad, y la comprueba el backend antes que nada.

@@ -46,16 +46,16 @@ Un detalle de diseno elegante en `services/admin/`: la carpeta `kernel/` **no im
 | `dossier_router.js`        | `/dossier`        | 85         | `authMiddleware` + `loadAccessContext`                   |
 | `chat_router.js`           | `/chat`           | 53         | `authMiddleware` (sin RBAC)                              |
 | `internal_router.js`       | `/internal`       | 20         | `requiereServicioInterno` (clave, **no** sesión)         |
-| `tarea_router.js`          | `/tarea`          | 15         | solo en `/supervised-stuck`                              |
+| `tarea_router.js`          | `/tarea`          | 15         | `authMiddleware` (sólo `/supervised-stuck`)              |
 | `reset_password_router.js` | `/reset-password` | 14         | pública                                                  |
 | `notification_router.js`   | `/notifications`  | 12         | `authMiddleware`                                         |
 | `email_router.js`          | `/email`          | 9          | pública                                                  |
-| `program_router.js`        | `/program`        | 9          | **ninguna**                                              |
-| `unit_router.js`           | `/units`          | 9          | **ninguna**                                              |
 | `system_router.js`         | `/system`         | 9          | pública (bootstrap)                                      |
 
 :::note[Duplicaciones reales]
 
-`program_router.js` y `unit_router.js` son *identicos*: ambos exponen `getPrograms` y `createProgram` del mismo controlador. Y `notification_router.js` duplica dos endpoints que ya están en `chat_router.js`.
+`notification_router.js` duplica dos endpoints que ya están en `chat_router.js`.
+
+Hasta el 2026-12-01 había además dos routers idénticos, `/program` y `/units`, que listaban y creaban unidades **sin sesión**, y `GET /tarea?usuario=<cédula>`, que devolvía las tareas de cualquier persona sin sesión. Ninguna pantalla las usaba: se retiraron. Las unidades se crean por `/admin/program` (permiso de estructura) y se leen por `/admin/sql/units/*`.
 
 :::

@@ -1,5 +1,3 @@
-import { getPostgresPool } from "../../../config/postgres.js";
-import { listUnits } from "../datos/unitListing.js";
 import SqlAdminService from "../../../services/admin/SqlAdminService.js";
 
 // ⚠️ PEREZOSO, Y ES EL ARREGLO DE FONDO DE UN FALLO QUE APARECIO DOS VECES (2026-10-07).
@@ -34,25 +32,5 @@ export const createProgram = async (req, res) => {
       message: "Error al crear la unidad",
       error: error.message
     });
-  }
-};
-
-export const getPrograms = async (req, res) => {
-  console.log("Listando unidades (compat /program)");
-  try {
-    const pool = getPostgresPool();
-    if (!pool) {
-      return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
-    }
-
-    const rows = await listUnits(pool, {
-      unitTypeId: req.query.unit_type_id,
-      unitType: req.query.unit_type,
-      isActive: req.query.is_active,
-    });
-    res.json(rows);
-  } catch (error) {
-    console.log("Error Listando Unidades")
-    res.status(500).json({ message: error.message });
   }
 };
