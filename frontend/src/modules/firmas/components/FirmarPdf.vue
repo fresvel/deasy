@@ -1750,12 +1750,9 @@ const fieldId = (name) => `${uid}-${name}`;
         if (signerCargoFilter.value) {
           params.set('cargo_id', signerCargoFilter.value);
         }
-        const url = `${API_ROUTES.USERS}?${params.toString()}`;
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error('No se pudo obtener usuarios');
-        }
-        const data = await response.json();
+        // Por httpClient, que pone el token: con `fetch` a pelo la ruta respondía 401 y la lista
+        // de firmantes salía siempre vacía (F32, 2026-12-01).
+        const { data } = await axios.get(API_ROUTES.USERS, { params: Object.fromEntries(params) });
         userResults.value = Array.isArray(data) ? data : [];
       } catch {
         userSearchError.value = 'No se pudo cargar la lista de usuarios.';
