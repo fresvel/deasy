@@ -33,9 +33,6 @@
         class="deasy-sidebar__flyout"
         :class="containerClass"
       >
-        <div v-if="showLogo" class="mb-2 flex px-1 xl:hidden">
-          <AppLogo to="/home" size="md" class-name="max-w-full" />
-        </div>
         <!-- SOLO EL AVATAR, CENTRADO — decision del dueño, 2026-08-16.
              Aqui iba la tarjeta completa: avatar + nombre + subtitulo + el bloque del token de
              firma. Se va entera y usa el modo `compact`, que YA EXISTIA en el componente (era el
@@ -44,12 +41,15 @@
 
              📌 El bloque del token NO se pierde: no se pintaba nunca. `showSignatureDetails` llega
              desde `showSidebarSignatureDetails` de `AppWorkspaceShell`, y **ninguna vista lo pasa**,
-             asi que su `v-if` era falso en las seis. Comprobado antes de quitarlo. -->
+             asi que su `v-if` era falso en las seis. Comprobado antes de quitarlo.
+             📌 2026-12-01 (F32.P5.T7): la forma completa de `UserProfile`, que sólo se montaba
+             aquí sin `compact`, se borró con sus props (`subtitle`, `showSignatureDetails`); el
+             avatar es ya la única forma y `compact` dejó de existir. Con ella se fueron aquí
+             `profileSubtitle`, `showSignatureDetails` y `showLogo` (el shell lo pasaba a `false`
+             siempre, así que el logo de este bloque no se pintaba nunca). -->
         <UserProfile
-          compact
           :photo="photo"
           :username="username"
-          :subtitle="profileSubtitle"
           :signature-marker="signatureMarker"
           :editable="editable"
           @photo-selected="$emit('photo-selected', $event)"
@@ -63,7 +63,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import SMenu from "@/layouts/menus/SMenu.vue";
-import AppLogo from "@/shared/components/layout/AppLogo.vue";
 import UserProfile from "@/shared/components/widgets/UserProfile.vue";
 
 const props = defineProps({
@@ -79,25 +78,13 @@ const props = defineProps({
     type: String,
     default: "Usuario"
   },
-  profileSubtitle: {
-    type: String,
-    default: "Cuenta institucional"
-  },
   signatureMarker: {
     type: String,
     default: ""
   },
-  showSignatureDetails: {
-    type: Boolean,
-    default: false
-  },
   editable: {
     type: Boolean,
     default: false
-  },
-  showLogo: {
-    type: Boolean,
-    default: true
   },
   containerClass: {
     type: [String, Array, Object],

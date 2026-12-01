@@ -3,8 +3,12 @@
        nacio para el rail de 80 px, que la centraba con su propio `items-center`. Al morir el rail
        (F4.C·B) el avatar se quedo pegado a la izquierda de una columna de 282, y no se noto hasta
        medir la distancia al centro. Una forma que depende de que su contenedor la centre no esta
-       terminada: el centrado es suyo. -->
-  <div v-if="compact" class="flex w-full justify-center">
+       terminada: el centrado es suyo.
+       📌 2026-12-01 (F32.P5.T7): aqui habia una segunda forma, la tarjeta completa (avatar,
+       nombre, subtitulo y el token de firma), y la prop `compact` elegia entre las dos. Su unico
+       montaje (`AppWorkspaceSidebar`) pasaba `compact`, asi que la tarjeta no se pintaba nunca: se
+       borro con `subtitle`, `showSignatureDetails` y `compact`. El avatar es la unica forma. -->
+  <div class="flex w-full justify-center">
     <button
       type="button"
       class="deasy-nav-avatar group"
@@ -30,54 +34,6 @@
       @change="onFileChange"
     >
   </div>
-
-  <div v-else class="mb-3 w-full">
-    <div
-      class="deasy-card overflow-hidden p-3"
-    >
-      <div class="flex items-center gap-3">
-        <div 
-          class="relative shrink-0 transition-transform hover:scale-[1.03]"
-          :class="{ 'cursor-pointer': editable, 'cursor-default': !editable }"
-          @click="handleImageClick"
-        >
-          <div class="deasy-card group relative h-12 w-12 p-1">
-            <img :src="displayPhoto" alt="User Avatar" class="block h-full w-full rounded-full bg-white object-cover">
-            <div 
-              v-if="editable" 
-              class="absolute inset-1 flex items-center justify-center rounded-full bg-navy/80 px-1 text-center text-theme-xs font-semibold text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-            >
-              <span>Foto</span>
-            </div>
-          </div>
-          <input
-            v-if="editable"
-            ref="fileInput"
-            type="file"
-            accept="image/*"
-            aria-label="Selecciona una foto de perfil"
-            class="hidden"
-            @change="onFileChange"
-          >
-        </div>
-
-        <div class="min-w-0 flex-1">
-          <h3 class="deasy-title deasy-title--section truncate leading-tight">
-            {{ username }}
-          </h3>
-          <p class="deasy-overline mt-1">
-            {{ subtitle }}
-          </p>
-          <div v-if="showSignatureDetails && signatureMarker" class="deasy-card mt-2 px-2.5 py-1.5">
-            <p class="deasy-overline">Token firma</p>
-            <p class="mt-1 truncate font-mono text-xs text-body">
-              {{ signatureMarker }}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 </template>
 
 <script setup>
@@ -92,23 +48,11 @@ const props = defineProps({
         type: String,
         default: 'Usuario'
     },
-    subtitle: {
-        type: String,
-        default: 'Cuenta institucional'
-    },
     signatureMarker: {
         type: String,
         default: ''
     },
-    showSignatureDetails: {
-        type: Boolean,
-        default: true
-    },
     editable: {
-        type: Boolean,
-        default: false
-    },
-    compact: {
         type: Boolean,
         default: false
     }

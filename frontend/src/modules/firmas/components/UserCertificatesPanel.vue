@@ -6,7 +6,6 @@
         <p v-if="description" class="text-sm text-muted m-0 mt-1">{{ description }}</p>
       </div>
       <AdminButton
-        v-if="refreshable"
         variant="neutral-outline" icon-only title="Actualizar" aria-label="Actualizar"
         :disabled="isLoading"
         @click="loadCertificates"
@@ -152,10 +151,6 @@ const props = defineProps({
   selectedId: {
     type: [Number, String, null],
     default: null
-  },
-  refreshable: {
-    type: Boolean,
-    default: true
   },
   /* Un .p12 que llega ya elegido (se soltó sobre la tarjeta de certificados): queda en el
      formulario listo para agregar, con su nombre propuesto. */

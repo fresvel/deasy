@@ -2,7 +2,6 @@
   <AppWorkspaceShell
     :menu-open="vmenu"
     :show-notify="vnotify"
-    current-section="perfil"
     :photo="userPhoto"
     :username="userFullName"
     sidebar-subtitle="Dossier profesional"

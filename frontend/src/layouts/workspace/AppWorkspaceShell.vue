@@ -62,11 +62,8 @@
         :show="menuOpen"
         :photo="photo"
         :username="username"
-        :profile-subtitle="sidebarSubtitle"
         :signature-marker="signatureMarker"
-        :show-signature-details="showSidebarSignatureDetails"
         :editable="editable"
-        :show-logo="false"
         container-class="flex h-full flex-col gap-0"
         @close-mobile="emit('close-mobile')"
         @photo-selected="emit('photo-selected', $event)"
@@ -118,7 +115,7 @@ import {
   hasAnyRole
 } from "@/core/utils/accessControl.js";
 
-const props = defineProps({
+defineProps({
   menuOpen: {
     type: Boolean,
     default: false
@@ -126,10 +123,6 @@ const props = defineProps({
   showNotify: {
     type: Boolean,
     default: false
-  },
-  currentSection: {
-    type: String,
-    default: "home"
   },
   photo: {
     type: String,
@@ -146,10 +139,6 @@ const props = defineProps({
   signatureMarker: {
     type: String,
     default: ""
-  },
-  showSidebarSignatureDetails: {
-    type: Boolean,
-    default: false
   },
   editable: {
     type: Boolean,
@@ -255,18 +244,6 @@ const primaryNavItems = computed(() => {
 });
 
 const isNavActive = (item) => {
-  if (item.activeHash && route.hash !== item.activeHash) {
-    return false;
-  }
-  if (item.inactiveHashes?.includes(route.hash)) {
-    return false;
-  }
-  if (item.exactRouteNames?.includes(route.name)) {
-    return true;
-  }
-  if (item.activeSections?.includes(props.currentSection)) {
-    return !(item.inactiveRouteNames || []).includes(route.name);
-  }
-  return false;
+  return Boolean(item.exactRouteNames?.includes(route.name));
 };
 </script>

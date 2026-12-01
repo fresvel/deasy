@@ -2,7 +2,6 @@
   <AppWorkspaceShell
     :menu-open="vmenu"
     :show-notify="vnotify"
-    :current-section="AMBITO.seccionDelMenu"
     :photo="userPhoto"
     :username="userFullName"
     :sidebar-subtitle="AMBITO.subtitulo"
@@ -253,7 +252,6 @@ const AMBITOS = {
   sistema: {
     ruta: "admin",
     grupos: ["institucion", "usuarios", "contratos", "seguridad"],
-    seccionDelMenu: "admin",
     subtitulo: "Administración",
     titulo: "Panel de administración",
     rotulo: "Administración",
@@ -264,7 +262,6 @@ const AMBITOS = {
   procesos: {
     ruta: "process-management",
     grupos: ["procesos", "tareas", "documentos"],
-    seccionDelMenu: "processes",
     subtitulo: "Gestión de procesos",
     titulo: "Procesos",
     rotulo: "Procesos",

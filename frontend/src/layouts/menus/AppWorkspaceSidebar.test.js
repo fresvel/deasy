@@ -35,7 +35,6 @@ const montar = (props = {}) =>
     global: {
       stubs: {
         SMenu: { template: "<div><slot /></div>" },
-        AppLogo: true,
         UserProfile: true,
         RouterLink: true
       }

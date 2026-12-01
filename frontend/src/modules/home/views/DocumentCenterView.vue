@@ -2,7 +2,6 @@
   <AppWorkspaceShell
     :menu-open="menuOpen"
     :show-notify="showNotify"
-    current-section="documents"
     :photo="userPhoto"
     :username="userFullName"
     sidebar-subtitle="Centro documental"

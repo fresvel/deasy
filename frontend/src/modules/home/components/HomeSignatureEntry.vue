@@ -290,7 +290,6 @@ import FirmarPdf from "@/modules/firmas/components/FirmarPdf.vue";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
-const emit = defineEmits(["refresh-home"]);
 const processPanelService = new ProcessDefinitionPanelService();
 const HEADER_FILE_NAME_LIMIT = 20;
 
@@ -652,12 +651,10 @@ const openAllPendingInMultiSigner = async () => {
 
 const handleBatchFinished = async () => {
   await loadSignatureCenter();
-  emit("refresh-home", { source: "pending-multisigner" });
 };
 
 const handleGeneralBatchFinished = async () => {
   await loadSignatureCenter();
-  emit("refresh-home", { source: "general-multisigner" });
 };
 
 onMounted(async () => {

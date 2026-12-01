@@ -292,7 +292,7 @@
 
     /* [2026-11-23] AQUI VIVIA EL CONTROL SEGMENTADO `graph-toggle` (que capas del grafo se ven).
        Parecia una eleccion excluyente --un carril con una opcion iluminada-- y eran tres
-       interruptores independientes. Lo sustituye `AppCheckMenu`, una lista de casillas. */
+       interruptores independientes. Lo sustituye una lista de casillas (`.deasy-check-menu__item`). */
 
     /* [2026-08-15] AQUI VIVIA `graph-icon-btn`, Y SU SITIO ERA UN ERROR DE CLASIFICACION.
      *

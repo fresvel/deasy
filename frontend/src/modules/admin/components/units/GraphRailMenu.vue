@@ -1,7 +1,7 @@
 <template>
   <!-- UN BOTÓN DE LA COLUMNA QUE ABRE UN PANEL AL COSTADO: buscar, elegir qué se ve, marcar casillas.
        El disparador es un `AppButton` de icono, como sus vecinos. Se cierra al pulsar fuera y con
-       Escape, igual que `AppCheckMenu`; NO al tocar dentro —se suelen cambiar varias cosas—, salvo
+       Escape; NO al tocar dentro —se suelen cambiar varias cosas—, salvo
        que el contenido llame a `cerrar`. -->
   <div ref="raiz" class="graph-rail__menu">
     <AppButton
