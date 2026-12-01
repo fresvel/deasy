@@ -1,5 +1,5 @@
 import AlmacenEnPostgres from "./AlmacenEnPostgres.js";
-import { ACCIONES_QUE_CIERRAN_SI_FALLA_LA_BASE, REGLAS } from "./reglas.js";
+import { REGLAS } from "./reglas.js";
 
 /**
  * Cuántas veces se puede intentar algo, y qué pasa cuando se pasa.
@@ -75,16 +75,10 @@ export default class Limitador {
   }
 
   /**
-   * ⚠️ **QUÉ HACER SI LA BASE NO CONTESTA NO TIENE UNA SOLA RESPUESTA**, y elegir una sola sería un
-   * error en los dos sentidos: abrir siempre deja sin protección justo lo que cuesta dinero de otro;
-   * cerrar siempre convierte una caída de la base en «nadie puede entrar» por culpa del limitador,
-   * cuando sin base tampoco se podría entrar de todos modos.
+   * Si la base no contesta, se ABRE: sin base tampoco se podría entrar ni registrarse, y el limitador
+   * no puede ser lo que lo rompa. Ver el final de `reglas.js`.
    */
   #cuandoFallaLaBase(accion, error) {
-    if (ACCIONES_QUE_CIERRAN_SI_FALLA_LA_BASE.includes(accion)) {
-      console.error(`[limitador] sin poder contar «${accion}»: se CIERRA — ${error?.message}`);
-      return { permitido: false, reintentarEn: 60 };
-    }
     console.error(`[limitador] sin poder contar «${accion}»: se abre — ${error?.message}`);
     return { permitido: true };
   }

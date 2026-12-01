@@ -1,7 +1,7 @@
 // Transporte de las cinco acciones del flujo de entrega. Toda la máquina de estados vive en
 // `services/documents/FillRequestWorkflowService.js`; aquí solo se lee la petición, se llama al
 // servicio y se traduce el resultado (o el error) a HTTP.
-import { getSignatureFlowSnapshot } from "../../services/documents/DocumentSignatureWorkflowService.js";
+import { leerRecorridoDeFirmaPara } from "../../services/documents/DocumentSignatureWorkflowService.js";
 import { updateFillRequestStatus } from "../../services/documents/FillRequestWorkflowService.js";
 import { ESTADO_RECORRIDO } from "../../services/documents/DocumentWorkflowCatalog.js";
 
@@ -53,12 +53,17 @@ export const getSignatureFlow = async (req, res) => {
     if (!documentVersionId || Number.isNaN(documentVersionId)) {
       return res.status(400).json({ error: "Versión documental inválida." });
     }
-    const snapshot = await getSignatureFlowSnapshot({
+    // Quien puede verlo lo decide `puedeVerElRecorrido`, en el servicio: aqui solo se traduce el 403.
+    const snapshot = await leerRecorridoDeFirmaPara({
       documentVersionId,
       userId: Number(req.user?.uid || 0),
+      access: req.access,
     });
     return res.json(snapshot);
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
     console.error("[sign_controller] Error signature flow:", error);
     return res.status(500).json({ error: error.message || "No se pudo obtener el flujo de firmas." });
   }

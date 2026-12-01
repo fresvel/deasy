@@ -937,7 +937,7 @@ Hay una tabla que no guarda datos de nadie y sin embargo protege a todos: **`int
 apunta *qué se intentó* y *contra qué se cuenta*, y nada más.
 
 ```
-accion       'login' · 'validar_cedula' · 'registro'…
+accion       'login' · 'registro' · 'reset_password'…
 sujeto       una IP · un correo+ip · un person_id
 ocurrido_at  cuándo
 ```

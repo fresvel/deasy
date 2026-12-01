@@ -62,23 +62,6 @@ export const getConversation = async (req, res) => {
   }
 };
 
-export const createConversation = async (req, res) => {
-  try {
-    const { personId } = await identityService().resolveAuthenticatedPerson(req);
-    const requestedParticipants = Array.isArray(req.body?.participant_ids) ? req.body.participant_ids : [];
-    const conversation = await conversationService().createConversation({
-      type: req.body?.type,
-      title: req.body?.title,
-      participantIds: [personId, ...requestedParticipants],
-      processId: req.body?.process_id,
-      createdBy: personId
-    });
-    return res.status(201).json({ data: conversation });
-  } catch (error) {
-    return handleControllerError(res, error, "No se pudo crear la conversación.");
-  }
-};
-
 export const listConversationMessages = async (req, res) => {
   try {
     const { personId } = await identityService().resolveAuthenticatedPerson(req);

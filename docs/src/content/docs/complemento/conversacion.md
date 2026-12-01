@@ -6,9 +6,11 @@ sidebar:
   order: 3
 ---
 
-Deasy no tiene un chat aparte: **las conversaciones cuelgan de lo que se está haciendo**. Se puede
-hablar directamente con alguien, en grupo, en un hilo, **en el hilo de un proceso** o **en el de una
-unidad**, y ese vocabulario lo protege la base.
+Deasy no tiene un chat aparte: **las conversaciones cuelgan de lo que se está haciendo**. La base
+admite cinco clases de conversación —directa, en grupo, un hilo, **el hilo de un proceso** y **el de
+una unidad**—, pero desde la API sólo se abren las dos últimas, y las abre quien tiene relación con
+ese proceso o esa unidad. `POST /chat/conversations`, que abría una directa o de grupo con
+**cualquier persona**, sin relación ninguna, se retiró el 2026-12-01: ninguna pantalla la usaba.
 
 Son **seis tablas y 52 columnas** —la familia con más claves ajenas del complemento, 17—, y las
 sostiene `services/chat/chatStore.js` con ocho servicios alrededor.

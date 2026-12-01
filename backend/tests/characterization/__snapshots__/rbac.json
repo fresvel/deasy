@@ -41,11 +41,32 @@
   "retirada_get__units": {
     "status": 404
   },
+  "retirada_get__users_validate_cedula": {
+    "status": 404
+  },
+  "retirada_get__users_validate_whatsapp": {
+    "status": 404
+  },
   "retirada_post__program": {
     "status": 404
   },
   "retirada_post__units": {
     "status": 404
+  },
+  "retirada_post_chat_conversations": {
+    "status": 404
+  },
+  "signature_flow_admin": {
+    "status": 200
+  },
+  "signature_flow_ajeno_gestor_denied": {
+    "status": 403,
+    "body": {
+      "error": "No participas en el recorrido de este documento."
+    }
+  },
+  "signature_flow_propio_usuario": {
+    "status": 200
   },
   "usuario_others_document_center_denied": {
     "status": 403,

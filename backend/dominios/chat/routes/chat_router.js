@@ -3,7 +3,6 @@ import multer from "multer";
 import os from "node:os";
 import { authMiddleware } from "../../../middlewares/auth.js";
 import {
-  createConversation,
   createConversationMessage,
   createOrGetProcessThread,
   createOrGetUnitThread,
@@ -32,7 +31,6 @@ const uploadChatAttachment = multer({
 router.use(authMiddleware);
 
 router.get("/conversations", listConversations);
-router.post("/conversations", createConversation);
 router.get("/conversations/:id", getConversation);
 router.get("/conversations/:id/messages", listConversationMessages);
 router.post("/conversations/:id/messages", createConversationMessage);

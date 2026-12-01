@@ -29,7 +29,7 @@ const almacenFalso = ({ falla = null } = {}) => {
 
 const REGLAS_DE_PRUEBA = {
   login: { ventanaSegundos: 900, tope: 3, sujeto: SUJETOS.CORREO_E_IP },
-  validar_cedula: { ventanaSegundos: 60, tope: 2, sujeto: SUJETOS.IP },
+  registro: { ventanaSegundos: 60, tope: 2, sujeto: SUJETOS.IP },
 };
 
 describe("Limitador", () => {
@@ -63,10 +63,10 @@ describe("Limitador", () => {
     const almacen = almacenFalso();
     const l = new Limitador(almacen, REGLAS_DE_PRUEBA);
 
-    for (let i = 0; i < 5; i += 1) await l.registrar("validar_cedula", "1.1.1.1");
+    for (let i = 0; i < 5; i += 1) await l.registrar("registro", "1.1.1.1");
 
     assert.equal((await l.comprobar("login", "1.1.1.1")).permitido, true);
-    assert.equal((await l.comprobar("validar_cedula", "1.1.1.1")).permitido, false);
+    assert.equal((await l.comprobar("registro", "1.1.1.1")).permitido, false);
   });
 
   it("una acción SIN regla no se frena nunca", async () => {
@@ -86,11 +86,9 @@ describe("Limitador", () => {
       assert.equal((await l.comprobar("login", "ana@x.ec|1.1.1.1")).permitido, true);
     });
 
-    it("CIERRA en validar_cedula: es una comodidad y detrás hay dinero de otro", async () => {
+    it("ABRE en todas: ya no hay ninguna acción que cierre", async () => {
       const l = new Limitador(almacenFalso({ falla: "contar" }), REGLAS_DE_PRUEBA);
-      const r = await l.comprobar("validar_cedula", "1.1.1.1");
-      assert.equal(r.permitido, false, "si no puedo contar, no llamo al servicio de pago");
-      assert.ok(r.reintentarEn > 0);
+      assert.equal((await l.comprobar("registro", "1.1.1.1")).permitido, true);
     });
 
     it("y si falla al REGISTRAR, la petición del usuario NO se rompe", async () => {

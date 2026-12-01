@@ -14,10 +14,15 @@ Monta los middlewares en este orden exacto:
 | 3      | `app.use(express.json())`   | parser JSON global                                                    |
 | 4      | `app.use(cookieParser())`   | necesario para la cookie `refreshToken`                               |
 | 5      | `app.get("/health")`        | llama a `assertPostgresConnection()`; 200 o 503                       |
-| 6      | Swagger UI                  | en `/deasy/docs`                                                      |
-| 7      | `/deasy/docs.json`          | el JSON crudo del spec                                                |
+| 6      | Swagger UI                  | en `/deasy/docs`, **sólo si `DEASY_ENV` no es `prod`**                |
+| 7      | `/deasy/docs.json`          | el JSON crudo del spec, con la misma condición                        |
 | 8      | Los 14 routers              | ver tabla anterior                                                    |
 | 9      | `express.static("public")`  | la carpeta `backend/public/` esta vacia                               |
+
+Swagger es público y describe la API entera, así que **en producción no se monta** (desde el
+2026-12-01): `/deasy/docs` y `/deasy/docs.json` caen en el 404 de cualquier ruta que no existe. Lo
+decide `DEASY_ENV`, la misma variable que abre los orígenes de CORS de la red privada; `NODE_ENV` no
+sirve, porque la imagen publicada lleva `production` también en qa. En dev y qa sigue donde estaba.
 
 El arranque (`startServer()`) hace, en secuencia:
 

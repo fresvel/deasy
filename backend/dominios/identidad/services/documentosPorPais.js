@@ -22,9 +22,9 @@ export const alfanumerico = (numero) => {
 // El dígito verificador de la cédula ecuatoriana: módulo 10 sobre los nueve primeros dígitos, con
 // los de posición impar duplicados (y restándoles 9 si pasan de 9).
 //
-// Se comprueba AQUÍ, gratis y sin red. El servicio externo `validateCedulaEc` sigue existiendo y
-// hace otra cosa: preguntarle al registro civil si esa persona existe. Esto caza la errata antes de
-// gastar la llamada, y funciona aunque ese servicio esté caído o sin token.
+// Se comprueba AQUÍ, gratis y sin red. No dice si la persona existe: eso lo preguntaba al registro
+// civil un servicio externo de pago (`webservices.ec`), retirado el 2026-12-01 con sus rutas
+// públicas. Esto caza la errata, que es lo que hace falta al registrar.
 export const cedulaEcuatorianaValida = (numero) => {
   const digitos = String(numero ?? "").replace(/\D/g, "");
   if (!/^\d{10}$/.test(digitos)) return false;

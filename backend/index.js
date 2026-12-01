@@ -152,11 +152,18 @@ app.get("/health", async (req, res) => {
   }
 });
 
-app.use(DOCS_PATH, swaggerUi.serve, swaggerUi.setup(swaggerSpec, { explorer: true }));
-app.get(DOCS_JSON_PATH, (req, res) => {
-  res.setHeader("Content-Type", "application/json");
-  res.send(swaggerSpec);
-});
+// Swagger SOLO FUERA DE PRODUCCION (auditoria de rutas, 2026-12-01): publico, describe la API entera
+// y en produccion no lo consume nadie. La variable es `DEASY_ENV`, la misma que ya decide arriba los
+// origenes de CORS: `NODE_ENV` no sirve, porque la imagen publicada lleva `production` tambien en qa.
+// En prod `/deasy/docs` y `/deasy/docs.json` no se montan y caen en el 404 de cualquier ruta que no
+// existe.
+if (process.env.DEASY_ENV !== "prod") {
+  app.use(DOCS_PATH, swaggerUi.serve, swaggerUi.setup(swaggerSpec, { explorer: true }));
+  app.get(DOCS_JSON_PATH, (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    res.send(swaggerSpec);
+  });
+}
 
 app.use(ROUTES.users, userRouter)
 // SOLO microservicios. Lleva su propia guarda; nginx ademas devuelve 404 desde fuera.

@@ -36,7 +36,6 @@ import { logoutUser } from "../controllers/logout_user.js";
 import { refreshToken } from "../controllers/refresh_token.js";
 import { getUserPhoto, updateUserPhoto } from "../controllers/user_photo_controller.js";
 import { descargarEscaneoDocumento, subirEscaneoDocumento } from "../controllers/documento_escaneo_controller.js";
-import { verifyCedulaEc, verifyWhatsappEc } from "../controllers/validation_controller.js";
 import { validatePassword } from "../../../middlewares/val_password.js";
 import { uploadProfilePhoto } from "../../../middlewares/uploadProfilePhoto.js";
 import { uploadEscaneoDocumento } from "../../../middlewares/uploadEscaneoDocumento.js";
@@ -389,16 +388,6 @@ router.put(
   },
   subirEscaneoDocumento
 );
-
-// ESTA SI lleva `:cedula`, y es la unica que debe: no identifica a una persona, valida UN NUMERO
-// de cedula contra el registro civil. El parametro es el dato, no una llave.
-// ⚠️ EL FRENO VA DELANTE, y aqui no es una precaucion generica: detras hay una llamada a
-// `webservices.ec`, un servicio EXTERNO DE PAGO. Sin esto, cualquiera con un bucle agota la cuota o
-// hace que nos bloqueen -- y el daño NO se ve en nuestra maquina, que es lo que lo hacia facil de no
-// notar. Se cuenta SIEMPRE (`limitaYCuenta`): aqui no hay «acierto» que premiar, la llamada ya costo.
-// Y si la base no contesta, estas dos CIERRAN: sin poder contar, no se llama.
-router.get('/validate/cedula/:cedula', limitaYCuenta('validar_cedula'), verifyCedulaEc);
-router.get('/validate/whatsapp/:phone', limitaYCuenta('validar_whatsapp'), verifyWhatsappEc);
 
 // Va al final a proposito: recoge lo que multer rechaza en CUALQUIERA de las rutas de arriba.
 // La foto de perfil NO pasa por aqui: `PUT /:personId/photo` envuelve su propio multer y ya

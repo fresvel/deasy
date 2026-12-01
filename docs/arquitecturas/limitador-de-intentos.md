@@ -31,6 +31,12 @@ Y dos cosas más, medidas hoy:
 
 ### 2.1 · 🔴 Dos rutas públicas que gastan DINERO de terceros
 
+> **Retiradas el 2026-12-01** (auditoría de rutas), con su controlador, el cliente
+> `services/external/webservices_ec.js`, sus reglas `validar_cedula` y `validar_whatsapp` y la lista
+> de acciones que **cierran** si la base no contesta, que se quedó vacía: hoy el limitador abre en
+> todas. Ninguna pantalla las llamaba, y la de cédula devolvía el nombre completo de cualquier
+> persona. Lo que sigue es el registro de por qué se frenaron mientras existieron.
+
 ```
 GET /users/validate/cedula/:cedula     → https://webservices.ec/api
 GET /users/validate/whatsapp/:phone    → https://webservices.ec/api

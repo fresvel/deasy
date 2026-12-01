@@ -122,3 +122,50 @@ for (const ruta of ["/admin/program", "/admin/process"]) {
     matchSnapshot(SUITE, `retirada_admin_post_${ruta.replace(/\W+/g, "_")}`, { status: res.status });
   });
 }
+
+// Retiradas el 2026-12-01 (auditoría de rutas): `GET /users/validate/cedula/:cedula` y
+// `/validate/whatsapp/:phone` eran públicas, sin consumidor, llamaban a un servicio externo DE PAGO
+// y la de cédula devolvía el nombre completo de cualquier persona. Sin token: si volvieran, sin
+// sesión darían otra cosa que 404.
+for (const ruta of ["/users/validate/cedula/1122334459", "/users/validate/whatsapp/593991234567"]) {
+  test(`sin token -> GET ${ruta} -> ya no existe`, async () => {
+    const res = await get(ruta, {});
+    matchSnapshot(SUITE, `retirada_get_${ruta.split("/").slice(0, 4).join("_").replace(/\W+/g, "_")}`, { status: res.status });
+  });
+}
+
+// `POST /chat/conversations` dejaba abrir una conversación con CUALQUIER persona, sin relación de
+// proceso ni de unidad. Ninguna pantalla la usaba. Todo `/chat` exige sesión, así que se prueba con
+// el admin: debe dar 404, no 401.
+test("admin -> POST /chat/conversations -> ya no existe", async () => {
+  const token = await tokenFor("admin");
+  const res = await post("/chat/conversations", { token, body: { type: "group", participant_ids: [3] } });
+  matchSnapshot(SUITE, "retirada_post_chat_conversations", { status: res.status });
+});
+
+// El RECORRIDO de firma de un documento lleva nombres y cargos: `signature_flows.read` (lo tiene
+// el rol `Usuario`) ya no basta. Lo ven quien participa, quien responde del entregable y quien
+// administra las firmas (`puedeVerElRecorrido`). En esta fixture sólo hay UNA versión documental,
+// la del entregable de "usuario": no existe una versión en la que "usuario" no participe. El caso
+// AJENO se fija con "gestor", que tiene `signature_flows.read` y no participa en ella.
+const versionDeLaFixture = async () => {
+  const admin = await tokenFor("admin");
+  const dvs = await get("/admin/sql/document_versions", { token: admin });
+  const rows = Array.isArray(dvs.body) ? dvs.body : dvs.body?.data ?? dvs.body?.rows;
+  const dvId = rows?.[0]?.id;
+  if (!dvId) throw new Error("no hay document_version: ¿corriste el setup?");
+  return dvId;
+};
+
+for (const [quien, clave] of [
+  ["usuario", "signature_flow_propio_usuario"],
+  ["gestor", "signature_flow_ajeno_gestor_denied"],
+  ["admin", "signature_flow_admin"],
+]) {
+  test(`${quien} -> GET /sign/documents/:dv/signature-flow`, async () => {
+    const dvId = await versionDeLaFixture();
+    const token = await tokenFor(quien);
+    const res = await get(`/sign/documents/${dvId}/signature-flow`, { token });
+    matchSnapshot(SUITE, clave, quien === "gestor" ? snapshotShape(res) : { status: res.status });
+  });
+}

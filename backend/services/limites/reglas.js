@@ -23,12 +23,6 @@ export const SUJETOS = Object.freeze({
 });
 
 export const REGLAS = Object.freeze({
-  // ⚠️ CUESTA DINERO DE UN TERCERO: estas dos son un proxy sin autenticar a un servicio EXTERNO DE
-  // PAGO (`webservices.ec`). Cualquiera con un bucle agota la cuota, y el daño NO se ve en nuestra
-  // máquina. Son las más estrictas del sistema, y por eso.
-  validar_cedula: { ventanaSegundos: 60, tope: 10, sujeto: SUJETOS.IP },
-  validar_whatsapp: { ventanaSegundos: 60, tope: 10, sujeto: SUJETOS.IP },
-
   // Cuesta CPU: la comprobación es bcrypt, cara a propósito. Quien dispara contra el acceso no está
   // sólo probando contraseñas, está gastando nuestro procesador.
   login: { ventanaSegundos: 900, tope: 10, sujeto: SUJETOS.CORREO_E_IP },
@@ -62,17 +56,13 @@ export const REGLAS = Object.freeze({
 // deriva. Un contador aparte es para lo que no deja rastro — un login fallido, una consulta a un
 // servicio externo — que es justo lo que hay en la lista de arriba.
 
-/**
- * Si la base no contesta, ¿se deja pasar o se corta?
- *
- * ⚠️ NO HAY UNA RESPUESTA ÚNICA, y elegir una sola sería un error:
- *
- *  · Se ABRE donde la base ya es imprescindible: sin ella el acceso y el registro no funcionan
- *    igualmente, así que el limitador no puede ser LO QUE LOS ROMPE.
- *  · Se CIERRA donde el endpoint es una comodidad y detrás hay dinero de otro: si no puedo contar,
- *    no llamo.
- */
-export const ACCIONES_QUE_CIERRAN_SI_FALLA_LA_BASE = Object.freeze([
-  "validar_cedula",
-  "validar_whatsapp",
-]);
+// ── SI LA BASE NO CONTESTA, EL LIMITADOR ABRE ──────────────────────────────────────────────────
+//
+// Abre en todas las acciones: sin base, el acceso y el registro no funcionan igualmente, así que el
+// limitador no puede ser LO QUE LOS ROMPE.
+//
+// Hasta el 2026-12-01 había una lista de acciones que CERRABAN si no se podía contar:
+// `validar_cedula` y `validar_whatsapp`, un proxy sin autenticar a un servicio externo de pago
+// (`webservices.ec`). Se retiraron con sus rutas (no tenían consumidor y la de cédula devolvía el
+// nombre de cualquier persona), y con ellas el mecanismo, que se quedó sin ninguna acción. Si vuelve
+// una acción que cueste dinero de otro, ese es el caso para recuperarlo: está en git.

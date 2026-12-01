@@ -131,6 +131,28 @@ y en qué archivo quedó el documento ya firmado. Dos detalles de nombre:
 - `turno_id` apunta a **`turnos`**, y es literalmente el enganche entre los dos ejes. Se llamó
   `signature_request_id` hasta el 2026-10-09, por la tabla `signature_requests` que ya no existe.
 
+## Quién puede ver el recorrido
+
+`GET /sign/documents/:id/signature-flow` devuelve el recorrido de firma de una versión del documento:
+sus pasos, cada turno con el **nombre y el cargo** de quien firma, y en qué paso va. El permiso
+`signature_flows.read` no basta para verlo, porque lo tiene el rol `Usuario`, es decir, todo el que
+tiene cuenta. Hasta el 2026-12-01 bastaba, y cualquiera leía el recorrido de cualquier documento
+cambiando el número de la URL.
+
+Hoy lo ven tres clases de persona, y a las demás se les responde `403`:
+
+| Quién | Cómo se sabe |
+|---|---|
+| Quien **participa** en el recorrido | Tiene un turno, o la receta lo resuelve como firmante de un paso que todavía no le llega |
+| Quien **responde del entregable** | Es su responsable o quien lo encargó; es el mismo criterio que deja descargar el PDF |
+| Quien **administra las firmas** | Tiene `signature_flows.manage`, y el administrador del sistema lo tiene siempre |
+
+La regla es una sola función, `puedeVerElRecorrido`
+(`backend/services/documents/DocumentSignatureWorkflowService.js`), y decide sobre el recorrido ya
+leído: mira exactamente a las personas que la respuesta va a enseñar. Una versión que no existe
+sigue respondiendo `200` con el recorrido vacío y el motivo «versión no encontrada», porque no hay
+nada que proteger.
+
 ## Un paso puede pedir varias firmas
 
 Y las pide como lo que son: **una fila por firmante**, con su resolutor, su ámbito y su hueco. Un

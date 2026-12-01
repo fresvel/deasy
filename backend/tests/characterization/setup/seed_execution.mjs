@@ -20,6 +20,7 @@ import { post, get } from "../lib/http.mjs";
 import { tokenFor } from "../lib/auth.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { getPostgresPool } from "../../../config/postgres.js";
+import { ChatConversationService } from "../../../dominios/chat/index.js";
 import { FIXTURE, USERS } from "../config.mjs";
 
 const { unitPositionId: UNIT_POSITION_ID, unitId: UNIT_ID } = FIXTURE;
@@ -85,9 +86,13 @@ async function main() {
     throw new Error(`general-task falló: ${task.status} ${JSON.stringify(task.body)}`);
   }
 
-  // 2.5) Datos de chat deterministas: admin crea una conversación de grupo con
-  //      usuario y envía un mensaje (materializa conversación + mensaje +
-  //      notificación para usuario). Base para el golden del chat.
+  // 2.5) Datos de chat deterministas: una conversación de grupo admin + usuario
+  //      y un mensaje de admin (materializa conversación + mensaje + notificación
+  //      para usuario). Base para el golden del chat.
+  //      La conversación se siembra POR EL SERVICIO del dominio y no por HTTP:
+  //      `POST /chat/conversations` se retiró el 2026-12-01 (dejaba escribir a
+  //      cualquier persona sin relación) y ninguna pantalla lo usaba. El mensaje
+  //      sí va por la API, que es lo que materializa la notificación.
   //      Se purgan aquí (hijos primero) para que el golden sea determinista aunque
   //      este setup se reejecute sin resetear la base.
   const pool = getPostgresPool();
@@ -97,16 +102,14 @@ async function main() {
   ]) {
     await pool.query(`DELETE FROM ${t}`);
   }
-  const conv = await post("/chat/conversations", {
-    token: admin,
-    body: {
-      type: "group",
-      title: "Chat characterization (seed)",
-      participant_ids: [USUARIO_PERSON_ID],
-    },
+  const conv = await new ChatConversationService().createConversation({
+    type: "group",
+    title: "Chat characterization (seed)",
+    participantIds: [ADMIN_PERSON_ID, USUARIO_PERSON_ID],
+    createdBy: ADMIN_PERSON_ID,
   });
-  const conversationId = conv.body?.data?.id;
-  console.log("[setup] chat conversation:", conv.status, "id=", conversationId);
+  const conversationId = conv?.id;
+  console.log("[setup] chat conversation: id=", conversationId);
   if (conversationId) {
     const msg = await post(`/chat/conversations/${conversationId}/messages`, {
       token: admin,

@@ -26,6 +26,7 @@ import assert from "node:assert/strict";
 
 import {
   ensureSignatureFlowForDocumentVersion,
+  puedeVerElRecorrido,
   inspectDocumentVersionSignatureReadiness,
   resolveCurrentSignatureStep,
 } from "./DocumentSignatureWorkflowService.js";
@@ -229,4 +230,50 @@ test("aptitud: sin ni un paso declarado la razón es que no hay receta, no que f
   );
   assert.equal(aptitud.ok, false);
   assert.equal(aptitud.reason, "signature_template_missing");
+});
+
+// ── QUIÉN PUEDE VER EL RECORRIDO (auditoría de rutas, 2026-12-01) ───────────────────────────────
+// `signature_flows.read` lo tiene el rol `Usuario`: no puede ser lo que decida. Deciden la
+// administración de firmas, la propiedad del entregable y la participación en el recorrido.
+const USUARIO = { isAdmin: false, permissions: ["signature_flows.read", "signature_flows.update"] };
+const ADMIN = { isAdmin: true, permissions: [] };
+const GESTOR_FIRMAS = { isAdmin: false, permissions: ["signature_flows.manage"] };
+
+const snapshotDe = ({ responsable = 10, encargo = 11, turnos = [], assignees = [] } = {}) => ({
+  readiness: {
+    ok: true,
+    context: { task_item_assigned_person_id: responsable, item_created_by_person_id: encargo },
+  },
+  pasos: [{ stepOrder: 1, assignees }],
+  turnos: turnos.map((id) => ({ id: 100 + id, assignedPerson: { id } })),
+});
+
+test("recorrido: lo ve quien tiene un TURNO en él", () => {
+  assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe({ turnos: [20] }), userId: 20, access: USUARIO }), true);
+});
+
+test("recorrido: lo ve el firmante resuelto cuyo turno aún no se ha abierto", () => {
+  assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe({ assignees: [21] }), userId: 21, access: USUARIO }), true);
+});
+
+test("recorrido: lo ven el responsable del entregable y quien lo encargó", () => {
+  assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe(), userId: 10, access: USUARIO }), true);
+  assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe(), userId: 11, access: USUARIO }), true);
+});
+
+test("recorrido: lo ve el administrador, y quien administra las firmas, aunque no participe", () => {
+  assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe(), userId: 99, access: ADMIN }), true);
+  assert.equal(puedeVerElRecorrido({ snapshot: snapshotDe(), userId: 99, access: GESTOR_FIRMAS }), true);
+});
+
+test("recorrido: un AJENO con signature_flows.read no lo ve", () => {
+  const snapshot = snapshotDe({ turnos: [20], assignees: [20, 21] });
+  assert.equal(puedeVerElRecorrido({ snapshot, userId: 99, access: USUARIO }), false);
+  assert.equal(puedeVerElRecorrido({ snapshot, userId: 0, access: USUARIO }), false, "sin usuario, nadie");
+  assert.equal(puedeVerElRecorrido({ snapshot, userId: 99, access: undefined }), false);
+});
+
+test("recorrido: una versión que no existe no tiene nada que proteger (contrato del 200)", () => {
+  const snapshot = { readiness: { ok: false, reason: "document_version_not_found" }, pasos: [], turnos: [] };
+  assert.equal(puedeVerElRecorrido({ snapshot, userId: 99, access: USUARIO }), true);
 });

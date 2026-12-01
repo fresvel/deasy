@@ -89,5 +89,8 @@ sesiones de Telegram y WhatsApp, y el backend le habla por `/internal` con una c
 Escribirle a alguien por iniciativa nuestra **dejó de existir a propósito** — es lo que hace que un
 número acabe bloqueado, y no hace falta: un enlace `wa.me` abre el WhatsApp del propio usuario.
 
-Y `services/external/webservices_ec.js` valida cédulas y números ecuatorianos contra un servicio
-externo.
+El cliente de `services/external/`, que validaba cédulas y números de WhatsApp contra un
+servicio externo **de pago** (`webservices.ec`), se retiró el 2026-12-01 con sus dos rutas,
+`GET /users/validate/cedula/:cedula` y `/validate/whatsapp/:phone`. Eran **públicas**, ninguna
+pantalla las llamaba, y la de cédula devolvía el **nombre completo de cualquier persona** a quien
+tecleara un número. El dígito verificador de la cédula se sigue comprobando sin red, al registrar.

@@ -40,7 +40,7 @@ nginx **solo conoce dos prefijos**: `/api/` y `/`. Todo lo demas son rutas inter
 %% diagrama 14 — rutas efectivas: nginx quita /api y Express ve la ruta interna
 flowchart LR
   u1["https://host/api/deasy/v1/users"] -->|"nginx quita /api"| b1["backend /deasy/v1/users"]
-  u2["https://host/api/deasy/docs"] -->|"nginx quita /api"| b2["backend /deasy/docs<br/>(Swagger UI)"]
+  u2["https://host/api/deasy/docs"] -->|"nginx quita /api"| b2["backend /deasy/docs<br/>(Swagger UI, fuera de prod)"]
   u3["https://host/api/socket.io"] -->|"nginx quita /api"| b3["backend /socket.io<br/>(WebSocket)"]
 ```
 

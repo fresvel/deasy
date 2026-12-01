@@ -11,7 +11,6 @@ import { SUJETOS } from "../services/limites/reglas.js";
  *
  *  · En `/login` va antes de **bcrypt**, que es caro A PROPÓSITO. Si no, quien dispara sigue
  *    gastando nuestro procesador aunque cada intento se rechace.
- *  · En `/validate/cedula` va antes de la llamada a **webservices.ec**, que cuesta dinero.
  */
 
 let _limitadorPorDefecto = null;

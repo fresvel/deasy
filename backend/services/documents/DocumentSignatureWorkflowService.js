@@ -19,6 +19,11 @@ import {
   reabrirRecorridoRechazado,
 } from "../../dominios/tareas/index.js";
 import { resolverPasoCompleto } from "../admin/generation/assignees.js";
+import RbacService from "../auth/RbacService.js";
+import { forbidden } from "../../errors/HttpError.js";
+
+let _rbacService = null;
+const rbacService = () => (_rbacService ??= new RbacService());
 
 // ── LA EJECUCION DE LA FIRMA, SOBRE `recorridos` Y `turnos` (frente 24, fase 4, paso 3b) ────────
 //
@@ -700,6 +705,56 @@ export const getSignatureFlowSnapshot = async ({
     }
   }
 
+  return snapshot;
+};
+
+// ── QUIEN PUEDE VER EL RECORRIDO DE UN DOCUMENTO ──────────────────────────────────────────────
+//
+// El snapshot lleva nombres y cargos de cada firmante, asi que no basta con `signature_flows.read`:
+// ese permiso lo tiene el rol `Usuario`, y con el solo cualquier persona leia el recorrido de
+// cualquier documento cambiando el id de la URL (auditoria de rutas, 2026-12-01). Lo ven:
+//
+//   · quien ADMINISTRA las firmas: `signature_flows.manage`, que el administrador tiene siempre
+//     (`hasPermission` lo da por `isAdmin`). El catalogo de roles se rehace en F33: si cambia quien
+//     administra, cambia SOLO esta linea.
+//   · quien RESPONDE del entregable: su responsable (`ti.assigned_person_id`) o quien lo encargo
+//     (`ti.created_by_person_id`). Es el mismo criterio de propiedad que `puedeAccederAlDocumento`
+//     (dominios/firmas/datos/consulta/documentos.js) usa para descargar el PDF.
+//   · quien PARTICIPA en el recorrido: tiene un turno abierto (`turnos`) o la receta lo resuelve como
+//     firmante de un paso que aun no le llega (`pasos[].assignees`). Al segundo hay que ensenarle el
+//     recorrido ANTES de su turno: es lo que le dice cuando le toca.
+//
+// Se decide SOBRE EL SNAPSHOT YA CONSTRUIDO, y no con una consulta aparte, para que la regla mire
+// exactamente las mismas personas que la respuesta va a ensenar.
+//
+// Una version que NO EXISTE se deja pasar: su snapshot sale vacio (`document_version_not_found`), no
+// hay recorrido que proteger y el contrato del 200 esta fijado en `zzzz_sign_batch`.
+export const puedeVerElRecorrido = ({ snapshot, userId, access }) => {
+  if (rbacService().can(access, "signature_flows", "manage")) return true;
+  if (snapshot?.readiness?.reason === "document_version_not_found") return true;
+
+  const uid = Number(userId || 0);
+  if (!uid) return false;
+
+  const context = snapshot?.readiness?.context;
+  if (context && (
+    Number(context.task_item_assigned_person_id || 0) === uid
+    || Number(context.item_created_by_person_id || 0) === uid
+  )) return true;
+
+  if ((snapshot?.turnos || []).some((turno) => Number(turno?.assignedPerson?.id || 0) === uid)) {
+    return true;
+  }
+  return (snapshot?.pasos || []).some((paso) =>
+    (paso?.assignees || []).some((personId) => Number(personId) === uid));
+};
+
+// La puerta del endpoint: el snapshot, solo si quien lo pide puede verlo. 403 si no.
+export const leerRecorridoDeFirmaPara = async ({ documentVersionId, userId, access, connection }) => {
+  const snapshot = await getSignatureFlowSnapshot({ connection, documentVersionId, userId });
+  if (!puedeVerElRecorrido({ snapshot, userId, access })) {
+    throw forbidden("No participas en el recorrido de este documento.");
+  }
   return snapshot;
 };
 
