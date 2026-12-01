@@ -26,7 +26,7 @@ import {
   systemRouter as system_router,
 } from "./dominios/organizacion/index.js";
 import tarea_router from "./routes/tarea_router.js"
-import { chatRouter as chat_router, notificationRouter as notification_router } from "./dominios/chat/index.js";
+import { chatRouter as chat_router } from "./dominios/chat/index.js";
 import reset_password_router from "./routes/reset_password_router.js";
 import legalRouter from "./routes/legal_router.js";
 import email_router from "./routes/email_router.js";
@@ -207,7 +207,6 @@ app.use(ROUTES.admin, ...exigeCuentaCompleta, admin_router)
 app.use(ROUTES.tarea, tarea_router)
 
 app.use(ROUTES.chat, ...exigeCuentaCompleta, chat_router)
-app.use(ROUTES.notifications, ...exigeCuentaCompleta, notification_router)
 
 app.use(ROUTES.dossier, ...exigeCuentaCompleta, dossierRouter)
 

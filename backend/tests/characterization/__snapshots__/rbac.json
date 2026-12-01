@@ -32,6 +32,24 @@
   "retirada_admin_post__admin_program": {
     "status": 404
   },
+  "retirada_get__admin_sql_process_definitions_id_linea_scope": {
+    "status": 404
+  },
+  "retirada_get__admin_sql_task_items_id_handovers": {
+    "status": 404
+  },
+  "retirada_get__admin_sql_task_items_stuck": {
+    "status": 404
+  },
+  "retirada_get__chat_conversations": {
+    "status": 404
+  },
+  "retirada_get__chat_notifications": {
+    "status": 404
+  },
+  "retirada_get__notifications": {
+    "status": 404
+  },
   "retirada_get__program": {
     "status": 404
   },
@@ -45,6 +63,18 @@
     "status": 404
   },
   "retirada_get__users_validate_whatsapp": {
+    "status": 404
+  },
+  "retirada_post__admin_sql_task_items_id_handover": {
+    "status": 404
+  },
+  "retirada_post__admin_sql_task_items_reconcile_assignments": {
+    "status": 404
+  },
+  "retirada_post__chat_notifications_read": {
+    "status": 404
+  },
+  "retirada_post__notifications_read": {
     "status": 404
   },
   "retirada_post__program": {

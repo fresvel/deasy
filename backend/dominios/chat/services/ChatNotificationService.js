@@ -13,12 +13,6 @@ export default class ChatNotificationService {
     return "Se ha enviado un nuevo mensaje.";
   }
 
-  async listForRecipient(personId, { limit = 20 } = {}) {
-    const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
-    const rows = await store.listNotifications(personId, safeLimit);
-    return rows.map((row) => store.mapNotification(row));
-  }
-
   async createForMessage({ conversation, message, recipientPersonIds = [] } = {}) {
     const normalizedRecipientIds = Array.from(
       new Set(recipientPersonIds.map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0))
@@ -50,17 +44,6 @@ export default class ChatNotificationService {
     });
 
     return created.map((row) => store.mapNotification(row));
-  }
-
-  async markRead(personId, ids = []) {
-    const validIds = ids.filter((id) => store.isValidId(id)).map((id) => Number(id));
-    if (!validIds.length) {
-      const error = new Error("No se recibieron notificaciones válidas para actualizar.");
-      error.status = 400;
-      throw error;
-    }
-    const rows = await store.markNotificationsRead(personId, validIds, new Date());
-    return rows.map((row) => store.mapNotification(row));
   }
 
   async markConversationRead(personId, conversationId) {

@@ -38,10 +38,11 @@ Son de sólo lectura y piden el mismo permiso que la descarga y la validación d
 |:----------------------------------|:----------------------------------------------------------|
 | `POST /sign/`                     | Firma individual                                          |
 | `POST /sign/validate`             | Validación de un PDF ya firmado                           |
-| `POST /sign/batch`                | **Retirado** — devuelve error y redirige a `/batch/start` |
-| `POST /sign/batch/start`          | Arranca el trabajo asincrono (hasta 30 PDFs)              |
+| `POST /sign/batch/start`          | Arranca el trabajo asincrono (hasta 200 PDFs)             |
 | `GET /sign/batch/:jobId`          | Estado del trabajo                                        |
 | `GET /sign/batch/:jobId/download` | Descarga los firmados: el PDF si hay uno solo, un ZIP si hay varios |
+
+El `POST /sign/batch` síncrono, que firmaba sin dejar evidencia ni estado, contestaba 410 y apuntaba a `/batch/start` desde que éste lo sustituyó. Ninguna pantalla lo llamaba y se retiró el 2026-12-01: hoy da 404.
 
 El estado se persiste en `signature_batch_jobs` (clave `job_id`, mas `status`, `total`, `processed`, `success_count`, `failed_count` y `results` JSONB), con un comentario revelador en el esquema: *“persistido para sobrevivir reinicios del backend (antes vivia en un Map en memoria)”*.
 

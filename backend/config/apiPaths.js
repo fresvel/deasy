@@ -10,7 +10,6 @@ export const PATHS = {
   tarea: "/tarea",
   vacancies: "/vacancies",
   chat: "/chat",
-  notifications: "/notifications",
   dossier: "/dossier",
   email: "/email",
   resetPassword: "/reset-password",

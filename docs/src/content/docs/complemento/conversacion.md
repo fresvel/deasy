@@ -10,7 +10,9 @@ Deasy no tiene un chat aparte: **las conversaciones cuelgan de lo que se está h
 admite cinco clases de conversación —directa, en grupo, un hilo, **el hilo de un proceso** y **el de
 una unidad**—, pero desde la API sólo se abren las dos últimas, y las abre quien tiene relación con
 ese proceso o esa unidad. `POST /chat/conversations`, que abría una directa o de grupo con
-**cualquier persona**, sin relación ninguna, se retiró el 2026-12-01: ninguna pantalla la usaba.
+**cualquier persona**, sin relación ninguna, se retiró el 2026-12-01: ninguna pantalla la usaba. El
+mismo día salió `GET /chat/conversations`, la lista de todas las conversaciones de la persona, que
+tampoco pedía nadie: cada conversación se abre desde su proceso o su unidad.
 
 Son **seis tablas y 52 columnas** —la familia con más claves ajenas del complemento, 17—, y las
 sostiene `services/chat/chatStore.js` con ocho servicios alrededor.
@@ -85,6 +87,13 @@ llevan, con un índice único encima del par. Aquí no hacía falta: nadie refer
 `chat_notifications` no es «un mensaje repetido»: es lo que se **manda fuera** de la conversación.
 Lleva su propio `title` y `body` —porque el aviso se redacta, no se copia—, su `channel`, y
 `conversation_id` y `message_id` **opcionales**: hay avisos que no salen de ningún mensaje.
+
+Los avisos de un mensaje los crea el envío del mensaje, una fila por destinatario, y a la pantalla
+llegan por Socket.IO: el evento `chat.notification.created`, en la sala `user:{id}` de cada
+destinatario. Se marcan leídos al leer su conversación (`POST /chat/conversations/:id/read`), que
+devuelve los que cerró. No hay ruta HTTP para listarlos ni para marcarlos sueltos:
+`/notifications` y `/chat/notifications` hacían eso, repetidas, y se retiraron el 2026-12-01 porque
+ninguna pantalla las usaba.
 
 ## Dos cosas del transporte que cambian cómo se lee esto
 

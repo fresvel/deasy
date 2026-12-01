@@ -337,35 +337,6 @@ export default class ProcessDefinitionVersionService {
   }
 
 
-  // EL AMBITO DE LA OBLIGACION, para que la pantalla de reglas sepa que esta heredando.
-  //
-  // Decia «la serie de un proceso ya fija el cargo» cuatro veces, y la serie se retiro con `P9`
-  // (2026-10-11): el codigo ya leia `lineas` y la prosa se habia quedado en el mundo anterior.
-  //
-  // Esto NO siembra nada. Hasta `P10` (2026-10-14) la regla llevaba copia del cargo y del ambito, y
-  // este metodo alimentaba al guardia que las sembraba y las blindaba. Las cuatro columnas se
-  // fueron; lo que queda es una LECTURA, y su unico consumidor es el endpoint
-  // `/process_definitions/:id/linea-scope`, que la pantalla usa para ENSENAR lo que la linea ya dice.
-  async getProcessDefinitionLineaScope(processDefinitionId, connection = this.pool) {
-    const defId = normalizeNumericId(processDefinitionId);
-    if (!defId) {
-      return null;
-    }
-    const [rows] = await connection.query(
-      `SELECT l.unit_scope_type, l.cargo_id, l.unit_type_id, l.unit_id, l.unit_naturaleza,
-              c.name AS cargo_name, ut.name AS unit_type_name
-         FROM process_definition_versions pdv
-         INNER JOIN lineas l ON l.id = pdv.linea_id
-         LEFT JOIN cargos c ON c.id = l.cargo_id
-         LEFT JOIN unit_types ut ON ut.id = l.unit_type_id
-        WHERE pdv.id = ?
-        LIMIT 1`,
-      [defId]
-    );
-    return rows?.[0] || null;
-  }
-
-
   // AQUI VIVIA `applyTargetRuleLineaConstraints`, 45 lineas que comprobaban que el PUESTO EXACTO de
   // una regla perteneciera al cargo, al tipo de unidad y a la unidad de su linea. Era lo ultimo que
   // quedaba del guardia de 60 lineas de `P10`, y se fue con el puesto (frente 25, P25): la politica

@@ -41,20 +41,19 @@ Un detalle de diseno elegante en `services/admin/`: la carpeta `kernel/` **no im
 |:---------------------------|:------------------|:-----------|:---------------------------------------------------------|
 | `user_router.js`           | `/users`          | 394        | mixta (login y create son públicos)                      |
 | `admin_router.js`          | `/admin`          | 32         | `authMiddleware` + `loadAccessContext` a nivel de router |
-| `sql_admin_router.js`      | `/admin/sql`      | 139        | hereda del padre + `requireSqlAdminPermission`           |
-| `sign_router.js`           | `/sign`           | 93         | por ruta                                                 |
+| `sql_admin_router.js`      | `/admin/sql`      | 196        | hereda del padre + `requireSqlAdminPermission`           |
+| `sign_router.js`           | `/sign`           | 132        | por ruta                                                 |
 | `dossier_router.js`        | `/dossier`        | 85         | `authMiddleware` + `loadAccessContext`                   |
-| `chat_router.js`           | `/chat`           | 53         | `authMiddleware` (sin RBAC)                              |
+| `chat_router.js`           | `/chat`           | 44         | `authMiddleware` (sin RBAC)                              |
 | `internal_router.js`       | `/internal`       | 20         | `requiereServicioInterno` (clave, **no** sesión)         |
 | `tarea_router.js`          | `/tarea`          | 15         | `authMiddleware` (sólo `/supervised-stuck`)              |
 | `reset_password_router.js` | `/reset-password` | 14         | pública                                                  |
-| `notification_router.js`   | `/notifications`  | 12         | `authMiddleware`                                         |
 | `email_router.js`          | `/email`          | 9          | pública                                                  |
 | `system_router.js`         | `/system`         | 9          | pública (bootstrap)                                      |
 
 :::note[Duplicaciones reales]
 
-`notification_router.js` duplica dos endpoints que ya están en `chat_router.js`.
+Hasta el 2026-12-01 un router propio, montado en `/notifications`, repetía los dos endpoints de notificaciones de `chat_router.js` (`/chat/notifications`), y nadie usaba ni unos ni otros: las notificaciones llegan por Socket.IO, y marcar leída una conversación cierra las suyas. Se retiraron los cuatro, junto con `GET /chat/conversations` (el chat entra por el hilo del proceso o de la unidad) y `POST /sign/batch`, que sólo contestaba 410 desde que la firma en lote pasó a `/sign/batch/start`. El mismo día salieron de `/admin/sql` `task-items/stuck`, `task-items/:id/handover` y `task-items/:id/handovers`, que repetían el panel del jefe (`/tarea/supervised-stuck` y `/tarea/supervised-stuck/:id/handover`) y el historial del entregable de la ruta de usuario, y la ruta `linea-scope` de las definiciones de proceso, que ya no leía ninguna pantalla. También `task-items/reconcile-assignments`, un relleno de una vez para entregables que nacieron con el puesto vacante: hoy los recoge el disparador de `position_assignments` cuando alguien ocupa el puesto.
 
 Hasta el 2026-12-01 había además dos routers idénticos, `/program` y `/units`, que listaban y creaban unidades **sin sesión**, y `GET /tarea?usuario=<cédula>`, que devolvía las tareas de cualquier persona sin sesión. Ninguna pantalla las usaba: se retiraron, y con ellas `POST /admin/program` y `POST /admin/process`, que creaban una unidad y un proceso sin que nadie las llamara. Unidades y procesos se crean y se leen por el editor: `/admin/sql/units/*` y `/admin/sql/processes/*`.
 

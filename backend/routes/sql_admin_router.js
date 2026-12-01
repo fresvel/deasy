@@ -35,11 +35,6 @@ import {
   finishGuidedTemplateUpdate,
   getProcessTargetScope,
   listResolvableCargos,
-  reconcileTaskItemAssignments,
-  handoverTaskItem,
-  listTaskItemHandovers,
-  listStuckTaskItems,
-  getProcessDefinitionLineaScope,
   getUnitGraph,
   createUnitWithParent,
   setUnitParent,
@@ -118,13 +113,6 @@ router.post("/ediciones/guided-update/finish", requireSqlAdminPermission({ resou
 router.get("/process_definitions/:id/activation-diff", requireSqlAdminPermission({ resource: "templates", action: "read" }), getConfigActivationDiff);
 router.get("/process_definitions/:id/target-scope", requireSqlAdminPermission({ resource: "templates", action: "read" }), getProcessTargetScope);
 router.get("/process_definitions/:id/resolvable-cargos", requireSqlAdminPermission({ resource: "templates", action: "read" }), listResolvableCargos);
-router.post("/task-items/reconcile-assignments", requireAnyRole(["AdminSistema"]), reconcileTaskItemAssignments);
-router.get("/task-items/stuck", requireSqlAdminPermission({ resource: "templates", action: "read" }), listStuckTaskItems);
-router.post("/task-items/:id/handover", requireSqlAdminPermission({ resource: "templates", action: "update" }), handoverTaskItem);
-// Leer el historial pide `read`, no `update`: consultar por qué cambió un responsable no debería
-// exigir permiso para cambiarlo. Mismo criterio que `/task-items/stuck`, justo arriba.
-router.get("/task-items/:id/handovers", requireSqlAdminPermission({ resource: "templates", action: "read" }), listTaskItemHandovers);
-router.get("/process_definitions/:id/linea-scope", requireSqlAdminPermission({ resource: "templates", action: "read" }), getProcessDefinitionLineaScope);
 // Edición de código LaTeX: descarga/re-subida del contrato. SOLO AdminSistema (es código ejecutable).
 router.get("/ediciones/:id/source", requireAnyRole(["AdminSistema"]), downloadTemplateArtifactSource);
 router.post(

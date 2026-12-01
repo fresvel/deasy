@@ -114,7 +114,9 @@ test("los tres pasos, en orden, y la puerta cediendo sólo al final", async () =
   );
 
   // ── Y AHORA SÍ ────────────────────────────────────────────────────────────────────────────────
-  const abierto = await get("/notifications", { token });
+  // La misma ruta que antes cerraba (`/dossier`). Hasta el 2026-12-01 se probaba con `/notifications`,
+  // que se retiró sin consumidor; lo que se prueba es la puerta, no la ruta.
+  const abierto = await get("/dossier", { token });
   assert.notEqual(abierto.status, 403, "con las dos hechas, la puerta deja pasar");
 
   const yo = await get("/users/me", { token });

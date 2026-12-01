@@ -40,18 +40,6 @@ const handleControllerError = (res, error, fallbackMessage) => {
   });
 };
 
-export const listConversations = async (req, res) => {
-  try {
-    const { personId } = await identityService().resolveAuthenticatedPerson(req);
-    const conversations = await conversationService().listForParticipant(personId, {
-      limit: req.query?.limit
-    });
-    return res.json({ data: conversations });
-  } catch (error) {
-    return handleControllerError(res, error, "No se pudieron cargar las conversaciones.");
-  }
-};
-
 export const getConversation = async (req, res) => {
   try {
     const { personId } = await identityService().resolveAuthenticatedPerson(req);
@@ -344,24 +332,3 @@ export const createOrGetUnitThread = async (req, res) => {
   }
 };
 
-export const listNotifications = async (req, res) => {
-  try {
-    const { personId } = await identityService().resolveAuthenticatedPerson(req);
-    const notifications = await notificationService().listForRecipient(personId, {
-      limit: req.query?.limit
-    });
-    return res.json({ data: notifications });
-  } catch (error) {
-    return handleControllerError(res, error, "No se pudieron cargar las notificaciones.");
-  }
-};
-
-export const markNotificationsRead = async (req, res) => {
-  try {
-    const { personId } = await identityService().resolveAuthenticatedPerson(req);
-    const notifications = await notificationService().markRead(personId, req.body?.notification_ids || []);
-    return res.json({ data: notifications });
-  } catch (error) {
-    return handleControllerError(res, error, "No se pudieron marcar las notificaciones como leídas.");
-  }
-};

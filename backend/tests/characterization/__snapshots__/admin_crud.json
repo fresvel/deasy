@@ -756,36 +756,12 @@
       ]
     }
   },
-  "read_linea_scope": {
-    "status": 200,
-    "shape": {
-      "isArray": false,
-      "topLevelKeys": [
-        "cargo_id",
-        "cargo_name",
-        "unit_id",
-        "unit_naturaleza",
-        "unit_scope_type",
-        "unit_type_id",
-        "unit_type_name"
-      ]
-    }
-  },
   "read_resolvable_cargos": {
     "status": 200,
     "shape": {
       "isArray": false,
       "topLevelKeys": [
         "cargos"
-      ]
-    }
-  },
-  "read_stuck_task_items": {
-    "status": 200,
-    "shape": {
-      "isArray": false,
-      "topLevelKeys": [
-        "items"
       ]
     }
   },

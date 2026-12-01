@@ -17,13 +17,8 @@
       "error": "Este lote no tiene documentos firmados para descargar."
     }
   },
-  "batch_legacy_gone": {
-    "status": 410,
-    "body": {
-      "code": "SIGN_BATCH_LEGACY_GONE",
-      "error": "Endpoint de firma masiva legacy retirado. Usa POST /sign/batch/start (procesa de forma asíncrona y persiste evidencia).",
-      "use": "/sign/batch/start"
-    }
+  "batch_legacy_retirada": {
+    "status": 404
   },
   "batch_start_certificado_inexistente": {
     "status": 404,
@@ -199,12 +194,6 @@
     }
   },
   "sin_token_POST__sign": {
-    "status": 401,
-    "body": {
-      "message": "Token requerido"
-    }
-  },
-  "sin_token_POST__sign_batch": {
     "status": 401,
     "body": {
       "message": "Token requerido"

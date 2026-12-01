@@ -17,6 +17,7 @@ import { tokenFor } from "../lib/auth.mjs";
 import { snapshotShape } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
+import { FIXTURE } from "../config.mjs";
 
 const SUITE = "rbac";
 
@@ -142,6 +143,41 @@ test("admin -> POST /chat/conversations -> ya no existe", async () => {
   const res = await post("/chat/conversations", { token, body: { type: "group", participant_ids: [3] } });
   matchSnapshot(SUITE, "retirada_post_chat_conversations", { status: res.status });
 });
+
+// Lote 3 de la auditoría de rutas (2026-12-01): rutas sin consumidor o que repetían a otra.
+//   · `/notifications` y `/chat/notifications` (listar y marcar leídas): las notificaciones llegan
+//     por Socket.IO y ninguna pantalla las pedía; marcar leída una conversación sigue cerrando las
+//     suyas (`POST /chat/conversations/:id/read`, en `chat.test.mjs`).
+//   · `GET /chat/conversations`: el chat entra por el hilo del proceso o de la unidad.
+//   · `/admin/sql/task-items/stuck`, `/:id/handover` y `/:id/handovers`: repetían
+//     `/tarea/supervised-stuck`, `/tarea/supervised-stuck/:id/handover` y el historial de la ruta de
+//     usuario, que son las que usa la pantalla (las cubre `zzzzz_task_item_relay.test.mjs`).
+//   · `/admin/sql/process_definitions/:id/linea-scope`: su clave de frontend ya se había retirado.
+//   · `POST /admin/sql/task-items/reconcile-assignments`: un relleno de una vez (F-B) para entregables
+//     huérfanos creados con el puesto vacante; hoy lo hace el disparador de `position_assignments`
+//     al ocupar el puesto (lo fija `zzzzz_task_item_relay.test.mjs`). Retirada por decisión del dueño.
+// Todas viven bajo sesión, así que se prueban con el token del admin: deben dar 404, no 401.
+// `POST /sign/batch` se fija en `zzzz_sign_batch.test.mjs`, con el resto de `/sign`.
+const RETIRADAS_LOTE_3 = [
+  ["get", "/notifications"],
+  ["post", "/notifications/read"],
+  ["get", "/chat/notifications"],
+  ["post", "/chat/notifications/read"],
+  ["get", "/chat/conversations"],
+  ["get", "/admin/sql/task-items/stuck"],
+  ["post", `/admin/sql/task-items/1/handover`],
+  ["get", `/admin/sql/task-items/1/handovers`],
+  ["get", `/admin/sql/process_definitions/${FIXTURE.definitionId}/linea-scope`],
+  ["post", "/admin/sql/task-items/reconcile-assignments"],
+];
+for (const [metodo, ruta] of RETIRADAS_LOTE_3) {
+  test(`admin -> ${metodo.toUpperCase()} ${ruta} -> ya no existe`, async () => {
+    const token = await tokenFor("admin");
+    const res = await (metodo === "get" ? get : post)(ruta, { token, ...(metodo === "post" ? { body: {} } : {}) });
+    const clave = `retirada_${metodo}_${ruta.replace(/\d+/g, "id").replace(/\W+/g, "_")}`;
+    matchSnapshot(SUITE, clave, { status: res.status });
+  });
+}
 
 // El RECORRIDO de firma de un documento lleva nombres y cargos: `signature_flows.read` (lo tiene
 // el rol `Usuario`) ya no basta. Lo ven quien participa, quien responde del entregable y quien

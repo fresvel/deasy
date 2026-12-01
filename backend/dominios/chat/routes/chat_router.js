@@ -11,11 +11,8 @@ import {
   getProcessThread,
   getUnitThread,
   listConversationMessages,
-  listConversations,
-  listNotifications,
   listUnitThreads,
   markConversationRead,
-  markNotificationsRead,
   uploadConversationAttachments
 } from "../controllers/chat_controller.js";
 
@@ -30,7 +27,6 @@ const uploadChatAttachment = multer({
 
 router.use(authMiddleware);
 
-router.get("/conversations", listConversations);
 router.get("/conversations/:id", getConversation);
 router.get("/conversations/:id/messages", listConversationMessages);
 router.post("/conversations/:id/messages", createConversationMessage);
@@ -44,8 +40,5 @@ router.post("/processes/:processId/thread", createOrGetProcessThread);
 router.get("/units", listUnitThreads);
 router.get("/units/:unitId/thread", getUnitThread);
 router.post("/units/:unitId/thread", createOrGetUnitThread);
-
-router.get("/notifications", listNotifications);
-router.post("/notifications/read", markNotificationsRead);
 
 export default router;

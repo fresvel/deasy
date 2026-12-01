@@ -25,19 +25,6 @@ export default class ChatConversationService {
     return normalizedProcessName || normalizedScopeUnitLabel || "Chat del proceso";
   }
 
-  async listForParticipant(personId, { limit = 20 } = {}) {
-    const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
-    const rows = await store.listConversationsForParticipant(personId, safeLimit);
-    const participantsMap = await store.loadParticipants(rows.map((r) => r.id));
-    const summaries = await Promise.all(
-      rows.map(async (row) => {
-        const unread = await store.unreadCount(row.id, personId);
-        return store.mapConversation(row, participantsMap.get(String(row.id)) || [], unread);
-      })
-    );
-    return summaries;
-  }
-
   async getForParticipant(conversationId, personId) {
     if (!store.isValidId(conversationId)) {
       const error = new Error("conversationId inválido.");

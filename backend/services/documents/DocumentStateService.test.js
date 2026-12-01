@@ -119,10 +119,10 @@ test("assertDocumentStatusValue COERCE en vez de lanzar ante un estado inválido
 // `DOCUMENT_RELAYABLE_STATUSES` decide hasta dónde llega el relevo automático de un entregable, y
 // vive en DOS sitios porque no hay forma de que uno lea al otro:
 //
-//   · aquí, en JavaScript, para el backfill y el traspaso manual;
+//   · aquí, en JavaScript, para el traspaso manual (el backfill de `reconcile-assignments` se retiró el 2026-12-01);
 //   · en `postgres_schema.sql`, dentro de los tres triggers de relevo.
 //
-// Una duplicación así no se vigila sola. Si se separan, el trigger y el backfill relevarían cosas
+// Una duplicación así no se vigila sola. Si se separan, el trigger y el traspaso manual relevarían cosas
 // distintas —y el síntoma sería un entregable que a veces se mueve y a veces no, según qué camino
 // lo tocara—: de los peores de diagnosticar. Por eso lo que sigue LEE EL ESQUEMA y compara.
 import fs from "node:fs";
@@ -149,7 +149,7 @@ const sql = sinEsquema(fs.readFileSync(ESQUEMA, "utf8"));
     assert.deepEqual(
       enSql,
       [...DOCUMENT_RELAYABLE_STATUSES],
-      "el esquema y `DOCUMENT_RELAYABLE_STATUSES` han derivado: el trigger y el backfill relevarían cosas distintas",
+      "el esquema y `DOCUMENT_RELAYABLE_STATUSES` han derivado: el trigger y el traspaso manual relevarían cosas distintas",
     );
   }
 });

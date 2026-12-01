@@ -230,8 +230,6 @@ const READ_SUBSYSTEM_CASES = [
   ["activation_diff", `/admin/sql/process_definitions/${FIXTURE.definitionId}/activation-diff`],
   ["target_scope", `/admin/sql/process_definitions/${FIXTURE.definitionId}/target-scope`],
   ["resolvable_cargos", `/admin/sql/process_definitions/${FIXTURE.definitionId}/resolvable-cargos`],
-  ["linea_scope", `/admin/sql/process_definitions/${FIXTURE.definitionId}/linea-scope`],
-  ["stuck_task_items", "/admin/sql/task-items/stuck"],
   ["unit_attachable_processes", `/admin/sql/units/${FIXTURE.unitId}/attachable-processes`],
 ];
 

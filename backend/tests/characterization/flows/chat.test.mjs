@@ -10,12 +10,13 @@
 // maskIdKeys, pero se CONSERVAN los person_id (deterministas, del bootstrap) y el
 // contenido/título/tipo, que es lo que de verdad fija la conducta.
 
-import { test, before } from "node:test";
+import { test, before, after } from "node:test";
 import { get, post } from "../lib/http.mjs";
 import { tokenFor } from "../lib/auth.mjs";
 import { snapshotShape } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
+import { query, closeDb } from "../lib/db.mjs";
 import { FIXTURE } from "../config.mjs";
 
 const SUITE = "chat";
@@ -25,71 +26,65 @@ const CHAT_OPTS = {
   keep: ["person_id", "recipient_person_id", "sender_person_id", "created_by"],
 };
 
+// La conversación sembrada se busca por su título en la base. Antes salía de `GET /chat/conversations`,
+// que se retiró el 2026-12-01 (auditoría de rutas, lote 3): ninguna pantalla listaba las
+// conversaciones así —el chat entra por el hilo del proceso o de la unidad—. Lo que la lista
+// comprobaba de cada conversación (participantes, resumen, `unread_count`) sigue fijado aquí con
+// `GET /chat/conversations/:id`, que devuelve la misma forma.
+let conversationId = null;
 before(async () => {
   await waitForReady();
+  const filas = await query(`SELECT id FROM chat_conversations WHERE title = $1`, ["Chat characterization (seed)"]);
+  conversationId = filas[0]?.id;
+  if (!conversationId) throw new Error("no hay conversación: ¿corriste el setup?");
 });
 
-test("GET /chat/conversations (admin, creador) -> conversación con mensaje", async () => {
+after(async () => {
+  await closeDb();
+});
+
+test("GET /chat/conversations/:id (admin, creador) -> conversación con mensaje", async () => {
   const token = await tokenFor("admin");
-  const res = await get("/chat/conversations", { token });
-  matchSnapshot(SUITE, "conversations_admin", snapshotShape(res, CHAT_OPTS));
+  const res = await get(`/chat/conversations/${conversationId}`, { token });
+  matchSnapshot(SUITE, "conversation_admin", snapshotShape(res, CHAT_OPTS));
 });
 
-test("GET /chat/conversations (usuario, participante) -> misma conversación", async () => {
+test("GET /chat/conversations/:id (usuario, participante) -> misma conversación, un no leído", async () => {
   const token = await tokenFor("usuario");
-  const res = await get("/chat/conversations", { token });
-  matchSnapshot(SUITE, "conversations_usuario", snapshotShape(res, CHAT_OPTS));
+  const res = await get(`/chat/conversations/${conversationId}`, { token });
+  matchSnapshot(SUITE, "conversation_usuario", snapshotShape(res, CHAT_OPTS));
 });
 
 test("GET /chat/conversations/:id/messages -> el mensaje sembrado", async () => {
   const token = await tokenFor("admin");
-  const list = await get("/chat/conversations", { token });
-  const conversationId = list.body?.data?.[0]?.id;
-  if (!conversationId) throw new Error("no hay conversación: ¿corriste el setup?");
   const res = await get(`/chat/conversations/${conversationId}/messages`, { token });
   matchSnapshot(SUITE, "messages_admin", snapshotShape(res, CHAT_OPTS));
 });
 
-test("GET /chat/notifications (usuario) -> notificación del mensaje", async () => {
-  const token = await tokenFor("usuario");
-  const res = await get("/chat/notifications", { token });
-  matchSnapshot(SUITE, "notifications_usuario", snapshotShape(res, CHAT_OPTS));
-});
-
-test("GET /chat/conversations sin token -> 401", async () => {
-  const res = await get("/chat/conversations");
-  matchSnapshot(SUITE, "conversations_no_token", snapshotShape(res));
+test("GET /chat/conversations/:id sin token -> 401", async () => {
+  const res = await get(`/chat/conversations/${conversationId}`);
+  matchSnapshot(SUITE, "conversation_no_token", snapshotShape(res));
 });
 
 // --- Flujo de MARCAR LEÍDO (mutación) — va DESPUÉS de los tests que dependen
 //     del estado no-leído (unread=1, notif sin leer). Determinista porque los
-//     tests de un mismo archivo corren en orden y el setup recrea el estado. ---
+//     tests de un mismo archivo corren en orden y el setup recrea el estado.
+//     La notificación que materializó el mensaje se ve aquí: marcar la
+//     conversación leída devuelve las notificaciones que cerró. Las rutas que
+//     listaban y marcaban notificaciones sueltas (`/notifications`,
+//     `/chat/notifications`) se retiraron el 2026-12-01: las notificaciones
+//     llegan por Socket.IO y ninguna pantalla las pedía por HTTP. ---
 
 test("POST /chat/conversations/:id/read (usuario) -> marca la conversación leída", async () => {
   const token = await tokenFor("usuario");
-  const list = await get("/chat/conversations", { token });
-  const conversationId = list.body?.data?.[0]?.id;
-  if (!conversationId) throw new Error("no hay conversación: ¿corriste el setup?");
   const res = await post(`/chat/conversations/${conversationId}/read`, { token });
   matchSnapshot(SUITE, "mark_conversation_read", snapshotShape(res, CHAT_OPTS));
 });
 
-test("GET /chat/conversations (usuario) tras marcar leído -> unread_count 0", async () => {
+test("GET /chat/conversations/:id (usuario) tras marcar leído -> unread_count 0", async () => {
   const token = await tokenFor("usuario");
-  const res = await get("/chat/conversations", { token });
-  matchSnapshot(SUITE, "conversations_usuario_after_read", snapshotShape(res, CHAT_OPTS));
-});
-
-test("POST /chat/notifications/read (usuario) -> notificación marcada leída", async () => {
-  const token = await tokenFor("usuario");
-  const list = await get("/chat/notifications", { token });
-  const notificationId = list.body?.data?.[0]?.id;
-  if (!notificationId) throw new Error("no hay notificación: ¿corriste el setup?");
-  const res = await post("/chat/notifications/read", {
-    token,
-    body: { notification_ids: [notificationId] },
-  });
-  matchSnapshot(SUITE, "mark_notifications_read", snapshotShape(res, CHAT_OPTS));
+  const res = await get(`/chat/conversations/${conversationId}`, { token });
+  matchSnapshot(SUITE, "conversation_usuario_after_read", snapshotShape(res, CHAT_OPTS));
 });
 
 // --- Process thread (el tipo más complejo: scope + stable_key + participantes

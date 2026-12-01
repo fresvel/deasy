@@ -7,10 +7,13 @@
 // `{"reconciled":0}` SIEMPRE y los dos triggers de `position_assignments` no movían una sola fila.
 // La señal correcta es `task_items.user_started_at`, que sella el `start` de un paso de entrega.
 //
-// `POST /admin/sql/task-items/reconcile-assignments` es la superficie HTTP de ese guard
-// (`TaskAssignmentService.reconcileOpenTaskItemAssignments`), y comparte predicado literal con las
-// tres sentencias de los triggers. Los dos sentidos del contrato quedan fijados: reasigna lo NO
-// iniciado, y NO toca lo iniciado.
+// Hasta el 2026-12-01 la superficie HTTP de ese guard era `POST /admin/sql/task-items/reconcile-assignments`
+// (un relleno de una vez, F-B, para entregables huérfanos creados con el puesto vacante). Se retiró
+// por decisión del dueño: hoy lo hace el disparador de `position_assignments` al ocupar el puesto, que
+// comparte el predicado literal. Así que la FRONTERA se fija ahora por ese camino: se vuelve a dar
+// el puesto a su ocupante (`POST /admin/sql/units/positions/:id/assign`, lo que hace la pantalla), y
+// el disparador releva lo que está antes de la firma y NO toca lo que ya está en firma. El 404 de la
+// ruta retirada lo fija `rbac.test.mjs`.
 //
 // Va el ÚLTIMO del orden alfabético a propósito: es el único flow que reasigna responsables de la
 // fixture, y así no mueve las huellas `list_*` de admin_crud ni el espacio de trabajo de usuario.
@@ -20,14 +23,11 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { get, post, put } from "../lib/http.mjs";
-import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { tokenFor } from "../lib/auth.mjs";
 import { query } from "../lib/db.mjs";
 
 const SUITE = "task_item_relay";
-
-const RECONCILE = "/admin/sql/task-items/reconcile-assignments";
 
 const listTaskItems = async (token) => {
   const res = await get("/admin/sql/task_items", { token });
@@ -45,31 +45,75 @@ const started = (rows) => {
 
 const notStarted = (rows) => rows.filter((r) => !r.user_started_at);
 
+// ── EL RELEVO MANUAL VA POR LA RUTA DEL JEFE ─────────────────────────────────────────────────────
+//
+// Hasta el 2026-12-01 los traspasos de esta suite iban por `POST /admin/sql/task-items/:id/handover`,
+// y el historial por `GET /admin/sql/task-items/:id/handovers`. Se retiraron en la auditoría de rutas
+// (lote 3): repetían lo que hacen `POST /tarea/supervised-stuck/:id/handover` y
+// `GET /users/:id/process-definitions/:def/task-items/:id/handovers`, que son las que usa la
+// pantalla. El servicio que traspasa (`handoverTaskItem`) es el mismo, así que lo que se fija abajo
+// no cambia: sólo cambia quién llama. Y quien llama tiene que ENCABEZAR una unidad que contenga el
+// entregable (`assertSupervisesTaskItem`); ninguno de los tres usuarios de referencia encabeza
+// nada, así que se entra como el jefe de la fixture que lo cubre, con el correo que el seed de
+// demostración compone (`<cedula>@demo.deasy.local`, contraseña `Demo1234!`).
+const tokensDeJefe = new Map();
+const jefeDe = async (taskItemId) => {
+  const [fila] = await query(
+    `WITH RECURSIVE cadena AS (
+       SELECT up.unit_id, 0 AS nivel
+         FROM task_items ti
+         JOIN unit_positions up ON up.id = ti.responsible_position_id
+        WHERE ti.id = $1
+       UNION
+       SELECT ur.parent_unit_id, c.nivel + 1
+         FROM unit_arbol_vigente ur
+         JOIN relation_unit_types rt ON rt.id = ur.relation_type_id AND rt.code = 'org'
+         JOIN cadena c ON c.unit_id = ur.child_unit_id
+     )
+     SELECT e.direccion
+       FROM cadena c
+       JOIN unit_positions h ON h.unit_id = c.unit_id AND h.is_unit_head = 1 AND puesto_rige(h.id)
+       JOIN position_assignments pa ON pa.position_id = h.id AND pa.is_current = 1
+       JOIN emails e ON e.person_id = pa.person_id AND e.principal = 1
+      ORDER BY c.nivel, pa.person_id
+      LIMIT 1`,
+    [taskItemId],
+  );
+  assert.ok(fila, `el entregable ${taskItemId} debe caer en alguna unidad con jefe`);
+  if (!tokensDeJefe.has(fila.direccion)) {
+    const res = await post("/users/login", { body: { email: fila.direccion, password: "Demo1234!" } });
+    assert.equal(res.status, 200, `el jefe ${fila.direccion} debe poder entrar`);
+    tokensDeJefe.set(fila.direccion, res.body.token);
+  }
+  return tokensDeJefe.get(fila.direccion);
+};
+
+const relevar = async (taskItemId, body) =>
+  post(`/tarea/supervised-stuck/${taskItemId}/handover`, { token: await jefeDe(taskItemId), body });
+
+// Vuelve a dar el puesto responsable del entregable a quien ya lo ocupa. `assignUnitPosition` cierra
+// la ocupación vigente y abre otra en la misma transacción, así que los dos disparadores de
+// `position_assignments` corren —el de la baja y el del alta— y el relevo automático se aplica como
+// cuando de verdad llega alguien. Devuelve el ocupante.
+const reocuparPuestoDe = async (token, taskItemId) => {
+  const [fila] = await query(
+    `SELECT ti.responsible_position_id AS puesto, pa.person_id AS ocupante
+       FROM task_items ti
+       JOIN position_assignments pa ON pa.position_id = ti.responsible_position_id AND pa.is_current = 1
+      WHERE ti.id = $1`,
+    [taskItemId],
+  );
+  assert.ok(fila?.ocupante, `el puesto del entregable ${taskItemId} debe tener ocupante`);
+  const res = await post(`/admin/sql/units/positions/${fila.puesto}/assign`, {
+    token,
+    body: { person_id: Number(fila.ocupante) },
+  });
+  assert.equal(res.status, 200, `no se pudo reocupar el puesto: ${JSON.stringify(res.body)}`);
+  return Number(fila.ocupante);
+};
+
 before(async () => {
   await waitForReady();
-});
-
-test("el backfill reasigna los entregables abiertos y NO iniciados al ocupante de su puesto", async () => {
-  const token = await tokenFor("admin");
-  const res = await post(RECONCILE, { token, body: {} });
-  // Antes del arreglo esto era {"reconciled":0} en cualquier fixture y en cualquier base:
-  // la condición del documento no se cumplía nunca.
-  matchSnapshot(SUITE, "reconcile_first_pass", { status: res.status, body: res.body });
-  assert.ok(res.body?.reconciled > 0, "el backfill debe mover al menos un entregable");
-
-  const rows = await listTaskItems(token);
-  for (const row of notStarted(rows)) {
-    assert.ok(
-      row.assigned_person_id,
-      `el entregable ${row.id} (no iniciado) debe quedar con responsable tras el backfill`,
-    );
-  }
-});
-
-test("el backfill es idempotente: la segunda pasada no mueve nada", async () => {
-  const token = await tokenFor("admin");
-  const res = await post(RECONCILE, { token, body: {} });
-  matchSnapshot(SUITE, "reconcile_second_pass", { status: res.status, body: res.body });
 });
 
 // ⚠️ ESTE CASO CAMBIO DE SIGNIFICADO el 2026-08-23 (decision DR1 del dueño), y conviene leer por que.
@@ -85,7 +129,7 @@ test("el backfill es idempotente: la segunda pasada no mueve nada", async () => 
 // La prueba seguia en verde con la regla nueva, pero POR OTRO MOTIVO: el entregable que usa acaba la
 // suite en «Pendiente de firma». Pasaba por la razon correcta con el nombre equivocado, que es
 // exactamente como una prueba deja de proteger sin que nadie se entere.
-test("un entregable EN FASE DE FIRMA no lo toca el backfill, aunque su responsable no ocupe el puesto", async () => {
+test("un entregable EN FASE DE FIRMA no lo toca el relevo al reocupar su puesto, aunque su responsable no lo ocupe", async () => {
   const token = await tokenFor("admin");
   const antes = started(await listTaskItems(token));
   assert.ok(
@@ -95,7 +139,7 @@ test("un entregable EN FASE DE FIRMA no lo toca el backfill, aunque su responsab
   const original = antes.assigned_person_id;
 
   // Se le pone un responsable que NO es el ocupante vigente de su puesto: sin el guard, el
-  // backfill lo devolvería al ocupante. Cualquier otra persona de la fixture vale.
+  // disparador lo devolvería al ocupante al reocupar el puesto. Cualquier otra persona de la fixture vale.
   //
   // El caso se prepara por TRASPASO y no editando la tabla, y ése es el cambio del 2026-08-23:
   // `task_items.assigned_person_id` es una CACHE de la tenencia vigente y ahora es de solo lectura
@@ -103,14 +147,12 @@ test("un entregable EN FASE DE FIRMA no lo toca el backfill, aunque su responsab
   // —la caché diciendo una cosa y `task_item_tenures` otra—, y esta misma prueba lo estaba
   // fabricando para montar su escenario.
   const intruso = Number(original) === 1 ? 2 : 1;
-  const cambio = await post(`/admin/sql/task-items/${antes.id}/handover`, {
-    token,
-    body: { to_person_id: intruso, reason: "preparación del caso: responsable ajeno al puesto" },
+  const cambio = await relevar(antes.id, {
+    to_person_id: intruso, reason: "preparación del caso: responsable ajeno al puesto",
   });
   assert.equal(cambio.status, 200, `no se pudo preparar el caso: ${JSON.stringify(cambio.body)}`);
 
-  const res = await post(RECONCILE, { token, body: {} });
-  matchSnapshot(SUITE, "reconcile_skips_started_item", { status: res.status, body: res.body });
+  await reocuparPuestoDe(token, antes.id);
 
   const despues = started(await listTaskItems(token));
   assert.equal(
@@ -121,10 +163,7 @@ test("un entregable EN FASE DE FIRMA no lo toca el backfill, aunque su responsab
 
   // Round-trip autolimpiante, por el mismo camino.
   if (original) {
-    await post(`/admin/sql/task-items/${antes.id}/handover`, {
-      token,
-      body: { to_person_id: Number(original), reason: "restauración de la prueba" },
-    });
+    await relevar(antes.id, { to_person_id: Number(original), reason: "restauración de la prueba" });
   }
 });
 
@@ -143,7 +182,7 @@ test("la caché del responsable es de SOLO LECTURA: se mueve por traspaso, no ed
   assert.notEqual(res.status, 500, "y debe rechazarlo como entrada inválida, no reventar");
 });
 
-// ── El RELEVO MANUAL (`POST /admin/sql/task-items/:id/handover`) ────────────────────────────────
+// ── El RELEVO MANUAL (hoy `POST /tarea/supervised-stuck/:id/handover`) ──────────────────────────
 //
 // No tenía contrato HTTP, y costó caro: su guard leía `task_items.status` contra siete literales
 // que la columna nunca tomó, así que no bloqueaba nada; y al retirarse la columna el SELECT pasó a
@@ -158,14 +197,21 @@ test("relevo manual · traspasa el entregable, mueve al dueño del documento y d
   const original = item.assigned_person_id ? Number(item.assigned_person_id) : null;
   const destino = original === 1 ? 2 : 1;
 
-  const res = await post(`/admin/sql/task-items/${item.id}/handover`, {
-    token,
-    body: { to_person_id: destino, reason: "prueba de contrato" },
-  });
+  const res = await relevar(item.id, { to_person_id: destino, reason: "prueba de contrato" });
   assert.equal(res.status, 200, `el relevo manual debe responder 200 y vino ${res.status}: ${JSON.stringify(res.body)}`);
   assert.equal(Number(res.body?.to_person_id ?? res.body?.data?.to_person_id), destino, "traspasa a quien se pidió");
 
-  const historial = await get(`/admin/sql/task-items/${item.id}/handovers`, { token });
+  // El historial lo lee quien ahora responde del entregable, por su ruta de usuario: persona 1 es
+  // el admin y 2 el gestor (ver `FIXTURE` en config.mjs).
+  const [{ definicion }] = await query(
+    `SELECT t.process_definition_id AS definicion FROM task_items ti JOIN tasks t ON t.id = ti.task_id WHERE ti.id = $1`,
+    [item.id],
+  );
+  const tokenDestino = await tokenFor(destino === 1 ? "admin" : "gestor");
+  const historial = await get(
+    `/users/${destino}/process-definitions/${definicion}/task-items/${item.id}/handovers`,
+    { token: tokenDestino },
+  );
   assert.equal(historial.status, 200, "el historial de relevos debe responder 200");
   const asientos = Array.isArray(historial.body) ? historial.body : (historial.body?.data ?? []);
   assert.ok(
@@ -175,10 +221,7 @@ test("relevo manual · traspasa el entregable, mueve al dueño del documento y d
 
   // Round-trip autolimpiante.
   if (original) {
-    await post(`/admin/sql/task-items/${item.id}/handover`, {
-      token,
-      body: { to_person_id: original, reason: "restauracion de la prueba" },
-    });
+    await relevar(item.id, { to_person_id: original, reason: "restauracion de la prueba" });
   }
 });
 
@@ -189,21 +232,24 @@ test("relevo manual · traspasa el entregable, mueve al dueño del documento y d
 // llenado terminó, pero todavía no se ha convocado a nadie a firmar. Un estado más y no se movería.
 test("un entregable avanzado pero ANTES de la firma SÍ vuelve a su ocupante", async () => {
   const token = await tokenFor("admin");
-  const candidato = (await listTaskItems(token)).find(
-    (r) => r.document_status === "Listo para firma" && r.assigned_person_id,
+  // El candidato necesita un puesto CON ocupante: reocuparlo es lo que dispara el relevo.
+  const conOcupante = await query(
+    `SELECT ti.id FROM task_items ti
+       JOIN position_assignments pa ON pa.position_id = ti.responsible_position_id AND pa.is_current = 1
+      WHERE ti.document_status = 'Listo para firma'`,
   );
-  assert.ok(candidato, "la fixture debe dejar un entregable en el borde («Listo para firma»)");
+  const ids = new Set(conOcupante.map((r) => Number(r.id)));
+  const candidato = (await listTaskItems(token)).find((r) => ids.has(Number(r.id)));
+  assert.ok(candidato, "la fixture debe dejar un entregable en el borde («Listo para firma») con su puesto ocupado");
 
-  const original = Number(candidato.assigned_person_id);
+  const original = candidato.assigned_person_id ? Number(candidato.assigned_person_id) : null;
   const intruso = original === 1 ? 2 : 1;
-  const cambio = await post(`/admin/sql/task-items/${candidato.id}/handover`, {
-    token,
-    body: { to_person_id: intruso, reason: "preparación del caso: responsable ajeno al puesto" },
+  const cambio = await relevar(candidato.id, {
+    to_person_id: intruso, reason: "preparación del caso: responsable ajeno al puesto",
   });
   assert.equal(cambio.status, 200, `no se pudo preparar el caso: ${JSON.stringify(cambio.body)}`);
 
-  const res = await post(RECONCILE, { token, body: {} });
-  assert.equal(res.status, 200);
+  const ocupante = await reocuparPuestoDe(token, candidato.id);
 
   const despues = (await listTaskItems(token)).find((r) => Number(r.id) === Number(candidato.id));
   assert.notEqual(
@@ -213,8 +259,8 @@ test("un entregable avanzado pero ANTES de la firma SÍ vuelve a su ocupante", a
   );
   assert.equal(
     Number(despues.assigned_person_id),
-    original,
-    "y vuelve al ocupante vigente de su puesto, que es el original",
+    ocupante,
+    "y vuelve al ocupante vigente de su puesto",
   );
 });
 
@@ -260,9 +306,8 @@ test("relevo · la solicitud de `task_assignee` sigue al nuevo responsable; la d
   await query("UPDATE participantes_declarados SET resolver_type = 'task_assignee' WHERE id = $1", [
     solicitudes[0].participante_id,
   ]);
-  const cambio = await post(`/admin/sql/task-items/${item.id}/handover`, {
-    token,
-    body: { to_person_id: otro, reason: "D3: la solicitud debe seguir al responsable" },
+  const cambio = await relevar(item.id, {
+    to_person_id: otro, reason: "D3: la solicitud debe seguir al responsable",
   });
   assert.equal(cambio.status, 200, `no se pudo preparar: ${JSON.stringify(cambio.body)}`);
 
@@ -278,9 +323,8 @@ test("relevo · la solicitud de `task_assignee` sigue al nuevo responsable; la d
     solicitudes[0].participante_id,
   ]);
   await query("UPDATE turnos SET persona_id = $1 WHERE id = $2", [otro, solicitudes[0].id]);
-  const vuelta = await post(`/admin/sql/task-items/${item.id}/handover`, {
-    token,
-    body: { to_person_id: original, reason: "D3: la de persona concreta NO debe moverse" },
+  const vuelta = await relevar(item.id, {
+    to_person_id: original, reason: "D3: la de persona concreta NO debe moverse",
   });
   assert.equal(vuelta.status, 200);
 

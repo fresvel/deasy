@@ -25,7 +25,6 @@ import {
   downloadSigned,
   getSignBatchStatus,
   requestSign,
-  requestSignBatch,
   requestSignBatchStart,
   validateSignedDocument
 } from "../controllers/firma_controller.js";
@@ -83,15 +82,6 @@ router.post(
   requirePermissions("signature_flows.read"),
   upload.fields([{ name: "pdf", maxCount: 1 }]),
   validateSignedDocument
-);
-
-router.post(
-  "/batch",
-  authMiddleware,
-  loadAccessContext,
-  requirePermissions("signature_flows.update"),
-  upload.fields([{ name: "pdf", maxCount: MAX_DOCUMENTOS_POR_LOTE }]),
-  requestSignBatch
 );
 
 router.post(

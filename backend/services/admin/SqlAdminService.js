@@ -232,7 +232,6 @@ export default class SqlAdminService {
     }
   }
   cloneProcessDefinitionChildren(...args) { return this.processDefinitionVersion.cloneProcessDefinitionChildren(...args); }
-  getProcessDefinitionLineaScope(...args) { return this.processDefinitionVersion.getProcessDefinitionLineaScope(...args); }
   getNextProcessDefinitionVersion(...args) { return this.processDefinitionVersion.getNextProcessDefinitionVersion(...args); }
 
   // Conteos agregados (solo lectura) para los resúmenes de Operación. Cada dominio se calcula de forma
@@ -1005,14 +1004,11 @@ export default class SqlAdminService {
   getProcessTargetScope(...args) { return this.taskAssignment.getProcessTargetScope(...args); }
   listResolvableCargos(...args) { return this.taskAssignment.listResolvableCargos(...args); }
   getResolvableCargoIdsByUnit(...args) { return this.taskAssignment.getResolvableCargoIdsByUnit(...args); }
-  reconcileOpenTaskItemAssignments(...args) { return this.taskAssignment.reconcileOpenTaskItemAssignments(...args); }
   handoverTaskItem(...args) { return this.taskAssignment.handoverTaskItem(...args); }
-  listStuckTaskItems(...args) { return this.taskAssignment.listStuckTaskItems(...args); }
-  // Estos DOS delegadores faltaban desde la extraccion del cluster, y sus dos endpoints estaban
-  // muertos: `service.<x> is not a function` -> 400. Ninguna prueba los tocaba. Es el mismo agujero
-  // que el guard del relevo manual, en el escalon de arriba: al partir una clase God, lo que no
-  // tiene contrato HTTP no se entera de que se quedo fuera.
-  listTaskItemHandovers(...args) { return this.taskAssignment.listTaskItemHandovers(...args); }
+  // Este delegador faltaba desde la extraccion del cluster, y su endpoint estaba muerto:
+  // `service.<x> is not a function` -> 400. Ninguna prueba lo tocaba. Es el mismo agujero que el
+  // guard del relevo manual, en el escalon de arriba: al partir una clase God, lo que no tiene
+  // contrato HTTP no se entera de que se quedo fuera.
   listSupervisorStuckTaskItems(...args) { return this.taskAssignment.listSupervisorStuckTaskItems(...args); }
   assertSupervisesTaskItem(...args) { return this.taskAssignment.assertSupervisesTaskItem(...args); }
 

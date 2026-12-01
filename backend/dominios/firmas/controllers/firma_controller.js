@@ -145,19 +145,6 @@ export const validateSignedDocument = async (req, res) => {
   }
 };
 
-// DEPRECADO: el endpoint legacy POST /sign/batch firmaba de forma síncrona sin persistir evidencia de
-// workflow ni estado de job. Sustituido por POST /sign/batch/start (asíncrono, con job persistido y
-// evidencia de firma). Se conserva la ruta para devolver 410 Gone y guiar a los clientes legacy.
-export const requestSignBatch = async (req, res) => {
-  // Libera cualquier archivo subido por multer para no dejar temporales.
-  liberarTemporales(req);
-  return res.status(410).json({
-    error: "Endpoint de firma masiva legacy retirado. Usa POST /sign/batch/start (procesa de forma asíncrona y persiste evidencia).",
-    code: "SIGN_BATCH_LEGACY_GONE",
-    use: "/sign/batch/start"
-  });
-};
-
 export const requestSignBatchStart = async (req, res) => {
   // ⚠️ AQUI EL `finally` NO PUEDE SER INCONDICIONAL, y es la diferencia con `requestSign`: el lote
   // se firma en SEGUNDO PLANO, asi que cuando esta funcion contesta 202 los ficheros todavia hacen

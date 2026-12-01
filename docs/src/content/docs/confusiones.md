@@ -30,7 +30,7 @@ Esta lista ahorra horas. Son incoherencias reales del repositorio, verificadas.
 
 12. **`docker/README.md` documenta puertos de RabbitMQ en qa y prod que los overlays ya no publican.**
 
-13. **`notification_router.js` duplica dos endpoints de `chat_router.js`.** (Hasta el 2026-12-01 había además dos routers idénticos para `/program` y `/units`, abiertos sin sesión; se retiraron.)
+13. ~~**El router de `/notifications` duplica dos endpoints de `chat_router.js`**~~ — **RESUELTO** el 2026-12-01: nadie usaba ni unos ni otros (las notificaciones llegan por Socket.IO) y se retiraron los cuatro. El mismo día se retiraron dos routers idénticos para `/program` y `/units`, abiertos sin sesión.
 
 14. **`backend/public/` esta vacia** pese a montarse con `express.static`.
 

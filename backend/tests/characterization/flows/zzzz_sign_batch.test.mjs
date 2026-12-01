@@ -126,7 +126,7 @@ after(async () => {
   await closeDb();
 });
 
-// ─── 1. La puerta de autenticación va PRIMERO en las ocho rutas de /sign ─────────────────────────
+// ─── 1. La puerta de autenticación va PRIMERO en las siete rutas de /sign ────────────────────────
 //
 // Es el guard más barato de romper al mover código (basta reordenar el array de middlewares en el
 // router) y el más caro si se rompe. Se fija para TODAS las rutas, no para una de muestra.
@@ -134,7 +134,6 @@ after(async () => {
 const RUTAS_SIN_TOKEN = [
   ["POST", "/sign"],
   ["POST", "/sign/validate"],
-  ["POST", "/sign/batch"],
   ["POST", "/sign/batch/start"],
   ["GET", "/sign/batch/cualquiera"],
   ["GET", "/sign/batch/cualquiera/download"],
@@ -239,13 +238,17 @@ test("POST /sign/validate sin fichero PDF -> 400", async () => {
   matchSnapshot(SUITE, "validate_sin_pdf", snapshotShape(res, OBJ_OPTS));
 });
 
-// ─── 3. El endpoint legacy de lote: 410 Gone con su código de migración ─────────────────────────
+// ─── 3. El endpoint legacy de lote ya no existe ─────────────────────────────────────────────────
+//
+// Hasta el 2026-12-01 `POST /sign/batch` contestaba 410 Gone y apuntaba a `/sign/batch/start`. Se
+// retiró en la auditoría de rutas (lote 3): ninguna pantalla ni servicio la llamaba. Se fija el 404,
+// con sesión (sin ella `/sign` da 401 exista o no la ruta), para que no vuelva.
 
-test("POST /sign/batch (legacy) -> 410 Gone y apunta al sustituto", async () => {
+test("POST /sign/batch (legacy, retirada) -> 404", async () => {
   const token = await tokenFor("usuario");
   const res = await post("/sign/batch", { token, form: { pdf: MINI_PDF } });
-  assert.equal(res.status, 410);
-  matchSnapshot(SUITE, "batch_legacy_gone", snapshotShape(res, OBJ_OPTS));
+  assert.equal(res.status, 404);
+  matchSnapshot(SUITE, "batch_legacy_retirada", { status: res.status });
 });
 
 // ─── 4. `requestSignBatchStart`: rechaza ANTES de crear el job ──────────────────────────────────

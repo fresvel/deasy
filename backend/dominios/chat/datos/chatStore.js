@@ -126,18 +126,6 @@ export async function findProcessThreadForParticipant(processId, personId) {
   return rows[0] || null;
 }
 
-export async function listConversationsForParticipant(personId, limit) {
-  const [rows] = await pool().query(
-    `SELECT c.* FROM chat_conversations c
-       JOIN chat_conversation_participants p
-         ON p.conversation_id = c.id AND p.person_id = ? AND p.left_at IS NULL
-      ORDER BY c.last_message_at DESC, c.updated_at DESC
-      LIMIT ?`,
-    [Number(personId), Number(limit)]
-  );
-  return rows;
-}
-
 export async function loadParticipants(conversationIds) {
   const map = new Map();
   if (!conversationIds.length) return map;
@@ -307,14 +295,6 @@ export async function findMessageForConversation(messageId, conversationId) {
 
 // --- Notificaciones ---
 
-export async function listNotifications(personId, limit) {
-  const [rows] = await pool().query(
-    `SELECT * FROM chat_notifications WHERE recipient_person_id = ? ORDER BY created_at DESC LIMIT ?`,
-    [Number(personId), Number(limit)]
-  );
-  return rows;
-}
-
 export async function insertNotification(fields) {
   const cols = Object.keys(fields);
   const placeholders = cols.map(() => "?").join(", ");
@@ -324,19 +304,6 @@ export async function insertNotification(fields) {
   );
   const [rows] = await pool().query(`SELECT * FROM chat_notifications WHERE id = ? LIMIT 1`, [res.insertId]);
   return rows[0];
-}
-
-export async function markNotificationsRead(personId, ids, readAt) {
-  await pool().query(
-    `UPDATE chat_notifications SET read_at = ?
-      WHERE id IN (?) AND recipient_person_id = ? AND read_at IS NULL`,
-    [readAt, ids, Number(personId)]
-  );
-  const [rows] = await pool().query(
-    `SELECT * FROM chat_notifications WHERE id IN (?) AND recipient_person_id = ? ORDER BY created_at DESC`,
-    [ids, Number(personId)]
-  );
-  return rows;
 }
 
 export async function markConversationNotificationsRead(personId, conversationId, readAt) {
