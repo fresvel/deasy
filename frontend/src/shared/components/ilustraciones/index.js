@@ -45,13 +45,16 @@ import IlusKey from "./IlusKey.vue";
 import IlusLibrary from "./IlusLibrary.vue";
 import IlusList from "./IlusList.vue";
 import IlusLock from "./IlusLock.vue";
+import IlusMaterialPdf from "./IlusMaterialPdf.vue";
+import IlusMaterialPowerpoint from "./IlusMaterialPowerpoint.vue";
+import IlusMaterialTable from "./IlusMaterialTable.vue";
+import IlusMaterialWord from "./IlusMaterialWord.vue";
 import IlusMindMap from "./IlusMindMap.vue";
 import IlusOrgUnit from "./IlusOrgUnit.vue";
 import IlusOrganization from "./IlusOrganization.vue";
 import IlusParallelTasks from "./IlusParallelTasks.vue";
 import IlusPlanner from "./IlusPlanner.vue";
 import IlusPlus from "./IlusPlus.vue";
-import IlusPrint from "./IlusPrint.vue";
 import IlusPrivacy from "./IlusPrivacy.vue";
 import IlusProcess from "./IlusProcess.vue";
 import IlusReading from "./IlusReading.vue";
@@ -65,7 +68,6 @@ import IlusTimeline from "./IlusTimeline.vue";
 import IlusTodoList from "./IlusTodoList.vue";
 import IlusTreeStructure from "./IlusTreeStructure.vue";
 import IlusUpload from "./IlusUpload.vue";
-import IlusVideoProjector from "./IlusVideoProjector.vue";
 import IlusWorkflow from "./IlusWorkflow.vue";
 
 const POR_CLAVE = {
@@ -123,13 +125,13 @@ const POR_CLAVE = {
   /* Las cabeceras de los modales y las zonas de soltar archivo. */
   "sesion-por-expirar": IlusHighPriority,
   "soltar-archivo": IlusUpload,
-  /* La zona de soltar dice QUÉ archivo espera. La colección no trae logos de formato: se usa lo
-     que el archivo ES — la hoja impresa (PDF), la hoja con texto (Word), la tabla (Excel), el
-     proyector (PowerPoint) y el candado de datos (el certificado .p12). */
-  "archivo-pdf": IlusPrint,
-  "archivo-word": IlusDocument,
-  "archivo-excel": IlusDataSheet,
-  "archivo-powerpoint": IlusVideoProjector,
+  /* La zona de soltar dice QUÉ archivo espera. Icons8 no trae iconos de formato, y éstos cuatro
+     son la única excepción a su colección: vienen de Material Icon Theme (MIT, ver
+     frontend/NOTICE), decisión del dueño del 2026-12-01. El certificado .p12 sigue en Icons8. */
+  "archivo-pdf": IlusMaterialPdf,
+  "archivo-word": IlusMaterialWord,
+  "archivo-excel": IlusMaterialTable,
+  "archivo-powerpoint": IlusMaterialPowerpoint,
   "archivo-certificado": IlusDataEncryption,
 };
 

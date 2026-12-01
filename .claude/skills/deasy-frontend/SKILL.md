@@ -461,9 +461,10 @@ Cuando una pantalla tiene grupos de tarjetas, cada grupo va en un `AppPanelConPe
 - **Alta y en columna** (160 px): arriba la imagen de 64 px, debajo la acción corta y, si hay
   archivo, su nombre en verde. La ayuda va en `help-text`, que sale como `title`. Sin icono de
   trazo. *Descartado (dueño, 2026-12-01):* una fila de 60 px con el texto al lado de la imagen.
-- **La imagen dice qué archivo espera**, y la saca sola de `accept`: PDF → `print`, Word →
-  `document`, Excel → `data_sheet`, PowerPoint → `video_projector`, `.p12` → `data_encryption`;
-  si mezcla tipos, `upload`. La colección no trae logos de formato y no se traen de otra.
+- **La imagen dice qué archivo espera**, y la saca sola de `accept`: PDF, Word, Excel y
+  PowerPoint llevan su icono de formato (Material Icon Theme, la única excepción a la colección:
+  ver `deasy-ilustraciones` §3); `.p12` → `data_encryption`; si mezcla tipos, `upload`.
+  *Descartado (dueño, 2026-12-01):* `print` para PDF y `document` para Word.
 - `variant="inline"` la tumba en una fila (imagen de 40 px), sólo cuando va entre botones: la
   cabecera de la firma y la tarjeta del entregable.
 - Si el archivo lo lleva el padre, pásalo por `file-name`, no por `help-text`.

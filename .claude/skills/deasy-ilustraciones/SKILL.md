@@ -53,6 +53,11 @@ python3 -I $S comprobar                      # sale con 1 si un componente o el 
 
 1. **Una sola colección.** Mezclar dos se nota en tarjetas contiguas: el grosor y la perspectiva
    cambian. Si la colección no tiene el concepto, se dice, no se trae de otra.
+   **La única excepción son los iconos de formato de archivo** (PDF, Word, Excel, PowerPoint), que
+   Icons8 no trae: vienen de **Material Icon Theme** (MIT, commit fijado en el script), con el
+   prefijo `material:` (`anadir material:pdf`, `lista --fuente material`). Lo decidió el dueño el
+   2026-12-01 tras descartar `print` y `document` para PDF y Word. Los cuatro van juntos, para que
+   la fila de formatos no mezcle estilos. Para cualquier otra cosa, la regla de arriba sigue.
 2. **Que se lea al tamaño real**: 80 px en la tarjeta, 64 px en la cabecera de portada
    (`AppPageHeader size="hero"`), 40 px en el «Volver» (`AppBackButton`), en el botón y en la
    cabecera del chat, 32 px en las pestañas del chat, que es el mínimo. Una figura central, no una escena. Se mira en la hoja de contacto antes de añadir.

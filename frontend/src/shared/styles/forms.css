@@ -370,6 +370,12 @@
         @apply flex-1 items-start;
     }
 
+    /* La letra de la acción es la del nombre de una tarjeta de menú (`.deasy-tile-simple__nombre`,
+       surfaces.css): 14 px, peso 500, `text-body` (dueño, 2026-12-01). Antes, `deasy-rotulo`. */
+    .deasy-dropzone__accion {
+        @apply text-theme-sm font-medium text-body;
+    }
+
     .deasy-dropzone__archivo {
         @apply block max-w-full truncate text-theme-xs font-semibold text-success;
     }

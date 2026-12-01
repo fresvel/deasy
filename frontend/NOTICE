@@ -61,3 +61,29 @@ De ahí viene la geometría de las ilustraciones de `src/shared/components/ilust
 `Ilus<Nombre>.vue` es el icono del mismo nombre de la colección (`IlusFlowChart` es
 `flow_chart`). Los colores no son los originales: cada relleno se sustituyó por una clase que
 lee de un token de Deasy.
+
+────────────────────────────────────────────────────────────────────────────────────────────────
+
+Material Icon Theme — https://github.com/material-extensions/vscode-material-icon-theme
+Copyright (c) 2025 Material Extensions. Licencia MIT (LICENSE del repositorio, commit
+6a3f046ad2834aa5ab5f13691e4cb888c80c8045):
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+De ahí, y sólo de ahí, vienen los cuatro iconos de formato de archivo de
+`src/shared/components/ilustraciones/IlusMaterial*.vue` (pdf, word, table, powerpoint), que
+Icons8 no trae. Geometría original escalada de 24 a 48; los colores, sustituidos por tokens.
+Las formas evocan los programas de esos formatos; se usan sólo para nombrar el tipo de archivo.

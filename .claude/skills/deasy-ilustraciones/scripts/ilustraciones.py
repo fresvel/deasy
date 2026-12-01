@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Las ilustraciones de Deasy: de la colección Icons8 Flat Color Icons a componentes con tokens.
+"""Las ilustraciones de Deasy: de sus colecciones a componentes con tokens.
 
-    ilustraciones.py lista [--buscar PALABRA]        qué hay en la colección
+La colección es Icons8 Flat Color Icons. La única excepción es Material Icon Theme, y sólo
+para los iconos de FORMATO de archivo (PDF, Word, Excel, PowerPoint), que Icons8 no trae
+(decisión del dueño, 2026-12-01). Un nombre sin prefijo es de Icons8; `material:pdf`, de la otra.
+
+    ilustraciones.py lista [--buscar PALABRA] [--fuente material]  qué hay en la colección
     ilustraciones.py hoja NOMBRE... [--salida F.png] hoja de contacto para elegir
     ilustraciones.py anadir NOMBRE...                añade imágenes y regenera
     ilustraciones.py generar                         regenera todas las que ya hay
@@ -35,9 +39,43 @@ DIR_COMP = FRONT / "src/shared/components/ilustraciones"
 CSS = FRONT / "src/shared/styles/surfaces.css"
 TOKENS = FRONT / "src/shared/styles/tokens.css"
 
-COLECCION = "icons8/flat-color-icons"
-COMMIT = "1bf90d5ff118bc6690120ff9fdfe234565b7e414"
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "deasy-ilustraciones" / COMMIT
+# Cada fuente, fijada a un commit. `escala` lleva su lienzo al de 48×48 de Icons8.
+FUENTES = {
+    "icons8": {
+        "titulo": "Icons8 Flat Color Icons",
+        "repo": "icons8/flat-color-icons",
+        "commit": "1bf90d5ff118bc6690120ff9fdfe234565b7e414",
+        "carpeta": "svg",
+        "lienzo": "0 0 48 48",
+        "escala": 1,
+    },
+    "material": {
+        "titulo": "Material Icon Theme",
+        "repo": "material-extensions/vscode-material-icon-theme",
+        "commit": "6a3f046ad2834aa5ab5f13691e4cb888c80c8045",
+        "carpeta": "icons",
+        "lienzo": "0 0 24 24",
+        "escala": 2,
+        # El naranja de PowerPoint cae a 14°, justo del lado rojo del corte de 15°, y saldría
+        # igual que el PDF. Se fija su familia aquí y no moviendo el corte: moverlo cambia cuatro
+        # ilustraciones de Icons8 que ya están en uso.
+        "familias": {"#e64a19": "orange"},
+    },
+}
+RAIZ_CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "deasy-ilustraciones"
+
+
+def partir(nombre):
+    """`material:pdf` -> ("material", "pdf"); `upload` -> ("icons8", "upload")."""
+    fuente, _, icono = nombre.rpartition(":")
+    fuente = fuente or "icons8"
+    if fuente not in FUENTES:
+        fallar(f"«{fuente}» no es una fuente: {', '.join(FUENTES)}")
+    return fuente, icono
+
+
+def cache_de(fuente):
+    return RAIZ_CACHE / FUENTES[fuente]["commit"]
 
 MARCA_INICIO = "    /* ilustraciones:inicio — generado por el skill deasy-ilustraciones; no se edita a mano */"
 MARCA_FIN = "    /* ilustraciones:fin */"
@@ -61,36 +99,44 @@ def fallar(msg):
 # ── la colección ─────────────────────────────────────────────────────────────────────────────
 
 def leer_svg(nombre, desde=None):
+    fuente, icono = partir(nombre)
+    f = FUENTES[fuente]
     if desde:
-        ruta = Path(desde) / f"{nombre}.svg"
+        ruta = Path(desde) / f"{icono}.svg"
         if not ruta.exists():
             fallar(f"«{nombre}» no está en {desde}")
         return ruta.read_text()
-    ruta = CACHE / f"{nombre}.svg"
+    cache = cache_de(fuente)
+    ruta = cache / f"{icono}.svg"
     if not ruta.exists():
-        url = f"https://raw.githubusercontent.com/{COLECCION}/{COMMIT}/svg/{nombre}.svg"
+        url = f"https://raw.githubusercontent.com/{f['repo']}/{f['commit']}/{f['carpeta']}/{icono}.svg"
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl"}), timeout=30) as r:
                 datos = r.read().decode()
         except Exception as e:  # noqa: BLE001 — se informa y se sale
             fallar(f"no se pudo descargar «{nombre}» ({e}). ¿Existe? Pruébalo con `lista --buscar`")
-        CACHE.mkdir(parents=True, exist_ok=True)
+        cache.mkdir(parents=True, exist_ok=True)
         ruta.write_text(datos)
     return ruta.read_text()
 
 
-def nombres_de_la_coleccion(desde=None):
+def nombres_de_la_coleccion(desde=None, fuente="icons8"):
+    """Los nombres tal como se piden: sin prefijo los de Icons8, con `fuente:` los demás."""
+    pre = "" if fuente == "icons8" else f"{fuente}:"
     if desde:
-        return sorted(p.stem for p in Path(desde).glob("*.svg"))
-    indice = CACHE / "_indice.json"
+        return sorted(pre + p.stem for p in Path(desde).glob("*.svg"))
+    f, cache = FUENTES[fuente], cache_de(fuente)
+    indice = cache / "_indice.json"
     if not indice.exists():
-        url = f"https://api.github.com/repos/{COLECCION}/git/trees/{COMMIT}?recursive=1"
+        url = f"https://api.github.com/repos/{f['repo']}/git/trees/{f['commit']}?recursive=1"
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl"}), timeout=30) as r:
             arbol = json.load(r)
-        nombres = sorted(t["path"][4:-4] for t in arbol["tree"] if t["path"].startswith("svg/") and t["path"].endswith(".svg"))
-        CACHE.mkdir(parents=True, exist_ok=True)
+        carpeta = f["carpeta"] + "/"
+        nombres = sorted(t["path"][len(carpeta):-4] for t in arbol["tree"]
+                         if t["path"].startswith(carpeta) and t["path"].endswith(".svg") and "/" not in t["path"][len(carpeta):])
+        cache.mkdir(parents=True, exist_ok=True)
         indice.write_text(json.dumps(nombres))
-    return json.loads(indice.read_text())
+    return [pre + n for n in json.loads(indice.read_text())]
 
 
 # ── del color al token ───────────────────────────────────────────────────────────────────────
@@ -118,8 +164,9 @@ def luminosidad(h):
     return 116 * (y ** (1 / 3) if y > 0.008856 else 7.787 * y + 16 / 116) - 16
 
 
-def token(h, pal):
-    """La familia la decide el tono; el escalón, el que más se parece en luminosidad."""
+def token(h, pal, familia=None):
+    """La familia la decide el tono (o la fuente, si la fija); el escalón, el que más se parece en
+    luminosidad."""
     r, g, b = rgb(h)
     tono = colorsys.rgb_to_hls(r, g, b)[0] * 360
     croma = max(r, g, b) - min(r, g, b)
@@ -141,6 +188,7 @@ def token(h, pal):
         fam = "brand"
     else:
         fam = "error"
+    fam = familia or fam
     escalones = [(s, hx) for (f, s), hx in pal.items() if f == fam and 950 > s >= MINIMO.get(fam, 100)]
     return f"{fam}-{min(escalones, key=lambda t: abs(luminosidad(t[1]) - luminosidad(h)))[0]}"
 
@@ -162,7 +210,7 @@ def orden_token(t):
 # ── los componentes ──────────────────────────────────────────────────────────────────────────
 
 def componente_de(nombre):
-    return "Ilus" + "".join(p.capitalize() for p in re.split(r"[_-]", nombre))
+    return "Ilus" + "".join(p.capitalize() for p in re.split(r"[_:-]", nombre))
 
 
 def nombres_actuales():
@@ -181,13 +229,18 @@ def construir(nombre, pal, usados, desde=None):
     malo = PROHIBIDO.findall(s)
     if malo:
         fallar(f"«{nombre}» trae {sorted(set(malo))}: no se puede pasar a tokens sin perder algo")
+    f = FUENTES[partir(nombre)[0]]
     vb = re.search(r'viewBox="([^"]+)"', s)
-    if not vb or vb.group(1) != "0 0 48 48":
-        fallar(f"«{nombre}» no tiene el lienzo de 48×48 de la colección")
+    if not vb or vb.group(1) != f["lienzo"]:
+        fallar(f"«{nombre}» no tiene el lienzo {f['lienzo']} de su colección")
     cuerpo = s[s.index(">", s.index("<svg")) + 1:s.rindex("</svg>")].strip("\n")
+    if f["escala"] != 1:
+        # Se lleva al lienzo de 48 entero: un solo grupo escalado, sin tocar la geometría.
+        cuerpo = f'<g transform="scale({f["escala"]})">\n{cuerpo}\n</g>'
+
 
     def a_clase(m):
-        t = token(m.group(1), pal)
+        t = token(m.group(1), pal, f.get("familias", {}).get(m.group(1).lower()))
         usados.add(t)
         return f'class="deasy-ilus-{t}"'
 
@@ -203,7 +256,7 @@ def construir(nombre, pal, usados, desde=None):
         if l.startswith("<g") and not l.endswith("/>") and "</g>" not in l:
             nivel += 1
     return (
-        f"""<!-- Ilustración «{nombre}» de Icons8 Flat Color Icons (MIT), ver frontend/NOTICE. La geometría es la
+        f"""<!-- Ilustración «{nombre}» de {f['titulo']} (MIT), ver frontend/NOTICE. La geometría es la
      original; los colores no: cada relleno es una clase `deasy-ilus-*` de surfaces.css, que lee
      de un token. -->
 <template>
@@ -253,10 +306,13 @@ def hoja(nombres, salida, desde=None):
     for i, n in enumerate(nombres):
         s = leer_svg(n, desde)
         # Se pinta con los colores YA convertidos a token: es lo que se verá en la aplicación.
-        s = re.sub(r'fill="(#[0-9A-Fa-f]{3,6})"', lambda m: f'fill="{hex_de(token(m.group(1), pal), pal)}"', s)
+        fams = FUENTES[partir(n)[0]].get("familias", {})
+        s = re.sub(r'fill="(#[0-9A-Fa-f]{3,6})"',
+                   lambda m: f'fill="{hex_de(token(m.group(1), pal, fams.get(m.group(1).lower())), pal)}"', s)
         cuerpo = s[s.index(">", s.index("<svg")) + 1:s.rindex("</svg>")]
         x, y = (i % col) * celda, (i // col) * celda
-        partes.append(f'<g transform="translate({x + 25},{y + 10}) scale(1.67)">{cuerpo}</g>'
+        escala = 1.67 * FUENTES[partir(n)[0]]["escala"]
+        partes.append(f'<g transform="translate({x + 25},{y + 10}) scale({escala})">{cuerpo}</g>'
                       f'<text x="{x + celda / 2}" y="{y + 115}" font-size="12" text-anchor="middle" '
                       f'font-family="sans-serif">{n}</text>')
     partes.append("</svg>")
@@ -278,6 +334,7 @@ def main():
     sub = ap.add_subparsers(dest="orden", required=True)
     p = sub.add_parser("lista")
     p.add_argument("--buscar", default="")
+    p.add_argument("--fuente", default="icons8", choices=list(FUENTES))
     p = sub.add_parser("hoja")
     p.add_argument("nombres", nargs="+")
     p.add_argument("--salida", default="ilustraciones-hoja.png")
@@ -288,7 +345,7 @@ def main():
     a = ap.parse_args()
 
     if a.orden == "lista":
-        todos = nombres_de_la_coleccion(a.desde)
+        todos = nombres_de_la_coleccion(a.desde, a.fuente)
         ya = set(nombres_actuales())
         for n in todos:
             if a.buscar.lower() in n:

@@ -56,7 +56,7 @@
         @drop.prevent.stop="handleDrop"
       />
       <span class="deasy-dropzone__textos">
-        <span class="deasy-rotulo">{{ actionText }}</span>
+        <span class="deasy-dropzone__accion">{{ actionText }}</span>
         <span v-if="nombreArchivo" class="deasy-dropzone__archivo" :title="nombreArchivo">{{ nombreArchivo }}</span>
       </span>
       <AppDeleteButton

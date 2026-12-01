@@ -398,6 +398,7 @@
     .deasy-ilus-brand-400 { fill: var(--color-brand-400); }
     .deasy-ilus-brand-500 { fill: var(--color-brand-500); }
     .deasy-ilus-brand-600 { fill: var(--color-brand-600); }
+    .deasy-ilus-brand-700 { fill: var(--color-brand-700); }
     .deasy-ilus-brand-900 { fill: var(--color-brand-900); }
     .deasy-ilus-gray-200 { fill: var(--color-gray-200); }
     .deasy-ilus-gray-300 { fill: var(--color-gray-300); }
@@ -407,7 +408,6 @@
     .deasy-ilus-gray-700 { fill: var(--color-gray-700); }
     .deasy-ilus-gray-800 { fill: var(--color-gray-800); }
     .deasy-ilus-success-100 { fill: var(--color-success-100); }
-    .deasy-ilus-success-300 { fill: var(--color-success-300); }
     .deasy-ilus-success-400 { fill: var(--color-success-400); }
     .deasy-ilus-success-500 { fill: var(--color-success-500); }
     .deasy-ilus-success-600 { fill: var(--color-success-600); }
