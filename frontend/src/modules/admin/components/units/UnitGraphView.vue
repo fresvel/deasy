@@ -274,6 +274,9 @@
         <p v-if="!hayTiposColegiados && !createContext?.clase" class="m-0 text-xs text-muted">
           Para agregar un órgano —un consejo, un comité— hace falta un tipo de unidad de naturaleza «colegiado». Se crea en Tipos de unidad.
         </p>
+        <p v-else-if="faltaTipoDeLaFuncion" class="m-0 text-xs text-muted">
+          Aún no hay un tipo de unidad colegiado con función {{ FUNCIONES_DE_ORGANO[createContext.clase] }}. Se crea en Tipos de unidad.
+        </p>
         <label class="deasy-form-label">
           Slug <span class="font-normal text-muted">(opcional)</span>
           <input v-model="createForm.slug" type="text" class="deasy-control" placeholder="se deriva del nombre" />
@@ -1341,7 +1344,6 @@ const buildGraph = () => {
         ...u,
         editable: props.editable,
         onAddChild,
-        organosQueAdmite: funcionesConTipo.value,
         onToggleCollapse: toggleCollapse,
         onFocus: enfocar,
         onUnfocus: volverDelEnfoque,
@@ -1903,10 +1905,6 @@ const openCreateUnit = (mode, parentUnitId, anchorName, clase = "") => {
 const onAddChild = (unitId, clase = "") => {
   openCreateUnit("child", unitId, nodeNameById.value.get(String(unitId)), clase);
 };
-// Qué «+» de órgano ofrece un nodo: sólo los de una función que tenga algún tipo de unidad.
-const funcionesConTipo = computed(() =>
-  Object.fromEntries(Object.keys(FUNCIONES_DE_ORGANO).map((funcion) => [funcion, tiposDeLaClase(funcion).length > 0]))
-);
 
 // UNA UNIDAD HIJA O UN ÓRGANO, EN EL MISMO DIÁLOGO (frente 28, D-07). Lo decide el tipo que se elige:
 // un tipo colegiado crea un órgano, unido a su unidad por «es órgano de» y no por la relación
@@ -1918,6 +1916,12 @@ const tipoElegidoAlCrear = computed(() =>
 );
 const seCreaUnOrgano = computed(() => esColegiado(tipoElegidoAlCrear.value));
 const hayTiposColegiados = computed(() => unitTypes.value.some(esColegiado));
+// El «+» de un órgano sale siempre; si su función aún no tiene tipo, el diálogo lo dice en vez de
+// ofrecer una lista vacía sin explicación.
+const faltaTipoDeLaFuncion = computed(() => {
+  const clase = createContext.value?.clase;
+  return Boolean(FUNCIONES_DE_ORGANO[clase]) && tiposDeLaClase(clase).length === 0;
+});
 const tiposParaCrear = computed(() => {
   const tipos = tiposDeLaClase(createContext.value?.clase || "");
   return [

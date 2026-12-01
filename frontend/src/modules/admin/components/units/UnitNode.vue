@@ -39,17 +39,18 @@
          Eran dos botones grises apilados a la derecha, y nada decía qué clase de cosa agregaba cada
          uno. Ahora el «+» de arriba agrega un órgano de gobierno —que se dibuja encima—, el de la
          derecha uno de asesoría, el de la izquierda uno de control, y el de abajo una unidad hija.
-         Los de órgano sólo salen si existe algún tipo de unidad con esa función.
+         Los de órgano salen siempre (dueño, 2026-12-01): antes sólo si existía un tipo de unidad con
+         esa función, y una base recién sembrada los escondía todos. Si falta el tipo, lo dice el diálogo.
          «Ver sólo esta rama» no agrega nada: va en la esquina de abajo, cuadrado. -->
     <div v-if="hover" class="nodrag nopan">
       <template v-if="data.editable && !esOrgano">
-        <button v-if="data.organosQueAdmite?.gobierno" type="button" class="graph-node__punto graph-node__punto--arriba" title="Agregar órgano de gobierno" aria-label="Agregar órgano de gobierno" @click.stop="data.onAddChild?.(data.id, 'gobierno')">
+        <button type="button" class="graph-node__punto graph-node__punto--arriba" title="Agregar órgano de gobierno" aria-label="Agregar órgano de gobierno" @click.stop="data.onAddChild?.(data.id, 'gobierno')">
           <IconPlus class="h-3.5 w-3.5" />
         </button>
-        <button v-if="data.organosQueAdmite?.asesoria" type="button" class="graph-node__punto graph-node__punto--derecha" title="Agregar órgano de asesoría" aria-label="Agregar órgano de asesoría" @click.stop="data.onAddChild?.(data.id, 'asesoria')">
+        <button type="button" class="graph-node__punto graph-node__punto--derecha" title="Agregar órgano de asesoría" aria-label="Agregar órgano de asesoría" @click.stop="data.onAddChild?.(data.id, 'asesoria')">
           <IconPlus class="h-3.5 w-3.5" />
         </button>
-        <button v-if="data.organosQueAdmite?.control" type="button" class="graph-node__punto graph-node__punto--izquierda" title="Agregar órgano de control" aria-label="Agregar órgano de control" @click.stop="data.onAddChild?.(data.id, 'control')">
+        <button type="button" class="graph-node__punto graph-node__punto--izquierda" title="Agregar órgano de control" aria-label="Agregar órgano de control" @click.stop="data.onAddChild?.(data.id, 'control')">
           <IconPlus class="h-3.5 w-3.5" />
         </button>
       </template>
