@@ -41,28 +41,28 @@
         </div>
 
         <div class="flex items-center justify-start xl:justify-end gap-3 flex-wrap">
-          <AdminButton
+          <AppButton
             v-if="signMode !== 'token'"
             variant="danger-outline"
             @click="openDeleteModal"
           >
             Eliminar
-          </AdminButton>
-          <AdminButton
+          </AppButton>
+          <AppButton
             v-if="!requestMode"
             variant="primary-outline"
             @click="submitTokenAction"
           >
             Firmar por token
-          </AdminButton>
-          <AdminButton
+          </AppButton>
+          <AppButton
             variant="primary-outline"
             @click="submitAction"
           >
             <IconSignature v-if="!requestMode" class="w-5 h-5" stroke-width="2" />
             <IconSend v-else class="w-5 h-5" stroke-width="2" />
             {{ requestMode ? 'Enviar' : 'Firmar' }}
-          </AdminButton>
+          </AppButton>
         </div>
       </div>
     </div>
@@ -110,14 +110,14 @@
  />
           </div>
           <div class="flex flex-col gap-3">
-            <AdminButton
+            <AppButton
               variant="primary-outline"
               :disabled="!workflowSignContext?.preloadPdfPath"
               @click="retryWorkflowPdfLoad"
             >
               Reintentar carga automática
-            </AdminButton>
-            <AdminButton variant="neutral-outline" icon-only title="Limpiar PDF actual" aria-label="Limpiar PDF actual" @click="goBackToStart"><IconEraser class="h-5 w-5" /></AdminButton>
+            </AppButton>
+            <AppButton variant="neutral-outline" icon-only title="Limpiar PDF actual" aria-label="Limpiar PDF actual" @click="goBackToStart"><IconEraser class="h-5 w-5" /></AppButton>
           </div>
         </div>
       </div>
@@ -381,9 +381,9 @@
           </select>
         </div>
         <div class="flex items-end justify-end">
-          <AdminButton variant="primary-outline" class-name="w-full md:w-auto" @click="clearSignerFilters">
+          <AppButton variant="primary-outline" class-name="w-full md:w-auto" @click="clearSignerFilters">
             Limpiar filtros
-          </AdminButton>
+          </AppButton>
         </div>
       </div>
 
@@ -420,12 +420,12 @@
       <p v-if="userSearchError" class="text-danger text-sm font-medium mt-1 mb-0">{{ userSearchError }}</p>
     </div>
     <template #footer>
-      <AdminButton variant="danger-outline" data-modal-dismiss>
+      <AppButton variant="danger-outline" data-modal-dismiss>
         Cancelar
-      </AdminButton>
-      <AdminButton variant="primary-outline" @click="confirmSigner">
+      </AppButton>
+      <AppButton variant="primary-outline" @click="confirmSigner">
         Guardar y Asignar
-      </AdminButton>
+      </AppButton>
     </template>
   </AppModalShell>
 
@@ -442,9 +442,9 @@
       ¿Deseas eliminar este campo de firma? Esta acción no se puede deshacer.
     </p>
     <template #footer>
-      <AdminButton variant="danger-outline" @click="confirmDeleteField">
+      <AppButton variant="danger-outline" @click="confirmDeleteField">
         Eliminar
-      </AdminButton>
+      </AppButton>
     </template>
   </AppModalShell>
 
@@ -499,9 +499,9 @@
             <div class="text-sm font-bold text-strong">Certificados disponibles</div>
             <div class="text-xs text-muted">Puedes gestionarlos aquí sin salir de la vista de firmas.</div>
           </div>
-          <AdminButton variant="primary-outline" @click="openCertificatesManagerModal">
+          <AppButton variant="primary-outline" @click="openCertificatesManagerModal">
             Gestionar certificados
-          </AdminButton>
+          </AppButton>
         </div>
 
         <div v-if="isLoadingCertificates" class="text-sm text-muted font-medium py-3">
@@ -553,12 +553,12 @@
       <p v-if="signError" class="mb-0 text-sm font-medium text-danger">{{ signError }}</p>
     </div>
     <template #footer>
-      <AdminButton variant="danger-outline" data-modal-dismiss :disabled="isSigning">
+      <AppButton variant="danger-outline" data-modal-dismiss :disabled="isSigning">
         Cancelar
-      </AdminButton>
-      <AdminButton variant="primary-outline" :disabled="isSigning" @click="confirmSign">
+      </AppButton>
+      <AppButton variant="primary-outline" :disabled="isSigning" @click="confirmSign">
         {{ isSigning ? "Firmando..." : "Confirmar firma" }}
-      </AdminButton>
+      </AppButton>
     </template>
   </AppModalShell>
 
@@ -575,8 +575,8 @@
           {{ signResultMessage || `El documento fue firmado correctamente con ${signedFieldsCount} campo(s).` }}
         </p>
         <div v-if="signedAlmacenPath" class="flex flex-wrap gap-3">
-          <AdminButton variant="primary-outline" @click="viewSignedDocument">Visualizar documento</AdminButton>
-          <AdminButton variant="primary-outline" @click="downloadSignedDocument">Descargar documento</AdminButton>
+          <AppButton variant="primary-outline" @click="viewSignedDocument">Visualizar documento</AppButton>
+          <AppButton variant="primary-outline" @click="downloadSignedDocument">Descargar documento</AppButton>
         </div>
     </div>
     <p v-else class="mb-0 text-sm text-danger font-medium">{{ signResultMessage || signError || 'No se pudo completar la firma. Revisa el certificado, la contraseña o el PDF del recorrido.' }}</p>
@@ -819,7 +819,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import SignatureBox from '@/modules/firmas/components/SignatureBox.vue';
   import UserCertificatesPanel from '@/modules/firmas/components/UserCertificatesPanel.vue';
   import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
-  import AdminButton from '@/shared/components/buttons/AppButton.vue';
+  import AppButton from '@/shared/components/buttons/AppButton.vue';
   import SToggle from '@/shared/components/forms/SToggle.vue';
   import Loading from '@/shared/components/feedback/Loading.vue';
   import MultiSignerPanel from '@/modules/firmas/components/MultiSignerPanel.vue';
