@@ -37,6 +37,7 @@ import {
 } from "../services/PdfSigningService.js";
 import {
   buildSignedBatchArchive,
+  planSignedBatchDownload,
   createBatchJob,
   getOwnedBatchJob,
   parseBatchDocumentContexts,
@@ -239,12 +240,20 @@ export const downloadSignBatch = async (req, res) => {
       return res.status(400).json({ error: "Este lote no tiene documentos firmados para descargar." });
     }
 
+    const plan = planSignedBatchDownload(jobId, signedResults);
+    if (plan.kind === "pdf") {
+      const stream = await getAlmacenObjectStream(plan.bucket, plan.objectPath);
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(plan.fileName)}`);
+      return stream.pipe(res);
+    }
+
     const archive = await buildSignedBatchArchive(jobId, signedResults);
     workspace = archive.workspace;
 
     res.setHeader("Content-Type", "application/zip");
-    res.setHeader("Content-Disposition", `attachment; filename="firmas-lote-${jobId}.zip"`);
-    res.download(archive.zipPath, `firmas-lote-${jobId}.zip`, () => {
+    res.setHeader("Content-Disposition", `attachment; filename="${plan.fileName}"`);
+    res.download(archive.zipPath, plan.fileName, () => {
       fs.rm(archive.workspace, { recursive: true, force: true }, () => {});
       fs.rm(archive.zipPath, { force: true }, () => {});
     });

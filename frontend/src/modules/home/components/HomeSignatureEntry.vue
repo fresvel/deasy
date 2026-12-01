@@ -6,39 +6,12 @@
 
     <section id="signature-launchers">
       <FirmarPdf
-        :show-start-heading="false"
-        :enable-home-shortcuts="true"
         @open-general-multisigner="openGeneralMultiSignerModal"
         @open-home-multisigner="openAllPendingInMultiSigner"
         @open-home-pending="openPendingModal"
-        @open-sign-modal="handleOpenSignModal"
         @open-request-modal="handleOpenRequestModal"
       />
     </section>
-
-    <AppModalShell
-      controlled
-      :open="signModalOpen"
-      labelled-by="home-signature-sign-modal"
-      :imagen="ilustracionDe('firmar-documento')"
-      rotulo="Firmador singular"
-      title="Firmar documento"
-      size="xl"
-      dialog-class="max-w-[108rem]"
-      content-class="flex max-h-[calc(100vh-4rem)] flex-col"
-      body-class="flex-1 min-h-0 overflow-y-auto p-0"
-      @close="closeSignModal"
-    >
-      <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
-        <FirmarPdf
-          ref="signModalRef"
-          embedded
-          :show-start-heading="false"
-          launcher-mode="sign"
-          @request-close="closeSignModal"
-        />
-      </div>
-    </AppModalShell>
 
     <AppModalShell
       controlled
@@ -57,7 +30,6 @@
         <FirmarPdf
           ref="requestModalRef"
           embedded
-          :show-start-heading="false"
           launcher-mode="request"
           @request-close="closeRequestModal"
         />
@@ -344,12 +316,10 @@ const selectedIds = ref([]);
 const pendingModalOpen = ref(false);
 const generalMultiSignerOpen = ref(false);
 const multiSignerOpen = ref(false);
-const signModalOpen = ref(false);
 const requestModalOpen = ref(false);
 const pendingPreparation = ref(false);
 const multiSignerError = ref("");
 const rowActionLoading = ref({});
-const signModalRef = ref(null);
 const requestModalRef = ref(null);
 const generalMultiSignerRef = ref(null);
 const multiSignerRef = ref(null);
@@ -583,18 +553,6 @@ const closePendingModal = () => {
   pendingModalOpen.value = false;
 };
 
-const openSignModal = async (files = []) => {
-  if (!files.length) return;
-  await signModalRef.value?.resetToStart?.();
-  await signModalRef.value?.openSingleFlowWithFiles?.(files, "sign");
-  signModalOpen.value = true;
-};
-
-const closeSignModal = () => {
-  signModalOpen.value = false;
-  signModalRef.value?.resetToStart?.();
-};
-
 const openRequestModal = async (files = []) => {
   if (!files.length) return;
   await requestModalRef.value?.resetToStart?.();
@@ -605,10 +563,6 @@ const openRequestModal = async (files = []) => {
 const closeRequestModal = () => {
   requestModalOpen.value = false;
   requestModalRef.value?.resetToStart?.();
-};
-
-const handleOpenSignModal = async (payload = {}) => {
-  await openSignModal(Array.isArray(payload?.files) ? payload.files : []);
 };
 
 const handleOpenRequestModal = async (payload = {}) => {

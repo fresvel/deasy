@@ -296,6 +296,23 @@ export const startBatchSigningLoop = ({ job, files, context, batchDocumentFields
 export const selectSignedResults = (job) =>
   (Array.isArray(job?.results) ? job.results : []).filter((item) => item.status === "success" && item.signedPath);
 
+// QUÉ SE DESCARGA de un lote (2026-12-01): con un solo documento firmado, ese PDF tal cual; con
+// varios, el ZIP con la estructura de carpetas. Antes era siempre un ZIP, también con un PDF solo, y
+// el multifirmador es hoy la única forma de firmar un documento suelto. El nombre del PDF es el de
+// la entrada del ZIP, sin carpetas: el mismo saneado, para que un nombre hostil no cambie.
+export const planSignedBatchDownload = (jobId, signedResults) => {
+  if (signedResults.length === 1) {
+    const [result] = signedResults;
+    return {
+      kind: "pdf",
+      bucket: result.signedBucket || ALMACEN_USERS_BUCKET,
+      objectPath: result.signedPath,
+      fileName: path.posix.basename(sanitizeRelativePdfPath(result.relativePath, result.fileName, 0)),
+    };
+  }
+  return { kind: "zip", fileName: `firmas-lote-${jobId}.zip` };
+};
+
 // Baja los PDF firmados a un directorio temporal reconstruyendo la estructura de carpetas de
 // entrada y los empaqueta en un ZIP. Devuelve las dos rutas para que quien llame las limpie.
 export const buildSignedBatchArchive = async (jobId, signedResults) => {

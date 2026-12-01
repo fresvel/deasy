@@ -13,6 +13,7 @@ import {
   sanitizeRelativePdfPath,
   selectOwnedBatchJob,
   selectSignedResults,
+  planSignedBatchDownload,
 } from "./BatchSigningService.js";
 
 // --- sanitizeRelativePdfPath: la entrada del ZIP ------------------------------------------------
@@ -183,4 +184,32 @@ test("una entrada vacía no revienta y deja todo en null o cadena vacía", () =>
   assert.equal(entrada.relativePath, null);
   assert.equal(entrada.metadata.documentId, null);
   assert.equal(entrada.metadata.stepName, "");
+});
+
+test("un lote con UN documento firmado se descarga como ese PDF, sin carpetas ni ZIP", () => {
+  const plan = planSignedBatchDownload("job-1", [
+    { status: "success", signedPath: "users/1/signed/s/a.pdf", relativePath: "carpeta/Informe final.pdf", fileName: "Informe final.pdf" },
+  ]);
+  assert.deepEqual(plan, {
+    kind: "pdf",
+    bucket: plan.bucket,
+    objectPath: "users/1/signed/s/a.pdf",
+    fileName: "Informe_final.pdf",
+  });
+  assert.ok(plan.bucket);
+});
+
+test("el nombre del PDF suelto pasa por el mismo saneado que la entrada del ZIP", () => {
+  const plan = planSignedBatchDownload("job-1", [
+    { status: "success", signedPath: "x", relativePath: "../../etc/passwd", fileName: "x.pdf" },
+  ]);
+  assert.equal(plan.fileName, "passwd.pdf");
+});
+
+test("un lote con varios documentos firmados sigue siendo un ZIP", () => {
+  const plan = planSignedBatchDownload("job-2", [
+    { status: "success", signedPath: "a" },
+    { status: "success", signedPath: "b" },
+  ]);
+  assert.deepEqual(plan, { kind: "zip", fileName: "firmas-lote-job-2.zip" });
 });

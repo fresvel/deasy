@@ -10,7 +10,7 @@
     @close-mobile="closeMenu"
     @notify="toggleNotify"
     @notify-close="closeNotify"
-    @sign="isSigningView = !isSigningView"
+    @sign="router.push({ name: 'home-signatures' })"
     @primary-nav="revealSidebarForNav"
   >
 
@@ -107,10 +107,6 @@
           </div>
       </template>
 
-        <template v-if="isSigningView">
-          <FirmarPdf @volver="isSigningView = false" />
-        </template>
-        <template v-else>
         <div v-if="!selectedTable && !canalesTabActive && !legalesTabActive">
           <div class="flex flex-col min-h-100">
             <div v-if="loadingMeta" class="flex-1 flex items-center justify-center">
@@ -195,7 +191,6 @@
              />
           </div>
         </div>
-        </template>
   </AppWorkspaceShell>
 
   <WorkspaceChatLauncher :current-person-id="currentUser?.id || currentUser?._id || null" />
@@ -230,7 +225,6 @@ import DocumentosLegalesPanel from "../components/legales/DocumentosLegalesPanel
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import WorkspaceChatLauncher from "@/shared/components/widgets/WorkspaceChatLauncher.vue";
 import AdminTableManager from "@/modules/admin/components/tables/AdminTableManager.vue";
-import FirmarPdf from "@/modules/firmas/components/FirmarPdf.vue";
 import { API_ROUTES } from "@/core/config/apiConfig";
 import {
   resolveWorkspaceAdminGroupIcon,
@@ -243,7 +237,6 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
 const { menuOpen: vmenu, showNotify: vnotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
   useWorkspaceChrome();
-const isSigningView = ref(false);
 const tables = ref([]);
 const loadingMeta = ref(false);
 const metaError = ref("");
@@ -425,7 +418,6 @@ const currentSectionItems = computed(() => menuItemsDe(selectedSection.value));
 // repetir el mismo bloque de asignaciones cinco veces, una por sección.
 // Ahora todo se DERIVA de route.params y navegar es un router.push. App.vue re-monta la vista por
 // route.fullPath, así que cada navegación reconstruye la vista desde la URL — igual que un F5.
-// La firma (isSigningView) sigue siendo overlay modal, NO ruta (por diseño).
 
 // El grafo se muestra SOBRE la tabla units/processes (force-graph); en la URL es su propio :table.
 const UNIT_GRAPH_SLUG = "organigrama";
@@ -682,7 +674,6 @@ const openGroupIndex = (group) => {
 };
 
 const onGroupTitleClick = (group) => {
-  isSigningView.value = false;
   if (!group) {
     return;
   }
@@ -706,7 +697,6 @@ const buildAdminParams = ({ section = "", item = "", table = "" }) => {
 };
 
 const navigateAdmin = (target = {}) => {
-  isSigningView.value = false;
   const params = buildAdminParams(target);
   const current = route.params;
   if ((current.section || "") === (params.section || "")

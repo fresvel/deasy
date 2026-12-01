@@ -7,33 +7,6 @@
        Con el padding fuera, las dos ramas del computado eran la misma cadena, asi que el
        computado sobra: la clase es estatica. -->
   <div class="flex h-full w-full flex-col gap-6">
-    <!-- LA CABECERA DE PORTADA, la misma que /home/firmas (dueño, 2026-12-01). Esta pantalla es la
-         de firma de /admin —la cuenta que sólo administra no entra a /home/firmas— y llevaba un
-         título suelto, «Firmas electrónicas», sin rayas ni imagen. «Volver» sube un nivel: con un
-         PDF cargado vuelve a las tarjetas; sin él, cierra la vista (`volver`). -->
-    <AppPageHeader
-      v-if="!multiOnly && workspaceMode !== 'multi' && showStartHeading"
-      size="hero"
-      shell-class="mb-2"
-      overline="Firmas"
-      :overline-icon="IconSignature"
-      title="Centro de firmas"
-      description="Firma documentos, pide firmas a otras personas, valida un documento firmado y busca procesos con firma pendiente."
-    >
-      <template #media><component :is="ilustracionDe('centro-de-firmas')" /></template>
-      <template #actions>
-        <div class="flex items-center gap-3">
-          <PdfDropField
-            v-if="pdfReady"
-            variant="inline"
-            action-text="Cambiar PDF"
-            input-id="change-pdf-input"
-            @files-selected="onPdfDropFiles($event, requestMode ? 'request' : 'sign')"
-          />
-          <AppBackButton @click="pdfReady ? goBackToStart() : emit('volver')" />
-        </div>
-      </template>
-    </AppPageHeader>
 
     <div v-if="!multiOnly && pdfReady" class="flex flex-col gap-4 mt-4 border-b border-line pb-4">
       <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
@@ -834,7 +807,6 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import { onMounted, onBeforeUnmount, ref, watch, nextTick, computed, defineExpose, defineProps, defineEmits, useId } from "vue";
-  import { useRouter } from 'vue-router';
   import axios from '@/core/services/httpClient';
   import { pdfjsLib } from '@/core/utils/pdfjsSetup';
   import { Modal } from '@/shared/utils/modalController';
@@ -846,8 +818,6 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import AppCounterNavigator from '@/shared/components/widgets/AppCounterNavigator.vue';
   import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
   import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
-  import AppPageHeader from '@/shared/components/layout/AppPageHeader.vue';
-  import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
   import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
   import LanzadorDeFirma from '@/modules/firmas/components/LanzadorDeFirma.vue';
   import SignatureBox from '@/modules/firmas/components/SignatureBox.vue';
@@ -863,7 +833,6 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 // instancia, para que dos montajes simultaneos no compartan el mismo id.
 const uid = useId();
 const fieldId = (name) => `${uid}-${name}`;
-  const router = useRouter();
 
   const props = defineProps({
     embedded: {
@@ -874,40 +843,22 @@ const fieldId = (name) => `${uid}-${name}`;
       type: Boolean,
       default: false
     },
-    enableHomeShortcuts: {
-      type: Boolean,
-      default: false
-    },
-    showStartHeading: {
-      type: Boolean,
-      default: true
-    },
     launcherMode: {
       type: String,
       default: "all"
-    },
-    hiddenLauncherModes: {
-      type: Array,
-      default: () => []
     }
   });
-  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'request-close', 'open-home-pending', 'open-home-multisigner', 'open-general-multisigner', 'open-sign-modal', 'open-request-modal', 'multi-header-update', 'volver']);
+  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'request-close', 'open-home-pending', 'open-home-multisigner', 'open-general-multisigner', 'open-request-modal', 'multi-header-update']);
 
   const normalizedLauncherMode = computed(() => String(props.launcherMode || "all").trim().toLowerCase());
   const canShowLauncher = (mode) => {
     const normalizedMode = String(mode || "").trim().toLowerCase();
     if (!normalizedMode) return false;
-    if (props.hiddenLauncherModes.map((value) => String(value || "").trim().toLowerCase()).includes(normalizedMode)) {
-      return false;
-    }
     if (normalizedLauncherMode.value === "all") return true;
     return normalizedLauncherMode.value === normalizedMode;
   };
   /* Las tarjetas del centro de firmas, en orden. Las que aceptan un PDF y las que abren algo. */
   const lanzadores = computed(() => [
-    { key: "sign", modo: "sign", id: "signature-launcher-sign", pdf: true, titulo: "Firmar documento",
-      ayuda: "Arrastra y suelta o selecciona un PDF.", ilustracion: "firmar-documento", inputId: "sign-pdf-input",
-      visible: canShowLauncher("sign") },
     { key: "request", modo: "request", id: "signature-launcher-request", pdf: true, titulo: "Solicitar firmas",
       ayuda: "Envía el documento a otros usuarios. Arrastra y suelta o selecciona un PDF.", ilustracion: "solicitar-firmas",
       inputId: "request-pdf-input", visible: canShowLauncher("request") },
@@ -919,13 +870,13 @@ const fieldId = (name) => `${uid}-${name}`;
       ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: canShowLauncher("multi") },
     { key: "received", id: "signature-launcher-received", titulo: "Turnos recibidos",
       ayuda: "Revisa turnos pendientes por atender.", ilustracion: "turnos-recibidos",
-      visible: props.enableHomeShortcuts && canShowLauncher("pending") },
+      visible: !props.embedded && canShowLauncher("pending") },
     { key: "database", id: "signature-launcher-database", titulo: "Buscar en BD",
-      ayuda: props.enableHomeShortcuts ? "Consulta procesos con firma pendiente." : "Consulta turnos pendientes de Home.",
+      ayuda: "Consulta procesos con firma pendiente.",
       ilustracion: "buscar-en-bd", visible: canShowLauncher("database") },
     { key: "pending", id: "signature-launcher-pending", titulo: "Bandeja de pendientes",
       ayuda: "Revisa y selecciona procesos pendientes.", ilustracion: "bandeja-de-pendientes",
-      visible: props.enableHomeShortcuts && canShowLauncher("pending") }
+      visible: !props.embedded && canShowLauncher("pending") }
   ].filter((item) => item.visible));
 
   const seccionesDeFirma = computed(() => [
@@ -1160,11 +1111,7 @@ const fieldId = (name) => `${uid}-${name}`;
   );
 
   const handleDatabaseEntry = () => {
-    if (props.enableHomeShortcuts) {
-      emit('open-home-multisigner');
-      return;
-    }
-    router.push({ name: 'home-signatures' });
+    emit('open-home-multisigner');
   };
 
   const removeBox = () => {
@@ -1634,7 +1581,7 @@ const fieldId = (name) => `${uid}-${name}`;
         return;
       }
       if (mode === 'multi') {
-        if (props.enableHomeShortcuts) {
+        if (!props.embedded) {
           emit('open-general-multisigner', { files: pdfFiles });
           return;
         }
@@ -1647,8 +1594,8 @@ const fieldId = (name) => `${uid}-${name}`;
         return;
       }
       const file = pdfFiles[0];
-      if (props.enableHomeShortcuts && !props.embedded && (mode === 'sign' || mode === 'request')) {
-        emit(mode === 'sign' ? 'open-sign-modal' : 'open-request-modal', { files: [file], mode });
+      if (!props.embedded && mode === 'request') {
+        emit('open-request-modal', { files: [file], mode });
         return;
       }
       if (mode === 'validate') {
@@ -2060,7 +2007,7 @@ const fieldId = (name) => `${uid}-${name}`;
       if (
         props.embedded
         && !isEmbeddedWorkflowMode.value
-        && ['sign', 'request'].includes(normalizedLauncherMode.value)
+        && normalizedLauncherMode.value === 'request'
       ) {
         emit('request-close');
         return;
@@ -2354,6 +2301,15 @@ const fieldId = (name) => `${uid}-${name}`;
       }
     };
 
+    /* El lote baja como ZIP, salvo con un solo documento firmado: entonces es ese PDF (2026-12-01).
+       El nombre lo dice el servidor en `Content-Disposition`, en su forma `filename*` (UTF-8). */
+    const nombreDeDescarga = (response, porDefecto) => {
+      const cabecera = response.headers.get('Content-Disposition') || '';
+      const codificado = cabecera.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      if (codificado) return decodeURIComponent(codificado);
+      return cabecera.match(/filename="([^"]+)"/i)?.[1] || porDefecto;
+    };
+
     const downloadMultiBatch = async () => {
       if (!activeMultiBatchJobId.value) {
         signError.value = 'No hay un lote disponible para descargar.';
@@ -2372,7 +2328,7 @@ const fieldId = (name) => `${uid}-${name}`;
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `firmas-lote-${activeMultiBatchJobId.value}.zip`;
+        link.download = nombreDeDescarga(response, `firmas-lote-${activeMultiBatchJobId.value}.zip`);
         link.click();
         URL.revokeObjectURL(url);
       } catch (error) {
@@ -2770,7 +2726,7 @@ const fieldId = (name) => `${uid}-${name}`;
       return onAddFiles(files, 'multi', options);
     };
 
-    const openSingleFlowWithFiles = (files = [], mode = 'sign') => {
+    const openSingleFlowWithFiles = (files = [], mode = 'request') => {
       return onAddFiles(files, mode);
     };
 

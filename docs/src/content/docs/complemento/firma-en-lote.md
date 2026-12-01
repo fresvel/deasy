@@ -14,6 +14,14 @@ no puede resolverse dentro de una petición HTTP.
 que quien lo lanzó pueda preguntar «¿por dónde va?» y para que **el trabajo sobreviva a un reinicio
 del backend**. Lo maneja `dominios/firmas/services/BatchSigningService.js`.
 
+## Uno o cincuenta: el mismo camino
+
+Desde el **2026-12-01** el lote es **la única forma de firmar un PDF suelto** en el centro de
+firmas: la tarjeta «Firmar documento» se retiró y el multifirmador acepta también un solo archivo.
+Por eso la descarga distingue: con **un** documento firmado, `GET /sign/batch/:jobId/download`
+devuelve **ese PDF**; con varios, el ZIP con la estructura de carpetas. Lo decide
+`planSignedBatchDownload`, y el nombre del PDF pasa por el mismo saneado que las entradas del ZIP.
+
 ## Por qué está en la base y no en memoria
 
 Es la decisión que explica la tabla entera, y está escrita en la cabecera del servicio: *«el estado

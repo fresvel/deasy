@@ -32,7 +32,7 @@ El catalogo de estado se siembra en el propio esquema: `signature_statuses` (`fi
 | `POST /sign/batch`                | **Retirado** — devuelve error y redirige a `/batch/start` |
 | `POST /sign/batch/start`          | Arranca el trabajo asincrono (hasta 30 PDFs)              |
 | `GET /sign/batch/:jobId`          | Estado del trabajo                                        |
-| `GET /sign/batch/:jobId/download` | Descarga el ZIP con los resultados                        |
+| `GET /sign/batch/:jobId/download` | Descarga los firmados: el PDF si hay uno solo, un ZIP si hay varios |
 
 El estado se persiste en `signature_batch_jobs` (clave `job_id`, mas `status`, `total`, `processed`, `success_count`, `failed_count` y `results` JSONB), con un comentario revelador en el esquema: *“persistido para sobrevivir reinicios del backend (antes vivia en un Map en memoria)”*.
 

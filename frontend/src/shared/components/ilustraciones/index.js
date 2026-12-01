@@ -9,7 +9,6 @@
  * frontend/NOTICE) con los rellenos sustituidos por clases `deasy-ilus-*`, que leen de un token.
  */
 import IlusApproval from "./IlusApproval.vue";
-import IlusOpenedFolder from "./IlusOpenedFolder.vue";
 import IlusSearch from "./IlusSearch.vue";
 import IlusSettings from "./IlusSettings.vue";
 import IlusAddressBook from "./IlusAddressBook.vue";
@@ -114,11 +113,12 @@ const POR_CLAVE = {
   "certificacion": IlusDiploma1,
   "investigacion": IlusBiotech,
   "certificados-firma": IlusDataEncryption,
-  "firmar-documento": IlusSignature,
   "solicitar-firmas": IlusInvite,
   "validar-documento": IlusApproval,
   "al-dia": IlusApproval,
-  "multifirmador": IlusOpenedFolder,
+  /* El multifirmador es desde 2026-12-01 la única forma de firmar un documento suelto (la tarjeta
+     «Firmar documento» se retiró): lleva la firma, no la carpeta, en la tarjeta y en sus modales. */
+  "multifirmador": IlusSignature,
   "turnos-recibidos": IlusClock,
   "buscar-en-bd": IlusSearch,
   "bandeja-de-pendientes": IlusTodoList,
