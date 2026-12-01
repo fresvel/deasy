@@ -85,7 +85,6 @@ const CAUSAS = {
   occupancy_start: 'Ocupó el puesto',
   occupancy_end: 'Dejó el puesto',
   position_deactivated: 'Puesto desactivado',
-  reconcile: 'Reconciliación de responsables',
   manual: 'Traspaso manual',
 };
 

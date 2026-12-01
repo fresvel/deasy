@@ -42,10 +42,9 @@ misma el mapa de todas las formas en que puede cambiar un responsable:
 | `occupancy_start` | alguien se sentó en el puesto | triggers de `position_assignments` |
 | `occupancy_end` | el ocupante se fue y el puesto quedó vacío | trigger de `position_assignments` |
 | `position_deactivated` | el puesto se suprimió | la función `aplicar_supresion_de_puesto`, desde el disparador de `position_vigencias` o desde la tarea periódica |
-| `reconcile` | una revisión de oficio realineó el responsable | nadie desde el 2026-12-01: el relleno que la abría (`POST /admin/sql/task-items/reconcile-assignments`) se retiró, porque el disparador del alta de ocupación ya recoge a los huérfanos del puesto. El valor sigue en el `CHECK` por las filas que dejó |
 | `manual` | un traspaso hecho a propósito por el jefe de la unidad | `handoverTaskItem()`, desde `POST /tarea/supervised-stuck/:id/handover` |
 
-`performed_by_person_id` **solo se rellena en los dos últimos**: en un relevo automático no lo hizo
+`performed_by_person_id` **solo se rellena en el último**: en un relevo automático no lo hizo
 nadie, y `opened_by` ya dice la causa.
 
 :::caution[La causa `manual` no se acepta del cliente]
@@ -162,10 +161,10 @@ erDiagram
     int position_id FK "instantanea, vacio = suplencia"
     timestamp started_at
     timestamp ended_at "vacio mientras siga vigente"
-    text opened_by "CHECK de seis causas"
+    text opened_by "CHECK de cinco causas"
     smallint work_started "el documento ya llevaba trabajo"
     varchar reason "texto libre del traspaso"
-    int performed_by_person_id FK "solo en reconcile y manual"
+    int performed_by_person_id FK "solo en manual"
     smallint current_flag "GENERADA, sostiene un solo turno abierto"
     timestamp created_at
   }

@@ -163,7 +163,7 @@ Table "task_item_tenures" {
   "position_id" int4
   "started_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
   "ended_at" timestamp
-  "opened_by" text [not null, check: `opened_by = ANY (ARRAY['original'::text, 'occupancy_start'::text, 'occupancy_end'::text, 'position_deactivated'::text, 'reconcile'::text, 'manual'::text])`, default: 'original']
+  "opened_by" text [not null, check: `opened_by = ANY (ARRAY['original'::text, 'occupancy_start'::text, 'occupancy_end'::text, 'position_deactivated'::text, 'manual'::text])`, default: 'original']
   "work_started" int2 [not null, default: 0]
   "reason" varchar(255)
   "performed_by_person_id" int4

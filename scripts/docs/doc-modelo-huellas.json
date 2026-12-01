@@ -122,6 +122,7 @@
       "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
       "datos/motor-de-procesos.md",
+      "frontend/composables-y-deuda.md",
       "modelo/flujo-de-entrega.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -708,6 +709,7 @@
     "huella": "d72ad191f14652c1",
     "paginas": [
       "backend/auth.md",
+      "backend/index.md",
       "complemento/empleo.md",
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
@@ -979,7 +981,7 @@
     ]
   },
   "task_item_tenures": {
-    "huella": "7ae7e7e06bd46737",
+    "huella": "45d94f88c2395413",
     "paginas": [
       "datos/firmas-y-dominios.md",
       "datos/motor-de-procesos.md",
@@ -1207,6 +1209,7 @@
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
+      "confusiones.md",
       "datos/firmas-y-dominios.md",
       "frontend/composables-y-deuda.md",
       "modelo/disparo.md",

@@ -91,7 +91,7 @@ de las tenencias: no se edita a mano.
 
 Una fila por relevo, con quien, en calidad de que puesto, desde y hasta cuando. **Un solo turno
 abierto por entregable**, garantizado por un indice unico parcial. Su `opened_by` guarda la causa
-(`original`, `occupancy_start`, `occupancy_end`, `position_deactivated`, `reconcile`, `manual`) y su
+(`original`, `occupancy_start`, `occupancy_end`, `position_deactivated`, `manual`) y su
 `work_started` sella si el documento **ya llevaba trabajo** al abrirse el turno — que es lo que
 distingue «releve algo intacto» de «releve algo a medias».
 

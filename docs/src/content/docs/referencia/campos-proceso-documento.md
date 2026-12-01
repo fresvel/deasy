@@ -350,7 +350,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `position_id` | int | no | `unit_positions.id` · impide borrar | — |
 | `started_at` | timestamp | sí | — | — |
 | `ended_at` | timestamp | no | — | — |
-| `opened_by` | text | sí | — | `original` · `occupancy_start` · `occupancy_end` · `position_deactivated` · `reconcile` · `manual` |
+| `opened_by` | text | sí | — | `original` · `occupancy_start` · `occupancy_end` · `position_deactivated` · `manual` |
 | `work_started` | smallint | sí | — | — |
 | `reason` | varchar(255) | no | — | — |
 | `performed_by_person_id` | int | no | `persons.id` · impide borrar | — |

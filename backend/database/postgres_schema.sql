@@ -3797,9 +3797,12 @@ CREATE TABLE IF NOT EXISTS tareas.task_item_tenures (
   -- POR QUE se abrio esta tenencia. Es el vocabulario que tenia `task_item_handovers.trigger_kind`
   -- mas `original`, que alli no existia porque el primer reparto no dejaba asiento: el historial
   -- empezaba en el segundo responsable.
+  -- `reconcile` salió del vocabulario el 2026-12-01 con el relleno de F-B que lo escribía
+  -- (`POST /admin/sql/task-items/reconcile-assignments`): el disparador del alta de ocupación ya
+  -- recoge a los huérfanos del puesto, y la base se volvió a sembrar sin filas con esa causa.
   opened_by TEXT CHECK (opened_by IN (
     'original', 'occupancy_start', 'occupancy_end',
-    'position_deactivated', 'reconcile', 'manual'
+    'position_deactivated', 'manual'
   )) NOT NULL DEFAULT 'original',
 
   -- ¿El entregable YA LLEVABA TRABAJO DENTRO cuando se abrio esta tenencia? Instantanea, como
