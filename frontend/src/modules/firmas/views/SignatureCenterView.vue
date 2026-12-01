@@ -26,6 +26,22 @@
       />
     </template>
 
+    <!-- La portada de firmas lleva la misma cabecera que /admin, /procesos y /perfil (dueño,
+         2026-12-01): hasta hoy era la única que empezaba directamente por las tarjetas.
+         `mb-2` y no el `mb-8` de las otras: aquí el armazón (`deasy-page`) ya pone 24 px entre
+         bloques, y 24 + 8 dan los mismos 32 px hasta las tarjetas que en /admin o /perfil. -->
+    <AppPageHeader
+      size="hero"
+      shell-class="mb-2"
+      overline="Firmas"
+      :overline-icon="IconSignature"
+      title="Centro de firmas"
+      description="Firma documentos, pide firmas a otras personas, valida un documento firmado y atiende los turnos que te llegan."
+    >
+      <template #media><component :is="ilustracionDe('centro-de-firmas')" /></template>
+      <template #actions><AppBackButton @click="router.push({ name: 'home' })" /></template>
+    </AppPageHeader>
+
     <HomeSignatureEntry />
   </AppWorkspaceShell>
 </template>
@@ -53,6 +69,9 @@
  */
 import { computed, nextTick, watch } from "vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
+import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
+import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { useRoute, useRouter } from "vue-router";
 import { IconChecklist, IconMessages, IconSearch, IconSignature } from "@tabler/icons-vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
