@@ -109,9 +109,6 @@
             </template>
 
             <template v-else>
-              <div class="col-span-full">
-                <AdminOperationSummary :stats="operationStats" />
-              </div>
               <AppNavCard
                 v-for="item in processMenuItems"
                 :key="item.key"
@@ -119,6 +116,8 @@
                 :title="item.label"
                 :description="item.description || 'Administra y configura los datos de esta sección.'"
                 :icon="ilustracionDe(item.key)"
+                :dato="conteos[item.key]?.total || ''"
+                :aria-label="conteos[item.key] ? `${item.label}: ${conteos[item.key].que}` : ''"
                 @click="openProcessItem(item)"
               />
               <div v-if="traceabilityTables.length" class="col-span-full mt-2">
@@ -193,7 +192,7 @@ import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
 import { ilustracionDe, ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import WorkspaceChatLauncher from "@/shared/components/widgets/WorkspaceChatLauncher.vue";
 import AdminTableManager from "@/modules/admin/components/tables/AdminTableManager.vue";
-import AdminOperationSummary from "@/modules/admin/components/tables/AdminOperationSummary.vue";
+import { conteosDeOperacion } from "@/modules/procesos/utils/conteosDeOperacion.js";
 import { API_ROUTES } from "@/core/config/apiConfig";
 import { DEFAULT_USER_PHOTO, resolveUserPhotoUrl } from "@/core/services/userPhotoService.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -281,6 +280,7 @@ const metaError = ref("");
 const tables = ref([]);
 const selectedTable = ref(null);
 const operationStats = ref(null);
+const conteos = computed(() => conteosDeOperacion(operationStats.value));
 const pendingTableFilters = ref(null);
 const selectedProcessItemKey = ref("");
 const adminManager = ref(null);
@@ -469,7 +469,7 @@ const fetchMeta = async () => {
   }
 };
 
-// Resumen de operación: conteos agregados (solo lectura). Si falla, el bloque no se muestra.
+// Conteos de operación (solo lectura), en la esquina de su tarjeta. Si falla, las tarjetas salen sin número.
 const fetchOperationStats = async () => {
   try {
     const response = await axios.get(API_ROUTES.ADMIN_SQL_OPERATION_STATS);
