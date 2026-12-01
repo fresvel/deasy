@@ -1,0 +1,23 @@
+id: F32
+titulo: 'Cada perfil ve lo suyo: usuario, gestor y administrador'
+ciclo: exploratorio
+abierto: '2026-12-01'
+fases:
+  P1:
+    titulo: La API de administración deja de servir al usuario
+    etapa: cambio
+  P2:
+    titulo: Los tres perfiles, una sola definición
+    etapa: decision
+  P3:
+    titulo: 'Una entrada por destino: Procesos al aside'
+    etapa: cambio
+  P4:
+    titulo: La portada del usuario dice lo pendiente
+    etapa: cambio
+  P5:
+    titulo: Lo que se repite, una vez
+    etapa: cambio
+  P6:
+    titulo: El sitio describe los tres perfiles
+    etapa: registro
