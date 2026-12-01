@@ -4,7 +4,6 @@
          «Volver» suave encima. -->
     <AppPageHeader
       size="hero"
-      overline="Administración"
       title="Canales de mensajería"
       description="Por dónde puede una persona demostrar que un número de teléfono es suyo."
     >

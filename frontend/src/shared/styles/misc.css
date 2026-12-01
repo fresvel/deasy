@@ -28,35 +28,41 @@
     }
 
     /* LA PORTADA DE UNA SECCIÓN: DOS RAYAS, NO UNA CAJA (dueño, 2026-12-01).
-       Primero fue una caja blanca de cuatro bordes; luego una caja con degradado azul, que el dueño
-       descartó por «típica de IA». Queda un bloque abierto marcado por dos rayas en el azul oscuro
-       de marca —la izquierda de 4 px y la de abajo de 2 px—, con la sombra sobre la raya y no
-       alrededor de una caja. Sin radio: las esquinas de las rayas se encuentran en ángulo recto. */
+       Primero fue una caja blanca de cuatro bordes; luego una caja con degradado azul («típica de
+       IA»); luego dos rayas sobre fondo blanco, que seguían leyéndose como caja porque el blanco
+       dibujaba los lados de arriba y de la derecha contra el gris de la página. Queda SIN FONDO:
+       sólo la raya izquierda (4 px) y la de abajo (2 px), en el azul oscuro de marca, que se
+       juntan en una curva y no en ángulo recto, con la sombra bajo la raya de abajo. */
     .deasy-page-header--hero {
-        @apply border-b-2 border-l-4 bg-white py-5 pr-6 pl-6 text-navy md:pl-7;
+        @apply rounded-bl-2xl border-b-2 border-l-4 bg-transparent py-4 pr-2 pl-6 text-navy;
         border-color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
-        box-shadow: 0 8px 10px -8px rgba(var(--elev-ink-rgb), 0.28), -3px 0 8px -4px rgba(var(--elev-ink-rgb), 0.18);
+        /* Sólo bajo la raya de abajo. Una sombra lateral para la izquierda se escapaba por el
+           borde superior y volvía a dibujar el lado de arriba de la caja. */
+        box-shadow: 0 8px 10px -8px rgba(var(--elev-ink-rgb), 0.28);
     }
 
-    /* UNA SOLA VOZ DENTRO DE LA CABECERA. El kicker deja las mayúsculas y el espaciado de rótulo y
-       pasa a 14 px, como la descripción: las tres líneas son la misma letra en tres pesos (500, 600,
-       400) y sólo el título cambia de tamaño. El kicker va en el azul de las rayas (6.25:1). */
-    .deasy-page-header--hero .deasy-overline {
-        @apply mb-0 text-theme-sm font-medium tracking-normal normal-case;
-        color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
-    }
-
+    /* DOS LÍNEAS A LA ALTURA DE LA IMAGEN. El kicker se retiró: repetía lo que ya dicen la barra
+       superior y el título. Título de 30 px en 36 de línea, 4 de aire y la descripción en 24 de
+       línea suman 64 px, lo mismo que la imagen: el bloque de texto arranca y acaba con ella.
+       Una descripción que parte en dos líneas crece hacia abajo y la imagen se centra. */
     .deasy-page-header--hero .deasy-page-header__title {
-        @apply text-2xl font-semibold leading-tight md:text-title-sm;
+        @apply text-2xl font-semibold leading-9 md:text-title-sm md:leading-9;
     }
 
-    /* El kicker y el título van juntos —dicen dónde estás—; la descripción se separa de ellos. */
     .deasy-page-header--hero .deasy-page-header__copy {
-        @apply gap-0;
+        @apply gap-1;
     }
 
     .deasy-page-header--hero .deasy-page-header__description {
-        @apply mt-2 font-normal;
+        @apply font-normal leading-6;
+    }
+
+    .deasy-page-header--hero .deasy-page-header__media-card {
+        @apply h-16 w-16 sm:h-16 sm:w-16;
+    }
+
+    .deasy-page-header--hero .deasy-page-header__media-card .deasy-ilus {
+        @apply h-16 w-16;
     }
 
     /* SIN CAJA — va dentro de un panel que ya la tiene; solo se separa con una linea. */
