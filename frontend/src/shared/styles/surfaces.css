@@ -452,6 +452,25 @@
         box-shadow: none;
     }
 
+    /* EL VACÍO DEL PANEL DE CHAT (2026-12-01): la imagen del modo a 64 px, el título y una
+       línea de ayuda. Eran tres copias de las mismas utilidades, con una caja de 44 px y un
+       glifo de trazo de 24; el tercero era un `AppEmpty`, que no admite una imagen grande. */
+    .deasy-chat-vacio {
+        @apply flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-muted;
+    }
+
+    .deasy-chat-vacio__imagen {
+        @apply h-16 w-16 shrink-0;
+    }
+
+    .deasy-chat-vacio__titulo {
+        @apply m-0 text-sm font-bold text-body;
+    }
+
+    .deasy-chat-vacio__texto {
+        @apply m-0 max-w-xs text-sm font-medium text-muted;
+    }
+
     /* ══ LA BURBUJA DE MENSAJE — F4, 2026-08-16 ═══════════════════════════════════════════════
        Ultima receta del censo de las 48, y el unico hueco real de las 23 que quedaban. El chat
        existe (`WorkspaceChatLauncher.vue`, 803 lineas) y consume SIETE familias del sistema

@@ -22,7 +22,7 @@
 
   <aside
     v-if="showChat"
-    class="deasy-card fixed inset-x-3 bottom-3 z-(--z-panel-chat) flex max-h-[calc(100vh-1.5rem)] flex-col overflow-hidden shadow-[0_1px_2px_rgba(var(--elev-ink-rgb),0.04),0_24px_64px_rgba(var(--elev-ink-rgb),0.16)] sm:inset-x-auto sm:right-6 sm:top-24 sm:bottom-6 sm:w-[min(27.5rem,calc(100vw-3rem))]"
+    class="deasy-card fixed inset-x-3 bottom-3 z-(--z-panel-chat) flex max-h-[calc(100vh-1.5rem)] flex-col overflow-hidden shadow-[0_1px_2px_rgba(var(--elev-ink-rgb),0.04),0_24px_64px_rgba(var(--elev-ink-rgb),0.16)] sm:inset-x-auto sm:right-6 sm:top-20 sm:bottom-6 sm:w-[min(32rem,calc(100vw-3rem))]"
     aria-label="Panel global de chat"
   >
     <header class="border-b border-line bg-gradient-to-b from-white to-surface/70 px-4 py-4 sm:px-5">
@@ -180,12 +180,10 @@
       </div>
 
       <template v-else-if="activeMode === 'processes'">
-        <div v-if="!storedContext.processId" class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-muted">
-          <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--round">
-            <IconInbox class="h-6 w-6" />
-          </div>
-          <p class="m-0 text-sm font-bold text-body">Sin contexto de proceso</p>
-          <p class="m-0 max-w-xs text-sm font-medium text-muted">
+        <div v-if="!storedContext.processId" class="deasy-chat-vacio">
+          <IlusProcess class="deasy-chat-vacio__imagen" />
+          <p class="deasy-chat-vacio__titulo">Sin contexto de proceso</p>
+          <p class="deasy-chat-vacio__texto">
             Abre primero un proceso desde Home para dejar disponible su thread en el launcher global.
           </p>
         </div>
@@ -258,15 +256,19 @@
           </div>
         </div>
 
-        <AppEmpty v-else :icon="IconBuildingCommunity" title="Sin unidades" class="h-full">No perteneces a ninguna unidad con miembros para conversar.</AppEmpty>
+        <!-- Sin `AppEmpty`: su icono va a 24 px en una caja, y aquí los tres vacíos del panel
+             llevan la imagen de su modo. -->
+        <div v-else class="deasy-chat-vacio">
+          <IlusOrganization class="deasy-chat-vacio__imagen" />
+          <p class="deasy-chat-vacio__titulo">Sin unidades</p>
+          <p class="deasy-chat-vacio__texto">No perteneces a ninguna unidad con miembros para conversar.</p>
+        </div>
       </div>
 
-      <div v-else class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-muted">
-        <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--round">
-          <IconMessages class="h-6 w-6" />
-        </div>
-        <p class="m-0 text-sm font-bold text-body">Modo en preparación</p>
-        <p class="m-0 max-w-xs text-sm font-medium text-muted">
+      <div v-else class="deasy-chat-vacio">
+        <component :is="activeModeIlus" class="deasy-chat-vacio__imagen" />
+        <p class="deasy-chat-vacio__titulo">Modo en preparación</p>
+        <p class="deasy-chat-vacio__texto">
           {{ activeMode === 'groups' ? 'Los chats grupales se integrarán en este mismo panel.' : 'Los chats individuales se integrarán en este mismo panel.' }}
         </p>
       </div>
@@ -275,7 +277,6 @@
 </template>
 
 <script setup>
-import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppCloseButton from '@/shared/components/buttons/AppCloseButton.vue';
@@ -289,10 +290,7 @@ import realtimeClient from '@/core/services/realtimeClient.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import {
   IconArrowLeft,
-  IconBuildingCommunity,
   IconDownload,
-  IconInbox,
-  IconMessages,
   IconPaperclip,
   IconSearch,
   IconX
