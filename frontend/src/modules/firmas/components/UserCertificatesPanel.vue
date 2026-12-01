@@ -89,7 +89,7 @@
 
         <template v-if="selectedFile">
           <div class="flex flex-col">
-            <label :for="fieldId('uploadlabel')" class="deasy-form-label">Nombre visible</label>
+            <label :for="fieldId('uploadlabel')" class="deasy-form-label">Nombre del certificado</label>
             <input :id="fieldId('uploadlabel')" v-model="uploadLabel" type="text" class="deasy-control" placeholder="Ej: Token personal 2026" />
           </div>
 
