@@ -47,6 +47,10 @@ const claseDe = (attrs) => {
   const m = /\sclass="([^"]*)"/.exec(attrs);
   return m ? m[1] : "";
 };
+/* `deasy-tile-grid--simple` es la rejilla de la tarjeta cuadrada (2026-11-30) y es una clase
+   SUELTA, sin la base. Hasta el 2026-12-01 este gate no la reconocia: subia hasta la rejilla
+   siguiente y, si la habia —las dos columnas de «Resumen» en `/home`—, la daba por escrita a
+   mano. */
 const esBaldosa = (tag, clase) =>
   tag === "AppNavCard" || /(^|\s)deasy-tile(\s|$)/.test(clase);
 
@@ -69,9 +73,9 @@ for (const f of ficheros(SRC)) {
     const clase = claseDe(attrs);
     if (esBaldosa(tag, clase)) {
       baldosas++;
-      const rejilla = [...pila].reverse().find((x) => /(^|\s)(grid|deasy-tile-grid)(\s|$)/.test(x.clase)
+      const rejilla = [...pila].reverse().find((x) => /(^|\s)(grid|deasy-tile-grid(--simple)?)(\s|$)/.test(x.clase)
                                                      || /\bgrid-cols-/.test(x.clase));
-      if (rejilla && !/(^|\s)deasy-tile-grid(\s|$)/.test(rejilla.clase)) {
+      if (rejilla && !/(^|\s)deasy-tile-grid(--simple)?(\s|$)/.test(rejilla.clase)) {
         fuera.push({ f: rel, n: src.slice(0, m.index).split("\n").length,
                      baldosa: tag === "AppNavCard" ? "<AppNavCard>" : ".deasy-tile",
                      rejilla: rejilla.clase.slice(0, 66) });

@@ -449,9 +449,11 @@
             <!-- Tab: Resumen — LAS MISMAS TARJETAS QUE /admin (dueño, 2026-12-01). Las acciones
                  llevan su texto en la ayuda y, las que cuentan algo pendiente, la cuenta en la
                  esquina. Las estadísticas enseñan su número en la tarjeta y llevan a su pantalla. -->
-            <div v-else-if="homeDashTab === 'resumen'" class="flex flex-col gap-6">
+            <!-- Dos columnas en pantalla ancha, cada bloque en su panel (dueño, 2026-12-01): como era
+                 antes de las tarjetas. En pantalla estrecha se apilan. -->
+            <div v-else-if="homeDashTab === 'resumen'" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
-              <section class="flex flex-col gap-4">
+              <section class="deasy-card flex flex-col gap-4 p-6">
                 <div class="flex items-center justify-between gap-3">
                   <h3 class="deasy-title deasy-title--panel">Acciones pendientes</h3>
                   <AppButton variant="neutral-soft" :disabled="homeLoading" @click="loadHomeData">
@@ -474,7 +476,7 @@
                 </div>
               </section>
 
-              <section class="flex flex-col gap-4">
+              <section class="deasy-card flex flex-col gap-4 p-6">
                 <h3 class="deasy-title deasy-title--panel">Estadísticas de cuenta</h3>
                 <div class="deasy-tile-grid--simple">
                   <AppNavCard
