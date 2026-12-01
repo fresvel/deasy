@@ -104,7 +104,7 @@ test("relectura · POST draft con los dos flujos -> 200", async () => {
         selection_mode: "auto_all",
         required: false,
       },
-      // EL AMBITO POR TIPO (frente 25, T26 paso b). La pantalla lo ofrecia y este POST devolvia 400:
+      // EL AMBITO POR TIPO (frente 25, F25.P5.T4). La pantalla lo ofrecia y este POST devolvia 400:
       // el escritor lo rechazaba porque no habia columna donde guardar el tipo.
       {
         order: 4,

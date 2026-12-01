@@ -1,8 +1,23 @@
 id: F25
-titulo: Qué pareja (configuración, plantilla) es legal
+titulo: Qué formato puede ir con qué configuración de proceso
 ciclo: exploratorio
-abierto: '2026-10-26'
+abierto: '2026-10-09'
 fases:
   P1:
-    titulo: Lo migrado del plan heredado
+    titulo: 'La línea: quién debe el documento y dónde'
     etapa: cambio
+  P2:
+    titulo: 'El reparto: lo que la regla repetía de la línea'
+    etapa: cambio
+  P3:
+    titulo: 'Formato institucional o personal: cuál puede ir detrás de una obligación'
+    etapa: cambio
+  P4:
+    titulo: 'Las dos versiones: la del formato y la de la configuración'
+    etapa: cambio
+  P5:
+    titulo: Quién hace cada paso del recorrido
+    etapa: cambio
+  P6:
+    titulo: Los nombres, al final, y el cierre
+    etapa: registro

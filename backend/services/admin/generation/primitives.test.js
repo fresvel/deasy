@@ -47,7 +47,7 @@ test("resolveScopeForStep: un ámbito NO context_* no hereda la unidad del conte
   assert.equal(scope.unitId, null, "all_units no debe heredar la unidad");
 });
 
-// El ámbito `unit_type` volvió en el frente 25 (T26, paso b). El tipo es el ESCRITO en el
+// El ámbito `unit_type` volvió en el frente 25 (F25.P5.T4). El tipo es el ESCRITO en el
 // participante; el del documento no se hereda, porque este ámbito no pregunta por él.
 test("resolveScopeForStep: el tipo de unidad es el declarado, nunca el heredado", () => {
   const heredado = resolveScopeForStep({ unit_scope_type: "unit_type" }, { scope_unit_type_id: 2 });

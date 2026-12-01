@@ -4232,7 +4232,7 @@ CREATE TABLE IF NOT EXISTS plantillas.participantes_declarados (
   --   unit_type     -> todas las unidades de un tipo: "los directores de Escuela"
   --   all_units     -> sin acotar
   --
-  -- `unit_type` VOLVIO (frente 25, F25.P1.T26 paso b). Se habia retirado con el motivo "ninguna
+  -- `unit_type` VOLVIO (frente 25, F25.P5.T4). Se habia retirado con el motivo "ninguna
   -- pantalla lo produce", y era falso: el editor de pasos lo ofrecia, y al guardar el escritor lo
   -- rechazaba con un 400 porque no habia columna donde dejar el tipo. `unit_subtree` sigue fuera.
   unit_scope_type TEXT CONSTRAINT chk_participantes_unit_scope_type

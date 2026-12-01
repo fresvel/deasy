@@ -143,7 +143,7 @@ export const resolveOriginUnitIdForTaskItem = async (connection, taskItem, respo
 //     emitia `and`.
 //   · `unit_type_id` y el ambito `unit_type`: ESTE constructor no los emite --la pantalla de envio
 //     ofrece unidad o nada--. El ambito si es legal en la receta autorada de una plantilla (frente
-//     25, T26 paso b); lo que no existe es la forma de declararlo al enviar.
+//     25, F25.P5.T4); lo que no existe es la forma de declararlo al enviar.
 export const materializeRuntimeFlowForTaskItem = async (
   connection,
   { taskItemId, flow }

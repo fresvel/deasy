@@ -19,7 +19,7 @@
 //     `context_ancestor_type`: INALCANZABLES. Sobrevivian porque el JSONB `signers` no pasaba por
 //     ningun CHECK; a filas, pasa.
 //   · `unit_subtree`: retirado. `unit_type` se retiro con el mismo motivo --«ninguna pantalla lo
-//     produce»-- y era falso: el editor de pasos lo ofrecia. Volvio en el frente 25 (T26, paso b).
+//     produce»-- y era falso: el editor de pasos lo ofrecia. Volvio en el frente 25 (F25.P5.T4).
 //   · `selection_mode`, y con el `auto_one`. Era «quedate con UNO», implementado como
 //     `ORDER BY person_id ASC` + `slice(0, 1)`: o sea, el id mas bajo. No es una regla de negocio
 //     --es la misma arbitrariedad que el repositorio ya retiro en `one_per_unit`-- y el dueno
