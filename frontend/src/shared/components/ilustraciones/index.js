@@ -9,6 +9,10 @@
  * frontend/NOTICE) con los rellenos sustituidos por clases `deasy-ilus-*`, que leen de un token.
  */
 import IlusApproval from "./IlusApproval.vue";
+import IlusCheckmark from "./IlusCheckmark.vue";
+import IlusDownload from "./IlusDownload.vue";
+import IlusFullTrash from "./IlusFullTrash.vue";
+import IlusOk from "./IlusOk.vue";
 import IlusSearch from "./IlusSearch.vue";
 import IlusSettings from "./IlusSettings.vue";
 import IlusAddressBook from "./IlusAddressBook.vue";
@@ -124,6 +128,12 @@ const POR_CLAVE = {
   "bandeja-de-pendientes": IlusTodoList,
   /* Las cabeceras de los modales y las zonas de soltar archivo. */
   "sesion-por-expirar": IlusHighPriority,
+  /* Las acciones de la fila de un certificado (`AppBotonImagen`) y su marca de predeterminado: el
+     círculo con check es el que ya lo es; el check suelto, la acción de hacerlo. */
+  "descargar": IlusDownload,
+  "eliminar": IlusFullTrash,
+  "predeterminado": IlusOk,
+  "usar-por-defecto": IlusCheckmark,
   "soltar-archivo": IlusUpload,
   /* La zona de soltar dice QUÉ archivo espera. Icons8 no trae iconos de formato, y éstos cuatro
      son la única excepción a su colección: vienen de Material Icon Theme (MIT, ver

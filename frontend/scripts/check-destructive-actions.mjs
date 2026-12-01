@@ -21,7 +21,7 @@ import { join } from "node:path";
 const SRC = process.argv[2] ?? "src";
 const TECHO = 0;   /* trinquete: G5 quedo limpio el 2026-08-15 */
 
-const PULSABLE = /^(button|AppButton|AdminButton|AppDeleteButton)$/;
+const PULSABLE = /^(button|AppButton|AdminButton|AppDeleteButton|AppBotonImagen)$/;
 /* El verbo va en CUALQUIER posicion del manejador, no solo al principio: los que confirman o
    envuelven se llaman `requestDeleteField`, `handleAttachmentDelete`, `confirmDeleteEdge`, y
    buscarlos solo por prefijo perdia 5 de 19. */
@@ -69,6 +69,7 @@ for (const ruta of ficheros(SRC)) {
       tag, etiqueta: etiqueta.slice(0, 30), texto: Boolean(texto),
       variante: (attrs.match(/(?<![:@\w-])variant="([a-zA-Z][a-zA-Z-]*)"/) || [, null])[1],
       dinamica: /:variant=/.test(attrs), sobra,
+      tono: (attrs.match(/(?<![:@\w-])tono="([a-z]+)"/) || [, null])[1],
       /* Los bloques del sistema que YA son destructivos por si mismos */
       bloqueRojo: clases.some((c) => /^(deasy-tile|deasy-picker|deasy-stepper__|deasy-nav-avatar|graph-node__badge|deasy-inline-action--danger|deasy-chip-remove|deasy-pdf-action--danger|graph-edge-btn--danger|graph-icon-btn--danger)$/.test(c)),
       sistema: clases.some((c) => /^(deasy|graph)-/.test(c)),
@@ -86,6 +87,9 @@ const motivos = (r) => [
      pintado de gris, de azul o sin variante. */
   (r.tag === "AppButton" || r.tag === "AdminButton") && !r.dinamica && !/(danger|warning)/i.test(r.variante || "")
     ? `variante ${r.variante || "(ninguna)"}: lo destructivo se avisa en rojo o en ambar` : null,
+  /* (2026-12-01) El botón de imagen no tiene variante: lo destructivo se avisa con su tono. */
+  r.tag === "AppBotonImagen" && r.tono !== "peligro"
+    ? `AppBotonImagen sin tono="peligro": lo destructivo se avisa en rojo` : null,
   r.sobra.length ? `estilo por fuera: ${r.sobra.slice(0, 4).join(" ")}` : null,
 ].filter(Boolean);
 

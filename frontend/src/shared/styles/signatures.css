@@ -198,3 +198,43 @@
         box-shadow: 0 0 0 2px var(--color-blue-light-500);
     }
 }
+
+@layer components {
+    /* LA FILA DE UN CERTIFICADO DE FIRMA (dueño, 2026-12-01), en `UserCertificatesPanel`. Tres
+       zonas centradas en vertical: la imagen, el texto en dos líneas y las acciones. Las acciones
+       ocupan siempre el mismo ancho —tres huecos de 40 px— y se alinean a la izquierda, así que
+       en una lista de varios certificados sus botones caen en la misma columna. El primer hueco
+       es la marca de predeterminado o, si no lo es, el botón para hacerlo. */
+    .deasy-certificado {
+        @apply flex w-full items-center gap-3;
+    }
+
+    .deasy-certificado__imagen {
+        @apply h-10 w-10 shrink-0;
+    }
+
+    .deasy-certificado__texto {
+        @apply min-w-0 flex-1;
+    }
+
+    .deasy-certificado__nombre {
+        @apply block truncate text-sm font-bold text-strong;
+    }
+
+    .deasy-certificado__detalle {
+        @apply mt-0.5 block truncate text-xs text-muted;
+    }
+
+    .deasy-certificado__acciones {
+        @apply flex w-32 shrink-0 items-center justify-start gap-1;
+    }
+
+    /* La marca de predeterminado: la imagen sola, del mismo alto que los botones de al lado. */
+    .deasy-certificado__predeterminado {
+        @apply inline-flex h-10 w-10 shrink-0 items-center justify-center;
+    }
+
+    .deasy-certificado__predeterminado-imagen {
+        @apply h-8 w-8;
+    }
+}

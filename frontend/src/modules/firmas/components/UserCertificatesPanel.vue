@@ -41,36 +41,46 @@
             :class="[isSelected(certificate.id) ? 'deasy-elegible--activa' : '']"
             @click="selectCertificate(certificate)"
           >
-            <!-- UNA FILA EN TRES ZONAS (dueño, 2026-12-01): la imagen del certificado, el texto en dos
-                 líneas —el nombre con su pastilla; el archivo y la fecha— y las acciones, todo
-                 centrado en vertical. La pastilla es la de los nodos del grafo (`outlined`). -->
-            <div class="flex items-center gap-3">
-              <component :is="ilustracionDe('certificados-firma')" class="h-10 w-10 shrink-0" aria-hidden="true" />
-              <div class="min-w-0 flex-1">
-                <div class="flex min-w-0 items-center gap-2">
-                  <span class="truncate text-sm font-bold text-strong" :title="certificate.label">{{ certificate.label }}</span>
-                  <AppTag v-if="certificate.is_default" variant="info" outlined>Predeterminado</AppTag>
-                </div>
-                <div class="mt-0.5 truncate text-xs text-muted" :title="certificate.original_filename">
+            <!-- LA FILA DE UN CERTIFICADO (`.deasy-certificado`, signatures.css), dueño 2026-12-01: la
+                 imagen, el texto en dos líneas y, al final, las acciones con imagen alineadas a la
+                 izquierda de su hueco. La marca de predeterminado es una imagen del alto de los
+                 botones, pegada a ellos; si no lo es, en su sitio va el botón para hacerlo. -->
+            <div class="deasy-certificado">
+              <component :is="ilustracionDe('certificados-firma')" class="deasy-certificado__imagen" aria-hidden="true" />
+              <div class="deasy-certificado__texto">
+                <span class="deasy-certificado__nombre" :title="certificate.label">{{ certificate.label }}</span>
+                <span class="deasy-certificado__detalle" :title="certificate.original_filename">
                   {{ certificate.original_filename }} · {{ formatDate(certificate.created_at) }}
-                </div>
+                </span>
               </div>
 
-              <div class="flex items-center gap-2 shrink-0" @click.stop>
-                <AdminButton
-                  v-if="!certificate.is_default"
-                  variant="primary-outline"
+              <div class="deasy-certificado__acciones" @click.stop>
+                <span
+                  v-if="certificate.is_default"
+                  class="deasy-certificado__predeterminado"
+                  role="img"
+                  aria-label="Predeterminado"
+                  title="Predeterminado"
+                >
+                  <component :is="ilustracionDe('predeterminado')" class="deasy-certificado__predeterminado-imagen" aria-hidden="true" />
+                </span>
+                <AppBotonImagen
+                  v-else
+                  :imagen="ilustracionDe('usar-por-defecto')"
+                  label="Usar por defecto"
                   @click="markDefault(certificate)"
-                >
-                  Usar por defecto
-                </AdminButton>
-                <AdminButton
-                  variant="neutral-outline"
+                />
+                <AppBotonImagen
+                  :imagen="ilustracionDe('descargar')"
+                  label="Descargar"
                   @click="downloadCertificate(certificate)"
-                >
-                  Descargar
-                </AdminButton>
-                <AppDeleteButton label="Eliminar" @click="deleteCertificate(certificate)" />
+                />
+                <AppBotonImagen
+                  :imagen="ilustracionDe('eliminar')"
+                  label="Eliminar"
+                  tono="peligro"
+                  @click="deleteCertificate(certificate)"
+                />
               </div>
             </div>
           </button>
@@ -116,9 +126,8 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed, onMounted, ref, watch, useId } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
-import AppTag from "@/shared/components/data/AppTag.vue";
 import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
-import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
+import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import SToggle from "@/shared/components/forms/SToggle.vue";
 import { API_ROUTES } from "@/core/config/apiConfig";

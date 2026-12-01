@@ -473,6 +473,16 @@ Cuando una pantalla tiene grupos de tarjetas, cada grupo va en un `AppPanelConPe
   `TarjetaCertificados`, la misma en `/home/firmas` y en `/perfil`, que abre el modal de
   certificados (vacío, o con el .p12 soltado listo para agregar).
 
+### 8.8 Botones de imagen — `AppBotonImagen`
+
+- Para las acciones de una fila: una ilustración de 32 px en un área de 40, sin rótulo (`label`
+  obligatorio, sale en `aria-label` y `title`). Al pasar el ratón el área se tiñe de `brand-50`.
+- `tono="peligro"` para lo que borra algo guardado: rojo suave (`error-50`) ya en reposo. Lo exige
+  `check:destructive-actions`.
+- Primer uso: la fila de un certificado (`.deasy-certificado`, `signatures.css`). Sus acciones van
+  en un hueco de ancho fijo, alineadas a la izquierda, para que en una lista caigan en columna; una
+  marca de estado (predeterminado) es una imagen del mismo alto que los botones, no una pastilla.
+
 ## Antes de entregar
 
 | Si hiciste esto | Tiene que pasar |
