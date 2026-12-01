@@ -1,15 +1,15 @@
 <template>
   <div class="space-y-6">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <AppButton variant="primary-soft" @click="$emit('volver')">Volver</AppButton>
-        <h2 class="deasy-title deasy-title--page">Documentos legales</h2>
-        <p class="text-sm text-muted">
-          Los textos que una persona acepta al registrarse. Se redactan aquí, y al publicarlos dejan
-          de poder cambiarse.
-        </p>
-      </div>
-    </div>
+    <!-- La misma cabecera que el resto de /admin (dueño, 2026-12-01). -->
+    <AppPageHeader
+      size="hero"
+      overline="Administración"
+      title="Documentos legales"
+      description="Los textos que una persona acepta al registrarse. Se redactan aquí, y al publicarlos dejan de poder cambiarse."
+    >
+      <template #media><component :is="ilustracionDe('legales')" /></template>
+      <template #actions><AppBackButton @click="$emit('volver')" /></template>
+    </AppPageHeader>
 
     <!-- ⚠️ UN FALLO DEL BACKEND SE VE EN PANTALLA. Una pantalla que se queda vacía cuando la
          llamada falla le dice a quien mira que no hay documentos, que es lo contrario de lo que
@@ -270,6 +270,9 @@
 import { computed, onMounted, reactive, ref } from "vue";
 
 import AppButton from "@/shared/components/buttons/AppButton.vue";
+import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
+import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";

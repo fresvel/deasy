@@ -56,10 +56,7 @@
                   <IconPlus class="h-4 w-4" />
                   <span>Nueva tarea</span>
                 </AppButton>
-                <AppButton variant="neutral-outline" @click="showProcessesPanel = false; clearSelectedProcess()">
-          <IconArrowLeft class="h-4.5 w-4.5" />
-          <span>Volver</span>
-        </AppButton>
+                <AppBackButton @click="showProcessesPanel = false; clearSelectedProcess()" />
               </div>
             </div>
 
@@ -235,10 +232,7 @@
           <div v-if="showUnitsPanel" class="flex flex-col gap-6">
             <AppPageHeader title="Mis unidades">
               <template #actions>
-                <AppButton variant="neutral-outline" @click="showUnitsPanel = false">
-          <IconArrowLeft class="h-4.5 w-4.5" />
-          <span>Volver</span>
-        </AppButton>
+                <AppBackButton @click="showUnitsPanel = false" />
               </template>
             </AppPageHeader>
             <AppEmpty v-if="!unitsPanelData.length">
@@ -304,10 +298,7 @@
 
             <!-- Cabecera con botón volver -->
             <AppActionBar>
-              <AppButton variant="neutral-outline" @click="showCargosPanel = false">
-          <IconArrowLeft class="h-4.5 w-4.5" />
-          <span>Volver</span>
-        </AppButton>
+              <AppBackButton @click="showCargosPanel = false" />
             </AppActionBar>
 
             <AppEmpty v-if="!cargosPanelData.length">
@@ -525,10 +516,7 @@
               :title="isRoutedProcess ? routedHeaderTitle : (selectedProcessPanel?.definition?.name || selectedProcessContext?.name || 'Proceso')"
             >
               <template #actions>
-                <AppButton variant="neutral-outline" @click="clearSelectedProcess">
-          <IconArrowLeft class="h-4.5 w-4.5" />
-          <span>Volver</span>
-        </AppButton>
+                <AppBackButton @click="clearSelectedProcess" />
               </template>
             </AppPageHeader>
 
@@ -2005,6 +1993,7 @@ import { API_ROUTES } from '@/core/config/apiConfig';
 import { Modal } from '@/shared/utils/modalController';
 import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
+import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import SToggle from '@/shared/components/forms/SToggle.vue';
@@ -2047,7 +2036,6 @@ import {
 import {
   IconAlertTriangle,
   IconArrowBackUp,
-  IconArrowLeft,
   IconArrowRight,
   IconBuildingMonument,
   IconBriefcase,

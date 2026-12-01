@@ -122,12 +122,9 @@
             <AppAlert class="text-center" v-else-if="metaError">{{ metaError }}</AppAlert>
             <template v-else>
                <AppPageHeader size="hero" shell-class="mb-8" :overline="adminHeroKicker" :title="adminHeroTitle" :description="adminHeroDescription">
-                 <template #media><component :is="adminHeroIcon" class="h-10 w-10" /></template>
+                 <template #media><component :is="adminHeroIlus" /></template>
                  <template #actions>
-                   <AppButton variant="neutral-outline" @click="handleHeroBack">
-          <IconArrowLeft class="h-4.5 w-4.5" />
-          <span>Volver</span>
-        </AppButton>
+                   <AppBackButton @click="handleHeroBack" />
                  </template>
                </AppPageHeader>
                
@@ -178,7 +175,7 @@
           <!-- ⚠️ RAMA PROPIA, no un modo de `AdminTableManager`: esta pantalla no habla de ninguna
                tabla, y ese componente ya carga con dos injertos concentrados. -->
           <div v-else-if="canalesTabActive" class="w-full flex-1 overflow-hidden relative flex flex-col min-h-0">
-            <div class="deasy-typography w-full h-full relative overflow-y-auto p-6">
+            <div class="deasy-typography w-full h-full relative overflow-y-auto">
               <CanalesPanel @volver="volverDeCanales()" />
             </div>
           </div>
@@ -186,7 +183,7 @@
           <!-- Misma rama propia, y por el mismo motivo: los textos legales no son una tabla. Su
                contenido vive en el almacén y su ciclo de vida no lo gobierna ningun CRUD generico. -->
           <div v-else-if="legalesTabActive" class="w-full flex-1 overflow-hidden relative flex flex-col min-h-0">
-            <div class="deasy-typography w-full h-full relative overflow-y-auto p-6">
+            <div class="deasy-typography w-full h-full relative overflow-y-auto">
               <DocumentosLegalesPanel @volver="volverDeLegales()" />
             </div>
           </div>
@@ -217,18 +214,16 @@
 
 import { computed, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
-import AppButton from "@/shared/components/buttons/AppButton.vue";
+import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
 import { ilustracionDe, ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 
 import {
-  IconLock,
   IconCircle,
   IconInfoCircle,
   IconPlus,
   IconBell,
-  IconArrowLeft,
   IconChevronDown,
   IconHome,
 } from '@tabler/icons-vue'
@@ -571,10 +566,12 @@ const HERO_POR_GRUPO = {
   seguridad:   { icon: "lock", description: "Roles, permisos y sus asignaciones." }
 };
 
-const adminHeroIcon = computed(() => {
-  const hero = HERO_POR_GRUPO[selectedSection.value];
-  return hero ? resolveIconMeta(hero.icon, currentGroup.value?.label || "").icon : IconLock;
-});
+// La cabecera lleva la ilustración de su grupo, la misma que su tarjeta en la portada.
+const adminHeroIlus = computed(() =>
+  HERO_POR_GRUPO[selectedSection.value]
+    ? ilustracionDe(`grupo:${selectedSection.value}`)
+    : ilustracionDe("panel-de-administracion")
+);
 
 const adminHeroTitle = computed(() => currentGroup.value?.label || "Panel de administración");
 

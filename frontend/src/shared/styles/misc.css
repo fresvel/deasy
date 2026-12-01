@@ -28,9 +28,31 @@
     }
 
     /* CON CAJA — la portada de una seccion, que se sostiene sola. */
+    /* LA CABECERA CON CAJA, REHECHA CON LOS CRITERIOS DE LAS TARJETAS (dueño, 2026-12-01).
+       Era blanca con un icono de trazo en una caja gris, el kicker gris, la descripción en 12 px y
+       un «Volver» gris: nada la unía a las tarjetas de debajo. Ahora sale del mismo azul claro que
+       ellas (`--gradient-hero`, del `brand-50` al blanco), lleva su ilustración y una escala de
+       letra con jerarquía: kicker en el azul de marca, título de 30 px y descripción de 14 px en
+       el gris de cuerpo. */
     .deasy-page-header--hero {
-        @apply overflow-hidden rounded-xl border border-line bg-white p-5 text-navy shadow-[var(--elev-1)] md:p-6;
-        background-image: none;
+        @apply overflow-hidden rounded-2xl border p-6 text-navy shadow-[var(--elev-1)] md:px-8 md:py-7;
+        border-color: var(--color-brand-100);
+        background: var(--gradient-hero);
+    }
+
+    /* El kicker toma el primario al 85 % hacia negro, el texto de las variantes suaves: el
+       primario pleno no llega a 4.5 sobre el azul claro del fondo. */
+    .deasy-page-header--hero .deasy-overline {
+        @apply tracking-wider;
+        color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+    }
+
+    .deasy-page-header--hero .deasy-page-header__title {
+        @apply text-2xl leading-tight md:text-title-sm;
+    }
+
+    .deasy-page-header--hero .deasy-page-header__copy {
+        @apply gap-2;
     }
 
     /* SIN CAJA — va dentro de un panel que ya la tiene; solo se separa con una linea. */
@@ -43,7 +65,7 @@
     }
 
     .deasy-page-header__main--with-media {
-        @apply sm:flex-row sm:items-center sm:gap-4;
+        @apply sm:flex-row sm:items-center sm:gap-6;
     }
 
     .deasy-page-header__copy {
@@ -54,8 +76,15 @@
         @apply shrink-0;
     }
 
+    /* La ilustración va sobre blanco, en una caja con el borde de las tarjetas: sobre el azul
+       claro del fondo, suelta, sus tonos claros se perderían. Mide 64 px dentro de 96. */
     .deasy-page-header__media-card {
-        @apply flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-surface text-strong shadow-none sm:h-[4.5rem] sm:w-[4.5rem];
+        @apply flex h-20 w-20 items-center justify-center rounded-2xl border bg-white text-strong shadow-[var(--elev-1)] sm:h-24 sm:w-24;
+        border-color: var(--color-brand-100);
+    }
+
+    .deasy-page-header__media-card .deasy-ilus {
+        @apply h-14 w-14 sm:h-16 sm:w-16;
     }
 
     .deasy-page-header__media-card--avatar {
@@ -63,11 +92,12 @@
     }
 
     .deasy-page-header__title {
-        @apply m-0 text-xl font-bold leading-[1.05] tracking-tight text-navy md:text-2xl;
+        @apply m-0 text-xl font-bold leading-tight tracking-tight text-navy md:text-2xl;
     }
 
+    /* 14 px en el gris de cuerpo: en 12 px y gris de icono se leía como letra pequeña. */
     .deasy-page-header__description {
-        @apply m-0 max-w-3xl text-theme-xs font-medium leading-4.5 text-icon;
+        @apply m-0 max-w-2xl text-theme-sm leading-6 text-body;
     }
 
     .deasy-page-header__actions {

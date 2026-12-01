@@ -13,10 +13,7 @@
     >
       <template #media><img class="h-full w-full object-cover" :src="photo" alt="Foto de perfil" /></template>
       <template #actions>
-        <AppButton variant="neutral-outline" @click="goBack">
-          <IconArrowLeft class="h-4.5 w-4.5" />
-          <span>Volver</span>
-        </AppButton>
+        <AppBackButton @click="goBack" />
       </template>
     </AppPageHeader>
 
@@ -48,10 +45,9 @@
  */
 import { computed, inject } from "vue";
 import AppPageHeader from '@/shared/components/layout/AppPageHeader.vue';
-import AppButton from '@/shared/components/buttons/AppButton.vue';
+import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import { useRouter } from "vue-router";
 import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
-import { IconArrowLeft } from '@tabler/icons-vue';
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { PROFILE_CONTEXT, PROFILE_SECTIONS } from "@/modules/perfil/profileSections.js";
 

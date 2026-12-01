@@ -11,6 +11,7 @@
 import IlusApproval from "./IlusApproval.vue";
 import IlusOpenedFolder from "./IlusOpenedFolder.vue";
 import IlusSearch from "./IlusSearch.vue";
+import IlusSettings from "./IlusSettings.vue";
 import IlusAddressBook from "./IlusAddressBook.vue";
 import IlusApprove from "./IlusApprove.vue";
 import IlusAutomatic from "./IlusAutomatic.vue";
@@ -65,6 +66,8 @@ import IlusUpload from "./IlusUpload.vue";
 import IlusWorkflow from "./IlusWorkflow.vue";
 
 const POR_CLAVE = {
+  /* La portada de /admin, en su cabecera: el panel que configura todo lo demás. */
+  "panel-de-administracion": IlusSettings,
   "grupo:institucion": IlusLibrary,
   "grupo:procesos": IlusWorkflow,
   "grupo:tareas": IlusTodoList,

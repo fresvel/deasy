@@ -319,6 +319,41 @@
         @apply h-9 w-9 min-h-9 rounded-full border p-0;
     }
 
+    /* ── EL «VOLVER» — `AppBackButton.vue`, dueño 2026-12-01 ─────────────────────────────
+       Navegación, no acción: una píldora blanca con la flecha en un círculo del primario, en la
+       familia azul de las tarjetas. El borde es la receta del botón del chat (73 %, 3.05:1), el
+       texto el primario al 85 % hacia negro, como el de las variantes suaves. Al pasar el ratón
+       se oscurece todo hacia el mismo azul y la flecha se adelanta hacia donde lleva. */
+    .deasy-volver {
+        @apply inline-flex h-10 shrink-0 items-center gap-2 rounded-full border py-1 pr-4 pl-1 text-theme-sm font-semibold transition;
+        border-color: color-mix(in srgb, var(--color-primary) 73%, var(--color-white));
+        background: var(--color-white);
+        color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+    }
+
+    .deasy-volver__flecha {
+        @apply inline-flex h-8 w-8 items-center justify-center rounded-full transition-transform;
+        background: var(--color-primary);
+        color: var(--color-white);
+    }
+
+    .deasy-volver:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    @media (hover: hover) {
+        .deasy-volver:hover {
+            border-color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+            background: var(--color-brand-50);
+        }
+
+        .deasy-volver:hover .deasy-volver__flecha {
+            background: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+            transform: translateX(-0.125rem);
+        }
+    }
+
     /* ── NAVEGACION DE SECCION — no es un boton, y por eso ya no se llama asi ────────
        Era `deasy-btn--menu`, una "variante" del boton. No lo era: tiene **estado activo**, y
        eso es lo que separa navegar de ejecutar — un boton no esta "activo". Ademas traia una

@@ -1,17 +1,23 @@
 <template>
   <div class="space-y-6">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <AppButton variant="primary-soft" size="md" class="mb-3" @click="$emit('volver')">Volver</AppButton>
-        <h2 class="deasy-title deasy-title--page">Canales de mensajería</h2>
-        <p class="text-sm text-muted">
-          Por dónde puede una persona demostrar que un número de teléfono es suyo.
-        </p>
-      </div>
-      <p v-if="servicio.comprobadoEn" class="text-xs text-muted">
-        Comprobado {{ desdeHace(servicio.comprobadoEn, ahora) }}
-      </p>
-    </div>
+    <!-- La misma cabecera que el resto de /admin (dueño, 2026-12-01): era un título suelto con un
+         «Volver» suave encima. -->
+    <AppPageHeader
+      size="hero"
+      overline="Administración"
+      title="Canales de mensajería"
+      description="Por dónde puede una persona demostrar que un número de teléfono es suyo."
+    >
+      <template #media><component :is="ilustracionDe('canales')" /></template>
+      <template #actions>
+        <div class="flex items-center gap-4">
+          <p v-if="servicio.comprobadoEn" class="text-theme-xs text-muted">
+            Comprobado {{ desdeHace(servicio.comprobadoEn, ahora) }}
+          </p>
+          <AppBackButton @click="$emit('volver')" />
+        </div>
+      </template>
+    </AppPageHeader>
 
     <!-- ⚠️ QUE EL SERVICIO NO CONTESTE ES UNA RESPUESTA, no un error de esta pantalla. Es lo que se
          quería saber el día que estuvo trece horas muerto, y por eso se pinta como un estado. -->
@@ -89,6 +95,9 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
 import AppButton from "@/shared/components/buttons/AppButton.vue";
+import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
+import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";

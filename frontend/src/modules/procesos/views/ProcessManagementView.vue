@@ -75,12 +75,9 @@
 
         <template v-else>
           <AppPageHeader size="hero" shell-class="mb-8" :overline="heroKicker" :title="heroTitle" :description="heroDescription">
-            <template #media><component :is="heroIcon" class="h-10 w-10" /></template>
+            <template #media><component :is="heroIlus" /></template>
             <template #actions>
-              <AppButton variant="neutral-outline" @click="handleHeroBack">
-          <IconArrowLeft class="h-4.5 w-4.5" />
-          <span>Volver</span>
-        </AppButton>
+              <AppBackButton @click="handleHeroBack" />
             </template>
           </AppPageHeader>
 
@@ -176,13 +173,12 @@
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, nextTick, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
-import AppButton from "@/shared/components/buttons/AppButton.vue";
+import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 import { useRouter } from "vue-router";
 import axios from "@/core/services/httpClient";
 import {
-  IconArrowLeft,
   IconChevronDown,
   IconCircle,
   IconHome,
@@ -353,10 +349,11 @@ const isHomeActive = computed(() =>
   !selectedTable.value && !selectedProcessItemKey.value
 );
 
-const heroIcon = computed(() =>
-  showProcessCrudIndex.value
-    ? resolveIconMeta(selectedProcessItem.value?.icon || "check-double", selectedProcessItem.value?.label).icon
-    : resolveWorkspaceAdminGroupIcon("procesos").icon
+// La cabecera lleva la ilustración de la tarjeta que se abrió, o la del grupo en la portada.
+const heroIlus = computed(() =>
+  showProcessCrudIndex.value && selectedProcessItem.value
+    ? ilustracionDe(selectedProcessItem.value.key)
+    : ilustracionDe("grupo:procesos")
 );
 
 const heroTitle = computed(() =>
