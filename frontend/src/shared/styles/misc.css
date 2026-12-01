@@ -39,15 +39,15 @@
         box-shadow: 0 8px 10px -8px rgba(var(--elev-ink-rgb), 0.28);
     }
 
-    /* LA SOMBRA DE LA RAYA VERTICAL (prueba del dueño, 2026-12-01: raya de 2 px como la de abajo,
-       con una sombra del mismo azul más marcada). Es un elemento propio pegado por dentro a la
-       raya y no un `box-shadow`: la sombra hacia fuera se escapaba por el borde superior, y la
-       `inset` también sombreaba arriba; las dos volvían a dibujar el lado de arriba de la caja.
-       Este bloque empieza y acaba donde la raya, y dobla con ella en la esquina. */
+    /* LA SOMBRA DE LA RAYA VERTICAL, HACIA FUERA (dueño, 2026-12-01: raya de 2 px como la de
+       abajo, con una sombra del mismo azul más marcada, hacia la izquierda). Es un elemento propio
+       pegado por fuera a la raya y no un `box-shadow`: la sombra de CSS se difumina también hacia
+       arriba y volvía a dibujar el lado superior de la caja. Este bloque empieza y acaba donde la
+       raya, y dobla con ella en la esquina. */
     .deasy-page-header--hero::before {
-        @apply pointer-events-none absolute top-0 bottom-0 left-0 w-3 rounded-bl-xl;
+        @apply pointer-events-none absolute top-0 -bottom-0.5 right-full mr-0.5 w-3 rounded-bl-2xl;
         content: "";
-        background: linear-gradient(to right, color-mix(in srgb, var(--color-primary) 30%, transparent), transparent);
+        background: linear-gradient(to left, color-mix(in srgb, var(--color-primary) 30%, transparent), transparent);
     }
 
     /* DOS LÍNEAS A LA ALTURA DE LA IMAGEN (dueño, 2026-12-01). Arriba el título grande con su
