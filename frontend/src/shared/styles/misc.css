@@ -31,23 +31,14 @@
        Primero fue una caja blanca de cuatro bordes; luego una caja con degradado azul («típica de
        IA»); luego dos rayas sobre fondo blanco, que seguían leyéndose como caja porque el blanco
        dibujaba los lados de arriba y de la derecha contra el gris de la página. Queda SIN FONDO:
-       sólo la raya izquierda y la de abajo, de 2 px, en el azul oscuro de marca, que se
-       juntan en una curva y no en ángulo recto, con la sombra bajo la raya de abajo. */
+       sólo la raya izquierda (4 px) y la de abajo (2 px), en el azul oscuro de marca, que se
+       juntan en una curva y no en ángulo recto, con la sombra bajo la raya de abajo. La vertical
+       probó a ir de 2 px con una sombra azul, por dentro y por fuera; el dueño se quedó con la
+       raya de 4 px sin sombra (2026-12-01). */
     .deasy-page-header--hero {
-        @apply relative rounded-bl-2xl border-b-2 border-l-2 bg-transparent py-4 pr-2 pl-6 text-navy;
+        @apply rounded-bl-2xl border-b-2 border-l-4 bg-transparent py-4 pr-2 pl-6 text-navy;
         border-color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
         box-shadow: 0 8px 10px -8px rgba(var(--elev-ink-rgb), 0.28);
-    }
-
-    /* LA SOMBRA DE LA RAYA VERTICAL, HACIA FUERA (dueño, 2026-12-01: raya de 2 px como la de
-       abajo, con una sombra del mismo azul más marcada, hacia la izquierda). Es un elemento propio
-       pegado por fuera a la raya y no un `box-shadow`: la sombra de CSS se difumina también hacia
-       arriba y volvía a dibujar el lado superior de la caja. Este bloque empieza y acaba donde la
-       raya, y dobla con ella en la esquina. */
-    .deasy-page-header--hero::before {
-        @apply pointer-events-none absolute top-0 -bottom-0.5 right-full mr-0.5 w-3 rounded-bl-2xl;
-        content: "";
-        background: linear-gradient(to left, color-mix(in srgb, var(--color-primary) 30%, transparent), transparent);
     }
 
     /* DOS LÍNEAS A LA ALTURA DE LA IMAGEN (dueño, 2026-12-01). Arriba el título grande con su
