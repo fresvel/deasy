@@ -125,7 +125,6 @@ const POR_CLAVE = {
   "multifirmador": IlusSignature,
   "turnos-recibidos": IlusClock,
   "buscar-en-bd": IlusSearch,
-  "bandeja-de-pendientes": IlusTodoList,
   /* Las cabeceras de los modales y las zonas de soltar archivo. */
   "sesion-por-expirar": IlusHighPriority,
   /* Las acciones de la fila de un certificado (`AppBotonImagen`) y su marca de predeterminado: el

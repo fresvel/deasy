@@ -871,15 +871,13 @@ const fieldId = (name) => `${uid}-${name}`;
       ayuda: "Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna.",
       ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: canShowLauncher("multi") },
     { key: "certificados", certificados: true, visible: !props.embedded && canShowLauncher("certificados") },
-    { key: "received", id: "signature-launcher-received", titulo: "Turnos recibidos",
-      ayuda: "Revisa turnos pendientes por atender.", ilustracion: "turnos-recibidos",
+    /* «Turnos recibidos» y «Bandeja de pendientes» abrían el mismo modal: son una (F32.P3.T7). */
+    { key: "pending", id: "signature-launcher-pending", titulo: "Turnos por firmar",
+      ayuda: "Revisa, filtra y elige los documentos que esperan tu firma.", ilustracion: "turnos-recibidos",
       visible: !props.embedded && canShowLauncher("pending") },
     { key: "database", id: "signature-launcher-database", titulo: "Buscar en BD",
       ayuda: "Consulta procesos con firma pendiente.",
-      ilustracion: "buscar-en-bd", visible: canShowLauncher("database") },
-    { key: "pending", id: "signature-launcher-pending", titulo: "Bandeja de pendientes",
-      ayuda: "Revisa y selecciona procesos pendientes.", ilustracion: "bandeja-de-pendientes",
-      visible: !props.embedded && canShowLauncher("pending") }
+      ilustracion: "buscar-en-bd", visible: canShowLauncher("database") }
   ].filter((item) => item.visible));
 
   const seccionesDeFirma = computed(() => [
