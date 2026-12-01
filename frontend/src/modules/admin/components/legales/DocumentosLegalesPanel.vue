@@ -3,8 +3,9 @@
     <!-- La misma cabecera que el resto de /admin (dueño, 2026-12-01). -->
     <AppPageHeader
       size="hero"
+      overline="Administración"
       title="Documentos legales"
-      description="Los textos que una persona acepta al registrarse. Al publicarlos, ya no se pueden cambiar."
+      description="Los textos que una persona acepta al registrarse. Se redactan aquí, y al publicarlos dejan de poder cambiarse."
     >
       <template #media><component :is="ilustracionDe('legales')" /></template>
       <template #actions><AppBackButton @click="$emit('volver')" /></template>

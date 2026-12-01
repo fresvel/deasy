@@ -74,7 +74,7 @@
         </AppAlert>
 
         <template v-else>
-          <AppPageHeader size="hero" shell-class="mb-8" :title="heroTitle" :description="heroDescription">
+          <AppPageHeader size="hero" shell-class="mb-8" :overline="heroKicker" :title="heroTitle" :description="heroDescription">
             <template #media><component :is="heroIlus" /></template>
             <template #actions>
               <AppBackButton @click="handleHeroBack" />
@@ -368,6 +368,9 @@ const heroDescription = computed(() =>
     : "Accesos por subgrupo para administrar procesos, tareas, plantillas, documentos, entrega y firmas."
 );
 
+const heroKicker = computed(() =>
+  showProcessCrudIndex.value ? "Índice de gestión" : "Gestión de procesos"
+);
 
 const shellHeaderTitle = computed(() =>
   selectedTable.value ? selectedTable.value.label || heroTitle.value : heroTitle.value

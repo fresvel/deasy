@@ -121,7 +121,7 @@
             </div>
             <AppAlert class="text-center" v-else-if="metaError">{{ metaError }}</AppAlert>
             <template v-else>
-               <AppPageHeader size="hero" shell-class="mb-8" :title="adminHeroTitle" :description="adminHeroDescription">
+               <AppPageHeader size="hero" shell-class="mb-8" :overline="adminHeroKicker" :title="adminHeroTitle" :description="adminHeroDescription">
                  <template #media><component :is="adminHeroIlus" /></template>
                  <template #actions>
                    <AppBackButton @click="handleHeroBack" />
@@ -580,6 +580,9 @@ const adminHeroDescription = computed(() =>
   || "Accesos organizados para crear, editar, leer y eliminar datos del sistema."
 );
 
+const adminHeroKicker = computed(() =>
+  selectedTable.value ? 'Tabla activa' : 'Administración'
+);
 
 const adminShellHeaderTitle = computed(() =>
   selectedTable.value

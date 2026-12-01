@@ -13,9 +13,19 @@
           <slot name="media" />
         </div>
       </div>
-      <div class="deasy-page-header__copy sm:pt-0">
+      <!-- LA PORTADA, EN DOS LÍNEAS (dueño, 2026-12-01): el título grande arriba y el rótulo
+           pequeño debajo; la descripción pasa a un icono de información con tooltip junto al
+           título. Las dos líneas suman la altura de la imagen. La de sección no cambia. -->
+      <div v-if="size === 'hero'" class="deasy-page-header__copy">
+        <div class="deasy-page-header__linea">
+          <h2 class="deasy-page-header__title">{{ title }}</h2>
+          <AppInfoTip v-if="description" :text="description" placement="bottom-start" :aria-label="`Qué es ${title}`" />
+        </div>
+        <p v-if="overline" class="deasy-page-header__rotulo">{{ overline }}</p>
+      </div>
+      <div v-else class="deasy-page-header__copy sm:pt-0">
         <p v-if="overline" class="deasy-overline deasy-overline--spaced">{{ overline }}</p>
-        <component :is="size === 'hero' ? 'h2' : 'h1'" class="deasy-page-header__title">{{ title }}</component>
+        <h1 class="deasy-page-header__title">{{ title }}</h1>
         <p v-if="description" class="deasy-page-header__description">{{ description }}</p>
       </div>
     </div>
@@ -53,6 +63,7 @@
  * Fundir las dos familias de CSS en una es un paso aparte, y está definido en el plan (F6).
  */
 import { computed, useSlots } from "vue";
+import AppInfoTip from "@/shared/components/widgets/AppInfoTip.vue";
 
 const props = defineProps({
   /* El rótulo pequeño de encima del título. `kicker` en la familia hero. */

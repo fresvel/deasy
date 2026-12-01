@@ -41,20 +41,25 @@
         box-shadow: 0 8px 10px -8px rgba(var(--elev-ink-rgb), 0.28);
     }
 
-    /* DOS LÍNEAS A LA ALTURA DE LA IMAGEN. El kicker se retiró: repetía lo que ya dicen la barra
-       superior y el título. Título de 30 px en 36 de línea, 4 de aire y la descripción en 24 de
-       línea suman 64 px, lo mismo que la imagen: el bloque de texto arranca y acaba con ella.
-       Una descripción que parte en dos líneas crece hacia abajo y la imagen se centra. */
-    .deasy-page-header--hero .deasy-page-header__title {
-        @apply text-2xl font-semibold leading-9 md:text-title-sm md:leading-9;
-    }
-
+    /* DOS LÍNEAS A LA ALTURA DE LA IMAGEN (dueño, 2026-12-01). Arriba el título grande con su
+       icono de información, que guarda la descripción en un tooltip; abajo el rótulo pequeño, en
+       el azul de las rayas (6.25:1). Título 30 px en 36 de línea, 4 de aire y rótulo de 14 px en
+       24 de línea suman 64 px, lo mismo que la imagen. Una sola letra en dos pesos (600 y 500). */
     .deasy-page-header--hero .deasy-page-header__copy {
         @apply gap-1;
     }
 
-    .deasy-page-header--hero .deasy-page-header__description {
-        @apply font-normal leading-6;
+    .deasy-page-header__linea {
+        @apply flex min-w-0 items-center gap-2;
+    }
+
+    .deasy-page-header--hero .deasy-page-header__title {
+        @apply truncate text-2xl font-semibold leading-9 md:text-title-sm md:leading-9;
+    }
+
+    .deasy-page-header__rotulo {
+        @apply m-0 truncate text-theme-sm font-medium leading-6;
+        color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
     }
 
     .deasy-page-header--hero .deasy-page-header__media-card {
