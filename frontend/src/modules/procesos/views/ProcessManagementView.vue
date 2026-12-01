@@ -82,24 +82,29 @@
           </AppPageHeader>
 
           <div class="deasy-tile-grid--simple">
+            <!-- EL ÍNDICE DE UN SUBGRUPO: un solo grupo, el mismo panel en una columna y centrado
+                 (dueño, 2026-12-01). «Nueva plantilla» va como una tarjeta más del panel. -->
             <template v-if="showProcessCrudIndex">
-              <AppNavCard
-                v-for="table in processCrudTables"
-                :key="table.table"
-                simple
-                :title="table.label"
-                :description="table.description || 'Configura la estructura, relaciones y permisos propios de este submódulo.'"
-                :icon="ilustracionDeTabla(table.table)"
-                @click="selectTable(table)"
-              />
-              <AppNavCard
-                v-if="selectedProcessItem?.key === 'plantillas' && canCreateAdminTable('ediciones', currentUser)"
-                simple
-                title="Nueva plantilla de documento"
-                description="Crear desde un generador o archivos"
-                :icon="ilustracionDe('nueva-plantilla')"
-                @click="openTemplateArtifactDraftFromHome"
-              />
+              <AppPanelesConPestana class="col-span-full" :secciones="seccionesDelSubgrupo">
+                <template #default="{ item }">
+                  <AppNavCard
+                    v-if="item.nueva"
+                    simple
+                    title="Nueva plantilla de documento"
+                    description="Crear desde un generador o archivos"
+                    :icon="ilustracionDe('nueva-plantilla')"
+                    @click="openTemplateArtifactDraftFromHome"
+                  />
+                  <AppNavCard
+                    v-else
+                    simple
+                    :title="item.label"
+                    :description="item.description || 'Configura la estructura, relaciones y permisos propios de este submódulo.'"
+                    :icon="ilustracionDeTabla(item.table)"
+                    @click="selectTable(item)"
+                  />
+                </template>
+              </AppPanelesConPestana>
               <AppEmpty class="col-span-full" v-if="!processCrudTables.length">
                 No hay tablas disponibles para este subgrupo.
               </AppEmpty>
@@ -314,6 +319,16 @@ const processCrudTables = computed(() => selectedProcessItem.value?.availableTab
 const traceabilityTables = computed(() =>
   visibleTables.value.filter((table) => isTraceabilityTable(table.table))
 );
+
+/* El índice de un subgrupo: sus tablas y, en Modelos, la tarjeta de nueva plantilla. */
+const seccionesDelSubgrupo = computed(() => {
+  const item = selectedProcessItem.value;
+  const tarjetas = [...processCrudTables.value];
+  if (item?.key === "plantillas" && canCreateAdminTable("ediciones", currentUser.value)) {
+    tarjetas.push({ key: "nueva-plantilla", nueva: true });
+  }
+  return [{ key: "subgrupo", titulo: item?.label || "Procesos", icono: IconSitemap, items: tarjetas }];
+});
 
 /* Las dos partes de la portada: el menú de procesos y la trazabilidad. */
 const seccionesDePortada = computed(() => [

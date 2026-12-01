@@ -424,18 +424,20 @@
                  dato que cada una enseñaba —cuántos procesos, cuántos documentos— pasa al texto de
                  ayuda, y el detalle sigue en la pestaña «Resumen». Sólo las firmas pendientes
                  conservan su cuenta a la vista, en la esquina. -->
-            <div v-if="homeDashTab === 'inicio'" class="deasy-tile-grid--simple">
-              <AppNavCard
-                v-for="tarjeta in tarjetasDeInicio"
-                :key="tarjeta.key"
-                simple
-                :title="tarjeta.title"
-                :description="tarjeta.description"
-                :icon="tarjeta.icon"
-                :badge="tarjeta.badge"
-                @click="tarjeta.abrir()"
-              />
-            </div>
+            <!-- Un solo grupo: el mismo panel con pestaña, en una columna y centrado (dueño,
+                 2026-12-01). -->
+            <AppPanelesConPestana v-if="homeDashTab === 'inicio'" :secciones="seccionesDeInicio">
+              <template #default="{ item }">
+                <AppNavCard
+                  simple
+                  :title="item.title"
+                  :description="item.description"
+                  :icon="item.icon"
+                  :badge="item.badge"
+                  @click="item.abrir()"
+                />
+              </template>
+            </AppPanelesConPestana>
 
             <!-- Tab: Resumen — LAS MISMAS TARJETAS QUE /admin (dueño, 2026-12-01). Las acciones
                  llevan su texto en la ayuda y, las que cuentan algo pendiente, la cuenta en la
@@ -2026,6 +2028,7 @@ import {
   IconChartBar,
   IconChartPie,
   IconListCheck,
+  IconLayoutGrid,
   IconCheck,
   IconChecklist,
   IconChevronDown,
@@ -2830,6 +2833,11 @@ const homeActions = computed(() => {
   }
   return actions.slice(0, 4);
 });
+
+/* La pestaña Inicio: un solo grupo, un solo panel. */
+const seccionesDeInicio = computed(() => [
+  { key: "accesos", titulo: "Accesos", icono: IconLayoutGrid, items: tarjetasDeInicio.value }
+]);
 
 /* Las dos partes de la pestaña Resumen, cada una en su panel con pestaña. */
 const seccionesDeResumen = computed(() => [

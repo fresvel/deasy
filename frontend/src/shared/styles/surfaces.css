@@ -238,26 +238,36 @@
     /* ── EL PANEL CON PESTAÑA — `AppPanelConPestana.vue` (dueño, 2026-12-01) ──────────────────
        Nació en /home › Resumen, donde las dos columnas eran dos `deasy-card` blancas sobre el gris
        de la página y «casi no se veían como layout». Lleva un borde más marcado (`line-strong`)
-       que la tarjeta normal, y arriba su rótulo con los colores de la PESTAÑA ACTIVA
-       (`deasy-inline-tab--active`: fondo `brand-50`, texto y raya `brand-600`, 4.84:1 sobre ese
-       fondo) pero a TODO EL ANCHO de la columna. A la derecha, si el panel pagina, su contador. */
+       que la tarjeta normal, y arriba su rótulo como una PESTAÑA ACTIVA a TODO EL ANCHO de la
+       columna: fondo `brand-50` de las pestañas, y texto, icono y raya en el color del marco
+       oscuro (`--color-chrome`, 16.1:1 sobre ese fondo), el mismo de las rayas de la cabecera de
+       portada (dueño, 2026-12-01; antes `brand-600`). A la derecha, si pagina, su contador. */
     .deasy-panel-con-pestana {
         @apply flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line-strong bg-white shadow-[var(--elev-1)];
     }
 
     .deasy-panel-con-pestana__cabecera {
         @apply flex min-h-11 items-center justify-between gap-3 border-b-2 px-4 py-1;
-        border-bottom-color: var(--color-brand-600);
+        border-bottom-color: var(--color-chrome);
         background: var(--color-brand-50);
     }
 
     .deasy-panel-con-pestana__rotulo {
         @apply m-0 flex min-w-0 items-center gap-2 text-sm font-medium;
-        color: var(--color-brand-600);
+        color: var(--color-chrome);
     }
 
     .deasy-panel-con-pestana__cuerpo {
         @apply p-6;
+    }
+
+    /* UNA SOLA PARTE, UNA SOLA COLUMNA, CENTRADA (dueño, 2026-12-01). Las pantallas con un solo
+       grupo de tarjetas (/home › Inicio, la portada de /admin, /perfil…) llevan el mismo panel a
+       todo el ancho, con las tarjetas centradas. `auto-fit` con un máximo de 11rem colapsa las
+       columnas vacías y `justify-content` centra las que quedan. */
+    .deasy-panel-con-pestana--centrado .deasy-panel-con-pestana__cuerpo {
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 11rem));
+        justify-content: center;
     }
 
     /* ── DOS SUPERFICIES PULSABLES, sacadas del censo de G1 (2026-08-15) ──────────────────

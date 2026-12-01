@@ -18,25 +18,25 @@
       </template>
     </AppPageHeader>
 
-    <!-- Sections Grid -->
-    <div class="deasy-tile-grid--simple">
-      <!-- Cada tarjeta navega a la ruta de su seccion. Antes emitia la ETIQUETA al padre, que la
-           comparaba contra su propio menu: si las dos listas divergian, el clic se tragaba en silencio. -->
-      <AppNavCard
-        v-for="section in sectionCards"
-        :key="section.slug"
-        simple
-        :title="section.label"
-        :description="section.meta"
-        :icon="ilustracionDe(section.slug)"
-        @click="router.push({ name: section.name })"
-      />
-    </div>
+    <!-- Un solo grupo: el panel con pestaña en una columna y centrado (dueño, 2026-12-01).
+         Cada tarjeta navega a la ruta de su seccion. Antes emitia la ETIQUETA al padre, que la
+         comparaba contra su propio menu: si las dos listas divergian, el clic se tragaba en silencio. -->
+    <AppPanelesConPestana :secciones="seccionesDelDossier">
+      <template #default="{ item }">
+        <AppNavCard
+          simple
+          :title="item.label"
+          :description="item.meta"
+          :icon="ilustracionDe(item.slug)"
+          @click="router.push({ name: item.name })"
+        />
+      </template>
+    </AppPanelesConPestana>
   </div>
 </template>
 
 <script setup>
-import { IconUser } from "@tabler/icons-vue";
+import { IconFolders, IconUser } from "@tabler/icons-vue";
 /**
  * Inicio del dossier: es la ruta hija por defecto de /perfil.
  *
@@ -50,6 +50,7 @@ import AppPageHeader from '@/shared/components/layout/AppPageHeader.vue';
 import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import { useRouter } from "vue-router";
 import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
+import AppPanelesConPestana from "@/shared/components/layout/AppPanelesConPestana.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { PROFILE_CONTEXT, PROFILE_SECTIONS } from "@/modules/perfil/profileSections.js";
 
@@ -74,6 +75,11 @@ const sectionCards = computed(() =>
     };
   })
 );
+
+/* Un solo grupo: las secciones del dossier, en un panel. Su clave es la ruta de la sección. */
+const seccionesDelDossier = computed(() => [
+  { key: "dossier", titulo: "Secciones del dossier", icono: IconFolders, items: sectionCards.value.map((s) => ({ ...s, key: s.slug })) }
+]);
 
 const displayName = computed(() => {
   const firstName = currentUser.value?.first_name ?? "";

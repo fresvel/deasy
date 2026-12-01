@@ -21,6 +21,7 @@
         :icono="seccion.icono"
         :items="seccion.items"
         :filas="filas"
+        :centrado="visibles.length === 1"
       >
         <template #default="{ item }">
           <slot :item="item" :seccion="seccion" />
@@ -35,7 +36,8 @@
  *
  * Cada parte es un `AppPanelConPestana`. Van de dos en dos, una al lado de la otra en pantalla
  * ancha y apiladas en la estrecha. Si hay más de dos, las demás pasan a la página siguiente con
- * el contador encima: nunca hay una tercera columna. Una parte sin tarjetas no se pinta.
+ * el contador encima: nunca hay una tercera columna. Una parte sin tarjetas no se pinta. Con
+ * una sola parte, una sola columna a todo el ancho y las tarjetas centradas.
  *
  *   secciones: [{ key, titulo, icono, items }]
  *   slot por defecto: { item, seccion } — la tarjeta, que decide quien llama.

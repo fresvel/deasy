@@ -137,7 +137,9 @@
                     PESTAÑA uno al lado del otro (dueño, 2026-12-01), como /home › Resumen y
                     /procesos. Trazabilidad era un desplegable cerrado bajo el menú. Cada panel
                     pagina si no le caben las tarjetas en dos filas. -->
-               <AppPanelesConPestana v-if="showSectionIndex && traceabilityTables.length" :secciones="seccionesDeLaSeccion">
+               <!-- Con UNA parte —la portada, o una sección sin trazabilidad— va el mismo panel en
+                    una sola columna, centrado. -->
+               <AppPanelesConPestana :secciones="seccionesDeLaSeccion">
                  <template #default="{ item, seccion }">
                    <AppNavCard
                      v-if="seccion.key === 'menu'"
@@ -157,17 +159,6 @@
                    />
                  </template>
                </AppPanelesConPestana>
-               <div v-else class="deasy-tile-grid--simple">
-                 <AppNavCard
-                   v-for="tarjeta in tarjetasDelIndice"
-                   :key="tarjeta.key"
-                   simple
-                   :title="tarjeta.title"
-                   :description="tarjeta.description"
-                   :icon="tarjeta.icon"
-                   @click="tarjeta.abrir()"
-                 />
-               </div>
             </template>
           </div>
         </div>
@@ -577,10 +568,10 @@ const adminHeroIlus = computed(() =>
 
 const adminHeroTitle = computed(() => currentGroup.value?.label || "Panel de administración");
 
-/* Las dos partes de una sección: su menú y la trazabilidad, cada una en su panel con pestaña. */
+/* Las partes de la pantalla: el menú y, en una sección, la trazabilidad; cada una en su panel. */
 const seccionesDeLaSeccion = computed(() => [
   { key: "menu", titulo: adminHeroTitle.value, icono: IconSettings, items: tarjetasDelIndice.value },
-  { key: "trazabilidad", titulo: "Trazabilidad y soporte", icono: IconHistory, items: traceabilityTables.value }
+  { key: "trazabilidad", titulo: "Trazabilidad y soporte", icono: IconHistory, items: showSectionIndex.value ? traceabilityTables.value : [] }
 ]);
 
 const adminHeroDescription = computed(() =>

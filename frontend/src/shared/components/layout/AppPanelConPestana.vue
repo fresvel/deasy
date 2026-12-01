@@ -1,5 +1,5 @@
 <template>
-  <section class="deasy-panel-con-pestana">
+  <section class="deasy-panel-con-pestana" :class="centrado ? 'deasy-panel-con-pestana--centrado' : ''">
     <div class="deasy-panel-con-pestana__cabecera">
       <h3 class="deasy-panel-con-pestana__rotulo">
         <component :is="icono" v-if="icono" class="deasy-inline-tab__icon" aria-hidden="true" />
@@ -49,11 +49,15 @@ const props = defineProps({
   items: { type: Array, default: () => [] },
   /* Filas de tarjetas por página. */
   filas: { type: Number, default: 2 },
-  claveDe: { type: Function, default: (item, i) => item?.key ?? item?.table ?? item?.label ?? i }
+  claveDe: { type: Function, default: (item, i) => item?.key ?? item?.table ?? item?.label ?? i },
+  /* Una sola parte en la pantalla: el panel a todo el ancho con las tarjetas centradas. */
+  centrado: { type: Boolean, default: false }
 });
 
-/* El ancho mínimo de una tarjeta (10rem) y el hueco de la rejilla (gap-4), en píxeles. */
-const TARJETA = 160;
+/* El ancho de una tarjeta —el mínimo, 10rem; centrado, su máximo, 11rem— y el hueco de la
+   rejilla (gap-4), en píxeles. */
+const TARJETA_MINIMA = 160;
+const TARJETA_CENTRADA = 176;
 const HUECO = 16;
 /* Sin medida —en los tests, o antes de montar— se supone el ancho de media pantalla de escritorio. */
 const COLUMNAS_SIN_MEDIDA = 4;
@@ -84,8 +88,12 @@ const medir = () => {
   if (!el) return;
   const estilo = getComputedStyle(el);
   const ancho = el.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
-  if (ancho > 0) columnas.value = Math.max(1, Math.floor((ancho + HUECO) / (TARJETA + HUECO)));
+  const tarjeta = props.centrado ? TARJETA_CENTRADA : TARJETA_MINIMA;
+  if (ancho > 0) columnas.value = Math.max(1, Math.floor((ancho + HUECO) / (tarjeta + HUECO)));
 };
+
+/* Si el panel pasa a ir solo (o deja de ir solo), cambia el ancho de tarjeta con que se cuenta. */
+watch(() => props.centrado, medir);
 
 let observador = null;
 onMounted(() => {
