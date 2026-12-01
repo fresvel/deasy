@@ -17,12 +17,7 @@
     </template>
 
     <template #sidebar>
-      <HomeSidebar
-        :menu-loading="false"
-        menu-error=""
-        :workspace-icon-tone-class="workspaceIconToneClass"
-        @open-section="openWorkspaceSection"
-      />
+      <AppNavGroups id="procesos" :groups="GRUPOS_DEL_ASIDE" @select="(entrada) => openWorkspaceSection(entrada.key)" />
     </template>
 
     <section class="flex flex-col gap-6">
@@ -179,14 +174,15 @@ import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
-import HomeSidebar from "@/modules/home/components/HomeSidebar.vue";
+import AppNavGroups from "@/layouts/menus/AppNavGroups.vue";
+import { gruposDelEspacio } from "@/modules/home/components/accesosDelEspacio.js";
 import SupervisorStuckPanel from "@/modules/home/components/SupervisorStuckPanel.vue";
 import DeliverablePreviewModal from "@/modules/home/components/DeliverablePreviewModal.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 import { useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.js";
 import { useDeliverableFilePreview } from "@/modules/home/composables/useDeliverableFilePreview.js";
 import { buildDeliverableSubject } from "@/shared/utils/deliverableSubject.js";
-import { workspaceIconToneClass } from "@/shared/utils/workspaceNavIcons.js";
+const GRUPOS_DEL_ASIDE = gruposDelEspacio();
 import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";

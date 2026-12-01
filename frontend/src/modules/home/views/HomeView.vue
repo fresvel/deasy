@@ -17,13 +17,13 @@
     </template>
 
     <template #sidebar>
-      <HomeSidebar
-        :menu-loading="menuLoading"
-        :menu-error="menuError"
-        :sends-count="mySends.length"
-        :workspace-icon-tone-class="workspaceIconToneClass"
-        @open-section="openWorkspaceSection"
- />
+      <AppNavGroups
+        id="procesos"
+        :groups="gruposDelAside"
+        :cargando="menuLoading"
+        :error="menuError"
+        @select="(entrada) => openWorkspaceSection(entrada.key)"
+      />
     </template>
 
         <!-- Vista consolidada: Mis procesos — nivel 1: unidades / nivel 2: procesos -->
@@ -1305,7 +1305,8 @@ import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearc
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
 import { useFlowBuilder } from '@/modules/home/composables/useFlowBuilder.js';
 import { useDeliverableCollapse } from '@/modules/home/composables/useDeliverableCollapse.js';
-import HomeSidebar from '@/modules/home/components/HomeSidebar.vue';
+import AppNavGroups from '@/layouts/menus/AppNavGroups.vue';
+import { gruposDelEspacio } from '@/modules/home/components/accesosDelEspacio.js';
 import DeliverablePreviewModal from '@/modules/home/components/DeliverablePreviewModal.vue';
 import { useGeneralTask } from '@/modules/home/composables/useGeneralTask.js';
 import GeneralTaskModal from '@/modules/home/components/GeneralTaskModal.vue';
@@ -2792,6 +2793,8 @@ const routedHeaderTitle = computed(() => (isDefaultRoutedProcess.value
 const mySendsModal = ref(null);
 let mySendsModalInstance = null;
 const mySends = ref([]);
+// El aside: los accesos del espacio, con la insignia de envíos (`AppNavGroups`).
+const gruposDelAside = computed(() => gruposDelEspacio({ sendsCount: mySends.value.length }));
 const mySendsLoading = ref(false);
 const mySendsTypeFilter = ref('all');
 const mySendsTypes = computed(() => {

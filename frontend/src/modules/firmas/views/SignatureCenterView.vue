@@ -17,12 +17,7 @@
     </template>
 
     <template #sidebar>
-      <SignatureSidebar
-        :items="sidebarItems"
-        :is-active="isSidebarItemActive"
-        :workspace-icon-tone-class="workspaceIconToneClass"
-        @open-item="openSidebarItem"
-      />
+      <AppNavGroups :groups="gruposDelAside" @select="openSidebarItem" />
     </template>
 
     <!-- La portada de firmas lleva la misma cabecera que /admin, /procesos y /perfil (dueño,
@@ -75,9 +70,8 @@ import { useRoute, useRouter } from "vue-router";
 import { IconChecklist, IconMessages, IconSearch, IconSignature } from "@tabler/icons-vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import HomeSignatureEntry from "@/modules/home/components/HomeSignatureEntry.vue";
-import SignatureSidebar from "@/modules/firmas/components/SignatureSidebar.vue";
+import AppNavGroups from "@/layouts/menus/AppNavGroups.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
-import { workspaceIconToneClass } from "@/shared/utils/workspaceNavIcons.js";
 import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
 
 const DEFAULT_HASH = "#signature-home";
@@ -89,13 +83,20 @@ const { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, clo
 
 const { userPhoto, userFullName } = useCurrentUser();
 
-const sidebarItems = computed(() => [
+const sidebarItems = [
   { key: "home", label: "Inicio de firmas", icon: IconSignature, tone: "sky", hash: DEFAULT_HASH },
   { key: "request", label: "Solicitar firmas", icon: IconMessages, tone: "sky", hash: "#signature-launcher-request" },
   { key: "received", label: "Turnos recibidos", icon: IconMessages, tone: "sky", hash: "#signature-launcher-received" },
   { key: "database", label: "Buscar en BD", icon: IconSearch, tone: "sky", hash: "#signature-launcher-database" },
   { key: "pending", label: "Bandeja de pendientes", icon: IconChecklist, tone: "sky", hash: "#signature-launcher-pending" }
-]);
+];
+
+// El aside (`AppNavGroups`): un grupo sin título; la entrada activa es la del hash de la ruta.
+const isSidebarItemActive = (item) => (route.hash || DEFAULT_HASH) === (item?.hash || DEFAULT_HASH);
+const gruposDelAside = computed(() => [{
+  key: "firmas",
+  items: sidebarItems.map((item) => ({ ...item, title: item.label, active: isSidebarItemActive(item) }))
+}]);
 
 const scrollToAnchor = async (hash) => {
   if (!isClient || !hash) return;
@@ -112,8 +113,6 @@ const openSidebarItem = async (item) => {
   }
   await scrollToAnchor(targetHash);
 };
-
-const isSidebarItemActive = (item) => (route.hash || DEFAULT_HASH) === (item?.hash || DEFAULT_HASH);
 
 watch(
   () => route.hash,

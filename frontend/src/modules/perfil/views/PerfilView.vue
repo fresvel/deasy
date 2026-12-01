@@ -20,56 +20,11 @@
     </template>
 
     <template #sidebar>
-        <div class="flex flex-col">
-            <div class="deasy-nav-group mt-2">
-              <div class="deasy-nav-shell">
-              <div class="deasy-nav-section">
-                <button
-                  class="deasy-nav-group-title"
-                  :class="{ 'deasy-nav-item--subtle-active': showDossierMenu }"
-                  type="button"
-                  @click="showDossierMenu = !showDossierMenu"
-                >
-                    <span class="flex items-center gap-4 text-base font-semibold">
-                      <span class="deasy-nav-glyph" :class="workspaceIconToneClass(dossierIconMeta.tone, 'deasy-nav-glyph')">
-                        <component :is="dossierIconMeta.icon" class="h-5 w-5 shrink-0" />
-                      </span>
-                      <span class="truncate">Dossier profesional</span>
-                    </span>
-                </button>
-
-                <div v-show="showDossierMenu" class="deasy-nav-tree">
-                    <!-- router-link, no button: la seccion activa la decide la URL, no un string. -->
-                    <router-link
-                      :to="{ name: 'perfil' }"
-                      class="deasy-nav-item"
-                      :class="$route.name === 'perfil' ? 'deasy-nav-item--active' : ''"
-                    >
-                      <span class="deasy-nav-item__icon" :class="workspaceIconToneClass(inicioIconMeta.tone)">
-                        <component :is="inicioIconMeta.icon" class="h-4.5 w-4.5 shrink-0" />
-                      </span>
-                      <span class="deasy-nav-item__label">Inicio</span>
-                    </router-link>
-                    <router-link
-                      v-for="section of PROFILE_SECTIONS"
-                      :key="section.slug"
-                      :to="{ name: section.name }"
-                      class="deasy-nav-item"
-                      :class="$route.name === section.name ? 'deasy-nav-item--active' : ''"
-                    >
-                      <span class="deasy-nav-item__icon" :class="workspaceIconToneClass(sectionIconMeta(section).tone)">
-                        <component :is="sectionIconMeta(section).icon" class="h-4.5 w-4.5 shrink-0" />
-                      </span>
-                      <span class="deasy-nav-item__label">{{ section.label }}</span>
-                      <span class="ml-auto inline-flex items-center rounded-2xl border border-[#bfd7ee] bg-[#e2f2fa] px-2 py-0.5 text-theme-xs font-bold text-[#21517a] shrink-0">
-                        {{ dossierCounts[section.countKey] ?? 0 }}
-                      </span>
-                    </router-link>
-                </div>
-              </div>
-              </div>
-            </div>
-        </div>
+        <AppNavGroups
+          marco="columna"
+          :groups="gruposDelAside"
+          @toggle-group="showDossierMenu = !showDossierMenu"
+        />
     </template>
 
         <!-- Aqui habia una cadena de 8 v-else-if sobre `process`, un string en espanol con tilde. Cada
@@ -91,11 +46,11 @@ import { useWorkspaceChrome } from '@/shared/composables/useWorkspaceChrome.js';
 import { useRoute, useRouter } from 'vue-router';
 import axios from '@/core/services/httpClient';
     import AppWorkspaceShell from '@/layouts/workspace/AppWorkspaceShell.vue';
+import AppNavGroups from '@/layouts/menus/AppNavGroups.vue';
     import WorkspaceChatLauncher from '@/shared/components/widgets/WorkspaceChatLauncher.vue';
 import {
       resolveWorkspaceProfileMenuIcon,
       resolveWorkspaceSectionIcon,
-      workspaceIconToneClass,
     } from '@/shared/utils/workspaceNavIcons.js';
 // Las secciones ya no se importan aqui: cada una es una ruta hija y las monta el <router-view>.
 import { PROFILE_SECTIONS, PROFILE_CONTEXT } from '@/modules/perfil/profileSections.js';
@@ -176,6 +131,32 @@ const { isClient, menuOpen: vmenu, showNotify: vnotify, toggleMenu, closeMenu, t
 const dossierIconMeta = resolveWorkspaceSectionIcon('Perfil');
 const inicioIconMeta = resolveWorkspaceProfileMenuIcon('user', 'Inicio');
 const sectionIconMeta = (section) => resolveWorkspaceProfileMenuIcon(section.icon, section.label);
+
+// El aside (`AppNavGroups`): un grupo plegable, «Dossier profesional», con Inicio y una entrada por
+// sección. Son router-link: la sección activa la decide la URL, no un string. Cada sección lleva su
+// conteo como insignia, también cuando es 0.
+const gruposDelAside = computed(() => [{
+  key: 'dossier',
+  title: 'Dossier profesional',
+  icon: dossierIconMeta.icon,
+  tone: dossierIconMeta.tone,
+  header: 'plain',
+  open: showDossierMenu.value,
+  items: [
+    { key: 'inicio', label: 'Inicio', to: { name: 'perfil' }, icon: inicioIconMeta.icon, tone: inicioIconMeta.tone,
+      active: route.name === 'perfil' },
+    ...PROFILE_SECTIONS.map((section) => ({
+      key: section.slug,
+      label: section.label,
+      to: { name: section.name },
+      icon: sectionIconMeta(section).icon,
+      tone: sectionIconMeta(section).tone,
+      active: route.name === section.name,
+      badge: dossierCounts.value[section.countKey] ?? 0,
+      badgeTone: 'count'
+    }))
+  ]
+}]);
 
 // ProfileHomePanel pasa a ser ruta hija, asi que ya no puede recibir props del padre. El contexto va por
 // provide/inject: es lo idiomatico para que un layout comparta datos con lo que monta el <router-view>,

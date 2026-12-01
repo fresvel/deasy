@@ -19,91 +19,13 @@
 
       <template #sidebar>
 
-          <div class="flex flex-col gap-2 flex-1 overflow-y-auto pr-1 xl:max-h-[calc(100vh-14rem)] custom-scrollbar custom-scrollbar--dark">
-            <div class="deasy-nav-shell">
-              <div class="deasy-nav-section">
-                <button 
-                  type="button" 
-                  @click="goAdminHome" 
-                  class="deasy-nav-item"
-                  :class="isHomeActive ? 'deasy-nav-item--active' : ''"
-                >
-                  <span class="deasy-nav-item__icon">
-                    <IconHome class="h-4.5 w-4.5 shrink-0" />
-                  </span>
-                  <span>Inicio</span>
-                </button>
-              </div>
-
-            <div v-for="group in groupedTables" :key="group.key" class="deasy-nav-section">
-              <button
-                class="deasy-nav-group-title"
-                :class="{ 'deasy-nav-item--subtle-active': openCategories[group.label] }"
-                type="button"
-                @click="onGroupTitleClick(group)"
-              >
-                <div class="flex items-center gap-4">
-                  <span class="deasy-nav-glyph" :class="workspaceIconToneClass(groupIconMeta(group).tone, 'deasy-nav-glyph')">
-                    <component :is="groupIconMeta(group).icon" class="h-5 w-5 shrink-0" />
-                  </span>
-                  <span>{{ group.label }}</span>
-                </div>
-                <IconChevronDown class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': openCategories[group.label] }" />
-              </button>
-
-              <div v-show="openCategories[group.label]" class="deasy-nav-tree">
-                <!-- Una sola rama para los siete grupos: los ítems son las categorías del grupo, que
-                     salen del backend. Antes había CINCO ramas calcadas, una por sección. -->
-                <template v-if="menuItemsDe(group.key).length">
-                  <button
-                    v-for="item in menuItemsDe(group.key)"
-                    :key="item.key"
-                    class="deasy-nav-item"
-                    :class="[isSectionItemActive(group.key, item) ? 'deasy-nav-item--active' : '']"
-                    type="button"
-                    @click="openGroupItem(group, item)"
-                  >
-                    <span class="deasy-nav-item__icon" :class="workspaceIconToneClass(resolveIconMeta(item.icon, item.label).tone)">
-                      <component :is="resolveIconMeta(item.icon, item.label).icon" class="h-4.5 w-4.5 shrink-0" />
-                    </span>
-                    <span>{{ item.label }}</span>
-                  </button>
-                </template>
-                <template v-else>
-                  <button
-                    v-for="table in group.mainTables"
-                    :key="table.table"
-                    class="deasy-nav-item"
-                    :class="[selectedTable?.table === table.table ? 'deasy-nav-item--active' : '']"
-                    type="button"
-                    @click="selectTable(table)"
-                  >
-                    <span class="deasy-nav-item__icon" :class="workspaceIconToneClass(tableIconMeta(table.table).tone)">
-                      <component :is="tableIconMeta(table.table).icon" class="h-4.5 w-4.5 shrink-0" />
-                    </span>
-                    <span>{{ table.label }}</span>
-                  </button>
-                  <div v-if="group.supportTables.length" class="deasy-overline pl-4 pt-2 pb-1">
-                    Relaciones y soporte
-                  </div>
-                  <button
-                    v-for="table in group.supportTables"
-                    :key="table.table"
-                    class="deasy-nav-item"
-                    :class="[selectedTable?.table === table.table ? 'deasy-nav-item--active' : '']"
-                    type="button"
-                    @click="selectTable(table)"
-                  >
-                    <span class="deasy-nav-item__icon" :class="workspaceIconToneClass(tableIconMeta(table.table).tone)">
-                      <component :is="tableIconMeta(table.table).icon" class="h-4.5 w-4.5 shrink-0" />
-                    </span>
-                    <span>{{ table.label }}</span>
-                  </button>
-                </template>
-              </div>
-            </div>
-            </div>
-          </div>
+          <AppNavGroups
+            marco="desplazable"
+            etiqueta-class=""
+            :groups="gruposDelAside"
+            @select="(entrada) => entrada.accion()"
+            @toggle-group="(grupo) => onGroupTitleClick(grupo.dato)"
+          />
       </template>
 
         <div v-if="!selectedTable && !canalesTabActive && !legalesTabActive">
@@ -216,7 +138,6 @@ import {
   IconInfoCircle,
   IconPlus,
   IconBell,
-  IconChevronDown,
   IconHome,
 } from '@tabler/icons-vue'
 
@@ -226,6 +147,7 @@ import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
 import CanalesPanel from "../components/canales/CanalesPanel.vue";
 import DocumentosLegalesPanel from "../components/legales/DocumentosLegalesPanel.vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
+import AppNavGroups from "@/layouts/menus/AppNavGroups.vue";
 import WorkspaceChatLauncher from "@/shared/components/widgets/WorkspaceChatLauncher.vue";
 import AdminTableManager from "@/modules/admin/components/tables/AdminTableManager.vue";
 import { API_ROUTES } from "@/core/config/apiConfig";
@@ -234,7 +156,6 @@ import {
   resolveWorkspaceAdminGroupIcon,
   resolveWorkspaceAdminTableIcon,
   resolveWorkspaceProfileMenuIcon,
-  workspaceIconToneClass,
 } from "@/shared/utils/workspaceNavIcons.js";
 import { canAccessResource, canReadAdminTable, isTraceabilityTable, registrarRecursosDeTablas } from "@/core/utils/accessControl.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -891,6 +812,55 @@ const handleManagerGoBack = () => {
 const isHomeActive = computed(() =>
   !selectedTable.value && !selectedSection.value && !activeItemKey.value
 );
+
+/* EL ASIDE (`AppNavGroups`). Primero «Inicio», suelto; después un grupo plegable por cada grupo del
+   ámbito. Dentro, los ítems del índice de la sección (salen del backend) o, si el grupo no tiene
+   índice, sus tablas con «Relaciones y soporte» entre las principales y las de soporte. Cada
+   entrada lleva su `accion`, y el abierto de cada grupo sigue en `openCategories`. */
+const entradaDeTabla = (table) => ({
+  key: table.table,
+  label: table.label,
+  icon: tableIconMeta(table.table).icon,
+  tone: tableIconMeta(table.table).tone,
+  active: selectedTable.value?.table === table.table,
+  accion: () => selectTable(table)
+});
+
+const entradasDelGrupo = (group) => {
+  const items = menuItemsDe(group.key);
+  if (items.length) {
+    return items.map((item) => ({
+      key: item.key,
+      label: item.label,
+      icon: resolveIconMeta(item.icon, item.label).icon,
+      tone: resolveIconMeta(item.icon, item.label).tone,
+      active: isSectionItemActive(group.key, item),
+      accion: () => openGroupItem(group, item)
+    }));
+  }
+  return [
+    ...group.mainTables.map(entradaDeTabla),
+    ...(group.supportTables.length ? [{ key: "__soporte", kind: "overline", label: "Relaciones y soporte" }] : []),
+    ...group.supportTables.map(entradaDeTabla)
+  ];
+};
+
+const gruposDelAside = computed(() => [
+  {
+    key: "__inicio",
+    items: [{ key: "inicio", label: "Inicio", icon: IconHome, active: isHomeActive.value, accion: goAdminHome }]
+  },
+  ...groupedTables.value.map((group) => ({
+    key: group.key,
+    title: group.label,
+    icon: groupIconMeta(group).icon,
+    tone: groupIconMeta(group).tone,
+    header: "chevron",
+    open: Boolean(openCategories.value[group.label]),
+    dato: group,
+    items: entradasDelGrupo(group)
+  }))
+]);
 
 const goAdminHome = () => {
   Object.keys(openCategories.value).forEach((key) => {
