@@ -105,42 +105,33 @@
               </AppEmpty>
             </template>
 
+            <!-- LAS DOS PARTES, EN PANELES CON PESTAÑA (dueño, 2026-12-01): el menú y
+                 «Trazabilidad y soporte», una al lado de la otra, como /home › Resumen. Trazabilidad
+                 era un desplegable cerrado bajo el menú. Cada panel pagina si no le caben las
+                 tarjetas en dos filas. -->
             <template v-else>
-              <AppNavCard
-                v-for="item in processMenuItems"
-                :key="item.key"
-                simple
-                :title="item.label"
-                :description="item.description || 'Administra y configura los datos de esta sección.'"
-                :icon="ilustracionDe(item.key)"
-                :dato="conteos[item.key]?.total || ''"
-                :aria-label="conteos[item.key] ? `${item.label}: ${conteos[item.key].que}` : ''"
-                @click="openProcessItem(item)"
-              />
-              <div v-if="traceabilityTables.length" class="col-span-full mt-2">
-                <button
-                  type="button"
-                  class="deasy-picker deasy-picker--flat justify-between"
-                  @click="traceabilityOpen = !traceabilityOpen"
-                >
-                  <span>
-                    <span class="block text-sm font-bold text-body">Trazabilidad y soporte</span>
-                    <span class="block text-xs text-muted">Registros técnicos generados durante la ejecución de tareas, entregas y firmas. Disponibles para consulta, diagnóstico y soporte.</span>
-                  </span>
-                  <IconChevronDown class="h-4 w-4 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': traceabilityOpen }" />
-                </button>
-                <div v-show="traceabilityOpen" class="deasy-tile-grid--simple mt-3">
+              <AppPanelesConPestana class="col-span-full" :secciones="seccionesDePortada">
+                <template #default="{ item, seccion }">
                   <AppNavCard
-                    v-for="table in traceabilityTables"
-                    :key="table.table"
+                    v-if="seccion.key === 'menu'"
                     simple
-                    :title="table.label"
-                    :description="table.description || 'Registro técnico generado por el sistema durante la ejecución.'"
-                    :icon="ilustracionDeTabla(table.table)"
-                    @click="selectTable(table)"
+                    :title="item.label"
+                    :description="item.description || 'Administra y configura los datos de esta sección.'"
+                    :icon="ilustracionDe(item.key)"
+                    :dato="conteos[item.key]?.total || ''"
+                    :aria-label="conteos[item.key] ? `${item.label}: ${conteos[item.key].que}` : ''"
+                    @click="openProcessItem(item)"
                   />
-                </div>
-              </div>
+                  <AppNavCard
+                    v-else
+                    simple
+                    :title="item.label"
+                    :description="item.description || 'Registro técnico generado por el sistema durante la ejecución.'"
+                    :icon="ilustracionDeTabla(item.table)"
+                    @click="selectTable(item)"
+                  />
+                </template>
+              </AppPanelesConPestana>
               <AppEmpty class="col-span-full" v-if="!processMenuItems.length && !traceabilityTables.length">
                 No tienes permisos para gestionar procesos.
               </AppEmpty>
@@ -174,14 +165,15 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, nextTick, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
 import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
+import AppPanelesConPestana from "@/shared/components/layout/AppPanelesConPestana.vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 import { useRouter } from "vue-router";
 import axios from "@/core/services/httpClient";
 import {
-  IconChevronDown,
   IconCircle,
   IconHome,
+  IconHistory,
   IconSitemap
 } from "@tabler/icons-vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
@@ -318,11 +310,16 @@ const selectedProcessItem = computed(() =>
 
 const processCrudTables = computed(() => selectedProcessItem.value?.availableTables || []);
 
-// Bloque secundario "Trazabilidad y soporte": tablas runtime ya filtradas por permiso de lectura.
-const traceabilityOpen = ref(false);
+// El panel «Trazabilidad y soporte»: tablas runtime ya filtradas por permiso de lectura.
 const traceabilityTables = computed(() =>
   visibleTables.value.filter((table) => isTraceabilityTable(table.table))
 );
+
+/* Las dos partes de la portada: el menú de procesos y la trazabilidad. */
+const seccionesDePortada = computed(() => [
+  { key: "menu", titulo: "Procesos", icono: IconSitemap, items: processMenuItems.value },
+  { key: "trazabilidad", titulo: "Trazabilidad y soporte", icono: IconHistory, items: traceabilityTables.value }
+]);
 
 const showProcessCrudIndex = computed(() =>
   Boolean(selectedProcessItemKey.value) && !selectedTable.value

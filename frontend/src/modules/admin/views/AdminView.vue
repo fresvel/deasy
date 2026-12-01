@@ -133,7 +133,31 @@
                     mismo tamaño, de izquierda a derecha, y bajan de fila cuando no caben. Hasta
                     entonces el menú iba a un quinto del ancho, con paginador, y trazabilidad a
                     ancho fijo: dos tamaños en la misma pantalla. -->
-               <div class="deasy-tile-grid--simple">
+               <!-- CON DOS PARTES —el menú de la sección y «Trazabilidad y soporte»—, PANELES CON
+                    PESTAÑA uno al lado del otro (dueño, 2026-12-01), como /home › Resumen y
+                    /procesos. Trazabilidad era un desplegable cerrado bajo el menú. Cada panel
+                    pagina si no le caben las tarjetas en dos filas. -->
+               <AppPanelesConPestana v-if="showSectionIndex && traceabilityTables.length" :secciones="seccionesDeLaSeccion">
+                 <template #default="{ item, seccion }">
+                   <AppNavCard
+                     v-if="seccion.key === 'menu'"
+                     simple
+                     :title="item.title"
+                     :description="item.description"
+                     :icon="item.icon"
+                     @click="item.abrir()"
+                   />
+                   <AppNavCard
+                     v-else
+                     simple
+                     :title="item.label"
+                     :description="item.description || 'Registro técnico generado por el sistema durante la ejecución.'"
+                     :icon="ilustracionDeTabla(item.table)"
+                     @click="selectTable(item)"
+                   />
+                 </template>
+               </AppPanelesConPestana>
+               <div v-else class="deasy-tile-grid--simple">
                  <AppNavCard
                    v-for="tarjeta in tarjetasDelIndice"
                    :key="tarjeta.key"
@@ -144,30 +168,6 @@
                    @click="tarjeta.abrir()"
                  />
                </div>
-                    <div v-if="showSectionIndex && traceabilityTables.length" class="mt-6">
-                      <button
-                        type="button"
-                        class="deasy-picker deasy-picker--flat justify-between"
-                        @click="traceabilityOpen = !traceabilityOpen"
-                      >
-                        <span>
-                          <span class="block text-sm font-bold text-body">Trazabilidad y soporte</span>
-                          <span class="block text-xs text-muted">Registros técnicos generados durante la ejecución de tareas, entregas y firmas. Disponibles para consulta, diagnóstico y soporte.</span>
-                        </span>
-                        <IconChevronDown class="h-4 w-4 shrink-0 transition-transform duration-200" :class="{ 'rotate-180': traceabilityOpen }" />
-                      </button>
-                      <div v-show="traceabilityOpen" class="deasy-tile-grid--simple mt-3">
-                        <AppNavCard
-                      simple
-                          v-for="table in traceabilityTables"
-                          :key="table.table"
-                          :title="table.label"
-                          :description="table.description || 'Registro técnico generado por el sistema durante la ejecución.'"
-                          :icon="ilustracionDeTabla(table.table)"
-                          @click="selectTable(table)"
-                        />
-                      </div>
-                    </div>
             </template>
           </div>
         </div>
@@ -211,11 +211,13 @@
 </template>
 
 <script setup>
-import { IconSettings } from "@tabler/icons-vue";
+import { IconHistory,
+  IconSettings } from "@tabler/icons-vue";
 
 import { computed, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
 import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
+import AppPanelesConPestana from "@/shared/components/layout/AppPanelesConPestana.vue";
 import { ilustracionDe, ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
@@ -550,9 +552,8 @@ const currentSiblingTabs = computed(() => {
 const showSectionIndex = computed(() => Boolean(selectedSection.value) && !selectedTable.value);
 const currentGroup = computed(() => GROUP_DEFS.find((g) => g.key === selectedSection.value) || null);
 
-// Tablas runtime (registros materializados por los flujos). Se muestran aparte, en el bloque colapsable
-// "Trazabilidad y soporte", ya filtradas por permiso de lectura (visibleTables).
-const traceabilityOpen = ref(false);
+// Tablas runtime (registros materializados por los flujos): el panel «Trazabilidad y soporte», ya
+// filtradas por permiso de lectura (visibleTables).
 const traceabilityTables = computed(() =>
   visibleTables.value.filter((table) => isTraceabilityTable(table.table))
 );
@@ -575,6 +576,12 @@ const adminHeroIlus = computed(() =>
 );
 
 const adminHeroTitle = computed(() => currentGroup.value?.label || "Panel de administración");
+
+/* Las dos partes de una sección: su menú y la trazabilidad, cada una en su panel con pestaña. */
+const seccionesDeLaSeccion = computed(() => [
+  { key: "menu", titulo: adminHeroTitle.value, icono: IconSettings, items: tarjetasDelIndice.value },
+  { key: "trazabilidad", titulo: "Trazabilidad y soporte", icono: IconHistory, items: traceabilityTables.value }
+]);
 
 const adminHeroDescription = computed(() =>
   HERO_POR_GRUPO[selectedSection.value]?.description
