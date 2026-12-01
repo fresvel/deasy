@@ -1695,16 +1695,9 @@ const fieldId = (name) => `${uid}-${name}`;
     const loadSignerFilterOptions = async () => {
       isLoadingSignerOptions.value = true;
       try {
-        const [unitTypesResponse, cargosResponse] = await Promise.all([
-          axios.get(API_ROUTES.ADMIN_SQL_TABLE('unit_types'), {
-            params: { limit: 500 }
-          }),
-          axios.get(API_ROUTES.ADMIN_SQL_TABLE('cargos'), {
-            params: { limit: 500 }
-          })
-        ]);
-        signerUnitTypeOptions.value = unitTypesResponse.data || [];
-        signerCargoOptions.value = cargosResponse.data || [];
+        const { data } = await axios.get(API_ROUTES.SIGN_SIGNER_FILTERS);
+        signerUnitTypeOptions.value = data?.unitTypes || [];
+        signerCargoOptions.value = data?.cargos || [];
       } catch (error) {
         // Los desplegables quedan vacíos, que se ve igual que "no hay tipos de unidad ni
         // cargos configurados": sin traza no había forma de distinguir el fallo del vacío.
@@ -1723,11 +1716,8 @@ const fieldId = (name) => `${uid}-${name}`;
       }
       isLoadingSignerOptions.value = true;
       try {
-        const response = await axios.get(API_ROUTES.ADMIN_SQL_TABLE('units'), {
-          params: {
-            filter_unit_type_id: signerUnitTypeFilter.value,
-            limit: 500
-          }
+        const response = await axios.get(API_ROUTES.SIGN_SIGNER_FILTER_UNITS, {
+          params: { unit_type_id: signerUnitTypeFilter.value }
         });
         signerUnitOptions.value = response.data || [];
       } catch (error) {

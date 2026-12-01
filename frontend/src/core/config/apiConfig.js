@@ -157,6 +157,8 @@ export const API_ROUTES = {
   ADMIN_PROCESS_DEFINITION_LAUNCH_INFO: (definitionId) => `${API_PREFIX}/admin/process-definitions/${definitionId}/launch-info`,
   SIGN: `${API_PREFIX}/sign`,
   SIGN_VALIDATE: `${API_PREFIX}/sign/validate`,
+  SIGN_SIGNER_FILTERS: `${API_PREFIX}/sign/signer-filters`,
+  SIGN_SIGNER_FILTER_UNITS: `${API_PREFIX}/sign/signer-filters/units`,
   SIGN_BATCH_START: `${API_PREFIX}/sign/batch/start`,
   SIGN_BATCH_STATUS: (jobId) => `${API_PREFIX}/sign/batch/${jobId}`,
   SIGN_BATCH_DOWNLOAD: (jobId) => `${API_PREFIX}/sign/batch/${jobId}/download`,

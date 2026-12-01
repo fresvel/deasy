@@ -44,3 +44,22 @@ export const actionForHttpMethod = (method = "GET") => {
   if (normalizedMethod === "DELETE") return "delete";
   return "manage";
 };
+
+// QUIÉN TIENE PERFIL DE GESTIÓN, y es el ÚNICO sitio del backend que lo dice (F32.P1.T3).
+//
+// La API de administración (`/admin/sql/:tabla`) decidía sólo por el permiso del RECURSO de la
+// tabla, y el rol `Usuario` tiene `documents`, `fill_flows`, `signature_flows` y `process_execution`
+// para SUS documentos: medido el 2026-12-01, `usuario@domain.com` leía `tasks`, `turnos` y
+// `document_versions` enteras, sin filtrar por dueño. El permiso por recurso no basta para separar
+// «lo mío» de «lo de todos»; hace falta saber además si quien pide es un perfil de gestión.
+//
+// ⚠️ PROVISIONAL, por nombre de rol. Por decisión del dueño (F32.P2.T2, 2026-12-01) la gestión es
+// «por hoy sólo para el gestor de procesos», más el admin (AdminSistema). La lista es
+// `PROCESS_MANAGEMENT_ROLES`, que hasta hoy no usaba nadie. Quedan FUERA a sabiendas: Auditor,
+// GestorSeguridad, GestorTalentoHumano, GestorUnidades, GestorAcademico y GestorContratacion.
+// La definición por PERMISO que pide D-21 es F32.P2.T4/T5: cuando llegue, se sustituye el cuerpo de
+// esta función y nada más — el middleware y el router la llaman por su nombre.
+export const tienePerfilDeGestion = (access) => {
+  const roles = Array.isArray(access?.roleNames) ? access.roleNames : [];
+  return roles.some((rol) => PROCESS_MANAGEMENT_ROLES.includes(rol));
+};

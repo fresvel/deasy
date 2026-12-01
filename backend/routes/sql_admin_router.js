@@ -65,7 +65,7 @@ import {
   updateSqlRow,
   deleteSqlRow
 } from "../controllers/admin/sql_admin_controller.js";
-import { requireAnyRole, requireSqlAdminPermission } from "../middlewares/rbac.js";
+import { requireAnyRole, requirePerfilDeGestion, requireSqlAdminPermission } from "../middlewares/rbac.js";
 import { handleUploadError } from "../middlewares/uploadError.js";
 import { badRequest } from "../errors/HttpError.js";
 import { describeRejectedDraftArtifactFile } from "../services/admin/templates/artifacts.js";
@@ -187,10 +187,12 @@ router.put("/units/positions/:positionId", requireSqlAdminPermission({ resource:
 router.delete("/units/positions/:positionId", requireSqlAdminPermission({ resource: "people", action: "delete" }), removeUnitPosition);
 router.post("/units/positions/:positionId/assign", requireSqlAdminPermission({ resource: "people", action: "update" }), assignUnitPosition);
 router.post("/units/positions/:positionId/unassign", requireSqlAdminPermission({ resource: "people", action: "update" }), unassignUnitPosition);
-router.get("/:table", requireSqlAdminPermission(), listSqlRows);
-router.post("/:table", requireSqlAdminPermission(), createSqlRow);
-router.put("/:table", requireSqlAdminPermission(), updateSqlRow);
-router.delete("/:table", requireSqlAdminPermission(), deleteSqlRow);
+// El CRUD genérico exige además PERFIL DE GESTIÓN (F32.P1.T3): el permiso del recurso solo no
+// separa al usuario, que tiene `documents`/`process_execution` para lo suyo, de quien gestiona todo.
+router.get("/:table", requirePerfilDeGestion, requireSqlAdminPermission(), listSqlRows);
+router.post("/:table", requirePerfilDeGestion, requireSqlAdminPermission(), createSqlRow);
+router.put("/:table", requirePerfilDeGestion, requireSqlAdminPermission(), updateSqlRow);
+router.delete("/:table", requirePerfilDeGestion, requireSqlAdminPermission(), deleteSqlRow);
 
 // AL FINAL y DESPUÉS de las rutas: Express reconoce los manejadores de error por su aridad de
 // cuatro argumentos, así que esto no intercepta ninguna petición normal.

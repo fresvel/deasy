@@ -3,7 +3,8 @@ import {
   actionForHttpMethod,
   OPERATIVE_READ_ROLES,
   OPERATIVE_WRITE_ROLES,
-  resolveTableResource
+  resolveTableResource,
+  tienePerfilDeGestion
 } from "../config/rbacPolicy.js";
 import { SQL_TABLE_MAP } from "../config/sqlTables.js";
 
@@ -191,6 +192,23 @@ export const requireDossierAccess = (action = "read") => requireCedulaAccess({
   action,
   elevatedRoles: action === "read" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
 });
+
+// Corta a quien no tiene perfil de gestión ANTES de mirar la tabla, el método o el cuerpo
+// (F32.P1.T3). Quién lo tiene lo dice `tienePerfilDeGestion`, en `config/rbacPolicy.js`.
+export const requirePerfilDeGestion = async (req, res, next) => {
+  try {
+    const context = await ensureAccessContext(req, res);
+    if (!context) return;
+    if (tienePerfilDeGestion(context.access)) {
+      next();
+      return;
+    }
+    deny(res, "La API de administracion es solo para perfiles de gestion.");
+  } catch (error) {
+    console.error("Error validando perfil de gestion:", error);
+    res.status(500).json({ message: "No se pudo validar el perfil de gestion." });
+  }
+};
 
 export const requireSqlAdminPermission = (options = {}) => async (req, res, next) => {
   try {

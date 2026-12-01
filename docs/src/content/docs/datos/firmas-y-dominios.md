@@ -23,6 +23,15 @@ El paso llevaba además un JSONB `anchor_refs` que **era un fósil**: el escrito
 
 El catalogo de estado se siembra en el propio esquema: `signature_statuses` (`firmado`, `fallido`, `invalido`, `cancelado`), que es el resultado del **hecho** de firmar. El estado de **a quién le toca** era un segundo catalogo, `signature_request_statuses`, y dejo de serlo el 2026-10-08: hoy es `turnos.estado`, con el mismo `CHECK` y el mismo vocabulario que el lado de entrega ([los vocabularios de estado](/modelo/vocabularios-de-estado/)). Los dos ejes no son redundantes: el turno dice si alguien respondio, el catalogo dice si la firma **vale**, y un turno completado con una firma invalida cuenta como rechazo.
 
+### Los filtros para elegir firmante
+
+| **Endpoint**                                     | **Función**                                               |
+|:-------------------------------------------------|:----------------------------------------------------------|
+| `GET /sign/signer-filters`                       | Tipos de unidad y cargos (`id`, `name`), ordenados por nombre |
+| `GET /sign/signer-filters/units?unit_type_id=N`  | Unidades de ese tipo (`id`, `name`, `label`); 400 sin un tipo válido |
+
+Son de sólo lectura y piden el mismo permiso que la descarga y la validación de firmados, que tiene el rol `Usuario` ([permisos](/backend/auth/)). Las usa el modal «Asignar firmante» del firmador. Antes leía esos catálogos de `/admin/sql/<tabla>`, que desde el 2026-12-01 es sólo para la gestión ([permisos](/backend/auth/)). El servicio vive en el dominio `firmas` y lee las tablas de organización e identidad desde `datos/consulta/`.
+
 ### La firma en lote
 
 | **Endpoint**                      | **Función**                                               |

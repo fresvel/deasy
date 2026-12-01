@@ -1,10 +1,12 @@
 // LA SUPERFICIE HTTP DE `firmas`: el acto de firmar un PDF, de a uno o en lote.
 //
-// ⚠️ SON SIETE DE LAS TRECE QUE CUELGAN DE `/sign`, y el reparto no es arbitrario. El router que
+// ⚠️ SON NUEVE DE LAS QUINCE QUE CUELGAN DE `/sign` (las dos de `/signer-filters` llegaron en
+// F32.P1.T2), y el reparto no es arbitrario. El router que
 // habia --`routes/sign_router.js`-- mezclaba dos dominios:
 //
 //     POST /  ·  /validate  ·  /batch  ·  /batch/start                      firmas  (aqui)
 //     GET  /batch/:jobId  ·  /batch/:jobId/download  ·  /download           firmas  (aqui)
+//     GET  /signer-filters  ·  /signer-filters/units                         firmas  (aqui)
 //     POST /fill-requests/:id/{start,approve,return,reject,cancel}          tareas  (se queda)
 //     GET  /documents/:dv/signature-flow                                    tareas  (se queda)
 //
@@ -27,6 +29,7 @@ import {
   requestSignBatchStart,
   validateSignedDocument
 } from "../controllers/firma_controller.js";
+import { getFiltrosDeFirmantes, getUnidadesDelFiltro } from "../controllers/filtros_firmantes_controller.js";
 
 const router = express.Router();
 
@@ -104,6 +107,14 @@ router.get("/batch/:jobId", authMiddleware, loadAccessContext, requirePermission
 router.get("/batch/:jobId/download", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), downloadSignBatch);
 
 router.get("/download", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), downloadSigned);
+
+// LOS FILTROS PARA ELEGIR FIRMANTES (F32.P1.T2): tipos de unidad, cargos y las unidades de un tipo.
+// El multifirmador los leía por `/admin/sql/:tabla`, la API de administración, que F32.P1.T3 cierra
+// a quien no tiene perfil de gestión. Sólo lectura y sólo id + nombre (+ etiqueta de la unidad).
+// Piden `signature_flows.read`, el mismo permiso que `/validate` y `/download`: lo tiene el rol
+// `Usuario`, que es quien firma.
+router.get("/signer-filters", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), getFiltrosDeFirmantes);
+router.get("/signer-filters/units", authMiddleware, loadAccessContext, requirePermissions("signature_flows.read"), getUnidadesDelFiltro);
 
 // EL TOPE SE DICE CON SU CIFRA. `handleUploadError` --el de `middlewares/uploadError.js`, que recoge
 // lo de todos los routers-- no puede nombrarla: no sabe cuanto vale el limite de cada uno. Aqui si.

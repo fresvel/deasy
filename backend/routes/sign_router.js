@@ -24,7 +24,8 @@ import {
 
 const router = express.Router();
 
-// Primero el dominio `firmas`: sus siete rutas, con su propio `multer`.
+// Primero el dominio `firmas`: sus nueve rutas (las siete del acto de firmar y los dos filtros de
+// firmantes de F32.P1.T2), con su propio `multer`.
 router.use(firmasRouter);
 
 // ── Lo que sigue es de `tareas` ─────────────────────────────────────────────────────────────────

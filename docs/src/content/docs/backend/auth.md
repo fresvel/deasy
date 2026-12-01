@@ -191,6 +191,15 @@ Los middlewares están en `backend/middlewares/rbac.js`:
 | `requirePersonAccess({...})`      | Igual, comparando por **id de persona**. La foto y el escaneo entran por aquí                   |
 | `requireDossierAccess(action)`    | Azucar sintáctico sobre el anterior con `resource: "dossier"`                                    |
 | `requireSqlAdminPermission(...)`  | Deduce el recurso desde `req.params.table` y la acción desde el método HTTP. **Una tabla del editor sin recurso queda cerrada** |
+| `requirePerfilDeGestion`          | Que quien llama tenga **perfil de gestión** (`tienePerfilDeGestion` de `config/rbacPolicy.js`). Va **antes** de `requireSqlAdminPermission` en `/admin/sql/:tabla`, en los cuatro métodos: el rol `Usuario` recibe 403 aunque tenga permisos sobre recursos que comparte con la gestión |
+
+:::note[La API de administración es sólo para la gestión (2026-12-01)]
+
+Hasta esa fecha `/admin/sql/:tabla` servía tablas enteras al rol `Usuario`, porque `requireSqlAdminPermission` sólo mira el recurso de la tabla y `Usuario` tiene, por ejemplo, `documents.create` y `process_execution.create` para trabajar con lo suyo. Ahora la ruta exige además el perfil de gestión. Por decisión del dueño, de momento ese perfil lo tienen el administrador y los gestores de procesos (`AdminSistema`, `GestorProcesos`, `GestorPlantillas`, `GestorEjecucionProcesos`, `GestorDocumental`, `GestorFirmas`). La condición vive en una sola función, `tienePerfilDeGestion`, que pasará a deducirse de permisos.
+
+Lo único que el usuario leía de esa API eran tres catálogos para los filtros de firmante; ahora tienen ruta propia en `/sign/signer-filters` ([la firma](/datos/firmas-y-dominios/)).
+
+:::
 
 :::caution[Por que existe requireDossierAccess]
 
