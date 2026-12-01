@@ -28,9 +28,9 @@
     <header class="border-b border-line bg-gradient-to-b from-white to-surface/70 px-4 py-4 sm:px-5">
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
-          <span class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info deasy-icon-box--solid shadow-[0_8px_20px_rgba(37,99,235,0.28)]">
-            <component :is="view === 'conversation' ? activeModeIcon : IconMessages" class="h-5 w-5" :stroke="1.9" />
-          </span>
+          <!-- La imagen del chat, o la del modo cuando hay una conversación abierta (2026-12-01).
+               Antes era un glifo de 20 px en una caja azul sólida con su sombra escrita a mano. -->
+          <component :is="view === 'conversation' ? activeModeIlus : IlusCollaboration" class="h-10 w-10 shrink-0" />
           <div class="min-w-0">
             <h3 class="deasy-title deasy-title--block truncate">{{ headerTitle }}</h3>
             <p v-if="headerSubtitle" class="m-0 mt-0.5 truncate text-xs font-medium text-muted">
@@ -65,7 +65,7 @@
             :class="{ 'deasy-inline-tab--active': activeMode === mode }"
             @click="switchMode(mode)"
           >
-            <component :is="modeIcons[mode]" class="deasy-inline-tab__icon" :stroke="1.8" />
+            <component :is="modeIlus[mode]" class="deasy-inline-tab__icon h-8 w-8" />
             <span>{{ modeLabels[mode] }}</span>
           </button>
         </nav>
@@ -280,6 +280,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppCloseButton from '@/shared/components/buttons/AppCloseButton.vue';
 import IlusCollaboration from '@/shared/components/ilustraciones/IlusCollaboration.vue';
+import IlusProcess from '@/shared/components/ilustraciones/IlusProcess.vue';
+import IlusOrganization from '@/shared/components/ilustraciones/IlusOrganization.vue';
+import IlusConferenceCall from '@/shared/components/ilustraciones/IlusConferenceCall.vue';
+import IlusBusinessman from '@/shared/components/ilustraciones/IlusBusinessman.vue';
 import ProcessDefinitionPanelService from '@/core/services/ProcessDefinitionPanelService.js';
 import realtimeClient from '@/core/services/realtimeClient.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -290,10 +294,7 @@ import {
   IconInbox,
   IconMessages,
   IconPaperclip,
-  IconRoute,
   IconSearch,
-  IconUser,
-  IconUsersGroup,
   IconX
 } from '@tabler/icons-vue';
 
@@ -339,11 +340,13 @@ const modeLabels = {
   groups: 'Grupos',
   users: 'Usuarios'
 };
-const modeIcons = {
-  processes: IconRoute,
-  units: IconBuildingCommunity,
-  groups: IconUsersGroup,
-  users: IconUser
+// La imagen de cada modo dice lo mismo que en el resto de la aplicación: `process` son los
+// procesos, `organization` «Mis unidades», `businessman` las personas. Grupos es gente reunida.
+const modeIlus = {
+  processes: IlusProcess,
+  units: IlusOrganization,
+  groups: IlusConferenceCall,
+  users: IlusBusinessman
 };
 
 const threadItems = computed(() => {
@@ -378,7 +381,7 @@ const filteredUnitItems = computed(() => {
   );
 });
 
-const activeModeIcon = computed(() => modeIcons[activeMode.value] || IconMessages);
+const activeModeIlus = computed(() => modeIlus[activeMode.value] || IlusCollaboration);
 
 const headerTitle = computed(() => {
   if (view.value === 'conversation') {

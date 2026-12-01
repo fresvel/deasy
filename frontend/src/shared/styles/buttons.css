@@ -605,6 +605,11 @@
        Va `fixed` sobre el contenido, asi que no puede compartir la caja del sistema: necesita
        ser grande y con sombra de elevacion para despegarse de la pagina.
 
+       TIENE FORMA DE GLOBO DE DIALOGO (dueño, 2026-12-01: «no parece de un chat»). Tres esquinas
+       muy redondas y la de abajo a la derecha casi recta: la cola apunta a la esquina de la
+       pantalla, que es de donde sale. El anillo del hover y del foco es una sombra, así que
+       sigue la misma forma.
+
        Habla el idioma de las tarjetas de menu (dueño, 2026-12-01): una ilustracion a color en
        vez del glifo de trazo, el mismo radio de 16 y el mismo hover —borde doble, la sombra mas
        alta, se levanta y la imagen crece—. Va en blanco y no en el azul claro de la tarjeta
@@ -613,7 +618,8 @@
        1.4.11): medido, 3.05. El 71 % de la receta general da 2.95, y el gris de antes 1.24. Y el foco no se veia: `focus:ring-4` sin color pintaba un anillo
        transparente. Ahora es el del sistema, mas el borde de marca. */
     .deasy-fab {
-        @apply fixed bottom-6 right-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border bg-white transition sm:right-6 sm:h-16 sm:w-16;
+        @apply fixed bottom-6 right-4 inline-flex h-14 w-14 items-center justify-center border bg-white transition sm:right-6 sm:h-16 sm:w-16;
+        border-radius: 1.75rem 1.75rem 0.375rem 1.75rem;
         z-index: var(--z-boton-chat);
         border-color: color-mix(in srgb, var(--color-primary) 73%, var(--color-white));
         box-shadow: var(--elev-2);

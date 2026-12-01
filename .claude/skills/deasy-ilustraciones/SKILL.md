@@ -52,8 +52,8 @@ python3 -I $S comprobar                      # sale con 1 si un componente o el 
 
 1. **Una sola colección.** Mezclar dos se nota en tarjetas contiguas: el grosor y la perspectiva
    cambian. Si la colección no tiene el concepto, se dice, no se trae de otra.
-2. **Que se lea al tamaño real**: 80 px en la tarjeta, 40 px en el botón del chat. Una figura
-   central, no una escena. Se mira en la hoja de contacto antes de añadir.
+2. **Que se lea al tamaño real**: 80 px en la tarjeta, 40 px en el botón y la cabecera del chat,
+   32 px en las pestañas del chat, que es el mínimo. Una figura central, no una escena. Se mira en la hoja de contacto antes de añadir.
 3. **Que diga la cosa, no su vecina.** `sms` ya es «canales de mensajería»; el chat, que es gente
    hablando, es `collaboration`. Antes de reutilizar una imagen, mira en `index.js` qué significa ya.
 4. **No para iconos pequeños.** El menú lateral, los botones de 36 px y los de tabla siguen con
