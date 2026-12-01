@@ -10,7 +10,6 @@ export function useAdminModalRegistry({
   editorModal,
   processDefinitionVersioningModal,
   processDefinitionActivationModal,
-  definitionRulesModal,
   definitionTriggersModal,
   definitionArtifactsModal,
   definitionArtifactsPromptModal,
@@ -38,9 +37,6 @@ export function useAdminModalRegistry({
   processDefinitionActivationRules,
   processDefinitionActivationTriggers,
   processDefinitionActivationArtifacts,
-  definitionRulesError,
-  definitionRulesContext,
-  definitionRulesRows,
   definitionTriggersError,
   definitionTriggersContext,
   definitionTriggersRows,
@@ -52,14 +48,12 @@ export function useAdminModalRegistry({
   refreshProcessDefinitionChecklist,
   openProcessDefinitionActivationModal,
   restoreProcessWizardFromRecordViewer,
-  resetDefinitionRulesForm,
   resetDefinitionTriggersForm,
   resetDefinitionArtifactsForm
 }) {
   let editorInstance = null;
   let processDefinitionVersioningInstance = null;
   let processDefinitionActivationInstance = null;
-  let definitionRulesInstance = null;
   let definitionTriggersInstance = null;
   let definitionArtifactsInstance = null;
   let definitionArtifactsPromptInstance = null;
@@ -93,9 +87,6 @@ export function useAdminModalRegistry({
     }
     if (returnModal === "personAssignments" && personAssignmentsInstance) {
       personAssignmentsInstance.show();
-    }
-    if (returnModal === "definitionRules" && definitionRulesInstance) {
-      definitionRulesInstance.show();
     }
     if (returnModal === "definitionActivation" && processDefinitionActivationInstance) {
       if (selectedRow.value?.id) {
@@ -153,23 +144,6 @@ export function useAdminModalRegistry({
         processDefinitionActivationRules.value = [];
         processDefinitionActivationTriggers.value = [];
         processDefinitionActivationArtifacts.value = [];
-      });
-    }
-  };
-
-  const ensureDefinitionRulesInstance = () => {
-    const modalElement = resolveModalElement(definitionRulesModal.value);
-    if (!definitionRulesInstance && modalElement) {
-      definitionRulesInstance = new Modal(modalElement);
-      modalElement.addEventListener("hidden.bs.modal", () => {
-        if (peekModalOrigin() === "definitionRules") {
-          return;
-        }
-        definitionRulesError.value = "";
-        definitionRulesContext.value = null;
-        definitionRulesRows.value = [];
-        resetDefinitionRulesForm();
-        restoreReturnModal();
       });
     }
   };
@@ -328,7 +302,6 @@ export function useAdminModalRegistry({
     hideAndRemember("templateSearch", templateSearchInstance, templateSearchModal.value);
     hideAndRemember("documentSearch", documentSearchInstance, documentSearchModal.value);
     hideAndRemember("personAssignments", personAssignmentsInstance, personAssignmentsModal.value);
-    hideAndRemember("definitionRules", definitionRulesInstance, definitionRulesModal.value);
     hideAndRemember("definitionTriggers", definitionTriggersInstance, definitionTriggersModal.value);
     hideAndRemember("definitionArtifacts", definitionArtifactsInstance, definitionArtifactsModal.value);
   };
@@ -343,7 +316,6 @@ export function useAdminModalRegistry({
     }
     hideAndRemember("definitionActivation", processDefinitionActivationInstance, processDefinitionActivationModal.value);
     hideAndRemember("personAssignments", personAssignmentsInstance, personAssignmentsModal.value);
-    hideAndRemember("definitionRules", definitionRulesInstance, definitionRulesModal.value);
     hideAndRemember("definitionTriggers", definitionTriggersInstance, definitionTriggersModal.value);
     hideAndRemember("definitionArtifacts", definitionArtifactsInstance, definitionArtifactsModal.value);
   };
@@ -352,7 +324,6 @@ export function useAdminModalRegistry({
     ensureEditorInstance,
     ensureProcessDefinitionVersioningInstance,
     ensureProcessDefinitionActivationInstance,
-    ensureDefinitionRulesInstance,
     ensureDefinitionTriggersInstance,
     ensureDeleteInstance,
     ensureRecordViewerInstance,
@@ -370,7 +341,6 @@ export function useAdminModalRegistry({
     hideParentModalsForFk,
     hideParentModalsForRecordViewer,
     getPersonAssignmentsInstance: () => personAssignmentsInstance,
-    getDefinitionRulesInstance: () => definitionRulesInstance,
     getDefinitionTriggersInstance: () => definitionTriggersInstance,
     getDefinitionArtifactsInstance: () => definitionArtifactsInstance,
     getDefinitionArtifactsPromptInstance: () => definitionArtifactsPromptInstance,

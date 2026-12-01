@@ -11,14 +11,12 @@ export const API_PREFIX = `${NORMALIZED_API_BASE_URL}/deasy/v1`;
 
 export const API_ROUTES = {
   BASE: NORMALIZED_API_BASE_URL,
-  PREFIX: API_PREFIX,
   TAREA_SUPERVISED_STUCK: `${API_PREFIX}/tarea/supervised-stuck`,
   // Las dos acciones del jefe sobre un entregable atascado de su unidad (D1.b y D2). No piden rol de
   // admin: la legitimidad la da encabezar la unidad, y la comprueba el backend antes que nada.
   TAREA_SUPERVISED_HANDOVER: (taskItemId) => `${API_PREFIX}/tarea/supervised-stuck/${taskItemId}/handover`,
   TAREA_SUPERVISED_RESET: (taskItemId) => `${API_PREFIX}/tarea/supervised-stuck/${taskItemId}/reset`,
   USERS: `${API_PREFIX}/users`,
-  VERIFY_EMAIL: `${API_PREFIX}/email/verify`,
   USERS_RECOVER_PASSWORD: `${API_PREFIX}/reset-password/request`,
   USERS_VERIFY_RESET_CODE: `${API_PREFIX}/reset-password/verify`,
   USERS_RESET_PASSWORD: `${API_PREFIX}/reset-password/reset`,
@@ -34,7 +32,6 @@ export const API_ROUTES = {
   USERS_ME_VERIFICAR_TELEFONO: (telefonoId) => `${API_PREFIX}/users/me/telefonos/${telefonoId}/verificacion`,
   USERS_LOGOUT: `${API_PREFIX}/users/logout`,
   USERS_REFRESH_TOKEN: `${API_PREFIX}/users/refresh-token`,
-  USERS_ME: `${API_PREFIX}/users/me`,
   USERS_MY_CERTIFICATES: `${API_PREFIX}/users/me/certificates`,
   USERS_MY_CERTIFICATE_DOWNLOAD: (certificateId) => `${API_PREFIX}/users/me/certificates/${certificateId}/download`,
   USERS_MY_CERTIFICATE_DEFAULT: (certificateId) => `${API_PREFIX}/users/me/certificates/${certificateId}/default`,
@@ -78,8 +75,6 @@ export const API_ROUTES = {
   CHAT_CONVERSATION_ATTACHMENTS: (conversationId) => `${API_PREFIX}/chat/conversations/${conversationId}/attachments`,
   CHAT_MESSAGE_ATTACHMENT: (conversationId, messageId, attachmentIndex) =>
     `${API_PREFIX}/chat/conversations/${conversationId}/messages/${messageId}/attachments/${attachmentIndex}`,
-  USERS_VALIDATE_CEDULA: (cedula) => `${API_PREFIX}/users/validate/cedula/${cedula}`,
-  USERS_VALIDATE_WHATSAPP: (phone) => `${API_PREFIX}/users/validate/whatsapp/${phone}`,
   ADMIN_SQL_META: `${API_PREFIX}/admin/sql/meta`,
   // C7 · el estado de los canales, y el codigo de vinculacion POR SU PROPIA RUTA: quien escanea el
   // QR decide que cuenta de WhatsApp es el canal, asi que no viaja dentro del estado.
@@ -144,11 +139,8 @@ export const API_ROUTES = {
   ADMIN_SQL_CONFIG_ACTIVATION_DIFF: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/activation-diff`,
   ADMIN_SQL_TEMPLATE_GUIDED_UPDATE_START: () => `${API_PREFIX}/admin/sql/ediciones/guided-update`,
   ADMIN_SQL_TEMPLATE_GUIDED_UPDATE_FINISH: () => `${API_PREFIX}/admin/sql/ediciones/guided-update/finish`,
-  ADMIN_SQL_TEMPLATE_ARTIFACT_SYNC_STATUS: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/sync-status`,
-  ADMIN_SQL_TEMPLATE_ARTIFACT_RESYNC: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/resync`,
   ADMIN_SQL_PROCESS_TARGET_SCOPE: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/target-scope`,
   ADMIN_SQL_PROCESS_RESOLVABLE_CARGOS: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/resolvable-cargos`,
-  ADMIN_SQL_PROCESS_LINEA_SCOPE: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/linea-scope`,
   ADMIN_SQL_TABLE: (table) => `${API_PREFIX}/admin/sql/${table}`,
   ADMIN_GENERATE_TERM_TASKS: (termId) => `${API_PREFIX}/admin/terms/${termId}/generate-tasks`,
   ADMIN_TERM_LAUNCH_STATUS: (termId) => `${API_PREFIX}/admin/terms/${termId}/launch-status`,

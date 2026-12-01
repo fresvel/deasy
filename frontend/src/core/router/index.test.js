@@ -35,7 +35,6 @@ vi.mock("@/modules/auth/views/LoginView.vue", () => ({ default: stub("LoginView"
 vi.mock("@/modules/auth/views/RegisterView.vue", () => ({ default: stub("RegisterView") }));
 vi.mock("@/modules/auth/views/RecoverPasswordView.vue", () => ({ default: stub("RecoverPasswordView") }));
 vi.mock("@/modules/auth/views/SystemBootstrapView.vue", () => ({ default: stub("SystemBootstrapView") }));
-vi.mock("@/modules/auth/views/VerifyEmail.vue", () => ({ default: stub("VerifyEmail") }));
 vi.mock("@/modules/auth/views/RegistroCorreoView.vue", () => ({ default: stub("RegistroCorreo") }));
 vi.mock("@/modules/auth/views/RegistroTelefonoView.vue", () => ({ default: stub("RegistroTelefono") }));
 
@@ -164,8 +163,7 @@ describe("tabla de rutas", () => {
     ["/recover-password", "recover-password", "RecoverPasswordView"],
     ["/setup", "system-bootstrap", "SystemBootstrapView"],
     ["/admin", "admin", "AdminView"],
-    ["/procesos", "process-management", "AdminView"],
-    ["/verify-email", "verify-email", "VerifyEmail"]
+    ["/procesos", "process-management", "AdminView"]
   ])("%s resuelve a la ruta '%s' servida por %s", (path, name, component) => {
     const resolved = router.resolve(path);
     expect(resolved.name).toBe(name);
@@ -311,13 +309,6 @@ describe("guard: sesion", () => {
     mockIsTokenValid.mockReturnValue(false);
     expect(await goTo("/register")).toBe("register");
     expect(mockClearAuthData).toHaveBeenCalled();
-  });
-
-  it("/verify-email es privada pese a ser parte del alta", async () => {
-    // Rareza real: no esta en publicRoutes, asi que sin sesion no se puede verificar el correo.
-    // Se caracteriza tal cual esta; cambiarlo es una decision de producto, no del refactor.
-    localStorage.clear();
-    expect(await goTo("/verify-email")).toBe("login");
   });
 });
 

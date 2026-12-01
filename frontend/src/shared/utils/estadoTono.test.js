@@ -3,7 +3,7 @@ import {
   TONOS,
   tonoCicloVida, etiquetaCicloVida,
   tonoVigencia, etiquetaVigencia,
-  tonoCorrida, tonoDiff, tonoActividad, tonoSincronizacion,
+  tonoCorrida, tonoDiff, tonoActividad,
   coberturaEstado, tonoCobertura, tonoOrigen, tonoAmbito,
   tonoTarea, etiquetaTarea,
   tonoRecorrido, etiquetaRecorrido, tonoPasoLlenado,
@@ -23,13 +23,13 @@ import {
 
 describe("el vocabulario es cerrado", () => {
   const todos = Object.values(TONOS);
-  const funciones = [tonoCicloVida, tonoCorrida, tonoDiff, tonoSincronizacion, tonoOrigen, tonoAmbito];
+  const funciones = [tonoCicloVida, tonoCorrida, tonoDiff, tonoOrigen, tonoAmbito];
 
   it("toda función devuelve siempre un tono del vocabulario", () => {
     for (const fn of funciones) {
       for (const entrada of ["draft", "active", "retired", "published", "pending", "completed",
                              "cancelled", "added", "changed", "removed", "unchanged",
-                             "synced", "stale", "no_link", "direct", "global", "official", "ad_hoc"]) {
+                             "direct", "global", "official", "ad_hoc"]) {
         expect(todos).toContain(fn(entrada));
       }
     }

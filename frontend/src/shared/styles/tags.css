@@ -339,7 +339,6 @@
     }
 
     .deasy-spinner--sm { @apply h-4 w-4; }
-    .deasy-spinner--md { @apply h-5 w-5; }
     .deasy-spinner--lg { @apply h-6 w-6; }
 
     /* ── LA BARRA DE PROGRESO ────────────────────────────────────────────────────────

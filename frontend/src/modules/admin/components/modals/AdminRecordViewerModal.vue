@@ -157,24 +157,6 @@
     </div>
 
     <template #footer>
-      <AppTag
-        v-if="syncBadge"
-        :variant="syncBadge.tono"
-        outlined
-        class-name="mr-auto"
-        :title="syncStatus?.status === 'no_link' ? 'El recorrido existe en la plantilla pero aún no está vinculado a ninguna configuración (no está activo).' : (syncStatus?.status === 'stale' ? 'La proyección del recorrido en la base de datos no coincide con la versión actual de la plantilla.' : 'La proyección del recorrido está al día con la plantilla.')"
-      >
-        {{ syncBadge.label }}
-      </AppTag>
-      <AdminButton
-        v-if="canResyncWorkflows"
-        variant="primary-outline"
-        :disabled="syncBusy"
-        @click="$emit('resync-workflows')"
-      >
-        <font-awesome-icon icon="rotate-right" />
-        <span>{{ syncBusy ? "Sincronizando…" : "Re-sincronizar el recorrido" }}</span>
-      </AdminButton>
       <AdminButton
         v-if="canDownloadArchive"
         variant="primary-outline"
@@ -213,7 +195,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import { IconPlus, IconSettings } from "@tabler/icons-vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
-import { tonoActividad, tonoSincronizacion } from "@/shared/utils/estadoTono.js";
+import { tonoActividad } from "@/shared/utils/estadoTono.js";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import { ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
@@ -266,8 +248,6 @@ const props = defineProps({
   isAdmin: { type: Boolean, default: false },
   canCreateProcessConfiguration: { type: Boolean, default: false },
   sourceBusy: { type: Boolean, default: false },
-  syncStatus: { type: Object, default: null },
-  syncBusy: { type: Boolean, default: false },
   formatRecordViewerValue: { type: Function, required: true },
   getAvailableFormatSections: { type: Function, required: true },
   rowKeyForTable: { type: Function, required: true },
@@ -280,28 +260,8 @@ const emit = defineEmits([
   "download-source",
   "upload-source",
   "add-process-configuration",
-  "view-related-record",
-  "resync-workflows"
+  "view-related-record"
 ]);
-
-// Indicador de sincronización del flujo (plantillas): synced / stale / no_link.
-/* Solo la ETIQUETA se queda aqui: el tono lo da `tonoSincronizacion`. Antes cada entrada
-   llevaba su cadena de clases —color en JavaScript, invisible a los gates— y ademas era el
-   unico sitio del repo que pintaba el tinte al paso `-100` en vez de `-50`. */
-const SYNC_LABELS = {
-  synced: "Recorrido sincronizado",
-  stale: "Recorrido desincronizado",
-  no_link: "Recorrido sin vínculo"
-};
-const syncBadge = computed(() => {
-  const status = props.syncStatus?.status;
-  if (!status || !SYNC_LABELS[status]) return null;
-  return { label: SYNC_LABELS[status], tono: tonoSincronizacion(status) };
-});
-const canResyncWorkflows = computed(() =>
-  props.recordViewerTable?.table === "ediciones"
-  && props.syncStatus?.status === "stale"
-);
 
 const canDownloadArchive = computed(() =>
   Boolean(props.recordViewerRow?.id) && ARCHIVE_DOWNLOADABLE_TABLES.has(props.recordViewerTable?.table)

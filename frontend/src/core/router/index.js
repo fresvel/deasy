@@ -4,7 +4,6 @@ import Register from "@/modules/auth/views/RegisterView.vue";
 import RecoverPassword from "@/modules/auth/views/RecoverPasswordView.vue";
 import RecoverEmail from "@/modules/auth/views/RecoverEmailView.vue";
 import SystemBootstrapView from "@/modules/auth/views/SystemBootstrapView.vue";
-import VerifyEmail from "@/modules/auth/views/VerifyEmail.vue";
 import RegistroCorreo from "@/modules/auth/views/RegistroCorreoView.vue";
 import RegistroTelefono from "@/modules/auth/views/RegistroTelefonoView.vue";
 import VerificacionService from "@/modules/auth/services/VerificacionService";
@@ -72,7 +71,6 @@ const routes = [
   },
   { path: "/admin/:section?/:item?/:table?", name: "admin", component: AdminView, props: { ambito: "sistema" }, meta: { requiresAdminAccess: true } },
   { path: "/procesos/:section?/:item?/:table?", name: "process-management", component: AdminView, props: { ambito: "procesos" }, meta: { requiresProcessManagementAccess: true, managementSection: "processes" } },
-  { path: '/verify-email', name: 'verify-email', component: VerifyEmail },
   // El registro en TRES PASOS (C8). Son rutas de sesion --hacen falta el token que devuelve el
   // alta-- pero NO exigen la cuenta completa: son justamente lo que la completa.
   { path: '/registro/correo', name: 'registro-correo', component: RegistroCorreo, meta: { pasoDelRegistro: 'correo' } },

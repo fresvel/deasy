@@ -140,15 +140,6 @@ export const tonoDiff = (valor) => DIFF[valor] ?? TONOS.NEUTRAL;
  * mapeo QUITA un tono en vez de añadirlo. */
 export const tonoActividad = (activo) => (activo ? TONOS.SUCCESS : TONOS.WARNING);
 
-/* ── SINCRONIZACIÓN DE FLUJO (`AdminRecordViewerModal`) ────────────────────────────────── */
-const SINCRONIZACION = Object.freeze({
-  synced: TONOS.SUCCESS,
-  stale: TONOS.WARNING,
-  no_link: TONOS.NEUTRAL
-});
-
-export const tonoSincronizacion = (valor) => SINCRONIZACION[valor] ?? TONOS.NEUTRAL;
-
 /* ── COBERTURA ─────────────────────────────────────────────────────────────────────────────
  *
  * «Cuántos de N están cubiertos»: configuraciones activas de un proceso, puestos ocupados de una
