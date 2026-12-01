@@ -109,6 +109,7 @@ const POR_CLAVE = {
   "firmar-documento": IlusSignature,
   "solicitar-firmas": IlusInvite,
   "validar-documento": IlusApproval,
+  "al-dia": IlusApproval,
   "multifirmador": IlusOpenedFolder,
   "turnos-recibidos": IlusClock,
   "buscar-en-bd": IlusSearch,

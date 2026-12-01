@@ -21,6 +21,7 @@
     <template v-if="simple">
       <span v-if="badge" class="deasy-tile-simple__aviso">{{ badge }}</span>
       <component :is="icon" class="deasy-tile-simple__icono" />
+      <span v-if="dato" class="deasy-tile-simple__dato">{{ dato }}</span>
       <span class="deasy-tile-simple__nombre">{{ title }}</span>
     </template>
     <template v-else>
@@ -78,6 +79,12 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  /* Sólo con `simple`: un número grande encima del nombre (las estadísticas de `/home`). La
+     imagen se achica para que quepa sin que la tarjeta deje de ser cuadrada. */
+  dato: {
+    type: String,
+    default: ""
+  },
   showMetaDot: {
     type: Boolean,
     default: true
@@ -125,7 +132,11 @@ defineEmits(["click"]);
    objeto. Por compartir `deasy-nav-card`, la baldosa heredaba **radio 12 y padding 20** cuando el
    resto del sistema la dibujaba a 16 y 24 — que es lo que hacia que `/admin` y `/perfil` no se
    parecieran a `/home`. Ahora es `deasy-tile`, la receta que `/home` y `/home/firmas` ya usaban. */
-const rootClasses = computed(() => [props.simple ? "deasy-tile-simple" : "group deasy-tile", props.className]);
+const rootClasses = computed(() => [
+  props.simple ? "deasy-tile-simple" : "group deasy-tile",
+  { "deasy-tile-simple--dato": props.simple && props.dato },
+  props.className
+]);
 
 const iconWrapperClasses = computed(() => [
   "deasy-tile__icon",

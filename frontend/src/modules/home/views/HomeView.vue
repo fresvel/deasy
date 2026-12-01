@@ -446,11 +446,12 @@
               />
             </div>
 
-            <!-- Tab: Resumen — layout 2 columnas -->
-            <div v-else-if="homeDashTab === 'resumen'" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Tab: Resumen — LAS MISMAS TARJETAS QUE /admin (dueño, 2026-12-01). Las acciones
+                 llevan su texto en la ayuda y, las que cuentan algo pendiente, la cuenta en la
+                 esquina. Las estadísticas enseñan su número en la tarjeta y llevan a su pantalla. -->
+            <div v-else-if="homeDashTab === 'resumen'" class="flex flex-col gap-6">
 
-              <!-- Columna izquierda: Acciones pendientes -->
-              <section class="deasy-card p-6 flex flex-col gap-4">
+              <section class="flex flex-col gap-4">
                 <div class="flex items-center justify-between gap-3">
                   <h3 class="deasy-title deasy-title--panel">Acciones pendientes</h3>
                   <AppButton variant="neutral-soft" :disabled="homeLoading" @click="loadHomeData">
@@ -458,70 +459,34 @@
                     Actualizar
                   </AppButton>
                 </div>
-                <div class="flex flex-col gap-2">
-                  <div v-if="homeLoading" class="text-sm font-medium text-muted py-2">
-                    Actualizando...
-                  </div>
-                  <AppAlert v-else-if="!homeActions.length" variant="success" class="deasy-alert--row">
-                    <IconCircleCheck class="h-5 w-5 shrink-0" />
-                    Todo al día. No hay acciones pendientes.
-                  </AppAlert>
-                  <button
-                    v-else
+                <p v-if="homeLoading" class="m-0 text-sm font-medium text-muted">Actualizando...</p>
+                <div v-else class="deasy-tile-grid--simple">
+                  <AppNavCard
                     v-for="action in homeActions"
                     :key="action.key"
-                    type="button"
-                    class="deasy-picker"
-                    :class="`deasy-picker--${action.tone}`"
+                    simple
+                    :title="action.title"
+                    :description="action.description"
+                    :icon="ilustracionDe(action.ilustracion)"
+                    :badge="action.badge || ''"
                     @click="runHomeAction(action)"
-                  >
-                    <span
-                      class="deasy-icon-box deasy-icon-box--lg"
-                      :class="{
-                        'deasy-icon-box--warning': action.tone === 'warning',
-                        'deasy-icon-box--info': action.tone === 'info',
-                        'deasy-icon-box--success': action.tone === 'success',
-                        'deasy-icon-box--neutral': !['warning','info','success'].includes(action.tone),
-                      }"
-                    >
-                      <component :is="action.icon" class="h-5 w-5" />
-                    </span>
-                    <span class="flex min-w-0 flex-1 flex-col gap-2">
-                      <strong class="text-sm font-bold text-strong leading-tight">{{ action.title }}</strong>
-                      <span class="text-xs font-medium text-muted leading-snug">{{ action.description }}</span>
-                    </span>
-                    <AppTag :variant="action.tagVariant" class-name="shrink-0">{{ action.meta }}</AppTag>
-                  </button>
+                  />
                 </div>
               </section>
 
-              <!-- Columna derecha: Estadísticas -->
-              <section class="deasy-card p-6 flex flex-col gap-4">
+              <section class="flex flex-col gap-4">
                 <h3 class="deasy-title deasy-title--panel">Estadísticas de cuenta</h3>
-                <div class="flex flex-col gap-2">
-                  <div
+                <div class="deasy-tile-grid--simple">
+                  <AppNavCard
                     v-for="stat in homeStats"
                     :key="stat.label"
-                    class="deasy-card flex items-center gap-4 px-4 py-3"
-                  >
-                    <span
-                      class="deasy-icon-box deasy-icon-box--md"
-                      :class="{
-                        'deasy-icon-box--info': stat.tone === 'sky',
-                        'deasy-icon-box--success': stat.tone === 'emerald',
-                        'deasy-icon-box--primary': stat.tone === 'indigo',
-                        'deasy-icon-box--warning': stat.tone === 'amber',
-                        'deasy-icon-box--neutral': stat.tone === 'slate',
-                      }"
-                    >
-                      <component :is="stat.icon" class="h-4.5 w-4.5" />
-                    </span>
-                    <div class="flex min-w-0 flex-1 flex-col gap-2">
-                      <span class="deasy-overline">{{ stat.label }}</span>
-                      <span class="text-xs font-medium text-muted truncate">{{ stat.detail }}</span>
-                    </div>
-                    <strong class="text-xl font-extrabold text-strong shrink-0">{{ stat.value }}</strong>
-                  </div>
+                    simple
+                    :title="stat.label"
+                    :dato="String(stat.value)"
+                    :description="stat.detail"
+                    :icon="ilustracionDe(stat.ilustracion)"
+                    @click="stat.abrir()"
+                  />
                 </div>
               </section>
 
@@ -2765,35 +2730,45 @@ const homeStats = computed(() => [
     value: homeUnitCount.value,
     detail: homePlural(homeCargoCount.value, 'cargo', 'cargos'),
     icon: IconBuildingMonument,
-    tone: 'sky'
+    tone: 'sky',
+    ilustracion: 'mis-unidades',
+    abrir: () => openUnitsPanel()
   },
   {
     label: 'Procesos',
     value: homeProcesses.value.length,
     detail: homePrimaryProcess.value?.name || 'Sin procesos activos',
     icon: IconChecklist,
-    tone: 'emerald'
+    tone: 'emerald',
+    ilustracion: 'mis-procesos',
+    abrir: () => scrollToProcessNav()
   },
   {
     label: 'Documentos',
     value: homeDocumentCount.value,
     detail: homePendingFillCount.value ? `${homePendingFillCount.value} pendiente(s) de entrega` : 'Centro documental al dia',
     icon: IconFileDescription,
-    tone: 'indigo'
+    tone: 'indigo',
+    ilustracion: 'centro-documental',
+    abrir: () => navigateToDocumentCenterPage()
   },
   {
     label: 'Firmas',
     value: homeSignatureCount.value,
     detail: homeSignatureCount.value ? 'Accion requerida' : 'Sin pendientes',
     icon: IconSignature,
-    tone: 'amber'
+    tone: 'amber',
+    ilustracion: 'centro-de-firmas',
+    abrir: () => navigateToGlobalSignaturePage()
   },
   {
     label: 'Dossier',
     value: `${homeDossierCompletion.value}%`,
     detail: homePlural(homeDossierTotal.value, 'registro', 'registros'),
     icon: IconUserCheck,
-    tone: 'slate'
+    tone: 'slate',
+    ilustracion: 'mi-dossier',
+    abrir: () => navigateTo('perfil')
   }
 ]);
 
@@ -2809,7 +2784,9 @@ const homeActions = computed(() => {
       tagVariant: 'warning',
       icon: IconSignature,
       tone: 'warning',
-      actionLabel: 'Ir a firmas'
+      actionLabel: 'Ir a firmas',
+      ilustracion: 'centro-de-firmas',
+      badge: String(homeSignatureCount.value)
     });
   }
   if (homePendingFillCount.value) {
@@ -2822,7 +2799,9 @@ const homeActions = computed(() => {
       tagVariant: 'info',
       icon: IconFileDescription,
       tone: 'info',
-      actionLabel: 'Abrir documentos'
+      actionLabel: 'Abrir documentos',
+      ilustracion: 'tareas',
+      badge: String(homePendingFillCount.value)
     });
   }
   if (homePrimaryProcess.value) {
@@ -2836,7 +2815,8 @@ const homeActions = computed(() => {
       tagVariant: 'success',
       icon: IconChecklist,
       tone: 'success',
-      actionLabel: 'Abrir proceso'
+      actionLabel: 'Abrir proceso',
+      ilustracion: 'mis-procesos'
     });
   }
   if (homeDocumentCount.value) {
@@ -2849,7 +2829,8 @@ const homeActions = computed(() => {
       tagVariant: 'neutral',
       icon: IconFiles,
       tone: 'neutral',
-      actionLabel: 'Ver documentos'
+      actionLabel: 'Ver documentos',
+      ilustracion: 'centro-documental'
     });
   }
   if (homeDossierCompletion.value < 100) {
@@ -2862,7 +2843,8 @@ const homeActions = computed(() => {
       tagVariant: 'warning',
       icon: IconUserCheck,
       tone: 'warning',
-      actionLabel: 'Ir al perfil'
+      actionLabel: 'Ir al perfil',
+      ilustracion: 'mi-dossier'
     });
   }
   if (!actions.length) {
@@ -2875,7 +2857,8 @@ const homeActions = computed(() => {
       tagVariant: 'success',
       icon: IconCircleCheck,
       tone: 'success',
-      actionLabel: 'Ver perfil'
+      actionLabel: 'Ver perfil',
+      ilustracion: 'al-dia'
     });
   }
   return actions.slice(0, 4);
