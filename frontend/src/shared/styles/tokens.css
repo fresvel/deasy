@@ -318,9 +318,17 @@
 
     /* UN color por estado, y es el OSCURO: el unico que cumple en los dos usos, icono (3:1)
        y texto (4.5:1). `pending` va a `orange` y no a `error` a proposito: «pendiente» no es
-       «rechazado», y colapsarlo perderia una distincion que el usuario necesita. */
+       «rechazado», y colapsarlo perderia una distincion que el usuario necesita.
+
+       ⚠️ `danger` es la EXCEPCION, y a sabiendas (dueño, 2026-12-01: «demasiado opaco»). Baja de
+       `error-700` (6.57) a `error-600` (4.83), el rojo mas vivo que todavia cumple 4.5 para
+       texto. Incumple el criterio de §3 de no bajar el contraste al sustituir, y por eso esta
+       escrito. `error-500` (3.76) ya no sirve: el texto rojo y el blanco sobre rojo caerian. */
     --color-success: var(--color-success-700);  /* 5.48 -> 5.41 */
-    --color-danger: var(--color-error-700);     /* 6.57 -> 6.57  valor IDENTICO al de siempre */
+    --color-danger: var(--color-error-600);     /* 6.57 -> 4.83  decision del dueño, 2026-12-01 */
+    /* El rojo de TEXTO SOBRE FONDO ROSADO: la etiqueta, el campo con error, el boton suave. Ahi
+       el `error-600` baja de 4.5 (4.03-4.44) y este, que es el `danger` de antes, da 5.40-6.05. */
+    --color-danger-ink: var(--color-error-700);
     --color-warning: var(--color-warning-700);  /* 5.02 -> 5.43 */
     --color-pending: var(--color-orange-700);   /* 5.42 -> 5.52  'pendiente', ni exito ni fallo */
 

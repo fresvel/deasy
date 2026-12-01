@@ -90,7 +90,7 @@
 
        ⚠️ POR QUE PASA EL CONTRASTE. El texto ya no va en blanco sobre el token, va en el token
        sobre blanco — y la razon es la misma que lo justificaba antes, porque el contraste es
-       simetrico: primary 4.84 · success 5.41 · warning 5.43 · danger 6.57. Los cuatro sobre 4.5
+       simetrico: primary 4.84 · success 5.41 · warning 5.43 · danger 4.83. Los cuatro sobre 4.5
        (AA texto). El borde es el token entero, asi que cumple 1.4.11 (3:1) de sobra. Y al pasar
        el raton se invierte a blanco sobre el token, que son las mismas cifras.
 
@@ -156,6 +156,7 @@
     }
     .deasy-btn--danger-soft {
         --tone: var(--color-danger);
+        --tone-ink: var(--color-danger-ink);
         --tone-soft: var(--color-error-50);
         --tone-bright: var(--color-error-600);
     }
@@ -196,7 +197,9 @@
     .deasy-btn--info-soft {
         border-color: color-mix(in srgb, var(--tone) 71%, var(--color-white));
         background: color-mix(in srgb, var(--tone) var(--tone-fill, 6%), var(--color-white));
-        color: var(--tone);
+        /* El texto, con `--tone-ink` si la variante lo declara: sobre el relleno, `danger` no llega
+           a 4.5 (4.41). */
+        color: var(--tone-ink, var(--tone));
     }
 
     /* ── EL BOTON DE ICONO SUAVE ES EL BADGE DE TAILADMIN ────────────────────────────
@@ -241,7 +244,7 @@
        que aquel bloque habia aprendido y siguen valiendo:
 
        · `--success` llevo `emerald-600`, que contra texto blanco da 3.65:1 y NO llega al 4.5 de
-         AA; `--color-success` da 5.41. `--danger` paso de `red-600` (4.77) a 6.57. Esas cifras
+         AA; `--color-success` da 5.41. `--danger` paso de `red-600` (4.77) a 6.57, y el 2026-12-01 a 4.83 (`error-600`). Esas cifras
          son las que ahora sostienen el hover, porque el contraste es simetrico: da igual que el
          blanco este encima o debajo.
        · el eje `--tone`: cada variante declara su token y la receta se escribe una vez. Eran
@@ -309,7 +312,7 @@
         }
 
         /* CONTORNO -> SOLIDO. El texto pasa a blanco, y los cuatro tonos lo aguantan con su
-           relleno entero: primary 4.84 · success 5.41 · warning 5.43 · danger 6.57. Los cuatro
+           relleno entero: primary 4.84 · success 5.41 · warning 5.43 · danger 4.83. Los cuatro
            por encima de 4.5 (AA para texto) — son las MISMAS cifras que justificaban el texto
            blanco cuando estas variantes eran solidas en reposo, porque el contraste no depende
            de cual de los dos colores esta encima. */
@@ -829,7 +832,7 @@
     }
 
     .btnsera-status--denied {
-      color: var(--color-danger);
+      color: var(--color-danger-ink);
       background: color-mix(in srgb, var(--color-danger) 12%, var(--color-white));
     }
 

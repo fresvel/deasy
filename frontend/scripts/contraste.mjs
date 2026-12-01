@@ -109,6 +109,10 @@ const META = {
   "surface":        ["#ffffff", 1.0, "fondo"],
   "success":        ["#ffffff", 4.5, "estado"],
   "danger":         ["#ffffff", 4.5, "estado"],
+  /* [2026-12-01] Se juzga sobre `error-50` y no sobre blanco: SOLO va sobre fondo rosado. Este
+     gate medía todo sobre blanco y por eso no vio que `danger` a `error-600` dejaba esos textos
+     en 4.03-4.44. */
+  "danger-ink":     ["#fef3f2", 4.5, "texto rojo sobre fondo rosado"],
   "warning":        ["#ffffff", 4.5, "estado"],
   "pending":        ["#ffffff", 4.5, "estado"],
   /* [2026-08-14 → 2026-08-16] Eran TRES tonos de accion y no queda ninguno. `action-neutral` se
@@ -241,10 +245,13 @@ const f = (n) => n.toFixed(2).padStart(5);
  * daba cifras de tokens que no existian: decia que `info` fallaba con 4.02 cuando el reanclaje a
  * `blue-light-700` lo habia dejado en 5.86).
  */
+/* [2026-12-01] `danger` BAJA de 6.57 a 4.83 por decision del dueño: el rojo de `error-700` le
+   parecia apagado y pasa a `error-600`. Sigue por encima de 4.5. Es la unica linea base que se ha
+   bajado a proposito; el motivo esta tambien en `tokens.css`. */
 const BASE = {
   "primary": 4.84, "info": 5.86, "accent": 2.64, "navy": 17.75, "strong": 14.70,
   "body": 10.46, "muted": 7.69, "icon": 7.69, "line": 1.24, "line-strong": 1.47,
-  "surface": 1.05, "success": 5.41, "danger": 6.57, "warning": 5.43,
+  "surface": 1.05, "success": 5.41, "danger": 4.83, "danger-ink": 6.05, "warning": 5.43,
   "pending": 5.52, /* `action-upload` estuvo aqui con 11.45. Murio en F4 (2026-08-16) con su variante. */
   "white": 1.00, "navy-deep": 17.84, "chrome": 17.75, "gold": 2.10,
   /* [2026-08-20 · F8] Las once aristas de grafo. **SIETE NO LLEGAN A 3:1**, y no es una regresion

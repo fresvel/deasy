@@ -82,7 +82,8 @@ Tampoco hay `--color-surface-alt`: estaba a ΔE 0.56 de `--color-surface`.
 
 ```css
 --color-success    #047857   5.49:1
---color-danger     #b42318   6.57:1
+--color-danger     #d92d20   4.83:1   /* error-600 desde 2026-12-01; antes error-700, 6.57 */
+--color-danger-ink #b42318   6.05:1   /* sobre error-50: el texto rojo sobre fondo rosado */
 --color-warning    #b45309   5.02:1
 --color-pending    #b8432b   5.42:1   /* NO es danger: es 'pendiente' */
 --color-step-ink   #108353   4.77:1   /* «te toca a ti»: borde y texto */

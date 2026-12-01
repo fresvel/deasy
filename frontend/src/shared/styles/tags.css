@@ -67,6 +67,7 @@
        no hay familia equivalente (accent) se deriva con `color-mix`. */
     .deasy-tag--danger {
         --tone: var(--color-danger);
+        --tone-ink: var(--color-danger-ink);
         --tone-soft: var(--color-error-50);
         --tone-line: var(--color-error-200);
         --tone-edge: var(--color-error-500);
@@ -138,7 +139,9 @@
     .deasy-tag--primary,
     .deasy-tag--neutral {
         background-color: var(--tone-soft);
-        color: var(--tone);
+        /* `--tone-ink`, si la variante lo declara: el texto sobre su fondo pide un paso mas oscuro
+           que el tono (hoy sólo `danger`). */
+        color: var(--tone-ink, var(--tone));
     }
 
     /* ── TRES EJES MAS, que F3.3 necesita y la pastilla no tenia ─────────────────────────── */

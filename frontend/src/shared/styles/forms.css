@@ -266,7 +266,7 @@
     .deasy-control--error {
         border-color: color-mix(in srgb, var(--color-danger) 71%, var(--color-white));
         background: color-mix(in srgb, var(--color-danger) 6%, var(--color-white));
-        color: var(--color-danger);
+        color: var(--color-danger-ink);
     }
 
     /* Mismo caso que el foco normal de arriba: el `--tw-ring-color` no llegaba al DOM. */
@@ -280,7 +280,7 @@
     }
 
     /* Era `red-500`: 3.81:1, por debajo de AA para un texto que ADEMAS es el que explica
-       el error. El token da 6.57. */
+       el error. El token da 4.83 (`error-600` desde el 2026-12-01; antes 6.57). */
     .deasy-field-message--error {
         @apply text-danger;
     }
