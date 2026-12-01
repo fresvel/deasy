@@ -444,16 +444,22 @@
                  antes de las tarjetas. En pantalla estrecha se apilan. -->
             <div v-else-if="homeDashTab === 'resumen'" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
-              <section class="deasy-card flex flex-col gap-4 p-6">
-                <div class="flex items-center justify-between gap-3">
-                  <h3 class="deasy-title deasy-title--panel">Acciones pendientes</h3>
-                  <AppButton variant="neutral-soft" :disabled="homeLoading" @click="loadHomeData">
+              <!-- CADA COLUMNA, UN PANEL CON PESTAÑA (dueño, 2026-12-01: «las dos columnas casi no
+                   se ven como layout»). Una franja gris arriba con el rótulo dibujado como la pestaña
+                   activa de la página —icono incluido— y el cuerpo blanco debajo. -->
+              <section class="deasy-panel-con-pestana">
+                <div class="deasy-panel-con-pestana__cabecera">
+                  <h3 class="deasy-inline-tab deasy-inline-tab--active deasy-panel-con-pestana__rotulo">
+                    <IconListCheck class="deasy-inline-tab__icon" />
+                    Acciones pendientes
+                  </h3>
+                  <AppButton variant="neutral-soft" class="self-center" :disabled="homeLoading" @click="loadHomeData">
                     <IconRefresh class="h-4 w-4" />
                     Actualizar
                   </AppButton>
                 </div>
-                <p v-if="homeLoading" class="m-0 text-sm font-medium text-muted">Actualizando...</p>
-                <div v-else class="deasy-tile-grid--simple">
+                <p v-if="homeLoading" class="deasy-panel-con-pestana__cuerpo m-0 text-sm font-medium text-muted">Actualizando...</p>
+                <div v-else class="deasy-panel-con-pestana__cuerpo deasy-tile-grid--simple">
                   <AppNavCard
                     v-for="action in homeActions"
                     :key="action.key"
@@ -467,9 +473,14 @@
                 </div>
               </section>
 
-              <section class="deasy-card flex flex-col gap-4 p-6">
-                <h3 class="deasy-title deasy-title--panel">Estadísticas de cuenta</h3>
-                <div class="deasy-tile-grid--simple">
+              <section class="deasy-panel-con-pestana">
+                <div class="deasy-panel-con-pestana__cabecera">
+                  <h3 class="deasy-inline-tab deasy-inline-tab--active deasy-panel-con-pestana__rotulo">
+                    <IconChartPie class="deasy-inline-tab__icon" />
+                    Estadísticas de cuenta
+                  </h3>
+                </div>
+                <div class="deasy-panel-con-pestana__cuerpo deasy-tile-grid--simple">
                   <AppNavCard
                     v-for="stat in homeStats"
                     :key="stat.label"
@@ -2041,6 +2052,8 @@ import {
   IconBriefcase,
   IconBuilding,
   IconChartBar,
+  IconChartPie,
+  IconListCheck,
   IconCheck,
   IconChecklist,
   IconChevronDown,

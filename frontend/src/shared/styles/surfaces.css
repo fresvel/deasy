@@ -235,6 +235,30 @@
         @apply rounded-2xl border border-line bg-white;
     }
 
+    /* ── EL PANEL CON PESTAÑA — /home › Resumen (dueño, 2026-12-01) ─────────────────────────
+       Las dos columnas eran dos `deasy-card` blancas sobre el gris de la página y «casi no se
+       veían como layout». Cada una lleva ahora una franja de cabecera en gris de superficie con
+       su rótulo dibujado como la PESTAÑA ACTIVA (`deasy-inline-tab--active`, con su icono), y un
+       borde más marcado (`line-strong`) que la tarjeta normal. El rótulo baja 1 px para que su
+       raya azul tape la línea de la franja, como en una barra de pestañas. */
+    .deasy-panel-con-pestana {
+        @apply flex flex-col overflow-hidden rounded-2xl border border-line-strong bg-white shadow-[var(--elev-1)];
+    }
+
+    .deasy-panel-con-pestana__cabecera {
+        /* Alto fijo: la pestaña (44) más su aire (8). Sin él, el botón «Actualizar» estiraba una
+           cabecera un píxel más que la de al lado. */
+        @apply flex h-13 items-end justify-between gap-3 border-b border-line-strong bg-surface px-4;
+    }
+
+    .deasy-panel-con-pestana__rotulo {
+        @apply m-0 -mb-px cursor-default;
+    }
+
+    .deasy-panel-con-pestana__cuerpo {
+        @apply p-6;
+    }
+
     /* ── DOS SUPERFICIES PULSABLES, sacadas del censo de G1 (2026-08-15) ──────────────────
        Las dos son `<button>` porque se pulsan, pero **no son botones**: no ejecutan una accion
        sobre un objeto, LLEVAN a una pantalla o SELECCIONAN un elemento. Por §1-bis no salen de
