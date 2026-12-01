@@ -684,9 +684,9 @@
     "configurationCount": 1
   },
   "process_parent_ciclo": {
-    "status": 400,
+    "status": 409,
     "body": {
-      "message": "La relación crearía un ciclo en la jerarquía de procesos."
+      "message": "La relación cerraría un ciclo: «Proceso nieto caracterización» ya depende de «Proceso hijo caracterización»."
     }
   },
   "process_parent_reasignado": {
@@ -906,6 +906,12 @@
       "unit"
     ],
     "processCount": 1
+  },
+  "unit_relations_ciclo": {
+    "status": 409,
+    "body": {
+      "message": "La relación cerraría un ciclo: «Unidad ciclo B» ya depende de «Unidad ciclo A»."
+    }
   },
   "units_graph": {
     "status": 200,

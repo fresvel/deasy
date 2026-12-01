@@ -129,31 +129,6 @@ export const listarAristasDelGrafo = async (ejecutor, codigo) => {
   return filas ?? [];
 };
 
-// ¿Es `parentUnitId` ya descendiente de `childUnitId` dentro de ESE tipo de relación? Si lo es, la
-// arista nueva cerraría un ciclo. CTE recursiva acotada al tipo: el organigrama y, digamos, la
-// dependencia funcional son dos grafos distintos sobre las mismas unidades, y un ciclo en uno no
-// dice nada del otro.
-//
-// Mira las aristas QUE NO HAN TERMINADO —las que rigen, las programadas y los borradores—: son las
-// que pueden coincidir en el tiempo con la nueva. Una que ya se cerró no cierra ningún ciclo.
-export const existeCaminoEntreUnidades = async (ejecutor, desdeUnitId, hastaUnitId, relationTypeId) => {
-  const [filas] = await ejecutor.query(
-    `WITH RECURSIVE descendants AS (
-       SELECT child_unit_id FROM unit_relations
-        WHERE parent_unit_id = ? AND relation_type_id = ?
-          AND (vigente_hasta IS NULL OR vigente_hasta > CURRENT_DATE)
-       UNION
-       SELECT ur.child_unit_id FROM unit_relations ur
-       INNER JOIN descendants d ON ur.parent_unit_id = d.child_unit_id
-        WHERE ur.relation_type_id = ?
-          AND (ur.vigente_hasta IS NULL OR ur.vigente_hasta > CURRENT_DATE)
-     )
-     SELECT 1 FROM descendants WHERE child_unit_id = ? LIMIT 1`,
-    [desdeUnitId, relationTypeId, relationTypeId, hastaUnitId]
-  );
-  return filas.length > 0;
-};
-
 // LA ARISTA QUE CUENTA HOY para una unidad en un tipo de relación, y si la unidad rige. Es lo que
 // necesita `planDeMovimiento` para decidir si mover es reemparejar o cerrar y abrir.
 export const aristaActualDeLaUnidad = async (ejecutor, childUnitId, relationTypeId) => {

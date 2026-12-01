@@ -532,3 +532,21 @@ empieza por las raíces. Una cláusula `CYCLE` ahí no lo arregla: no hay recorr
   no tiene ninguna prueba que haga responder que sí a su guardia.
 
 Ninguna se reescribe hasta que `F26.P2.T1` tenga respuesta: la forma de las cuatro depende de ella.
+
+---
+
+## 8 · Cómo acabó (2026-11-30)
+
+El dueño contestó cuatro veces el mismo día, y de ahí salen tres decisiones:
+
+| Decisión | Qué fija |
+|---|---|
+| `D-01` | El ciclo en `unit_relations` y `process_relations` lo impide la base, con candado por tabla; `org` y `organo` comparten grafo |
+| `D-10` | Los cuatro linajes que escribe el programa no cambian una vez escritos; el de las líneas se corrige y la base rechaza el cambio que cierra un círculo |
+| `D-11` | Los guardias de ciclo del código se retiran |
+
+Lo que este frente deja sin mirar, a propósito: `unit_positions.origen_position_id` conserva su
+disparador del frente 28, que recorre sin candado, y las tres tablas de equivalencias sólo impiden
+que un nodo se suceda a sí mismo. El patrón para la próxima tabla que se apunte a sí misma está en
+el skill `deasy-datos`.
+

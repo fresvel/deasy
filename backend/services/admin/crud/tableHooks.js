@@ -30,7 +30,7 @@
 // EL CONTEXTO (`ctx`)
 // -------------------
 // Cada hook recibe un único objeto mutable. Lo importante:
-//   - `service`     el propio SqlAdminService, para llamar a sus delegadores (`wouldCreateUnitCycle`,
+//   - `service`     el propio SqlAdminService, para llamar a sus delegadores (`assertUnitHeadAllowed`,
 //                   `ensureDraftDefinitionContext`, `resolveLinea`...). Los cuts
 //                   #1-#6 dejaron esos métodos como delegadores a los servicios extraídos, así que
 //                   los hooks siguen viendo la misma superficie que veían los injertos.
@@ -327,25 +327,6 @@ export const TABLE_HOOKS = {
     }
   },
 
-  // El arbol de procesos no puede tener ciclos, tampoco por el editor generico ni por una correccion
-  // (frente 27, D-04). Es el gemelo del gancho de `unit_relations`, mas abajo.
-  process_relations: {
-    async beforeCreate(ctx) {
-      const padre = Number(ctx.payload.parent_process_id);
-      const hijo = Number(ctx.payload.child_process_id);
-      if (padre && hijo && (await ctx.service.wouldCreateProcessCycle(padre, hijo))) {
-        throw new Error("La relación crearía un ciclo en la jerarquía de procesos.");
-      }
-    },
-    async beforeUpdate(ctx) {
-      const padre = Number(ctx.updates.parent_process_id ?? ctx.existing.parent_process_id);
-      const hijo = Number(ctx.updates.child_process_id ?? ctx.existing.child_process_id);
-      if (await ctx.service.wouldCreateProcessCycle(padre, hijo)) {
-        throw new Error("La relación crearía un ciclo en la jerarquía de procesos.");
-      }
-    }
-  },
-
   persons: {
     // Graft de SEGURIDAD: la contraseña nunca se guarda en claro y cada persona tiene un token
     // único. `sanitizePersonRow` (en el motor) se encarga de que el hash no salga en la respuesta.
@@ -409,8 +390,8 @@ export const TABLE_HOOKS = {
   },
 
   unit_relations: {
-    // Integridad del organigrama: una unidad tiene UN padre por tipo de relación, y la jerarquía
-    // no puede tener ciclos.
+    // Integridad del organigrama: una unidad tiene UN padre por tipo de relación. Que la jerarquía
+    // no tenga ciclos lo impone la base (frente 26, D-01), aquí no se comprueba.
     async beforeCreate(ctx) {
       const parentId = Number(ctx.payload.parent_unit_id);
       const childId = Number(ctx.payload.child_unit_id);
@@ -437,9 +418,6 @@ export const TABLE_HOOKS = {
           throw new Error("Esa unidad ya tiene un padre en este tipo de relación. Quita la relación actual antes de crear otra.");
         }
       }
-      if (await ctx.service.wouldCreateUnitCycle(parentId, childId, relTypeId)) {
-        throw new Error("La relación crearía un ciclo en la jerarquía (la unidad padre ya depende de la hija).");
-      }
     },
 
     // Mismas reglas, pero la fila se excluye a sí misma del chequeo de duplicado (si no, reasignar
@@ -447,15 +425,11 @@ export const TABLE_HOOKS = {
     async beforeUpdate(ctx) {
       const parentId = Number(ctx.updates.parent_unit_id ?? ctx.existing.parent_unit_id);
       const childId = Number(ctx.updates.child_unit_id ?? ctx.existing.child_unit_id);
-      const relTypeId = Number(ctx.updates.relation_type_id ?? ctx.existing.relation_type_id);
       if (parentId === childId) {
         throw new Error("Una unidad no puede relacionarse consigo misma.");
       }
-      // Que dos relaciones del mismo hijo no coincidan lo impide la base, por periodo. Y una que ya
-      // rige no cambia de extremos: también lo dice la base, con su frase.
-      if (await ctx.service.wouldCreateUnitCycle(parentId, childId, relTypeId)) {
-        throw new Error("La relación crearía un ciclo en la jerarquía (la unidad padre ya depende de la hija).");
-      }
+      // Que dos relaciones del mismo hijo no coincidan lo impide la base, por periodo. Una que ya
+      // rige no cambia de extremos, y ninguna cierra un ciclo: también lo dice la base, con su frase.
     }
   },
 

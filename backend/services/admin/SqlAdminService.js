@@ -752,7 +752,6 @@ export default class SqlAdminService {
   assertUnitHeadAllowed(...args) { return this.orgStructure.assertUnitHeadAllowed(...args); }
   comprobarJefatura(...args) { return this.orgStructure.comprobarJefatura(...args); }
   getUnitGraph(...args) { return this.orgStructure.getUnitGraph(...args); }
-  wouldCreateUnitCycle(...args) { return this.orgStructure.wouldCreateUnitCycle(...args); }
   getUnitDetail(...args) { return this.orgStructure.getUnitDetail(...args); }
   getUnitProcesses(...args) { return this.orgStructure.getUnitProcesses(...args); }
   getUnitAttachableProcesses(...args) { return this.orgStructure.getUnitAttachableProcesses(...args); }
@@ -978,7 +977,6 @@ export default class SqlAdminService {
   getProcessDetail(...args) { return this.processGraph.getProcessDetail(...args); }
   getProcessGraph(...args) { return this.processGraph.getProcessGraph(...args); }
   setProcessParent(...args) { return this.processGraph.setProcessParent(...args); }
-  wouldCreateProcessCycle(...args) { return this.processGraph.wouldCreateProcessCycle(...args); }
 
   // --- Delegadores a TemplateLifecycleService (Extract Class, cut #8) ----------------------------
   // El ciclo de vida de plantillas/entregables vive en SqlAdminService.templateLifecycle.js.

@@ -2,7 +2,7 @@
 // (God #1) por Extract Class (cut #2 del plan de refactor backend). El cluster era autocontenido:
 // solo usa this.pool + una lectura generica del motor (getByKeys), inyectada. SqlAdminService
 // mantiene delegadores finos con la misma firma, asi el controller y los grafts de create()/update()
-// (que llaman this.wouldCreateUnitCycle / this.assertUnitHeadAllowed) no se tocan.
+// (que llaman this.assertUnitHeadAllowed) no se tocan.
 // `isForeignKeyViolation` se importaba para traducir el fallo del borrado de un puesto a un mensaje
 // amable. Ya no hace falta: desde el 2026-08-23 se PREGUNTA antes en vez de intentar y traducir, asi
 // que el mensaje puede decir cuantos y de que en vez de «esta referenciado».
@@ -23,7 +23,6 @@ import {
   listarNodosDelGrafo,
   listarTiposDeRelacion,
   listarAristasDelGrafo,
-  existeCaminoEntreUnidades,
   insertarUnidad,
   naturalezaDeLaUnidad,
   insertarRelacion,
@@ -104,14 +103,6 @@ export default class OrgStructureService {
   }
 
 
-  // Detecta si crear la arista parent->child (en un tipo de relación) cerraría un ciclo: ocurre si el padre
-  // ya es descendiente del hijo dentro de ese mismo tipo.
-  async wouldCreateUnitCycle(parentUnitId, childUnitId, relationTypeId, connection = this.pool) {
-    if (Number(parentUnitId) === Number(childUnitId)) {
-      return true;
-    }
-    return existeCaminoEntreUnidades(connection, childUnitId, parentUnitId, relationTypeId);
-  }
 
 
   // Detalle de una unidad para el panel del organigrama: sus puestos (cargo, slot, jefatura, activo) y el
@@ -458,9 +449,7 @@ export default class OrgStructureService {
         actoId: acto_id,
         hijoConVida: await laUnidadTieneVidaEnCurso(conexion, hijoId)
       });
-      if (padreId && pasos.length && (await this.wouldCreateUnitCycle(padreId, hijoId, tipoId, conexion))) {
-        throw new Error("La relación crearía un ciclo en la jerarquía (la unidad padre ya depende de la hija).");
-      }
+      // Que la relacion no cierre un ciclo lo dice la base, con su frase (frente 26, D-11).
       for (const paso of pasos) {
         if (paso.op === "reemparejar") await reemparejarRelacion(conexion, paso.id, paso.padreId);
         else if (paso.op === "cerrar") await cerrarRelacion(conexion, paso.id, paso);

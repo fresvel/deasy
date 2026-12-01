@@ -442,6 +442,41 @@ test("POST/PUT /admin/sql/unit_relations -> graft: padre único por tipo y sin c
   await del("/admin/sql/units", { token, body: { keys: { id: childUnitId } } });
 });
 
+// El ciclo ya no lo mira un gancho del editor: lo rechaza la base (frente 26, D-01 y D-11). Aquí se
+// fija cómo llega esa frase por HTTP. Dos unidades en borrador, A bajo la de la fixture y B bajo A;
+// colgar A de B cerraría A -> B -> A.
+test("PUT /admin/sql/unit_relations -> la base rechaza la relación que cierra un ciclo", async () => {
+  const token = await tokenFor("admin");
+  const unitTypes = await get("/admin/sql/unit_types", { token });
+  const unitTypeId = unitTypes.body?.[0]?.id;
+  const crearUnidad = async (letra) => {
+    const unidad = await post("/admin/sql/units", {
+      token,
+      body: { name: `Unidad ciclo ${letra}`, slug: `unidad-ciclo-${letra.toLowerCase()}`, unit_type_id: unitTypeId },
+    });
+    assert.ok(unidad.body?.id, `la unidad ${letra} debe crearse: ${JSON.stringify(unidad.body)}`);
+    return unidad.body.id;
+  };
+  const a = await crearUnidad("A");
+  const b = await crearUnidad("B");
+  const colgar = (padre, hijo) =>
+    post("/admin/sql/unit_relations", { token, body: { parent_unit_id: padre, child_unit_id: hijo, relation_type_id: 1 } });
+  const deA = await colgar(FIXTURE.unitId, a);
+  const deB = await colgar(a, b);
+  assert.ok(deA.body?.id && deB.body?.id, "las dos relaciones en borrador deben crearse");
+
+  const ciclo = await put("/admin/sql/unit_relations", {
+    token,
+    body: { keys: { id: deA.body.id }, data: { parent_unit_id: b } },
+  });
+  matchSnapshot(SUITE, "unit_relations_ciclo", { status: ciclo.status, body: normalize(ciclo.body) });
+
+  await del("/admin/sql/unit_relations", { token, body: { keys: { id: deB.body.id } } });
+  await del("/admin/sql/unit_relations", { token, body: { keys: { id: deA.body.id } } });
+  await del("/admin/sql/units", { token, body: { keys: { id: b } } });
+  await del("/admin/sql/units", { token, body: { keys: { id: a } } });
+});
+
 // `vacancies` es el ÚNICO graft que corre DESPUÉS de validateTableRules: el orden importa y este
 // caso lo fija (un puesto simbólico no admite vacante).
 test("POST /admin/sql/vacancies -> graft: solo puestos reales o de promoción", async () => {

@@ -219,6 +219,27 @@ No existen `task_assignments`, `task_item_handovers` ni `documents`.
 El diseño y las decisiones, en
 `docs/planes/plan_data/asignacion-y-relevo.md`.
 
+## Una tabla que se apunta a sí misma no cierra un círculo
+
+Lo impone la base, no un servicio (frente 26, decisiones D-01, D-10 y D-11). No escribas un guardia
+de ciclo en el código: hubo dos y se retiraron, porque sólo veían las vías que pasaban por ellos.
+
+| Si añades | Lleva |
+|---|---|
+| Una **tabla de aristas** (padre e hijo, dos claves ajenas a la misma tabla) | `CHECK` de que padre e hijo son distintos, y un disparador con `rechazar_ciclo_de_aristas(...)`, como `unit_relations` y `process_relations` |
+| Una **columna de linaje que escribe el programa** («de qué fila viene ésta») | `CHECK (id IS DISTINCT FROM columna)` y un disparador con `rechazar_cambio_de_linaje('columna')`: no cambia una vez escrita, y con eso no hay círculo posible. En `sqlTables.js`, `readOnly` |
+| Una **columna de linaje que escribe una persona** y tiene que poder corregir | el `CHECK`, y un disparador con `rechazar_circulo_de_linaje('columna', 'columna_del_nombre')`, como `lineas.linea_anterior_id` |
+
+- Bloquear las filas leídas (`FOR UPDATE`) no protege una tabla de aristas de dos escrituras a la
+  vez: la arista de la otra sesión aún no existe. Las dos funciones que recorren toman un candado
+  por tabla (`pg_advisory_xact_lock`).
+- Qué tipos de relación del organigrama se miran juntos lo dice `relation_unit_types.grafo`, no una
+  lista de códigos en la función.
+- Un recorrido `WITH RECURSIVE` nuevo se escribe con `UNION`, no con `UNION ALL`: con `UNION`
+  termina aunque los datos tuvieran un ciclo. Si arrastra un contador o un nivel, `UNION` ya no
+  deduplica y hace falta la cláusula `CYCLE`.
+- La prueba va contra la base: `backend/tests/characterization/flows/grafos_sin_ciclo.test.mjs`.
+
 ## Antes de entregar
 
 | Si hiciste esto | Tiene que pasar |

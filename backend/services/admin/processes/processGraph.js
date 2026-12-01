@@ -105,28 +105,6 @@ export default class ProcessGraphService {
     return { nodes: await conSusActosSinDocumento("proceso", nodes, { connection: this.pool }), edges, configs, templates };
   }
 
-  // Ciclo: poner parentId como padre de childId lo cerraría si parentId ya es descendiente de childId
-  // (o son el mismo). CTE recursiva sobre las aristas QUE NO HAN TERMINADO --las que rigen, las
-  // programadas y los borradores--: son las que pueden coincidir en el tiempo con la nueva.
-  async wouldCreateProcessCycle(parentId, childId, connection = this.pool) {
-    if (Number(parentId) === Number(childId)) {
-      return true;
-    }
-    const [rows] = await connection.query(
-      `WITH RECURSIVE descendants AS (
-         SELECT child_process_id AS id FROM process_relations
-          WHERE parent_process_id = ? AND (vigente_hasta IS NULL OR vigente_hasta > CURRENT_DATE)
-         UNION
-         SELECT pr.child_process_id FROM process_relations pr
-         INNER JOIN descendants d ON pr.parent_process_id = d.id
-          WHERE pr.vigente_hasta IS NULL OR pr.vigente_hasta > CURRENT_DATE
-       )
-       SELECT 1 FROM descendants WHERE id = ? LIMIT 1`,
-      [childId, parentId]
-    );
-    return rows.length > 0;
-  }
-
   async createProcessWithParent({ name, slug, parent_id = null } = {}) {
     this.ensurePool();
     const cleanName = String(name || "").trim();
@@ -214,9 +192,7 @@ export default class ProcessGraphService {
         actoId: acto_id,
         hijoConVida: Boolean(rige[0]?.rige)
       });
-      if (newParent && pasos.length && (await this.wouldCreateProcessCycle(newParent, id, conexion))) {
-        throw new Error("La relación crearía un ciclo en la jerarquía de procesos.");
-      }
+      // Que la relacion no cierre un ciclo lo dice la base, con su frase (frente 26, D-11).
       for (const paso of pasos) {
         if (paso.op === "reemparejar") {
           await conexion.query(`UPDATE process_relations SET parent_process_id = ? WHERE id = ?`, [paso.padreId, paso.id]);
