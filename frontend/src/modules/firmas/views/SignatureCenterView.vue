@@ -78,7 +78,7 @@ import HomeSignatureEntry from "@/modules/home/components/HomeSignatureEntry.vue
 import SignatureSidebar from "@/modules/firmas/components/SignatureSidebar.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 import { workspaceIconToneClass } from "@/shared/utils/workspaceNavIcons.js";
-import { getStoredUser } from "@/core/utils/accessControl.js";
+import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
 
 const DEFAULT_HASH = "#signature-home";
 
@@ -87,13 +87,7 @@ const router = useRouter();
 const { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
   useWorkspaceChrome();
 
-const currentUser = computed(() => getStoredUser());
-const userPhoto = computed(() => currentUser.value?.photo || "/images/avatar.png");
-const userFullName = computed(() => {
-  const firstName = currentUser.value?.first_name ?? "";
-  const lastName = currentUser.value?.last_name ?? "";
-  return `${firstName} ${lastName}`.trim() || "Usuario";
-});
+const { userPhoto, userFullName } = useCurrentUser();
 
 const sidebarItems = computed(() => [
   { key: "home", label: "Inicio de firmas", icon: IconSignature, tone: "sky", hash: DEFAULT_HASH },

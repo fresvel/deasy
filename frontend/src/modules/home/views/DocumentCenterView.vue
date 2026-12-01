@@ -172,7 +172,7 @@ const showAdvancedFilters = ref(false);
  * seleccionado, asi que processId y scopeUnitId se quedan en null. Antes heredaba los del proceso que
  * HomeView tuviera abierto --funcionaba de casualidad porque las filas traen su propio process_id--.
  */
-import { computed, onMounted, ref } from "vue";
+import { onMounted, ref } from "vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useRouter } from "vue-router";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
@@ -187,7 +187,7 @@ import { useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.
 import { useDeliverableFilePreview } from "@/modules/home/composables/useDeliverableFilePreview.js";
 import { buildDeliverableSubject } from "@/shared/utils/deliverableSubject.js";
 import { workspaceIconToneClass } from "@/shared/utils/workspaceNavIcons.js";
-import { getStoredUser } from "@/core/utils/accessControl.js";
+import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
@@ -205,14 +205,7 @@ const processPanelService = new ProcessDefinitionPanelService();
 const { menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
   useWorkspaceChrome();
 
-const currentUser = computed(() => getStoredUser());
-const currentUserId = computed(() => currentUser.value?.id || currentUser.value?._id || null);
-const userPhoto = computed(() => currentUser.value?.photo || "/images/avatar.png");
-const userFullName = computed(() => {
-  const firstName = currentUser.value?.first_name ?? "";
-  const lastName = currentUser.value?.last_name ?? "";
-  return `${firstName} ${lastName}`.trim() || "Usuario";
-});
+const { currentUserId, userPhoto, userFullName } = useCurrentUser();
 
 const actionError = ref("");
 

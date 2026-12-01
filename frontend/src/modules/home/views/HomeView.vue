@@ -1332,7 +1332,7 @@ import AppWorkspaceShell from '@/layouts/workspace/AppWorkspaceShell.vue';
 import AppTag from '@/shared/components/data/AppTag.vue';
 import FirmarPdf from '@/modules/firmas/components/FirmarPdf.vue';
 import UserMenuService from '@/core/services/UserMenuService.js';
-import { DEFAULT_USER_PHOTO, resolveUserPhotoUrl } from '@/core/services/userPhotoService.js';
+import { useCurrentUser } from '@/shared/composables/useCurrentUser.js';
 import ProcessDefinitionPanelService from '@/core/services/ProcessDefinitionPanelService.js';
 import SignatureFlowService from '@/modules/firmas/services/SignatureFlowService.js';
 import DossierService from '@/modules/dossier/services/DossierService.js';
@@ -1381,8 +1381,7 @@ const processPanelService = new ProcessDefinitionPanelService();
 const signatureFlowService = new SignatureFlowService();
 const WORKSPACE_CHAT_CONTEXT_KEY = 'deasy_workspace_chat_context';
 
-const currentUser = ref(null);
-const userPhoto = ref(DEFAULT_USER_PHOTO);
+const { currentUser, currentUserId, userPhoto, userFullName } = useCurrentUser();
 
 const { isClient, menuOpen: showMenu, showNotify, toggleMenu, closeMenu, closeNotify, revealSidebarForNav } =
   useWorkspaceChrome();
@@ -1657,12 +1656,6 @@ const taskFilterActionOptions = [
   { value: 'deliver', label: 'Entregar' }
 ];
 
-const userFullName = computed(() => {
-  if (!currentUser.value) return 'Usuario';
-  const firstName = currentUser.value.first_name ?? '';
-  const lastName = currentUser.value.last_name ?? '';
-  return `${firstName} ${lastName}`.trim() || 'Usuario';
-});
 const deliverableWorkspaceSubject = computed(() => fillWorkflowState.value.subject || signatureFlowState.value.subject || null);
 // Título del modal = nombre del entregable + versión del documento (fallback al título genérico).
 const deliverableWorkspaceTitle = computed(() => {
@@ -2251,8 +2244,6 @@ const navigateToDocumentCenterPage = async () => {
 const navigateToGlobalSignaturePage = async () => {
   await router.push({ name: 'home-signatures' });
 };
-
-const currentUserId = computed(() => currentUser.value?.id ?? currentUser.value?._id ?? null);
 
 // Va ANTES de useDeliverableView porque este consume `selectedProcessPanel`, que ahora nace aquí.
 const {
@@ -2930,16 +2921,6 @@ const loadUserMenu = async () => {
 };
 
 onMounted(async () => {
-  const userDataString = localStorage.getItem('user');
-  if (userDataString) {
-    try {
-      currentUser.value = JSON.parse(userDataString);
-      userPhoto.value = await resolveUserPhotoUrl(currentUser.value);
-    } catch (error) {
-      console.error('Error al cargar datos del usuario:', error);
-    }
-  }
-  
   if (isClient) {
     window.addEventListener('resize', handleResize);
     window.addEventListener('dossier-updated', handleHomeDossierUpdated);

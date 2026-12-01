@@ -289,6 +289,7 @@ import AppCounterNavigator from "@/shared/components/widgets/AppCounterNavigator
 import FirmarPdf from "@/modules/firmas/components/FirmarPdf.vue";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
+import { getStoredUser } from "@/core/utils/accessControl.js";
 
 const processPanelService = new ProcessDefinitionPanelService();
 const HEADER_FILE_NAME_LIMIT = 20;
@@ -373,12 +374,9 @@ const selectedItems = computed(() => {
   return filteredItems.value.filter((item) => selected.has(Number(item.turno_id)));
 });
 
+// Sólo hace falta el id, y se relee al cargar: `getStoredUser` ya degrada a null un `user` corrupto.
 const readCurrentUser = () => {
-  try {
-    currentUser.value = JSON.parse(localStorage.getItem("user") || "null");
-  } catch {
-    currentUser.value = null;
-  }
+  currentUser.value = getStoredUser();
 };
 
 const currentUserId = computed(() => currentUser.value?.id || currentUser.value?._id || null);

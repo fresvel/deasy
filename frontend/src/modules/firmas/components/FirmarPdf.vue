@@ -174,7 +174,7 @@
               :top="parseFloat(previewBoxStyle.top)"
               :width="parseFloat(previewBoxStyle.width)"
               :height="parseFloat(previewBoxStyle.height)"
-              :label="currentUser ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() : 'Firma'"
+              :label="currentUser ? fullNameOf(currentUser, '') : 'Firma'"
  />
 
             <SignatureBox
@@ -809,6 +809,8 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import { IconAlertCircle, IconAlertTriangle, IconArrowLeft, IconCertificate, IconCheck, IconEraser, IconFileCheck, IconInfoCircle, IconRefresh, IconSearch, IconSend, IconShieldCheck, IconSignature, IconX } from "@tabler/icons-vue";
   import { API_ROUTES } from '@/core/config/apiConfig';
   import { storeUser } from '@/core/utils/accessControl.js';
+  // Sólo las dos reglas puras: el firmador no pinta la foto y refresca el perfil con su propia condición.
+  import { fullNameOf, signatureMarkerOf } from '@/shared/composables/useCurrentUser.js';
   import AppTag from '@/shared/components/data/AppTag.vue';
   import AppDataTable from '@/shared/components/data/AppDataTable.vue';
   import AppCounterNavigator from '@/shared/components/widgets/AppCounterNavigator.vue';
@@ -1097,11 +1099,7 @@ const fieldId = (name) => `${uid}-${name}`;
     { name: 'validLabel', label: 'Válido' },
     { name: 'details', label: 'Detalles' }
   ];
-  const currentSignatureMarker = computed(() => {
-    if (currentUser.value?.signatureMarker) return currentUser.value.signatureMarker;
-    const rawToken = currentUser.value?.signatureToken || currentUser.value?.token || '';
-    return rawToken ? `!-${rawToken}-!` : '';
-  });
+  const currentSignatureMarker = computed(() => signatureMarkerOf(currentUser.value));
   const isEmbeddedWorkflowMode = computed(() =>
     props.embedded
       && Boolean(workflowSignContext.value?.documentVersionId || workflowSignContext.value?.turnoId)
@@ -1304,7 +1302,7 @@ const fieldId = (name) => `${uid}-${name}`;
       try {
         currentUser.value = JSON.parse(userDataString);
         if (!stampText.value && currentUser.value) {
-          stampText.value = `${currentUser.value.first_name ?? ''} ${currentUser.value.last_name ?? ''}`.trim();
+          stampText.value = fullNameOf(currentUser.value, '');
         }
       } catch (error) {
         console.error('Error al cargar usuario en firmador:', error);
@@ -2228,7 +2226,7 @@ const fieldId = (name) => `${uid}-${name}`;
         // Sin `datos_personales`: `/users/me` los trae y lo sensible no se guarda en el navegador.
         storeUser(data.user);
         if (!stampText.value && currentUser.value) {
-          stampText.value = `${currentUser.value.first_name ?? ''} ${currentUser.value.last_name ?? ''}`.trim();
+          stampText.value = fullNameOf(currentUser.value, '');
         }
         return currentUser.value;
       } catch (error) {

@@ -209,6 +209,7 @@ import AppPanelesConPestana from "@/shared/components/layout/AppPanelesConPestan
 import { ilustracionDe, ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
+import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
 
 import {
   IconCircle,
@@ -292,19 +293,10 @@ const LEGALES_SLUG = "documentos-legales";
 const openCategories = ref({});
 const adminManager = ref(null);
 
-const currentUser = ref(null);
+// La foto deja de ser fija: antes /admin y /procesos pintaban siempre `/images/avatar.png`.
+const { currentUser, userPhoto, userFullName } = useCurrentUser({ fallbackName: "Administrador" });
 const router = useRouter();
 const route = useRoute();
-const defaultPhoto = "/images/avatar.png";
-const userPhoto = ref(defaultPhoto);
-const userFullName = computed(() => {
-  if (currentUser.value) {
-    const firstName = currentUser.value.first_name ?? "";
-    const lastName = currentUser.value.last_name ?? "";
-    return `${firstName} ${lastName}`.trim() || "Administrador";
-  }
-  return "Administrador";
-});
 
 // ── EL MENÚ SE DERIVA DE LA CATEGORÍA DEL BACKEND ────────────────────────────────────────────────
 //
@@ -951,18 +943,6 @@ const fetchMeta = async () => {
 };
 
 onMounted(() => {
-  const userDataString = localStorage.getItem("user");
-  if (userDataString) {
-    try {
-      currentUser.value = JSON.parse(userDataString);
-    } catch {
-      // Se ignora a propósito: el `user` de localStorage es un dato del cliente que puede
-      // estar corrupto o venir de una versión anterior. Quedarse sin usuario en memoria es
-      // la degradación correcta (la vista lo trata como no cargado); no hay nada que
-      // diagnosticar en el servidor ni nada que contarle al usuario.
-      currentUser.value = null;
-    }
-  }
   fetchMeta();
   if (props.ambito === "procesos") fetchOperationStats();
 });

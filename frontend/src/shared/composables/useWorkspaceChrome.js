@@ -14,10 +14,8 @@ const DESKTOP_BREAKPOINT = 1280;
  *
  * Lo que NO entra aqui, y es a proposito:
  *
- * - **La identidad del usuario** (`userPhoto`, `userFullName`). Parece duplicada y no lo es: procesos la
- *   deriva con `computed` y las demas con `ref`; perfil necesita la foto MUTABLE porque se sube desde el
- *   propio sidebar; y el fallback del nombre cambia por vista ("Administrador" vs "Usuario", y procesos
- *   ademas cae al email). Unificarlo cambiaria comportamiento en tres vistas.
+ * - **La identidad del usuario** (`userPhoto`, `userFullName`): es otra pieza, `useCurrentUser.js`. Se
+ *   unifico en F32.P5.T2 (2026-12-01); el fallback del nombre por vista va como parametro.
  * - **`handlePrimaryNavInteraction` entero.** Admin, perfil y procesos comparten exactamente
  *   `revealSidebarForNav`, pero home antepone su propio escalado (navegar a /home, cerrar el proceso
  *   abierto, cerrar paneles) y solo despues cae en la misma logica. Por eso se expone la pieza compartida

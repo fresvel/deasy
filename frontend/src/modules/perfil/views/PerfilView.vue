@@ -100,14 +100,9 @@ import {
 // Las secciones ya no se importan aqui: cada una es una ruta hija y las monta el <router-view>.
 import { PROFILE_SECTIONS, PROFILE_CONTEXT } from '@/modules/perfil/profileSections.js';
 
-    import { API_PREFIX, API_ROUTES } from '@/core/config/apiConfig';
-import {
-  DEFAULT_USER_PHOTO,
-  invalidateUserPhoto,
-  resolveUserPhotoUrl
-} from '@/core/services/userPhotoService.js';
-// El usuario se guarda sin `datos_personales`: lo sensible no se queda en el navegador.
-import { storeUser } from '@/core/utils/accessControl.js';
+    import { API_PREFIX } from '@/core/config/apiConfig';
+// El usuario, su foto, su nombre y su marcador; se guarda sin `datos_personales` (`storeUser`).
+import { useCurrentUser } from '@/shared/composables/useCurrentUser.js';
 
 const router = useRouter();
     const route = useRoute();
@@ -120,52 +115,8 @@ const goBackFromProfileHome = () => {
   router.push('/home');
 };
 
-    // Obtener datos del usuario desde localStorage
-    const currentUser = ref(null);
-    const userPhoto = ref(DEFAULT_USER_PHOTO);
-    const userFullName = computed(() => {
-        if (currentUser.value) {
-            const firstName = currentUser.value.first_name ?? '';
-            const lastName = currentUser.value.last_name ?? '';
-            return `${firstName} ${lastName}`.trim() || 'Usuario';
-        }
-        return 'Usuario';
-    });
-    const signatureMarker = computed(() => {
-        const directMarker = currentUser.value?.signatureMarker;
-        if (directMarker) {
-            return directMarker;
-        }
-        const rawToken = currentUser.value?.signatureToken ?? currentUser.value?.token ?? '';
-        return rawToken ? `!-${rawToken}-!` : '';
-    });
-
-    const refreshCurrentUser = async () => {
-        const token = localStorage.getItem('token');
-        if (!token) {
-            return;
-        }
-
-        try {
-            const { data } = await axios.get(API_ROUTES.USERS_ME, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-
-            if (data?.user) {
-                const mergedUser = {
-                    ...(currentUser.value ?? {}),
-                    ...data.user
-                };
-                currentUser.value = mergedUser;
-                userPhoto.value = await resolveUserPhotoUrl(mergedUser);
-                storeUser(mergedUser);
-            }
-        } catch (error) {
-            console.error('Error al refrescar perfil del usuario:', error);
-        }
-    };
+    const { currentUser, userPhoto, userFullName, signatureMarker, refresh: refreshCurrentUser, replacePhoto } =
+        useCurrentUser();
 
     const dossierCounts = ref({
         formacion: 0,
@@ -206,20 +157,10 @@ const goBackFromProfileHome = () => {
     };
 
     onMounted(async () => {
-        const userDataString = localStorage.getItem('user');
-        if (userDataString) {
-            try {
-                currentUser.value = JSON.parse(userDataString);
-                console.log('👤 Usuario cargado:', currentUser.value);
-
-                userPhoto.value = await resolveUserPhotoUrl(currentUser.value);
-                refreshCurrentUser();
-                
-                if (currentUser.value.cedula) {
-                    loadDossierCounts();
-                }
-            } catch (error) {
-                console.error('Error al cargar datos del usuario:', error);
+        if (currentUser.value) {
+            refreshCurrentUser();
+            if (currentUser.value.cedula) {
+                loadDossierCounts();
             }
         }
 
@@ -288,13 +229,10 @@ const profileContextSubtitle = computed(() =>
                 }
             );
 
+            // La foto anterior sigue cacheada bajo la misma persona: `replacePhoto` la tira y guarda al usuario.
             if (data?.user?.photoUrl) {
-                currentUser.value.photoUrl = data.user.photoUrl;
-                // La foto anterior sigue cacheada bajo la misma cedula: hay que tirarla.
-                invalidateUserPhoto(currentUser.value.id ?? currentUser.value._id);
-                userPhoto.value = await resolveUserPhotoUrl(currentUser.value);
+                await replacePhoto(data.user.photoUrl);
             }
-            storeUser(currentUser.value);
         } catch (error) {
             console.error('Error al actualizar la foto de perfil:', error);
         }
