@@ -88,12 +88,9 @@
         </div>
 
         <PdfDropField
-          variant="compact"
           title="Archivo .p12"
-          action-text="Seleccionar certificado"
-          help-text="Arrastra o selecciona un archivo .p12"
+          action-text="Arrastra o elige el .p12"
           accept=".p12,application/x-pkcs12,application/octet-stream"
-          :icon="IconCertificate"
           :selected-file="selectedFile"
           @files-selected="onFilesSelected"
           @clear="clearSelectedFile"
@@ -117,7 +114,6 @@
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, onMounted, ref, watch, useId } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
-import { IconCertificate } from "@tabler/icons-vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";

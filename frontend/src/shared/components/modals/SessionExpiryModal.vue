@@ -4,18 +4,11 @@
     :open="isOpen"
     labelled-by="sessionExpiryModalLabel"
     title="Sesión por expirar"
+    :imagen="ilustracionDe('sesion-por-expirar')"
     size="md"
     :close-on-backdrop="false"
     @close="hide"
   >
-    <template #title>
-      <div class="flex items-center gap-3">
-        <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--round deasy-icon-box--warning">
-          <IconAlertTriangle class="w-6 h-6" />
-        </div>
-        <span>Sesión por expirar</span>
-      </div>
-    </template>
 
     <p class="mb-6 text-sm leading-relaxed text-icon">
       Tu sesión está a punto de expirar por inactividad. ¿Deseas mantener la sesión activa o prefieres salir ahora?
@@ -52,7 +45,8 @@ import { useRouter } from 'vue-router';
 import axios from '@/core/services/httpClient';
 import { API_ROUTES } from '@/core/config/apiConfig';
 import { clearAuthData } from '@/core/utils/tokenUtils';
-import { IconAlertTriangle, IconLogout, IconRefresh } from '@tabler/icons-vue';
+import { IconLogout, IconRefresh } from '@tabler/icons-vue';
+import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 

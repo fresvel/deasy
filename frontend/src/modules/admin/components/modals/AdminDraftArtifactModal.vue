@@ -182,19 +182,19 @@
       </AppAlert>
       <div class="md:col-span-3">
         <label :for="fieldId('upload-pdf')" class="deasy-form-label deasy-form-label--inline">PDF</label>
-        <PdfDropField variant="compact" title="" action-text="Arrastra o haz clic" :help-text="getDraftArtifactFileLabel('pdf')" :filled="isDraftFileSelected('pdf')" accept=".pdf" :input-id="fieldId('upload-pdf')" @files-selected="emitDraftFiles('pdf', $event)" />
+        <PdfDropField action-text="Arrastra o elige" :file-name="isDraftFileSelected('pdf') ? getDraftArtifactFileLabel('pdf') : ''" accept=".pdf" :input-id="fieldId('upload-pdf')" @files-selected="emitDraftFiles('pdf', $event)" />
       </div>
       <div class="md:col-span-3">
         <label :for="fieldId('upload-docx')" class="deasy-form-label deasy-form-label--inline">Word</label>
-        <PdfDropField variant="compact" title="" action-text="Arrastra o haz clic" :help-text="getDraftArtifactFileLabel('docx')" :filled="isDraftFileSelected('docx')" accept=".doc,.docx" :input-id="fieldId('upload-docx')" @files-selected="emitDraftFiles('docx', $event)" />
+        <PdfDropField action-text="Arrastra o elige" :file-name="isDraftFileSelected('docx') ? getDraftArtifactFileLabel('docx') : ''" accept=".doc,.docx" :input-id="fieldId('upload-docx')" @files-selected="emitDraftFiles('docx', $event)" />
       </div>
       <div class="md:col-span-3">
         <label :for="fieldId('upload-xlsx')" class="deasy-form-label deasy-form-label--inline">Excel</label>
-        <PdfDropField variant="compact" title="" action-text="Arrastra o haz clic" :help-text="getDraftArtifactFileLabel('xlsx')" :filled="isDraftFileSelected('xlsx')" accept=".xls,.xlsx" :input-id="fieldId('upload-xlsx')" @files-selected="emitDraftFiles('xlsx', $event)" />
+        <PdfDropField action-text="Arrastra o elige" :file-name="isDraftFileSelected('xlsx') ? getDraftArtifactFileLabel('xlsx') : ''" accept=".xls,.xlsx" :input-id="fieldId('upload-xlsx')" @files-selected="emitDraftFiles('xlsx', $event)" />
       </div>
       <div class="md:col-span-3">
         <label :for="fieldId('upload-pptx')" class="deasy-form-label deasy-form-label--inline">PowerPoint</label>
-        <PdfDropField variant="compact" title="" action-text="Arrastra o haz clic" :help-text="getDraftArtifactFileLabel('pptx')" :filled="isDraftFileSelected('pptx')" accept=".ppt,.pptx" :input-id="fieldId('upload-pptx')" @files-selected="emitDraftFiles('pptx', $event)" />
+        <PdfDropField action-text="Arrastra o elige" :file-name="isDraftFileSelected('pptx') ? getDraftArtifactFileLabel('pptx') : ''" accept=".ppt,.pptx" :input-id="fieldId('upload-pptx')" @files-selected="emitDraftFiles('pptx', $event)" />
       </div>
       <div v-if="draftArtifactPreviewStatus !== 'idle'" class="md:col-span-12">
         <!-- Rotulo del preview: no es un <label> porque no hay control que etiquetar (es un iframe). -->

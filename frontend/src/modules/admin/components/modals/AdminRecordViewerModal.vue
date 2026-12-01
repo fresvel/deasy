@@ -3,6 +3,8 @@
     ref="modalRef"
     labelled-by="recordViewerModalLabel"
     :title="`Detalle de ${recordViewerTable?.label || 'registro'}`"
+    :imagen="ilustracionDeTabla(recordViewerTable?.table)"
+    :rotulo="recordViewerTable?.label || 'Registro'"
     size="lg"
     dialog-class="items-start"
     content-class="flex max-h-[calc(100vh-4rem)] flex-col"
@@ -12,18 +14,8 @@
     close-label="Cerrar"
     @close="$emit('close')"
   >
-    <template #header>
-      <div class="flex min-w-0 items-center gap-3">
-        <span class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--primary">
-          <IconFileDescription class="h-5 w-5" />
-        </span>
-        <div class="min-w-0">
-          <p class="m-0 text-xs font-semibold text-muted">{{ recordViewerTable?.label || "Registro" }}</p>
-          <h5 id="recordViewerModalLabel" class="deasy-title deasy-title--panel truncate">
-            {{ primaryValue }}
-          </h5>
-        </div>
-      </div>
+    <template #title>
+      <span class="block truncate">{{ primaryValue }}</span>
     </template>
 
     <div>
@@ -221,7 +213,6 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, ref } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import {
-  IconFileDescription,
   IconPlus,
   IconSettings
 } from "@tabler/icons-vue";
@@ -230,6 +221,7 @@ import AppTag from "@/shared/components/data/AppTag.vue";
 import { tonoActividad, tonoSincronizacion } from "@/shared/utils/estadoTono.js";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
+import { ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import AdminTableActions from "@/modules/admin/components/tables/AdminTableActions.vue";
 
 const ARCHIVE_DOWNLOADABLE_TABLES = new Set(["ediciones", "generadores_de_documento"]);

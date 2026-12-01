@@ -14,7 +14,7 @@
 //
 // COMO MIRA. Solo el TEXTO que una persona lee: nodos de texto de `<template>` y los atributos que
 // llevan texto (`title`, `placeholder`, `label`, `alt`, `aria-label`, `action-text`, `help-text`,
-// `empty-text`, `subtitle`), mas las cadenas en castellano del `<script>` (donde viven los avisos).
+// `empty-text`, `subtitle`, `rotulo`, `file-name`), mas las cadenas en castellano del `<script>` (donde viven los avisos).
 // Se quita ANTES: comentarios, `{{ expresiones }}` y el valor de todo atributo enlazado (`:x`, `v-x`,
 // `@x`), porque ahi `template` es una variable de `v-for` y no una palabra.
 //
@@ -41,10 +41,10 @@ const MUERTAS = [
 
 // Los atributos que llevan TEXTO. Todos los demas son codigo, y van fuera con su etiqueta.
 const ATRIBUTOS_CON_TEXTO =
-  /\s(?:title|placeholder|label|alt|aria-label|action-text|help-text|empty-text|subtitle|text)="([^"]*)"/gs;
+  /\s(?:title|placeholder|label|alt|aria-label|action-text|help-text|empty-text|subtitle|text|rotulo|file-name)="([^"]*)"/gs;
 
 const ATRIBUTOS_ENLAZADOS_CON_TEXTO =
-  /\s:(?:title|placeholder|label|alt|aria-label|action-text|help-text|empty-text|subtitle|text)="([^"]*)"/gs;
+  /\s:(?:title|placeholder|label|alt|aria-label|action-text|help-text|empty-text|subtitle|text|rotulo|file-name)="([^"]*)"/gs;
 
 // Donde vive una cadena de cara al usuario en el `<script>`. Es un conjunto CERRADO a proposito:
 // la alternativa --«toda cadena que parezca una frase»-- marcaba nombres de clase CSS y argumentos

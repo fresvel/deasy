@@ -594,7 +594,6 @@
   /* El velo del modal. No es una sombra aunque lo parezca: es un fondo. */
   --overlay-backdrop: rgba(var(--elev-ink-rgb), 0.48);
 
-  --info-soft: rgba(37, 99, 235, 0.1);
   /* `--surface-soft: rgba(247,249,252,.92)` vivia aqui con CERO consumidores, y ademas duplicaba
      `--color-surface` con alfa. Retirado el 2026-08-13. */
   /* Los dos degradados llevaban el primario ESCRITO A MANO (`#5e4eff` y su triplete), asi que

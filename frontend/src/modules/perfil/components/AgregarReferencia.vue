@@ -69,21 +69,15 @@
 
     <div class="w-full">
       <PdfDropField
-        variant="compact"
-        :title="hasExistingDocument ? 'Actualizar documento PDF' : 'Documento PDF (opcional)'"
-        action-text="Seleccionar PDF"
-        help-text="Máximo 10MB. Solo archivos PDF."
+        title="Documento PDF (opcional)"
+        action-text="Arrastra o elige un PDF"
+        help-text="Máximo 10 MB"
+        :file-name="hasExistingDocument && !selectedFile ? 'Ya hay un documento cargado' : ''"
         input-id="referencia-documento"
         :selected-file="selectedFile"
         @files-selected="handleFileSelect"
         @clear="clearFile"
       />
-      <div v-if="hasExistingDocument && !selectedFile" class="mt-2 p-2 theme-info-panel flex items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span class="text-xs font-medium">Ya existe un documento cargado</span>
-      </div>
     </div>
 
   </ProfileModalLayout>

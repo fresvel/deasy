@@ -6,7 +6,6 @@ import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import {
   IconEye,
   IconPlayerPlayFilled,
-  IconUpload,
   IconSignature,
   IconChecklist,
   IconCircleCheck,
@@ -138,7 +137,7 @@ const onCardClick = (event) => {
             <div class="deasy-icon-box deasy-icon-box--md deasy-deliverable-action__chip"><IconPlayerPlayFilled class="h-4.5 w-4.5" /></div>
             <div class="deasy-deliverable-action__label"><span class="deasy-rotulo">{{ processingFillItemId === deliverable.item.id ? 'Iniciando...' : 'Iniciar' }}</span></div>
           </button>
-          <PdfDropField v-else-if="h.shouldShowUploadDeliverable(deliverable.item)" class="h-full" :input-id="`deliverable-upload-${deliverable.item.id}`" variant="compact" :icon="IconUpload" :disabled="!deliverable.item.actions?.can_upload_deliverable || isUploadingDeliverable" :title="''" :action-text="h.getUploadActionLabel(deliverable.item)" help-text="" :accept="UPLOAD_ACCEPT" @files-selected="emit('upload', { item: deliverable.item, files: $event })" />
+          <PdfDropField v-else-if="h.shouldShowUploadDeliverable(deliverable.item)" class="h-full" :input-id="`deliverable-upload-${deliverable.item.id}`" :disabled="!deliverable.item.actions?.can_upload_deliverable || isUploadingDeliverable" :action-text="h.getUploadActionLabel(deliverable.item)" :accept="UPLOAD_ACCEPT" @files-selected="emit('upload', { item: deliverable.item, files: $event })" />
           <button v-else-if="h.shouldShowSign(deliverable.item)" type="button" class="group deasy-deliverable-action deasy-deliverable-action--sign" :disabled="!deliverable.item.actions?.implemented?.sign" @click="emit('sign', deliverable.item)">
             <div class="deasy-icon-box deasy-icon-box--md deasy-deliverable-action__chip"><IconSignature class="h-4.5 w-4.5" /></div>
             <div class="deasy-deliverable-action__label"><span class="deasy-rotulo">Firmar</span></div>

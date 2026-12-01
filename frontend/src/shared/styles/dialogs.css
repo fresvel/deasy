@@ -62,8 +62,8 @@
        `contentClass`, `bodyClass` y `footerClass`. Un `header-class="…"` en la plantilla
        cae en `attrs` y acaba de atributo HTML suelto en el div del VELO, sin efecto. */
     .deasy-dialog-root .deasy-dialog-header {
-        background: var(--color-surface);
-        border-bottom: 1px solid var(--color-line);
+        background: var(--color-chrome);
+        border-bottom: 1px solid var(--chrome-linea);
         box-shadow: none;
     }
 
@@ -79,11 +79,36 @@
        otros valores (`bg-white`, `px-5 py-4`), y esta gana porque va DESPUES en el mismo
        fichero, no por especificidad. **Si reordenas el fichero, la cabecera se vuelve
        blanca.** */
+    /* LA CABECERA VA EN EL COLOR DEL NAVBAR (dueño, 2026-12-01): `--color-chrome`, con lo de
+       encima en el blanco con alfa del marco (`--chrome-texto`, `--chrome-texto-suave`). Antes,
+       la franja gris `--color-surface`. */
     .deasy-dialog-header {
         min-height: 3.75rem;
-        background: var(--color-surface);
-        border-bottom: 1px solid var(--color-line);
+        background: var(--color-chrome);
+        border-bottom: 1px solid var(--chrome-linea);
         padding: 1rem 1.25rem;
+        color: var(--chrome-texto);
+    }
+
+    /* (0,2,0): gana al `text-navy` de `.deasy-title`, que va en la base de la familia. */
+    .deasy-dialog-header .deasy-title,
+    .deasy-dialog-header__titulo {
+        color: var(--chrome-texto);
+    }
+
+    /* La imagen y las dos líneas: imagen de 40 px, rótulo pequeño encima del título. Sustituye a
+       la caja con icono de trazo (`deasy-icon-box`) que llevaban seis cabeceras. */
+    .deasy-dialog-header__cabecera {
+        @apply flex min-w-0 flex-1 items-center gap-3;
+    }
+
+    .deasy-dialog-header__imagen {
+        @apply h-10 w-10 shrink-0;
+    }
+
+    .deasy-dialog-header__rotulo {
+        @apply m-0 truncate text-theme-xs font-semibold uppercase tracking-wide;
+        color: var(--chrome-texto-suave);
     }
 
     /* PANEL SIN FONDO — para lo que trae su propia superficie y no quiere la del dialogo: el visor
@@ -185,15 +210,17 @@
 @layer components {
     /* La ✕ queda fuera (2026-12-01): lleva el rojo de la receta de contorno de `buttons.css`, y
        esta regla, más específica, la devolvía al gris en todos los modales. */
+    /* Sobre la cabecera oscura, los botones que no son la ✕ (el ⓘ, por ejemplo) van como los
+       del navbar: sin relleno, en el blanco con alfa del marco, y con su realce al pasar. */
     .deasy-dialog-root .deasy-dialog-header button:not(.deasy-btn--close) {
-      background: var(--color-white);
-      color: var(--color-icon);
-      border: 1px solid var(--color-line-strong);
+      background: transparent;
+      color: var(--chrome-texto);
+      border: 1px solid var(--chrome-linea);
     }
 
     .deasy-dialog-root .deasy-dialog-header button:not(.deasy-btn--close):hover {
-      background: var(--color-surface);
-      color: var(--color-navy);
+      background: var(--chrome-realce);
+      color: var(--color-white);
     }
 
     /* ── 3. EL VELO DE TODOS LOS MODALES ───────────────────────────────────────────────────
@@ -302,7 +329,7 @@
 
     .process-dialog-content .deasy-dialog-header {
       font-weight: 600;
-      color: var(--color-strong);
+      color: var(--chrome-texto);
     }
 
     .process-dialog-content .deasy-dialog-body,

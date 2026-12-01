@@ -288,16 +288,17 @@
     
 }
 @layer components {
-.deasy-dropzone {
-        @apply flex flex-col gap-3;
-    }
+    /* ── LA ZONA DE SOLTAR ARCHIVO — un solo aspecto (dueño, 2026-12-01) ─────────────────────
+       Tenía tres (`card`, `compact`, `inline`) con tres tamaños de icono, un título `h3` en una,
+       una ayuda de dos líneas debajo y el archivo elegido en una caja aparte. Ahora es una fila:
+       la ilustración de 40 px, una línea de texto —la acción, o el nombre del archivo cuando lo
+       hay— y la papelera. La ayuda va en `title` (sale al pasar el ratón).
 
-    .deasy-dropzone__header {
-        @apply flex items-center justify-between;
-    }
-
-    .deasy-dropzone__title {
-        @apply m-0 text-lg font-semibold text-strong;
+       El borde no es decorativo: discontinuo de 2 px, es lo único que dibuja la zona. Al 73 %
+       del azul de acción sobre blanco llega a 3:1 (WCAG 1.4.11), la receta de §2.5. Lleno, pasa a
+       sólido y verde. La variante `tile` (las tarjetas de firma) no usa nada de esto. */
+    .deasy-dropzone {
+        @apply flex flex-col gap-2;
     }
 
     /* Solo el `m-0`: la tipografia la trae `deasy-rotulo`. */
@@ -305,44 +306,9 @@
         @apply m-0;
     }
 
-    /* ── LA ZONA DE SUBIDA ───────────────────────────────────────────────────────────
-       Sus tres estados eran el ultimo color de familia propia fuera de la paleta:
-       `sky-200/300/500` para «vacia», `emerald-400/500` para «llena». Ahora derivan de
-       `--color-info` (el azul de accion) y `--color-success`, con la misma escala
-       que el resto: 71 % el borde en reposo, 85 % al pasar el raton o al arrastrar.
-
-       El borde AQUI no es decorativo: es discontinuo y de 2 px, y es lo unico que dibuja
-       la zona. `sky-200` daba **1.33:1** contra el blanco; al 71 % da 3.83.
-
-       ═══ F4, 2026-08-15 · ESTA RECETA DE TAILADMIN NO SE ADOPTA, Y ESO ES EL RESULTADO ═══
-
-       Medida en su demo de `form-elements`, su zona de subida es: borde **1 px** `gray-300`
-       discontinuo, fondo `gray-50`, radio `rounded-xl`, padding 20 px. Cuatro de esos cinco ejes
-       se descartan, y no por gusto:
-
-       **Su borde sobre su fondo da 1.41:1.** Es lo unico que dibuja la caja, asi que WCAG 1.4.11
-       le pide 3:1. Y es practicamente el mismo numero que el `sky-200` (1.33:1) que ESTE PROYECTO
-       YA DESCARTO por ese motivo, con la medicion escrita cuatro parrafos mas arriba. Adoptarlo
-       seria deshacer una decision de accesibilidad tomada con datos para parecerse mas a la
-       fuente. El skill `deasy-frontend` gana a TailAdmin, y este es el caso de manual.
-
-       De ahi que se queden el borde de 2 px (uno discontinuo de 1 px se ve la mitad), el fondo
-       blanco (es contra el que se midieron los 3.83) y el azul de accion.
-
-       ✅ Lo unico que SI se adopta es el RADIO: `rounded-2xl` (16) -> `rounded-xl` (12), que
-       ademas alinea esta caja con la de la tabla, bajada el mismo dia por la misma razon. */
     .deasy-dropzone__surface {
-        @apply relative flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed bg-white px-5 py-6 text-center transition-all;
-        border-color: color-mix(in srgb, var(--color-info) 71%, var(--color-white));
-    }
-
-    .deasy-dropzone__surface--card {
-        @apply min-h-[12rem];
-    }
-
-    .deasy-dropzone__surface--compact,
-    .deasy-dropzone__surface--inline {
-        @apply min-h-0 px-4 py-3;
+        @apply relative flex min-h-14 flex-1 items-center gap-3 rounded-xl border-2 border-dashed bg-white px-3 py-2 text-left transition-all;
+        border-color: color-mix(in srgb, var(--color-info) 73%, var(--color-white));
     }
 
     .deasy-dropzone__surface--clickable {
@@ -357,7 +323,7 @@
 
     .deasy-dropzone__surface--filled {
         @apply border-solid;
-        border-color: color-mix(in srgb, var(--color-success) 71%, var(--color-white));
+        border-color: color-mix(in srgb, var(--color-success) 73%, var(--color-white));
         background: color-mix(in srgb, var(--color-success) 6%, var(--color-white));
     }
 
@@ -373,62 +339,25 @@
         }
     }
 
-    .deasy-dropzone__surface--filled .deasy-dropzone__icon,
-    .deasy-dropzone__surface--filled .deasy-dropzone__action {
-        @apply text-success;
-    }
-
-    /* Era `emerald-600`: 3.65:1, por debajo de AA. El token da 5.48. */
-    .deasy-dropzone__surface--filled .deasy-dropzone__help {
-        @apply text-success;
-    }
-
     .deasy-dropzone__surface--disabled {
         @apply cursor-not-allowed border-line bg-gray-100 opacity-70;
     }
 
-    .deasy-dropzone__icon {
-        @apply h-8 w-8 shrink-0 text-info;
-    }
-
-    .deasy-dropzone__icon--compact,
-    .deasy-dropzone__icon--inline {
-        @apply h-5 w-5;
+    .deasy-dropzone__imagen {
+        @apply h-10 w-10 shrink-0;
     }
 
     .deasy-dropzone__input {
         @apply absolute inset-0 cursor-pointer opacity-0;
     }
 
-    .deasy-dropzone__trigger {
-        @apply m-0 flex w-full flex-col items-center justify-center gap-1 text-center pointer-events-none;
+    .deasy-dropzone__texto {
+        @apply min-w-0 flex-1 truncate;
     }
 
-    .deasy-dropzone__trigger--compact,
-    .deasy-dropzone__trigger--inline {
-        @apply items-start text-left;
+    .deasy-dropzone__surface--filled .deasy-dropzone__texto {
+        @apply text-success;
     }
-
-    /* [2026-08-20 · F11] `.deasy-dropzone__action` era el gemelo exacto de
-       `deasy-deliverable-action__text`. Su cuerpo lo pone ahora `deasy-rotulo` en la plantilla; lo
-       unico suyo era el color en contexto `--filled`, que sigue mas arriba. */
-
-
-    .deasy-dropzone__help {
-        @apply text-xs leading-[1.35] text-muted;
-    }
-
-    .deasy-dropzone__selected {
-        @apply flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5;
-        border-color: var(--color-line);
-        background: color-mix(in srgb, var(--color-info) 6%, var(--color-white));
-    }
-
-    .deasy-dropzone__file-name {
-        @apply break-words text-sm font-semibold text-navy;
-    }
-
-    
 }
 @layer components {
 .deasy-form-section {
@@ -556,70 +485,8 @@
        que se rompen sin avisar si alguien reordena `index.css`.) */
 }
 
-/* DOS TAMAÑOS DE ZONA DE SUBIDA. La variante se escribe en la RAIZ del `<PdfDropField>`
-   (`--workspace` / `--rail`) y estas reglas apuntan a sus descendientes.
-
-   ⚠️ Las clases `__surface`, `__title`, `__trigger`, `__action`, `__help` y `__selected`
-   las COMPONE `PdfDropField.vue`: un grep las da por muertas.
-
-   ⚠️ El carril del multifirmador no se puede llevar a pantalla sin subir PDFs de verdad
-   (`workspaceMode === 'multi'`), asi que la huella no lo mide. Verificalo a mano. */
-
-@layer components {
-    /* Tarjeta grande del escritorio de firmas: titulo a la izquierda y mas aire. */
-
-    .deasy-dropzone--workspace .deasy-dropzone__surface--card {
-        min-height: 9.75rem;
-        padding-top: 1.25rem;
-        padding-bottom: 1.25rem;
-    }
-
-    .deasy-dropzone--workspace .deasy-dropzone__title {
-        margin-bottom: 1rem;
-        text-align: left;
-    }
-
-    .deasy-dropzone--workspace .deasy-dropzone__trigger {
-        gap: 0.25rem;
-    }
-
-    /* Carril del multifirmador: la misma zona, comprimida para caber en una columna. */
-
-    .deasy-dropzone--rail .deasy-dropzone__surface {
-        flex: none;
-        width: 100%;
-    }
-
-    .deasy-dropzone--rail .deasy-dropzone__surface--card {
-        min-height: 5.75rem;
-        padding-top: 0.625rem;
-        padding-bottom: 0.625rem;
-    }
-
-    .deasy-dropzone--rail .deasy-dropzone__trigger {
-        gap: 0.25rem;
-    }
-
-    /* [2026-08-20 · F11] AQUI HABIA `font-size: 0.95rem` — 15,2 px, que NO ES UN PASO DE LA
-       ESCALA (12 · 14 · 16 · 18 · 24). Sobrevivio a F5.1, que barrio los tamaños sueltos, porque
-       aquella cazaba utilidades `text-[…]` y esto era una declaracion de CSS CRUDO dentro de una
-       regla CONTEXTUAL — el mismo hueco que F5.2 documenta para los 7 `border-radius` que ningun
-       gate mira.
-       Y ademas era «el contexto cambiando el objeto», que es lo que F5.4 mato en el boton: el
-       texto de subir un fichero no mide distinto por estar en un carril. Un solo consumidor
-       (`MultiSignerPanel:13`), que ahora lee 14 px como el resto. */
-
-    .deasy-dropzone--rail .deasy-dropzone__help {
-        font-size: 0.75rem;
-    }
-
-    .deasy-dropzone--rail .deasy-dropzone__selected {
-        margin-top: 0.75rem;
-        padding-top: 0.625rem;
-        padding-bottom: 0.625rem;
-        align-items: flex-start;
-    }
-}
+/* [2026-12-01] AQUI ESTABAN LOS DOS TAMAÑOS DE LA ZONA DE SUBIDA (`--workspace`, sin usos, y
+   `--rail`, el carril del multifirmador). Con un solo aspecto, una fila de alto fijo, sobran. */
 
 @layer components {
     /* EL CONTROL DE TEXTO CANONICO — 2026-08-13.

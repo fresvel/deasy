@@ -25,11 +25,7 @@
         <div class="flex items-center gap-3">
           <PdfDropField
             v-if="pdfReady"
-            variant="inline"
-            title=""
             action-text="Cambiar PDF"
-            help-text="Selecciona otro PDF"
-            :icon="IconFileUpload"
             input-id="change-pdf-input"
             @files-selected="onPdfDropFiles($event, requestMode ? 'request' : 'sign')"
           />
@@ -132,10 +128,8 @@
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div class="deasy-card p-5">
             <PdfDropField
-              title="Cargar PDF del entregable"
-              action-text="Seleccionar documento"
-              help-text="Usa este archivo si necesitas reintentar la sesión manualmente."
-              :icon="CustomIconSignature"
+              title="PDF del entregable"
+              action-text="Arrastra o elige un PDF"
               input-id="workflow-sign-pdf-input"
               @files-selected="onPdfDropFiles($event, 'sign')"
               class="h-full"
@@ -646,18 +640,11 @@
     ref="validationResultModal"
     labelled-by="validation-result-modal-title"
     title="Validar documento"
+    :imagen="ilustracionDe('validar-documento')"
     size="xl"
-    :show-close-button="false"
     content-class="rounded-xl border-0 overflow-hidden"
     body-class="p-0 bg-surface relative"
   >
-    <template #title>
-      <div class="flex items-center pb-0">Validar documento</div>
-      <AppCloseButton
-        data-modal-dismiss
-        class="absolute right-5 top-4 z-(--z-capa-elemento)"
- />
-    </template>
     <div class="px-6 pt-6 pb-4">
       <div class="deasy-card p-5 flex flex-col md:flex-row md:items-end gap-4 relative overflow-hidden">
         <div class="absolute -right-16 -top-16 w-32 h-32 bg-blue-light-50 rounded-full blur-2xl opacity-60"></div>
@@ -845,13 +832,12 @@
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
-import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
-  import { onMounted, onBeforeUnmount, ref, watch, nextTick, computed, defineExpose, defineProps, defineEmits, h, useId } from "vue";
+  import { onMounted, onBeforeUnmount, ref, watch, nextTick, computed, defineExpose, defineProps, defineEmits, useId } from "vue";
   import { useRouter } from 'vue-router';
   import axios from '@/core/services/httpClient';
   import { pdfjsLib } from '@/core/utils/pdfjsSetup';
   import { Modal } from '@/shared/utils/modalController';
-  import { IconArrowLeft, IconSignature, IconSend, IconShieldCheck, IconX, IconFileUpload, IconSearch, IconCertificate, IconAlertCircle, IconCheck, IconInfoCircle, IconAlertTriangle, IconFileCheck, IconRefresh } from '@tabler/icons-vue';
+  import { IconArrowLeft, IconSignature, IconSend, IconShieldCheck, IconX, IconSearch, IconCertificate, IconAlertCircle, IconCheck, IconInfoCircle, IconAlertTriangle, IconFileCheck, IconRefresh } from '@tabler/icons-vue';
   import { API_ROUTES } from '@/core/config/apiConfig';
   import { storeUser } from '@/core/utils/accessControl.js';
   import AppTag from '@/shared/components/data/AppTag.vue';
@@ -906,16 +892,6 @@ const fieldId = (name) => `${uid}-${name}`;
   });
   const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'request-close', 'open-home-pending', 'open-home-multisigner', 'open-general-multisigner', 'open-sign-modal', 'open-request-modal', 'multi-header-update', 'volver']);
 
-  const buildWorkspaceIcon = (IconComponent, colorClasses) =>
-    h(
-      'div',
-      {
-        class: `deasy-icon-box deasy-icon-box--xl deasy-icon-box--outlined mx-auto ${colorClasses}`
-      },
-      [h(IconComponent, { class: 'h-7 w-7', 'stroke-width': 1.5 })]
-    );
-
-  const CustomIconSignature = () => buildWorkspaceIcon(IconSignature, 'deasy-icon-box--info');
   const normalizedLauncherMode = computed(() => String(props.launcherMode || "all").trim().toLowerCase());
   const canShowLauncher = (mode) => {
     const normalizedMode = String(mode || "").trim().toLowerCase();

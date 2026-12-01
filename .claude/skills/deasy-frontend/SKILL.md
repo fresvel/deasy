@@ -448,6 +448,22 @@ Cuando una pantalla tiene grupos de tarjetas, cada grupo va en un `AppPanelConPe
   plegarse o darás un número de columnas viejo.
 - La pantalla no lleva botón «Actualizar»: los datos se cargan al entrar.
 
+### 8.6 La cabecera de un modal — `AppModalShell`
+
+- **En el color del navbar** (`--color-chrome`), con el texto en `--chrome-texto` y la línea de
+  abajo en `--chrome-linea`. Los botones que no son la ✕ van como los del navbar.
+- **Si lleva imagen, es una ilustración** (`imagen`, 40 px), nunca un `deasy-icon-box` con icono
+  de trazo; el texto pequeño de encima del título va en `rotulo`. No reescribas el slot `#header`
+  para eso. Un título que necesita markup (un nombre largo con `title`) va en `#title`.
+
+### 8.7 Soltar un archivo — `PdfDropField`
+
+- **Un solo aspecto**: una fila con la ilustración (`soltar-archivo`; `archivo-elegido` cuando ya
+  hay archivo), una línea —la acción corta, o el nombre del archivo— y la papelera. La ayuda va en
+  `help-text`, que sale como `title`. Sin icono de trazo, sin texto debajo.
+- Si el archivo lo lleva el padre, pásalo por `file-name`, no por `help-text`.
+- `variant="tile"` es la tarjeta de los menús de firma (§8.1) y es otra cosa.
+
 ## Antes de entregar
 
 | Si hiciste esto | Tiene que pasar |

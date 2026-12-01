@@ -25,20 +25,20 @@
     <component :is="icon" v-if="icon" class="deasy-tile-simple__icono" />
     <span class="deasy-tile-simple__nombre">{{ title }}</span>
   </label>
+  <!-- LA ZONA DE SOLTAR, UN SOLO ASPECTO (2026-12-01): ilustración, una línea de texto —la acción, o
+       el archivo elegido— y la papelera. La ayuda va en `title`. -->
   <div v-else :class="wrapperClasses">
-    <div v-if="title" class="deasy-dropzone__header">
-      <h3 v-if="variant === 'card'" class="deasy-dropzone__title">{{ title }}</h3>
-      <label v-else :for="resolvedInputId" class="deasy-dropzone__label deasy-rotulo">{{ title }}</label>
-    </div>
+    <label v-if="title" :for="resolvedInputId" class="deasy-dropzone__label deasy-rotulo">{{ title }}</label>
 
     <div
       class="deasy-dropzone__surface"
       :class="surfaceClasses"
+      :title="helpText || undefined"
       @dragover.prevent="handleDragOver"
       @dragleave="handleDragLeave"
       @drop="handleDrop"
     >
-      <component :is="icon" v-if="icon" :class="iconClasses" />
+      <component :is="imagen" class="deasy-dropzone__imagen" aria-hidden="true" />
       <input
         :id="resolvedInputId"
         ref="inputRef"
@@ -47,20 +47,19 @@
         :accept="accept"
         :multiple="multiple"
         :disabled="disabled"
+        :aria-label="title ? undefined : actionText"
         @change="handleInputChange"
         @dragover.prevent="handleDragOver"
         @dragleave="handleDragLeave"
         @drop.prevent.stop="handleDrop"
       />
-      <label :for="resolvedInputId" :class="triggerClasses">
-        <span class="deasy-dropzone__action deasy-rotulo">{{ actionText }}</span>
-        <span v-if="helpText" class="deasy-dropzone__help">{{ helpText }}</span>
-      </label>
-    </div>
-
-    <div v-if="selectedFile" class="deasy-dropzone__selected">
-      <span class="deasy-dropzone__file-name">{{ selectedFile.name }}</span>
-      <AppDeleteButton label="Eliminar" @click="$emit('clear')" />
+      <span class="deasy-dropzone__texto deasy-rotulo">{{ nombreArchivo || actionText }}</span>
+      <AppDeleteButton
+        v-if="selectedFile"
+        class="relative z-(--z-capa-elemento)"
+        label="Quitar archivo"
+        @click.stop="$emit('clear')"
+      />
     </div>
   </div>
 </template>
@@ -68,6 +67,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 
 let inputSequence = 0;
 
@@ -96,9 +96,16 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  /* `tile`: la tarjeta cuadrada de los menús de firma. Cualquier otro valor da la zona de
+     soltar, que tiene un solo aspecto. */
   variant: {
     type: String,
-    default: "card"
+    default: "zona"
+  },
+  /* El nombre del archivo que ya hay, cuando el padre lo gestiona y no pasa `selectedFile`. */
+  fileName: {
+    type: String,
+    default: ""
   },
   icon: {
     type: [Object, Function],
@@ -132,46 +139,24 @@ const generatedId = `pdf-drop-field-${inputSequence += 1}`;
 
 const resolvedInputId = computed(() => props.inputId || generatedId);
 
-const isCard = computed(() => props.variant === "card");
-const isInline = computed(() => props.variant === "inline");
-const isCompact = computed(() => props.variant === "compact");
-const hasFile = computed(() => props.filled || Boolean(props.selectedFile));
+const hasFile = computed(() => props.filled || Boolean(props.selectedFile) || Boolean(props.fileName));
+const nombreArchivo = computed(() => props.selectedFile?.name || props.fileName || "");
+
+/* La imagen: la de «subir» mientras está vacía y la del documento cuando ya tiene archivo. Un
+   `icon` explícito sólo cambia la de vacía. */
+const imagen = computed(() => (hasFile.value ? ilustracionDe("archivo-elegido") : props.icon || ilustracionDe("soltar-archivo")));
 
 const wrapperClasses = computed(() => [
   "deasy-dropzone",
-  {
-    "h-full": isCard.value,
-    "opacity-70": props.disabled
-  }
+  { "opacity-70": props.disabled }
 ]);
 
-const surfaceClasses = computed(() => [
-  isCard.value ? "deasy-dropzone__surface--card" : "",
-  isCompact.value ? "deasy-dropzone__surface--compact" : "",
-  isInline.value ? "deasy-dropzone__surface--inline" : "",
-  {
-    "deasy-dropzone__surface--active": props.active || internalActive.value,
-    "deasy-dropzone__surface--filled": hasFile.value && !props.disabled,
-    "deasy-dropzone__surface--clickable": !props.disabled,
-    "deasy-dropzone__surface--disabled": props.disabled
-  }
-]);
-
-const iconClasses = computed(() => [
-  "deasy-dropzone__icon",
-  {
-    "deasy-dropzone__icon--compact": isCompact.value,
-    "deasy-dropzone__icon--inline": isInline.value
-  }
-]);
-
-const triggerClasses = computed(() => [
-  "deasy-dropzone__trigger",
-  {
-    "deasy-dropzone__trigger--compact": isCompact.value,
-    "deasy-dropzone__trigger--inline": isInline.value
-  }
-]);
+const surfaceClasses = computed(() => ({
+  "deasy-dropzone__surface--active": props.active || internalActive.value,
+  "deasy-dropzone__surface--filled": hasFile.value && !props.disabled,
+  "deasy-dropzone__surface--clickable": !props.disabled,
+  "deasy-dropzone__surface--disabled": props.disabled
+}));
 
 const emitFiles = (files) => {
   const normalizedFiles = Array.from(files || []);

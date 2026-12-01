@@ -736,17 +736,12 @@
       :open="showTaskLaunchModal"
       labelled-by="task-launch-modal-title"
       title="Crear tarea manual"
+      :rotulo="selectedProcessPanel?.definition?.name || 'Configuración seleccionada'"
       size="lg"
       body-class="p-6 lg:p-8 overflow-y-auto flex flex-col gap-6 custom-scrollbar"
       footer-class="px-6 lg:px-8 gap-4"
       @close="closeTaskLaunchModal"
     >
-      <template #title>
-        <div>
-          <div class="text-2xl font-bold tracking-tight text-strong">Crear tarea manual</div>
-          <p class="mt-1 mb-0 text-sm font-medium text-muted">{{ selectedProcessPanel?.definition?.name || 'Configuración seleccionada' }}</p>
-        </div>
-      </template>
 
       <div class="flex flex-col gap-6">
         <div class="flex flex-wrap items-center gap-2">
@@ -1756,11 +1751,9 @@
         </div>
 
         <PdfDropField
-          variant="card"
           title="Archivo de trabajo"
-          action-text="Seleccionar o arrastrar archivo"
-          help-text="Formatos permitidos: PDF, Word y Excel."
-          :icon="IconUpload"
+          action-text="Arrastra o elige un archivo"
+          help-text="PDF, Word o Excel"
           accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,application/msword,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           :disabled="isUploadingDeliverable"
           :selected-file="selectedDeliverableUploadFile"

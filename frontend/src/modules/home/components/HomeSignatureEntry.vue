@@ -20,23 +20,15 @@
       controlled
       :open="signModalOpen"
       labelled-by="home-signature-sign-modal"
+      :imagen="ilustracionDe('firmar-documento')"
+      rotulo="Firmador singular"
+      title="Firmar documento"
       size="xl"
       dialog-class="max-w-[108rem]"
       content-class="flex max-h-[calc(100vh-4rem)] flex-col"
       body-class="flex-1 min-h-0 overflow-y-auto p-0"
       @close="closeSignModal"
     >
-      <template #header>
-        <div id="home-signature-sign-modal" class="flex min-w-0 flex-1 items-center gap-4">
-          <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21h-7a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v7"></path><path d="M14 19l2 2l4 -4"></path><path d="M9 7h4"></path><path d="M9 11h4"></path></svg>
-          </div>
-          <div class="min-w-0">
-            <div class="deasy-overline">Firmador singular</div>
-            <div class="truncate text-base font-bold text-strong">Firmar documento</div>
-          </div>
-        </div>
-      </template>
       <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
         <FirmarPdf
           ref="signModalRef"
@@ -52,23 +44,15 @@
       controlled
       :open="requestModalOpen"
       labelled-by="home-signature-request-modal"
+      :imagen="ilustracionDe('solicitar-firmas')"
+      rotulo="Solicitud singular"
+      title="Solicitar firmas"
       size="xl"
       dialog-class="max-w-[108rem]"
       content-class="flex max-h-[calc(100vh-4rem)] flex-col"
       body-class="flex-1 min-h-0 overflow-y-auto p-0"
       @close="closeRequestModal"
     >
-      <template #header>
-        <div id="home-signature-request-modal" class="flex min-w-0 flex-1 items-center gap-4">
-          <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--success">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14l11 -11"></path><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7.5l-7.5 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"></path></svg>
-          </div>
-          <div class="min-w-0">
-            <div class="deasy-overline">Solicitud singular</div>
-            <div class="truncate text-base font-bold text-strong">Solicitar firmas</div>
-          </div>
-        </div>
-      </template>
       <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
         <FirmarPdf
           ref="requestModalRef"
@@ -84,6 +68,8 @@
       controlled
       :open="generalMultiSignerOpen"
       labelled-by="home-signature-general-multisigner-modal"
+      :imagen="ilustracionDe('multifirmador')"
+      rotulo="Previsualizando PDF"
       size="xl"
       dialog-class="max-w-[108rem]"
       content-class="flex max-h-[calc(100vh-4rem)] flex-col"
@@ -91,18 +77,8 @@
       footer-class="justify-center"
       @close="closeGeneralMultiSignerModal"
     >
-      <template #header>
-        <div id="home-signature-general-multisigner-modal" class="flex min-w-0 flex-1 items-center gap-4">
-          <div class="flex min-w-0 max-w-[22rem] items-center gap-3">
-            <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3v4a1 1 0 0 0 1 1h4"></path><path d="M18 17h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h4l5 5v7a2 2 0 0 1 -2 2"></path><path d="M16 17v2a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h2"></path></svg>
-            </div>
-            <div class="min-w-0">
-              <div class="deasy-overline">Previsualizando PDF</div>
-              <div class="truncate text-base font-bold text-strong" :title="generalMultiSignerHeader.documentName">{{ formatHeaderFileName(generalMultiSignerHeader.documentName) }}</div>
-            </div>
-          </div>
-        </div>
+      <template #title>
+        <span :title="generalMultiSignerHeader.documentName">{{ formatHeaderFileName(generalMultiSignerHeader.documentName) }}</span>
       </template>
       <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
         <div class="flex min-h-0 flex-1 flex-col">
@@ -260,6 +236,8 @@
       controlled
       :open="multiSignerOpen"
       labelled-by="home-signature-multisigner-modal"
+      :imagen="ilustracionDe('multifirmador')"
+      rotulo="Previsualizando PDF"
       size="xl"
       dialog-class="max-w-[108rem]"
       content-class="flex max-h-[calc(100vh-4rem)] flex-col"
@@ -267,18 +245,8 @@
       footer-class="justify-center"
       @close="closeMultiSignerModal"
     >
-      <template #header>
-        <div id="home-signature-multisigner-modal" class="flex min-w-0 flex-1 items-center gap-4">
-          <div class="flex min-w-0 max-w-[22rem] items-center gap-3">
-            <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3v4a1 1 0 0 0 1 1h4"></path><path d="M18 17h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h4l5 5v7a2 2 0 0 1 -2 2"></path><path d="M16 17v2a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h2"></path></svg>
-            </div>
-            <div class="min-w-0">
-              <div class="deasy-overline">Previsualizando PDF</div>
-              <div class="truncate text-base font-bold text-strong" :title="pendingMultiSignerHeader.documentName">{{ formatHeaderFileName(pendingMultiSignerHeader.documentName) }}</div>
-            </div>
-          </div>
-        </div>
+      <template #title>
+        <span :title="pendingMultiSignerHeader.documentName">{{ formatHeaderFileName(pendingMultiSignerHeader.documentName) }}</span>
       </template>
       <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
         <AppAlert class="mb-4" v-if="multiSignerError">
@@ -344,6 +312,7 @@ import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import AppCounterNavigator from "@/shared/components/widgets/AppCounterNavigator.vue";
 import FirmarPdf from "@/modules/firmas/components/FirmarPdf.vue";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService.js";

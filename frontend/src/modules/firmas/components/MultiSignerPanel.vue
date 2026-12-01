@@ -5,12 +5,10 @@
         <div class="flex h-full flex-col gap-6 overflow-y-auto p-5 custom-scrollbar">
           <div v-if="allowManualUpload" class="deasy-card flex flex-col gap-3 p-4">
             <PdfDropField
-              title=""
-              action-text="Seleccionar PDFs"
-              help-text="Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna"
+              action-text="Arrastra PDF o carpetas"
+              help-text="Se conserva la estructura de las carpetas"
               input-id="multisigner-input-rail"
               multiple
-              class="deasy-dropzone--rail"
               @files-selected="onFilesSelected"
             />
             <p v-if="uploadError" class="rounded-2xl bg-rose-50 px-3 py-2 text-theme-xs font-semibold leading-snug text-danger">
@@ -310,23 +308,12 @@
       content-class="max-h-[calc(100vh-4rem)]"
       controlled
       labelled-by="multi-signer-progress-modal-title"
+      :imagen="ilustracionDe('multifirmador')"
+      rotulo="Multifirmador"
       size="md"
-      title="Progreso del lote"
+      :title="batchProgressModalTitle"
       @close="closeBatchProgressModal"
     >
-      <template #header>
-        <div id="multi-signer-progress-modal-title" class="flex min-w-0 flex-1 items-center gap-4">
-          <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info">
-            <IconSignature class="h-5 w-5" />
-          </div>
-          <div class="min-w-0">
-            <div class="deasy-overline">Multifirmador</div>
-            <div class="truncate text-base font-bold text-strong">
-              {{ batchProgressModalTitle }}
-            </div>
-          </div>
-        </div>
-      </template>
 
       <MultiSignerBatchStatusPanel
         :batch-error="batchError"
@@ -369,6 +356,7 @@ import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
 import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
 import AppCounterNavigator from "@/shared/components/widgets/AppCounterNavigator.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import MultiSignerBatchStatusPanel from "@/modules/firmas/components/MultiSignerBatchStatusPanel.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 const props = defineProps({

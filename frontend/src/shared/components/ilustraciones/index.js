@@ -35,6 +35,7 @@ import IlusFeedback from "./IlusFeedback.vue";
 import IlusFile from "./IlusFile.vue";
 import IlusFilingCabinet from "./IlusFilingCabinet.vue";
 import IlusFlowChart from "./IlusFlowChart.vue";
+import IlusHighPriority from "./IlusHighPriority.vue";
 import IlusFolder from "./IlusFolder.vue";
 import IlusGlobe from "./IlusGlobe.vue";
 import IlusGraduationCap from "./IlusGraduationCap.vue";
@@ -117,6 +118,10 @@ const POR_CLAVE = {
   "turnos-recibidos": IlusClock,
   "buscar-en-bd": IlusSearch,
   "bandeja-de-pendientes": IlusTodoList,
+  /* Las cabeceras de los modales y las zonas de soltar archivo. */
+  "sesion-por-expirar": IlusHighPriority,
+  "soltar-archivo": IlusUpload,
+  "archivo-elegido": IlusDocument,
 };
 
 /* En orden: gana la primera regla que case con el nombre de la tabla. */

@@ -19,9 +19,17 @@
           class="deasy-dialog-header flex items-center justify-between gap-4"
         >
           <slot name="header">
-            <h5 class="deasy-title deasy-title--panel" :id="labelledBy">
-              <slot name="title">{{ title }}</slot>
-            </h5>
+            <!-- La imagen es una ilustración a color (skill `deasy-ilustraciones`), no un icono de
+                 trazo: sobre la cabecera oscura un icono de trazo no se distingue. -->
+            <div class="deasy-dialog-header__cabecera">
+              <component :is="imagen" v-if="imagen" class="deasy-dialog-header__imagen" aria-hidden="true" />
+              <div class="min-w-0">
+                <p v-if="rotulo" class="deasy-dialog-header__rotulo">{{ rotulo }}</p>
+                <h5 class="deasy-title deasy-title--panel" :id="labelledBy">
+                  <slot name="title">{{ title }}</slot>
+                </h5>
+              </div>
+            </div>
           </slot>
           <AppCloseButton
             v-if="showCloseButton"
@@ -58,6 +66,16 @@ const props = defineProps({
   /* Deja de ser obligatorio al absorber `AppDialogOverlay` (2026-08-15): aquel no lo pedia y sus
      nueve consumidores no lo pasan. Sin el, no se emite el atributo en vez de emitirlo vacio. */
   labelledBy: {
+    type: String,
+    default: ""
+  },
+  /* La ilustración de la cabecera (un componente `Ilus*`) y el rótulo pequeño que va sobre el
+     título. Los dos opcionales. */
+  imagen: {
+    type: [Object, Function],
+    default: null
+  },
+  rotulo: {
     type: String,
     default: ""
   },

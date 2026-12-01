@@ -196,13 +196,9 @@
    este fichero DESPUES, y un cambio de capa en cualquiera de las dos lo habria matado en
    silencio. Hoy el padding lo pone la plantilla con una utilidad, y no depende del orden. */
 
-@layer components {
-    .theme-info-panel {
-        background-color: var(--info-soft);
-        border-radius: 12px;
-        border: 1px solid var(--color-line);
-    }
-}
+/* [2026-12-01] AQUI ESTABA `.theme-info-panel`, el aviso «Ya existe un documento cargado» de los
+   seis formularios del dossier. Ese aviso lo dice ahora la propia zona de soltar, con el nombre
+   en su línea. Con ella se va `--info-soft`, su único consumidor. */
 
 @layer components {
     /* EL OVERLINE: el rotulo pequeno en versalitas que va encima de un titulo o
