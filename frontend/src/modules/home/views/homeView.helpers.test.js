@@ -11,7 +11,6 @@ import {
   formatAttachmentSize,
   formatDate,
   formatDateTime,
-  formatWorkflowDateTime,
   getSignatureStepStatusCode,
   getSignatureStepStatusLabel,
   formatTriggerLabel,
@@ -19,8 +18,6 @@ import {
   getFillRequestStatusCode,
   isCompletedSignatureRequestStatus,
   mapSigner,
-  getFillStepResolverLabel,
-  getSignatureStepResolverLabel,
 } from './homeView.helpers.js';
 import { tonoPasoFirma } from '@/shared/utils/estadoTono.js';
 
@@ -53,18 +50,15 @@ describe('formatDate', () => {
   });
 });
 
-describe('formatDateTime / formatWorkflowDateTime', () => {
+describe('formatDateTime', () => {
   test('placeholders ante valor vacio', () => {
     expect(formatDateTime(null)).toBe('—');
-    expect(formatWorkflowDateTime(null)).toBe(''); // este usa cadena vacia, no em dash
   });
-  test('valor invalido: formatDateTime devuelve el original, workflow devuelve vacio', () => {
+  test('valor invalido: formatDateTime devuelve el original', () => {
     expect(formatDateTime('xxx')).toBe('xxx');
-    expect(formatWorkflowDateTime('xxx')).toBe('');
   });
   test('fecha valida produce texto con el anio', () => {
     expect(formatDateTime('2026-07-14T15:30:00Z')).toMatch(/2026/);
-    expect(formatWorkflowDateTime('2026-07-14T15:30:00Z')).toMatch(/2026/);
   });
 });
 
@@ -217,22 +211,5 @@ describe('getFillStepTono', () => {
     for (const e of ['completado', 'rechazado', 'devuelto', 'loquesea']) {
       expect(conBloque).toContain(tono(e, 1));
     }
-  });
-});
-
-// Las dos etiquetas unian «resolutor · modo». El modo era `selection_mode`, retirado el 2026-10-09 con
-// su columna (§10 del plan: `auto_one` era «el id mas bajo»), asi que ya no hay segundo termino que
-// unir. Lo que estos casos afirman ahora es que el modo NO VUELVE: si alguien lo reintroduce, la
-// etiqueta deja de ser el resolutor a secas y el test lo dice.
-describe('getFillStepResolverLabel / getSignatureStepResolverLabel', () => {
-  test('entrega: la etiqueta es el resolutor, y el modo retirado NO se cuela', () => {
-    expect(getFillStepResolverLabel({ resolver_type: 'task_assignee', selection_mode: 'auto_one' }))
-      .toBe('task_assignee');
-    expect(getFillStepResolverLabel({})).toBe('');
-  });
-  test('firma: igual, con su reserva a cargo_in_scope cuando no hay datos', () => {
-    expect(getSignatureStepResolverLabel({ resolverType: 'cargo_in_scope', selectionMode: 'auto_all' }))
-      .toBe('cargo_in_scope');
-    expect(getSignatureStepResolverLabel({})).toBe('cargo_in_scope');
   });
 });

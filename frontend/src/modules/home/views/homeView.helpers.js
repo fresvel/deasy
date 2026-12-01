@@ -127,19 +127,6 @@ export const isCompletedSignatureRequestStatus = (value) =>
    son `etiquetaRecorrido` y `tonoRecorrido`, el eje de `turnos.estado`. El segundo dejaba
    `pending` sin caso y caia a NEUTRAL; el eje lo pinta SALMON, como el resto del sistema. */
 
-export const formatWorkflowDateTime = (value) => {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-EC', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(date);
-};
-
 /* `getFillStepCardClass` y `getFillStepAccentClass` murieron el 2026-08-15 (F3.3 · L7), y no las
    encontro el censo de L6 sino el GATE: `check-state-tone` las saco a la primera pasada. Eran las
    gemelas exactas de las dos de firma —misma forma, mismos degradados, mismo par card/accent— pero
@@ -154,10 +141,3 @@ export const getFillStepTono = (step, currentStepOrder) => tonoPasoLlenado(
   step?.estado,
   Number(currentStepOrder || 0) === Number(step?.step_order || 0)
 );
-
-// Las dos componian «resolutor · modo», y el segundo termino era `selection_mode`, retirado el
-// 2026-10-09 con su columna. Queda el resolutor, que es lo unico que el paso declara hoy.
-export const getFillStepResolverLabel = (step) => String(step?.resolver_type || '');
-
-export const getSignatureStepResolverLabel = (step) =>
-  String(step?.resolverType || step?.resolver_type || '') || 'cargo_in_scope';

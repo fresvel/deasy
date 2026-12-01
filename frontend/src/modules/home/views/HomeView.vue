@@ -2,7 +2,6 @@
   <AppWorkspaceShell
     :menu-open="showMenu"
     :show-notify="showNotify"
-    current-section="home"
     :photo="userPhoto"
     :username="userFullName"
     :sidebar-subtitle="sidebarContextLabel"
@@ -588,24 +587,7 @@
                   </section>
 
                   <!-- Routed: panel de envíos (crear/endosar). Los recibidos llegan al Centro de firmas. -->
-                  <section v-if="isRoutedProcess" class="px-2 md:px-3 xl:px-4">
-                    <div class="rounded-2xl border border-brand-100 bg-linear-to-br from-brand-50/60 via-white to-blue-light-50/40 p-4 flex flex-wrap items-center justify-between gap-3">
-                      <div class="flex items-center gap-3">
-                        <span class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--outlined">
-                          <IconSend class="h-5 w-5" />
-                        </span>
-                        <div class="flex min-w-0 flex-col">
-                          <h3 class="deasy-title deasy-title--section">Mis envíos</h3>
-                          <p class="m-0 text-xs font-medium text-muted">Crea y endosa un documento a una persona. Lo que te envían llega a tu Centro de firmas.</p>
-                        </div>
-                      </div>
-                      <AppButton variant="primary-outline" @click="openNewSend">
-                        <span class="inline-flex items-center gap-2"><IconPlus class="h-4 w-4" /> Nuevo envío</span>
-                      </AppButton>
-                    </div>
-                  </section>
-
-                  <section v-if="addableDeliverableEntries.length && !isRoutedProcess" class="px-2 md:px-3 xl:px-4">
+                  <section v-if="addableDeliverableEntries.length" class="px-2 md:px-3 xl:px-4">
                     <div class="rounded-2xl border border-blue-light-100 bg-blue-light-50/40 p-4 flex flex-col gap-3">
                       <div class="flex items-center gap-2">
                         <h3 class="deasy-title deasy-title--section">Agregar entregable</h3>
@@ -627,14 +609,12 @@
                     </div>
                   </section>
 
-                  <AppEmpty class="deasy-empty--lg" v-if="!selectedProcessPanel.tasks.length && !isRoutedProcess">
+                  <AppEmpty class="deasy-empty--lg" v-if="!selectedProcessPanel.tasks.length">
                     No tienes tareas activas o históricas para esta configuración.
                   </AppEmpty>
 
                   <AppEmpty class="deasy-empty--lg" v-else-if="!filteredProcessDeliverables.length">
-                    {{ isRoutedProcess
-                      ? 'Aún no has enviado ningún documento. Usa "Nuevo envío" para crear el primero.'
-                      : 'No hay entregables que coincidan con los filtros actuales.' }}
+                    No hay entregables que coincidan con los filtros actuales.
                   </AppEmpty>
 
                   <div v-else class="px-2 md:px-3 xl:px-4 flex flex-col gap-6">
@@ -725,226 +705,6 @@
           </section>
         </template>
   </AppWorkspaceShell>
-
-    <AppModalShell
-      controlled
-      :open="showTaskLaunchModal"
-      labelled-by="task-launch-modal-title"
-      title="Crear tarea manual"
-      :rotulo="selectedProcessPanel?.definition?.name || 'Configuración seleccionada'"
-      size="lg"
-      body-class="p-6 lg:p-8 overflow-y-auto flex flex-col gap-6 custom-scrollbar"
-      footer-class="px-6 lg:px-8 gap-4"
-      @close="closeTaskLaunchModal"
-    >
-
-      <div class="flex flex-col gap-6">
-        <div class="flex flex-wrap items-center gap-2">
-          <div
-            v-for="step in taskLaunchSteps"
-            :key="step.id"
-            class="deasy-hito inline-flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs font-bold transition-colors"
-            :class="taskLaunchStep >= step.id ? 'deasy-hito--hecho' : ''"
-          >
-            <span
-              class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--round"
-              :class="taskLaunchStep >= step.id ? 'deasy-icon-box--info deasy-icon-box--solid' : 'deasy-icon-box--neutral'"
-            >
-              {{ step.id }}
-            </span>
-            <span>{{ step.label }}</span>
-          </div>
-        </div>
-
-        <AppAlert v-if="taskLaunchError">
-          {{ taskLaunchError }}
-        </AppAlert>
-
-        <section v-if="taskLaunchStep === 1" class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-6">
-          <div class="deasy-card md:col-span-2 p-5">
-            <div class="flex flex-wrap gap-2">
-              <AppTag variant="info">Tarea ligada a proceso</AppTag>
-              <!-- El QUINTO sitio que decidia el tono de «acceso», y el unico que lo fijaba a
-                   mano: la tarjeta de entregable ya daba directo -> success y derivado -> accent
-                   desde `tonoAcceso`. Mismo concepto, dos aspectos. -->
-              <AppTag :variant="tonoAcceso(selectedProcessPanel?.definition?.access_source === 'flow' ? 'derivado' : 'directo')">
-                {{ selectedProcessPanel?.definition?.access_source === 'flow' ? 'Acceso derivado' : 'Acceso directo' }}
-              </AppTag>
-            </div>
-            <p class="mt-3 mb-0 text-sm font-medium text-icon">
-              Define el contexto operativo de la tarea. El backend la materializará usando las ediciones activas de esta configuración.
-            </p>
-          </div>
-
-          <label class="flex flex-col gap-2 md:col-span-2">
-            <span class="font-bold text-body text-sm">Descripción</span>
-            <textarea v-model="taskLaunchForm.description" class="deasy-control deasy-control--textarea resize-none" rows="3" placeholder="Describe brevemente la tarea manual que vas a lanzar." />
-          </label>
-
-          <label class="flex flex-col gap-2">
-            <span class="font-bold text-body text-sm">Periodo existente</span>
-            <div class="relative">
-              <select v-model="taskLaunchForm.term_id" class="deasy-control deasy-control--select" :disabled="taskLaunchUseCustomTerm">
-                <option value="">Seleccionar</option>
-                <option v-for="term in selectedProcessPanel?.available_terms || []" :key="term.id" :value="String(term.id)">
-                  {{ term.name }} · {{ term.term_type_name }}
-                </option>
-              </select>
-              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-muted">
-                <svg fill="none" stroke="currentColor" class="h-4 w-4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7"/></svg>
-              </div>
-            </div>
-          </label>
-
-          <div v-if="selectedProcessPanel?.permissions?.can_launch_custom_term" class="deasy-card mt-1 md:mt-7 p-3">
-            <SToggle v-model="taskLaunchUseCustomTerm" label="Crear periodo custom" />
-          </div>
-
-          <template v-if="taskLaunchUseCustomTerm">
-            <label class="flex flex-col gap-2 md:col-span-2">
-              <span class="font-bold text-body text-sm">Nombre del periodo custom</span>
-              <input v-model="taskLaunchForm.custom_name" class="deasy-control" type="text" placeholder="Ejemplo: Seguimiento extraordinario abril" />
-            </label>
-            <label class="flex flex-col gap-2">
-              <span class="font-bold text-body text-sm">Fecha inicial</span>
-              <input v-model="taskLaunchForm.custom_start_date" class="deasy-control" type="date" />
-            </label>
-            <label class="flex flex-col gap-2">
-              <span class="font-bold text-body text-sm">Fecha final</span>
-              <input v-model="taskLaunchForm.custom_end_date" class="deasy-control" type="date" />
-            </label>
-          </template>
-        </section>
-
-        <section v-else-if="taskLaunchStep === 2" class="flex flex-col gap-6">
-          <div class="rounded-xl border border-blue-light-200 bg-blue-light-50/70 p-5">
-            <h3 class="deasy-title deasy-title--block text-info">Base documental de la tarea</h3>
-            <p class="mt-2 mb-0 text-sm font-medium text-info/80">
-              Esta tarea se creará usando las ediciones activas de la configuración. En este corte, Home informa el alcance documental real antes de confirmar la creación.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <article class="deasy-card p-5 flex flex-col gap-4">
-              <header class="flex items-center justify-between gap-3">
-                <div>
-                  <h3 class="deasy-title deasy-title--block">Ediciones operativas</h3>
-                  <p class="mt-1 mb-0 text-sm font-medium text-muted">Se materializan al crear la tarea.</p>
-                </div>
-                <AppTag variant="info">{{ taskLaunchSystemTemplates.length }}</AppTag>
-              </header>
-              <AppEmpty v-if="!taskLaunchSystemTemplates.length">
-                Esta configuración no tiene ediciones de proceso que generen tarea.
-              </AppEmpty>
-              <div v-else class="flex flex-col gap-3">
-                <article v-for="template in taskLaunchSystemTemplates" :key="template.id" class="deasy-card p-4 flex flex-col gap-2">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <strong class="text-sm font-bold text-strong">{{ template.template_artifact_name }}</strong>
-                    <AppTag variant="success">Proceso</AppTag>
-                  </div>
-                  <div class="flex flex-wrap gap-2">
-                    <AppTag variant="neutral">{{ template.signature_flow_count ? `Firmas: ${template.signature_flow_count}` : 'Sin recorrido de firma activo' }}</AppTag>
-                    <AppTag variant="warning">Entregable requerido</AppTag>
-                  </div>
-                </article>
-              </div>
-            </article>
-
-            <article class="deasy-card p-5 flex flex-col gap-4">
-              <header class="flex items-center justify-between gap-3">
-                <div>
-                  <h3 class="deasy-title deasy-title--block">Plantillas propias</h3>
-                  <p class="mt-1 mb-0 text-sm font-medium text-muted">Disponibles para iteraciones posteriores del lanzamiento manual.</p>
-                </div>
-                <AppTag variant="neutral">{{ selectedProcessPanel?.user_packages?.length || 0 }}</AppTag>
-              </header>
-              <AppEmpty v-if="!selectedProcessPanel?.user_packages?.length">
-                No tienes plantillas propias registradas en esta cuenta.
-              </AppEmpty>
-              <div v-else class="flex flex-col gap-3">
-                <article v-for="item in selectedProcessPanel.user_packages.slice(0, 4)" :key="item.id" class="deasy-card p-4 flex items-center justify-between gap-3">
-                  <div class="min-w-0">
-                    <strong class="block truncate text-sm font-bold text-strong">{{ item.display_name }}</strong>
-                    <p class="mt-1 mb-0 text-xs font-medium text-muted">{{ item.description || 'Plantilla de documento registrada por el usuario.' }}</p>
-                  </div>
-                  <AppTag :variant="Number(item.is_active) === 1 ? 'success' : 'neutral'" class-name="shrink-0">{{ Number(item.is_active) === 1 ? 'Activa' : 'Inactiva' }}</AppTag>
-                </article>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <section v-else class="flex flex-col gap-6">
-          <AppAlert variant="success">
-            <h3 class="deasy-title deasy-title--block text-success">Confirmación</h3>
-            <p class="mt-2 mb-0 text-sm font-medium text-success/80">
-              Revisa el contexto antes de crear la tarea. La materialización documental se hará con las ediciones activas del proceso.
-            </p>
-          </AppAlert>
-
-          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <article class="deasy-card p-5 flex flex-col gap-4">
-              <h3 class="deasy-title deasy-title--block">Resumen operativo</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="deasy-card p-4">
-                  <div class="deasy-overline">Configuración</div>
-                  <div class="mt-2 text-sm font-bold text-strong">{{ selectedProcessPanel?.definition?.name || '—' }}</div>
-                </div>
-                <div class="deasy-card p-4">
-                  <div class="deasy-overline">Periodo</div>
-                  <div class="mt-2 text-sm font-bold text-strong">{{ taskLaunchSelectedTermLabel }}</div>
-                </div>
-                <div class="deasy-card p-4 sm:col-span-2">
-                  <div class="deasy-overline">Descripción</div>
-                  <div class="mt-2 text-sm font-medium text-body">{{ taskLaunchForm.description || 'Sin descripción adicional.' }}</div>
-                </div>
-              </div>
-            </article>
-
-            <article class="deasy-card p-5 flex flex-col gap-4">
-              <h3 class="deasy-title deasy-title--block">Impacto documental</h3>
-              <div class="flex flex-wrap gap-2">
-                <AppTag variant="info">{{ taskLaunchSystemTemplates.length }} ediciones de proceso</AppTag>
-                <AppTag variant="neutral">{{ selectedProcessPanel?.dependencies?.period_types?.length || 0 }} tipos de periodo activos</AppTag>
-                <AppTag variant="neutral">{{ selectedProcessPanel?.dependencies?.rules?.length || 0 }} reglas vigentes</AppTag>
-              </div>
-              <ul class="m-0 pl-5 text-sm font-medium text-icon flex flex-col gap-2">
-                <li>La tarea se creará en modo manual dentro de esta configuración.</li>
-                <li>El backend generará entregables y documentos según las ediciones activas.</li>
-                <li>El recorrido de entrega y de firma dependerá de la configuración actual de cada edición.</li>
-              </ul>
-            </article>
-          </div>
-        </section>
-      </div>
-      <template #footer>
-        <AppButton variant="danger-outline" type="button" :disabled="taskLaunchSubmitting" @click="closeTaskLaunchModal">
-          Cancelar
-        </AppButton>
-        <AppButton
-          v-if="taskLaunchStep > 1"
-          variant="neutral-soft"
-          size="lg"
-          type="button"
-          :disabled="taskLaunchSubmitting"
-          @click="goToPreviousTaskLaunchStep"
-        >
-          Volver
-        </AppButton>
-        <AppButton
-          v-if="taskLaunchStep < taskLaunchSteps.length"
-          variant="primary-outline"
-          type="button"
-          :disabled="!canAdvanceTaskLaunchStep"
-          @click="goToNextTaskLaunchStep"
-        >
-          Continuar
-        </AppButton>
-        <AppButton v-else variant="primary-outline" type="button" :disabled="!canSubmitTaskLaunch" @click="submitTaskLaunch">
-          {{ taskLaunchSubmitting ? 'Creando tarea...' : 'Crear tarea' }}
-        </AppButton>
-      </template>
-    </AppModalShell>
 
     <AppModalShell
       ref="taskFiltersModal"
@@ -1351,380 +1111,6 @@
     </AppModalShell>
 
     <AppModalShell
-      ref="fillWorkflowModal"
-      labelled-by="fill-workflow-modal-title"
-      title="Recorrido de entrega"
-      size="lg"
-      content-class="shadow border-0"
-      body-class="pt-4"
-    >
-      <div class="flex flex-col gap-6">
-        <div v-if="fillWorkflowState.subject" class="flex flex-col gap-3">
-          <div class="deasy-card p-4">
-            <div class="flex flex-col gap-2">
-              <strong class="text-base font-bold text-strong">{{ fillWorkflowState.subject.title }}</strong>
-              <div class="flex flex-wrap gap-2">
-                <AppTag variant="neutral">
-                  Paso {{ fillWorkflowState.request?.step_order || 1 }}
-                </AppTag>
-                <!-- Llevaba `variant="info"` FIJO y el texto en INGLES CRUDO (`pending`), que es justo
-                   el idioma que la fase 3 del frente 24 retiro de la base: el
-                     mismo defecto que `ediciones`, y en la pantalla mas usada. -->
-                <AppTag :variant="tonoRecorrido(fillWorkflowState.request?.status || 'pendiente')">
-                  Estado: {{ etiquetaRecorrido(fillWorkflowState.request?.status || 'pendiente') }}
-                </AppTag>
-                <AppTag :variant="fillWorkflowState.subject.preloadFilePath ? 'success' : 'warning'">
-                  {{ fillWorkflowState.subject.preloadFilePath ? `Archivo: ${getFileNameFromPath(fillWorkflowState.subject.preloadFilePath)}` : 'Sin archivo de trabajo' }}
-                </AppTag>
-              </div>
-            </div>
-          </div>
-
-          <div class="deasy-card p-4">
-            <h3 class="deasy-title deasy-title--section mb-3">Secuencia del recorrido</h3>
-            <div v-if="!fillWorkflowState.subject?.workflow?.pasos_entrega?.length" class="text-sm text-muted">
-              Este entregable todavía no tiene una secuencia de entrega visible.
-            </div>
-            <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              <div
-                v-for="step in fillWorkflowState.subject.workflow.pasos_entrega"
-                :key="`fill-step-${step.id}-${step.turno_id || 'na'}`"
-                class="deasy-flow-step"
-                :class="`deasy-flow-step--${getFillStepTono(step, fillWorkflowState.subject.workflow.recorrido_entrega?.paso_actual)}`"
-              >
-                <div class="deasy-flow-step__accent"></div>
-                <div class="flex flex-wrap justify-between items-start gap-3 pt-1">
-                  <div class="flex items-center gap-2">
-                    <span class="deasy-icon-box deasy-icon-box--md deasy-icon-box--neutral">
-                      {{ step.step_order }}
-                    </span>
-                    <div class="flex flex-col gap-2">
-                      <strong class="text-sm font-bold text-strong">Paso {{ step.step_order }}</strong>
-                      <span class="deasy-overline">Entrega</span>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap gap-2 justify-end">
-                    <AppTag :variant="tonoRecorrido(step.estado)">
-                      {{ etiquetaRecorrido(step.estado) }}
-                    </AppTag>
-                    <AppTag
-                      v-if="fillWorkflowState.subject.workflow.recorrido_entrega?.paso_actual === step.step_order"
-                      variant="accent"
-                    >
-                      Actual
-                    </AppTag>
-                  </div>
-                </div>
-                <div class="deasy-card mt-4 px-4 py-3">
-                  <p class="deasy-overline">Responsable</p>
-                  <p class="mt-1 text-sm font-semibold text-body m-0 leading-snug">{{ step.display_label }}</p>
-                </div>
-                <div class="mt-3 rounded-2xl bg-surface/60 px-4 py-3">
-                  <p class="deasy-overline">Regla</p>
-                  <p class="mt-1 text-xs font-medium text-muted m-0">{{ getFillStepResolverLabel(step) }}</p>
-                </div>
-                <div v-if="step.response_note" class="mt-3 deasy-card px-4 py-3">
-                  <p class="deasy-overline">Nota</p>
-                  <p class="mt-1 mb-0 text-xs font-medium text-icon">{{ step.response_note }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="deasy-card p-4">
-            <h3 class="deasy-title deasy-title--section mb-3">Historial de notas operativas</h3>
-            <div v-if="!fillWorkflowNotes.length" class="text-sm text-muted">
-              Aún no existen notas operativas registradas en este recorrido.
-            </div>
-            <div v-else class="flex flex-col gap-3">
-              <div
-                v-for="noteEntry in fillWorkflowNotes"
-                :key="`fill-note-${noteEntry.stepId}-${noteEntry.requestId || noteEntry.stepOrder}`"
-                class="deasy-card p-4"
-              >
-                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                  <div class="flex flex-col gap-2">
-                    <strong class="text-sm font-bold text-strong">
-                      Paso {{ noteEntry.stepOrder }} · {{ noteEntry.label }}
-                    </strong>
-                    <span class="text-xs font-semibold text-muted">
-                      {{ noteEntry.statusLabel }}
-                    </span>
-                  </div>
-                  <span v-if="noteEntry.respondedAtLabel" class="text-xs font-medium text-muted">
-                    {{ noteEntry.respondedAtLabel }}
-                  </span>
-                </div>
-                <p class="mt-3 mb-0 text-sm font-medium leading-relaxed text-body whitespace-pre-wrap">
-                  {{ noteEntry.note }}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div class="deasy-card p-4">
-            <h3 class="deasy-title deasy-title--section mb-3">Acciones disponibles</h3>
-            <p
-              v-if="fillWorkflowState.request && !canOperateCurrentFillRequest"
-              class="mb-3 text-sm font-medium text-icon"
-            >
-              Este paso corresponde a otro responsable. Desde aquí solo puedes revisar el estado del recorrido.
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <AppButton
-                v-if="canReplaceFillFile"
-                variant="neutral-soft"
-                :class="isUploadingDeliverable ? 'border-line bg-surface text-muted cursor-not-allowed' : ''"
-                type="button"
-                :disabled="isUploadingDeliverable"
-                @click="triggerFillWorkflowFileReplace"
-              >
-                {{ isUploadingDeliverable ? 'Subiendo archivo...' : getUploadActionLabel(fillWorkflowState.subject) }}
-              </AppButton>
-              <AppButton
-                v-if="canApproveFillRequest"
-                variant="success-soft"
-                :class="fillWorkflowSubmitting ? 'border-line bg-surface text-muted cursor-not-allowed' : ''"
-                type="button"
-                :disabled="fillWorkflowSubmitting"
-                @click="submitFillWorkflowAction('approve')"
-              >
-                {{ fillApproveActionLabel }}
-              </AppButton>
-              <AppButton
-                v-if="canReturnFillRequest"
-                variant="warning-soft"
-                :class="fillWorkflowSubmitting ? 'border-line bg-surface text-muted cursor-not-allowed' : ''"
-                type="button"
-                :disabled="fillWorkflowSubmitting"
-                @click="submitFillWorkflowAction('return')"
-              >
-                Devolver
-              </AppButton>
-              <AppButton
-                v-if="canRejectFillRequest"
-                variant="danger-soft"
-                :class="fillWorkflowSubmitting ? 'border-line bg-surface text-muted cursor-not-allowed' : ''"
-                type="button"
-                :disabled="fillWorkflowSubmitting"
-                @click="submitFillWorkflowAction('reject')"
-              >
-                Rechazar
-              </AppButton>
-              <AppButton
-                v-if="canCancelFillRequest"
-                variant="danger-outline"
-                :class="fillWorkflowSubmitting ? 'border-line bg-surface text-muted cursor-not-allowed' : ''"
-                type="button"
-                :disabled="fillWorkflowSubmitting"
-                @click="submitFillWorkflowAction('cancel')"
-              >
-                Cancelar el turno
-              </AppButton>
-            </div>
-          </div>
-
-          <label class="flex flex-col gap-2">
-            <span class="text-sm font-bold text-body">Nota operativa</span>
-            <textarea v-model="fillWorkflowState.note" rows="3" class="deasy-control deasy-control--textarea resize-none" placeholder="Agrega una nota para esta acción." />
-          </label>
-
-          <AppAlert v-if="fillWorkflowState.error">
-            {{ fillWorkflowState.error }}
-          </AppAlert>
-        </div>
-      </div>
-      <template #footer>
-        <AppCloseButton label="Cerrar" data-modal-dismiss />
-      </template>
-    </AppModalShell>
-
-    <AppModalShell
-      ref="signatureFlowModal"
-      labelled-by="signature-flow-modal-title"
-      title="Recorrido de firma"
-      size="xl"
-      content-class="shadow border-0"
-      body-class="pt-4"
-      @close="closeSignatureFlowModal"
-    >
-      <div class="flex flex-col gap-6">
-        <AppEmpty v-if="signatureFlowState.loading">
-          Consultando la secuencia de firmas...
-        </AppEmpty>
-        <AppAlert v-else-if="signatureFlowState.error">
-          {{ signatureFlowState.error }}
-        </AppAlert>
-        <div v-else-if="signatureFlowState.snapshot" class="flex flex-col gap-6">
-          <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <section class="deasy-card p-4 flex flex-col gap-2">
-              <p class="deasy-overline">Documento</p>
-              <h3 class="deasy-title deasy-title--panel">{{ signatureFlowState.subject?.title || 'Documento sin título' }}</h3>
-              <div class="flex flex-wrap gap-2">
-                <AppTag variant="neutral">
-                  {{ signatureFlowState.subject?.documentId ? `Documento #${signatureFlowState.subject.documentId}` : 'Sin documento' }}
-                </AppTag>
-                <AppTag variant="neutral">
-                  {{ signatureFlowState.subject?.documentVersion ? `Versión v${signatureFlowState.subject.documentVersion}` : `v${signatureFlowState.subject?.documentVersionId || '—'}` }}
-                </AppTag>
-                <!-- El texto decia el ESTADO y el color decia si PUEDES OPERAR: dos cosas
-                     distintas en el mismo objeto. Un documento «En llenado» salia en ambar, que
-                     en este sistema significa «retirado». Y la capacidad ya la anuncia la
-                     pastilla «Listo para operar» / «Acceso en modo lectura» de mas abajo, asi
-                     que el color aqui solo podia confundir. -->
-                <AppTag :variant="tonoFlujo(signatureFlowState.snapshot?.recorrido?.statusCode || signatureFlowState.snapshot?.currentStatus)">
-                  {{ etiquetaFlujo(signatureFlowState.snapshot?.recorrido?.statusCode || signatureFlowState.snapshot?.currentStatus) }}
-                </AppTag>
-              </div>
-              <p class="text-xs text-muted">
-                Estado documental: {{ capitalize(signatureFlowState.snapshot?.currentStatus) || 'Pendiente de firma' }}
-              </p>
-              <p v-if="!signatureFlowState.snapshot.readiness?.ok" class="text-xs text-danger">
-                Motivo: {{ signatureFlowState.snapshot.readiness?.reason || 'Revisa el PDF o los firmantes.' }}
-              </p>
-            </section>
-            <section class="deasy-card p-4 flex flex-col gap-2">
-              <p class="deasy-overline">Responsable actual</p>
-              <p class="text-sm font-semibold text-strong mb-0">
-                {{ signatureFlowState.snapshot?.responsableActual
-                  ? `${signatureFlowState.snapshot.responsableActual.firstName || ''} ${signatureFlowState.snapshot.responsableActual.lastName || ''}`.trim()
-                  : 'Sin responsable resuelto' }}
-              </p>
-              <AppTag :variant="signatureFlowState.snapshot?.canOperate ? 'success' : 'neutral'">
-                {{ signatureFlowState.snapshot?.canOperate ? 'Puedes operar este paso' : 'Solo visualización' }}
-              </AppTag>
-              <p class="text-xs text-muted">
-                Paso actual: {{ getCurrentSignatureStepOrder(signatureFlowState.snapshot) || '—' }}
-              </p>
-            </section>
-            <section class="deasy-card p-4 flex flex-col gap-2">
-              <p class="deasy-overline">Secuencia</p>
-              <p class="text-sm font-semibold text-strong mb-0">{{ (signatureFlowState.snapshot.pasos || []).length }} pasos sincronizados</p>
-              <p class="text-xs text-muted">
-                {{ signatureFlowState.snapshot.turnos?.length || 0 }} turnos registrados
-              </p>
-              <p v-if="signatureFlowState.snapshot.readiness?.unresolvedRequiredSteps?.length" class="text-xs text-danger">
-                Pasos sin firmantes: {{ signatureFlowState.snapshot.readiness.unresolvedRequiredSteps.map((step) => step.stepOrder).join(', ') }}
-              </p>
-            </section>
-          </div>
-
-          <section class="deasy-card p-4 flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="deasy-title deasy-title--section">Pasos del recorrido</h3>
-              <AppTag variant="neutral">
-                {{ (signatureFlowState.snapshot.pasos || []).length }} pasos
-              </AppTag>
-            </div>
-            <AppEmpty v-if="!signatureFlowState.snapshot.pasos?.length">
-              Aún no hay pasos de firma: el recorrido de firma se genera al completarse la entrega del documento.
-            </AppEmpty>
-            <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              <div
-                v-for="step in signatureFlowState.snapshot.pasos"
-                :key="`signature-step-${step.id || step.step_order}`"
-                class="deasy-flow-step"
-                :class="`deasy-flow-step--${tonoPasoFirma(getSignatureStepStatusCode(step, signatureFlowState.snapshot.turnos, getCurrentSignatureStepOrder(signatureFlowState.snapshot)))}`"
-              >
-                <div class="deasy-flow-step__accent"></div>
-                <div class="flex flex-wrap justify-between items-start gap-3 pt-1">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="deasy-icon-box deasy-icon-box--md deasy-icon-box--neutral">
-                      {{ step.step_order || '—' }}
-                    </span>
-                    <div class="flex flex-col gap-2">
-                      <p class="text-sm font-bold text-strong m-0">Paso {{ step.step_order || '—' }}</p>
-                      <p class="deasy-overline">Firma</p>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap gap-2 justify-end">
-                    <AppTag
-                      :variant="tonoPasoFirma(getSignatureStepStatusCode(step, signatureFlowState.snapshot.turnos, getCurrentSignatureStepOrder(signatureFlowState.snapshot)))"
-                    >
-                      {{ getSignatureStepStatusLabel(getSignatureStepStatusCode(step, signatureFlowState.snapshot.turnos, getCurrentSignatureStepOrder(signatureFlowState.snapshot))) }}
-                    </AppTag>
-                    <AppTag :variant="step.assignees?.length ? 'success' : 'warning'">
-                      {{ step.assignees?.length ? `${step.assignees.length} firmante(s)` : 'Sin responsables' }}
-                    </AppTag>
-                  </div>
-                </div>
-                <div class="deasy-card mt-4 px-4 py-3">
-                  <p class="deasy-overline">Firmante</p>
-                  <p class="mt-1 text-sm font-semibold text-body m-0 leading-snug">
-                    {{ getSignatureStepAssignedSummary(step, signatureFlowState.snapshot.turnos) }}
-                  </p>
-                </div>
-                <div class="mt-3 rounded-2xl bg-surface/60 px-4 py-3">
-                  <p class="deasy-overline">Regla</p>
-                  <p class="mt-1 text-xs font-medium text-muted m-0">
-                    {{ getSignatureStepResolverLabel(step) }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="deasy-card p-4 flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="deasy-title deasy-title--section">Historial y trazabilidad</h3>
-              <AppTag variant="neutral">
-                {{ signatureFlowState.snapshot.turnos?.length || 0 }} registros
-              </AppTag>
-            </div>
-            <AppEmpty v-if="!signatureFlowState.snapshot.turnos?.length">
-              Aún no se ha registrado actividad sobre este recorrido.
-            </AppEmpty>
-            <div v-else class="flex flex-col gap-3">
-              <div
-                v-for="request in signatureFlowState.snapshot.turnos"
-                :key="`flow-request-${request.id}`"
-                class="deasy-card p-3 flex flex-col gap-2"
-              >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <p class="text-sm font-semibold text-strong m-0">Paso {{ request.stepOrder }}</p>
-                  <AppTag :variant="tonoRecorrido(request.estado)">
-                    {{ signatureRequestStatusLabel(request.estado) }}
-                  </AppTag>
-                </div>
-                <p class="text-xs text-muted m-0">
-                  {{ request.assignedPerson ? `${request.assignedPerson.firstName || ''} ${request.assignedPerson.lastName || ''}`.trim() : 'Firmante no resuelto' }}
-                  · Cargo {{ request.cargoName || '—' }}
-                </p>
-                <p class="text-xs text-muted m-0">
-                  {{ request.respondedAt ? formatDateTime(request.respondedAt) : formatDateTime(request.requestedAt) }}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section class="deasy-card p-4 flex flex-col gap-4">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="deasy-title deasy-title--section">Firmar documento</h3>
-                <p class="text-xs text-muted m-0">Utiliza el visor integrado para completar tu paso actual.</p>
-              </div>
-              <AppTag :variant="signatureFlowState.snapshot?.canOperate ? 'success' : 'neutral'">
-                {{ signatureFlowState.snapshot?.canOperate ? 'Listo para operar' : 'Acceso en modo lectura' }}
-              </AppTag>
-            </div>
-            <div v-if="signatureFlowState.snapshot?.canOperate">
-              <FirmarPdf ref="signatureFlowSignerRef" embedded @workflow-signed="handleEmbeddedWorkflowSigned" />
-            </div>
-            <AppEmpty v-else>
-              No hay firmas pendientes para tu usuario o el paso aún no está listo para operar.
-            </AppEmpty>
-          </section>
-        </div>
-        <div v-else class="deasy-card p-6 text-sm font-semibold text-icon text-center">
-          Selecciona un turno de firma para revisar su recorrido.
-        </div>
-      </div>
-      <template #footer>
-        <AppCloseButton label="Cerrar" data-modal-dismiss />
-      </template>
-    </AppModalShell>
-
-    <AppModalShell
       ref="deliverableUploadModal"
       labelled-by="deliverable-upload-modal-title"
       :title="deliverableUploadModalTitle"
@@ -1958,7 +1344,6 @@ import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
 import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
-import SToggle from '@/shared/components/forms/SToggle.vue';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import WorkspaceChatLauncher from '@/shared/components/widgets/WorkspaceChatLauncher.vue';
 import DeliverableCard from '@/modules/home/components/DeliverableCard.vue';
@@ -1979,17 +1364,9 @@ import { useDeliverableView } from '@/modules/home/composables/useDeliverableVie
 import { useDeliverableFilePreview } from '@/modules/home/composables/useDeliverableFilePreview.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import {
-  formatDateTime,
-  formatWorkflowDateTime,
-  getSignatureStepStatusCode,
-  getSignatureStepStatusLabel,
   formatTriggerLabel,
-  getFillStepTono,
   getFillRequestStatusCode,
-  getFillStepResolverLabel,
-  getSignatureStepResolverLabel,
 } from '@/modules/home/views/homeView.helpers.js';
-import { tonoRecorrido, etiquetaRecorrido, tonoPasoFirma, tonoAcceso, tonoFlujo, etiquetaFlujo } from '@/shared/utils/estadoTono.js';
 import {
   resolveWorkspaceProcessIcon,
   workspaceIconToneClass,
@@ -2027,7 +1404,6 @@ const selectedConsolidatedProcessIds = ref([]);
 const showProcessMultiSelect = ref(false);
 const activeCargoPanelTab = ref(null);
 const activeUnitPanelTab = ref(null);
-const showNavMenu = ref(false);
 const deliverableGridColumns = ref(resolveDeliverableGridColumns());
 
 const handleResize = () => {
@@ -2065,20 +1441,12 @@ const unitGroups = ref([]);
 const consolidatedCargos = ref([]);
 const menuCargos = ref([]);
 const selectedGroupId = ref(null);
-const showGroupDropdown = ref(false);
-const groupDropdownRef = ref(null);
 const processMultiSelectRef = ref(null);
 const selectedProcessContext = ref(null);
 // selectedProcessKey / selectedProcessPanel(s) / processPanelLoading / processPanelError /
 // processActionMessage / activeProcessUnitTab los POSEE useProcessPanels (ver más abajo).
-const showTaskLaunchModal = ref(false);
-const taskLaunchSubmitting = ref(false);
-const taskLaunchError = ref('');
-const taskLaunchUseCustomTerm = ref(false);
 const taskFiltersModal = ref(null);
 const documentSignModal = ref(null);
-const signatureFlowModal = ref(null);
-const fillWorkflowModal = ref(null);
 const deliverableUploadModal = ref(null);
 const deliverableWorkspaceModal = ref(null);
 // Búsqueda de destinatarios para entregables 'routed'.
@@ -2088,7 +1456,6 @@ const deliverableOperationModal = ref(null);
 const deliverableSignResultModal = ref(null);
 const deliverableResetModal = ref(null);
 const embeddedSignerRef = ref(null);
-const signatureFlowSignerRef = ref(null);
 const pendingDeliverableUploadTarget = ref(null);
 const selectedDeliverableUploadFile = ref(null);
 const isUploadingDeliverable = ref(false);
@@ -2120,13 +1487,10 @@ const deliverableResetState = ref({
   submitting: false,
   error: '',
 });
-const documentCenterLoading = ref(false);
 const documentCenterError = ref('');
 const documentCenterItems = ref([]);
-const homeDossierLoading = ref(false);
 const homeDossierError = ref('');
 const homeDossier = ref(null);
-const homeSignatureLoading = ref(false);
 const homeSignatureError = ref('');
 const homeSignatureItems = ref([]);
 const fillWorkflowState = ref({
@@ -2263,27 +1627,12 @@ const signatureFlowState = ref({
   snapshot: null
 });
 let documentSignModalInstance = null;
-let signatureFlowModalInstance = null;
-let fillWorkflowModalInstance = null;
 let deliverableUploadModalInstance = null;
 let deliverableWorkspaceModalInstance = null;
 let deliverableOperationModalInstance = null;
 let deliverableSignResultModalInstance = null;
 let deliverableResetModalInstance = null;
 let taskFiltersModalInstance = null;
-const taskLaunchForm = ref({
-  description: '',
-  term_id: '',
-  custom_name: '',
-  custom_start_date: '',
-  custom_end_date: ''
-});
-const taskLaunchStep = ref(1);
-const taskLaunchSteps = [
-  { id: 1, label: 'Contexto' },
-  { id: 2, label: 'Base documental' },
-  { id: 3, label: 'Confirmación' }
-];
 const taskListFilters = ref({
   query: '',
   year: 'all',
@@ -2295,7 +1644,6 @@ const taskListFilters = ref({
   participation: 'all',
   actionState: 'all'
 });
-const showAdvancedTaskFilters = ref(false);
 const taskFilterParticipationOptions = [
   { value: 'all', label: 'Todas' },
   { value: 'current', label: 'Actual' },
@@ -2558,10 +1906,7 @@ const homeDossierRows = computed(() => [
   { key: 'certificaciones', label: 'Certificaciones', count: homeDossierCounts.value.certificaciones, icon: IconCircleCheck },
   { key: 'investigacion', label: 'Investigacion', count: homeDossierCounts.value.investigacion, icon: IconFiles },
   { key: 'referencias', label: 'Referencias', count: homeDossierCounts.value.referencias, icon: IconUserCheck }
-].map((row) => ({
-  ...row,
-  variant: row.count > 0 ? 'success' : 'neutral'
-})));
+]);
 
 const homeDossierTotal = computed(() =>
   homeDossierRows.value.reduce((total, row) => total + Number(row.count || 0), 0)
@@ -2640,8 +1985,6 @@ const homeStats = computed(() => [
     label: 'Unidades',
     value: homeUnitCount.value,
     detail: homePlural(homeCargoCount.value, 'cargo', 'cargos'),
-    icon: IconBuildingMonument,
-    tone: 'sky',
     ilustracion: 'mis-unidades',
     abrir: () => openUnitsPanel()
   },
@@ -2649,8 +1992,6 @@ const homeStats = computed(() => [
     label: 'Procesos',
     value: homeProcesses.value.length,
     detail: homePrimaryProcess.value?.name || 'Sin procesos activos',
-    icon: IconChecklist,
-    tone: 'emerald',
     ilustracion: 'mis-procesos',
     abrir: () => scrollToProcessNav()
   },
@@ -2658,8 +1999,6 @@ const homeStats = computed(() => [
     label: 'Documentos',
     value: homeDocumentCount.value,
     detail: homePendingFillCount.value ? `${homePendingFillCount.value} pendiente(s) de entrega` : 'Centro documental al dia',
-    icon: IconFileDescription,
-    tone: 'indigo',
     ilustracion: 'centro-documental',
     abrir: () => navigateToDocumentCenterPage()
   },
@@ -2667,8 +2006,6 @@ const homeStats = computed(() => [
     label: 'Firmas',
     value: homeSignatureCount.value,
     detail: homeSignatureCount.value ? 'Accion requerida' : 'Sin pendientes',
-    icon: IconSignature,
-    tone: 'amber',
     ilustracion: 'centro-de-firmas',
     abrir: () => navigateToGlobalSignaturePage()
   },
@@ -2676,8 +2013,6 @@ const homeStats = computed(() => [
     label: 'Dossier',
     value: `${homeDossierCompletion.value}%`,
     detail: homePlural(homeDossierTotal.value, 'registro', 'registros'),
-    icon: IconUserCheck,
-    tone: 'slate',
     ilustracion: 'mi-dossier',
     abrir: () => navigateTo('perfil')
   }
@@ -2691,11 +2026,6 @@ const homeActions = computed(() => {
       action: 'signatures',
       title: 'Firmas pendientes',
       description: `${homeSignatureCount.value} documento(s) esperan tu firma.`,
-      meta: 'Pendiente',
-      tagVariant: 'warning',
-      icon: IconSignature,
-      tone: 'warning',
-      actionLabel: 'Ir a firmas',
       ilustracion: 'centro-de-firmas',
       badge: String(homeSignatureCount.value)
     });
@@ -2706,11 +2036,6 @@ const homeActions = computed(() => {
       action: 'documents',
       title: 'Entregas pendientes',
       description: `${homePendingFillCount.value} entregable(s) requieren completar informacion.`,
-      meta: 'Completar',
-      tagVariant: 'info',
-      icon: IconFileDescription,
-      tone: 'info',
-      actionLabel: 'Abrir documentos',
       ilustracion: 'tareas',
       badge: String(homePendingFillCount.value)
     });
@@ -2722,11 +2047,6 @@ const homeActions = computed(() => {
       payload: homePrimaryProcess.value,
       title: 'Continuar proceso',
       description: homePrimaryProcess.value.name || 'Proceso disponible para tu cargo.',
-      meta: homePrimaryProcess.value.cargoName || 'Proceso',
-      tagVariant: 'success',
-      icon: IconChecklist,
-      tone: 'success',
-      actionLabel: 'Abrir proceso',
       ilustracion: 'mis-procesos'
     });
   }
@@ -2736,11 +2056,6 @@ const homeActions = computed(() => {
       action: 'documents',
       title: 'Centro documental',
       description: `${homeDocumentCount.value} documento(s) disponibles en tu cuenta.`,
-      meta: 'Disponible',
-      tagVariant: 'neutral',
-      icon: IconFiles,
-      tone: 'neutral',
-      actionLabel: 'Ver documentos',
       ilustracion: 'centro-documental'
     });
   }
@@ -2750,11 +2065,6 @@ const homeActions = computed(() => {
       action: 'profile',
       title: 'Completar dossier',
       description: `Tu perfil profesional registra ${homeDossierCompletion.value}% de secciones con datos.`,
-      meta: `${homeDossierTotal.value} registro(s)`,
-      tagVariant: 'warning',
-      icon: IconUserCheck,
-      tone: 'warning',
-      actionLabel: 'Ir al perfil',
       ilustracion: 'mi-dossier'
     });
   }
@@ -2764,11 +2074,6 @@ const homeActions = computed(() => {
       action: 'profile',
       title: 'Cuenta al dia',
       description: 'No hay pendientes operativos detectados para esta cuenta.',
-      meta: 'Listo',
-      tagVariant: 'success',
-      icon: IconCircleCheck,
-      tone: 'success',
-      actionLabel: 'Ver perfil',
       ilustracion: 'al-dia'
     });
   }
@@ -2795,12 +2100,10 @@ const applyMenuCargos = (cargos) => {
 
 const selectConsolidated = () => {
   selectedGroupId.value = null;
-  showGroupDropdown.value = false;
   applyMenuCargos(consolidatedCargos.value);
 };
 
 const selectUnitOption = (unit) => {
-  showGroupDropdown.value = false;
   if (!unit) {
     selectedGroupId.value = null;
     applyMenuCargos(consolidatedCargos.value);
@@ -2820,29 +2123,12 @@ const selectUnitOption = (unit) => {
 };
 
 const handleGroupDropdownOutsideClick = (event) => {
-  if (showGroupDropdown.value && groupDropdownRef.value && !groupDropdownRef.value.contains(event.target)) {
-    showGroupDropdown.value = false;
-  }
   if (showProcessMultiSelect.value && processMultiSelectRef.value && !processMultiSelectRef.value.contains(event.target)) {
     showProcessMultiSelect.value = false;
   }
 };
 
 const processIconMeta = (process = {}) => resolveWorkspaceProcessIcon(process);
-
-const resetTaskLaunchForm = () => {
-  taskLaunchForm.value = {
-    description: '',
-    term_id: '',
-    custom_name: '',
-    custom_start_date: '',
-    custom_end_date: ''
-  };
-  taskLaunchStep.value = 1;
-  taskLaunchUseCustomTerm.value = false;
-  taskLaunchSubmitting.value = false;
-  taskLaunchError.value = '';
-};
 
 const resetTaskListFilters = () => {
   taskListFilters.value = {
@@ -2856,7 +2142,6 @@ const resetTaskListFilters = () => {
     participation: 'all',
     actionState: 'all'
   };
-  showAdvancedTaskFilters.value = false;
 };
 
 
@@ -2872,9 +2157,7 @@ const closeTaskFiltersModal = () => {
 const clearSelectedProcess = () => {
   selectedProcessContext.value = null;
   resetProcessPanelState();
-  showTaskLaunchModal.value = false;
   resetTaskListFilters();
-  resetTaskLaunchForm();
 };
 
 const navigateToHome = async () => {
@@ -3025,7 +2308,6 @@ const {
   getDeliverableUnitLabel,
   getDeliverableWorkspacePayload,
   getFileExtension,
-  getFileNameFromPath,
   getFillApproveActionLabelForPayload,
   getFillRequestId,
   getSignatureStepAssignedSummary,
@@ -3085,26 +2367,6 @@ const {
 // Firmas y centro documental ya tienen ruta y vista propias, asi que HomeView solo sirve /home: se acabo
 // el conmutador de modo. Con el se van las guardas de workspaceRouteMode que ensuciaban media pantalla.
 
-
-// Toda plantilla vinculada materializa un entregable, así que todas se instancian al lanzar.
-const taskLaunchSystemTemplates = computed(() =>
-  selectedProcessPanel.value?.dependencies?.templates || []
-);
-
-const taskLaunchSelectedTermLabel = computed(() => {
-  if (taskLaunchUseCustomTerm.value) {
-    return taskLaunchForm.value.custom_name || 'Periodo custom';
-  }
-  const currentTermId = Number(taskLaunchForm.value.term_id || 0);
-  if (!currentTermId) {
-    return 'Sin periodo seleccionado';
-  }
-  const term = (selectedProcessPanel.value?.available_terms || []).find((item) => Number(item.id) === currentTermId);
-  if (!term) {
-    return 'Periodo seleccionado';
-  }
-  return `${term.name} · ${term.term_type_name}`;
-});
 
 const taskFilterYears = computed(() => {
   const years = new Set();
@@ -3322,68 +2584,9 @@ const processUnitTabs = computed(() => {
 });
 
 
-const canAdvanceTaskLaunchStep = computed(() => {
-  if (taskLaunchSubmitting.value) {
-    return false;
-  }
-  if (taskLaunchStep.value === 1) {
-    if (taskLaunchUseCustomTerm.value) {
-      return Boolean(
-        taskLaunchForm.value.custom_name
-        && taskLaunchForm.value.custom_start_date
-        && taskLaunchForm.value.custom_end_date
-      );
-    }
-    return Boolean(taskLaunchForm.value.term_id);
-  }
-  return true;
-});
-
-const canSubmitTaskLaunch = computed(() => {
-  if (
-    !selectedProcessPanel.value?.permissions?.can_launch_manual
-    || taskLaunchSubmitting.value
-    || taskLaunchStep.value !== taskLaunchSteps.length
-  ) {
-    return false;
-  }
-  if (taskLaunchUseCustomTerm.value) {
-    return Boolean(
-      taskLaunchForm.value.custom_name
-      && taskLaunchForm.value.custom_start_date
-      && taskLaunchForm.value.custom_end_date
-    );
-  }
-  return Boolean(taskLaunchForm.value.term_id);
-});
-
-const signatureRequestStatusLabel = (statusCode) => {
-  const normalized = String(statusCode || '').trim().toLowerCase();
-  switch (normalized) {
-    case 'completado':
-      return 'Firmado';
-    case 'rechazado':
-      return 'Rechazado';
-    case 'cancelado':
-      return 'Cancelado';
-    case 'en_progreso':
-      return 'En progreso';
-    case 'pendiente':
-      return 'Pendiente';
-    default:
-      return capitalize(normalized) || 'Pendiente';
-  }
-};
-
-/* `signatureRequestTagVariant` murio el 2026-08-20 (F9-bis). Era la TERCERA traduccion del
-   mismo estado de turno de firma —y la que mas discrepaba: `en_progreso` en ambar donde el
-   resto lo daba en azul, `cancelado` en rojo donde la doctrina lo da en gris—. Es
-   `tonoRecorrido` de `estadoTono.js`. */
-
 const loadDocumentCenterPage = async () => {
   const userId = currentUserId.value;
   if (!userId) return;
-  documentCenterLoading.value = true;
   documentCenterError.value = '';
   try {
     const response = await processPanelService.getDocumentCenter(userId);
@@ -3393,12 +2596,10 @@ const loadDocumentCenterPage = async () => {
     documentCenterItems.value = [];
     documentCenterError.value = error?.response?.data?.message || 'No se pudo cargar el centro documental.';
   } finally {
-    documentCenterLoading.value = false;
   }
 };
 
 const loadHomeDossier = async () => {
-  homeDossierLoading.value = true;
   homeDossierError.value = '';
   try {
     const response = await DossierService.getDossier();
@@ -3408,14 +2609,12 @@ const loadHomeDossier = async () => {
     homeDossier.value = null;
     homeDossierError.value = error?.response?.data?.message || error?.message || 'No se pudo cargar el dossier.';
   } finally {
-    homeDossierLoading.value = false;
   }
 };
 
 const loadHomeSignatureCenter = async () => {
   const userId = currentUserId.value;
   if (!userId) return;
-  homeSignatureLoading.value = true;
   homeSignatureError.value = '';
   try {
     const response = await processPanelService.getSignatureCenter(userId);
@@ -3425,7 +2624,6 @@ const loadHomeSignatureCenter = async () => {
     homeSignatureItems.value = [];
     homeSignatureError.value = error?.response?.data?.message || error?.message || 'No se pudo cargar la bandeja de firmas.';
   } finally {
-    homeSignatureLoading.value = false;
   }
 };
 
@@ -3471,11 +2669,6 @@ const handleProcessSelect = async (process) => {
     showMenu.value = false;
   }
   await loadSelectedProcessPanel(process);
-};
-
-const closeTaskLaunchModal = () => {
-  showTaskLaunchModal.value = false;
-  resetTaskLaunchForm();
 };
 
 // Abre el modal de alta para una plantilla configurada (replicated/routed) desde el panel de tarea.
@@ -3694,59 +2887,6 @@ const openDerivedTaskFromWorkspace = () => {
   });
 };
 
-const goToNextTaskLaunchStep = () => {
-  if (!canAdvanceTaskLaunchStep.value) {
-    return;
-  }
-  taskLaunchStep.value = Math.min(taskLaunchStep.value + 1, taskLaunchSteps.length);
-};
-
-const goToPreviousTaskLaunchStep = () => {
-  taskLaunchStep.value = Math.max(taskLaunchStep.value - 1, 1);
-};
-
-const submitTaskLaunch = async () => {
-  if (!selectedProcessPanel.value || !canSubmitTaskLaunch.value) {
-    return;
-  }
-  taskLaunchSubmitting.value = true;
-  taskLaunchError.value = '';
-  try {
-    const payload = {
-      description: taskLaunchForm.value.description || null
-    };
-    if (taskLaunchUseCustomTerm.value) {
-      payload.custom_term = {
-        name: taskLaunchForm.value.custom_name,
-        start_date: taskLaunchForm.value.custom_start_date,
-        end_date: taskLaunchForm.value.custom_end_date
-      };
-    } else {
-      payload.term_id = Number(taskLaunchForm.value.term_id);
-    }
-
-    await processPanelService.createTask(
-      currentUserId.value,
-      selectedProcessPanel.value.definition.id,
-      payload
-    );
-
-    processActionMessage.value = {
-      type: 'success',
-      text: 'El proceso se lanzó correctamente para el periodo seleccionado.'
-    };
-    closeTaskLaunchModal();
-    await loadSelectedProcessPanel({
-      process_definition_id: selectedProcessPanel.value.definition.id
-    });
-  } catch (error) {
-    console.error('Error al crear la tarea manual:', error);
-    taskLaunchError.value = error?.response?.data?.message || 'No se pudo crear la tarea manual.';
-  } finally {
-    taskLaunchSubmitting.value = false;
-  }
-};
-
 const loadUserMenu = async () => {
   const userId = currentUser.value?.id ?? currentUser.value?._id;
   if (!userId) {
@@ -3815,17 +2955,6 @@ onMounted(async () => {
   if (taskFiltersModal.value?.el) {
     taskFiltersModalInstance = Modal.getOrCreateInstance(taskFiltersModal.value.el);
   }
-  if (fillWorkflowModal.value?.el) {
-    fillWorkflowModalInstance = Modal.getOrCreateInstance(fillWorkflowModal.value.el);
-    fillWorkflowModal.value.el.addEventListener('hidden.bs.modal', () => {
-      fillWorkflowState.value = {
-        subject: null,
-        request: null,
-        note: '',
-        error: ''
-      };
-    });
-  }
   if (deliverableWorkspaceModal.value?.el) {
     deliverableWorkspaceModalInstance = Modal.getOrCreateInstance(deliverableWorkspaceModal.value.el);
     deliverableWorkspaceModal.value.el.addEventListener('hidden.bs.modal', () => {
@@ -3867,20 +2996,6 @@ onMounted(async () => {
   await loadUserMenu();
   await loadHomeData();
 });
-
-watch(
-  taskLaunchUseCustomTerm,
-  (enabled) => {
-    if (enabled) {
-      taskLaunchForm.value.term_id = '';
-      return;
-    }
-    taskLaunchForm.value.custom_name = '';
-    taskLaunchForm.value.custom_start_date = '';
-    taskLaunchForm.value.custom_end_date = '';
-  }
-);
-
 // Aqui vivia un watch(route.fullPath) que recargaba los datos al cambiar de ruta. Existia solo porque
 // /home, /home/documentos y /home/firmas compartian este componente: vue-router reutilizaba la instancia,
 // onMounted no se volvia a disparar, y habia que suplirlo a mano. Con cada pantalla en su vista, HomeView
@@ -3897,18 +3012,6 @@ onBeforeUnmount(() => {
 
 const navigateTo = (destination) => {
   switch (destination) {
-    case 'home':
-      router.push('/home');
-      break;
-    case 'home-documents':
-      router.push('/home/documentos');
-      break;
-    case 'home-signatures':
-      router.push('/home/firmas');
-      break;
-    case 'firmar':
-      router.push({ name: 'home-signatures' });
-      break;
     case 'perfil':
     default:
       router.push('/perfil');
@@ -4022,12 +3125,6 @@ const loadFillWorkflowState = (payload = {}) => {
   };
 };
 
-const openFillWorkflowModal = (payload = {}) => {
-  loadFillWorkflowState(payload);
-  fillWorkflowModalInstance = Modal.getOrCreateInstance(fillWorkflowModal.value?.el);
-  fillWorkflowModalInstance?.show();
-};
-
 const resolvePreferredChatScopeUnitId = (payload = null) => {
   const subject = payload ? getDeliverableSubject(payload) : null;
   if (subject?.scopeUnitId) {
@@ -4133,35 +3230,6 @@ const canOperateCurrentFillRequest = computed(() =>
   currentUserCanOperateFillStep(fillWorkflowState.value.subject)
   || isFillRequestActionableByCurrentUser(fillWorkflowState.value.request)
 );
-const fillWorkflowNotes = computed(() => {
-  const steps = fillWorkflowState.value.subject?.workflow?.pasos_entrega || [];
-  return steps
-    .filter((step) => String(step?.response_note || '').trim())
-    .map((step) => ({
-      stepId: Number(step.id || 0),
-      requestId: getFillRequestId(step),
-      stepOrder: Number(step.step_order || 0),
-      label: step.display_label || 'Responsable no resuelto',
-      note: String(step.response_note || '').trim(),
-      statusLabel: etiquetaRecorrido(step.estado),
-      respondedAt: step.responded_at || null,
-      respondedAtLabel: formatWorkflowDateTime(step.responded_at)
-    }))
-    .sort((a, b) => {
-      const timeA = a.respondedAt ? new Date(a.respondedAt).getTime() : 0;
-      const timeB = b.respondedAt ? new Date(b.respondedAt).getTime() : 0;
-      return timeB - timeA;
-    });
-});
-const canReplaceFillFile = computed(() => {
-  const subject = fillWorkflowState.value.subject;
-  if (!subject) return false;
-  return Boolean(
-    subject.actions?.can_upload_deliverable
-    && canOperateCurrentFillRequest.value
-    && subjectHasWorkingArtifact(subject)
-  );
-});
 const canApproveFillRequest = computed(() => {
   const code = getFillRequestStatusCode(fillWorkflowState.value.request);
   return canOperateCurrentFillRequest.value
@@ -4177,9 +3245,6 @@ const canRejectFillRequest = computed(() =>
   canOperateCurrentFillRequest.value
   && isReviewFillStep.value
   && ['pendiente', 'en_progreso'].includes(getFillRequestStatusCode(fillWorkflowState.value.request))
-);
-const canCancelFillRequest = computed(() =>
-  canOperateCurrentFillRequest.value && ['pendiente', 'en_progreso'].includes(getFillRequestStatusCode(fillWorkflowState.value.request))
 );
 const canReplacePreviewFillFile = computed(() =>
   Boolean(deliverablePreviewSource.value)
@@ -4313,23 +3378,8 @@ const openPreviewDeliverableUploadModal = () => {
 
 const handleDeliverableFutureAction = (action, payload) => {
   const subject = getDeliverableSubject(payload);
-  if (action === 'upload_deliverable') {
-    if (isUploadingDeliverable.value) {
-      return;
-    }
-    openDeliverableUploadModal(payload);
-    return;
-  }
-  if (action === 'manage_fill') {
-    openFillWorkflowModal(payload);
-    return;
-  }
   if (action === 'download_template') {
     downloadDeliverableTemplate(payload);
-    return;
-  }
-  if (action === 'review_signature_flow') {
-    openSignatureFlowModal(payload);
     return;
   }
   if (action === 'process_chat') {
@@ -4340,22 +3390,6 @@ const handleDeliverableFutureAction = (action, payload) => {
     });
     return;
   }
-  const actionLabels = {
-    manage_fill: 'La gestión operativa de la entrega',
-    download_template: 'La descarga de la plantilla',
-    upload_deliverable: 'La subida del archivo del entregable',
-    review_signature_flow: 'La revisión del recorrido de firma',
-    process_chat: 'El chat del proceso'
-  };
-  setProcessActionInfo(
-    `${actionLabels[action] || 'Esta acción'} todavía no está implementada en este panel. Entregable: ${subject.title}.`,
-    'error'
-  );
-};
-
-const triggerFillWorkflowFileReplace = () => {
-  if (!fillWorkflowState.value.subject || isUploadingDeliverable.value) return;
-  openDeliverableUploadModal(fillWorkflowState.value.subject);
 };
 
 const startDeliverableFlow = async (payload) => {
@@ -4462,7 +3496,6 @@ const submitFillWorkflowAction = async (action) => {
       detail: 'El panel se actualizará con el nuevo estado.'
     });
     setProcessActionInfo(`El recorrido de entrega de ${subject.title} se actualizó correctamente.`, 'success');
-    fillWorkflowModalInstance?.hide();
     closeDeliverableWorkspaceModal();
     if (selectedProcessContext.value) {
       await refreshActiveProcessPanel();
@@ -4675,8 +3708,6 @@ const openDocumentSignFlow = (payload) => {
     return;
   }
   deliverableWorkspaceModalInstance?.hide();
-  fillWorkflowModalInstance?.hide();
-  signatureFlowModalInstance?.hide();
   documentSignModalInstance = Modal.getOrCreateInstance(documentSignModal.value?.el);
   documentSignModalInstance?.show();
   nextTick(() => {
@@ -4693,8 +3724,6 @@ const openDocumentSignFlow = (payload) => {
   });
 };
 
-const signatureRequestPendingCodes = new Set(['pendiente', 'en_progreso']);
-
 const resetSignatureFlowState = () => {
   signatureFlowState.value = {
     loading: false,
@@ -4703,40 +3732,10 @@ const resetSignatureFlowState = () => {
     documentVersionId: null,
     snapshot: null
   };
-  signatureFlowSignerRef.value?.resetToStart?.();
 };
 
 const closeSignatureFlowModal = () => {
-  signatureFlowModalInstance?.hide();
   resetSignatureFlowState();
-};
-
-const prepareSignatureSession = async () => {
-  const snapshot = signatureFlowState.value.snapshot;
-  if (!snapshot?.canOperate) {
-    signatureFlowSignerRef.value?.resetToStart?.();
-    return;
-  }
-  const pendingRequest = (snapshot.turnos || []).find((request) => {
-    const code = String(request.estado || "").trim().toLowerCase();
-    return signatureRequestPendingCodes.has(code);
-  });
-  if (!pendingRequest) {
-    signatureFlowSignerRef.value?.resetToStart?.();
-    return;
-  }
-  await nextTick(() => {
-    signatureFlowSignerRef.value?.resetToStart?.();
-    signatureFlowSignerRef.value?.initializeWorkflowSignatureSession?.({
-      turnoId: pendingRequest.id,
-      documentVersionId: signatureFlowState.value.documentVersionId,
-      taskItemId: signatureFlowState.value.subject?.itemId,
-      processDefinitionId: Number(selectedProcessContext.value?.process_definition_id || selectedProcessKey.value || 0),
-      documentTitle: signatureFlowState.value.subject?.title,
-      documentVersionLabel: signatureFlowState.value.subject?.documentVersion ? `v${signatureFlowState.value.subject.documentVersion}` : `#${signatureFlowState.value.documentVersionId}`,
-      preloadPdfPath: signatureFlowState.value.subject?.preloadPdfPath
-    });
-  });
 };
 
 const loadSignatureFlowState = async (payload) => {
@@ -4757,7 +3756,6 @@ const loadSignatureFlowState = async (payload) => {
     const snapshot = await signatureFlowService.getSignatureFlow(documentVersionId);
     signatureFlowState.value.snapshot = snapshot;
     signatureFlowState.value.error = '';
-    await prepareSignatureSession();
     return true;
   } catch (error) {
     signatureFlowState.value.error = error?.response?.data?.message || error?.message || 'No se pudo cargar el recorrido de firmas.';
@@ -4765,13 +3763,6 @@ const loadSignatureFlowState = async (payload) => {
   } finally {
     signatureFlowState.value.loading = false;
   }
-};
-
-const openSignatureFlowModal = async (payload) => {
-  const loaded = await loadSignatureFlowState(payload);
-  if (!loaded) return;
-  signatureFlowModalInstance = Modal.getOrCreateInstance(signatureFlowModal.value?.el);
-  signatureFlowModalInstance?.show();
 };
 
 const handleEmbeddedWorkflowSigned = async (payload = {}) => {
@@ -4930,8 +3921,6 @@ const submitDeliverableReset = async () => {
     });
 
     closeDeliverableResetModal();
-    fillWorkflowModalInstance?.hide();
-    signatureFlowModalInstance?.hide();
     deliverableWorkspaceModalInstance?.hide();
     documentSignModalInstance?.hide();
     resetSignatureFlowState();
@@ -4965,9 +3954,6 @@ const submitDeliverableReset = async () => {
 
 
 const toggleNotify = () => {
-  if (showNavMenu.value) {
-    showNavMenu.value = false;
-  }
   showNotify.value = !showNotify.value;
 };
 
