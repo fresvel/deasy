@@ -14,8 +14,10 @@
        (Los nombres de clase van DESCRITOS y no escritos a proposito: escritos, los cuenta
        cualquier medicion y los reescribe cualquier script de migracion. Ya paso cuatro
        veces con el comentario de `ProcessConfigNode.vue`.) */
+    /* Sin borde (dueño, 2026-12-01): el gris claro rodeaba la cabecera oscura por arriba y a los
+       lados. Contra el velo, el panel lo separa su sombra. */
     .deasy-dialog-panel {
-        @apply rounded-xl border border-line bg-white shadow-[var(--elev-3)];
+        @apply rounded-xl bg-white shadow-[var(--elev-3)];
     }
 
     /* EL PANEL QUE NO CRECE MÁS QUE LA PANTALLA (2026-11-23). Un modal con pestañas cuyo contenido
@@ -33,7 +35,7 @@
     }
 
     .deasy-dialog-header {
-        @apply border-b border-line bg-white px-5 py-4 sm:px-6;
+        @apply bg-white px-5 py-4 sm:px-6;
     }
 
     /* 📌 Y AQUI `.deasy-dialog-title` (†2026-08-19, F2). Era `text-base ... sm:text-lg`, o sea el
@@ -63,7 +65,7 @@
        cae en `attrs` y acaba de atributo HTML suelto en el div del VELO, sin efecto. */
     .deasy-dialog-root .deasy-dialog-header {
         background: var(--color-chrome);
-        border-bottom: 1px solid var(--chrome-linea);
+        border-bottom: 0;
         box-shadow: none;
     }
 
@@ -85,7 +87,7 @@
     .deasy-dialog-header {
         min-height: 3.75rem;
         background: var(--color-chrome);
-        border-bottom: 1px solid var(--chrome-linea);
+        border-bottom: 0;
         padding: 1rem 1.25rem;
         color: var(--chrome-texto);
     }
@@ -240,7 +242,7 @@
 
     .deasy-dialog-panel {
       border-radius: var(--radius-2xl);
-      border: 1px solid var(--color-line);
+      border: 0;
       background: var(--color-white);
       box-shadow: var(--elev-3);
     }
