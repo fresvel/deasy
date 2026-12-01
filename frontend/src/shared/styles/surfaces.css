@@ -235,24 +235,25 @@
         @apply rounded-2xl border border-line bg-white;
     }
 
-    /* ── EL PANEL CON PESTAÑA — /home › Resumen (dueño, 2026-12-01) ─────────────────────────
-       Las dos columnas eran dos `deasy-card` blancas sobre el gris de la página y «casi no se
-       veían como layout». Cada una lleva ahora una franja de cabecera en gris de superficie con
-       su rótulo dibujado como la PESTAÑA ACTIVA (`deasy-inline-tab--active`, con su icono), y un
-       borde más marcado (`line-strong`) que la tarjeta normal. El rótulo baja 1 px para que su
-       raya azul tape la línea de la franja, como en una barra de pestañas. */
+    /* ── EL PANEL CON PESTAÑA — `AppPanelConPestana.vue` (dueño, 2026-12-01) ──────────────────
+       Nació en /home › Resumen, donde las dos columnas eran dos `deasy-card` blancas sobre el gris
+       de la página y «casi no se veían como layout». Lleva un borde más marcado (`line-strong`)
+       que la tarjeta normal, y arriba su rótulo con los colores de la PESTAÑA ACTIVA
+       (`deasy-inline-tab--active`: fondo `brand-50`, texto y raya `brand-600`, 4.84:1 sobre ese
+       fondo) pero a TODO EL ANCHO de la columna. A la derecha, si el panel pagina, su contador. */
     .deasy-panel-con-pestana {
-        @apply flex flex-col overflow-hidden rounded-2xl border border-line-strong bg-white shadow-[var(--elev-1)];
+        @apply flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line-strong bg-white shadow-[var(--elev-1)];
     }
 
     .deasy-panel-con-pestana__cabecera {
-        /* Alto fijo: la pestaña (44) más su aire (8). Sin él, el botón «Actualizar» estiraba una
-           cabecera un píxel más que la de al lado. */
-        @apply flex h-13 items-end justify-between gap-3 border-b border-line-strong bg-surface px-4;
+        @apply flex min-h-11 items-center justify-between gap-3 border-b-2 px-4 py-1;
+        border-bottom-color: var(--color-brand-600);
+        background: var(--color-brand-50);
     }
 
     .deasy-panel-con-pestana__rotulo {
-        @apply m-0 -mb-px cursor-default;
+        @apply m-0 flex min-w-0 items-center gap-2 text-sm font-medium;
+        color: var(--color-brand-600);
     }
 
     .deasy-panel-con-pestana__cuerpo {

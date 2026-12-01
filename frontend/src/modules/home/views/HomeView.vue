@@ -442,59 +442,30 @@
                  esquina. Las estadísticas enseñan su número en la tarjeta y llevan a su pantalla. -->
             <!-- Dos columnas en pantalla ancha, cada bloque en su panel (dueño, 2026-12-01): como era
                  antes de las tarjetas. En pantalla estrecha se apilan. -->
-            <div v-else-if="homeDashTab === 'resumen'" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-
-              <!-- CADA COLUMNA, UN PANEL CON PESTAÑA (dueño, 2026-12-01: «las dos columnas casi no
-                   se ven como layout»). Una franja gris arriba con el rótulo dibujado como la pestaña
-                   activa de la página —icono incluido— y el cuerpo blanco debajo. -->
-              <section class="deasy-panel-con-pestana">
-                <div class="deasy-panel-con-pestana__cabecera">
-                  <h3 class="deasy-inline-tab deasy-inline-tab--active deasy-panel-con-pestana__rotulo">
-                    <IconListCheck class="deasy-inline-tab__icon" />
-                    Acciones pendientes
-                  </h3>
-                  <AppButton variant="neutral-soft" class="self-center" :disabled="homeLoading" @click="loadHomeData">
-                    <IconRefresh class="h-4 w-4" />
-                    Actualizar
-                  </AppButton>
-                </div>
-                <p v-if="homeLoading" class="deasy-panel-con-pestana__cuerpo m-0 text-sm font-medium text-muted">Actualizando...</p>
-                <div v-else class="deasy-panel-con-pestana__cuerpo deasy-tile-grid--simple">
-                  <AppNavCard
-                    v-for="action in homeActions"
-                    :key="action.key"
-                    simple
-                    :title="action.title"
-                    :description="action.description"
-                    :icon="ilustracionDe(action.ilustracion)"
-                    :badge="action.badge || ''"
-                    @click="runHomeAction(action)"
-                  />
-                </div>
-              </section>
-
-              <section class="deasy-panel-con-pestana">
-                <div class="deasy-panel-con-pestana__cabecera">
-                  <h3 class="deasy-inline-tab deasy-inline-tab--active deasy-panel-con-pestana__rotulo">
-                    <IconChartPie class="deasy-inline-tab__icon" />
-                    Estadísticas de cuenta
-                  </h3>
-                </div>
-                <div class="deasy-panel-con-pestana__cuerpo deasy-tile-grid--simple">
-                  <AppNavCard
-                    v-for="stat in homeStats"
-                    :key="stat.label"
-                    simple
-                    :title="stat.label"
-                    :dato="String(stat.value)"
-                    :description="stat.detail"
-                    :icon="ilustracionDe(stat.ilustracion)"
-                    @click="stat.abrir()"
-                  />
-                </div>
-              </section>
-
-            </div>
+            <!-- CADA COLUMNA, UN PANEL CON PESTAÑA (dueño, 2026-12-01: «las dos columnas casi no
+                 se ven como layout»). El botón «Actualizar» se retiró: los datos se cargan al entrar. -->
+            <AppPanelesConPestana v-else-if="homeDashTab === 'resumen'" :secciones="seccionesDeResumen">
+              <template #default="{ item, seccion }">
+                <AppNavCard
+                  v-if="seccion.key === 'acciones'"
+                  simple
+                  :title="item.title"
+                  :description="item.description"
+                  :icon="ilustracionDe(item.ilustracion)"
+                  :badge="item.badge || ''"
+                  @click="runHomeAction(item)"
+                />
+                <AppNavCard
+                  v-else
+                  simple
+                  :title="item.label"
+                  :dato="String(item.value)"
+                  :description="item.detail"
+                  :icon="ilustracionDe(item.ilustracion)"
+                  @click="item.abrir()"
+                />
+              </template>
+            </AppPanelesConPestana>
 
           </div>
         </template>
@@ -2006,6 +1977,7 @@ import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
+import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import SToggle from '@/shared/components/forms/SToggle.vue';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
@@ -2071,7 +2043,6 @@ import {
   IconPaperclip,
   IconPlayerPlayFilled,
   IconPlus,
-  IconRefresh,
   IconSearch,
   IconHistory,
   IconSend,
@@ -2713,13 +2684,6 @@ const tarjetasDeInicio = computed(() => [
   }
 ].map((tarjeta) => ({ badge: "", ...tarjeta, icon: ilustracionDe(tarjeta.key) })));
 
-const homeLoading = computed(() =>
-  menuLoading.value
-  || documentCenterLoading.value
-  || homeDossierLoading.value
-  || homeSignatureLoading.value
-);
-
 const homeErrorMessage = computed(() =>
   homeDossierError.value
   || homeSignatureError.value
@@ -2866,6 +2830,12 @@ const homeActions = computed(() => {
   }
   return actions.slice(0, 4);
 });
+
+/* Las dos partes de la pestaña Resumen, cada una en su panel con pestaña. */
+const seccionesDeResumen = computed(() => [
+  { key: "acciones", titulo: "Acciones pendientes", icono: IconListCheck, items: homeActions.value },
+  { key: "estadisticas", titulo: "Estadísticas de cuenta", icono: IconChartPie, items: homeStats.value }
+]);
 
 const applyMenuCargos = (cargos) => {
   menuCargos.value = (cargos ?? []).map((cargo, index) => ({
