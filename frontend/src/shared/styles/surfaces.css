@@ -239,18 +239,19 @@
        Nació en /home › Resumen, donde las dos columnas eran dos `deasy-card` blancas sobre el gris
        de la página y «casi no se veían como layout». Lleva un borde más marcado (`line-strong`)
        que la tarjeta normal, y arriba su rótulo como una PESTAÑA ACTIVA a TODO EL ANCHO de la
-       columna: fondo `brand-50` de las pestañas, y texto, icono y raya en el color del marco
+       columna: fondo `brand-50` de las pestañas, y texto e icono en el color del marco
        oscuro (`--color-chrome`, 16.1:1 sobre ese fondo), el mismo de las rayas de la cabecera de
        portada (dueño, 2026-12-01; antes `brand-600`). A la derecha, si pagina, su contador. */
     /* El borde va sólo alrededor del cuerpo (dueño, 2026-12-01: sin bordes arriba ni a los lados
-       de la pestaña). La pestaña queda como una tira sobre el panel, cerrada sólo por su raya. */
+       de la pestaña). La pestaña queda como una tira azul clara sobre el panel. */
     .deasy-panel-con-pestana {
         @apply flex min-w-0 flex-col overflow-hidden rounded-2xl;
     }
 
     .deasy-panel-con-pestana__cabecera {
-        @apply flex min-h-11 items-center justify-between gap-3 border-b-2 px-4 py-1;
-        border-bottom-color: var(--color-chrome);
+        /* Sin raya inferior (dueño, 2026-12-01): la tira azul clara se separa del cuerpo blanco
+           sólo por el cambio de fondo. */
+        @apply flex min-h-11 items-center justify-between gap-3 px-4 py-1;
         background: var(--color-brand-50);
     }
 
