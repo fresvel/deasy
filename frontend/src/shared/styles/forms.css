@@ -288,11 +288,14 @@
     
 }
 @layer components {
-    /* ── LA ZONA DE SOLTAR ARCHIVO — un solo aspecto (dueño, 2026-12-01) ─────────────────────
-       Tenía tres (`card`, `compact`, `inline`) con tres tamaños de icono, un título `h3` en una,
-       una ayuda de dos líneas debajo y el archivo elegido en una caja aparte. Ahora es una fila:
-       la ilustración de 40 px, una línea de texto —la acción, o el nombre del archivo cuando lo
-       hay— y la papelera. La ayuda va en `title` (sale al pasar el ratón).
+    /* ── LA ZONA DE SOLTAR ARCHIVO (dueño, 2026-12-01) ─────────────────────────────────────
+       Alta y en columna: la imagen del tipo de archivo que espera (64 px) y, debajo, la acción y
+       el nombre del archivo elegido. La ayuda va en `title`. Tenía tres aspectos (`card`,
+       `compact`, `inline`) con un icono de trazo; la fila de 60 px que los sustituyó un rato se
+       descartó por baja y por poner el texto al lado de la imagen.
+
+       `--inline` es la misma zona tumbada (imagen de 40 px y texto al lado), sólo para cuando va
+       en una fila de botones: la cabecera de la firma y la tarjeta del entregable.
 
        El borde no es decorativo: discontinuo de 2 px, es lo único que dibuja la zona. Al 73 %
        del azul de acción sobre blanco llega a 3:1 (WCAG 1.4.11), la receta de §2.5. Lleno, pasa a
@@ -307,8 +310,12 @@
     }
 
     .deasy-dropzone__surface {
-        @apply relative flex min-h-14 flex-1 items-center gap-3 rounded-xl border-2 border-dashed bg-white px-3 py-2 text-left transition-all;
+        @apply relative flex min-h-40 flex-1 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-white px-4 py-5 text-center transition-all;
         border-color: color-mix(in srgb, var(--color-info) 73%, var(--color-white));
+    }
+
+    .deasy-dropzone__surface--inline {
+        @apply min-h-14 flex-row justify-start gap-3 px-3 py-2 text-left;
     }
 
     .deasy-dropzone__surface--clickable {
@@ -344,19 +351,36 @@
     }
 
     .deasy-dropzone__imagen {
-        @apply h-10 w-10 shrink-0;
+        @apply h-16 w-16 shrink-0;
+    }
+
+    .deasy-dropzone__surface--inline .deasy-dropzone__imagen {
+        @apply h-10 w-10;
     }
 
     .deasy-dropzone__input {
         @apply absolute inset-0 cursor-pointer opacity-0;
     }
 
-    .deasy-dropzone__texto {
-        @apply min-w-0 flex-1 truncate;
+    .deasy-dropzone__textos {
+        @apply flex w-full min-w-0 flex-col items-center gap-1;
     }
 
-    .deasy-dropzone__surface--filled .deasy-dropzone__texto {
-        @apply text-success;
+    .deasy-dropzone__surface--inline .deasy-dropzone__textos {
+        @apply flex-1 items-start;
+    }
+
+    .deasy-dropzone__archivo {
+        @apply block max-w-full truncate text-theme-xs font-semibold text-success;
+    }
+
+    /* La papelera, en la esquina y por encima del `<input>` que cubre la zona. */
+    .deasy-dropzone__quitar {
+        @apply absolute right-2 top-2 z-(--z-capa-elemento);
+    }
+
+    .deasy-dropzone__surface--inline .deasy-dropzone__quitar {
+        @apply static;
     }
 }
 @layer components {

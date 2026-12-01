@@ -25,6 +25,7 @@
         <div class="flex items-center gap-3">
           <PdfDropField
             v-if="pdfReady"
+            variant="inline"
             action-text="Cambiar PDF"
             input-id="change-pdf-input"
             @files-selected="onPdfDropFiles($event, requestMode ? 'request' : 'sign')"

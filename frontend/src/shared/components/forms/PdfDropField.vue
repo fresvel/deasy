@@ -25,8 +25,10 @@
     <component :is="icon" v-if="icon" class="deasy-tile-simple__icono" />
     <span class="deasy-tile-simple__nombre">{{ title }}</span>
   </label>
-  <!-- LA ZONA DE SOLTAR, UN SOLO ASPECTO (2026-12-01): ilustración, una línea de texto —la acción, o
-       el archivo elegido— y la papelera. La ayuda va en `title`. -->
+  <!-- LA ZONA DE SOLTAR (dueño, 2026-12-01): alta, con la imagen del TIPO de archivo que espera
+       arriba y el texto debajo; el archivo elegido, debajo de la acción. La ayuda va en `title`.
+       `inline` es la misma zona tumbada en una fila, para cuando va entre botones (la cabecera de
+       la firma, la tarjeta del entregable). -->
   <div v-else :class="wrapperClasses">
     <label v-if="title" :for="resolvedInputId" class="deasy-dropzone__label deasy-rotulo">{{ title }}</label>
 
@@ -53,10 +55,13 @@
         @dragleave="handleDragLeave"
         @drop.prevent.stop="handleDrop"
       />
-      <span class="deasy-dropzone__texto deasy-rotulo">{{ nombreArchivo || actionText }}</span>
+      <span class="deasy-dropzone__textos">
+        <span class="deasy-rotulo">{{ actionText }}</span>
+        <span v-if="nombreArchivo" class="deasy-dropzone__archivo" :title="nombreArchivo">{{ nombreArchivo }}</span>
+      </span>
       <AppDeleteButton
         v-if="selectedFile"
-        class="relative z-(--z-capa-elemento)"
+        class="deasy-dropzone__quitar"
         label="Quitar archivo"
         @click.stop="$emit('clear')"
       />
@@ -96,8 +101,8 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  /* `tile`: la tarjeta cuadrada de los menús de firma. Cualquier otro valor da la zona de
-     soltar, que tiene un solo aspecto. */
+  /* `tile`: la tarjeta cuadrada de los menús de firma. `inline`: la zona tumbada en una fila,
+     para cuando va entre botones. Cualquier otro valor, la zona alta. */
   variant: {
     type: String,
     default: "zona"
@@ -142,9 +147,29 @@ const resolvedInputId = computed(() => props.inputId || generatedId);
 const hasFile = computed(() => props.filled || Boolean(props.selectedFile) || Boolean(props.fileName));
 const nombreArchivo = computed(() => props.selectedFile?.name || props.fileName || "");
 
-/* La imagen: la de «subir» mientras está vacía y la del documento cuando ya tiene archivo. Un
-   `icon` explícito sólo cambia la de vacía. */
-const imagen = computed(() => (hasFile.value ? ilustracionDe("archivo-elegido") : props.icon || ilustracionDe("soltar-archivo")));
+/* La imagen dice QUÉ archivo espera, leído de `accept`: si todo lo que acepta es de un tipo, la de
+   ese tipo; si mezcla tipos, la de «subir». `application/octet-stream` no cuenta: es el comodín
+   que acompaña al .p12. Un `icon` explícito gana. */
+const TIPOS = [
+  ["archivo-pdf", /pdf/],
+  ["archivo-word", /\.docx?$|msword|wordprocessingml/],
+  ["archivo-excel", /\.xlsx?$|ms-excel|spreadsheetml/],
+  ["archivo-powerpoint", /\.pptx?$|powerpoint|presentationml/],
+  ["archivo-certificado", /\.p12$|\.pfx$|pkcs12/]
+];
+
+const tipoDeAccept = (accept = "") => {
+  const tipos = new Set(
+    String(accept)
+      .split(",")
+      .map((parte) => parte.trim().toLowerCase())
+      .filter((parte) => parte && parte !== "application/octet-stream")
+      .map((parte) => TIPOS.find(([, patron]) => patron.test(parte))?.[0] || "otro")
+  );
+  return tipos.size === 1 && !tipos.has("otro") ? [...tipos][0] : "soltar-archivo";
+};
+
+const imagen = computed(() => props.icon || ilustracionDe(tipoDeAccept(props.accept)));
 
 const wrapperClasses = computed(() => [
   "deasy-dropzone",
@@ -152,6 +177,7 @@ const wrapperClasses = computed(() => [
 ]);
 
 const surfaceClasses = computed(() => ({
+  "deasy-dropzone__surface--inline": props.variant === "inline",
   "deasy-dropzone__surface--active": props.active || internalActive.value,
   "deasy-dropzone__surface--filled": hasFile.value && !props.disabled,
   "deasy-dropzone__surface--clickable": !props.disabled,
