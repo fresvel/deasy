@@ -20,8 +20,25 @@ test("entrega: un paso da UN participante, y el hueco es nulo", () => {
   assert.equal(partes.length, 1);
   assert.deepEqual(partes[0], {
     orden: 1, resolverType: "task_assignee", personaId: null, cargoId: null,
-    unitScopeType: "unit_exact", unitId: 8, slot: null,
+    unitScopeType: "unit_exact", unitId: 8, unitTypeId: null, slot: null,
   });
+});
+
+test("el ambito por TIPO de unidad se acepta y lleva su tipo, en entrega y en firma", () => {
+  // Era el 400 del frente 25: la pantalla ofrecia «En un tipo de unidad…» y este convertidor lo
+  // rechazaba con «no esta en el vocabulario», porque no habia columna donde dejar el tipo.
+  const [entrega] = participantesDeUnPasoDeEntrega(
+    { resolverType: "cargo_in_scope", cargoId: 3, unitScopeType: "unit_type", unitTypeId: 4 }, ctx
+  );
+  assert.equal(entrega.unitScopeType, "unit_type");
+  assert.equal(entrega.unitTypeId, 4);
+  assert.equal(entrega.unitId, null);
+
+  const [firma] = participantesDeUnPasoDeFirma(
+    { signers: [{ type: "cargo_in_scope", cargo_id: 3, unit_scope_type: "unit_type", unit_type_id: 4 }] }, ctx
+  );
+  assert.equal(firma.unitScopeType, "unit_type");
+  assert.equal(firma.unitTypeId, 4);
 });
 
 test("entrega: se aceptan las DOS convenciones de nombre", () => {

@@ -144,11 +144,26 @@ test("un ámbito que exige unidad y no la tiene NO consulta: devuelve vacío", a
   }
 });
 
-test("los cuatro ámbitos RETIRADOS no producen filtro de unidad", async () => {
-  // `unit_subtree`, `unit_type`, `context_subtree` y `context_ancestor_type` salieron del vocabulario
-  // (§10 del plan): la base rechaza la fila. Si alguno reviviera con su rama, el filtro reaparecería
-  // aquí. Hoy caen al camino sin acotar, que es lo que hace un valor que nadie interpreta.
-  for (const retirado of ["unit_subtree", "unit_type", "context_subtree", "context_ancestor_type"]) {
+test("el ámbito por TIPO filtra por el tipo de la unidad, y sin tipo no consulta", async () => {
+  // «Los directores de Escuela»: el cargo en todas las unidades de ese tipo. Volvió en el frente 25.
+  const { sql, params } = await ambitoDe({ unitScopeType: "unit_type", unitTypeId: 4 });
+  assert.match(sql, /AND u\.unit_type_id = \?/);
+  assert.doesNotMatch(sql, /up\.unit_id = \?/, "por tipo no acota a una unidad");
+  assert.deepEqual(params, [CARGO, 4]);
+
+  // Sin tipo NO se degrada a «todas las unidades»: convocar de más es peor que no convocar.
+  const conexion = { async query() { throw new Error("no debe consultar"); } };
+  assert.deepEqual(
+    await resolverPersonasPorCargo(conexion, { cargoId: CARGO, unitScopeType: "unit_type" }, null),
+    []
+  );
+});
+
+test("los tres ámbitos RETIRADOS no producen filtro de unidad", async () => {
+  // `unit_subtree`, `context_subtree` y `context_ancestor_type` salieron del vocabulario (§10 del
+  // plan): la base rechaza la fila. Si alguno reviviera con su rama, el filtro reaparecería aquí.
+  // Hoy caen al camino sin acotar, que es lo que hace un valor que nadie interpreta.
+  for (const retirado of ["unit_subtree", "context_subtree", "context_ancestor_type"]) {
     const { sql, params } = await ambitoDe({ unitScopeType: retirado, unitId: UNIDAD, unitTypeId: 4 });
     assert.doesNotMatch(sql, /WITH RECURSIVE/, `${retirado} no debe traer su CTE de vuelta`);
     assert.doesNotMatch(sql, /unit_type_id/, `${retirado} no debe filtrar por tipo de unidad`);

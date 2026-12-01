@@ -185,8 +185,8 @@ export const getDocumentVersionFillContext = async (connection, documentVersionI
        ti.created_by_person_id AS item_created_by_person_id,
        COALESCE(ti.target_unit_id, up_item.unit_id, t.scope_unit_id) AS scope_unit_id
      -- "scope_unit_type_id" y sus tres JOIN a "units" salieron en el paso 3b de la fase 4 del
-     -- frente 24: lo leia la rama "unit_type" de resolveScopeForStep, y ese ambito murio con el
-     -- JSONB "signers". Ningun ambito del participante mira el tipo de unidad.
+     -- frente 24. No vuelven con el ambito "unit_type" (frente 25): ese ambito usa el tipo ESCRITO
+     -- en el participante, no el de la unidad del documento.
      FROM document_versions dv
      LEFT JOIN task_items ti ON ti.id = dv.task_item_id
      LEFT JOIN tasks t ON t.id = ti.task_id

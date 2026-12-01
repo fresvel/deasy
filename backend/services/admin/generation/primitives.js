@@ -12,11 +12,9 @@
 // salieron del `CHECK` de la columna en el sub-paso 8 del §0.8, así que la base RECHAZA la fila, y
 // nombrarlos aquí era heredar la unidad para un valor imposible.
 //
-// ⚠️ Y YA NO DEVUELVE `unitTypeId`. Lo leía la rama `unit_type` del resolutor por cargo, y ese ámbito
-// murió con el JSONB `signers` en el paso 3b de la fase 4 del frente 24: era el único sitio por donde
-// podía llegar sin pasar por un `CHECK`. Hoy el vocabulario del participante son TRES ámbitos
-// (`unit_exact`, `context_exact`, `all_units`) y ninguno mira el tipo de unidad — por eso
-// `scope_unit_type_id` salió también de los dos contextos que lo traían.
+// `unitTypeId` es el tipo ESCRITO en el participante, para el ámbito `unit_type` («los directores de
+// Escuela»). No se hereda del documento: `scope_unit_type_id` salió de los contextos en el frente 24
+// y no hace falta, porque este ámbito no pregunta de qué tipo es la unidad del documento.
 //
 // Su gemela de firma vivía en `DocumentSignatureWorkflowService.js`, con seis ámbitos. Ya no hay
 // gemela: el resolutor es uno (`generation/assignees.js`) y esta función es la suya.
@@ -28,7 +26,8 @@ export const resolveScopeForStep = (step, context) => {
       (step?.unit_id ? Number(step.unit_id) : null)
       || (unitScopeType === "context_exact"
         ? (context?.scope_unit_id ? Number(context.scope_unit_id) : null)
-        : null)
+        : null),
+    unitTypeId: step?.unit_type_id ? Number(step.unit_type_id) : null
   };
 };
 

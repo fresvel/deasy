@@ -1800,6 +1800,33 @@ instrucción equivocada esperando a que alguien la siga.
 páginas del sitio y su excepción en `doc-modelo-excepciones.json`, que sigue atada a las dos páginas
 donde la mención es correcta.
 
+### 11.12 · El paso (b), hecho — y el (d) ya lo estaba (2026-11-30)
+
+**El ámbito 4 (`unit_type`) tiene columna.** `participantes_declarados` gana `unit_type_id` y dos
+restricciones de §11.3: `ck_participantes_ambito` y `ck_participantes_tipo_solo_su_ambito`. Las otras
+dos son del resolutor de la subida y entran con el paso (c).
+
+| | Antes | Ahora |
+|---|---|---|
+| Guardar «En un tipo de unidad…» desde el editor | **400**: el escritor lo rechazaba por vocabulario | 200, y al reabrir vuelve el tipo elegido |
+| «Por cargo» sin cargo | se guardaba y no convocaba a nadie | la base lo rechaza |
+| `unit_exact` sin unidad, por cargo | se guardaba | la base lo rechaza |
+
+**El frontend no se tocó.** El formulario ya ofrecía la opción, pedía el tipo, lo limpiaba al cambiar
+de ubicación y lo enviaba: lo único que faltaba era dónde guardarlo. Los 4 puntos de §11.7 son del
+paso (c).
+
+**El paso (d) ya estaba hecho.** `webFillUnitScopeTypesForScope` tiene hoy dos llamadores
+—`collectFillStepIssues` y `collectSignatureStepIssues`—: se enganchó a la validación en algún
+commit posterior a este plan. No queda nada que decidir.
+
+**No se creó el índice `(unit_scope_type, unit_type_id)` de §11.5.** Ninguna consulta filtra
+participantes por tipo: el resolutor filtra `units`, que ya tiene `idx_units_unit_type`.
+
+**Lo que hay que saber del ámbito, medido en la fixture:** el cargo `DOCENTE` resuelve a 7 personas
+en la unidad 8 y a **15 en las dos Carreras** por tipo. Es lo que el ámbito promete —«todos los de
+ese tipo»—, y en un paso de firma significa que firman los quince.
+
 ### 13.13 · `P22` · Lo que costó quitar la copia (2026-10-14)
 
 **27 consultas**, y el reparto del coste fue mejor de lo estimado: **12 ya unían `lineas`** —así que

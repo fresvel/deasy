@@ -65,6 +65,22 @@
           "position_id": null,
           "field_refs": [],
           "required": true
+        },
+        {
+          "order": 4,
+          "code": "",
+          "name": "Visto por cargo en un tipo de unidad",
+          "resolver_type": "cargo_in_scope",
+          "selection_mode": "auto_one",
+          "cargo_id": 2,
+          "cargo_code": "",
+          "unit_scope_type": "unit_type",
+          "unit_id": null,
+          "unit_type_id": 7,
+          "person_id": null,
+          "position_id": null,
+          "field_refs": [],
+          "required": true
         }
       ]
     },
@@ -119,6 +135,17 @@
               "unit_scope_type": "context_exact",
               "unit_id": null,
               "unit_type_id": null,
+              "person_id": null,
+              "position_id": null
+            },
+            {
+              "resolver_type": "cargo_in_scope",
+              "selection_mode": "auto_all",
+              "cargo_id": 2,
+              "cargo_code": "",
+              "unit_scope_type": "unit_type",
+              "unit_id": null,
+              "unit_type_id": 7,
               "person_id": null,
               "position_id": null
             }

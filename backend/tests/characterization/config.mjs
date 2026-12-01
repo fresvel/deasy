@@ -85,6 +85,8 @@ export const FIXTURE = {
   // DEBE ser la unidad de `unitPositionId`. Que ambos se desincronizaran es lo que
   // rompía el setup; `setup/bootstrap_system.mjs` lo verifica y falla si divergen.
   unitId: Number(process.env.FIXTURE_UNIT_ID ?? 8),
+  // El tipo de esa unidad (Carrera). Lo usa el ambito «en un tipo de unidad» del recorrido.
+  unitTypeId: Number(process.env.FIXTURE_UNIT_TYPE_ID ?? 7),
   // El cargo esperado de `unitPositionId` (ver arriba). También se verifica.
   unitPositionCargoCode: process.env.FIXTURE_UNIT_POSITION_CARGO ?? "DOCENTE",
   processId: Number(process.env.FIXTURE_PROCESS_ID ?? 1),

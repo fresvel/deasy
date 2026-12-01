@@ -109,7 +109,8 @@
       "resolver_type",
       "slot",
       "unit_id",
-      "unit_scope_type"
+      "unit_scope_type",
+      "unit_type_id"
     ]
   },
   "sql_pasos_declarados": {

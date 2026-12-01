@@ -447,11 +447,12 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `id` | int | sí | — | — |
 | `paso_id` | int | sí | `pasos_declarados.id` · se va con el | — |
 | `orden` | int | sí | — | — |
-| `resolver_type` | text | sí | — | `task_assignee` · `specific_person` · `cargo_in_scope` |
+| `resolver_type` | text | sí | — | `cargo_in_scope` · `all_units` · `context_exact` · `unit_exact` · `unit_type` |
 | `persona_id` | int | no | `persons.id` · impide borrar | — |
 | `cargo_id` | int | no | `cargos.id` · impide borrar | — |
-| `unit_scope_type` | text | sí | — | `unit_exact` · `context_exact` · `all_units` |
+| `unit_scope_type` | text | sí | — | `unit_exact` · `context_exact` · `unit_type` · `all_units` |
 | `unit_id` | int | no | `units.id` · impide borrar | — |
+| `unit_type_id` | int | no | `unit_types.id` · impide borrar | `cargo_in_scope` · `unit_type` |
 | `slot` | varchar(80) | no | — | — |
 | `created_at` | timestamp | sí | — | — |
 
@@ -512,4 +513,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 307 columnas · 76 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 308 columnas · 77 referencias.** Leídas del catálogo de PostgreSQL.

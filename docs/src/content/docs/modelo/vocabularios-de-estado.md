@@ -21,7 +21,7 @@ primero que hay que tener claro, así que va explícita.
 | Origen del entregable | `task_items.origin_kind` | `process_defined` · `user_added` | **Sí** |
 | Causa del turno | `task_item_tenures.opened_by` | `original` · `occupancy_start` · `occupancy_end` · `position_deactivated` · `reconcile` · `manual` | **Sí** |
 | Cómo se encuentra a quien entrega o firma | `participantes_declarados.resolver_type` | `task_assignee` · `cargo_in_scope` · `specific_person` | **Sí**, y desde el 2026-10-08 **sin escapatoria**: el JSONB `signers` que se la saltaba pasó a filas |
-| Ámbito del que se saca a la gente | `participantes_declarados.unit_scope_type` | `unit_exact` · `context_exact` · `all_units` | **Sí**. Eran seis valores y cuatro llegaban sólo por el JSONB |
+| Ámbito del que se saca a la gente | `participantes_declarados.unit_scope_type` | `unit_exact` · `context_exact` · `unit_type` · `all_units` | **Sí**. Eran seis valores y cuatro llegaban sólo por el JSONB; `unit_type` volvió con su columna, porque el editor lo ofrecía |
 | Recorrido (entrega y firma) | `recorridos.estado` | `pendiente` · `en_progreso` · `completado` · `rechazado` · `cancelado` | **Sí** |
 | Turno (a quién le toca) | `turnos.estado` | los cinco anteriores más `devuelto`, y un `CHECK` lo limita a la entrega | **Sí** |
 | Resultado de firmar | `signature_statuses` | catálogo de 4 códigos | **Es una tabla**, consultable y ampliable sin tocar el esquema |

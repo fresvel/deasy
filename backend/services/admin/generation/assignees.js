@@ -18,8 +18,8 @@
 //   · `document_owner`, `position`, `manual_pick` y los ambitos `context_subtree` /
 //     `context_ancestor_type`: INALCANZABLES. Sobrevivian porque el JSONB `signers` no pasaba por
 //     ningun CHECK; a filas, pasa.
-//   · `unit_subtree` y `unit_type`: ninguna pantalla los produce. El editor de pasos ofrece dos
-//     ambitos y el constructor de runtime emite `unit_exact` o `all_units`.
+//   · `unit_subtree`: retirado. `unit_type` se retiro con el mismo motivo --«ninguna pantalla lo
+//     produce»-- y era falso: el editor de pasos lo ofrecia. Volvio en el frente 25 (T26, paso b).
 //   · `selection_mode`, y con el `auto_one`. Era «quedate con UNO», implementado como
 //     `ORDER BY person_id ASC` + `slice(0, 1)`: o sea, el id mas bajo. No es una regla de negocio
 //     --es la misma arbitrariedad que el repositorio ya retiro en `one_per_unit`-- y el dueno
@@ -33,7 +33,7 @@ import {
   leerTurnosDelRecorrido
 } from "../../../dominios/tareas/index.js";
 
-// Las personas que ocupan un cargo dentro de un ambito. Tres ambitos, no cinco.
+// Las personas que ocupan un cargo dentro de un ambito. Cuatro ambitos.
 export const resolverPersonasPorCargo = async (connection, participante, context = null) => {
   if (!participante?.cargoId) {
     return [];
@@ -41,7 +41,11 @@ export const resolverPersonasPorCargo = async (connection, participante, context
 
   // `resolveScopeForStep` habla en snake_case porque lo compartia con las columnas del paso.
   const scope = resolveScopeForStep(
-    { unit_scope_type: participante.unitScopeType, unit_id: participante.unitId },
+    {
+      unit_scope_type: participante.unitScopeType,
+      unit_id: participante.unitId,
+      unit_type_id: participante.unitTypeId
+    },
     context
   );
   const params = [participante.cargoId];
@@ -64,6 +68,15 @@ export const resolverPersonasPorCargo = async (connection, participante, context
     }
     query += "\n      AND up.unit_id = ?";
     params.push(scope.unitId);
+  }
+  // `unit_type`: el cargo en TODAS las unidades de ese tipo. Sin tipo no hay a quien buscar, y no se
+  // degrada a «todas las unidades»: convocar de mas es peor que no convocar.
+  if (scope.unitScopeType === "unit_type") {
+    if (!scope.unitTypeId) {
+      return [];
+    }
+    query += "\n      AND u.unit_type_id = ?";
+    params.push(scope.unitTypeId);
   }
   // `all_units` no acota: cae aqui sin anadir filtro.
 

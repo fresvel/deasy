@@ -260,8 +260,8 @@ test("versionar copia las DOS acciones a la hija, colgadas de SU edicion y fila 
   // una copia no puede perder ninguna--; hoy se leen filas y se escriben filas.
   const partes = cx.calls.filter((c) => c.sql.startsWith("INSERT INTO participantes_declarados"));
   assert.equal(partes.length, 2);
-  assert.deepEqual(partes[0].params.slice(1), [1, "cargo_in_scope", null, 7, "unit_exact", 8, null]);
-  assert.deepEqual(partes[1].params.slice(1), [1, "specific_person", 31, null, "unit_exact", null, "firma_1"]);
+  assert.deepEqual(partes[0].params.slice(1), [1, "cargo_in_scope", null, 7, "unit_exact", 8, null, null]);
+  assert.deepEqual(partes[1].params.slice(1), [1, "specific_person", 31, null, "unit_exact", null, null, "firma_1"]);
 });
 
 test("un padre SIN receta no le escribe a la hija ningun paso, solo limpia", async () => {

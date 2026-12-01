@@ -141,9 +141,9 @@ export const resolveOriginUnitIdForTaskItem = async (connection, taskItem, respo
 // Y con las tablas viejas se va la normalizacion que existia para ellas:
 //   · `approval_mode` y `required_min`: el cupo entero, retirado (§10 del plan). El constructor solo
 //     emitia `and`.
-//   · `unit_type_id` y el ambito `unit_type`: ninguna pantalla los produce, y desde el paso 3b
-//     `unit_type` NO ES UN VALOR LEGAL. Era una mina: el dia que un formulario enviara un tipo de
-//     unidad sin unidad, el convertidor habria reventado con «no esta en el vocabulario».
+//   · `unit_type_id` y el ambito `unit_type`: ESTE constructor no los emite --la pantalla de envio
+//     ofrece unidad o nada--. El ambito si es legal en la receta autorada de una plantilla (frente
+//     25, T26 paso b); lo que no existe es la forma de declararlo al enviar.
 export const materializeRuntimeFlowForTaskItem = async (
   connection,
   { taskItemId, flow }

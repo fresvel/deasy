@@ -1563,10 +1563,11 @@ export const SQL_TABLES = [
         name: "unit_scope_type",
         label: "Alcance de unidad",
         type: "select",
-        options: ["unit_exact", "context_exact", "all_units"],
+        options: ["unit_exact", "context_exact", "unit_type", "all_units"],
         defaultValue: "context_exact"
       },
       { name: "unit_id", label: "Unidad", type: "number" },
+      { name: "unit_type_id", label: "Tipo de unidad", type: "number" },
       { name: "slot", label: "Hueco de firma", type: "text" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],

@@ -78,10 +78,10 @@ test("relectura · POST draft con los dos flujos -> 200", async () => {
   const token = await tokenFor("admin");
   assert.ok(estado.cargoId, "depende del paso anterior");
 
-  // Los tres pasos de entrega cubren lo que el mapeo puede equivocar: un resolutor SIN ámbito
+  // Los cuatro pasos de entrega cubren lo que el mapeo puede equivocar: un resolutor SIN ámbito
   // (`task_assignee`, cuyo `unit_scope_type` la base guarda con el valor por defecto del
   // normalizador y el contrato NO debe mostrar), uno por cargo con unidad fija, y uno por cargo en
-  // contexto y NO obligatorio.
+  // contexto y NO obligatorio. El cuarto es el ambito por TIPO de unidad.
   estado.fill = {
     required: true,
     steps: [
@@ -103,6 +103,17 @@ test("relectura · POST draft con los dos flujos -> 200", async () => {
         unit_scope_type: "context_exact",
         selection_mode: "auto_all",
         required: false,
+      },
+      // EL AMBITO POR TIPO (frente 25, T26 paso b). La pantalla lo ofrecia y este POST devolvia 400:
+      // el escritor lo rechazaba porque no habia columna donde guardar el tipo.
+      {
+        order: 4,
+        name: "Visto por cargo en un tipo de unidad",
+        resolver_type: "cargo_in_scope",
+        cargo_id: estado.cargoId,
+        unit_scope_type: "unit_type",
+        unit_type_id: FIXTURE.unitTypeId,
+        selection_mode: "auto_all",
       },
     ],
   };
@@ -127,7 +138,11 @@ test("relectura · POST draft con los dos flujos -> 200", async () => {
         approval_mode: "at_least",
         required_signers_min: 1,
         required: false,
-        signers: [porCargo, { ...porCargo, unit_scope_type: "context_exact", unit_id: null, selection_mode: "auto_one" }],
+        signers: [
+          porCargo,
+          { ...porCargo, unit_scope_type: "context_exact", unit_id: null, selection_mode: "auto_one" },
+          { ...porCargo, unit_scope_type: "unit_type", unit_id: null, unit_type_id: FIXTURE.unitTypeId },
+        ],
       },
     ],
   };
@@ -176,7 +191,7 @@ const pasoEsperado = (step, { defaults = {}, comoFirmante = false } = {}) => ({
   // Un resolutor que no es por cargo no tiene ámbito: el contrato devuelve el neutro.
   unit_scope_type: step.resolver_type === "cargo_in_scope" ? step.unit_scope_type : "context_exact",
   unit_id: step.resolver_type === "cargo_in_scope" ? (step.unit_id ?? null) : null,
-  unit_type_id: null,
+  unit_type_id: step.resolver_type === "cargo_in_scope" ? (step.unit_type_id ?? null) : null,
   person_id: null,
   position_id: null,
   ...defaults,

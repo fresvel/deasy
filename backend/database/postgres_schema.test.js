@@ -291,15 +291,20 @@ test("participantes_declarados: los dos vocabularios quedan cerrados, y mas estr
   const create = bloqueRecorrido("participantes_declarados");
   // Tres resolutores: los seis retirados ya no pueden colarse por un JSONB sin CHECK.
   assert.match(create, /resolver_type IN \('task_assignee', 'specific_person', 'cargo_in_scope'\)/);
-  // Y TRES ambitos, no cinco: `unit_subtree` y `unit_type` no los produce ninguna pantalla.
-  assert.match(create, /unit_scope_type IN \('unit_exact', 'context_exact', 'all_units'\)/);
+  // CUATRO ambitos. `unit_type` volvio en el frente 25: la pantalla lo ofrecia y no habia columna.
+  assert.match(create, /unit_scope_type IN \('unit_exact', 'context_exact', 'unit_type', 'all_units'\)/);
 
   // ⚠️ SIN LA PROSA, y no es un detalle: el comentario de esa columna NOMBRA los dos ambitos que se
   // retiraron, porque explica por que se fueron. Buscarlos sobre el texto crudo hacia fallar el
   // aserto justo por estar explicado. Es la misma leccion que `check-mapa-tablas.mjs` lleva escrita
   // en su `sinProsa()`: una comprobacion que mira los comentarios castiga al que explica.
   const sinProsa = create.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
-  assert.doesNotMatch(sinProsa, /unit_subtree|unit_type_id/);
+  assert.doesNotMatch(sinProsa, /unit_subtree/);
+  // El tipo de unidad tiene columna, y dos restricciones dicen donde puede aparecer.
+  assert.match(sinProsa, /^\s*unit_type_id INT NULL,/m);
+  assert.match(sinProsa, /ck_participantes_ambito CHECK/);
+  assert.match(sinProsa, /unit_scope_type = 'unit_type'\s+AND unit_id IS NULL\s+AND unit_type_id IS NOT NULL/);
+  assert.match(sinProsa, /ck_participantes_tipo_solo_su_ambito CHECK/);
 });
 
 test("participantes_declarados: el hueco de firma vive aqui, no en el paso", () => {

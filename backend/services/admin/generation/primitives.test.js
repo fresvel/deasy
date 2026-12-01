@@ -47,22 +47,20 @@ test("resolveScopeForStep: un ámbito NO context_* no hereda la unidad del conte
   assert.equal(scope.unitId, null, "all_units no debe heredar la unidad");
 });
 
-// El ámbito `unit_type` se retiró en el paso 3b de la fase 4 del frente 24 (su único productor era
-// el JSONB `signers`, que ningún CHECK cubría), y con él `unitTypeId`: hoy el vocabulario son TRES
-// ámbitos y ninguno mira el tipo de unidad. Este test fija que la clave YA NO SALE — devolverla
-// afirmaría que algo la usa.
-test("resolveScopeForStep: ya no resuelve tipo de unidad, ni heredado ni declarado", () => {
+// El ámbito `unit_type` volvió en el frente 25 (T26, paso b). El tipo es el ESCRITO en el
+// participante; el del documento no se hereda, porque este ámbito no pregunta por él.
+test("resolveScopeForStep: el tipo de unidad es el declarado, nunca el heredado", () => {
   const heredado = resolveScopeForStep({ unit_scope_type: "unit_type" }, { scope_unit_type_id: 2 });
-  assert.equal(heredado.unitTypeId, undefined);
+  assert.equal(heredado.unitTypeId, null);
 
-  const propio = resolveScopeForStep({ unit_scope_type: "unit_type", unit_type_id: 9 }, { scope_unit_type_id: 2 });
-  assert.equal(propio.unitTypeId, undefined);
-  assert.deepEqual(Object.keys(propio).sort(), ["unitId", "unitScopeType"]);
+  const propio = resolveScopeForStep({ unit_scope_type: "unit_type", unit_type_id: 9 }, { scope_unit_type_id: 2, scope_unit_id: 5 });
+  assert.equal(propio.unitTypeId, 9);
+  assert.equal(propio.unitId, null, "por tipo no hereda la unidad del documento");
 });
 
 test("resolveScopeForStep tolera paso y contexto vacíos", () => {
   const scope = resolveScopeForStep(null, null);
-  assert.deepEqual(scope, { unitScopeType: "context_exact", unitId: null });
+  assert.deepEqual(scope, { unitScopeType: "context_exact", unitId: null, unitTypeId: null });
 });
 
 // --- applyRecipientPolicy ---

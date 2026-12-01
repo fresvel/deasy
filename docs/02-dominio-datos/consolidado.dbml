@@ -822,8 +822,9 @@ Table "participantes_declarados" {
   "resolver_type" text [not null, check: `resolver_type = ANY (ARRAY['task_assignee'::text, 'specific_person'::text, 'cargo_in_scope'::text])`, default: 'task_assignee']
   "persona_id" int4
   "cargo_id" int4
-  "unit_scope_type" text [not null, check: `unit_scope_type = ANY (ARRAY['unit_exact'::text, 'context_exact'::text, 'all_units'::text])`, default: 'context_exact']
+  "unit_scope_type" text [not null, check: `unit_scope_type = ANY (ARRAY['unit_exact'::text, 'context_exact'::text, 'unit_type'::text, 'all_units'::text])`, default: 'context_exact']
   "unit_id" int4
+  "unit_type_id" int4
   "slot" varchar(80) [note: '''EL HUECO EN EL PAPEL: el nombre con el que la maqueta embebe el token de este firmante (`{{ signatures.<slot>.token }}`), que queda impreso en el PDF y que el firmador busca para estampar en sus coordenadas. Es del PARTICIPANTE y no del paso: con un hueco por paso, un paso de tres firmantes imprimia el token del primero y los otros dos no tenian marca. Nulo en entrega.''']
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
@@ -1662,6 +1663,7 @@ Ref "fk_parroquias_clase":"clases_parroquia"."id" ?<? "parroquias"."clase_id"
 Ref "fk_participantes_declarados_cargo":"cargos"."id" ?<? "participantes_declarados"."cargo_id"
 Ref "fk_participantes_declarados_paso":"pasos_declarados"."id" <? "participantes_declarados"."paso_id" [delete: cascade]
 Ref "fk_participantes_declarados_persona":"persons"."id" ?<? "participantes_declarados"."persona_id"
+Ref "fk_participantes_declarados_tipo_unidad":"unit_types"."id" ?<? "participantes_declarados"."unit_type_id"
 Ref "fk_participantes_declarados_unidad":"units"."id" ?<? "participantes_declarados"."unit_id"
 Ref "fk_pasos_declarados_edicion":"ediciones"."id" ?<? "pasos_declarados"."edicion_id"
 Ref "fk_pasos_declarados_entregable":"task_items"."id" ?<? "pasos_declarados"."task_item_id" [delete: cascade]

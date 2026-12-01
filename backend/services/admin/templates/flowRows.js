@@ -111,6 +111,7 @@ const resolverDeParticipante = (participante = {}) => {
     const ambito = String(participante.unitScopeType || "").trim();
     if (ambito) resolver.unit_scope_type = ambito;
     if (participante.unitId) resolver.unit_id = Number(participante.unitId);
+    if (participante.unitTypeId) resolver.unit_type_id = Number(participante.unitTypeId);
   }
   if (type === "specific_person" && participante.personaId) {
     resolver.person_id = Number(participante.personaId);
@@ -214,6 +215,7 @@ export const copyAuthoredFlowToArtifact = async (
           cargoId: parte.cargoId,
           unitScopeType: parte.unitScopeType,
           unitId: parte.unitId,
+          unitTypeId: parte.unitTypeId,
           slot: parte.slot,
         })),
       })),

@@ -25,7 +25,7 @@
 // pero esa entrada viene de un FORMULARIO. Un valor retirado que llegue por ahi tiene que morir con
 // un mensaje que diga cual y de donde, no con una violacion de CHECK.
 const RESOLUTORES = new Set(["task_assignee", "specific_person", "cargo_in_scope"]);
-const AMBITOS = new Set(["unit_exact", "context_exact", "all_units"]);
+const AMBITOS = new Set(["unit_exact", "context_exact", "unit_type", "all_units"]);
 
 const exigeVocabulario = (valor, permitidos, campo, contexto) => {
   const v = String(valor || "").trim();
@@ -65,6 +65,7 @@ export const participantesDeUnPasoDeEntrega = (step, contexto) => [{
     step.unitScopeType ?? step.unit_scope_type ?? "unit_exact", AMBITOS, "unit_scope_type", contexto
   ),
   unitId: numero(step.unitId ?? step.unit_id),
+  unitTypeId: numero(step.unitTypeId ?? step.unit_type_id),
   slot: null,
 }];
 
@@ -78,6 +79,7 @@ export const participantesDeUnPasoDeFirma = (step, contexto) => {
       assignedPersonId: step.assignedPersonId,
       unitScopeType: step.unitScopeType,
       unitId: step.unitId,
+      unitTypeId: step.unitTypeId,
       requiredCargoId: step.requiredCargoId,
     }];
 
@@ -93,6 +95,7 @@ export const participantesDeUnPasoDeFirma = (step, contexto) => {
       AMBITOS, "unit_scope_type", `${contexto}, firmante ${i + 1}`
     ),
     unitId: numero(firmante.unitId ?? firmante.unit_id),
+    unitTypeId: numero(firmante.unitTypeId ?? firmante.unit_type_id),
     // UN HUECO POR FIRMANTE. El paso traia uno solo, asi que el primero conserva el del paso y los
     // demas se derivan de el: sin esto, N-1 firmantes no tendrian marca en el PDF. Que no se repita
     // dentro del documento lo impone `trg_participantes_slot_unico`.
@@ -131,10 +134,11 @@ export const reemplazarReceta = async (connection, { origen, origenId, accion, p
     for (const parte of paso.participantes) {
       await connection.query(
         `INSERT INTO participantes_declarados (
-           paso_id, orden, resolver_type, persona_id, cargo_id, unit_scope_type, unit_id, slot
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           paso_id, orden, resolver_type, persona_id, cargo_id, unit_scope_type, unit_id,
+           unit_type_id, slot
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [pasoId, parte.orden, parte.resolverType, parte.personaId, parte.cargoId,
-         parte.unitScopeType, parte.unitId, parte.slot]
+         parte.unitScopeType, parte.unitId, parte.unitTypeId ?? null, parte.slot]
       );
     }
   }
@@ -158,7 +162,8 @@ import { leerRecetaPorVinculo } from "./consulta/recetaPorVinculo.js";
 const SELECT_PASOS = `
   SELECT p.id, p.orden, p.code, p.nombre,
          pa.id AS participante_id, pa.orden AS participante_orden,
-         pa.resolver_type, pa.persona_id, pa.cargo_id, pa.unit_scope_type, pa.unit_id, pa.slot
+         pa.resolver_type, pa.persona_id, pa.cargo_id, pa.unit_scope_type, pa.unit_id,
+         pa.unit_type_id, pa.slot
     FROM pasos_declarados p
     INNER JOIN participantes_declarados pa ON pa.paso_id = p.id`;
 
@@ -183,6 +188,7 @@ const agrupar = (filas) => {
       cargoId: f.cargo_id ?? null,
       unitScopeType: f.unit_scope_type,
       unitId: f.unit_id ?? null,
+      unitTypeId: f.unit_type_id ?? null,
       slot: f.slot ?? null,
     });
   }

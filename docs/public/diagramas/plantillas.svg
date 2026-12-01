@@ -294,7 +294,7 @@
 <g id="participantes_declarados" class="node">
 <title>participantes_declarados</title>
 <g id="a_participantes_declarados"><a xlink:title="participantes_declarados&#10;QUIEN HACE EL PASO: un participante por cada persona o cargo que el paso convoca, en su `orden`. Un paso de entrega tiene UNO; uno de firma puede tener varios. Antes los firmantes vivian dentro de un JSONB sin validar que mandaba sobre las columnas del paso &#45;&#45;el defecto 1.19&#45;&#45;; a filas entran bajo los mismos dos CHECK que cierran su vocabulario.">
-<ellipse fill="none" stroke="black" stroke-width="0" cx="2613.99" cy="-1019.52" rx="357.59" ry="469.54"/>
+<ellipse fill="none" stroke="black" stroke-width="0" cx="2613.99" cy="-989.52" rx="357.59" ry="511.89"/>
 <polygon fill="#1d71b8" stroke="transparent" points="2362.99,-1289.52 2362.99,-1349.52 2864.99,-1349.52 2864.99,-1289.52 2362.99,-1289.52"/>
 <polygon fill="none" stroke="#29235c" points="2362.99,-1289.52 2362.99,-1349.52 2864.99,-1349.52 2864.99,-1289.52 2362.99,-1289.52"/>
 <text text-anchor="start" x="2373.91" y="-1310.72" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#ffffff"> &#160;&#160;&#160;&#160;&#160;&#160;participantes_declarados &#160;&#160;&#160;&#160;&#160;&#160;</text>
@@ -343,15 +343,19 @@
 <text text-anchor="start" x="2802.42" y="-830.72" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">int4</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="2362.99,-749.52 2362.99,-809.52 2864.99,-809.52 2864.99,-749.52 2362.99,-749.52"/>
 <polygon fill="none" stroke="#29235c" points="2362.99,-749.52 2362.99,-809.52 2864.99,-809.52 2864.99,-749.52 2362.99,-749.52"/>
-<text text-anchor="start" x="2373.99" y="-769.72" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">slot &#160;&#160;&#160;</text>
-<text text-anchor="start" x="2690.43" y="-770.72" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">varchar(80)</text>
+<text text-anchor="start" x="2373.99" y="-769.72" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">unit_type_id &#160;&#160;&#160;</text>
+<text text-anchor="start" x="2802.42" y="-770.72" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">int4</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="2362.99,-689.52 2362.99,-749.52 2864.99,-749.52 2864.99,-689.52 2362.99,-689.52"/>
 <polygon fill="none" stroke="#29235c" points="2362.99,-689.52 2362.99,-749.52 2864.99,-749.52 2864.99,-689.52 2362.99,-689.52"/>
-<text text-anchor="start" x="2373.99" y="-709.72" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">created_at &#160;&#160;&#160;</text>
-<text text-anchor="start" x="2667.34" y="-710.72" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
-<text text-anchor="start" x="2814.9" y="-710.72" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
-<text text-anchor="start" x="2823.79" y="-710.72" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
-<polygon fill="none" stroke="#29235c" stroke-width="2" points="2361.99,-688.52 2361.99,-1350.52 2865.99,-1350.52 2865.99,-688.52 2361.99,-688.52"/>
+<text text-anchor="start" x="2373.99" y="-709.72" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">slot &#160;&#160;&#160;</text>
+<text text-anchor="start" x="2690.43" y="-710.72" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">varchar(80)</text>
+<polygon fill="#e7e2dd" stroke="transparent" points="2362.99,-629.52 2362.99,-689.52 2864.99,-689.52 2864.99,-629.52 2362.99,-629.52"/>
+<polygon fill="none" stroke="#29235c" points="2362.99,-629.52 2362.99,-689.52 2864.99,-689.52 2864.99,-629.52 2362.99,-629.52"/>
+<text text-anchor="start" x="2373.99" y="-649.72" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">created_at &#160;&#160;&#160;</text>
+<text text-anchor="start" x="2667.34" y="-650.72" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
+<text text-anchor="start" x="2814.9" y="-650.72" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
+<text text-anchor="start" x="2823.79" y="-650.72" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
+<polygon fill="none" stroke="#29235c" stroke-width="2" points="2361.99,-628.52 2361.99,-1350.52 2865.99,-1350.52 2865.99,-628.52 2361.99,-628.52"/>
 </a>
 </g>
 </g>

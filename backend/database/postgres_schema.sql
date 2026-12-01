@@ -4224,17 +4224,22 @@ CREATE TABLE IF NOT EXISTS plantillas.participantes_declarados (
     CHECK (resolver_type IN ('task_assignee', 'specific_person', 'cargo_in_scope')) NOT NULL DEFAULT 'task_assignee',
   persona_id INT NULL,
   cargo_id INT NULL,
-  -- DONDE SE BUSCA ESE CARGO. TRES valores, y eran cinco: `unit_subtree` y `unit_type` NO LOS
-  -- PRODUCE NINGUNA PANTALLA --el editor de pasos ofrece dos ambitos y el constructor de runtime
-  -- emite `unit_exact` o `all_units`--. Ojo al confundirlos con los de `process_target_rules`, que
-  -- es OTRA columna con el mismo nombre: aquella reparte el proceso, esta busca una persona.
+  -- DONDE SE BUSCA ESE CARGO. CUATRO valores. Ojo al confundirlos con los de `lineas`, que es OTRA
+  -- columna con el mismo nombre: aquella reparte el proceso, esta busca una persona.
   --   unit_exact    -> la unidad escrita en el participante
   --   context_exact -> la unidad DEL DOCUMENTO. Es lo que hace el paso reutilizable: "el
   --                    coordinador de la carrera a la que pertenezca esto", declarado una vez
+  --   unit_type     -> todas las unidades de un tipo: "los directores de Escuela"
   --   all_units     -> sin acotar
+  --
+  -- `unit_type` VOLVIO (frente 25, F25.P1.T26 paso b). Se habia retirado con el motivo "ninguna
+  -- pantalla lo produce", y era falso: el editor de pasos lo ofrecia, y al guardar el escritor lo
+  -- rechazaba con un 400 porque no habia columna donde dejar el tipo. `unit_subtree` sigue fuera.
   unit_scope_type TEXT CONSTRAINT chk_participantes_unit_scope_type
-    CHECK (unit_scope_type IN ('unit_exact', 'context_exact', 'all_units')) NOT NULL DEFAULT 'context_exact',
+    CHECK (unit_scope_type IN ('unit_exact', 'context_exact', 'unit_type', 'all_units')) NOT NULL DEFAULT 'context_exact',
   unit_id INT NULL,
+  -- El tipo de unidad del ambito `unit_type`, y de ningun otro: lo cierra el CHECK de abajo.
+  unit_type_id INT NULL,
   -- EL HUECO EN EL PAPEL, y esta aqui y no en el paso por un fallo medido. Un `slot` es un sitio
   -- fisico: la maqueta imprime ahi el token de UNA persona (`{{ signatures.<slot>.token }}`), queda
   -- impreso en el PDF como texto, y el firmador BUSCA ESE TEXTO para estampar en sus coordenadas.
@@ -4245,7 +4250,28 @@ CREATE TABLE IF NOT EXISTS plantillas.participantes_declarados (
   CONSTRAINT fk_participantes_declarados_paso FOREIGN KEY (paso_id) REFERENCES pasos_declarados(id) ON DELETE CASCADE,
   CONSTRAINT fk_participantes_declarados_persona FOREIGN KEY (persona_id) REFERENCES persons(id),
   CONSTRAINT fk_participantes_declarados_cargo FOREIGN KEY (cargo_id) REFERENCES cargos(id),
-  CONSTRAINT fk_participantes_declarados_unidad FOREIGN KEY (unit_id) REFERENCES units(id)
+  CONSTRAINT fk_participantes_declarados_unidad FOREIGN KEY (unit_id) REFERENCES units(id),
+  CONSTRAINT fk_participantes_declarados_tipo_unidad FOREIGN KEY (unit_type_id) REFERENCES unit_types(id),
+  -- UN PARTICIPANTE POR CARGO VA COMPLETO: lleva cargo, y cada ambito lleva SU columna y ninguna
+  -- otra. Sin esto era legal un "por cargo" sin cargo --el resolutor devolvia lista vacia y no
+  -- firmaba nadie, en silencio-- o un `unit_exact` sin unidad.
+  --
+  -- Solo mira `cargo_in_scope` A PROPOSITO: los otros dos resolutores guardan todavia un ambito de
+  -- relleno que no significa nada para ellos (paso e de la misma tarea). Exigirles forma aqui
+  -- rechazaria todo paso de "responsable del entregable".
+  CONSTRAINT ck_participantes_ambito CHECK (
+    resolver_type <> 'cargo_in_scope'
+    OR (cargo_id IS NOT NULL AND (
+          (unit_scope_type = 'all_units'     AND unit_id IS NULL     AND unit_type_id IS NULL)
+       OR (unit_scope_type = 'context_exact' AND unit_id IS NULL     AND unit_type_id IS NULL)
+       OR (unit_scope_type = 'unit_exact'    AND unit_id IS NOT NULL AND unit_type_id IS NULL)
+       OR (unit_scope_type = 'unit_type'     AND unit_id IS NULL     AND unit_type_id IS NOT NULL)
+    ))
+  ),
+  -- Y el tipo de unidad no aparece en ningun otro sitio.
+  CONSTRAINT ck_participantes_tipo_solo_su_ambito CHECK (
+    unit_type_id IS NULL OR (resolver_type = 'cargo_in_scope' AND unit_scope_type = 'unit_type')
+  )
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_participantes_declarados_orden
   ON participantes_declarados (paso_id, orden);
