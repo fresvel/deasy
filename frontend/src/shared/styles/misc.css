@@ -31,14 +31,23 @@
        Primero fue una caja blanca de cuatro bordes; luego una caja con degradado azul («típica de
        IA»); luego dos rayas sobre fondo blanco, que seguían leyéndose como caja porque el blanco
        dibujaba los lados de arriba y de la derecha contra el gris de la página. Queda SIN FONDO:
-       sólo la raya izquierda (4 px) y la de abajo (2 px), en el azul oscuro de marca, que se
+       sólo la raya izquierda y la de abajo, de 2 px, en el azul oscuro de marca, que se
        juntan en una curva y no en ángulo recto, con la sombra bajo la raya de abajo. */
     .deasy-page-header--hero {
-        @apply rounded-bl-2xl border-b-2 border-l-4 bg-transparent py-4 pr-2 pl-6 text-navy;
+        @apply relative rounded-bl-2xl border-b-2 border-l-2 bg-transparent py-4 pr-2 pl-6 text-navy;
         border-color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
-        /* Sólo bajo la raya de abajo. Una sombra lateral para la izquierda se escapaba por el
-           borde superior y volvía a dibujar el lado de arriba de la caja. */
         box-shadow: 0 8px 10px -8px rgba(var(--elev-ink-rgb), 0.28);
+    }
+
+    /* LA SOMBRA DE LA RAYA VERTICAL (prueba del dueño, 2026-12-01: raya de 2 px como la de abajo,
+       con una sombra del mismo azul más marcada). Es un elemento propio pegado por dentro a la
+       raya y no un `box-shadow`: la sombra hacia fuera se escapaba por el borde superior, y la
+       `inset` también sombreaba arriba; las dos volvían a dibujar el lado de arriba de la caja.
+       Este bloque empieza y acaba donde la raya, y dobla con ella en la esquina. */
+    .deasy-page-header--hero::before {
+        @apply pointer-events-none absolute top-0 bottom-0 left-0 w-3 rounded-bl-xl;
+        content: "";
+        background: linear-gradient(to right, color-mix(in srgb, var(--color-primary) 30%, transparent), transparent);
     }
 
     /* DOS LÍNEAS A LA ALTURA DE LA IMAGEN (dueño, 2026-12-01). Arriba el título grande con su
