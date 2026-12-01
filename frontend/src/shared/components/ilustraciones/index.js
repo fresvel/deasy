@@ -34,7 +34,6 @@ import IlusDepartment from "./IlusDepartment.vue";
 import IlusDiploma1 from "./IlusDiploma1.vue";
 import IlusDiploma2 from "./IlusDiploma2.vue";
 import IlusDocument from "./IlusDocument.vue";
-import IlusFeedback from "./IlusFeedback.vue";
 import IlusFile from "./IlusFile.vue";
 import IlusFilingCabinet from "./IlusFilingCabinet.vue";
 import IlusFlowChart from "./IlusFlowChart.vue";
@@ -105,10 +104,8 @@ const POR_CLAVE = {
   "nueva-plantilla": IlusPlus,
   "mis-procesos": IlusWorkflow,
   "centro-de-firmas": IlusSignature,
-  "mis-envios": IlusFeedback,
   "centro-documental": IlusFilingCabinet,
   "mi-dossier": IlusBusinessContact,
-  "mis-cargos": IlusBriefcase,
   "mis-unidades": IlusOrganization,
   "formacion": IlusGraduationCap,
   "experiencia": IlusBriefcase,

@@ -253,13 +253,17 @@ const {
   }
 });
 
+// Cada entrada del aside lleva a la pantalla que nombra. «Mis procesos» vive dentro de /home: va
+// con `?section=processes`, que HomeView lee al montar y abre (F32.P3.T6). Antes caía en la
+// portada sin abrir nada, porque HomeView no leía la query.
 const openWorkspaceSection = (key) => {
   const destinos = {
+    processes: { name: "home", query: { section: "processes" } },
     signatures: { name: "home-signatures" },
     documents: { name: "home-documents" },
     dossier: { name: "perfil" }
   };
-  router.push(destinos[key] || { name: "home", query: { section: key } });
+  if (destinos[key]) router.push(destinos[key]);
 };
 
 onMounted(load);

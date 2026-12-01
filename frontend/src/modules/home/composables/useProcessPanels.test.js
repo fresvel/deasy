@@ -16,7 +16,6 @@ const montar = ({
   selectedIds = [],
   userId = 7,
   getPanel = vi.fn(async (_u, definitionId) => panelDe(definitionId)),
-  showCargosPanel = false,
   showProcessesPanel = false,
   selectedGroupId = null,
   activeConsolidatedUnitTab = null,
@@ -29,7 +28,6 @@ const montar = ({
     selectedConsolidatedProcessIds: ref(selectedIds),
     selectedGroupId: ref(selectedGroupId),
     selectedProcessContext: ref(selectedProcessContext),
-    showCargosPanel: ref(showCargosPanel),
     showProcessesPanel: ref(showProcessesPanel)
   };
   const resetTaskListFilters = vi.fn();
@@ -147,12 +145,6 @@ describe("useProcessPanels", () => {
     });
 
     describe("alcance de unidad", () => {
-      it("desde 'Mis cargos' usa el unit_id de la tarjeta", async () => {
-        const { panels, getPanel } = montar({ showCargosPanel: true, selectedGroupId: 55 });
-        await panels.loadSelectedProcessPanel({ process_definition_id: 1, unit_id: "8" });
-        expect(getPanel).toHaveBeenCalledWith(7, 1, 8);
-      });
-
       it("desde la vista consolidada usa la pestaña de unidad activa", async () => {
         const { panels, getPanel } = montar({ showProcessesPanel: true, activeConsolidatedUnitTab: "4" });
         await panels.loadSelectedProcessPanel({ process_definition_id: 1, unit_id: "8" });

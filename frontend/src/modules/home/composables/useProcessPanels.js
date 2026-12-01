@@ -22,7 +22,6 @@ export function useProcessPanels({
   selectedConsolidatedProcessIds,
   selectedGroupId,
   selectedProcessContext,
-  showCargosPanel,
   showProcessesPanel,
 }) {
   // --- Estado propio -------------------------------------------------------
@@ -78,14 +77,13 @@ export function useProcessPanels({
     processActionMessage.value = null;
     try {
       // Filtrar por unidad solo cuando hay contexto explícito de unidad:
-      // - Desde panel "Mis cargos": unit_id viene del card de la unidad específica
-      // - Desde sidebar con unidad seleccionada: selectedGroupId apunta a esa unidad
-      // - Desde sidebar "Todas las unidades" (selectedGroupId=null): sin filtro
-      const scopeUnitId = showCargosPanel.value
-        ? (process?.unit_id ? Number(process.unit_id) : null)
-        : showProcessesPanel.value
-          ? (activeConsolidatedUnitTab.value ? Number(activeConsolidatedUnitTab.value) : null)
-          : (selectedGroupId.value ? Number(selectedGroupId.value) : null);
+      // - Desde la vista consolidada «Mis procesos»: la pestaña de unidad activa
+      // - Con unidad seleccionada: selectedGroupId apunta a esa unidad
+      // - Con "Todas las unidades" (selectedGroupId=null): sin filtro
+      // (El panel «Mis cargos», que filtraba por el unit_id de su tarjeta, salió en F32.P4.T5.)
+      const scopeUnitId = showProcessesPanel.value
+        ? (activeConsolidatedUnitTab.value ? Number(activeConsolidatedUnitTab.value) : null)
+        : (selectedGroupId.value ? Number(selectedGroupId.value) : null);
       const panel = await processPanelService.getPanel(userId, definitionId, scopeUnitId);
       if (panel?.definition && process?.access_source) {
         panel.definition.access_source = process.access_source;

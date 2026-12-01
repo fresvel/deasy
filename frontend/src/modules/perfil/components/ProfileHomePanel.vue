@@ -36,6 +36,9 @@
         />
       </template>
     </AppPanelesConPestana>
+
+    <!-- Los cargos de la persona con su tipo de puesto, de sólo lectura (F32.P4.T5). -->
+    <MisCargosPanel class="mt-6" :persona-id="currentUser?.id ?? currentUser?._id ?? null" />
   </div>
 </template>
 
@@ -58,6 +61,7 @@ import AppPanelesConPestana from "@/shared/components/layout/AppPanelesConPestan
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { PROFILE_CONTEXT, PROFILE_SECTIONS } from "@/modules/perfil/profileSections.js";
 import TarjetaCertificados from "@/modules/firmas/components/TarjetaCertificados.vue";
+import MisCargosPanel from "@/modules/perfil/components/MisCargosPanel.vue";
 
 const router = useRouter();
 /* 🪤 `photo` ES UN REF Y EN EL TEMPLATE NO LLEVA `.value`. El markup escribia

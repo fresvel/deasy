@@ -203,161 +203,8 @@
 
         <template v-else-if="!selectedProcessKey && !processPanelLoading">
 
-          <!-- Panel: Mis unidades -->
-          <div v-if="showUnitsPanel" class="flex flex-col gap-6">
-            <AppPageHeader title="Mis unidades">
-              <template #actions>
-                <AppBackButton @click="showUnitsPanel = false" />
-              </template>
-            </AppPageHeader>
-            <AppEmpty v-if="!unitsPanelData.length">
-              No hay unidades con procesos asignados.
-            </AppEmpty>
-            <template v-else>
-              <div class="deasy-inline-tabs" role="tablist">
-                <button
-                  v-for="unit in unitsPanelData"
-                  :key="unit.id"
-                  type="button"
-                  role="tab"
-                  class="deasy-inline-tab"
-                  :class="activeUnitPanelTab === unit.id ? 'deasy-inline-tab--active' : ''"
-                  :aria-selected="activeUnitPanelTab === unit.id"
-                  @click="activeUnitPanelTab = unit.id"
-                >
-                  <IconBuilding class="deasy-inline-tab__icon" />
-                  {{ unit.name }}
-                </button>
-              </div>
-              <template v-for="unit in unitsPanelData" :key="unit.id">
-                <div v-if="activeUnitPanelTab === unit.id" class="flex flex-col gap-6">
-                  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                    <section class="deasy-card p-6 flex flex-col gap-4">
-                      <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                          <div v-if="unit.groupName" class="deasy-overline">{{ unit.groupName }}</div>
-                          <h3 class="deasy-title deasy-title--panel mt-1 leading-snug">{{ unit.name }}</h3>
-                        </div>
-                      </div>
-                      <div v-if="!unit.processes.length" class="text-sm font-medium text-muted italic">
-                        Sin procesos asignados.
-                      </div>
-                      <div v-else class="flex flex-col gap-2">
-                        <div class="deasy-overline">Procesos disponibles</div>
-                        <button
-                          v-for="process in unit.processes"
-                          :key="process.process_definition_id || process.id"
-                          type="button"
-                          class="deasy-picker"
-                          @click="handleProcessSelect(process)"
-                        >
-                          <span class="deasy-nav-item__icon" :class="workspaceIconToneClass(processIconMeta(process).tone)">
-                            <component :is="processIconMeta(process).icon" class="h-4.5 w-4.5 shrink-0" />
-                          </span>
-                          <span class="flex min-w-0 flex-1 flex-col gap-2">
-                            <strong class="text-sm font-semibold text-strong leading-tight">{{ routedMenuLabel(process) }}</strong>
-                          </span>
-                          <span v-if="process.is_routed" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-100 px-1.5 py-0.5 text-theme-xs font-bold text-primary"><IconSend class="h-2.5 w-2.5" />Envíos</span>
-                          <IconArrowRight class="h-4 w-4 shrink-0 text-muted" />
-                        </button>
-                      </div>
-                    </section>
-                  </div>
-                </div>
-              </template>
-            </template>
-          </div>
-
-          <!-- Panel: Mis cargos -->
-          <div v-else-if="showCargosPanel" class="flex flex-col gap-6">
-
-            <!-- Cabecera con botón volver -->
-            <AppActionBar>
-              <AppBackButton @click="showCargosPanel = false" />
-            </AppActionBar>
-
-            <AppEmpty v-if="!cargosPanelData.length">
-              No hay cargos asignados para mostrar.
-            </AppEmpty>
-            <template v-else>
-              <!-- Tabs: uno por cargo -->
-              <div class="deasy-inline-tabs" role="tablist">
-                <button
-                  v-for="cargo in cargosPanelData"
-                  :key="cargo.id"
-                  type="button"
-                  role="tab"
-                  class="deasy-inline-tab"
-                  :class="activeCargoPanelTab === cargo.id ? 'deasy-inline-tab--active' : ''"
-                  :aria-selected="activeCargoPanelTab === cargo.id"
-                  @click="activeCargoPanelTab = cargo.id"
-                >
-                  <IconBriefcase class="deasy-inline-tab__icon" />
-                  {{ cargo.name }}
-                </button>
-              </div>
-
-              <!-- Contenido del tab activo -->
-              <template v-for="cargo in cargosPanelData" :key="cargo.id">
-                <div v-if="activeCargoPanelTab === cargo.id" class="flex flex-col gap-6">
-
-                  <!-- Unidades donde está activo este cargo -->
-                  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                    <section
-                      v-for="pos in cargo.positions"
-                      :key="pos.unitId"
-                      class="deasy-card p-6 flex flex-col gap-4"
-                    >
-                      <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                          <div class="deasy-overline">{{ pos.groupName }}</div>
-                          <h3 class="deasy-title deasy-title--panel mt-1 leading-snug">{{ pos.unitName }}</h3>
-                        </div>
-                        <span
-                          v-if="pos.positionType"
-                          class="deasy-overline shrink-0 inline-flex items-center rounded-2xl px-2.5 py-1"
-                          :class="{
-                            'deasy-icon-box--success': pos.positionType === 'real',
-                            'deasy-icon-box--info': pos.positionType === 'simbolico',
-                            'deasy-icon-box--warning': pos.positionType === 'promocion',
-                          }"
-                        >
-                          {{ { real: 'Real', simbolico: 'Simbólico', promocion: 'Promoción' }[pos.positionType] ?? pos.positionType }}
-                        </span>
-                      </div>
-
-                      <div v-if="!pos.processes.length" class="text-sm font-medium text-muted italic">
-                        Sin procesos asignados.
-                      </div>
-                      <div v-else class="flex flex-col gap-2">
-                        <div class="deasy-overline">Procesos disponibles</div>
-                        <button
-                          v-for="process in pos.processes"
-                          :key="process.process_definition_id || process.id"
-                          type="button"
-                          class="deasy-picker"
-                          @click="handleProcessSelect(process)"
-                        >
-                          <span class="deasy-nav-item__icon" :class="workspaceIconToneClass(processIconMeta(process).tone)">
-                            <component :is="processIconMeta(process).icon" class="h-4.5 w-4.5 shrink-0" />
-                          </span>
-                          <span class="flex min-w-0 flex-1 flex-col gap-2">
-                            <strong class="text-sm font-semibold text-strong leading-tight">{{ routedMenuLabel(process) }}</strong>
-                          </span>
-                          <span v-if="process.is_routed" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-100 px-1.5 py-0.5 text-theme-xs font-bold text-primary"><IconSend class="h-2.5 w-2.5" />Envíos</span>
-                          <IconArrowRight class="h-4 w-4 shrink-0 text-muted" />
-                        </button>
-                      </div>
-                    </section>
-                  </div>
-
-                </div>
-              </template>
-            </template>
-          </div>
-
           <!-- Dashboard normal -->
-          <div v-else class="flex flex-col gap-6">
+          <div class="flex flex-col gap-6">
 
             <!-- Error banner -->
             <AppAlert class="flex items-center gap-3" v-if="homeErrorMessage">
@@ -1013,56 +860,6 @@
  />
 
     <AppModalShell
-      ref="mySendsModal"
-      labelled-by="my-sends-modal-title"
-      title="Mis envíos"
-      size="xl"
-      content-class="shadow border-0"
-      body-class="pt-4"
-    >
-      <div class="flex flex-col gap-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="m-0 text-sm font-medium text-muted">Documentos que has enviado/endosado. Lo que te envían llega a tu Centro de firmas.</p>
-          <label v-if="mySendsTypes.length > 1" class="flex items-center gap-2 text-sm">
-            <span class="deasy-form-label">Tipo</span>
-            <select v-model="mySendsTypeFilter" class="deasy-control deasy-control--select">
-              <option value="all">Todos</option>
-              <option v-for="t in mySendsTypes" :key="t.id" :value="t.id">{{ t.name }}</option>
-            </select>
-          </label>
-        </div>
-
-        <div v-if="mySendsLoading" class="text-sm text-muted">Cargando envíos…</div>
-        <AppEmpty v-else-if="!filteredMySends.length">
-          Aún no has enviado ningún documento.
-        </AppEmpty>
-        <ul v-else class="m-0 flex flex-col gap-2 p-0 list-none">
-          <li v-for="s in filteredMySends" :key="`send-${s.id}`" class="flex flex-wrap items-center justify-between gap-2 deasy-card px-4 py-3">
-            <div class="flex min-w-0 flex-col gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <AppTag variant="info">{{ s.process_name }}</AppTag>
-                <span class="text-sm font-semibold text-strong">{{ s.label || `Envío #${s.id}` }}</span>
-              </div>
-              <!-- EL «Para:» YA NO EXISTE (2026-08-23). Se leia de `task_items.target_person_id`, una
-                 columna que decia a quien iba dirigido el documento SIN que nadie la validara. Se retiro:
-                 el destinatario se deriva del FLUJO DE FIRMA —quien firma el recibido es quien recibe—.
-                 La vista de los routed se rediseña para enseñar ese flujo; hasta entonces, la pastilla
-                 marca el hueco en vez de dejar un dato en blanco. -->
-              <AppTag variant="neutral" dot class="self-start">Recorrido · futura implementación</AppTag>
-            </div>
-            <div class="flex items-center gap-3 text-xs text-muted">
-              <span>{{ String(s.created_at || '').slice(0, 10) }}</span>
-              <AppTag variant="neutral">{{ s.status }}</AppTag>
-            </div>
-          </li>
-        </ul>
-      </div>
-      <template #footer>
-        <AppCloseButton label="Cerrar" data-modal-dismiss />
-      </template>
-    </AppModalShell>
-
-    <AppModalShell
       ref="deliverableUploadModal"
       labelled-by="deliverable-upload-modal-title"
       :title="deliverableUploadModalTitle"
@@ -1277,7 +1074,6 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, onMounted, onBeforeUnmount, ref, nextTick, watch } from 'vue';
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
-import AppActionBar from "@/shared/components/layout/AppActionBar.vue";
 import { useWorkspaceChrome } from '@/shared/composables/useWorkspaceChrome.js';
 import { useRouter, useRoute } from 'vue-router';
 import AppWorkspaceShell from '@/layouts/workspace/AppWorkspaceShell.vue';
@@ -1321,12 +1117,8 @@ import {
   formatTriggerLabel,
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
-import {
-  resolveWorkspaceProcessIcon,
-  workspaceIconToneClass,
-} from '@/shared/utils/workspaceNavIcons.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconBuildingMonument, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconGlobe, IconHistory, IconHome2, IconInfoCircle, IconLayoutGrid, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconSquareCheck, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconBuildingMonument, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconGlobe, IconHistory, IconHome2, IconInfoCircle, IconLayoutGrid, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconSquareCheck, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -1348,15 +1140,11 @@ const resolveDeliverableGridColumns = () => {
 };
 
 const homeDashTab = ref('inicio');
-const showCargosPanel = ref(false);
-const showUnitsPanel = ref(false);
 const showProcessesPanel = ref(false);
 const activeConsolidatedUnitTab = ref(null);
 const activeConsolidatedCargoTab = ref(null);
 const selectedConsolidatedProcessIds = ref([]);
 const showProcessMultiSelect = ref(false);
-const activeCargoPanelTab = ref(null);
-const activeUnitPanelTab = ref(null);
 const deliverableGridColumns = ref(resolveDeliverableGridColumns());
 
 const handleResize = () => {
@@ -1377,9 +1165,7 @@ const handlePrimaryNavInteraction = async ({ active } = {}) => {
     return;
   }
   // Si hay un panel abierto, cerrarlo
-  if (showCargosPanel.value || showUnitsPanel.value || showProcessesPanel.value) {
-    showCargosPanel.value = false;
-    showUnitsPanel.value = false;
+  if (showProcessesPanel.value) {
     showProcessesPanel.value = false;
     return;
   }
@@ -1689,33 +1475,6 @@ const homeCargos = computed(() => {
 
 const homeCargoCount = computed(() => homeCargos.value.length);
 
-const cargosPanelData = computed(() => {
-  const cargoMap = new Map();
-  unitGroups.value.forEach((group) => {
-    (group.units || []).forEach((unit) => {
-      (unit.cargos || []).forEach((cargo) => {
-        if (!cargoMap.has(cargo.id)) {
-          cargoMap.set(cargo.id, { id: cargo.id, name: cargo.name, positions: [] });
-        }
-        cargoMap.get(cargo.id).positions.push({
-          unitId: unit.id,
-          unitName: unit.label || unit.name,
-          groupName: group.label || group.name,
-          positionType: cargo.position_type ?? null,
-          processes: cargo.processes || []
-        });
-      });
-    });
-  });
-  // Fallback: si no hay unit_groups, usar consolidated
-  if (!cargoMap.size) {
-    consolidatedCargos.value.forEach((cargo) => {
-      cargoMap.set(cargo.id, { id: cargo.id, name: cargo.name, positions: [{ unitName: '—', groupName: '—', positionType: cargo.position_type ?? null, processes: cargo.processes || [] }] });
-    });
-  }
-  return Array.from(cargoMap.values()).sort((a, b) => a.name.localeCompare(b.name));
-});
-
 const unitsPanelData = computed(() => {
   const unitMap = new Map();
   unitGroups.value.forEach((group) => {
@@ -1889,12 +1648,6 @@ const tarjetasDeInicio = computed(() => [
     abrir: () => navigateToGlobalSignaturePage()
   },
   {
-    key: "mis-envios",
-    title: "Mis envíos",
-    description: "Memos, oficios y otros documentos que endosaste, con su estado.",
-    abrir: () => openMySends()
-  },
-  {
     key: "centro-documental",
     title: "Centro documental",
     description: `${homeDocumentCount.value} documento(s) accesibles. Consulta y descarga los documentos accesibles de tu cuenta.`,
@@ -1905,18 +1658,6 @@ const tarjetasDeInicio = computed(() => [
     title: "Mi dossier",
     description: `${homeDossierCompletion.value}% completado · ${homeDossierTotal.value} registro(s). Gestiona tu perfil académico, experiencia y certificaciones.`,
     abrir: () => navigateTo("perfil")
-  },
-  {
-    key: "mis-cargos",
-    title: "Mis cargos",
-    description: `${homeCargoCount.value} cargo(s) asignado(s). Consulta las unidades y cargos vinculados a tu cuenta.`,
-    abrir: () => openCargosPanel()
-  },
-  {
-    key: "mis-unidades",
-    title: "Mis unidades",
-    description: `${unitsPanelData.value.length} unidad(es) activa(s). Revisa los procesos disponibles en cada una de tus unidades.`,
-    abrir: () => openUnitsPanel()
   }
 ].map((tarjeta) => ({ badge: "", ...tarjeta, icon: ilustracionDe(tarjeta.key) })));
 
@@ -1933,7 +1674,8 @@ const homeStats = computed(() => [
     value: homeUnitCount.value,
     detail: homePlural(homeCargoCount.value, 'cargo', 'cargos'),
     ilustracion: 'mis-unidades',
-    abrir: () => openUnitsPanel()
+    // Las unidades se recorren en «Mis procesos», cuyo primer nivel son ellas (F32.P4.T5).
+    abrir: () => scrollToProcessNav()
   },
   {
     label: 'Procesos',
@@ -2075,8 +1817,6 @@ const handleGroupDropdownOutsideClick = (event) => {
   }
 };
 
-const processIconMeta = (process = {}) => resolveWorkspaceProcessIcon(process);
-
 const resetTaskListFilters = () => {
   taskListFilters.value = {
     query: '',
@@ -2116,24 +1856,8 @@ const navigateToHome = async () => {
 const scrollToProcessNav = async () => {
   await navigateToHome();
   showProcessesPanel.value = true;
-  showCargosPanel.value = false;
-  showUnitsPanel.value = false;
   const firstUnit = unitsPanelData.value[0];
   if (firstUnit) await selectConsolidatedUnit(firstUnit);
-};
-
-const openCargosPanel = () => {
-  showCargosPanel.value = true;
-  showUnitsPanel.value = false;
-  showProcessesPanel.value = false;
-  activeCargoPanelTab.value = cargosPanelData.value[0]?.id ?? null;
-};
-
-const openUnitsPanel = () => {
-  showUnitsPanel.value = true;
-  showCargosPanel.value = false;
-  showProcessesPanel.value = false;
-  activeUnitPanelTab.value = unitsPanelData.value[0]?.id ?? null;
 };
 
 // Enruta los accesos directos del aside a los mismos destinos que las tarjetas del dashboard.
@@ -2142,14 +1866,21 @@ const openWorkspaceSection = (key) => {
   const destinos = {
     processes: scrollToProcessNav,
     signatures: navigateToGlobalSignaturePage,
-    sends: openMySends,
     documents: navigateToDocumentCenterPage,
     dossier: () => navigateTo('perfil'),
-    cargos: openCargosPanel,
-    units: openUnitsPanel,
   };
   destinos[key]?.();
   if (window.innerWidth < 1280) showMenu.value = false;
+};
+
+// El aside de las otras vistas del espacio (/home/documentos) llega aquí con `?section=<clave>`,
+// y la sección se abre al montar (F32.P3.T6). Se llama tras cargar el menú, porque «Mis procesos»
+// abre la primera de sus unidades. La query NO se limpia: `App.vue` pinta el <router-view> con
+// `:key="route.fullPath"`, así que un `router.replace` a /home remonta la vista y cierra lo que se
+// acaba de abrir (medido: la portada volvía a salir sola).
+const abrirSeccionPedida = () => {
+  const seccion = route.query.section;
+  if (typeof seccion === 'string' && seccion) openWorkspaceSection(seccion);
 };
 
 const selectConsolidatedUnit = async (unit) => {
@@ -2222,7 +1953,6 @@ const {
   selectedConsolidatedProcessIds,
   selectedGroupId,
   selectedProcessContext,
-  showCargosPanel,
   showProcessesPanel,
 });
 
@@ -2789,37 +2519,8 @@ const routedHeaderTitle = computed(() => (isDefaultRoutedProcess.value
   ? 'Tareas'
   : (selectedProcessContext.value?.name || selectedProcessPanel.value?.definition?.name || 'Proceso')));
 
-// R4: consolidado "Mis envíos" — todo lo que el usuario envió (routed) entre tipos, con filtro por tipo.
-const mySendsModal = ref(null);
-let mySendsModalInstance = null;
-const mySends = ref([]);
-// El aside: los accesos del espacio, con la insignia de envíos (`AppNavGroups`).
-const gruposDelAside = computed(() => gruposDelEspacio({ sendsCount: mySends.value.length }));
-const mySendsLoading = ref(false);
-const mySendsTypeFilter = ref('all');
-const mySendsTypes = computed(() => {
-  const set = new Map();
-  (mySends.value || []).forEach((s) => { if (s.process_name) set.set(String(s.process_id), s.process_name); });
-  return Array.from(set, ([id, name]) => ({ id, name }));
-});
-const filteredMySends = computed(() => {
-  const f = mySendsTypeFilter.value;
-  return (mySends.value || []).filter((s) => f === 'all' || String(s.process_id) === f);
-});
-const openMySends = async () => {
-  mySendsTypeFilter.value = 'all';
-  mySendsLoading.value = true;
-  mySendsModalInstance = Modal.getOrCreateInstance(mySendsModal.value?.el);
-  mySendsModalInstance?.show();
-  try {
-    const data = await processPanelService.listMySends(currentUserId.value);
-    mySends.value = Array.isArray(data?.sends) ? data.sends : [];
-  } catch {
-    mySends.value = [];
-  } finally {
-    mySendsLoading.value = false;
-  }
-};
+// El aside: los accesos del espacio (`AppNavGroups`).
+const gruposDelAside = gruposDelEspacio();
 
 const openDerivedTaskFromWorkspace = () => {
   const subject = deliverableWorkspaceSubject.value ? getDeliverableSubject(deliverableWorkspaceSubject.value) : null;
@@ -2931,6 +2632,7 @@ onMounted(async () => {
   }
   
   await loadUserMenu();
+  abrirSeccionPedida();
   await loadHomeData();
 });
 // Aqui vivia un watch(route.fullPath) que recargaba los datos al cambiar de ruta. Existia solo porque
