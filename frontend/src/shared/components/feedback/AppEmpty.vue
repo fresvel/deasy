@@ -1,7 +1,8 @@
 <template>
 
   <div class="deasy-empty">
-    <div v-if="iconoResuelto" class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--round deasy-icon-box--neutral deasy-icon-box--outlined">
+    <component :is="imagen" v-if="imagen" class="deasy-empty__imagen" aria-hidden="true" />
+    <div v-else-if="iconoResuelto" class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--round deasy-icon-box--neutral deasy-icon-box--outlined">
       <component :is="iconoResuelto" class="h-6 w-6" />
     </div>
     <p v-if="title" class="deasy-empty__title">{{ title }}</p>
@@ -45,6 +46,9 @@ import { IconInbox } from "@tabler/icons-vue";
 const props = defineProps({
   /* Un componente de icono, o `false` para no poner ninguno. Por defecto, la bandeja. */
   icon: { type: [Object, Function, Boolean], default: undefined },
+  /* Una ilustración a color (`Ilus*`, skill `deasy-ilustraciones`) en lugar del icono de trazo: la
+     de lo que falta. Empezó en el modal de certificados (dueño, 2026-12-01). Gana a `icon`. */
+  imagen: { type: [Object, Function], default: null },
   /* El titulo corto de una linea. Sin el, el vacio es solo su frase. */
   title: { type: String, default: "" },
 });

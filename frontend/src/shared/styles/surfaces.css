@@ -132,6 +132,11 @@
         @apply m-0 text-sm font-bold text-strong;
     }
 
+    /* La ilustración del vacío, suelta y sin caja: 64 px, como en la cabecera de portada. */
+    .deasy-empty__imagen {
+        @apply h-16 w-16 shrink-0;
+    }
+
     /* La version grande, para cuando ocupa una columna entera y no una fila. */
     .deasy-empty--lg {
         @apply p-8;

@@ -28,8 +28,8 @@
           Cargando certificados...
         </div>
 
-        <AppEmpty v-else-if="!certificates.length">
-          No hay certificados cargados.
+        <AppEmpty v-else-if="!certificates.length" :imagen="ilustracionDe('certificados-firma')" title="Aún no tienes certificados">
+          Suelta tu .p12 a la derecha para agregarlo.
         </AppEmpty>
 
         <div v-else class="flex flex-col gap-3">
@@ -74,37 +74,35 @@
         </div>
       </div>
 
+      <!-- AGREGAR UN CERTIFICADO (dueño, 2026-12-01). Primero sólo la zona de soltar: es la única
+           decisión que hay que tomar. El nombre, el predeterminado y el botón aparecen cuando ya
+           hay un archivo, con el nombre propuesto a partir del fichero. Se quitaron el título
+           «Subir certificado» y la nota sobre la contraseña y los endpoints: eran ruido. -->
       <div class="deasy-card p-4 flex flex-col gap-4">
-        <div>
-          <h4 class="deasy-title deasy-title--section">Subir certificado</h4>
-          <p class="text-xs text-muted m-0 mt-1">
-            El archivo `.p12` ya está protegido por contraseña. Solo los endpoints autenticados pueden descargarlo.
-          </p>
-        </div>
-
-        <div class="flex flex-col">
-          <label :for="fieldId('uploadlabel')" class="deasy-form-label">Nombre visible</label>
-          <input :id="fieldId('uploadlabel')" v-model="uploadLabel" type="text" class="deasy-control" placeholder="Ej: Token personal 2026" />
-        </div>
-
         <PdfDropField
-          title="Archivo .p12"
-          action-text="Arrastra o elige el .p12"
+          action-text="Arrastra o elige tu .p12"
           accept=".p12,application/x-pkcs12,application/octet-stream"
           :selected-file="selectedFile"
           @files-selected="onFilesSelected"
           @clear="clearSelectedFile"
- />
+        />
 
-        <SToggle v-model="uploadAsDefault" label="Marcar como predeterminado" label-position="end" />
+        <template v-if="selectedFile">
+          <div class="flex flex-col">
+            <label :for="fieldId('uploadlabel')" class="deasy-form-label">Nombre visible</label>
+            <input :id="fieldId('uploadlabel')" v-model="uploadLabel" type="text" class="deasy-control" placeholder="Ej: Token personal 2026" />
+          </div>
 
-        <AdminButton
-          variant="primary-outline"
-          :disabled="isUploading || !selectedFile"
-          @click="uploadCertificate"
-        >
-          {{ isUploading ? "Subiendo..." : "Guardar certificado" }}
-        </AdminButton>
+          <SToggle v-model="uploadAsDefault" label="Usar por defecto al firmar" label-position="end" />
+
+          <AdminButton
+            variant="primary-outline"
+            :disabled="isUploading"
+            @click="uploadCertificate"
+          >
+            {{ isUploading ? "Guardando..." : "Agregar certificado" }}
+          </AdminButton>
+        </template>
       </div>
     </div>
   </div>
@@ -112,6 +110,7 @@
 
 <script setup>
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed, onMounted, ref, watch, useId } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
