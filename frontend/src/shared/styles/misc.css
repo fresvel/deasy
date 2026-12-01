@@ -37,7 +37,9 @@
        raya de 4 px sin sombra (2026-12-01). */
     .deasy-page-header--hero {
         @apply rounded-bl-2xl border-b-2 border-l-4 bg-transparent py-4 pr-2 pl-6 text-navy;
-        border-color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+        /* Las rayas, en el color del marco oscuro (barra superior y lateral), prueba del dueño
+           2026-12-01. Antes, el primario oscurecido. */
+        border-color: var(--color-chrome);
         box-shadow: 0 8px 10px -8px rgba(var(--elev-ink-rgb), 0.28);
     }
 
