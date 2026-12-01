@@ -41,15 +41,18 @@
             :class="[isSelected(certificate.id) ? 'deasy-elegible--activa' : '']"
             @click="selectCertificate(certificate)"
           >
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-sm font-bold text-strong truncate">{{ certificate.label }}</span>
-                  <AppTag v-if="certificate.is_default" variant="info">Predeterminado</AppTag>
+            <!-- UNA FILA EN TRES ZONAS (dueño, 2026-12-01): la imagen del certificado, el texto en dos
+                 líneas —el nombre con su pastilla; el archivo y la fecha— y las acciones, todo
+                 centrado en vertical. La pastilla es la de los nodos del grafo (`outlined`). -->
+            <div class="flex items-center gap-3">
+              <component :is="ilustracionDe('certificados-firma')" class="h-10 w-10 shrink-0" aria-hidden="true" />
+              <div class="min-w-0 flex-1">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="truncate text-sm font-bold text-strong" :title="certificate.label">{{ certificate.label }}</span>
+                  <AppTag v-if="certificate.is_default" variant="info" outlined>Predeterminado</AppTag>
                 </div>
-                <div class="mt-1 text-xs text-muted break-all">{{ certificate.original_filename }}</div>
-                <div class="mt-1 text-xs text-muted">
-                  {{ formatDate(certificate.created_at) }}
+                <div class="mt-0.5 truncate text-xs text-muted" :title="certificate.original_filename">
+                  {{ certificate.original_filename }} · {{ formatDate(certificate.created_at) }}
                 </div>
               </div>
 
