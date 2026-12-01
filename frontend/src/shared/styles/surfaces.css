@@ -391,26 +391,18 @@
     .deasy-ilus-white { fill: var(--color-white); }
     /* ilustraciones:fin */
 
-    /* LA TARJETA CON DATO (2026-12-01): un número grande entre la imagen y el nombre, para las
-       estadísticas de `/home`. La imagen baja a 56 px y el hueco a 4 para que todo quepa en el
-       cuadrado de 174. */
-    .deasy-tile-simple--dato {
-        @apply gap-1;
-    }
-
-    .deasy-tile-simple--dato .deasy-tile-simple__icono.deasy-ilus {
-        @apply h-14 w-14;
-    }
-
-    .deasy-tile-simple__dato {
-        @apply text-2xl font-bold leading-none text-strong;
-    }
-
     /* El aviso: una cuenta en la esquina, para la tarjeta que tiene algo pendiente (las firmas
        de `/home`). Texto blanco sobre el ámbar 700, que da más de 4.5:1. */
     .deasy-tile-simple__aviso {
         @apply absolute right-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-theme-xs font-semibold text-white;
         background: var(--color-warning-700);
+    }
+
+    /* El dato (2026-12-01): la misma pastilla, en el azul informativo. Las estadísticas de
+       `/home` no piden nada, informan; el ámbar se queda para lo pendiente. Blanco sobre
+       `--color-info`: 5.86. */
+    .deasy-tile-simple__aviso--dato {
+        background: var(--color-info);
     }
 
     /* EL NOMBRE (dueño, 2026-11-30): un paso menos de tamaño y de peso —14/20 medio en vez de
