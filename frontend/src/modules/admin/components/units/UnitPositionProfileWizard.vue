@@ -43,7 +43,7 @@
 
     <template #footer>
       <div class="flex w-full items-center justify-between gap-3">
-        <AppButton v-if="current > 0" variant="neutral-outline" @click="current--">Atrás</AppButton>
+        <AppButton v-if="current > 0" variant="neutral-outline" icon-only title="Atrás" aria-label="Atrás" @click="current--"><IconArrowLeft class="h-5 w-5" /></AppButton>
         <span v-else></span>
         <div class="flex items-center gap-3">
           <AppButton variant="danger-outline" @click="$emit('close')">Cancelar</AppButton>
@@ -57,7 +57,7 @@
 
 <script setup>
 import { ref, computed, watch, useId } from "vue";
-import { IconCheck } from "@tabler/icons-vue";
+import { IconArrowLeft, IconCheck } from "@tabler/icons-vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 

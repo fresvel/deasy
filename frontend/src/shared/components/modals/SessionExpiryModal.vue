@@ -17,14 +17,11 @@
     <template #footer>
       <AppButton
         type="button"
-        variant="neutral-outline"
+        variant="neutral-outline" icon-only title="Cerrar sesión" aria-label="Cerrar sesión"
         class-name="w-full sm:w-auto"
         @click="handleLogout"
         :disabled="loading"
-      >
-        <IconLogout class="w-4 h-4" />
-        Cerrar sesión
-      </AppButton>
+      ><IconLogout class="w-4 h-4" /></AppButton>
       <AppButton
         type="button"
         variant="primary-outline"

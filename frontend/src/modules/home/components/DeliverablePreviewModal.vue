@@ -26,9 +26,7 @@
         <slot name="actions" />
 
         <div class="flex flex-wrap items-center justify-end gap-3">
-          <AppButton variant="neutral-outline" data-modal-dismiss>
-            Cerrar
-          </AppButton>
+          <AppCloseButton label="Cerrar" data-modal-dismiss />
           <AppButton variant="primary-outline" @click="emit('download')">
             Descargar archivo
           </AppButton>
@@ -39,6 +37,8 @@
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
+
 /**
  * Vista previa de un fichero de entregable.
  *

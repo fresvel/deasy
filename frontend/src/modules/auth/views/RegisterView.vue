@@ -256,9 +256,7 @@
            Y NO VAN AL 50 %: repartidos a mitades, cancelar pesaba lo mismo que la acción a la que ha
            venido la persona. Se separan a los extremos, como en las otras dos pantallas. -->
       <div class="sticky bottom-0 mt-6 flex flex-col gap-3 border-t border-line bg-surface/95 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-        <AppButton variant="neutral-outline" @click="volverAlAcceso">
-          Cancelar
-        </AppButton>
+        <AppButton variant="neutral-outline" icon-only title="Cancelar" aria-label="Cancelar" @click="volverAlAcceso"><IconBan class="h-5 w-5" /></AppButton>
         <AppButton
           type="submit"
           variant="primary-outline"
@@ -302,16 +300,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 // instancia, para que dos montajes simultaneos no compartan el mismo id.
 const uid = useId();
 const fieldId = (name) => `${uid}-${name}`;
-import {
-  IconUser,
-  IconLock,
-  IconEye,
-  IconEyeOff,
-  IconAlertCircle,
-  IconX,
-  IconArrowRight,
-  IconCheck
-} from "@tabler/icons-vue";
+import { IconAlertCircle, IconArrowRight, IconBan, IconCheck, IconEye, IconEyeOff, IconLock, IconUser, IconX } from "@tabler/icons-vue";
 
 
 const router = useRouter();

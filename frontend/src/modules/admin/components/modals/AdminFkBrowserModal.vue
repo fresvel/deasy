@@ -295,14 +295,13 @@
           {{ fkCreateActionLabel }}
         </AdminButton>
       </template>
-      <AdminButton variant="neutral-outline" data-modal-dismiss>
-        Cerrar
-      </AdminButton>
+      <AppCloseButton label="Cerrar" data-modal-dismiss />
     </template>
   </AppModalShell>
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import { IconListSearch, IconPlus } from "@tabler/icons-vue";
 import SToggle from "@/shared/components/forms/SToggle.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";

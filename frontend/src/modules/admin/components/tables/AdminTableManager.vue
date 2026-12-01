@@ -564,7 +564,7 @@
       @set-item-mode="setDefinitionArtifactItemMode($event.row, $event.itemMode)"
       />
       <template #footer>
-        <AdminButton variant="neutral-outline" @click="handleDefinitionArtifactsManagerClose">Cerrar</AdminButton>
+        <AppCloseButton label="Cerrar" @click="handleDefinitionArtifactsManagerClose" />
         <AdminButton variant="primary-outline" @click="handleDefinitionArtifactsManagerAccept">Aceptar</AdminButton>
       </template>
     </AppModalShell>
@@ -604,7 +604,7 @@
       @delete-row="deleteDefinitionTrigger"
       />
       <template #footer>
-        <AdminButton variant="neutral-outline" @click="closeDefinitionTriggersManager">Cerrar</AdminButton>
+        <AppCloseButton label="Cerrar" @click="closeDefinitionTriggersManager" />
         <AdminButton variant="primary-outline" @click="acceptDefinitionTriggersManager">Aceptar</AdminButton>
       </template>
     </AppModalShell>
@@ -1110,6 +1110,8 @@
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
+
 import { computed, defineAsyncComponent, defineEmits, defineProps, defineExpose, onMounted, ref, useId, watch } from "vue";
 import { useAdminFkManager } from "@/modules/admin/composables/fk/useAdminFkManager";
 import { isFieldVisible, isPairedAway } from "@/modules/admin/services/adminFieldRules";

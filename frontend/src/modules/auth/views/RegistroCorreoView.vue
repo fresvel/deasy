@@ -22,7 +22,7 @@
 
         <div v-if="!editandoCorreo" class="flex items-center justify-between gap-3">
           <span class="min-w-0 truncate text-sm font-semibold text-strong">{{ correoGuardado }}</span>
-          <AppButton variant="neutral-outline" @click="empezarACambiar">Cambiar</AppButton>
+          <AppButton variant="neutral-outline" icon-only title="Cambiar" aria-label="Cambiar" @click="empezarACambiar"><IconReplace class="h-5 w-5" /></AppButton>
         </div>
 
         <div v-else class="flex gap-3">
@@ -59,19 +59,18 @@
       </form>
 
       <div class="flex items-center justify-between gap-3 border-t border-line pt-6">
-        <AppButton variant="neutral-outline" :disabled="reenviando || esperaRestante > 0" @click="reenviar">
-          {{ esperaRestante > 0 ? `Enviar otro código (${esperaRestante}s)` : 'Enviar otro código' }}
-        </AppButton>
+        <AppButton variant="neutral-outline" icon-only :title="esperaRestante > 0 ? `Enviar otro código (${esperaRestante}s)` : 'Enviar otro código'" :aria-label="esperaRestante > 0 ? `Enviar otro código (${esperaRestante}s)` : 'Enviar otro código'" :disabled="reenviando || esperaRestante > 0" @click="reenviar"><IconSend class="h-5 w-5" /></AppButton>
         <!-- ⚠️ «Salir» ES UNA ACCIÓN, no un enlace de navegación. `deasy-auth-link` existe y es del
              sistema, pero es para «¿Olvidaste tu contraseña?» y similares. Aquí convivía con dos
              botones haciendo algo comparable, y era lo único que no lo parecía. -->
-        <AppButton variant="neutral-outline" @click="salir">Salir</AppButton>
+        <AppButton variant="neutral-outline" icon-only title="Salir" aria-label="Salir" @click="salir"><IconLogout class="h-5 w-5" /></AppButton>
       </div>
     </div>
   </AuthLayout>
 </template>
 
 <script setup>
+import { IconLogout, IconReplace, IconSend } from "@tabler/icons-vue";
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import AuthLayout from "@/layouts/auth/AuthLayout.vue";

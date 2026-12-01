@@ -96,8 +96,8 @@
     <div v-show="currentStep === 'activate'"><slot name="activate" /></div>
 
     <template #footer>
-      <AdminButton variant="neutral-outline" @click="$emit('close')">Cerrar</AdminButton>
-      <AdminButton v-if="currentStep !== 'definition'" variant="neutral-outline" :disabled="prevDisabled" @click="goPrev">Atrás</AdminButton>
+      <AppCloseButton label="Cerrar" @click="$emit('close')" />
+      <AdminButton v-if="currentStep !== 'definition'" variant="neutral-outline" icon-only title="Atrás" aria-label="Atrás" :disabled="prevDisabled" @click="goPrev"><IconArrowLeft class="h-5 w-5" /></AdminButton>
       <AdminButton
         v-if="currentStep === 'definition'"
         variant="primary-outline"
@@ -114,6 +114,8 @@
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
+import { IconArrowLeft } from "@tabler/icons-vue";
 import { computed } from "vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AdminFieldGroup from "@/modules/admin/components/forms/AdminFieldGroup.vue";

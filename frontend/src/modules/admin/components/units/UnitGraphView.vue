@@ -54,7 +54,7 @@
         </GraphRailMenu>
         <div class="graph-rail__menu">
           <AppButton
-            :variant="healthOnly ? 'warning-soft' : 'neutral-outline'"
+            :variant="healthOnly ? 'warning-soft' : 'neutral-soft'"
             icon-only
             :aria-pressed="healthOnly"
             :title="pendingCount ? `Resaltar las ${pendingCount} unidades con pendientes` : 'Resaltar las unidades con pendientes'"
@@ -70,7 +70,7 @@
              cadena de mando tiene que poder quitarlos. -->
         <AppButton
           v-if="activeRelationType === 'org'"
-          :variant="mostrarOrganos ? 'primary-soft' : 'neutral-outline'"
+          :variant="mostrarOrganos ? 'primary-soft' : 'neutral-soft'"
           icon-only
           :aria-pressed="mostrarOrganos"
           :title="mostrarOrganos ? 'Ocultar los órganos colegiados' : 'Mostrar los órganos colegiados junto a su unidad'"
@@ -80,7 +80,7 @@
           <IconUsersGroup class="h-4 w-4" />
         </AppButton>
         <AppButton
-          :variant="conGrilla ? 'primary-soft' : 'neutral-outline'"
+          :variant="conGrilla ? 'primary-soft' : 'neutral-soft'"
           icon-only
           :aria-pressed="conGrilla"
           :title="conGrilla ? 'Quitar la grilla del mapa' : 'Poner la grilla del mapa'"
@@ -595,7 +595,7 @@
           <AppButton variant="danger-outline" :disabled="savingUnidad" @click="closeDetail">Cancelar</AppButton>
           <AppButton variant="primary-outline" :disabled="savingUnidad || !vigencia.sePuedeGuardar.value" @click="saveVida">{{ savingUnidad ? "Guardando…" : vigencia.etiquetaDeGuardarVida.value }}</AppButton>
         </template>
-        <AppButton v-else variant="neutral-outline" @click="closeDetail">Cerrar</AppButton>
+        <AppCloseButton v-else label="Cerrar" @click="closeDetail" />
       </template>
     </AppModalShell>
 
@@ -699,7 +699,7 @@
           <AppButton variant="danger-outline" :disabled="savingPosition" @click="closeEditPosition">Cancelar</AppButton>
           <AppButton variant="primary-outline" :disabled="savingPosition || !vigenciaDelPuesto.sePuedeGuardar.value" @click="saveVidaDelPuesto">{{ savingPosition ? "Guardando…" : vigenciaDelPuesto.etiquetaDeGuardarVida.value }}</AppButton>
         </template>
-        <AppButton v-else variant="neutral-outline" @click="closeEditPosition">Cerrar</AppButton>
+        <AppCloseButton v-else label="Cerrar" @click="closeEditPosition" />
       </template>
     </AppModalShell>
 
@@ -720,6 +720,7 @@
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
@@ -752,7 +753,7 @@ import { useNodeVigencia } from "@/modules/admin/composables/estructura/useNodeV
 import UnitNode from "./UnitNode.vue";
 import UnitEdge from "./UnitEdge.vue";
 import UnitPositionProfileWizard from "./UnitPositionProfileWizard.vue";
-import { IconAlertTriangle, IconUsersGroup, IconArrowLeft, IconCalendarEvent, IconCalendarOff, IconCrown, IconDownload, IconGridDots, IconFileDescription, IconFilter, IconId, IconPencil, IconPlus, IconRefresh, IconRestore, IconSearch, IconSettings, IconTrash, IconUserEdit, IconUserMinus, IconUserPlus, IconUsers, IconEye, IconSitemap } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowLeft, IconCalendarEvent, IconCalendarOff, IconCrown, IconDownload, IconEye, IconFileDescription, IconFilter, IconGridDots, IconId, IconPencil, IconPlus, IconRefresh, IconRestore, IconSearch, IconSettings, IconSitemap, IconTrash, IconUserEdit, IconUserMinus, IconUserPlus, IconUsers, IconUsersGroup } from "@tabler/icons-vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 
 const props = defineProps({

@@ -24,13 +24,10 @@
         </span>
         <AdminButton
           v-if="isGeneradoresTable && canUpdate"
-          variant="neutral-outline"
+          variant="neutral-outline" icon-only title="Sincronizar generadores" aria-label="Sincronizar generadores"
           :disabled="!table || loading"
           @click="$emit('sync-template-seeds')"
-        >
-          <font-awesome-icon icon="rotate-right" class="mr-2" />
-          Sincronizar generadores
-        </AdminButton>
+        ><font-awesome-icon icon="rotate-right" class="mr-2" /></AdminButton>
         <AdminButton
           v-if="canCreate"
           variant="primary-outline"
@@ -50,7 +47,7 @@
              `AdminTableManager` porque la cabecera se monta en cuatro ramas de aquél. -->
         <AdminButton
           v-if="esLaTablaDeActos"
-          :variant="actosSinDocumento ? 'warning-soft' : 'neutral-outline'"
+          :variant="actosSinDocumento ? 'warning-soft' : 'neutral-soft'"
           title="Los actos y su documento"
           @click="actosAbierto = true"
         >

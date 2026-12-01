@@ -117,9 +117,7 @@
             >
               Reintentar carga automática
             </AdminButton>
-            <AdminButton variant="neutral-outline" @click="goBackToStart">
-              Limpiar PDF actual
-            </AdminButton>
+            <AdminButton variant="neutral-outline" icon-only title="Limpiar PDF actual" aria-label="Limpiar PDF actual" @click="goBackToStart"><IconEraser class="h-5 w-5" /></AdminButton>
           </div>
         </div>
       </div>
@@ -322,10 +320,7 @@
           </div>
           
           <div class="flex items-center gap-2 sm:self-center self-end">
-            <AppButton variant="neutral-outline" @click.stop="goToFieldLocation(field.id)">
-              <IconSearch class="w-3.5 h-3.5" stroke-width="2.5" />
-              Ver en documento
-            </AppButton>
+            <AppButton variant="neutral-soft" icon-only title="Ver en documento" aria-label="Ver en documento" @click.stop="goToFieldLocation(field.id)"><IconSearch class="w-3.5 h-3.5" stroke-width="2.5" /></AppButton>
             <AppDeleteButton label="Eliminar" @click.stop="requestDeleteField(field.id)" />
           </div>
         </div>
@@ -586,7 +581,7 @@
     </div>
     <p v-else class="mb-0 text-sm text-danger font-medium">{{ signResultMessage || signError || 'No se pudo completar la firma. Revisa el certificado, la contraseña o el PDF del recorrido.' }}</p>
     <template #footer>
-      <AdminButton variant="neutral-outline" data-modal-dismiss>Cerrar</AdminButton>
+      <AppCloseButton label="Cerrar" data-modal-dismiss />
     </template>
   </AppModalShell>
 
@@ -606,7 +601,7 @@
       @loaded="handleCertificatesLoaded"
  />
     <template #footer>
-      <AdminButton variant="neutral-outline" data-modal-dismiss>Cerrar</AdminButton>
+      <AppCloseButton label="Cerrar" data-modal-dismiss />
     </template>
   </AppModalShell>
 
@@ -803,6 +798,7 @@
   </AppModalShell>
 </template>
   <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -810,7 +806,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import axios from '@/core/services/httpClient';
   import { pdfjsLib } from '@/core/utils/pdfjsSetup';
   import { Modal } from '@/shared/utils/modalController';
-  import { IconArrowLeft, IconSignature, IconSend, IconShieldCheck, IconX, IconSearch, IconCertificate, IconAlertCircle, IconCheck, IconInfoCircle, IconAlertTriangle, IconFileCheck, IconRefresh } from '@tabler/icons-vue';
+  import { IconAlertCircle, IconAlertTriangle, IconArrowLeft, IconCertificate, IconCheck, IconEraser, IconFileCheck, IconInfoCircle, IconRefresh, IconSearch, IconSend, IconShieldCheck, IconSignature, IconX } from "@tabler/icons-vue";
   import { API_ROUTES } from '@/core/config/apiConfig';
   import { storeUser } from '@/core/utils/accessControl.js';
   import AppTag from '@/shared/components/data/AppTag.vue';

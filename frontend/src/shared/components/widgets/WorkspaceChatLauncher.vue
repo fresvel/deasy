@@ -45,12 +45,9 @@
       <div class="mt-4">
         <AppButton
           v-if="view === 'conversation'"
-          variant="neutral-outline"
+          variant="neutral-outline" icon-only title="Volver" aria-label="Volver"
           @click="view = 'inbox'"
-        >
-          <IconArrowLeft class="h-4 w-4" />
-          Volver
-        </AppButton>
+        ><IconArrowLeft class="h-4 w-4" /></AppButton>
 
         <nav v-else class="deasy-inline-tabs deasy-inline-tabs--stacked" role="tablist" aria-label="Modo del chat">
           <button

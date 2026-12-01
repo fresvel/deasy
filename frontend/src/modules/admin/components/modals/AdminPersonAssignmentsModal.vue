@@ -262,15 +262,16 @@
       </template>
     </div>
     <template #footer>
-      <AdminButton variant="neutral-outline" data-modal-dismiss>Cerrar</AdminButton>
+      <AppCloseButton label="Cerrar" data-modal-dismiss />
     </template>
   </AppModalShell>
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
+
 import { ref, useId } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
-import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AdminFieldGroup from "@/modules/admin/components/forms/AdminFieldGroup.vue";
 import AdminFormActions from "@/modules/admin/components/forms/AdminFormActions.vue";

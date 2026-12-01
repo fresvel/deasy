@@ -60,7 +60,8 @@ describe("DeliverablePreviewModal", () => {
       // Es el caso del centro documental. Verificado tambien en navegador.
       const w = montar({ url: "blob:x", isPdf: true });
       expect(w.text()).not.toContain("Acciones disponibles");
-      expect(w.text()).toContain("Cerrar");
+      // «Cerrar» es un botón de sólo icono (los neutros, desde 2026-12-01): se busca por su rótulo.
+      expect(w.find('button[aria-label="Cerrar"]').exists()).toBe(true);
       expect(w.text()).toContain("Descargar archivo");
     });
 

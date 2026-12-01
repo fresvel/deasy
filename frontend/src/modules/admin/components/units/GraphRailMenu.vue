@@ -5,7 +5,7 @@
        que el contenido llame a `cerrar`. -->
   <div ref="raiz" class="graph-rail__menu">
     <AppButton
-      :variant="abierto ? 'primary-soft' : 'neutral-outline'"
+      :variant="abierto ? 'primary-soft' : 'neutral-soft'"
       icon-only
       :title="title"
       :aria-label="title"

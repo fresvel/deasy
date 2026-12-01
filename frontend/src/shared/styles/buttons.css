@@ -127,11 +127,14 @@
        `.deasy-table-responsive .deasy-btn--secondary` (0,2,0), que tambien se ha ido; sin ninguna
        de las dos, el boton renderiza por fin su propia receta, que ademas es la de TailAdmin
        (`border-gray-300`, `text-gray-700`). */
-    /* Su reposo es el que era su hover (2026-12-01): el gris de superficie, texto navy (16.11). */
+    /* SÓLIDO EN REPOSO, COMO LAS DE TONO (dueño, 2026-12-01): gris oscuro con el icono blanco, y
+       al pasar el ratón el mismo gris más oscuro. Antes, el gris de superficie con texto navy, que
+       es hoy `--neutral-soft` (lo usan los interruptores en su estado apagado). El neutro va SIN
+       texto: todos sus usos son de sólo icono, con el rótulo en `title` y `aria-label`. */
     .deasy-btn--neutral-outline {
-        border-color: var(--color-line-strong);
-        background: var(--color-gray-100);
-        color: var(--color-navy);
+        border-color: var(--color-gray-700);
+        background: var(--color-gray-700);
+        color: var(--color-white);
     }
 
     /* ── LAS CUATRO VARIANTES SUAVES ─────────────────────────────────────────────────
@@ -289,7 +292,12 @@
             color: var(--color-white);
         }
 
-        .deasy-btn--neutral-outline:hover,
+        .deasy-btn--neutral-outline:hover {
+            border-color: var(--color-gray-800);
+            background: var(--color-gray-800);
+            color: var(--color-white);
+        }
+
         .deasy-btn--neutral-soft:hover {
             border-color: var(--color-gray-400);
             background: var(--color-gray-200);

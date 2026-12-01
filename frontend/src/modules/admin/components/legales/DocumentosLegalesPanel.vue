@@ -122,11 +122,9 @@
                   </AppButton>
                   <AppButton
                     v-if="puedeEditarse(documento)"
-                    variant="neutral-outline"
+                    variant="neutral-soft" icon-only title="Historial" aria-label="Historial"
                     @click="abrirHistorial(documento)"
-                  >
-                    Historial
-                  </AppButton>
+                  ><IconHistory class="h-5 w-5" /></AppButton>
                   <!-- ⚠️ NI PUBLICAR NI RETIRAR LLAMAN AL BACKEND DESDE AQUÍ. Abren la
                        confirmación, y la confirmación dice lo que pasa después. -->
                   <AppButton
@@ -184,7 +182,7 @@
       ></textarea>
 
       <template #footer>
-        <AppButton variant="neutral-outline" @click="cerrarEditor">Cerrar</AppButton>
+        <AppCloseButton label="Cerrar" @click="cerrarEditor" />
         <AppButton
           v-if="editorEditable"
           variant="primary-outline"
@@ -254,7 +252,7 @@
       </p>
 
       <template #footer>
-        <AppButton variant="neutral-outline" @click="cancelarConfirmacion">Cancelar</AppButton>
+        <AppButton variant="neutral-outline" icon-only title="Cancelar" aria-label="Cancelar" @click="cancelarConfirmacion"><IconBan class="h-5 w-5" /></AppButton>
         <AppButton
           :variant="confirmacion.accion === 'publicar' ? 'danger-outline' : 'warning-outline'"
           :disabled="ocupado"
@@ -268,7 +266,8 @@
 </template>
 
 <script setup>
-import { IconSettings } from "@tabler/icons-vue";
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
+import { IconBan, IconHistory, IconSettings } from "@tabler/icons-vue";
 import { computed, onMounted, reactive, ref } from "vue";
 
 import AppButton from "@/shared/components/buttons/AppButton.vue";

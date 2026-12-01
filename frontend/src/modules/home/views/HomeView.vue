@@ -180,13 +180,11 @@
                     <div class="flex items-center gap-3 px-1">
                       <div class="h-px flex-1 bg-gray-200/90"></div>
                       <AppButton
-                        variant="neutral-outline"
+                        variant="neutral-outline" icon-only
+                        :title="isProcessCollapsed ? 'Expandir todo' : 'Colapsar todo'"
                         :aria-label="isProcessCollapsed ? 'Expandir todo' : 'Colapsar todo'"
                         @click="toggleDeliverableProcess"
-                      >
-                        <span>{{ isProcessCollapsed ? 'Expandir' : 'Colapsar' }}</span>
-                        <IconChevronDown class="h-4 w-4 transition-transform duration-200" :class="isProcessCollapsed ? 'rotate-180' : ''" />
-                      </AppButton>
+                      ><component :is="isProcessCollapsed ? IconArrowsMaximize : IconArrowsMinimize" class="h-5 w-5" /></AppButton>
                       <div class="h-px flex-1 bg-gray-200/90"></div>
                     </div>
                     <div v-for="group in deliverableGroups" :key="group.id" class="flex flex-col gap-3">
@@ -643,14 +641,11 @@
                     <div class="flex items-center gap-3 px-1">
                       <div class="h-px flex-1 bg-gray-200/90"></div>
                       <AppButton
-                        variant="neutral-outline"
+                        variant="neutral-outline" icon-only
                         :aria-label="isProcessCollapsed ? 'Expandir proceso' : 'Colapsar proceso'"
                         :title="isProcessCollapsed ? 'Expandir proceso' : 'Colapsar proceso'"
                         @click="toggleDeliverableProcess"
-                      >
-                        <span>{{ isProcessCollapsed ? 'Expandir' : 'Colapsar' }}</span>
-                        <IconChevronDown class="h-4 w-4 transition-transform duration-200" :class="isProcessCollapsed ? 'rotate-180' : ''" />
-                      </AppButton>
+                      ><component :is="isProcessCollapsed ? IconArrowsMaximize : IconArrowsMinimize" class="h-5 w-5" /></AppButton>
                       <div class="h-px flex-1 bg-gray-200/90"></div>
                     </div>
                     <section
@@ -1032,7 +1027,7 @@
       </div>
       <template #footer>
         <AppButton variant="neutral-outline" icon-only @click="resetTaskListFilters" title="Limpiar filtros" aria-label="Limpiar filtros"><font-awesome-icon icon="times" /></AppButton>
-        <AppButton variant="neutral-outline" @click="closeTaskFiltersModal">Cerrar</AppButton>
+        <AppCloseButton label="Cerrar" @click="closeTaskFiltersModal" />
         <AppButton variant="primary-outline" @click="closeTaskFiltersModal">Aplicar</AppButton>
       </template>
     </AppModalShell>
@@ -1047,9 +1042,7 @@
     >
       <FirmarPdf ref="embeddedSignerRef" embedded @workflow-signed="handleEmbeddedWorkflowSigned" />
       <template #footer>
-        <AppButton variant="neutral-outline" data-modal-dismiss>
-          Cerrar
-        </AppButton>
+        <AppCloseButton label="Cerrar" data-modal-dismiss />
       </template>
     </AppModalShell>
 
@@ -1274,9 +1267,7 @@
         </AppEmpty>
       </div>
       <template #footer>
-        <AppButton variant="neutral-outline" data-modal-dismiss>
-          Cerrar
-        </AppButton>
+        <AppCloseButton label="Cerrar" data-modal-dismiss />
       </template>
     </AppModalShell>
 
@@ -1355,7 +1346,7 @@
         </ul>
       </div>
       <template #footer>
-        <AppButton variant="neutral-outline" data-modal-dismiss>Cerrar</AppButton>
+        <AppCloseButton label="Cerrar" data-modal-dismiss />
       </template>
     </AppModalShell>
 
@@ -1544,9 +1535,7 @@
         </div>
       </div>
       <template #footer>
-        <AppButton variant="neutral-outline" data-modal-dismiss>
-          Cerrar
-        </AppButton>
+        <AppCloseButton label="Cerrar" data-modal-dismiss />
       </template>
     </AppModalShell>
 
@@ -1731,9 +1720,7 @@
         </div>
       </div>
       <template #footer>
-        <AppButton variant="neutral-outline" data-modal-dismiss>
-          Cerrar
-        </AppButton>
+        <AppCloseButton label="Cerrar" data-modal-dismiss />
       </template>
     </AppModalShell>
 
@@ -1792,9 +1779,7 @@
         </p>
       </div>
       <template #footer>
-        <AppButton variant="neutral-outline" data-modal-dismiss>
-          Cerrar
-        </AppButton>
+        <AppCloseButton label="Cerrar" data-modal-dismiss />
       </template>
     </AppModalShell>
 
@@ -1823,9 +1808,7 @@
         {{ deliverableSignResultState.message || 'No se pudo completar la firma.' }}
       </p>
       <template #footer>
-        <AppButton variant="neutral-outline" data-modal-dismiss>
-          Cerrar
-        </AppButton>
+        <AppCloseButton label="Cerrar" data-modal-dismiss />
       </template>
     </AppModalShell>
 
@@ -1951,6 +1934,7 @@
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, onMounted, onBeforeUnmount, ref, nextTick, watch } from 'vue';
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
@@ -2011,43 +1995,7 @@ import {
   workspaceIconToneClass,
 } from '@/shared/utils/workspaceNavIcons.js';
 
-import {
-  IconAlertTriangle,
-  IconArrowBackUp,
-  IconArrowRight,
-  IconBuildingMonument,
-  IconBriefcase,
-  IconBuilding,
-  IconChartBar,
-  IconChartPie,
-  IconListCheck,
-  IconLayoutGrid,
-  IconCheck,
-  IconChecklist,
-  IconChevronDown,
-  IconCircleCheck,
-  IconDownload,
-  IconEye,
-  IconFileCheck,
-  IconFileDescription,
-  IconFiles,
-  IconGlobe,
-  IconHome2,
-  IconInfoCircle,
-  IconMessages,
-  IconMinus,
-  IconPaperclip,
-  IconPlayerPlayFilled,
-  IconPlus,
-  IconSearch,
-  IconHistory,
-  IconSend,
-  IconSignature,
-  IconSquareCheck,
-  IconUpload,
-  IconUserCheck,
-  IconX
-} from '@tabler/icons-vue';
+import { IconAlertTriangle, IconArrowBackUp, IconArrowRight, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconBuildingMonument, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconGlobe, IconHistory, IconHome2, IconInfoCircle, IconLayoutGrid, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconSquareCheck, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();

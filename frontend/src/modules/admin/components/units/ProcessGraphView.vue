@@ -239,7 +239,7 @@
         <div v-show="detailTab === 'subprocesos'">
           <div class="mb-3 flex items-center justify-between gap-2">
             <p class="deasy-overline">Sub-procesos</p>
-            <AppButton v-if="editable" variant="neutral-outline" @click="addChildFromModal">+ Sub-proceso</AppButton>
+            <AppButton v-if="editable" variant="neutral-outline" icon-only title="Sub-proceso" aria-label="Sub-proceso" @click="addChildFromModal"><IconSubtask class="h-5 w-5" /></AppButton>
           </div>
           <AppEmpty v-if="!detailChildren.length">
             Este proceso no tiene sub-procesos.
@@ -316,7 +316,7 @@
           <AppButton variant="danger-outline" :disabled="savingEdit" @click="closeDetail">Cancelar</AppButton>
           <AppButton variant="primary-outline" :disabled="savingEdit || !vigencia.sePuedeGuardar.value" @click="saveVida">{{ savingEdit ? "Guardando…" : vigencia.etiquetaDeGuardarVida.value }}</AppButton>
         </template>
-        <AppButton v-else variant="neutral-outline" @click="closeDetail">Cerrar</AppButton>
+        <AppCloseButton v-else label="Cerrar" @click="closeDetail" />
       </template>
     </AppModalShell>
 
@@ -418,10 +418,10 @@
       </div>
 
       <template #footer>
-        <AppButton variant="neutral-outline" @click="configDetail = null">Cerrar</AppButton>
+        <AppCloseButton label="Cerrar" @click="configDetail = null" />
         <template v-if="editable">
-          <AppButton v-if="configDetail.status === 'draft'" variant="neutral-outline" @click="desdeElModalDeConfig(addTemplateToConfig)">+ Entregable</AppButton>
-          <AppButton v-else variant="neutral-outline" @click="desdeElModalDeConfig(versionConfig)">Versionar</AppButton>
+          <AppButton v-if="configDetail.status === 'draft'" variant="neutral-outline" icon-only title="Entregable" aria-label="Entregable" @click="desdeElModalDeConfig(addTemplateToConfig)"><IconFilePlus class="h-5 w-5" /></AppButton>
+          <AppButton v-else variant="neutral-outline" icon-only title="Versionar" aria-label="Versionar" @click="desdeElModalDeConfig(versionConfig)"><IconVersions class="h-5 w-5" /></AppButton>
         </template>
         <AppButton variant="primary-outline" @click="desdeElModalDeConfig(abrirAsistenteDeConfig)">
           {{ editable && configDetail.status === 'draft' ? "Editar en el asistente" : "Ver en el asistente" }}
@@ -540,9 +540,9 @@
       </div>
 
       <template #footer>
-        <AppButton variant="neutral-outline" @click="closeTemplateVersions">Cerrar</AppButton>
+        <AppCloseButton label="Cerrar" @click="closeTemplateVersions" />
         <template v-if="editable">
-          <AppButton variant="neutral-outline" @click="versionFromDrawer">+ Nueva versión</AppButton>
+          <AppButton variant="neutral-outline" icon-only title="Nueva versión" aria-label="Nueva versión" @click="versionFromDrawer"><IconVersions class="h-5 w-5" /></AppButton>
           <AppButton v-if="templateDetail.configStatus === 'active'" variant="primary-outline" @click="guidedFromDrawer">Actualizar (publicar + activar)</AppButton>
         </template>
       </template>
@@ -551,6 +551,7 @@
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import NodeVigenciaPanel from "./NodeVigenciaPanel.vue";
 import NodeMoverModal from "./NodeMoverModal.vue";
 import { useMoverNodo, fraseDelCambioProgramado } from "@/modules/admin/composables/estructura/useMoverNodo.js";
@@ -577,7 +578,7 @@ import "@vue-flow/controls/dist/style.css";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppInfoTip from "@/shared/components/widgets/AppInfoTip.vue";
-import { IconArrowLeft, IconCalendarEvent, IconDownload, IconGridDots, IconEye, IconId, IconPlus, IconRefresh, IconRocket, IconSettings, IconSitemap, IconUnlink, IconVersions } from "@tabler/icons-vue";
+import { IconArrowLeft, IconCalendarEvent, IconDownload, IconEye, IconFilePlus, IconGridDots, IconId, IconPlus, IconRefresh, IconRocket, IconSettings, IconSitemap, IconSubtask, IconUnlink, IconVersions } from "@tabler/icons-vue";
 import ProcessNode from "./ProcessNode.vue";
 import ProcessConfigNode from "./ProcessConfigNode.vue";
 import ProcessTemplateNode from "./ProcessTemplateNode.vue";

@@ -57,12 +57,10 @@
                   </AppButton>
                   <AppButton
                     v-else
-                    variant="neutral-outline"
+                    variant="neutral-soft" icon-only title="Relanzar" aria-label="Relanzar"
                     :disabled="busy"
                     @click="toggleRelaunch(def.definition_id)"
-                  >
-                    Relanzar
-                  </AppButton>
+                  ><IconRotateClockwise class="h-5 w-5" /></AppButton>
                 </div>
               </div>
 
@@ -81,12 +79,14 @@
     </div>
 
     <template #footer>
-      <AppButton variant="neutral-outline" :disabled="busy" @click="close">Cerrar</AppButton>
+      <AppCloseButton label="Cerrar" :disabled="busy" @click="close" />
     </template>
   </AppModalShell>
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
+import { IconRotateClockwise } from "@tabler/icons-vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, ref, useId } from "vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";

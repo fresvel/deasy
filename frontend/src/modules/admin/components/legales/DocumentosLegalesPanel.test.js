@@ -82,8 +82,9 @@ const montar = async () => {
   return wrapper;
 };
 
+/* Por su texto o, si es de sólo icono (los neutros, desde 2026-12-01), por su `aria-label`. */
 const boton = (wrapper, texto) =>
-  wrapper.findAll("button").find((b) => b.text().trim() === texto);
+  wrapper.findAll("button").find((b) => b.text().trim() === texto || b.attributes("aria-label") === texto);
 
 beforeEach(() => {
   vi.clearAllMocks();

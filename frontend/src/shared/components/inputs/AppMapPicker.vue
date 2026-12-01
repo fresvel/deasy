@@ -28,12 +28,10 @@
       <AppButton
         v-if="tienePunto && !disabled"
         type="button"
-        variant="neutral-outline"
+        variant="neutral-outline" icon-only title="Quitar" aria-label="Quitar"
         class-name="w-full sm:w-auto"
         @click="quitarPunto"
-      >
-        Quitar
-      </AppButton>
+      ><IconMinus class="h-5 w-5" /></AppButton>
     </div>
 
     <div v-show="abierto" class="mt-2">
@@ -67,7 +65,7 @@ import iconoUrl from "leaflet/dist/images/marker-icon.png?url";
 import sombraUrl from "leaflet/dist/images/marker-shadow.png?url";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
-import { IconMap, IconCheck, IconAlertCircle } from "@tabler/icons-vue";
+import { IconAlertCircle, IconCheck, IconMap, IconMinus } from "@tabler/icons-vue";
 
 const props = defineProps({
   lat: { type: [Number, String], default: null },

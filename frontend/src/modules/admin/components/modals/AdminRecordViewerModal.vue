@@ -186,13 +186,10 @@
       </AdminButton>
       <AdminButton
         v-if="canEditSource"
-        variant="neutral-outline"
+        variant="neutral-outline" icon-only title="Descargar código (LaTeX)" aria-label="Descargar código (LaTeX)"
         :disabled="sourceBusy"
         @click="$emit('download-source')"
-      >
-        <font-awesome-icon icon="download" />
-        <span>Descargar código (LaTeX)</span>
-      </AdminButton>
+      ><font-awesome-icon icon="download" /></AdminButton>
       <AdminButton
         v-if="canEditSource"
         variant="primary-outline"
@@ -203,19 +200,17 @@
         <span>{{ sourceBusy ? "Verificando…" : "Subir código editado" }}</span>
       </AdminButton>
       <input ref="sourceInputRef" type="file" accept=".zip" class="hidden" aria-label="Subir código editado (ZIP)" @change="onSourcePicked" />
-      <AdminButton variant="neutral-outline" @click="$emit('close')">Cerrar</AdminButton>
+      <AppCloseButton label="Cerrar" @click="$emit('close')" />
     </template>
   </AppModalShell>
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, ref } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
-import {
-  IconPlus,
-  IconSettings
-} from "@tabler/icons-vue";
+import { IconPlus, IconSettings } from "@tabler/icons-vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import { tonoActividad, tonoSincronizacion } from "@/shared/utils/estadoTono.js";

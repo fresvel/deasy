@@ -12,10 +12,10 @@
         </p>
       </div>
       <AppButton
-        variant="neutral-outline"
+        variant="neutral-outline" icon-only title="Actualizar" aria-label="Actualizar"
         :disabled="loading"
         @click="load"
-      >↻ Actualizar</AppButton>
+      ><IconRefresh class="h-5 w-5" /></AppButton>
     </div>
 
     <div v-if="loading" class="deasy-card px-4 py-4 text-sm font-medium text-muted">
@@ -64,10 +64,10 @@
             <!-- Reiniciar. Es lo único que desatasca un entregable EN FIRMA cuyo titular se fue:
                  ni el relevo automático lo mueve ni el propio titular puede pedirlo ya. -->
             <AppButton
-              variant="neutral-outline"
+              variant="neutral-soft" icon-only title="Rehacer el recorrido" aria-label="Rehacer el recorrido"
               :disabled="busy === item.id"
               @click="reiniciar(item)"
-            >Rehacer el recorrido</AppButton>
+            ><IconRepeat class="h-5 w-5" /></AppButton>
           </div>
         </div>
       </div>
@@ -81,6 +81,7 @@
 </template>
 
 <script setup>
+import { IconRefresh, IconRepeat } from "@tabler/icons-vue";
 import { computed, onMounted, reactive, ref } from "vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 // ⚠️ `AppButton` NO estaba importado, y el «↻ Actualizar» de este panel llevaba desde su nacimiento

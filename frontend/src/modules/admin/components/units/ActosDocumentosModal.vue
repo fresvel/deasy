@@ -19,7 +19,7 @@
         <strong class="text-strong">{{ sinDocumento }}</strong> de {{ actos.length }} {{ actos.length === 1 ? "acto" : "actos" }} {{ sinDocumento === 1 ? "sigue" : "siguen" }} sin documento.
       </p>
       <AppButton
-        :variant="soloPendientes ? 'warning-soft' : 'neutral-outline'"
+        :variant="soloPendientes ? 'warning-soft' : 'neutral-soft'"
         :aria-pressed="soloPendientes"
         @click="soloPendientes = !soloPendientes"
       >Sólo sin documento</AppButton>
@@ -36,12 +36,14 @@
     </div>
 
     <template #footer>
-      <AppButton variant="neutral-outline" @click="$emit('close')">Cerrar</AppButton>
+      <AppCloseButton label="Cerrar" @click="$emit('close')" />
     </template>
   </AppModalShell>
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
+
 import { computed, ref, watch } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";

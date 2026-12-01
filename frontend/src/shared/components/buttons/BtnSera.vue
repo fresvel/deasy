@@ -31,19 +31,17 @@
       </div>
     </div>
     <template #footer>
-      <AdminButton variant="neutral-outline" data-modal-dismiss @click="closeModal">
-        Cerrar
-      </AdminButton>
+      <AppCloseButton label="Cerrar" data-modal-dismiss @click="closeModal" />
     </template>
   </AppModalShell>
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import { computed, nextTick, ref } from "vue";
 import { IconAlertTriangle, IconChecks, IconClock, IconRosetteDiscountCheck } from "@tabler/icons-vue";
 import { Modal } from "@/shared/utils/modalController";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
-import AdminButton from "@/shared/components/buttons/AppButton.vue";
 
 const props = defineProps({
   type: { type: [String, Number], required: true },

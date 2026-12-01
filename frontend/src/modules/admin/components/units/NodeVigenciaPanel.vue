@@ -23,7 +23,7 @@
       <div v-if="editable" class="flex flex-wrap items-center gap-2">
         <AppButton variant="primary-outline" @click="$emit('reactivar')">Reactivar</AppButton>
         <!-- Otra cosa distinta: decir que el fin estaba MAL registrado. Sólo para quien puede corregir. -->
-        <AppButton v-if="vigencia.puedeCorregir && vigencia.sePuedeCorregirElFin.value" variant="neutral-outline" @click="vigencia.empezarCorreccionDelFin()">Corregir la fecha del fin</AppButton>
+        <AppButton v-if="vigencia.puedeCorregir && vigencia.sePuedeCorregirElFin.value" variant="neutral-outline" icon-only title="Corregir la fecha del fin" aria-label="Corregir la fecha del fin" @click="vigencia.empezarCorreccionDelFin()"><IconCalendarCog class="h-5 w-5" /></AppButton>
       </div>
     </div>
 
@@ -219,6 +219,7 @@
 </template>
 
 <script setup>
+import { IconCalendarCog } from "@tabler/icons-vue";
 import { computed, ref, watch } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";

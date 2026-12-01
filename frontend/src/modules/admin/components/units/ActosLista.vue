@@ -26,12 +26,12 @@
         <span v-if="acto.documento === 'adjunto'" class="mr-auto min-w-0 truncate text-theme-xs text-muted" :title="acto.adjunto_nombre">
           {{ acto.adjunto_nombre }} · {{ enKb(acto.adjunto_bytes) }}
         </span>
-        <AppButton v-if="acto.documento === 'adjunto'" variant="neutral-outline" :disabled="ocupado" @click="ver(acto)">Ver</AppButton>
+        <AppButton v-if="acto.documento === 'adjunto'" variant="neutral-soft" icon-only title="Ver" aria-label="Ver" :disabled="ocupado" @click="ver(acto)"><IconEye class="h-5 w-5" /></AppButton>
         <template v-if="editable && pidiendoMotivo?.id !== acto.id && enlazando !== acto.id">
           <template v-if="!esCorreccion(acto) || puedeCorregir">
             <AppButton v-if="acto.documento === 'adjunto'" variant="danger-outline" :disabled="ocupado" @click="pedir(acto, 'quitar')">Quitar</AppButton>
             <!-- Los dos caminos del papel, sólo mientras no tiene ninguno: se firmó aquí, o vino de fuera. -->
-            <AppButton v-if="!acto.documento" variant="neutral-outline" :disabled="ocupado" @click="empezarAEnlazar(acto)">Enlazar firmado</AppButton>
+            <AppButton v-if="!acto.documento" variant="neutral-soft" icon-only title="Enlazar firmado" aria-label="Enlazar firmado" :disabled="ocupado" @click="empezarAEnlazar(acto)"><IconLink class="h-5 w-5" /></AppButton>
             <AppButton variant="primary-outline" :disabled="ocupado" @click="pedir(acto, 'subir')">
               {{ acto.documento === "adjunto" ? "Cambiar" : "Adjuntar PDF" }}
             </AppButton>
@@ -99,6 +99,7 @@
 </template>
 
 <script setup>
+import { IconEye, IconLink } from "@tabler/icons-vue";
 import { ref } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";

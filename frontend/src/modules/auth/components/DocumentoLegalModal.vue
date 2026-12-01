@@ -20,18 +20,17 @@
     </p>
 
     <template #footer>
-      <AppButton variant="neutral-outline" class-name="w-full" @click="$emit('close')">
-        Cerrar
-      </AppButton>
+      <AppCloseButton label="Cerrar" @click="$emit('close')" />
     </template>
   </AppModalShell>
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
+
 import { computed } from "vue";
 import { marked } from "marked";
 
-import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 
 import { TITULOS } from "../services/documentosLegalesService.js";

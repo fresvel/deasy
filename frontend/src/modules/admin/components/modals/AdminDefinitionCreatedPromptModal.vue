@@ -8,7 +8,7 @@
       ¿Deseas agregar reglas o paquetes ahora? Recuerda registrar periodos del proceso antes de activarla.
     </p>
     <template #footer>
-      <AdminButton variant="neutral-outline" @click="$emit('close')">Ahora no</AdminButton>
+      <AppCloseButton label="Ahora no" @click="$emit('close')" />
       <AdminButton variant="primary-outline" @click="$emit('open-rules')">Alcance</AdminButton>
       <AdminButton variant="primary-outline" @click="$emit('open-triggers')">Periodos</AdminButton>
       <AdminButton variant="primary-outline" @click="$emit('open-artifacts')">Paquetes</AdminButton>
@@ -18,6 +18,7 @@
 </template>
 
 <script setup>
+import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import { ref } from "vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";

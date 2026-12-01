@@ -39,7 +39,7 @@
 
           <div v-if="!editandoNumero" class="flex items-center justify-between gap-3">
             <span class="min-w-0 truncate text-sm font-semibold text-strong">{{ numeroLocalGuardado }}</span>
-            <AppButton variant="neutral-outline" @click="empezarACambiar">Cambiar</AppButton>
+            <AppButton variant="neutral-outline" icon-only title="Cambiar" aria-label="Cambiar" @click="empezarACambiar"><IconReplace class="h-5 w-5" /></AppButton>
           </div>
 
           <div v-else class="space-y-3">
@@ -113,7 +113,7 @@
       <AppButton variant="primary-outline" :disabled="comprobando" @click="comprobar">
         {{ comprobando ? 'Comprobando…' : 'Ya lo hice' }}
       </AppButton>
-      <AppButton variant="neutral-outline" @click="salir">Salir</AppButton>
+      <AppButton variant="neutral-outline" icon-only title="Salir" aria-label="Salir" @click="salir"><IconLogout class="h-5 w-5" /></AppButton>
     </div>
 
     <ManualDeCanal
@@ -137,7 +137,7 @@ import ManualDeCanal from "@/modules/auth/components/ManualDeCanal.vue";
 import VerificacionService from "@/modules/auth/services/VerificacionService";
 import AuthService from "@/modules/auth/services/AuthService";
 import realtimeClient from "@/core/services/realtimeClient";
-import { IconBrandTelegram, IconBrandWhatsapp } from "@tabler/icons-vue";
+import { IconBrandTelegram, IconBrandWhatsapp, IconLogout, IconReplace } from "@tabler/icons-vue";
 
 const router = useRouter();
 const canales = ref({});

@@ -41,9 +41,9 @@
 
       <div v-if="view !== 'activate'" class="mt-3">
         <div v-if="showMenu" class="flex flex-wrap gap-2" role="group" aria-label="Resumen de activacion">
-          <AdminButton variant="neutral-outline" :class="{ active: view === 'definition' }" @click="$emit('update:view', 'definition')">Configuracion</AdminButton>
-          <AdminButton variant="neutral-outline" :class="{ active: view === 'triggers' }" @click="$emit('update:view', 'triggers')">Periodos</AdminButton>
-          <AdminButton variant="neutral-outline" :class="{ active: view === 'artifacts' }" @click="$emit('update:view', 'artifacts')">Paquetes</AdminButton>
+          <AdminButton variant="neutral-outline" icon-only title="Configuracion" aria-label="Configuracion" :class="{ active: view === 'definition' }" @click="$emit('update:view', 'definition')"><IconSettings class="h-5 w-5" /></AdminButton>
+          <AdminButton variant="neutral-outline" icon-only title="Periodos" aria-label="Periodos" :class="{ active: view === 'triggers' }" @click="$emit('update:view', 'triggers')"><IconCalendar class="h-5 w-5" /></AdminButton>
+          <AdminButton variant="neutral-outline" icon-only title="Paquetes" aria-label="Paquetes" :class="{ active: view === 'artifacts' }" @click="$emit('update:view', 'artifacts')"><IconPackage class="h-5 w-5" /></AdminButton>
         </div>
 
         <div v-if="view === 'definition'" class="mt-3">
@@ -126,6 +126,7 @@
 </template>
 
 <script setup>
+import { IconCalendar, IconPackage, IconSettings } from "@tabler/icons-vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";

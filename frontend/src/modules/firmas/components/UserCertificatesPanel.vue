@@ -7,12 +7,10 @@
       </div>
       <AdminButton
         v-if="refreshable"
-        variant="neutral-outline"
+        variant="neutral-outline" icon-only title="Actualizar" aria-label="Actualizar"
         :disabled="isLoading"
         @click="loadCertificates"
-      >
-        Actualizar
-      </AdminButton>
+      ><IconRefresh class="h-5 w-5" /></AdminButton>
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem] gap-4">
@@ -122,6 +120,7 @@
 </template>
 
 <script setup>
+import { IconRefresh } from "@tabler/icons-vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed, onMounted, ref, watch, useId } from "vue";

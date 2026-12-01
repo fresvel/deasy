@@ -535,7 +535,7 @@
 
     <template #footer>
       <AdminButton variant="danger-outline" @click="$emit('close')">{{ isReadOnly ? "Cerrar" : "Cancelar" }}</AdminButton>
-      <AdminButton v-if="!isFirstTab" variant="neutral-outline" @click="goPrevTab">Atrás</AdminButton>
+      <AdminButton v-if="!isFirstTab" variant="neutral-outline" icon-only title="Atrás" aria-label="Atrás" @click="goPrevTab"><IconArrowLeft class="h-5 w-5" /></AdminButton>
       <AdminButton v-if="!isLastTab" variant="primary-outline" @click="goNextTab">Siguiente →</AdminButton>
       <AdminButton
         v-if="!isReadOnly"
@@ -551,6 +551,7 @@
 </template>
 
 <script setup>
+import { IconArrowLeft } from "@tabler/icons-vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
