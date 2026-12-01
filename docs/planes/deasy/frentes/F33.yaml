@@ -1,0 +1,23 @@
+id: F33
+titulo: 'Mínimo privilegio: tres roles y recursos hechos de nuevo'
+ciclo: exploratorio
+abierto: '2026-12-01'
+fases:
+  P1:
+    titulo: Las decisiones del modelo de permisos
+    etapa: decision
+  P2:
+    titulo: El catálogo nuevo en el backend
+    etapa: cambio
+  P3:
+    titulo: El frontend decide por permiso
+    etapa: cambio
+  P4:
+    titulo: Cada cuenta hace sólo lo suyo
+    etapa: verificacion
+  P5:
+    titulo: El sitio describe los roles y los recursos
+    etapa: registro
+  P6:
+    titulo: 'Después: el rol vale en su unidad'
+    etapa: decision
