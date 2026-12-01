@@ -57,9 +57,27 @@
         @apply truncate text-2xl font-semibold leading-9 md:text-title-sm md:leading-9;
     }
 
+    /* El rótulo, en gris y letra normal, con una raya corta delante en el azul de las rayas de
+       la cabecera (dueño, 2026-12-01: en azul y peso medio se leía como un enlace). */
     .deasy-page-header__rotulo {
-        @apply m-0 truncate text-theme-sm font-medium leading-6;
+        @apply m-0 flex min-w-0 items-center gap-2 text-theme-sm font-normal leading-6 text-muted;
+    }
+
+    .deasy-page-header__rotulo::before {
+        @apply h-0.5 w-4 shrink-0 rounded-full;
+        content: "";
+        background: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+    }
+
+    /* El ⓘ de la cabecera, en el mismo azul; al pasar el ratón, más oscuro. */
+    .deasy-info-tip--marca {
         color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+    }
+
+    @media (hover: hover) {
+        .deasy-info-tip--marca:hover {
+            color: color-mix(in srgb, var(--color-primary) 70%, var(--black));
+        }
     }
 
     .deasy-page-header--hero .deasy-page-header__media-card {

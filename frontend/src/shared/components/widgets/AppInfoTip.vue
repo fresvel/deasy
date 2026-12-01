@@ -24,7 +24,8 @@
     <button
       v-else
       type="button"
-      class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--round transition-colors hover:text-icon"
+      class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--round transition-colors"
+      :class="marca ? 'deasy-info-tip--marca' : 'hover:text-icon'"
       :aria-label="ariaLabel"
       :aria-expanded="open"
       @click.stop="open = !open"
@@ -53,6 +54,12 @@ import AppButton from "@/shared/components/buttons/AppButton.vue";
 const props = defineProps({
   // El disparador como un `AppButton` de icono, para convivir con otros botones en una barra.
   asButton: {
+    type: Boolean,
+    default: false
+  },
+  // El icono en el azul de marca (la cabecera de portada) en vez del gris. Va como clase propia y
+  // no como utilidad porque su hover también cambia: `hover:text-icon` lo aclararía a gris.
+  marca: {
     type: Boolean,
     default: false
   },

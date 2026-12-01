@@ -19,7 +19,7 @@
       <div v-if="size === 'hero'" class="deasy-page-header__copy">
         <div class="deasy-page-header__linea">
           <h2 class="deasy-page-header__title">{{ title }}</h2>
-          <AppInfoTip v-if="description" :text="description" placement="bottom-start" :aria-label="`Qué es ${title}`" />
+          <AppInfoTip v-if="description" marca :text="description" placement="bottom-start" :aria-label="`Qué es ${title}`" />
         </div>
         <p v-if="overline" class="deasy-page-header__rotulo">{{ overline }}</p>
       </div>
