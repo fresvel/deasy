@@ -320,21 +320,15 @@
     }
 
     /* ── EL «VOLVER» — `AppBackButton.vue`, dueño 2026-12-01 ─────────────────────────────
-       Navegación, no acción: una píldora blanca con la flecha en un círculo del primario, en la
-       familia azul de las tarjetas. El borde es la receta del botón del chat (73 %, 3.05:1), el
-       texto el primario al 85 % hacia negro, como el de las variantes suaves. Al pasar el ratón
-       se oscurece todo hacia el mismo azul y la flecha se adelanta hacia donde lleva. */
+       Sólo la imagen de la flecha de regreso (brand-600, 6.3:1 sobre blanco), sin caja: el área
+       de clic es un círculo de 48 px que sólo se ve al pasar el ratón, en el azul claro de las
+       tarjetas, y la flecha se adelanta hacia donde lleva. */
     .deasy-volver {
-        @apply inline-flex h-10 shrink-0 items-center gap-2 rounded-full border py-1 pr-4 pl-1 text-theme-sm font-semibold transition;
-        border-color: color-mix(in srgb, var(--color-primary) 73%, var(--color-white));
-        background: var(--color-white);
-        color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+        @apply inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors;
     }
 
-    .deasy-volver__flecha {
-        @apply inline-flex h-8 w-8 items-center justify-center rounded-full transition-transform;
-        background: var(--color-primary);
-        color: var(--color-white);
+    .deasy-volver__imagen {
+        @apply h-10 w-10 transition-transform;
     }
 
     .deasy-volver:focus-visible {
@@ -344,13 +338,11 @@
 
     @media (hover: hover) {
         .deasy-volver:hover {
-            border-color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
             background: var(--color-brand-50);
         }
 
-        .deasy-volver:hover .deasy-volver__flecha {
-            background: color-mix(in srgb, var(--color-primary) 85%, var(--black));
-            transform: translateX(-0.125rem);
+        .deasy-volver:hover .deasy-volver__imagen {
+            transform: translateX(-0.25rem);
         }
     }
 

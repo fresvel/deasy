@@ -27,32 +27,36 @@
         @apply flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between;
     }
 
-    /* CON CAJA — la portada de una seccion, que se sostiene sola. */
-    /* LA CABECERA CON CAJA, REHECHA CON LOS CRITERIOS DE LAS TARJETAS (dueño, 2026-12-01).
-       Era blanca con un icono de trazo en una caja gris, el kicker gris, la descripción en 12 px y
-       un «Volver» gris: nada la unía a las tarjetas de debajo. Ahora sale del mismo azul claro que
-       ellas (`--gradient-hero`, del `brand-50` al blanco), lleva su ilustración y una escala de
-       letra con jerarquía: kicker en el azul de marca, título de 30 px y descripción de 14 px en
-       el gris de cuerpo. */
+    /* LA PORTADA DE UNA SECCIÓN: DOS RAYAS, NO UNA CAJA (dueño, 2026-12-01).
+       Primero fue una caja blanca de cuatro bordes; luego una caja con degradado azul, que el dueño
+       descartó por «típica de IA». Queda un bloque abierto marcado por dos rayas en el azul oscuro
+       de marca —la izquierda de 4 px y la de abajo de 2 px—, con la sombra sobre la raya y no
+       alrededor de una caja. Sin radio: las esquinas de las rayas se encuentran en ángulo recto. */
     .deasy-page-header--hero {
-        @apply overflow-hidden rounded-2xl border p-6 text-navy shadow-[var(--elev-1)] md:px-8 md:py-7;
-        border-color: var(--color-brand-100);
-        background: var(--gradient-hero);
+        @apply border-b-2 border-l-4 bg-white py-5 pr-6 pl-6 text-navy md:pl-7;
+        border-color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+        box-shadow: 0 8px 10px -8px rgba(var(--elev-ink-rgb), 0.28), -3px 0 8px -4px rgba(var(--elev-ink-rgb), 0.18);
     }
 
-    /* El kicker toma el primario al 85 % hacia negro, el texto de las variantes suaves: el
-       primario pleno no llega a 4.5 sobre el azul claro del fondo. */
+    /* UNA SOLA VOZ DENTRO DE LA CABECERA. El kicker deja las mayúsculas y el espaciado de rótulo y
+       pasa a 14 px, como la descripción: las tres líneas son la misma letra en tres pesos (500, 600,
+       400) y sólo el título cambia de tamaño. El kicker va en el azul de las rayas (6.25:1). */
     .deasy-page-header--hero .deasy-overline {
-        @apply tracking-wider;
+        @apply mb-0 text-theme-sm font-medium tracking-normal normal-case;
         color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
     }
 
     .deasy-page-header--hero .deasy-page-header__title {
-        @apply text-2xl leading-tight md:text-title-sm;
+        @apply text-2xl font-semibold leading-tight md:text-title-sm;
     }
 
+    /* El kicker y el título van juntos —dicen dónde estás—; la descripción se separa de ellos. */
     .deasy-page-header--hero .deasy-page-header__copy {
-        @apply gap-2;
+        @apply gap-0;
+    }
+
+    .deasy-page-header--hero .deasy-page-header__description {
+        @apply mt-2 font-normal;
     }
 
     /* SIN CAJA — va dentro de un panel que ya la tiene; solo se separa con una linea. */
@@ -76,11 +80,10 @@
         @apply shrink-0;
     }
 
-    /* La ilustración va sobre blanco, en una caja con el borde de las tarjetas: sobre el azul
-       claro del fondo, suelta, sus tonos claros se perderían. Mide 64 px dentro de 96. */
+    /* La ilustración va suelta, sin caja: el fondo ya es blanco. La foto del perfil sí lleva su
+       recorte, que pone `--avatar`. */
     .deasy-page-header__media-card {
-        @apply flex h-20 w-20 items-center justify-center rounded-2xl border bg-white text-strong shadow-[var(--elev-1)] sm:h-24 sm:w-24;
-        border-color: var(--color-brand-100);
+        @apply flex h-16 w-16 items-center justify-center text-strong sm:h-20 sm:w-20;
     }
 
     .deasy-page-header__media-card .deasy-ilus {
@@ -88,7 +91,7 @@
     }
 
     .deasy-page-header__media-card--avatar {
-        @apply overflow-hidden p-0;
+        @apply overflow-hidden rounded-xl p-0;
     }
 
     .deasy-page-header__title {

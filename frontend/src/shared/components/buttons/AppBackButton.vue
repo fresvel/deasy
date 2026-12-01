@@ -1,7 +1,6 @@
 <template>
-  <button type="button" class="deasy-volver" :aria-label="label" @click="$emit('click', $event)">
-    <span class="deasy-volver__flecha" aria-hidden="true"><IconArrowLeft class="h-4 w-4" stroke-width="2.5" /></span>
-    <span>{{ label }}</span>
+  <button type="button" class="deasy-volver" :aria-label="label" :title="label" @click="$emit('click', $event)">
+    <IlusUpLeft class="deasy-volver__imagen" />
   </button>
 </template>
 
@@ -9,14 +8,15 @@
 /* EL «VOLVER» — un componente, como la ✕ de cerrar (dueño, 2026-12-01).
  *
  * Había nueve en la aplicación con dos formas: siete `AppButton neutral-outline` con la flecha
- * escrita a mano, gris sobre el blanco de la cabecera, y dos `primary-soft` sin flecha. Volver
- * no es una acción sobre los datos: es navegación, y por eso no lleva la forma de los botones de
- * acción sino una píldora con la flecha en su propio círculo, en la familia azul de las tarjetas.
- * Como la ✕, no admite variante ni tamaño: siempre es el mismo botón.
+ * escrita a mano y dos `primary-soft` sin flecha. La primera unificación fue una píldora blanca
+ * con la flecha en un círculo azul; el dueño la descartó entera salvo el color. Queda sólo una
+ * imagen: la flecha de regreso de la colección de ilustraciones (`up_left`), en el azul de marca,
+ * sin caja ni rótulo. Lo que dice el botón lo dicen el `aria-label` y el `title`.
  *
- * La forma y los colores los pone `.deasy-volver` en `buttons.css`.
+ * Como la ✕, no admite variante ni tamaño: siempre es el mismo botón. Su forma está en
+ * `.deasy-volver` (`buttons.css`).
  */
-import { IconArrowLeft } from "@tabler/icons-vue";
+import IlusUpLeft from "@/shared/components/ilustraciones/IlusUpLeft.vue";
 
 defineProps({
   label: { type: String, default: "Volver" }

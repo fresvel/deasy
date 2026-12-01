@@ -605,10 +605,6 @@
       color-mix(in srgb, var(--color-primary) 9%, transparent) 0%,
       color-mix(in srgb, var(--color-blue-light-500) 7%, transparent) 100%);
 
-  /* El fondo de la cabecera con caja (2026-12-01): el azul claro de las tarjetas, que se abre a
-     blanco hacia las acciones. */
-  --gradient-hero: linear-gradient(110deg, var(--color-brand-50) 0%, var(--color-white) 70%);
-
   /* ⚠️ `--typeface` y `--type-*` NO se llaman `--font-*` ni `--text-*` a proposito: los dos
      son namespaces de Tailwind y este `:root` esta sin capa, asi que le ganaria. */
   --input-height: 52px;
