@@ -19,7 +19,6 @@ import ReferenciasSection from "@/modules/perfil/components/sections/Referencias
 import CapacitacionSection from "@/modules/perfil/components/sections/CapacitacionSection.vue";
 import CertificacionSection from "@/modules/perfil/components/sections/CertificacionSection.vue";
 import InvestigacionSection from "@/modules/perfil/components/sections/InvestigacionSection.vue";
-import CertificadosFirmaSection from "@/modules/perfil/components/sections/CertificadosFirmaSection.vue";
 import AdminView from "@/modules/admin/views/AdminView.vue";
 import ProcessManagementView from "@/modules/procesos/views/ProcessManagementView.vue";
 import { isTokenValid, clearAuthData } from "@/core/utils/tokenUtils.js";
@@ -53,10 +52,13 @@ const routes = [
       { path: "referencias", name: "perfil-referencias", component: ReferenciasSection },
       { path: "capacitacion", name: "perfil-capacitacion", component: CapacitacionSection },
       { path: "certificacion", name: "perfil-certificacion", component: CertificacionSection },
-      { path: "investigacion", name: "perfil-investigacion", component: InvestigacionSection },
-      { path: "certificados-firma", name: "perfil-certificados-firma", component: CertificadosFirmaSection }
+      { path: "investigacion", name: "perfil-investigacion", component: InvestigacionSection }
     ]
   },
+  // /perfil/certificados-firma se retiró el 2026-12-01: los certificados son un modal
+  // (`TarjetaCertificados`), en /perfil y en /home/firmas. La URL vieja lleva a /perfil, donde está
+  // su tarjeta, para que un marcador no acabe en una página en blanco.
+  { path: "/perfil/certificados-firma", redirect: { name: "perfil" } },
   { path: "/register", name: "register", component: Register },
   { path: "/recover-password", name: "recover-password", component: RecoverPassword },
   // «Olvidé mi correo», que NO es «olvidé mi contraseña»: pide el documento y la contraseña.

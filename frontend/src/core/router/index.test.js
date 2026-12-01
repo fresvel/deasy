@@ -63,7 +63,6 @@ vi.mock("@/modules/perfil/components/sections/ReferenciasSection.vue", () => ({ 
 vi.mock("@/modules/perfil/components/sections/CapacitacionSection.vue", () => ({ default: stub("CapacitacionSection") }));
 vi.mock("@/modules/perfil/components/sections/CertificacionSection.vue", () => ({ default: stub("CertificacionSection") }));
 vi.mock("@/modules/perfil/components/sections/InvestigacionSection.vue", () => ({ default: stub("InvestigacionSection") }));
-vi.mock("@/modules/perfil/components/sections/CertificadosFirmaSection.vue", () => ({ default: stub("CertificadosFirmaSection") }));
 vi.mock("@/modules/admin/views/AdminView.vue", () => ({ default: stub("AdminView") }));
 vi.mock("@/modules/procesos/views/ProcessManagementView.vue", () => ({ default: stub("ProcessManagementView") }));
 
@@ -174,7 +173,7 @@ describe("tabla de rutas", () => {
     expect(resolved.matched[0].components.default.name).toBe(component);
   });
 
-  it("/perfil es un layout con las 8 secciones del dossier como rutas hijas", () => {
+  it("/perfil es un layout con sus 7 hijas (el inicio y las 6 secciones del dossier) como rutas", () => {
     // Este test empezo siendo su contrario ("las 12 rutas son planas: ninguna declara children"), como
     // marcador de la deuda. La fase 3.4 lo cumplio: ahora vigila que las secciones no vuelvan a ser
     // pestanas sin URL.
@@ -182,7 +181,7 @@ describe("tabla de rutas", () => {
     // Se mira options.routes, la config cruda, y NO getRoutes(): este ultimo aplana el arbol, asi que
     // deja DOS registros con path "/perfil" --el layout y su hija de path ""-- y un find() coge el hijo.
     const perfil = router.options.routes.find((r) => r.path === "/perfil");
-    expect(perfil.children).toHaveLength(8);
+    expect(perfil.children).toHaveLength(7);
   });
 
   it.each([
@@ -192,8 +191,7 @@ describe("tabla de rutas", () => {
     ["/perfil/referencias", "perfil-referencias", "ReferenciasSection"],
     ["/perfil/capacitacion", "perfil-capacitacion", "CapacitacionSection"],
     ["/perfil/certificacion", "perfil-certificacion", "CertificacionSection"],
-    ["/perfil/investigacion", "perfil-investigacion", "InvestigacionSection"],
-    ["/perfil/certificados-firma", "perfil-certificados-firma", "CertificadosFirmaSection"]
+    ["/perfil/investigacion", "perfil-investigacion", "InvestigacionSection"]
   ])("%s resuelve a '%s' servida por %s", (path, name, component) => {
     // Congela las URLs del dossier: son enlazables desde hoy, asi que cambiarlas rompe marcadores ajenos.
     const resolved = router.resolve(path);
@@ -204,7 +202,7 @@ describe("tabla de rutas", () => {
   it("toda seccion del dossier se monta DENTRO del layout de perfil", () => {
     // matched[0] es el layout: si un dia una seccion dejara de anidarse, perderia el aside y la cabecera.
     const layout = router.resolve("/perfil").matched[0].components.default;
-    ["/perfil/formacion", "/perfil/investigacion", "/perfil/certificados-firma"].forEach((path) => {
+    ["/perfil/formacion", "/perfil/investigacion"].forEach((path) => {
       expect(router.resolve(path).matched[0].components.default).toBe(layout);
     });
   });
@@ -236,7 +234,11 @@ describe("tabla de rutas", () => {
     // herencia se rompiera, la cuenta que solo administra entraria en /perfil/*.
     expect(router.resolve("/perfil").meta.requiresUserSpace).toBe(true);
     expect(router.resolve("/perfil/formacion").meta.requiresUserSpace).toBe(true);
-    expect(router.resolve("/perfil/certificados-firma").meta.requiresUserSpace).toBe(true);
+  });
+
+  it("/perfil/certificados-firma ya no es una pantalla: lleva a /perfil, donde está su tarjeta", async () => {
+    await router.push("/perfil/certificados-firma");
+    expect(router.currentRoute.value.name).toBe("perfil");
   });
 
   it("las pantallas de admin NO declaran requiresUserSpace", () => {
@@ -363,8 +365,7 @@ describe("guard: sin espacio de usuario no se entra en /home ni en /perfil", () 
     // (perfil-formacion...), asi que se habrian colado. Por eso pasó a mirar `meta`, que vue-router
     // hereda del padre. Sin estos casos, la fase 3.4 habria abierto un agujero en silencio.
     ["/perfil/formacion"],
-    ["/perfil/experiencia"],
-    ["/perfil/certificados-firma"]
+    ["/perfil/experiencia"]
   ])("%s redirige a /admin a quien no tiene espacio de usuario", async (path) => {
     mockCanAccessUserSpace.mockReturnValue(false);
     expect(await goTo(path)).toBe("admin");

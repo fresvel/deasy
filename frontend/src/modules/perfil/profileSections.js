@@ -55,15 +55,9 @@ export const PROFILE_SECTIONS = [
     icon: "certificate",
     cardIcon: "globe",
     countKey: "investigacion"
-  },
-  {
-    slug: "certificados-firma",
-    name: "perfil-certificados-firma",
-    label: "Certificados de firma",
-    icon: "id-card",
-    // No es una seccion del dossier: no lleva contador.
-    countKey: null
   }
+  /* «Certificados de firma» estuvo aquí hasta el 2026-12-01 como una sección más, aunque no era
+     del dossier (no llevaba contador). Ahora es una tarjeta con modal, `TarjetaCertificados`. */
 ];
 
 /** Icono de la tarjeta del inicio; cae al del aside salvo donde diverjan a proposito. */

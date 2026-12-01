@@ -1,6 +1,7 @@
 <template>
+  <TarjetaCertificados v-if="lanzador.certificados" />
   <PdfDropField
-    v-if="lanzador.pdf"
+    v-else-if="lanzador.pdf"
     :id="lanzador.id"
     variant="tile"
     :title="lanzador.titulo"
@@ -28,8 +29,10 @@
  * de cada tarjeta se escribe una vez. Quién hace qué al soltar o al pulsar lo decide `FirmarPdf`.
  *
  *   lanzador: { modo, id, pdf, titulo, ayuda, ilustracion, inputId?, multiple? }
+ *   o { certificados: true }: la tarjeta de certificados, que trae su propio modal.
  */
 import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
+import TarjetaCertificados from "@/modules/firmas/components/TarjetaCertificados.vue";
 import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 

@@ -112,16 +112,14 @@ describe("aside del dossier", () => {
       "/perfil/referencias",
       "/perfil/capacitacion",
       "/perfil/certificacion",
-      "/perfil/investigacion",
-      "/perfil/certificados-firma"
+      "/perfil/investigacion"
     ]);
   });
 
-  it("solo llevan contador las secciones que son del dossier", async () => {
-    // "Certificados de firma" no lo es: countKey null.
+  it("toda seccion del menu lleva contador: los certificados de firma ya no estan en el", async () => {
     const { wrapper } = await montarEn("/perfil");
     const conContador = wrapper.findAll("a.deasy-nav-item").filter((a) => a.find("span.ml-auto").exists());
-    expect(conContador).toHaveLength(PROFILE_SECTIONS.filter((s) => s.countKey).length);
+    expect(conContador).toHaveLength(PROFILE_SECTIONS.length);
   });
 });
 

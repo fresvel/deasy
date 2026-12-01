@@ -96,7 +96,7 @@ El `router.beforeEach` hace, en este orden:
 
 :::tip[Por que se usa meta y no nombres de ruta]
 
-Porque vue-router **hereda el `meta` a las rutas hijas**. `/perfil` tiene ocho hijas (`formacion`, `experiencia`, `referencias`, `capacitacion`, `certificacion`, `investigacion`, `certificados-firma`...). Marcando solo el padre con `requiresUserSpace: true`, las ocho quedan protegidas automáticamente. Si se comprobara por nombre de ruta, habría que acordarse de anadir cada hija nueva a una lista.
+Porque vue-router **hereda el `meta` a las rutas hijas**. `/perfil` tiene siete hijas (el inicio, `formacion`, `experiencia`, `referencias`, `capacitacion`, `certificacion` e `investigacion`). Marcando solo el padre con `requiresUserSpace: true`, las siete quedan protegidas automáticamente. (Los certificados de firma fueron otra hija hasta el 2026-12-01; hoy son un modal.) Si se comprobara por nombre de ruta, habría que acordarse de anadir cada hija nueva a una lista.
 
 :::
 

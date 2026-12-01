@@ -1,17 +1,23 @@
 <template>
   <!-- LA VARIANTE `tile`: la tarjeta cuadrada de los menús, que además acepta un archivo. Misma
        lógica de soltar y de elegir; sólo cambia el dibujo. El texto de ayuda pasa a `title`. -->
-  <label
+  <!-- Con `abre`, la tarjeta es un botón: pulsarla emite `abrir` (abre lo suyo, p. ej. un modal) y
+       soltar un archivo encima sigue emitiendo `files-selected`. Sin él, pulsar elige un archivo. -->
+  <component
+    :is="abre ? 'button' : 'label'"
     v-if="variant === 'tile'"
-    :for="resolvedInputId"
+    :type="abre ? 'button' : undefined"
+    :for="abre ? undefined : resolvedInputId"
     class="deasy-tile-simple deasy-tile-simple--soltar"
     :class="{ 'deasy-tile-simple--activa': active || internalActive, 'opacity-70': disabled }"
     :title="helpText || actionText"
+    @click="abre && $emit('abrir')"
     @dragover.prevent="handleDragOver"
     @dragleave="handleDragLeave"
     @drop="handleDrop"
   >
     <input
+      v-if="!abre"
       :id="resolvedInputId"
       ref="inputRef"
       type="file"
@@ -24,7 +30,7 @@
     />
     <component :is="icon" v-if="icon" class="deasy-tile-simple__icono" />
     <span class="deasy-tile-simple__nombre">{{ title }}</span>
-  </label>
+  </component>
   <!-- LA ZONA DE SOLTAR (dueño, 2026-12-01): alta, con la imagen del TIPO de archivo que espera
        arriba y el texto debajo; el archivo elegido, debajo de la acción. La ayuda va en `title`.
        `inline` es la misma zona tumbada en una fila, para cuando va entre botones (la cabecera de
@@ -133,10 +139,15 @@ const props = defineProps({
   inputId: {
     type: String,
     default: ""
+  },
+  /* Sólo en `tile`: pulsar emite `abrir` en vez de abrir el selector de archivos. */
+  abre: {
+    type: Boolean,
+    default: false
   }
 });
 
-const emit = defineEmits(["files-selected", "clear"]);
+const emit = defineEmits(["files-selected", "clear", "abrir"]);
 
 const inputRef = ref(null);
 const internalActive = ref(false);

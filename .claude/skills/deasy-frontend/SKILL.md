@@ -468,7 +468,10 @@ Cuando una pantalla tiene grupos de tarjetas, cada grupo va en un `AppPanelConPe
 - `variant="inline"` la tumba en una fila (imagen de 40 px), sólo cuando va entre botones: la
   cabecera de la firma y la tarjeta del entregable.
 - Si el archivo lo lleva el padre, pásalo por `file-name`, no por `help-text`.
-- `variant="tile"` es la tarjeta de los menús de firma (§8.1) y es otra cosa.
+- `variant="tile"` es la tarjeta de los menús de firma (§8.1) y es otra cosa. Con `abre`, pulsarla
+  emite `abrir` en vez de elegir archivo, y soltar sigue cargándolo: así es
+  `TarjetaCertificados`, la misma en `/home/firmas` y en `/perfil`, que abre el modal de
+  certificados (vacío, o con el .p12 soltado listo para agregar).
 
 ## Antes de entregar
 

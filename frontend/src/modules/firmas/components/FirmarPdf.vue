@@ -868,6 +868,7 @@ const fieldId = (name) => `${uid}-${name}`;
     { key: "multi", modo: "multi", id: "signature-launcher-multi", pdf: true, titulo: "Multifirmador",
       ayuda: "Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna.",
       ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: canShowLauncher("multi") },
+    { key: "certificados", certificados: true, visible: !props.embedded && canShowLauncher("certificados") },
     { key: "received", id: "signature-launcher-received", titulo: "Turnos recibidos",
       ayuda: "Revisa turnos pendientes por atender.", ilustracion: "turnos-recibidos",
       visible: !props.embedded && canShowLauncher("pending") },

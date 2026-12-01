@@ -146,6 +146,12 @@ const props = defineProps({
   refreshable: {
     type: Boolean,
     default: true
+  },
+  /* Un .p12 que llega ya elegido (se soltó sobre la tarjeta de certificados): queda en el
+     formulario listo para agregar, con su nombre propuesto. */
+  archivoInicial: {
+    type: Object,
+    default: null
   }
 });
 
@@ -211,6 +217,14 @@ const onFilesSelected = (files) => {
     uploadLabel.value = selectedFile.value.name.replace(/\.p12$/i, "");
   }
 };
+
+watch(
+  () => props.archivoInicial,
+  (archivo) => {
+    if (archivo) onFilesSelected([archivo]);
+  },
+  { immediate: true }
+);
 
 const clearSelectedFile = () => {
   selectedFile.value = null;

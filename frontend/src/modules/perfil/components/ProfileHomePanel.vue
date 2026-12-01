@@ -23,7 +23,11 @@
          comparaba contra su propio menu: si las dos listas divergian, el clic se tragaba en silencio. -->
     <AppPanelesConPestana :secciones="seccionesDelDossier">
       <template #default="{ item }">
+        <!-- Los certificados de firma no son una sección del dossier: su tarjeta abre un modal (la
+             misma de /home/firmas). -->
+        <TarjetaCertificados v-if="item.certificados" />
         <AppNavCard
+          v-else
           simple
           :title="item.label"
           :description="item.meta"
@@ -53,6 +57,7 @@ import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
 import AppPanelesConPestana from "@/shared/components/layout/AppPanelesConPestana.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { PROFILE_CONTEXT, PROFILE_SECTIONS } from "@/modules/perfil/profileSections.js";
+import TarjetaCertificados from "@/modules/firmas/components/TarjetaCertificados.vue";
 
 const router = useRouter();
 /* 🪤 `photo` ES UN REF Y EN EL TEMPLATE NO LLEVA `.value`. El markup escribia
@@ -67,18 +72,13 @@ const { currentUser, photo, dossierCounts, goBack } = inject(PROFILE_CONTEXT);
 const sectionCards = computed(() =>
   PROFILE_SECTIONS.map((section) => {
     const count = Number(dossierCounts.value?.[section.countKey] ?? 0);
-    return {
-      ...section,
-      meta: section.countKey
-        ? `${count} ${count === 1 ? "registro" : "registros"}`
-        : "Gestiona tus certificados digitales"
-    };
+    return { ...section, meta: `${count} ${count === 1 ? "registro" : "registros"}` };
   })
 );
 
 /* Un solo grupo: las secciones del dossier, en un panel. Su clave es la ruta de la sección. */
 const seccionesDelDossier = computed(() => [
-  { key: "dossier", titulo: "Secciones del dossier", icono: IconFolders, items: sectionCards.value.map((s) => ({ ...s, key: s.slug })) }
+  { key: "dossier", titulo: "Secciones del dossier", icono: IconFolders, items: [...sectionCards.value.map((s) => ({ ...s, key: s.slug })), { key: "certificados", certificados: true }] }
 ]);
 
 const displayName = computed(() => {
