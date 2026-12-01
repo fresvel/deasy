@@ -36,72 +36,13 @@
       </div>
     </AppModalShell>
 
-    <AppModalShell
-      controlled
+    <ModalMultifirmador
+      ref="generalMultiSignerRef"
       :open="generalMultiSignerOpen"
       labelled-by="home-signature-general-multisigner-modal"
-      :imagen="ilustracionDe('multifirmador')"
-      rotulo="Previsualizando PDF"
-      size="xl"
-      dialog-class="max-w-[108rem]"
-      content-class="flex max-h-[calc(100vh-4rem)] flex-col"
-      body-class="flex-1 min-h-0 overflow-y-auto p-0"
-      footer-class="justify-center"
       @close="closeGeneralMultiSignerModal"
-    >
-      <template #title>
-        <span :title="generalMultiSignerHeader.documentName">{{ formatHeaderFileName(generalMultiSignerHeader.documentName) }}</span>
-      </template>
-      <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
-        <div class="flex min-h-0 flex-1 flex-col">
-          <FirmarPdf
-            v-if="generalMultiSignerOpen"
-            ref="generalMultiSignerRef"
-            embedded
-            multi-only
-            @close-multi="closeGeneralMultiSignerModal"
-            @batch-finished="handleGeneralBatchFinished"
-            @multi-header-update="updateGeneralMultiSignerHeader"
-          />
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex w-full flex-wrap items-center justify-center gap-3">
-          <AppCounterNavigator
-            label="Documento"
-            editable
-            :model-value="generalMultiSignerHeader.documentInput"
-            :min="1"
-            :current="generalMultiSignerHeader.documentCurrent"
-            :total="generalMultiSignerHeader.documentTotal"
-            :previous-disabled="!generalMultiSignerHeader.canPrevDocument"
-            :next-disabled="!generalMultiSignerHeader.canNextDocument"
-            previous-title="Documento anterior"
-            next-title="Siguiente documento"
-            @update:modelValue="generalMultiSignerHeader.documentInput = $event"
-            @previous="generalMultiSignerRef?.multiPrevDocument?.()"
-            @next="generalMultiSignerRef?.multiNextDocument?.()"
-            @submit="generalMultiSignerRef?.multiGoToDocument?.(generalMultiSignerHeader.documentInput)"
-          />
-          <AppCounterNavigator
-            label="Página"
-            editable
-            :model-value="generalMultiSignerHeader.pageInput"
-            :min="1"
-            :current="generalMultiSignerHeader.pageCurrent"
-            :total="generalMultiSignerHeader.pageTotal"
-            :previous-disabled="!generalMultiSignerHeader.canPrevPage"
-            :next-disabled="!generalMultiSignerHeader.canNextPage"
-            previous-title="Página anterior"
-            next-title="Página siguiente"
-            @update:modelValue="generalMultiSignerHeader.pageInput = $event"
-            @previous="generalMultiSignerRef?.multiPrevPage?.()"
-            @next="generalMultiSignerRef?.multiNextPage?.()"
-            @submit="generalMultiSignerRef?.multiGoToPage?.(generalMultiSignerHeader.pageInput)"
-          />
-        </div>
-      </template>
-    </AppModalShell>
+      @batch-finished="handleBatchFinished"
+    />
 
     <AppModalShell
       controlled
@@ -204,77 +145,16 @@
       </div>
     </AppModalShell>
 
-    <AppModalShell
-      controlled
+    <ModalMultifirmador
+      ref="multiSignerRef"
       :open="multiSignerOpen"
       labelled-by="home-signature-multisigner-modal"
-      :imagen="ilustracionDe('multifirmador')"
-      rotulo="Previsualizando PDF"
-      size="xl"
-      dialog-class="max-w-[108rem]"
-      content-class="flex max-h-[calc(100vh-4rem)] flex-col"
-      body-class="flex-1 min-h-0 overflow-y-auto p-0"
-      footer-class="justify-center"
+      :error="multiSignerError"
+      :preparando="pendingPreparation"
+      mantener-montado
       @close="closeMultiSignerModal"
-    >
-      <template #title>
-        <span :title="pendingMultiSignerHeader.documentName">{{ formatHeaderFileName(pendingMultiSignerHeader.documentName) }}</span>
-      </template>
-      <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
-        <AppAlert class="mb-4" v-if="multiSignerError">
-          {{ multiSignerError }}
-        </AppAlert>
-        <div v-if="pendingPreparation" class="deasy-card p-5 text-sm font-bold text-icon">
-          Preparando documentos del lote...
-        </div>
-        <div v-else class="flex min-h-0 flex-1 flex-col">
-          <FirmarPdf
-            ref="multiSignerRef"
-            embedded
-            multi-only
-            @close-multi="closeMultiSignerModal"
-            @batch-finished="handleBatchFinished"
-            @multi-header-update="updatePendingMultiSignerHeader"
-          />
-        </div>
-      </div>
-      <template #footer>
-        <div class="flex w-full flex-wrap items-center justify-center gap-3">
-          <AppCounterNavigator
-            label="Documento"
-            editable
-            :model-value="pendingMultiSignerHeader.documentInput"
-            :min="1"
-            :current="pendingMultiSignerHeader.documentCurrent"
-            :total="pendingMultiSignerHeader.documentTotal"
-            :previous-disabled="!pendingMultiSignerHeader.canPrevDocument"
-            :next-disabled="!pendingMultiSignerHeader.canNextDocument"
-            previous-title="Documento anterior"
-            next-title="Siguiente documento"
-            @update:modelValue="pendingMultiSignerHeader.documentInput = $event"
-            @previous="multiSignerRef?.multiPrevDocument?.()"
-            @next="multiSignerRef?.multiNextDocument?.()"
-            @submit="multiSignerRef?.multiGoToDocument?.(pendingMultiSignerHeader.documentInput)"
-          />
-          <AppCounterNavigator
-            label="Página"
-            editable
-            :model-value="pendingMultiSignerHeader.pageInput"
-            :min="1"
-            :current="pendingMultiSignerHeader.pageCurrent"
-            :total="pendingMultiSignerHeader.pageTotal"
-            :previous-disabled="!pendingMultiSignerHeader.canPrevPage"
-            :next-disabled="!pendingMultiSignerHeader.canNextPage"
-            previous-title="Página anterior"
-            next-title="Página siguiente"
-            @update:modelValue="pendingMultiSignerHeader.pageInput = $event"
-            @previous="multiSignerRef?.multiPrevPage?.()"
-            @next="multiSignerRef?.multiNextPage?.()"
-            @submit="multiSignerRef?.multiGoToPage?.(pendingMultiSignerHeader.pageInput)"
-          />
-        </div>
-      </template>
-    </AppModalShell>
+      @batch-finished="handleBatchFinished"
+    />
   </section>
 </template>
 
@@ -285,28 +165,13 @@ import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
-import AppCounterNavigator from "@/shared/components/widgets/AppCounterNavigator.vue";
+import ModalMultifirmador from "@/modules/firmas/components/ModalMultifirmador.vue";
 import FirmarPdf from "@/modules/firmas/components/FirmarPdf.vue";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import { getStoredUser } from "@/core/utils/accessControl.js";
 
 const processPanelService = new ProcessDefinitionPanelService();
-const HEADER_FILE_NAME_LIMIT = 20;
-
-const createEmptyMultiHeader = () => ({
-  documentName: "",
-  documentInput: 1,
-  documentCurrent: 1,
-  documentTotal: 1,
-  canPrevDocument: false,
-  canNextDocument: false,
-  pageInput: 1,
-  pageCurrent: 1,
-  pageTotal: 1,
-  canPrevPage: false,
-  canNextPage: false
-});
 
 const currentUser = ref(null);
 const loading = ref(false);
@@ -323,8 +188,6 @@ const rowActionLoading = ref({});
 const requestModalRef = ref(null);
 const generalMultiSignerRef = ref(null);
 const multiSignerRef = ref(null);
-const generalMultiSignerHeader = ref(createEmptyMultiHeader());
-const pendingMultiSignerHeader = ref(createEmptyMultiHeader());
 
 const tableFilters = ref({
   query: "",
@@ -408,12 +271,6 @@ const formatDateTime = (value) => {
     hour: "2-digit",
     minute: "2-digit",
   });
-};
-
-const formatHeaderFileName = (value = "") => {
-  const normalized = String(value || "");
-  if (normalized.length <= HEADER_FILE_NAME_LIMIT) return normalized;
-  return `${normalized.slice(0, HEADER_FILE_NAME_LIMIT)}...`;
 };
 
 const loadSignatureCenter = async () => {
@@ -568,7 +425,6 @@ const handleOpenRequestModal = async (payload = {}) => {
 
 const openGeneralMultiSignerModal = async (payload = {}) => {
   generalMultiSignerOpen.value = true;
-  generalMultiSignerHeader.value = createEmptyMultiHeader();
   await nextTick();
   const files = Array.isArray(payload?.files) ? payload.files : [];
   if (files.length) {
@@ -578,36 +434,19 @@ const openGeneralMultiSignerModal = async (payload = {}) => {
 
 const closeGeneralMultiSignerModal = () => {
   generalMultiSignerOpen.value = false;
-  generalMultiSignerHeader.value = createEmptyMultiHeader();
 };
 
 const closeMultiSignerModal = () => {
   multiSignerOpen.value = false;
   multiSignerError.value = "";
   pendingPreparation.value = false;
-  pendingMultiSignerHeader.value = createEmptyMultiHeader();
   multiSignerRef.value?.resetToStart?.();
-};
-
-const updateGeneralMultiSignerHeader = (payload = {}) => {
-  generalMultiSignerHeader.value = {
-    ...createEmptyMultiHeader(),
-    ...payload
-  };
-};
-
-const updatePendingMultiSignerHeader = (payload = {}) => {
-  pendingMultiSignerHeader.value = {
-    ...createEmptyMultiHeader(),
-    ...payload
-  };
 };
 
 const openMultiSignerWithItems = async (targetItems) => {
   multiSignerOpen.value = true;
   pendingPreparation.value = false;
   multiSignerError.value = "";
-  pendingMultiSignerHeader.value = createEmptyMultiHeader();
 
   if (!targetItems.length) {
     await nextTick();
@@ -648,10 +487,6 @@ const openAllPendingInMultiSigner = async () => {
 };
 
 const handleBatchFinished = async () => {
-  await loadSignatureCenter();
-};
-
-const handleGeneralBatchFinished = async () => {
   await loadSignatureCenter();
 };
 
