@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import { IconInfoCircle } from '@tabler/icons-vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import { tonoObservacion } from '@/shared/utils/estadoTono.js';
+import { isoHastaElMinuto } from '@/shared/utils/fecha.js';
 
 const props = defineProps({
   // Observaciones YA filtradas por fase (entrega o firma) desde el padre.
@@ -43,8 +44,6 @@ const kindTextClass = (kind) => ({
   observation: 'text-info',
 }[kind] || 'text-info');
 
-const formatObsDate = (value) => String(value || '').toString().slice(0, 16).replace('T', ' ');
-
 const onAdd = () => {
   const message = draft.value.trim();
   if (!message || props.submitting) return;
@@ -75,7 +74,7 @@ const onAdd = () => {
           <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
             <span class="text-xs font-bold text-body">{{ observation.author_name || 'Sistema' }}</span>
             <span class="deasy-overline" :class="kindTextClass(observation.kind)">{{ kindLabel(observation.kind) }}</span>
-            <span class="text-theme-xs text-muted">{{ formatObsDate(observation.created_at) }}</span>
+            <span class="text-theme-xs text-muted">{{ isoHastaElMinuto(observation.created_at) }}</span>
             <span v-if="observation.resolved_at" class="text-theme-xs font-semibold text-success">· Resuelta</span>
           </div>
           <p class="m-0 mt-1 text-sm whitespace-pre-line" :class="observation.resolved_at ? 'text-muted' : 'text-body'">{{ observation.message }}</p>

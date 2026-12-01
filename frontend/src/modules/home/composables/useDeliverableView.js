@@ -9,8 +9,8 @@ import {
 // si una ruta acaba en .pdf. Se siguen devolviendo mas abajo para no tocar a los consumidores actuales.
 import { canPreviewInline, getFileExtension, getFileNameFromPath } from '@/shared/utils/filePath.js';
 import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
+import { formatearDiaDeCalendario as formatDate } from '@/shared/utils/fecha.js';
 import {
-  formatDate,
   getFillRequestStatusCode,
   isCompletedSignatureRequestStatus,
 } from '@/modules/home/views/homeView.helpers.js';

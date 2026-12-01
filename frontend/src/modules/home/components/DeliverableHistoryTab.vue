@@ -69,6 +69,7 @@ import { IconArrowsExchange } from '@tabler/icons-vue';
 import httpClient from '@/core/services/httpClient.js';
 import { API_ROUTES } from '@/core/config/apiConfig.js';
 import { resolveApiErrorMessage } from '@/shared/utils/apiError.js';
+import { formatearFecha } from '@/shared/utils/fecha.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
 const props = defineProps({
@@ -99,11 +100,7 @@ const nombre = (valor) => {
   return limpio || 'Sin asignar';
 };
 
-const fecha = (valor) => {
-  if (!valor) return '';
-  const d = new Date(valor);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
-};
+const fecha = (valor) => formatearFecha(valor, 'estiloMedio', { vacio: '', invalido: '' });
 
 const cargar = async () => {
   if (!props.userId || !props.definitionId || !props.taskItemId) {

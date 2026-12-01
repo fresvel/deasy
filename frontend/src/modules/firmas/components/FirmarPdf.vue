@@ -806,6 +806,10 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import axios from '@/core/services/httpClient';
   import { pdfjsLib } from '@/core/utils/pdfjsSetup';
   import { Modal } from '@/shared/utils/modalController';
+  import { abrirBlobEnPestana, guardarBlob, nombreDeContentDisposition } from '@/shared/utils/descarga.js';
+  import { formatearFecha } from '@/shared/utils/fecha.js';
+  import { getFileNameFromPath } from '@/shared/utils/filePath.js';
+  import { pedirFirmado, urlDeFirmado } from '@/shared/utils/firmado.js';
   import { IconAlertCircle, IconAlertTriangle, IconArrowLeft, IconCertificate, IconCheck, IconEraser, IconFileCheck, IconInfoCircle, IconRefresh, IconSearch, IconSend, IconShieldCheck, IconSignature, IconX } from "@tabler/icons-vue";
   import { API_ROUTES } from '@/core/config/apiConfig';
   import { storeUser } from '@/core/utils/accessControl.js';
@@ -1523,7 +1527,7 @@ const fieldId = (name) => `${uid}-${name}`;
           }
         }
         if (!response) {
-          response = await fetch(`${API_ROUTES.SIGN}/download?path=${encodeURIComponent(objectPath)}`, {
+          response = await fetch(urlDeFirmado(objectPath), {
             headers: getAuthHeaders()
           });
         }
@@ -1534,7 +1538,7 @@ const fieldId = (name) => `${uid}-${name}`;
         const blob = await response.blob();
         const remoteFile = new File(
           [blob],
-          objectPath.split('/').pop() || 'documento.pdf',
+          getFileNameFromPath(objectPath, 'documento.pdf'),
           { type: 'application/pdf' }
         );
         uploadedFiles.value = [{ content: remoteFile, isRenaming: false, name: remoteFile.name }];
@@ -1606,14 +1610,7 @@ const fieldId = (name) => `${uid}-${name}`;
       onAddFiles(files, mode);
     };
 
-    const formatValidationDate = (value) => {
-      if (!value) return 'No disponible';
-      const parsed = new Date(value);
-      if (Number.isNaN(parsed.getTime())) {
-        return String(value);
-      }
-      return parsed.toLocaleString('es-EC');
-    };
+    const formatValidationDate = (value) => formatearFecha(value, 'completa', { vacio: 'No disponible' });
 
     const buildValidationRowsFromPayload = (signatures = []) =>
       signatures.map((signature) => ({
@@ -2297,13 +2294,7 @@ const fieldId = (name) => `${uid}-${name}`;
     };
 
     /* El lote baja como ZIP, salvo con un solo documento firmado: entonces es ese PDF (2026-12-01).
-       El nombre lo dice el servidor en `Content-Disposition`, en su forma `filename*` (UTF-8). */
-    const nombreDeDescarga = (response, porDefecto) => {
-      const cabecera = response.headers.get('Content-Disposition') || '';
-      const codificado = cabecera.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
-      if (codificado) return decodeURIComponent(codificado);
-      return cabecera.match(/filename="([^"]+)"/i)?.[1] || porDefecto;
-    };
+       El nombre lo dice el servidor en `Content-Disposition` (ver nombreDeContentDisposition). */
 
     const downloadMultiBatch = async () => {
       if (!activeMultiBatchJobId.value) {
@@ -2320,12 +2311,10 @@ const fieldId = (name) => `${uid}-${name}`;
           throw new Error(data?.error || data?.message || 'No se pudo descargar el lote firmado.');
         }
         const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = nombreDeDescarga(response, `firmas-lote-${activeMultiBatchJobId.value}.zip`);
-        link.click();
-        URL.revokeObjectURL(url);
+        guardarBlob(blob, nombreDeContentDisposition(
+          response.headers.get('Content-Disposition'),
+          `firmas-lote-${activeMultiBatchJobId.value}.zip`
+        ));
       } catch (error) {
         signError.value = resolveUiErrorMessage(error, 'No se pudo descargar el lote firmado.');
       } finally {
@@ -2583,16 +2572,7 @@ const fieldId = (name) => `${uid}-${name}`;
     const viewSignedDocument = async () => {
       if (!signedAlmacenPath.value) return;
       try {
-        const response = await fetch(`${API_ROUTES.SIGN}/download?path=${encodeURIComponent(signedAlmacenPath.value)}`, {
-          headers: getAuthHeaders()
-        });
-        if (!response.ok) {
-          throw new Error('No se pudo visualizar el documento firmado.');
-        }
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank', 'noopener,noreferrer');
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        abrirBlobEnPestana(await pedirFirmado(signedAlmacenPath.value, 'No se pudo visualizar el documento firmado.'));
       } catch (error) {
         signError.value = resolveUiErrorMessage(error, 'No se pudo visualizar el documento firmado.');
       }
@@ -2601,19 +2581,7 @@ const fieldId = (name) => `${uid}-${name}`;
     const downloadSignedDocument = async () => {
       if (!signedAlmacenPath.value) return;
       try {
-        const response = await fetch(`${API_ROUTES.SIGN}/download?path=${encodeURIComponent(signedAlmacenPath.value)}`, {
-          headers: getAuthHeaders()
-        });
-        if (!response.ok) {
-          throw new Error('No se pudo descargar el documento firmado.');
-        }
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'documento_firmado.pdf';
-        link.click();
-        URL.revokeObjectURL(url);
+        guardarBlob(await pedirFirmado(signedAlmacenPath.value), 'documento_firmado.pdf');
       } catch (error) {
         signError.value = resolveUiErrorMessage(error, 'No se pudo descargar el documento firmado.');
       }

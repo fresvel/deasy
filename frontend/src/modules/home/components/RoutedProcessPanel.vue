@@ -107,6 +107,7 @@
 </template>
 
 <script setup>
+import { formatearFecha } from '@/shared/utils/fecha.js';
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, ref } from 'vue';
 import { IconSend, IconInbox, IconPlus, IconRefresh, IconUser } from '@tabler/icons-vue';
@@ -164,10 +165,5 @@ const statusMeta = (item) => {
   return { tone: tonoFlujo(raw), label: etiquetaFlujo(raw) };
 };
 
-const formatDate = (value) => {
-  if (!value) return '—';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric' });
-};
+const formatDate = (value) => formatearFecha(value, 'diaMesAnioDosCifras', { invalido: '—' });
 </script>

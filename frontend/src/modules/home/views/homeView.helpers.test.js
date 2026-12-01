@@ -9,8 +9,6 @@ import { describe, test, expect } from 'vitest';
 
 import {
   formatAttachmentSize,
-  formatDate,
-  formatDateTime,
   getSignatureStepStatusCode,
   getSignatureStepStatusLabel,
   formatTriggerLabel,
@@ -32,33 +30,6 @@ describe('formatAttachmentSize', () => {
     expect(formatAttachmentSize(2048)).toBe('2.0 KB');
     expect(formatAttachmentSize(5 * 1024 * 1024)).toBe('5.0 MB');
     expect(formatAttachmentSize(1023)).toBe('1023 B'); // justo por debajo del umbral KB
-  });
-});
-
-describe('formatDate', () => {
-  test('em dash para valor vacio', () => {
-    expect(formatDate(null)).toBe('—');
-    expect(formatDate('')).toBe('—');
-  });
-  test('formatea una fecha ISO a es-EC (mes abreviado)', () => {
-    // Toma solo los 10 primeros chars, asi que la hora no altera el dia.
-    expect(formatDate('2026-03-15T23:59:00Z')).toMatch(/2026/);
-    expect(formatDate('2026-03-15')).toMatch(/mar/i);
-  });
-  test('devuelve la cadena normalizada si no es fecha valida', () => {
-    expect(formatDate('no-es-fecha')).toBe('no-es-fech'); // slice(0,10)
-  });
-});
-
-describe('formatDateTime', () => {
-  test('placeholders ante valor vacio', () => {
-    expect(formatDateTime(null)).toBe('—');
-  });
-  test('valor invalido: formatDateTime devuelve el original', () => {
-    expect(formatDateTime('xxx')).toBe('xxx');
-  });
-  test('fecha valida produce texto con el anio', () => {
-    expect(formatDateTime('2026-07-14T15:30:00Z')).toMatch(/2026/);
   });
 });
 

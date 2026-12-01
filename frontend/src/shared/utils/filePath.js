@@ -7,8 +7,9 @@
  * seleccionado (useDeliverableView.js:135,143) y no es pura.
  */
 
-/** Ultimo segmento de la ruta. 'archivo' si no hay nada aprovechable. */
-export const getFileNameFromPath = (filePath = "") => String(filePath || "").split("/").pop() || "archivo";
+/** Ultimo segmento de la ruta. `porDefecto` ('archivo') si no hay nada aprovechable. */
+export const getFileNameFromPath = (filePath = "", porDefecto = "archivo") =>
+  String(filePath || "").split("/").pop() || porDefecto;
 
 /** Extension en minusculas, sin punto. Cadena vacia si el nombre no tiene. */
 export const getFileExtension = (filePath = "") => {

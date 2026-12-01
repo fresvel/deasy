@@ -17,6 +17,12 @@ describe("getFileNameFromPath", () => {
   it("una ruta que acaba en barra no tiene nombre: cae al defecto", () => {
     expect(getFileNameFromPath("carpeta/subcarpeta/")).toBe("archivo");
   });
+
+  it("el nombre por defecto lo puede dar quien llama", () => {
+    expect(getFileNameFromPath("", "documento.pdf")).toBe("documento.pdf");
+    expect(getFileNameFromPath("a/b/", "documento.pdf")).toBe("documento.pdf");
+    expect(getFileNameFromPath("a/informe.pdf", "documento.pdf")).toBe("informe.pdf");
+  });
 });
 
 describe("getFileExtension", () => {

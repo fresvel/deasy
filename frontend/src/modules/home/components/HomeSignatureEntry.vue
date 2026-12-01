@@ -159,6 +159,9 @@
 </template>
 
 <script setup>
+import { abrirBlobEnPestana, guardarBlob } from "@/shared/utils/descarga.js";
+import { formatearFecha } from "@/shared/utils/fecha.js";
+import { getFileNameFromPath } from "@/shared/utils/filePath.js";
 import { computed, nextTick, onMounted, ref } from "vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
@@ -260,18 +263,7 @@ const resetTableFilters = () => {
   };
 };
 
-const formatDateTime = (value) => {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return String(value);
-  return parsed.toLocaleString("es-EC", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
+const formatDateTime = (value) => formatearFecha(value, "diaMesAnioHora");
 
 const loadSignatureCenter = async () => {
   const userId = Number(currentUserId.value || 0);
@@ -310,11 +302,6 @@ const buildDownloadContext = (item) => ({
   name: item.template_artifact_name || item.definition_name || `documento-${item.document_id || item.turno_id}`,
 });
 
-const getFileNameFromPath = (filePath = "", fallback = "documento.pdf") => {
-  const fileName = String(filePath || "").split("/").pop();
-  return fileName || fallback;
-};
-
 const fetchItemBlob = async (item) => {
   const userId = Number(currentUserId.value || 0);
   const context = buildDownloadContext(item);
@@ -325,15 +312,6 @@ const fetchItemBlob = async (item) => {
     context.finalFilePath ? "final" : "working",
     { documentId: context.documentId }
   );
-};
-
-const downloadBlob = (blob, fileName) => {
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(objectUrl);
 };
 
 const setRowActionLoading = (turnoId, action) => {
@@ -354,9 +332,7 @@ const previewItem = async (item) => {
   try {
     setRowActionLoading(key, "preview");
     const blob = await fetchItemBlob(item);
-    const url = URL.createObjectURL(blob);
-    window.open(url, "_blank", "noopener,noreferrer");
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    abrirBlobEnPestana(blob);
   } catch (previewError) {
     error.value = previewError?.response?.data?.message || previewError?.message || "No se pudo abrir el PDF del documento.";
   } finally {
@@ -370,7 +346,7 @@ const downloadItem = async (item) => {
   try {
     setRowActionLoading(key, "download");
     const blob = await fetchItemBlob(item);
-    downloadBlob(blob, getFileNameFromPath(context.preloadFilePath, `${context.name}.pdf`));
+    guardarBlob(blob, getFileNameFromPath(context.preloadFilePath, `${context.name}.pdf`));
   } catch (downloadError) {
     error.value = downloadError?.response?.data?.message || downloadError?.message || "No se pudo descargar el documento.";
   } finally {

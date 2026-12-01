@@ -99,6 +99,7 @@
 </template>
 
 <script setup>
+import { abrirBlobEnPestana } from "@/shared/utils/descarga.js";
 import { IconEye, IconLink } from "@tabler/icons-vue";
 import { ref } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -212,9 +213,7 @@ const ver = async (acto) => {
   error.value = "";
   try {
     const { data } = await adminSqlService.descargarAdjuntoDelActo(acto.id);
-    const url = URL.createObjectURL(data);
-    window.open(url, "_blank", "noopener");
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    abrirBlobEnPestana(data);
   } catch {
     error.value = "No se pudo abrir el fichero.";
   }

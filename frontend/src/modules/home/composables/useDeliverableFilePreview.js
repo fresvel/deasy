@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { Modal } from "@/shared/utils/modalController";
 import { canPreviewInline, getFileNameFromPath } from "@/shared/utils/filePath.js";
+import { guardarBlob } from "@/shared/utils/descarga.js";
 
 /**
  * Ver y descargar el fichero de un entregable.
@@ -44,16 +45,6 @@ export function useDeliverableFilePreview({ getSubject, fetchBlob, onError }) {
     previewIsPdf.value = false;
   };
 
-  /** Descarga por el navegador. Sin Vue de por medio: es DOM puro. */
-  const saveBlobAs = (blob, fileName) => {
-    const objectUrl = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = objectUrl;
-    anchor.download = fileName;
-    anchor.click();
-    URL.revokeObjectURL(objectUrl);
-  };
-
   /** El fichero final manda sobre el de trabajo cuando existe. */
   const preferredKindFor = (subject) => (subject.finalFilePath ? "final" : "working");
 
@@ -65,7 +56,7 @@ export function useDeliverableFilePreview({ getSubject, fetchBlob, onError }) {
     }
     try {
       const blob = await fetchBlob(payload, preferredKindFor(subject));
-      saveBlobAs(blob, getFileNameFromPath(subject.preloadFilePath));
+      guardarBlob(blob, getFileNameFromPath(subject.preloadFilePath));
     } catch (error) {
       onError(error?.response?.data?.message || error?.message || "No se pudo descargar el archivo del entregable.");
     }
@@ -103,7 +94,7 @@ export function useDeliverableFilePreview({ getSubject, fetchBlob, onError }) {
     try {
       const subject = getSubject(previewSource.value);
       const blob = await fetchBlob(previewSource.value, preferredKindFor(subject));
-      saveBlobAs(blob, previewName.value || getFileNameFromPath(previewPath.value));
+      guardarBlob(blob, previewName.value || getFileNameFromPath(previewPath.value));
     } catch (error) {
       onError(error?.response?.data?.message || error?.message || "No se pudo descargar el archivo del entregable.");
     }
@@ -133,7 +124,6 @@ export function useDeliverableFilePreview({ getSubject, fetchBlob, onError }) {
     previewFile,
     downloadFile,
     downloadPreviewed,
-    hidePreview,
-    saveBlobAs
+    hidePreview
   };
 }

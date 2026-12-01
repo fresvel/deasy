@@ -551,6 +551,8 @@
 </template>
 
 <script setup>
+import { guardarBlob } from "@/shared/utils/descarga.js";
+import { formatearFecha } from "@/shared/utils/fecha.js";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import NodeVigenciaPanel from "./NodeVigenciaPanel.vue";
 import NodeMoverModal from "./NodeMoverModal.vue";
@@ -1220,14 +1222,7 @@ const drawerHealthWarning = computed(() => {
   const publishedVersion = td.versions.find((v) => v.lifecycle_state === "published") || null;
   return { pinnedLabel: versionStateLabel(pinned.lifecycle_state).toLowerCase(), publishedVersion };
 });
-const formatVersionDate = (value) => {
-  if (!value) return "";
-  try {
-    return new Date(value).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" });
-  } catch {
-    return String(value);
-  }
-};
+const formatVersionDate = (value) => formatearFecha(value, "estiloMedio", { vacio: "" });
 
 // --- Acciones desde el toolbar de los nodos de configuración y entregable (un modal a la vez) ---
 const cfgPayload = (cfg, extra = {}) => {
@@ -1618,12 +1613,7 @@ const exportPng = async () => {
     if (!blob) {
       throw new Error("el lienzo no devolvió imagen");
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.download = "mapa-procesos.png";
-    a.href = url;
-    a.click();
-    URL.revokeObjectURL(url);
+    guardarBlob(blob, "mapa-procesos.png");
     setFeedback("success", "Mapa de procesos exportado.");
   } catch (e) {
     setFeedback("error", `No se pudo exportar la imagen: ${e?.message || e}`);

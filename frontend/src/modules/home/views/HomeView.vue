@@ -1336,8 +1336,9 @@ import { useCurrentUser } from '@/shared/composables/useCurrentUser.js';
 import ProcessDefinitionPanelService from '@/core/services/ProcessDefinitionPanelService.js';
 import SignatureFlowService from '@/modules/firmas/services/SignatureFlowService.js';
 import DossierService from '@/modules/dossier/services/DossierService.js';
-import { API_ROUTES } from '@/core/config/apiConfig';
 import { Modal } from '@/shared/utils/modalController';
+import { abrirBlobEnPestana, guardarBlob } from '@/shared/utils/descarga.js';
+import { pedirFirmado } from '@/shared/utils/firmado.js';
 import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
@@ -1609,7 +1610,7 @@ const handleAttachmentDownload = async (attachment) => {
   if (!userId || !definitionId || !taskItemId || !attachment?.id) return;
   try {
     const { blob, fileName } = await processPanelService.downloadDeliverableAttachment(userId, definitionId, taskItemId, attachment.id);
-    downloadBlob(blob, fileName || attachment.file_name || 'anexo.bin');
+    guardarBlob(blob, fileName || attachment.file_name || 'anexo.bin');
   } catch (error) {
     setProcessActionInfo(
       error?.response?.data?.message || error?.message || 'No se pudo descargar el anexo.',
@@ -3280,37 +3281,18 @@ const fetchDeliverableFileBlob = async (payload, kind = 'best') => {
   });
 };
 
-const downloadBlob = (blob, fileName) => {
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = objectUrl;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(objectUrl);
-};
-
 const fetchSignedDeliverableResultBlob = async () => {
   const signedPath = String(deliverableSignResultState.value.signedPath || '').trim();
   if (!signedPath) {
     throw new Error('No se encontró el documento firmado para descargar.');
   }
-  const response = await fetch(`${API_ROUTES.SIGN}/download?path=${encodeURIComponent(signedPath)}`, {
-    headers: {
-      ...processPanelService.getAuthHeaders(),
-    },
-  });
-  if (!response.ok) {
-    throw new Error('No se pudo descargar el documento firmado.');
-  }
-  return response.blob();
+  return pedirFirmado(signedPath);
 };
 
 const viewSignedDeliverableResult = async () => {
   try {
     const blob = await fetchSignedDeliverableResultBlob();
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    abrirBlobEnPestana(blob);
   } catch (error) {
     setProcessActionInfo(
       error?.message || 'No se pudo visualizar el documento firmado.',
@@ -3322,7 +3304,7 @@ const viewSignedDeliverableResult = async () => {
 const downloadSignedDeliverableResult = async () => {
   try {
     const blob = await fetchSignedDeliverableResultBlob();
-    downloadBlob(blob, deliverableSignResultState.value.fileName || 'documento_firmado.pdf');
+    guardarBlob(blob, deliverableSignResultState.value.fileName || 'documento_firmado.pdf');
   } catch (error) {
     setProcessActionInfo(
       error?.message || 'No se pudo descargar el documento firmado.',
@@ -3334,7 +3316,7 @@ const downloadSignedDeliverableResult = async () => {
 // La vista previa y la descarga del fichero de un entregable viven en useDeliverableFilePreview: el
 // centro documental las necesita igual y no puede depender de esta pantalla. Se le inyectan las tres
 // piezas que si son de aqui: getDeliverableSubject (que enriquece con el proceso seleccionado), la
-// descarga del blob, y el canal de avisos.
+// peticion del blob, y el canal de avisos.
 const {
   previewModal: deliverablePreviewModal,
   previewUrl: deliverablePreviewUrl,
@@ -3566,7 +3548,7 @@ const downloadDeliverableTemplate = async (payload) => {
     const userId = currentUserId.value;
     const definitionId = Number(selectedProcessContext.value?.process_definition_id || selectedProcessKey.value);
     const download = await processPanelService.downloadDeliverableTemplate(userId, definitionId, subject.itemId);
-    downloadBlob(download.blob, download.fileName || 'plantilla.zip');
+    guardarBlob(download.blob, download.fileName || 'plantilla.zip');
     setProcessActionInfo(`La plantilla de ${subject.title} se descargó correctamente.`, 'success');
   } catch (error) {
     setProcessActionInfo(

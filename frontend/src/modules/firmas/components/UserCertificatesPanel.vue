@@ -129,6 +129,8 @@ import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import SToggle from "@/shared/components/forms/SToggle.vue";
 import { API_ROUTES } from "@/core/config/apiConfig";
+import { guardarBlob } from "@/shared/utils/descarga.js";
+import { formatearFecha } from "@/shared/utils/fecha.js";
 
 
 // Enlaza cada <label for> con su control. useId() da un prefijo distinto por
@@ -299,12 +301,7 @@ const downloadCertificate = async (certificate) => {
       throw new Error(data?.message || "No se pudo descargar el certificado.");
     }
     const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = certificate.original_filename || "certificate.p12";
-    link.click();
-    URL.revokeObjectURL(url);
+    guardarBlob(blob, certificate.original_filename || "certificate.p12");
   } catch (error) {
     errorMessage.value = error.message || "No se pudo descargar el certificado.";
   }
@@ -338,16 +335,7 @@ const selectCertificate = (certificate) => {
 const isSelected = (certificateId) =>
   props.selectable && Number(internalSelectedId.value) === Number(certificateId);
 
-const formatDate = (value) => {
-  if (!value) return "Sin fecha";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Sin fecha";
-  return date.toLocaleString("es-EC", {
-    year: "numeric",
-    month: "short",
-    day: "numeric"
-  });
-};
+const formatDate = (value) => formatearFecha(value, "diaMesAnio", { vacio: "Sin fecha", invalido: "Sin fecha" });
 
 onMounted(() => {
   loadCertificates();

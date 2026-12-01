@@ -274,6 +274,8 @@
 </template>
 
 <script setup>
+import { guardarBlob } from '@/shared/utils/descarga.js';
+import { formatearFecha } from '@/shared/utils/fecha.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppCloseButton from '@/shared/components/buttons/AppCloseButton.vue';
@@ -637,12 +639,7 @@ const downloadAttachment = async (message, attachmentIndex) => {
   if (!thread.value?.id || !message?.id) return;
   try {
     const blob = await service.downloadConversationAttachment(thread.value.id, message.id, attachmentIndex);
-    const objectUrl = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = objectUrl;
-    anchor.download = message.attachments?.[attachmentIndex]?.filename || `adjunto-${attachmentIndex + 1}`;
-    anchor.click();
-    URL.revokeObjectURL(objectUrl);
+    guardarBlob(blob, message.attachments?.[attachmentIndex]?.filename || `adjunto-${attachmentIndex + 1}`);
   } catch (currentError) {
     error.value = currentError?.response?.data?.message || currentError?.message || 'No se pudo descargar el adjunto.';
   }
@@ -673,17 +670,7 @@ const handleStorageUpdateEvent = (event) => {
   persistStoredContext(event.detail);
 };
 
-const formatDateTime = (value) => {
-  if (!value) return 'Ahora';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return String(value);
-  return parsed.toLocaleString('es-EC', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+const formatDateTime = (value) => formatearFecha(value, 'diaMesHora', { vacio: 'Ahora' });
 
 watch(
   () => [showChat.value, view.value, draft.value],

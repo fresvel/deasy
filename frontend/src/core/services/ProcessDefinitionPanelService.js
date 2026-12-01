@@ -1,18 +1,10 @@
 import axios from "@/core/services/httpClient";
 import { API_ROUTES } from "@/core/config/apiConfig";
+import { nombreDeContentDisposition } from "@/shared/utils/descarga.js";
 
 class ProcessDefinitionPanelService {
   extractDownloadFileName(response, fallback = "archivo.bin") {
-    const disposition = String(response?.headers?.["content-disposition"] || "");
-    const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
-    if (utf8Match?.[1]) {
-      return decodeURIComponent(utf8Match[1]).replace(/^["']|["']$/g, "");
-    }
-    const plainMatch = disposition.match(/filename="?([^";]+)"?/i);
-    if (plainMatch?.[1]) {
-      return plainMatch[1].trim();
-    }
-    return fallback;
+    return nombreDeContentDisposition(response?.headers?.["content-disposition"], fallback);
   }
 
   getAuthHeaders() {

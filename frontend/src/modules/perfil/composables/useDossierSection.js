@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Modal } from "@/shared/utils/modalController";
+import { guardarBlob } from "@/shared/utils/descarga.js";
 import DossierService from "@/modules/dossier/services/DossierService";
 import { useDossierAccess } from "@/modules/perfil/composables/useDossierAccess";
 
@@ -162,14 +163,7 @@ export function useDossierSection(descriptor) {
 
   const downloadDocument = async (record) => {
     try {
-      const blobUrl = window.URL.createObjectURL(await getBlob(record._id));
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = filenameFor(record);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+      guardarBlob(await getBlob(record._id), filenameFor(record));
     } catch (error) {
       console.error("Error al descargar:", error);
     }

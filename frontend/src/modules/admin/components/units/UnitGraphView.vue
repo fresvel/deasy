@@ -720,6 +720,7 @@
 </template>
 
 <script setup>
+import { guardarBlob } from "@/shared/utils/descarga.js";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -1190,12 +1191,7 @@ const exportPng = async () => {
     if (!blob) {
       throw new Error("el lienzo no devolvió imagen");
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.download = `organigrama-${activeRelationType.value}.png`;
-    a.href = url;
-    a.click();
-    URL.revokeObjectURL(url);
+    guardarBlob(blob, `organigrama-${activeRelationType.value}.png`);
     setFeedback("success", "Organigrama exportado.");
   } catch (e) {
     setFeedback("error", `No se pudo exportar la imagen: ${e?.message || e}`);

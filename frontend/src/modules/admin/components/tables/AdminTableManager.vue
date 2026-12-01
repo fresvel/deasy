@@ -1139,6 +1139,7 @@ import axios from "@/core/services/httpClient";
 import { useProcessWizard } from "@/modules/admin/composables/processes/useProcessWizard";
 import { useAdminSubmitFlow } from "@/modules/admin/composables/forms/useAdminSubmitFlow";
 import { API_ROUTES } from "@/core/config/apiConfig";
+import { guardarBlob, nombreDeContentDisposition } from "@/shared/utils/descarga.js";
 import {
   canCreateAdminTable,
   canDeleteAdminTable,
@@ -2876,18 +2877,8 @@ const handleDownloadRecordArchive = async () => {
   recordArchiveDownloading.value = true;
   try {
     const response = await axios.get(url, { responseType: "blob" });
-    const disposition = response.headers?.["content-disposition"] || "";
-    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
     const fallbackName = `${row.template_code || row.code || row.display_name || row.nombre || "formatos"}.zip`.replaceAll("/", "-");
-    const fileName = match ? decodeURIComponent(match[1]) : fallbackName;
-    const blobUrl = URL.createObjectURL(response.data);
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(blobUrl);
+    guardarBlob(response.data, nombreDeContentDisposition(response.headers?.["content-disposition"], fallbackName));
   } catch (error) {
     let message = error?.response?.data?.message || "No se pudo descargar el ZIP de formatos.";
     if (error?.response?.data instanceof Blob) {
@@ -2943,14 +2934,7 @@ const handleDownloadTemplateSource = async () => {
   templateSourceBusy.value = true;
   try {
     const response = await axios.get(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_SOURCE(row.id), { responseType: "blob" });
-    const blobUrl = URL.createObjectURL(response.data);
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = `${row.template_code || `plantilla-${row.id}`}-source.zip`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(blobUrl);
+    guardarBlob(response.data, `${row.template_code || `plantilla-${row.id}`}-source.zip`);
   } catch (error) {
     showFeedbackToast({ kind: "error", title: "Descarga fallida", message: error?.response?.data?.message || "No se pudo descargar el código." });
   } finally {

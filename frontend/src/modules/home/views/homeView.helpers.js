@@ -1,7 +1,7 @@
 // Helpers PUROS de HomeView.vue (sin estado reactivo: entrada -> salida).
 // Extraidos en la Fase A del refactor del God Object (HomeView.vue, 7445 L). Son
-// formateadores de fecha/tamano y traductores de estado/etiqueta/clase de los flujos de
-// entrega y firma. Al no tocar refs ni el DOM, son testeables con Vitest en aislamiento.
+// formateadores de tamano y traductores de estado/etiqueta/clase de los flujos de entrega y
+// firma (las fechas viven en shared/utils/fecha.js). Al no tocar refs ni el DOM, son testeables con Vitest en aislamiento.
 // Ver docs/planes/referencia/linea-base-homeview.md
 
 import { tonoPasoLlenado } from "@/shared/utils/estadoTono.js";
@@ -12,35 +12,6 @@ export const formatAttachmentSize = (bytes) => {
   if (value < 1024) return `${value} B`;
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-export const formatDate = (value) => {
-  if (!value) return '—';
-  const normalized = String(value).slice(0, 10);
-  const date = new Date(`${normalized}T00:00:00`);
-  if (Number.isNaN(date.getTime())) {
-    return normalized;
-  }
-  return date.toLocaleDateString('es-EC', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric'
-  });
-};
-
-export const formatDateTime = (value) => {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return String(value);
-  }
-  return parsed.toLocaleString('es-EC', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
 };
 
 export const getSignatureStepStatusCode = (step, requests = [], currentStepOrder = null) => {
