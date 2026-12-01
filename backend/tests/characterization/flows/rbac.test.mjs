@@ -30,12 +30,6 @@ test("usuario sin people.create -> POST /admin/sql/units/:id/positions -> 403", 
   matchSnapshot(SUITE, "usuario_people_create_denied", snapshotShape(res));
 });
 
-test("usuario sin process_definitions.create -> POST /admin/process -> 403", async () => {
-  const token = await tokenFor("usuario");
-  const res = await post("/admin/process", { token, body: {} });
-  matchSnapshot(SUITE, "usuario_process_create_denied", snapshotShape(res));
-});
-
 test("usuario accede a document-center ajeno (id admin=1) -> 403 (ownership)", async () => {
   const token = await tokenFor("usuario");
   const res = await get("/users/1/document-center", { token });
@@ -100,7 +94,7 @@ for (const tabla of TABLAS_DE_GESTION) {
 
 // Rutas RETIRADAS el 2026-12-01 (F33): servían datos SIN sesión y nadie las usaba. `GET /tarea?usuario=`
 // devolvía las tareas de cualquier persona con sólo su cédula; `/program` y `/units` listaban y creaban
-// unidades. Lo que las sustituye está protegido: `/admin/program`, `/admin/sql/units/*` y
+// unidades. Lo que las sustituye está protegido: `/admin/sql/units/*`, `/admin/sql/processes/*` y
 // `/tarea/supervised-stuck`. Se fija que ya no existen, sin token, para que no vuelvan.
 const RUTAS_RETIRADAS = [
   ["get", `/tarea?usuario=${"1122334459"}`],
@@ -114,5 +108,17 @@ for (const [metodo, ruta] of RUTAS_RETIRADAS) {
     const res = await (metodo === "get" ? get : post)(ruta, {});
     const clave = `retirada_${metodo}_${ruta.split("?")[0].replace(/\W+/g, "_")}`;
     matchSnapshot(SUITE, clave, { status: res.status });
+  });
+}
+
+// `POST /admin/program` y `POST /admin/process` se retiraron el mismo día: creaban una unidad y un
+// proceso por el editor genérico, igual que `/admin/sql/units` y `/admin/sql/processes`, y nadie las
+// llamaba. Bajo `/admin` toda ruta exige sesión, así que sin token darían 401 aunque no existieran:
+// se prueba con el token del admin, que pasaría cualquier permiso, y debe dar 404.
+for (const ruta of ["/admin/program", "/admin/process"]) {
+  test(`admin -> POST ${ruta} -> ya no existe`, async () => {
+    const token = await tokenFor("admin");
+    const res = await post(ruta, { token, body: {} });
+    matchSnapshot(SUITE, `retirada_admin_post_${ruta.replace(/\W+/g, "_")}`, { status: res.status });
   });
 }

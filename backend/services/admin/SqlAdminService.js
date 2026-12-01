@@ -171,8 +171,8 @@ export default class SqlAdminService {
   // ⚠️ PEREZOSO A PROPOSITO, y es la segunda vez que este patron muerde (2026-10-07).
   //
   // `OrgStructureService` llega por la puerta de su dominio —`dominios/organizacion/index.js`—, y ese
-  // barril reexporta tambien `createProgram`, o sea arrastra `program_controler.js`, que hace
-  // `new SqlAdminService()` AL CARGAR EL MODULO. Si el constructor instanciara aqui el subservicio, lo
+  // barril reexportaba tambien `createProgram` (retirado el 2026-12-01 con `/admin/program`), o sea
+  // arrastraba `program_controler.js`, que hacia `new SqlAdminService()` AL CARGAR EL MODULO. Si el constructor instanciara aqui el subservicio, lo
   // leeria mientras el barril se inicializa:
   //
   //     ReferenceError: Cannot access 'OrgStructureService' before initialization

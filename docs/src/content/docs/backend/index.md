@@ -56,6 +56,6 @@ Un detalle de diseno elegante en `services/admin/`: la carpeta `kernel/` **no im
 
 `notification_router.js` duplica dos endpoints que ya están en `chat_router.js`.
 
-Hasta el 2026-12-01 había además dos routers idénticos, `/program` y `/units`, que listaban y creaban unidades **sin sesión**, y `GET /tarea?usuario=<cédula>`, que devolvía las tareas de cualquier persona sin sesión. Ninguna pantalla las usaba: se retiraron. Las unidades se crean por `/admin/program` (permiso de estructura) y se leen por `/admin/sql/units/*`.
+Hasta el 2026-12-01 había además dos routers idénticos, `/program` y `/units`, que listaban y creaban unidades **sin sesión**, y `GET /tarea?usuario=<cédula>`, que devolvía las tareas de cualquier persona sin sesión. Ninguna pantalla las usaba: se retiraron, y con ellas `POST /admin/program` y `POST /admin/process`, que creaban una unidad y un proceso sin que nadie las llamara. Unidades y procesos se crean y se leen por el editor: `/admin/sql/units/*` y `/admin/sql/processes/*`.
 
 :::

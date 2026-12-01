@@ -1,9 +1,7 @@
 import { Router } from "express";
-import { createProgram } from "../dominios/organizacion/index.js";
 
 
 
-import { createProceso } from "../controllers/admin/proceso_controler.js";
 import {
   generateTasksForTermController,
   launchProcessDefinitionController,
@@ -29,10 +27,8 @@ const router = new Router();
 
 router.use(authMiddleware, loadAccessContext);
 
-router.post("/program", requirePermissions("units.create"), createProgram)
 
 
-router.post("/process", requirePermissions("process_definitions.create"), createProceso)
 router.post("/terms/:termId/generate-tasks", requirePermissions("process_execution.create"), generateTasksForTermController)
 router.get("/terms/:termId/launch-status", requirePermissions("process_execution.read"), getTermLaunchStatusController)
 router.get("/process-definitions/:definitionId/launch-info", requirePermissions("process_execution.read"), getDefinitionLaunchInfoController)

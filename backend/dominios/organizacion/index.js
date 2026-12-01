@@ -14,7 +14,6 @@
 export { default as systemRouter } from "./routes/system_router.js";
 
 // El alta de unidades desde el editor de `/admin` (la ruta vive en `routes/admin_router.js`).
-export { createProgram } from "./controllers/program_controler.js";
 
 // El organigrama: lo usa el editor genérico de `/admin` para su pestaña de unidades.
 export { default as OrgStructureService } from "./services/orgStructure.js";
