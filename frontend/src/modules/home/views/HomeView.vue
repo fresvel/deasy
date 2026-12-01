@@ -192,29 +192,7 @@
                         <h3 class="deasy-title deasy-title--section">{{ group.name }}</h3>
                         <span class="text-xs font-semibold text-muted">{{ group.items.length }}</span>
                       </div>
-                      <section v-for="row in group.rows" :key="row.id" class="flex flex-col gap-3">
-                        <div class="grid grid-cols-1 gap-x-6 gap-y-0 md:grid-cols-2 xl:grid-cols-3">
-                          <DeliverableCard
-                            v-for="deliverable in row.items"
-                            :key="deliverable.key"
-                            :deliverable="deliverable"
-                            :helpers="deliverableCardHelpers"
-                            :processing-fill-item-id="processingFillItemId"
-                            :fill-workflow-submitting="fillWorkflowSubmitting"
-                            :is-uploading-deliverable="isUploadingDeliverable"
-                            @toggle="toggleDeliverableCard"
-                            @open="openDeliverableWorkspaceModal(getDeliverableWorkspacePayload($event))"
-                            @start="startDeliverableFlow"
-                            @upload="handleInlineDeliverableUpload($event.item, $event.files)"
-                            @sign="openDocumentSignFlow"
-                            @approve="submitDeliverableCardFillAction($event, 'approve')"
-                            @download="downloadDeliverableFile"
-                            @template="handleDeliverableFutureAction('download_template', $event)"
-                            @preview="previewDeliverableFile"
-                            @chat="handleDeliverableFutureAction('process_chat', $event)"
- />
-                        </div>
-                      </section>
+                      <DeliverableGrid :rows="group.rows" v-bind="deliverableGridProps" v-on="deliverableGridListeners" />
                     </div>
                   </div>
                 </article>
@@ -628,33 +606,7 @@
                       ><component :is="isProcessCollapsed ? IconArrowsMaximize : IconArrowsMinimize" class="h-5 w-5" /></AppButton>
                       <div class="h-px flex-1 bg-gray-200/90"></div>
                     </div>
-                    <section
-                      v-for="row in deliverableRows"
-                      :key="row.id"
-                      class="flex flex-col gap-3"
-                    >
-                      <div class="grid grid-cols-1 gap-x-6 gap-y-0 md:grid-cols-2 xl:grid-cols-3">
-                        <DeliverableCard
-                          v-for="deliverable in row.items"
-                          :key="deliverable.key"
-                          :deliverable="deliverable"
-                          :helpers="deliverableCardHelpers"
-                          :processing-fill-item-id="processingFillItemId"
-                          :fill-workflow-submitting="fillWorkflowSubmitting"
-                          :is-uploading-deliverable="isUploadingDeliverable"
-                          @toggle="toggleDeliverableCard"
-                          @open="openDeliverableWorkspaceModal(getDeliverableWorkspacePayload($event))"
-                          @start="startDeliverableFlow"
-                          @upload="handleInlineDeliverableUpload($event.item, $event.files)"
-                          @sign="openDocumentSignFlow"
-                          @approve="submitDeliverableCardFillAction($event, 'approve')"
-                          @download="downloadDeliverableFile"
-                          @template="handleDeliverableFutureAction('download_template', $event)"
-                          @preview="previewDeliverableFile"
-                          @chat="handleDeliverableFutureAction('process_chat', $event)"
- />
-                      </div>
-                    </section>
+                    <DeliverableGrid :rows="deliverableRows" v-bind="deliverableGridProps" v-on="deliverableGridListeners" />
                   </div>
                 </article>
 
@@ -1347,7 +1299,7 @@ import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestan
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import WorkspaceChatLauncher from '@/shared/components/widgets/WorkspaceChatLauncher.vue';
-import DeliverableCard from '@/modules/home/components/DeliverableCard.vue';
+import DeliverableGrid from '@/modules/home/components/DeliverableGrid.vue';
 import RoutedProcessPanel from '@/modules/home/components/RoutedProcessPanel.vue';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
@@ -3270,6 +3222,29 @@ const deliverableCardHelpers = {
   getFillApproveActionLabelForPayload,
   getDeliverableSubject,
   shouldShowTemplateDownload,
+};
+
+// Lo que las dos rejillas de entregables (vista consolidada y proceso suelto) comparten: se monta
+// con `v-bind` y `v-on` para no repetir las props y los eventos en cada una. Los manejadores van en
+// flecha porque algunos se declaran más abajo.
+const deliverableGridProps = computed(() => ({
+  helpers: deliverableCardHelpers,
+  processingFillItemId: processingFillItemId.value,
+  fillWorkflowSubmitting: fillWorkflowSubmitting.value,
+  isUploadingDeliverable: isUploadingDeliverable.value,
+}));
+
+const deliverableGridListeners = {
+  toggle: (deliverable) => toggleDeliverableCard(deliverable),
+  open: (deliverable) => openDeliverableWorkspaceModal(getDeliverableWorkspacePayload(deliverable)),
+  start: (item) => startDeliverableFlow(item),
+  upload: ({ item, files }) => handleInlineDeliverableUpload(item, files),
+  sign: (item) => openDocumentSignFlow(item),
+  approve: (item) => submitDeliverableCardFillAction(item, 'approve'),
+  download: (item) => downloadDeliverableFile(item),
+  template: (item) => handleDeliverableFutureAction('download_template', item),
+  preview: (item) => previewDeliverableFile(item),
+  chat: (item) => handleDeliverableFutureAction('process_chat', item),
 };
 
 const fetchDeliverableFileBlob = async (payload, kind = 'best') => {
