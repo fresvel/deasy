@@ -99,19 +99,21 @@ const attrs = useAttrs();
    prop sin problema, asi que la convencion de JavaScript no compensaba.
 
    ── LOS DOS MODOS ──────────────────────────────────────────────────────────────────────────
-     `{tono}-outline`   fondo blanco, borde y texto = el token entero.
-                        Al pasar el raton se RELLENA: solido del token, texto blanco.
-     `{tono}-soft`      relleno al 6 % (10 % si lleva icono), borde al 71 %, texto el token.
+     `{tono}-outline`   solido del token, texto blanco (desde el 2026-12-01; el nombre es
+                        historico). Al pasar el raton, el token al 85 % hacia negro.
+     `{tono}-soft`      relleno al 16 %, borde al 85 % hacia blanco, texto al 85 % hacia
+                        negro; al pasar el raton, relleno al 24 % y borde y texto mas oscuros.
                         ⚠️ Es `color-mix` CON BLANCO, no alfa — a proposito: con alfa el color
                         depende del fondo de debajo, y estos botones viven sobre blanco Y sobre
                         filas `gray-50`, asi que el mismo boton daria dos contrastes y uno de los
                         dos no pasaria AA. Mezclado con blanco el resultado es fijo y medible.
 
-   ⚠️ EL PIE DE UN FORMULARIO PIERDE LA JERARQUIA DE PESO, y es consecuencia de que el reposo de
-   todos sea contorno (decision del dueño: «outline en reposo y solido en hover», para todos).
-   «Guardar» y «Cancelar» eran solido azul contra contorno gris; ahora son dos contornos
-   separados solo por el color. Intercambio deliberado —homogeneidad por jerarquia— y el hover
-   devuelve el solido al apuntar. Queda escrito para que no se lea como un descuido.
+   ⚠️ DESDE EL 2026-12-01 EL REPOSO ES SOLIDO (dueño: «haz que el de ahora sea el normal»).
+   Lo que era el hover pasa a ser el reposo, y el hover es el mismo color mas oscuro. Del
+   2026-08-16 a esa fecha el reposo de todos fue contorno («outline en reposo y solido en
+   hover»), y el pie de un formulario perdio la jerarquia de peso; con el reposo solido,
+   «Guardar» vuelve a ser azul lleno frente al gris de «Cancelar». Los nombres `-outline` se
+   quedan: renombrar son 84 usos y no cambian lo que se ve. El detalle, en `buttons.css`.
 
    ── LO QUE MURIO, Y POR QUE ────────────────────────────────────────────────────────────────
    · `cancel` -> `danger-outline`. Era gris en reposo y ROJO al pasar el raton: la unica variante

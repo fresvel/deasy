@@ -101,17 +101,22 @@
     .deasy-btn--warning-outline { --tone: var(--color-warning); }
     .deasy-btn--danger-outline  { --tone: var(--color-danger); }
     /* La ✕ de cerrar va en el rojo del sistema (dueño, 2026-12-01): en gris sobre blanco, con un
-       borde de 1.47:1, no se encontraba. Toma la receta de contorno entera, hover incluido. */
+       borde de 1.47:1, no se encontraba. Toma la receta de los tonos entera, hover incluido. */
     .deasy-btn--close           { --tone: var(--color-danger); }
 
+    /* ══ EL REPOSO ES SÓLIDO — dueño, 2026-12-01 ═══════════════════════════════════════════
+       Revierte la decisión del 2026-08-16 («contorno en reposo, sólido en hover»): lo que era el
+       hover pasa a ser el reposo, y el hover es uno nuevo, el mismo tono oscurecido. El nombre
+       `-outline` se queda —renombrar son 84 usos— aunque ya no dibuja un contorno.
+       Texto blanco sobre el token: primary 4.84 · success 5.41 · warning 5.43 · danger 4.83. */
     .deasy-btn--primary-outline,
     .deasy-btn--success-outline,
     .deasy-btn--warning-outline,
     .deasy-btn--danger-outline,
     .deasy-btn--close {
-        @apply bg-white;
         border-color: var(--tone);
-        color: var(--tone);
+        background: var(--tone);
+        color: var(--color-white);
     }
 
     /* EL NEUTRO no se deriva de un token de color, asi que va aparte y con sus propios valores.
@@ -122,10 +127,11 @@
        `.deasy-table-responsive .deasy-btn--secondary` (0,2,0), que tambien se ha ido; sin ninguna
        de las dos, el boton renderiza por fin su propia receta, que ademas es la de TailAdmin
        (`border-gray-300`, `text-gray-700`). */
+    /* Su reposo es el que era su hover (2026-12-01): el gris de superficie, texto navy (16.11). */
     .deasy-btn--neutral-outline {
-        @apply bg-white;
         border-color: var(--color-line-strong);
-        color: var(--color-body);
+        background: var(--color-gray-100);
+        color: var(--color-navy);
     }
 
     /* ── LAS CUATRO VARIANTES SUAVES ─────────────────────────────────────────────────
@@ -135,39 +141,14 @@
 
        ⚠️ `--soft-neutral` NO entra en la receta: su gris no es un estado, no se deriva de
        un token de color y su hover ya vive en la escala de superficie. */
-    /* Cada variante declara TRES piezas, y cada una tiene su trabajo:
-         --tone         el color del sistema (paso -700). Es el que se usa con TEXTO encima.
-         --tone-soft    el relleno del badge de TailAdmin: su paso -50 REAL, no una mezcla.
-         --tone-bright  el paso -600, el color de icono de su badge. Mas vivo que el -700. */
-    .deasy-btn--primary-soft {
-        --tone: var(--color-primary);
-        --tone-soft: var(--color-brand-50);
-        --tone-bright: var(--color-brand-600);
-    }
-    .deasy-btn--success-soft {
-        --tone: var(--color-success);
-        --tone-soft: var(--color-success-50);
-        --tone-bright: var(--color-success-600);
-    }
-    .deasy-btn--warning-soft {
-        --tone: var(--color-warning);
-        --tone-soft: var(--color-warning-50);
-        --tone-bright: var(--color-warning-600);
-    }
-    .deasy-btn--danger-soft {
-        --tone: var(--color-danger);
-        --tone-ink: var(--color-danger-ink);
-        --tone-soft: var(--color-error-50);
-        --tone-bright: var(--color-error-600);
-    }
-    .deasy-btn--info-soft {
-        --tone: var(--color-info);
-        --tone-soft: var(--color-blue-light-50);
-        /* ⚠️ SU BADGE USA `blue-light-500` AQUI, y es el unico de los cinco que no vale: sobre
-           su propio `-50` da **2.59** y un icono pide 3:1. `-600` da 3.75. Es la misma
-           desviacion que ya hace el tag, y por el mismo motivo. */
-        --tone-bright: var(--color-blue-light-600);
-    }
+    /* Cada variante declara SOLO su `--tone`. Hasta el 2026-12-01 declaraba tambien
+       `--tone-soft` (el paso -50, relleno del badge de icono) y `--tone-bright` (el -600, su
+       icono); al pasar el reposo al relleno del 16 % los dos se quedaron sin quien los leyera. */
+    .deasy-btn--primary-soft { --tone: var(--color-primary); }
+    .deasy-btn--success-soft { --tone: var(--color-success); }
+    .deasy-btn--warning-soft { --tone: var(--color-warning); }
+    .deasy-btn--danger-soft  { --tone: var(--color-danger); }
+    .deasy-btn--info-soft    { --tone: var(--color-info); }
 
     /* ⚠️ AQUI VIVIA `--soft-action-upload` — muerta el 2026-08-16, y por medicion.
        Declaraba `--tone: var(--color-action-upload)` pero sus `--tone-soft` y `--tone-bright`
@@ -177,65 +158,43 @@
        comprobado en el navegador antes de tocarla. Su tono propio no llegaba a la pantalla.
        Con ella se va `--color-action-upload` de `tokens.css`, que no tenia otro consumidor. */
 
-    /* ⚠️ EL RELLENO DE REPOSO TIENE DOS VALORES, y no es un matiz: se lo come el contenido que
-       lleva encima. §2.5 del skill `deasy-frontend`, medido — **6 % si encima va TEXTO** (que pide
-       4.5:1) y **10 % si encima va un ICONO** (que pide 3:1). Al 10 % con texto, `--color-warning`
-       da 4.39 y NO pasa AA.
-
-       Antes esto vivia partido: la familia suave al 6 % fijo, y los 12 botones de accion de tabla
-       —que son de icono— con su propia familia al 9, 10 y 11 %, tres porcentajes para una regla.
-       Ahora el eje es UNO: `--tone-fill`, que el modificador de icono sube a 10 %.
-
-       Comprobado antes de unificar: lo que WCAG 1.4.11 exige es el borde contra LA FILA, no
-       contra su propio relleno, y eso **no depende del porcentaje** — success 3.14, danger 3.86,
-       warning 3.23, ver 3.84, subir 3.69. Y el icono sobre el relleno al 10 % queda entre 4.71 y
-       6.43. Las dos condiciones pasan en los seis tonos. */
+    /* EL RELLENO DE REPOSO ES UNO SOLO desde el 2026-12-01: el 16 %, con texto o con icono. El
+       eje `--tone-fill` (6 % con texto, 10 % con icono) existia porque el texto iba en el tono
+       pleno; al oscurecerlo al 85 % hacia negro, el 16 % pasa en los cinco tonos (peor, 4.92). */
     .deasy-btn--primary-soft,
     .deasy-btn--success-soft,
     .deasy-btn--warning-soft,
     .deasy-btn--danger-soft,
     .deasy-btn--info-soft {
-        border-color: color-mix(in srgb, var(--tone) 71%, var(--color-white));
-        background: color-mix(in srgb, var(--tone) var(--tone-fill, 6%), var(--color-white));
-        /* El texto, con `--tone-ink` si la variante lo declara: sobre el relleno, `danger` no llega
-           a 4.5 (4.41). */
-        color: var(--tone-ink, var(--tone));
+        /* El reposo es el que era su hover (2026-12-01): relleno al 16 % y texto al 85 % hacia
+           negro. Peor tono, danger: 4.92. Antes el primario daba 4.46 en reposo y no llegaba. */
+        border-color: color-mix(in srgb, var(--tone) 85%, var(--color-white));
+        background: color-mix(in srgb, var(--tone) 16%, var(--color-white));
+        color: color-mix(in srgb, var(--tone) 85%, var(--black));
     }
 
-    /* ── EL BOTON DE ICONO SUAVE ES EL BADGE DE TAILADMIN ────────────────────────────
-       Adoptado el 2026-08-14 despues de comparar cuatro tratamientos en el navegador. Su
-       badge claro es `bg-{fam}-50` + `text-{fam}-600` **y NO lleva borde**; lo que teniamos
-       era un relleno DERIVADO con `color-mix` al 10 %, que sale mas gris que su paso `-50`
-       —`#e6f2ed` frente a `#ecfdf3`— y un icono en el `-700`, mas apagado. Se notaba a
-       simple vista, y por eso el dueño lo pidió.
-
-       ⚠️ POR QUE SOLO EL DE ICONO. Encima de un boton suave CON TEXTO va texto, que pide
-       4.5:1, y el `-600` sobre el `-50` da entre 3.34 y 4.44: no llega. Un icono pide 3:1 y
-       si llega. Es el mismo reparto que ya hace `--tone-fill`, y la razon es la misma: lo
-       que decide el color no es la variante, es lo que lleva encima.
-
-       ⚠️ Y POR QUE SIN BORDE. Derivar el borde al 71 % de un tono MAS CLARO lo deja por
-       debajo del minimo: con el `-600`, success da 2.52, warning 2.41 e info 2.64 contra la
-       fila blanca. O borde con el tono oscuro, o sin borde con el claro — y el badge de
-       TailAdmin no lo lleva. Lo que identifica el control pasa a ser el icono, que queda
-       entre 3.34 y 5.83.
-
-       Contraste medido, icono sobre su relleno: success 3.54 · danger 4.44 · warning 3.34 ·
-       info 3.75 · subir 5.83. Los cinco por encima de 3:1. */
+    /* ── EL BOTON DE ICONO SUAVE, SIN BORDE ───────────────────────────────────────────
+       Del badge de TailAdmin (2026-08-14) conserva que no lleva borde: lo que identifica el
+       control es el icono. Su reposo era el paso -50 con el icono en el -600; desde el
+       2026-12-01 es el 16 % con el icono al 85 % hacia negro, el que era su hover. */
     .deasy-btn--icon.deasy-btn--primary-soft,
     .deasy-btn--icon.deasy-btn--success-soft,
     .deasy-btn--icon.deasy-btn--warning-soft,
     .deasy-btn--icon.deasy-btn--danger-soft,
     .deasy-btn--icon.deasy-btn--info-soft {
+        /* Reposo = su hover de antes (2026-12-01): el mismo 16 %, sin borde. */
         border-color: transparent;
-        background: var(--tone-soft);
-        color: var(--tone-bright);
+        background: color-mix(in srgb, var(--tone) 16%, var(--color-white));
+        color: color-mix(in srgb, var(--tone) 85%, var(--black));
     }
 
     /* El neutro no se deriva de un token de color —su gris no es un estado— asi que no entra en
-       la receta de arriba y lleva su `:hover` pegado, en la escala de superficie. */
+       la receta de arriba. Reposo en `gray-100` (lo que era su hover); el hover, con el del
+       contorno neutro, abajo. */
     .deasy-btn--neutral-soft {
-        @apply border-line bg-surface text-strong hover:border-line-strong hover:bg-gray-100 hover:text-navy;
+        border-color: var(--color-line-strong);
+        background: var(--color-gray-100);
+        color: var(--color-navy);
     }
 
     /* ══ AQUI VIVIAN LAS SOLIDAS — 2026-08-16 ══════════════════════════════════════════════
@@ -287,14 +246,17 @@
        «Regresar» de la aplicacion al pasar el raton. Hoverea a su propia forma suave —el
        relleno de `--neutral-soft`— que es la misma direccion: mas presente, no otro color. */
     @media (hover: hover) {
+        /* EL HOVER NUEVO (2026-12-01). Los suaves: borde del tono entero, relleno al 24 % y texto
+           al 75 % hacia negro. Al 24 % con el texto de reposo el primario caía a 4.49 y danger a
+           4.35; oscureciendo el texto, el peor tono queda en 5.18. */
         .deasy-btn--primary-soft:hover,
         .deasy-btn--success-soft:hover,
         .deasy-btn--warning-soft:hover,
         .deasy-btn--danger-soft:hover,
         .deasy-btn--info-soft:hover {
-            border-color: color-mix(in srgb, var(--tone) 85%, var(--color-white));
-            background: color-mix(in srgb, var(--tone) 16%, var(--color-white));
-            color: color-mix(in srgb, var(--tone) 85%, var(--black));
+            border-color: var(--tone);
+            background: color-mix(in srgb, var(--tone) 24%, var(--color-white));
+            color: color-mix(in srgb, var(--tone) 75%, var(--black));
         }
 
         /* El de icono no recupera el borde al pasar el raton: intensifica el relleno y
@@ -307,11 +269,12 @@
         .deasy-btn--icon.deasy-btn--danger-soft:hover,
         .deasy-btn--icon.deasy-btn--info-soft:hover {
             border-color: transparent;
-            background: color-mix(in srgb, var(--tone) 16%, var(--color-white));
-            color: color-mix(in srgb, var(--tone) 85%, var(--black));
+            background: color-mix(in srgb, var(--tone) 24%, var(--color-white));
+            color: color-mix(in srgb, var(--tone) 75%, var(--black));
         }
 
-        /* CONTORNO -> SOLIDO. El texto pasa a blanco, y los cuatro tonos lo aguantan con su
+        /* SÓLIDO -> MÁS OSCURO (2026-12-01): el tono al 85 % hacia negro, texto blanco. Peor
+           tono, primary: 6.23. Antes aquí el contorno se rellenaba. El texto pasa a blanco, y los cuatro tonos lo aguantan con su
            relleno entero: primary 4.84 · success 5.41 · warning 5.43 · danger 4.83. Los cuatro
            por encima de 4.5 (AA para texto) — son las MISMAS cifras que justificaban el texto
            blanco cuando estas variantes eran solidas en reposo, porque el contraste no depende
@@ -321,14 +284,15 @@
         .deasy-btn--warning-outline:hover,
         .deasy-btn--danger-outline:hover,
         .deasy-btn--close:hover {
-            border-color: var(--tone);
-            background: var(--tone);
+            border-color: color-mix(in srgb, var(--tone) 85%, var(--black));
+            background: color-mix(in srgb, var(--tone) 85%, var(--black));
             color: var(--color-white);
         }
 
-        .deasy-btn--neutral-outline:hover {
-            border-color: var(--color-line-strong);
-            background: var(--color-gray-100);
+        .deasy-btn--neutral-outline:hover,
+        .deasy-btn--neutral-soft:hover {
+            border-color: var(--color-gray-400);
+            background: var(--color-gray-200);
             color: var(--color-navy);
         }
 
@@ -348,9 +312,11 @@
        borde y `--color-icon` de icono, que es lo que de verdad renderizaban las ✕ de los
        modales. Las dos que viven fuera de un panel (`AdminFeedbackToast` y la del velo) se
        alinean con ellas. */
-    /* Sólo la caja: el color y el hover los pone la receta de contorno, arriba. */
+    /* Sólo la caja: el color y el hover los pone la receta de los tonos, arriba. REDONDA desde el
+       2026-12-01 (dueño: «no me gusta la forma»): el círculo es la forma reconocible de cerrar, y
+       la separa de los botones de acción, que son cuadrados de esquina suave. */
     .deasy-btn--close {
-        @apply h-9 w-9 min-h-9 rounded-lg border p-0;
+        @apply h-9 w-9 min-h-9 rounded-full border p-0;
     }
 
     /* ── NAVEGACION DE SECCION — no es un boton, y por eso ya no se llama asi ────────
@@ -442,7 +408,6 @@
     /* EL BOTON CUADRADO DE ICONO. Absorbe `hope-action-btn`, que era su copia con otro nombre:
        misma caja (era 2.25rem = h-9/w-9; hoy 2.75rem), mismo `padding: 0`.
 
-       · `--tone-fill: 10%` — encima va un icono, no texto. Ver la receta suave mas arriba.
        · `rounded-lg` (8 px) y `shadow-theme-xs` son la geometria ADOPTADA de TailAdmin, que
          estrena aqui. El resto de los botones la reciben en la tarea 3.3; hasta entonces convive
          con el `rounded-2xl` heredado del bloque, y es a proposito: 35 nodos son suficientes para
@@ -477,7 +442,6 @@
        lo gobierna el texto de las celdas, no el boton, que iba sobrado de sitio. */
     .deasy-btn--icon {
         @apply h-11 w-11 min-h-11 rounded-lg p-0 shadow-theme-xs;
-        --tone-fill: 10%;
     }
 
     
@@ -668,7 +632,8 @@
    (borde 85 %, relleno 16 %, texto 85 % sobre negro) y su caja es la de `--icon`
    (2.25rem cuadrados, `padding: 0`). Lo unico que de verdad los distinguia era el relleno de
    reposo —9, 10 y 11 % frente al 6 %—, y eso no era una variante: es la regla de §2.4 para lo
-   que lleva un ICONO encima. Hoy es el eje `--tone-fill`.
+   que lleva un ICONO encima. Fue el eje `--tone-fill` hasta el 2026-12-01, y hoy el reposo es
+   un 16 % unico.
 
    Los 12 colapsan a cinco tonos: success (editar, seleccionar, asignar, lanzar), danger
    (borrar x2), `--soft-info` (ver), `--soft-action-upload` (versionar, descargar,
