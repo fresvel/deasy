@@ -7,29 +7,36 @@
        Con el padding fuera, las dos ramas del computado eran la misma cadena, asi que el
        computado sobra: la clase es estatica. -->
   <div class="flex h-full w-full flex-col gap-6">
-    <div v-if="!multiOnly && workspaceMode !== 'multi' && showStartHeading" class="flex flex-col gap-2">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 class="deasy-title deasy-title--page leading-tight">Firmas electrónicas</h2>
-          <p class="text-muted text-sm m-0 font-medium leading-snug">
-            Carga documentos y define las areas de estampado para la firma.
-          </p>
+    <!-- LA CABECERA DE PORTADA, la misma que /home/firmas (dueño, 2026-12-01). Esta pantalla es la
+         de firma de /admin —la cuenta que sólo administra no entra a /home/firmas— y llevaba un
+         título suelto, «Firmas electrónicas», sin rayas ni imagen. «Volver» sube un nivel: con un
+         PDF cargado vuelve a las tarjetas; sin él, cierra la vista (`volver`). -->
+    <AppPageHeader
+      v-if="!multiOnly && workspaceMode !== 'multi' && showStartHeading"
+      size="hero"
+      shell-class="mb-2"
+      overline="Firmas"
+      :overline-icon="IconSignature"
+      title="Centro de firmas"
+      description="Firma documentos, pide firmas a otras personas, valida un documento firmado y busca procesos con firma pendiente."
+    >
+      <template #media><component :is="ilustracionDe('centro-de-firmas')" /></template>
+      <template #actions>
+        <div class="flex items-center gap-3">
+          <PdfDropField
+            v-if="pdfReady"
+            variant="inline"
+            title=""
+            action-text="Cambiar PDF"
+            help-text="Selecciona otro PDF"
+            :icon="IconFileUpload"
+            input-id="change-pdf-input"
+            @files-selected="onPdfDropFiles($event, requestMode ? 'request' : 'sign')"
+          />
+          <AppBackButton @click="pdfReady ? goBackToStart() : emit('volver')" />
         </div>
-        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:shrink-0">
-          <div v-if="pdfReady">
-            <PdfDropField
-              variant="inline"
-              title=""
-              action-text="Cambiar PDF"
-              help-text="Selecciona otro PDF"
-              :icon="IconFileUpload"
-              input-id="change-pdf-input"
-              @files-selected="onPdfDropFiles($event, requestMode ? 'request' : 'sign')"
- />
-          </div>
-        </div>
-      </div>
-    </div>
+      </template>
+    </AppPageHeader>
 
     <div v-if="!multiOnly && pdfReady" class="flex flex-col gap-4 mt-4 border-b border-line pb-4">
       <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
@@ -852,6 +859,9 @@ import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
   import AppCounterNavigator from '@/shared/components/widgets/AppCounterNavigator.vue';
   import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
   import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
+  import AppPageHeader from '@/shared/components/layout/AppPageHeader.vue';
+  import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
+  import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
   import LanzadorDeFirma from '@/modules/firmas/components/LanzadorDeFirma.vue';
   import SignatureBox from '@/modules/firmas/components/SignatureBox.vue';
   import UserCertificatesPanel from '@/modules/firmas/components/UserCertificatesPanel.vue';
@@ -894,7 +904,7 @@ const fieldId = (name) => `${uid}-${name}`;
       default: () => []
     }
   });
-  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'request-close', 'open-home-pending', 'open-home-multisigner', 'open-general-multisigner', 'open-sign-modal', 'open-request-modal', 'multi-header-update']);
+  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'request-close', 'open-home-pending', 'open-home-multisigner', 'open-general-multisigner', 'open-sign-modal', 'open-request-modal', 'multi-header-update', 'volver']);
 
   const buildWorkspaceIcon = (IconComponent, colorClasses) =>
     h(

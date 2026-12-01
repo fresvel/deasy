@@ -108,7 +108,7 @@
       </template>
 
         <template v-if="isSigningView">
-          <FirmarPdf />
+          <FirmarPdf @volver="isSigningView = false" />
         </template>
         <template v-else>
         <div v-if="!selectedTable && !canalesTabActive && !legalesTabActive">

@@ -396,7 +396,8 @@ markup.
 ### 8.2 La cabecera de portada — `AppPageHeader size="hero"`
 
 La llevan todas las portadas: `/admin` y sus secciones, `/procesos` y sus subgrupos, `/perfil`,
-`/home/firmas`, Canales de mensajería y Documentos legales.
+`/home/firmas`, la vista de firma de `/admin` (el ✍ del navbar; `FirmarPdf` con
+`showStartHeading`), Canales de mensajería y Documentos legales.
 
 - **Sin caja y sin fondo.** Sólo dos rayas en `--color-chrome` (el color del navbar): la
   izquierda de 4 px y la de abajo de 2 px, unidas por una curva de 16 px, con una sombra gris sólo
