@@ -437,7 +437,8 @@ Cuando una pantalla tiene grupos de tarjetas, cada grupo va en un `AppPanelConPe
   ven»); rótulo como pestaña pequeña sobre franja gris; raya inferior azul o en `chrome`; bordes
   arriba y a los lados de la tira.
 - **Un grupo →** una columna a todo el ancho, tarjetas **centradas** (`--centrado`: `auto-fit` de
-  10-11rem). `/home` › Inicio, portada de `/admin`, subgrupo de `/procesos`, `/perfil`.
+  10-11rem). `/home` › Inicio, portada de `/admin`, subgrupo de `/procesos`, `/perfil`,
+  `/home/firmas` (en `FirmarPdf` sin `embedded`; dentro de un modal las tarjetas van sueltas).
 - **Dos grupos →** dos columnas en pantalla ancha (apiladas en la estrecha). `/home` › Resumen, y
   el menú + «Trazabilidad y soporte» de `/procesos` y de las secciones de `/admin`.
 - **Más de dos →** de dos en dos, con un contador «Bloques» encima. Nunca una tercera columna.

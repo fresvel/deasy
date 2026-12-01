@@ -158,75 +158,21 @@
 
     <div v-else-if="!multiOnly && !pdfReady">
       <!-- LAS MISMAS TARJETAS QUE EL RESTO DE MENÚS (dueño, 2026-11-30). Las cuatro que aceptan
-           un PDF llevan el borde punteado: se suelta el archivo encima o se pulsa para elegirlo. -->
-      <div id="signature-launchers-grid" class="deasy-tile-grid--simple">
-        <PdfDropField
-          id="signature-launcher-sign"
-          v-if="canShowLauncher('sign')"
-          variant="tile"
-          title="Firmar documento"
-          help-text="Arrastra y suelta o selecciona un PDF."
-          :icon="ilustracionDe('firmar-documento')"
-          input-id="sign-pdf-input"
-          @files-selected="onPdfDropFiles($event, 'sign')"
-        />
-        <PdfDropField
-          id="signature-launcher-request"
-          v-if="canShowLauncher('request')"
-          variant="tile"
-          title="Solicitar firmas"
-          help-text="Envía el documento a otros usuarios. Arrastra y suelta o selecciona un PDF."
-          :icon="ilustracionDe('solicitar-firmas')"
-          input-id="request-pdf-input"
-          @files-selected="onPdfDropFiles($event, 'request')"
-        />
-        <PdfDropField
-          id="signature-launcher-validate"
-          v-if="canShowLauncher('validate')"
-          variant="tile"
-          title="Validar documento"
-          help-text="Verifica firmas y estado del documento. Arrastra y suelta o selecciona un PDF."
-          :icon="ilustracionDe('validar-documento')"
-          input-id="validate-pdf-input"
-          @files-selected="onPdfDropFiles($event, 'validate')"
-        />
-        <PdfDropField
-          id="signature-launcher-multi"
-          v-if="canShowLauncher('multi')"
-          variant="tile"
-          title="Multifirmador"
-          help-text="Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna."
-          :icon="ilustracionDe('multifirmador')"
-          input-id="multi-pdf-input"
-          multiple
-          @files-selected="onPdfDropFiles($event, 'multi')"
-        />
-        <AppNavCard
-          id="signature-launcher-received"
-          v-if="enableHomeShortcuts && canShowLauncher('pending')"
-          simple
-          title="Turnos recibidos"
-          description="Revisa turnos pendientes por atender."
-          :icon="ilustracionDe('turnos-recibidos')"
-          @click="emit('open-home-pending')"
-        />
-        <AppNavCard
-          id="signature-launcher-database"
-          v-if="canShowLauncher('database')"
-          simple
-          title="Buscar en BD"
-          :description="enableHomeShortcuts ? 'Consulta procesos con firma pendiente.' : 'Consulta turnos pendientes de Home.'"
-          :icon="ilustracionDe('buscar-en-bd')"
-          @click="handleDatabaseEntry"
-        />
-        <AppNavCard
-          id="signature-launcher-pending"
-          v-if="enableHomeShortcuts && canShowLauncher('pending')"
-          simple
-          title="Bandeja de pendientes"
-          description="Revisa y selecciona procesos pendientes."
-          :icon="ilustracionDe('bandeja-de-pendientes')"
-          @click="emit('open-home-pending')"
+           un PDF llevan el borde punteado: se suelta el archivo encima o se pulsa para elegirlo.
+           En la página van en el panel con pestaña, una columna y centradas (dueño, 2026-12-01);
+           dentro de un modal (`embedded`) van sueltas. -->
+      <AppPanelesConPestana v-if="!embedded" id="signature-launchers-grid" :secciones="seccionesDeFirma">
+        <template #default="{ item }">
+          <LanzadorDeFirma :lanzador="item" @archivos="onPdfDropFiles($event, item.modo)" @abrir="abrirLanzador(item)" />
+        </template>
+      </AppPanelesConPestana>
+      <div v-else id="signature-launchers-grid" class="deasy-tile-grid--simple">
+        <LanzadorDeFirma
+          v-for="item in lanzadores"
+          :key="item.key"
+          :lanzador="item"
+          @archivos="onPdfDropFiles($event, item.modo)"
+          @abrir="abrirLanzador(item)"
         />
       </div>
       <AppAlert class="flex items-center gap-3 mt-6" v-if="uploadError">
@@ -905,8 +851,8 @@ import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
   import AppDataTable from '@/shared/components/data/AppDataTable.vue';
   import AppCounterNavigator from '@/shared/components/widgets/AppCounterNavigator.vue';
   import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
-  import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
-  import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
+  import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
+  import LanzadorDeFirma from '@/modules/firmas/components/LanzadorDeFirma.vue';
   import SignatureBox from '@/modules/firmas/components/SignatureBox.vue';
   import UserCertificatesPanel from '@/modules/firmas/components/UserCertificatesPanel.vue';
   import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
@@ -970,6 +916,41 @@ const fieldId = (name) => `${uid}-${name}`;
     if (normalizedLauncherMode.value === "all") return true;
     return normalizedLauncherMode.value === normalizedMode;
   };
+  /* Las tarjetas del centro de firmas, en orden. Las que aceptan un PDF y las que abren algo. */
+  const lanzadores = computed(() => [
+    { key: "sign", modo: "sign", id: "signature-launcher-sign", pdf: true, titulo: "Firmar documento",
+      ayuda: "Arrastra y suelta o selecciona un PDF.", ilustracion: "firmar-documento", inputId: "sign-pdf-input",
+      visible: canShowLauncher("sign") },
+    { key: "request", modo: "request", id: "signature-launcher-request", pdf: true, titulo: "Solicitar firmas",
+      ayuda: "Envía el documento a otros usuarios. Arrastra y suelta o selecciona un PDF.", ilustracion: "solicitar-firmas",
+      inputId: "request-pdf-input", visible: canShowLauncher("request") },
+    { key: "validate", modo: "validate", id: "signature-launcher-validate", pdf: true, titulo: "Validar documento",
+      ayuda: "Verifica firmas y estado del documento. Arrastra y suelta o selecciona un PDF.", ilustracion: "validar-documento",
+      inputId: "validate-pdf-input", visible: canShowLauncher("validate") },
+    { key: "multi", modo: "multi", id: "signature-launcher-multi", pdf: true, titulo: "Multifirmador",
+      ayuda: "Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna.",
+      ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: canShowLauncher("multi") },
+    { key: "received", id: "signature-launcher-received", titulo: "Turnos recibidos",
+      ayuda: "Revisa turnos pendientes por atender.", ilustracion: "turnos-recibidos",
+      visible: props.enableHomeShortcuts && canShowLauncher("pending") },
+    { key: "database", id: "signature-launcher-database", titulo: "Buscar en BD",
+      ayuda: props.enableHomeShortcuts ? "Consulta procesos con firma pendiente." : "Consulta turnos pendientes de Home.",
+      ilustracion: "buscar-en-bd", visible: canShowLauncher("database") },
+    { key: "pending", id: "signature-launcher-pending", titulo: "Bandeja de pendientes",
+      ayuda: "Revisa y selecciona procesos pendientes.", ilustracion: "bandeja-de-pendientes",
+      visible: props.enableHomeShortcuts && canShowLauncher("pending") }
+  ].filter((item) => item.visible));
+
+  const seccionesDeFirma = computed(() => [
+    { key: "firmas", titulo: "Firmas", icono: IconSignature, items: lanzadores.value }
+  ]);
+
+  /* Lo que hace pulsar una tarjeta que no es zona de soltar. */
+  const abrirLanzador = (item) => {
+    if (item.key === "database") handleDatabaseEntry();
+    else emit("open-home-pending");
+  };
+
   const resolveUiErrorMessage = (error, fallback) => {
     const candidates = [
       error?.response?.data?.error,
