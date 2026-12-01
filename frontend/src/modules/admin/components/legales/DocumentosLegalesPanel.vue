@@ -4,6 +4,7 @@
     <AppPageHeader
       size="hero"
       overline="Administración"
+      :overline-icon="IconSettings"
       title="Documentos legales"
       description="Los textos que una persona acepta al registrarse. Se redactan aquí, y al publicarlos dejan de poder cambiarse."
     >
@@ -267,6 +268,7 @@
 </template>
 
 <script setup>
+import { IconSettings } from "@tabler/icons-vue";
 import { computed, onMounted, reactive, ref } from "vue";
 
 import AppButton from "@/shared/components/buttons/AppButton.vue";

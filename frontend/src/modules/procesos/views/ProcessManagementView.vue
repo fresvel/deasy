@@ -74,7 +74,7 @@
         </AppAlert>
 
         <template v-else>
-          <AppPageHeader size="hero" shell-class="mb-8" :overline="heroKicker" :title="heroTitle" :description="heroDescription">
+          <AppPageHeader size="hero" shell-class="mb-8" :overline="heroKicker" :overline-icon="IconSitemap" :title="heroTitle" :description="heroDescription">
             <template #media><component :is="heroIlus" /></template>
             <template #actions>
               <AppBackButton @click="handleHeroBack" />
@@ -182,6 +182,7 @@ import {
   IconChevronDown,
   IconCircle,
   IconHome,
+  IconSitemap
 } from "@tabler/icons-vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import AppNavCard from "@/shared/components/layout/AppNavCard.vue";

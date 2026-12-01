@@ -5,6 +5,7 @@
     <AppPageHeader
       size="hero"
       overline="Administración"
+      :overline-icon="IconSettings"
       title="Canales de mensajería"
       description="Por dónde puede una persona demostrar que un número de teléfono es suyo."
     >
@@ -92,6 +93,7 @@
 </template>
 
 <script setup>
+import { IconSettings } from "@tabler/icons-vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
 import AppButton from "@/shared/components/buttons/AppButton.vue";

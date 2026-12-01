@@ -5,6 +5,7 @@
       size="hero"
       shell-class="mb-8"
       overline="Perfil académico"
+      :overline-icon="IconUser"
       :title="displayName"
       description="Gestiona tu dossier académico y tu información profesional."
       avatar-media
@@ -35,6 +36,7 @@
 </template>
 
 <script setup>
+import { IconUser } from "@tabler/icons-vue";
 /**
  * Inicio del dossier: es la ruta hija por defecto de /perfil.
  *

@@ -24,8 +24,7 @@
     <button
       v-else
       type="button"
-      class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--round transition-colors"
-      :class="marca ? 'deasy-info-tip--marca' : 'hover:text-icon'"
+      :class="marca ? 'deasy-info-tip--marca' : 'deasy-icon-box deasy-icon-box--sm deasy-icon-box--round transition-colors hover:text-icon'"
       :aria-label="ariaLabel"
       :aria-expanded="open"
       @click.stop="open = !open"
@@ -33,7 +32,9 @@
       @blur="open = false"
       @keydown.escape="open = false"
     >
-      <IconInfoCircle class="h-4 w-4" stroke-width="2" />
+      <!-- Con `marca`, el ⓘ mide lo que una mayúscula del título de al lado (22 px) y no lleva
+           círculo; el área de clic sigue siendo de 28 px. -->
+      <IconInfoCircle :class="marca ? 'h-5.5 w-5.5' : 'h-4 w-4'" stroke-width="2" />
     </button>
     <span
       v-show="open"

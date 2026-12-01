@@ -121,7 +121,7 @@
             </div>
             <AppAlert class="text-center" v-else-if="metaError">{{ metaError }}</AppAlert>
             <template v-else>
-               <AppPageHeader size="hero" shell-class="mb-8" :overline="adminHeroKicker" :title="adminHeroTitle" :description="adminHeroDescription">
+               <AppPageHeader size="hero" shell-class="mb-8" :overline="adminHeroKicker" :overline-icon="IconSettings" :title="adminHeroTitle" :description="adminHeroDescription">
                  <template #media><component :is="adminHeroIlus" /></template>
                  <template #actions>
                    <AppBackButton @click="handleHeroBack" />
@@ -211,6 +211,7 @@
 </template>
 
 <script setup>
+import { IconSettings } from "@tabler/icons-vue";
 
 import { computed, onMounted, ref } from "vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";

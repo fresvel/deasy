@@ -49,29 +49,35 @@
         @apply gap-1;
     }
 
+    /* 4 px de hueco más los 3 que deja el área de clic del ⓘ: el icono queda a 7 px del título. */
     .deasy-page-header__linea {
-        @apply flex min-w-0 items-center gap-2;
+        @apply flex min-w-0 items-center gap-1;
     }
 
     .deasy-page-header--hero .deasy-page-header__title {
         @apply truncate text-2xl font-semibold leading-9 md:text-title-sm md:leading-9;
     }
 
-    /* El rótulo, en gris y letra normal, con una raya corta delante en el azul de las rayas de
-       la cabecera (dueño, 2026-12-01: en azul y peso medio se leía como un enlace). */
+    /* El rótulo, en gris y letra normal (dueño, 2026-12-01: en azul y peso medio se leía como un
+       enlace), con el icono del menú superior de su zona delante, en el azul de las rayas. */
     .deasy-page-header__rotulo {
         @apply m-0 flex min-w-0 items-center gap-2 text-theme-sm font-normal leading-6 text-muted;
     }
 
-    .deasy-page-header__rotulo::before {
-        @apply h-0.5 w-4 shrink-0 rounded-full;
-        content: "";
-        background: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+    .deasy-page-header__rotulo-icono {
+        @apply h-4 w-4 shrink-0;
+        color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
     }
 
-    /* El ⓘ de la cabecera, en el mismo azul; al pasar el ratón, más oscuro. */
+    /* El ⓘ de la cabecera, en el mismo azul y sin círculo; al pasar el ratón, más oscuro. */
     .deasy-info-tip--marca {
+        @apply inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors;
         color: color-mix(in srgb, var(--color-primary) 85%, var(--black));
+    }
+
+    .deasy-info-tip--marca:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
     }
 
     @media (hover: hover) {

@@ -21,7 +21,10 @@
           <h2 class="deasy-page-header__title">{{ title }}</h2>
           <AppInfoTip v-if="description" marca :text="description" placement="bottom-start" :aria-label="`Qué es ${title}`" />
         </div>
-        <p v-if="overline" class="deasy-page-header__rotulo">{{ overline }}</p>
+        <p v-if="overline" class="deasy-page-header__rotulo">
+          <component :is="overlineIcon" v-if="overlineIcon" class="deasy-page-header__rotulo-icono" aria-hidden="true" />
+          <span class="truncate">{{ overline }}</span>
+        </p>
       </div>
       <div v-else class="deasy-page-header__copy sm:pt-0">
         <p v-if="overline" class="deasy-overline deasy-overline--spaced">{{ overline }}</p>
@@ -68,6 +71,9 @@ import AppInfoTip from "@/shared/components/widgets/AppInfoTip.vue";
 const props = defineProps({
   /* El rótulo pequeño de encima del título. `kicker` en la familia hero. */
   overline: { type: String, default: "" },
+  /* El icono del menú superior por el que se llega a esta zona (dueño, 2026-12-01): va delante
+     del rótulo de la portada, en el azul de las rayas. Sólo en `hero`. */
+  overlineIcon: { type: [Object, Function], default: null },
   title: { type: String, default: "" },
   description: { type: String, default: "" },
   /* `hero` trae caja, sombra y sitio para media; `section` es la fila desnuda. */
