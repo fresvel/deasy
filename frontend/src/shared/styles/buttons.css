@@ -358,23 +358,23 @@
 
     /* PELIGRO = FONDO ROJO DE LA PALETA (dueño, 2026-12-02, tras cinco pruebas el mismo día): el
        rosa `error-50` le pareció «muy suave», el marco sobre blanco y los rosas `error-100/200` se
-       quedaron cortos, y pidió `error-500`. El hover y el foco suben un escalón (`error-600`) con el
-       borde un escalón más oscuro: la misma dirección, más presente. */
+       quedaron cortos; `error-500` fue demasiado y lo bajó a `error-300`. El hover y el foco suben un
+       escalón (`error-400`) con el borde un escalón más oscuro: la misma dirección, más presente. */
     .deasy-btn-imagen--peligro {
-        border: 1px solid var(--color-error-600);
-        background: var(--color-error-500);
+        border: 1px solid var(--color-error-400);
+        background: var(--color-error-300);
     }
 
-    /* La papelera llena su lienzo: a 32 px el dueño la vio «muy grande» y a 24 «casi no se ve»
-       (2026-12-02). */
+    /* La papelera llena su lienzo: a 32 px el dueño la vio «muy grande», y luego pidió más pequeña
+       que 24: 20 px (2026-12-02). */
     .deasy-btn-imagen--peligro .deasy-btn-imagen__imagen {
-        @apply h-7 w-7;
+        @apply h-5 w-5;
     }
 
     /* Con el teclado, el mismo paso más sólido que con el ratón, además del anillo de foco. */
     .deasy-btn-imagen--peligro:focus-visible {
-        border-color: var(--color-error-700);
-        background: var(--color-error-600);
+        border-color: var(--color-error-500);
+        background: var(--color-error-400);
     }
 
     .deasy-btn-imagen:focus-visible {
@@ -392,8 +392,8 @@
         }
 
         .deasy-btn-imagen--peligro:hover:not(:disabled) {
-            border-color: var(--color-error-700);
-            background: var(--color-error-600);
+            border-color: var(--color-error-500);
+            background: var(--color-error-400);
         }
     }
 
