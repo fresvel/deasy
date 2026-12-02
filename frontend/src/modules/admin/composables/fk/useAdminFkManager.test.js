@@ -37,6 +37,26 @@ describe("useAdminFkManager", () => {
     ]);
   });
 
+  it("si la tabla declara un sublabel, la opción lo lleva; si sale vacío, no", async () => {
+    get.mockResolvedValue({ data: [{ id: 4, name: "IF", process_id: 2 }, { id: 5, name: "Memo", process_id: 9 }] });
+    const { buildFkSuggestProvider } = (() => {
+      const formData = ref({});
+      const fkDisplay = ref({});
+      return useAdminFkManager({
+        formData,
+        fkDisplay,
+        resolveFkTable: () => "lineas",
+        formatFkOptionLabel: (tabla, fila) => fila.name,
+        formatFkOptionSublabel: (tabla, fila) => (fila.process_id === 2 ? "Investigación" : "")
+      });
+    })();
+
+    const opciones = await buildFkSuggestProvider({ name: "linea_anterior_id" })("");
+
+    expect(opciones[0].sublabel).toBe("Investigación");
+    expect("sublabel" in opciones[1]).toBe(false);
+  });
+
   it("una columna que no apunta a ninguna tabla no llama a la API", async () => {
     const { buildFkSuggestProvider } = montar();
     expect(await buildFkSuggestProvider({ name: "first_name" })("a")).toEqual([]);

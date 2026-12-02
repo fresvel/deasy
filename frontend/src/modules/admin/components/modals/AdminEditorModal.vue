@@ -110,6 +110,10 @@
         />
         <!-- La ayuda del campo, si el catálogo la trae (`ayuda`): qué va ahí y cuándo se deja vacío. -->
         <p v-if="field.ayuda" class="m-0 mt-1 text-theme-xs text-muted">{{ field.ayuda }}</p>
+        <!-- Lo que conviene saber de lo elegido antes de guardar. Avisa; no bloquea. -->
+        <AppAlert v-for="aviso in avisosDeCampo[field.name] || []" :key="aviso" variant="warning" class="mt-2">
+          {{ aviso }}
+        </AppAlert>
       </div>
     </form>
     <section v-if="showProcessConfigurations" class="mt-5 border-t border-line pt-5">
@@ -286,6 +290,7 @@ const props = defineProps({
   // Devuelve el `suggestProvider` de una columna ajena. Lo construye el gestor de FK,
   // que es quien sabe a qué tabla apunta cada columna.
   buildFkSuggestProvider: { type: Function, required: true },
+  avisosDeCampo: { type: Object, default: () => ({}) },
   isFieldLocked: { type: Function, required: true },
   inputType: { type: Function, required: true },
   formatSelectOptionLabel: { type: Function, required: true },

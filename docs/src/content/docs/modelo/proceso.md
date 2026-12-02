@@ -116,6 +116,13 @@ La línea trae además dos cosas que hoy no se pueden expresar:
   se puede corregir** —es el único linaje que escribe una persona—, y la base sólo rechaza el cambio
   que cerraría un círculo: «El cambio cerraría un círculo: «A» ya viene de «B»».
 
+  Dos cosas que el linaje **permite a propósito**, y que el formulario de líneas avisa sin bloquear:
+  que la línea anterior **ya tenga otra sucesora** —una obligación que se parte en dos— y que la
+  línea anterior **sea de otro proceso** —una obligación que cambia de proceso—. La segunda es la
+  única forma de escribir ese hecho, porque el proceso de una línea no cambia una vez creada. El
+  buscador de «Sucede a la línea» enseña el proceso de cada línea, para no elegir a ciegas. La
+  fusión —dos líneas que se juntan en una— no se puede declarar con una sola columna.
+
 El arranque siembra la del «Proceso por defecto» —`cargo_id` vacío,
 `recipient_policy = 'all_matches'` y `unit_scope_type = 'all_units'`, porque un memo lo escribe quien
 lo necesita donde lo necesita—, y

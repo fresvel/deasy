@@ -16,7 +16,7 @@ import { buildFilterParams, dependentFieldNames } from "../../services/adminFiel
 //
 // Lo que queda aquí es lo único que el componente no puede saber por sí mismo: de qué tabla sale
 // cada columna, y cómo se etiqueta una fila de esa tabla.
-export function useAdminFkManager({ formData, fkDisplay, formFields, resolveFkTable, formatFkOptionLabel }) {
+export function useAdminFkManager({ formData, fkDisplay, formFields, resolveFkTable, formatFkOptionLabel, formatFkOptionSublabel = null }) {
   // Un proveedor por columna, memorizado: si se construyera en la plantilla, cada render daría una
   // función nueva y el `prop` cambiaría de identidad en cada pulsación.
   const proveedores = new Map();
@@ -38,11 +38,12 @@ export function useAdminFkManager({ formData, fkDisplay, formFields, resolveFkTa
         const response = await axios.get(API_ROUTES.ADMIN_SQL_TABLE(tableName), {
           params: { q: searchText, limit: 8, ...buildFilterParams(field, formData.value) }
         });
-        return (response.data || []).map((row) => ({
-          id: row?.id ?? "",
-          label: formatFkOptionLabel(tableName, row),
-          row
-        }));
+        return (response.data || []).map((row) => {
+          const opcion = { id: row?.id ?? "", label: formatFkOptionLabel(tableName, row), row };
+          // Lo que distingue dos opciones de nombre parecido, sólo si la tabla lo declara.
+          const sublabel = formatFkOptionSublabel ? formatFkOptionSublabel(tableName, row) : "";
+          return sublabel ? { ...opcion, sublabel } : opcion;
+        });
       });
     }
     return proveedores.get(fieldName);

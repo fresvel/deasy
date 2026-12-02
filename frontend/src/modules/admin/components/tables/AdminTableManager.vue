@@ -452,6 +452,7 @@
       :is-field-locked="isFieldLocked"
       :input-type="inputType"
       :build-fk-suggest-provider="buildFkSuggestProvider"
+      :avisos-de-campo="avisosDeCampo"
       :format-select-option-label="formatSelectOptionLabel"
       :format-process-configuration-cell="formatProcessEditorConfigurationCell"
       :can-delete-process-configuration-row="canDeleteProcessConfigurationRow"
@@ -1095,6 +1096,7 @@ import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 
 import { computed, defineAsyncComponent, defineEmits, defineProps, defineExpose, onMounted, ref, useId, watch } from "vue";
 import { useAdminFkManager } from "@/modules/admin/composables/fk/useAdminFkManager";
+import { useAvisosDeLinaje } from "@/modules/admin/composables/forms/useAvisosDeLinaje";
 import { isFieldVisible, isPairedAway } from "@/modules/admin/services/adminFieldRules";
 import { useAdminFkCrud } from "@/modules/admin/composables/fk/useAdminFkCrud";
 import { useAdminFkSearch } from "@/modules/admin/composables/fk/useAdminFkSearch";
@@ -2342,6 +2344,12 @@ const getFkTableField = (fieldName) => {
 };
 
 const getFkTableFieldOptions = (fieldName) => getFkTableField(fieldName)?.options || [];
+// Los avisos de «Sucede a la línea» y el proceso junto a cada línea del buscador (F25.P1.T12).
+const { avisosDeCampo, sublabelDeLinea } = useAvisosDeLinaje({
+  table: computed(() => props.table),
+  formData,
+  selectedRow
+});
 const {
   buildFkSuggestProvider,
   selectFkOption,
@@ -2351,7 +2359,8 @@ const {
   fkDisplay,
   formFields,
   resolveFkTable,
-  formatFkOptionLabel
+  formatFkOptionLabel,
+  formatFkOptionSublabel: (tableName, row) => (tableName === "lineas" ? sublabelDeLinea(row) : "")
 });
 
 // Un `geopoint` escribe DOS columnas de una vez. Los nombres los trae el propio campo (`pair`), no
