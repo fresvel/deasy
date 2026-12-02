@@ -21,7 +21,7 @@
     @close="cerrar"
   >
     <template #title>
-      <span :title="archivo?.name">{{ archivo?.name || "Solicitar firmas" }}</span>
+      <span class="block truncate" :title="archivo?.name">{{ archivo?.name || "Solicitar firmas" }}</span>
     </template>
 
     <div class="grid min-h-0 grid-cols-1 gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_24rem]">

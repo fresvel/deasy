@@ -3,18 +3,17 @@
     <div class="grid h-full grid-cols-1 gap-6 xl:grid-cols-[17rem_minmax(0,1fr)_18rem] 2xl:grid-cols-[17.5rem_minmax(0,1fr)_19rem]">
       <aside class="deasy-card flex h-full min-h-[70vh] flex-col overflow-hidden">
         <div class="flex h-full flex-col gap-6 overflow-y-auto p-5 custom-scrollbar">
-          <div v-if="allowManualUpload" class="deasy-card flex flex-col gap-3 p-4">
-            <PdfDropField
-              action-text="Arrastra PDF o carpetas"
-              help-text="Se conserva la estructura de las carpetas"
-              input-id="multisigner-input-rail"
-              multiple
-              @files-selected="onFilesSelected"
-            />
-            <p v-if="uploadError" class="rounded-2xl bg-rose-50 px-3 py-2 text-theme-xs font-semibold leading-snug text-danger">
-              {{ uploadError }}
-            </p>
-          </div>
+          <AppAlert v-if="uploadError">{{ uploadError }}</AppAlert>
+
+          <!-- Con documentos, la zona de soltar va aquí para añadir más; sin ninguno, ocupa el centro. -->
+          <PdfDropField
+            v-if="allowManualUpload && documents.length"
+            action-text="Añadir PDF o carpetas"
+            help-text="Se conserva la estructura de las carpetas"
+            input-id="multisigner-input-rail"
+            multiple
+            @files-selected="onFilesSelected"
+          />
 
           <div
             v-if="showDocumentFilters"
@@ -32,7 +31,7 @@
                     placeholder="Buscar por documento, proceso, unidad o periodo"
                     class="deasy-control"
                   />
-                  <AdminButton
+                  <AppButton
                     variant="neutral-outline"
                     icon-only
                     title="Limpiar filtros"
@@ -41,7 +40,7 @@
                     @click="resetFilters"
                   >
                     <IconX class="h-4 w-4" stroke-width="2.5" />
-                  </AdminButton>
+                  </AppButton>
                 </div>
               </label>
 
@@ -78,87 +77,95 @@
             </div>
           </div>
 
-          <div class="flex flex-col gap-3">
-            <div class="flex items-center justify-between">
-              <div class="text-sm font-bold text-strong">
-                Archivos
+          <section v-if="documents.length" class="flex flex-col gap-3" :aria-labelledby="`${uid}-cola`">
+            <div class="flex items-center justify-between gap-2">
+              <h6 :id="`${uid}-cola`" class="deasy-title deasy-title--block m-0">
+                Documentos
                 <span class="ml-1 text-xs font-semibold text-muted">({{ currentDocumentIndex + 1 }} de {{ Math.max(filteredDocuments.length, 1) }})</span>
-              </div>
-              <AppDeleteButton v-if="documents.length" label="Limpiar cola completa" @click="clearQueue" />
+              </h6>
+              <AppBotonImagen
+                :imagen="ilustracionDe('eliminar')"
+                tono="peligro"
+                label="Quitar todos los documentos"
+                @click="clearQueue"
+              />
             </div>
 
-            <!-- Llevaban un icono de trazo en el slot DEBAJO de la bandeja de `AppEmpty`: dos imágenes. -->
-            <AppEmpty class="deasy-empty--lg" v-if="!documents.length">Aún no hay PDFs cargados.</AppEmpty>
+            <AppEmpty v-if="!filteredDocuments.length" :imagen="ilustracionDe('buscar')" title="Ningún documento coincide">
+              Cambia o quita los filtros.
+            </AppEmpty>
 
-            <AppEmpty class="deasy-empty--lg" v-else-if="!filteredDocuments.length">Ningún PDF coincide con los filtros actuales.</AppEmpty>
-
-            <div v-else class="max-h-72 space-y-3 overflow-y-auto pr-1 custom-scrollbar">
-              <div
-                v-for="(doc, index) in filteredDocuments"
-                :key="doc.id"
-                class="deasy-elegible group flex w-full flex-col items-start gap-2 rounded-xl p-3 text-left"
-                :class="[index === currentDocumentIndex ? 'deasy-elegible--activa' : '']"
-              >
-                <div class="flex w-full items-start justify-between gap-3">
+            <ul v-else class="m-0 flex max-h-96 list-none flex-col gap-2 overflow-y-auto p-0 pr-1 custom-scrollbar">
+              <li v-for="(doc, index) in filteredDocuments" :key="doc.id">
+                <div
+                  class="deasy-elegible deasy-fila-imagen rounded-xl p-2"
+                  :class="{ 'deasy-elegible--activa': index === currentDocumentIndex }"
+                >
                   <button
                     type="button"
-                    class="min-w-0 flex flex-1 items-center gap-2 text-left"
+                    class="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    :title="doc.relativePath"
+                    :aria-current="index === currentDocumentIndex ? 'true' : undefined"
                     @click="selectDocument(index)"
                   >
-                    <IconFileCheck v-if="doc.status === 'completed'" class="h-4 w-4 shrink-0 text-success" />
-                    <IconAlertCircle v-else-if="doc.status === 'failed'" class="h-4 w-4 shrink-0 text-danger" />
-                    <div class="truncate text-sm font-bold" :class="index === currentDocumentIndex ? 'text-info' : 'text-strong'" :title="doc.name">{{ formatDisplayFileName(doc.name) }}</div>
+                    <component :is="ilustracionDe(imagenDeEstado(doc))" class="deasy-fila-imagen__imagen" aria-hidden="true" />
+                    <span class="deasy-fila-imagen__texto">
+                      <span class="deasy-fila-imagen__nombre">{{ doc.name }}</span>
+                      <span class="deasy-fila-imagen__detalle" :class="{ 'text-danger': doc.error }">
+                        {{ doc.error || formatRelativeDir(doc) || doc.status }}
+                      </span>
+                    </span>
                   </button>
-                  <div class="shrink-0" @click.stop>
-                    <AppDeleteButton label="Quitar" @click="removeDocument(index)" />
-                  </div>
+                  <AppBotonImagen
+                    :imagen="ilustracionDe('eliminar')"
+                    tono="peligro"
+                    :label="`Quitar ${doc.name}`"
+                    @click="removeDocument(index)"
+                  />
                 </div>
-                <div v-if="formatRelativeDir(doc)" class="w-full truncate text-left text-theme-xs font-medium text-muted" :title="doc.relativePath">{{ formatRelativeDir(doc) }}</div>
-                <div v-if="doc.error" class="w-full truncate rounded bg-rose-50 px-2 py-1 text-left text-theme-xs font-semibold text-danger">{{ doc.error }}</div>
-              </div>
-            </div>
-          </div>
+              </li>
+            </ul>
+          </section>
 
-          <AdminButton
+          <AppButton
             variant="primary-outline"
             :disabled="!canRequestStart"
-            @click="requestBatchStart"
             class-name="w-full justify-center"
+            @click="requestBatchStart"
           >
             {{ isBatchSubmitting ? 'Preparando...' : isBatchRunning ? 'Procesando...' : 'Firmar lote masivo' }}
-          </AdminButton>
+          </AppButton>
         </div>
       </aside>
 
       <section class="deasy-card flex min-h-[70vh] flex-col overflow-hidden">
         <div
           class="relative grow overflow-hidden bg-gray-200"
-          :class="(batchMode === 'shared-coordinates' || batchMode === 'per-document') ? 'cursor-crosshair' : 'cursor-default'"
+          :class="isCoordinateMode ? 'cursor-crosshair' : 'cursor-default'"
         >
           <div
             id="pdf-scroll-container"
-            ref="canvasHost"
-            class="flex h-full w-full justify-center overflow-auto p-6 pb-28 custom-scrollbar"
+            class="h-full w-full overflow-auto p-6 pb-28 custom-scrollbar"
             @click.self="selectedFieldId = null"
           >
+          <div ref="contenedor" class="flex w-full justify-center" @click.self="selectedFieldId = null">
             <div
               v-if="currentDocument"
               ref="viewerRef"
               class="relative mb-6 border border-line-strong bg-white shadow-md transition-all duration-300"
               @mousedown="handlePointerDown"
               @mousemove="handlePointerMove"
-              @mouseup="handlePointerUp"
-              @mouseleave="handlePointerLeave"
+              @mouseleave="alSalir"
             >
               <canvas ref="pdfCanvas" class="z-(--z-capa-fondo) block h-auto w-full bg-white"></canvas>
 
               <SignatureBox
-                v-if="isMouseOverPdf && selectionMode === 'preset' && !isDragging && !isHoveringField"
+                v-if="punteroDentro && isCoordinateMode && !isHoveringField"
                 :is-preview="true"
-                :left="parseFloat(previewBoxStyle.left)"
-                :top="parseFloat(previewBoxStyle.top)"
-                :width="parseFloat(previewBoxStyle.width)"
-                :height="parseFloat(previewBoxStyle.height)"
+                :left="parseFloat(vistaPrevia.left)"
+                :top="parseFloat(vistaPrevia.top)"
+                :width="parseFloat(vistaPrevia.width)"
+                :height="parseFloat(vistaPrevia.height)"
                 :label="currentUserLabel"
               />
 
@@ -167,10 +174,10 @@
                 :key="field.id"
                 :field="field"
                 :is-active="field.id === selectedFieldId"
-                :pdf-scale="pdfScale"
-                :display-scale="displayScaleRef"
-                :page-height-pdf="pageHeightPdf"
-                :page-width-pdf="pageWidthPdf"
+                :pdf-scale="escalaPdf"
+                :display-scale="escalaPantalla"
+                :page-height-pdf="altoPaginaPdf"
+                :page-width-pdf="anchoPaginaPdf"
                 :label="currentUserLabel"
                 @select="selectedFieldId = field.id"
                 @delete="removeField(field.id)"
@@ -220,22 +227,23 @@
                 </template>
               </SignatureBox>
 
-              <AppAlert class="pointer-events-none absolute z-(--z-capa-elemento) border-2 border-dashed mix-blend-multiply" v-if="activeSelectionBox && (batchMode === 'shared-coordinates' || batchMode === 'per-document')"
-                :style="activeSelectionBox">
-                <div class="absolute -top-6 left-0 flex items-center gap-2 rounded bg-rose-500 px-2 py-1 text-theme-xs font-bold text-white shadow-theme-lg">
-                  <IconDragDrop class="h-3 w-3" />
-                  <span>Calculando Área...</span>
-                </div>
-              </AppAlert>
             </div>
 
-            <AppEmpty
-              v-if="!currentDocument"
-              class="deasy-empty--lg relative z-(--z-capa-base) mx-auto max-w-sm"
-              title="No hay ningún PDF para visualizar"
-            >
-              Añade uno o más documentos PDF a la cola desde el panel lateral izquierdo para comenzar a configurar el lote de firmas.
-            </AppEmpty>
+            <!-- Sin documentos, el centro es la zona de soltar: es la única decisión posible. -->
+            <div v-if="!currentDocument" class="relative z-(--z-capa-base) w-full max-w-md self-center">
+              <PdfDropField
+                v-if="allowManualUpload && !documents.length"
+                action-text="Arrastra PDF o carpetas"
+                help-text="Se conserva la estructura de las carpetas"
+                input-id="multisigner-input-centro"
+                multiple
+                @files-selected="onFilesSelected"
+              />
+              <AppEmpty v-else-if="!documents.length" :imagen="ilustracionDe('multifirmador')" title="El lote está vacío">
+                No llegó ningún documento para firmar.
+              </AppEmpty>
+            </div>
+          </div>
           </div>
 
           <div
@@ -328,17 +336,12 @@
 
 <script setup>
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
-import { pdfjsLib } from "@/core/utils/pdfjsSetup";
+import { computed, ref, useId, watch } from "vue";
 import SignatureBox from "@/modules/firmas/components/SignatureBox.vue";
-import {
-  IconFileCheck,
-  IconAlertCircle,
-  IconDragDrop,
-  IconSignature,
-  IconX } from "@tabler/icons-vue";
-import AdminButton from "@/shared/components/buttons/AppButton.vue";
-import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
+import { IconSignature, IconX } from "@tabler/icons-vue";
+import AppButton from "@/shared/components/buttons/AppButton.vue";
+import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
+import { useVisorPdf } from "@/modules/firmas/composables/useVisorPdf.js";
 import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
 import AppCounterNavigator from "@/shared/components/widgets/AppCounterNavigator.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
@@ -380,28 +383,34 @@ const emit = defineEmits(["back", "start-batch", "download-batch", "header-updat
 let inputSequence = 0;
 const documents = ref([]);
 const currentDocumentId = ref("");
-const currentPage = ref(1);
-const totalPages = ref(0);
 const documentInput = ref(1);
-const pageInput = ref(1);
 const batchMode = ref("per-document");
-const selectionMode = ref("preset");
 const sharedPageReference = ref("start");
+const uid = useId();
 const pdfCanvas = ref(null);
-const canvasHost = ref(null);
+const contenedor = ref(null);
 const viewerRef = ref(null);
 const batchError = ref("");
 const uploadError = ref("");
-const displayScaleRef = ref(1);
-
-let pdfDoc = null;
-let renderTask = null;
-let pdfScale = 1;
-let pageHeightPdf = 0;
-let pageWidthPdf = 0;
-const FIELD_WIDTH = 124;
-const FIELD_HEIGHT = 48;
-const DISPLAY_FILE_NAME_LIMIT = 20;
+/* El visor (página, escala, vista previa y colocación) es el común de `useVisorPdf`, el mismo que
+   usa la solicitud de firmas. Los nombres de antes se conservan como alias para no tocar el resto. */
+const {
+  paginaActual: currentPage,
+  totalPaginas: totalPages,
+  paginaEscrita: pageInput,
+  altoPaginaPdf,
+  anchoPaginaPdf,
+  escalaPdf,
+  escalaPantalla,
+  cargar,
+  vaciar,
+  pintarPagina,
+  vistaPrevia,
+  punteroDentro,
+  alMover,
+  alSalir,
+  seleccionEn
+} = useVisorPdf({ contenedor, visor: viewerRef, lienzo: pdfCanvas });
 const BATCH_MODE_OPTIONS = [
   { value: "token", label: "Firma por token" },
   { value: "shared-coordinates", label: "Misma ubicación" },
@@ -411,18 +420,9 @@ const PAGE_REFERENCE_OPTIONS = [
   { value: "start", label: "Contar desde el inicio" },
   { value: "end", label: "Contar desde el final" }
 ];
-const PDF_LOAD_OPTIONS = {
-  enableXfa: true,
-  stopAtErrors: false
-};
 const sharedFields = ref([]);
 const perDocumentFields = ref({});
-const activeSelectionBox = ref(null);
-const lastSelection = ref(null);
 const selectedFieldId = ref(null);
-let isDragging = false;
-let startX = 0;
-let startY = 0;
 
 const normalizeJobStatus = (status) => {
   if (status === "processing") return "Procesando";
@@ -431,10 +431,13 @@ const normalizeJobStatus = (status) => {
   return "Pendiente";
 };
 
-const formatDisplayFileName = (value = "") => {
-  const normalized = String(value || "");
-  if (normalized.length <= DISPLAY_FILE_NAME_LIMIT) return normalized;
-  return `${normalized.slice(0, DISPLAY_FILE_NAME_LIMIT)}...`;
+/* La imagen de cada documento de la cola: su estado si ya pasó por el lote, el PDF si no.
+   ⚠️ Antes se comparaba `doc.status` con 'completed' y 'failed', pero el estado se guarda en
+   castellano («Firmado», «Fallido»): esos iconos no se pintaron nunca. */
+const imagenDeEstado = (doc) => {
+  if (doc.status === "Firmado") return "firma-valida";
+  if (doc.status === "Fallido") return "firma-invalida";
+  return "archivo-pdf";
 };
 
 const selectPreviousBatchMode = () => {
@@ -491,21 +494,7 @@ const currentPageReferenceOption = computed(() =>
 );
 const currentUserLabel = computed(() => "Firma");
 
-const isMouseOverPdf = ref(false);
 const isHoveringField = ref(false);
-// ⚠️ SIN CENTINELA `display`, Y ES EL DEFECTO 1.7 CERRADO, no un descuido.
-//
-// Nacia como `{ display: 'none' }` y el `v-if` preguntaba `previewBoxStyle.display !== 'none'`
-// para decir «no dibujes el fantasma hasta saber donde». Funcionaba UNA vez: el primer
-// `pointermove` sustituye el objeto entero por uno con `left/top/width/height` y **sin `display`**,
-// asi que desde entonces la pregunta era `undefined !== 'none'` --siempre cierta-- y ese termino
-// llevaba meses sin decidir nada.
-//
-// No se arreglo poniendo `display`, se borro, porque lo que queria decir **ya lo dice
-// `isMouseOverPdf`**: la bandera se enciende en `handlePointerMove`, la MISMA funcion que escribe
-// la posicion y en la misma llamada. «El puntero esta sobre el PDF» implica «hay posicion»; no hay
-// camino que encienda una sin la otra, asi que no habia una tercera condicion que expresar.
-const previewBoxStyle = ref({});
 const filters = ref({
   query: "",
   unit: "all",
@@ -657,86 +646,18 @@ const formatRelativeDir = (doc) => {
 
 const loadCurrentDocument = async () => {
   const selected = currentDocument.value;
+  documentInput.value = selected ? currentDocumentIndex.value + 1 : 1;
   if (!selected) {
-    pdfDoc = null;
-    totalPages.value = 0;
-    currentPage.value = 1;
-    documentInput.value = 1;
-    pageInput.value = 1;
+    vaciar();
     return;
   }
-
-  const fileBuffer = await selected.file.arrayBuffer();
-  pdfDoc = await pdfjsLib.getDocument({
-    data: new Uint8Array(fileBuffer),
-    ...PDF_LOAD_OPTIONS
-  }).promise;
-  totalPages.value = pdfDoc.numPages;
-  currentPage.value = 1;
-  documentInput.value = currentDocumentIndex.value + 1;
-  pageInput.value = 1;
-  await nextTick();
-  await renderPage(1);
-};
-
-const renderPage = async (pageNum) => {
-  if (!pdfDoc || !pdfCanvas.value) return;
-  const page = await pdfDoc.getPage(pageNum);
-  const baseViewport = page.getViewport({ scale: 1 });
-  pageHeightPdf = baseViewport.height;
-  pageWidthPdf = baseViewport.width;
-  const containerWidth = canvasHost.value?.clientWidth || baseViewport.width;
-  pdfScale = containerWidth / baseViewport.width;
-  const viewport = page.getViewport({ scale: pdfScale });
-  const canvas = pdfCanvas.value;
-  const context = canvas.getContext("2d");
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  if (viewerRef.value) {
-    viewerRef.value.style.width = `${viewport.width}px`;
-    viewerRef.value.style.height = `${viewport.height}px`;
+  try {
+    await cargar(selected.file);
+  } catch (error) {
+    console.error("No se pudo cargar el PDF del lote:", error);
+    uploadError.value = `No se pudo abrir ${selected.name}.`;
   }
-
-  if (renderTask) {
-    try {
-      renderTask.cancel();
-    } catch {
-      // noop
-    }
-  }
-
-  renderTask = page.render({
-    canvasContext: context,
-    viewport
-  });
-  await renderTask.promise;
-  displayScaleRef.value = getDisplayScale();
-  currentPage.value = pageNum;
-  pageInput.value = pageNum;
 };
-
-const getViewerRect = () => viewerRef.value?.getBoundingClientRect();
-
-const getDisplayScale = () => {
-  const rect = getViewerRect();
-  if (!rect?.width) return 1;
-  return pdfCanvas.value?.width ? pdfCanvas.value.width / rect.width : 1;
-};
-
-const toPdfUnits = (cssValue) => (cssValue * getDisplayScale()) / pdfScale;
-const toCssUnits = (pdfValue) => (pdfValue * pdfScale) / getDisplayScale();
-
-const updateSharedSelection = (left, top, right, bottom) => {
-  lastSelection.value = {
-    page: currentPage.value,
-    x1: toPdfUnits(left),
-    y1: pageHeightPdf - toPdfUnits(top),
-    x2: toPdfUnits(right),
-    y2: pageHeightPdf - toPdfUnits(bottom)
-  };
-};
-
-
 
 const clearCurrentModeFields = () => {
   if (batchMode.value === "shared-coordinates") {
@@ -748,8 +669,6 @@ const clearCurrentModeFields = () => {
     };
   }
   selectedFieldId.value = null;
-  lastSelection.value = null;
-  activeSelectionBox.value = null;
 };
 
 const updateFieldCoordinates = (updatedField) => {
@@ -800,98 +719,13 @@ const appendField = (selection) => {
 };
 
 const handlePointerDown = (event) => {
-  if (!isCoordinateMode.value || !viewerRef.value || !pdfDoc) return;
-  const rect = getViewerRect();
-  if (!rect) return;
-
-  const currentX = event.clientX - rect.left;
-  const currentY = event.clientY - rect.top;
-
-  // En modo preset, simplemente usamos el click currentX/Y
-  if (selectionMode.value === "preset") {
-    const width = toCssUnits(FIELD_WIDTH);
-    const height = toCssUnits(FIELD_HEIGHT);
-    const left = Math.min(Math.max(currentX - width / 2, 0), rect.width - width);
-    const top = Math.min(Math.max(currentY - height / 2, 0), rect.height - height);
-    updateSharedSelection(left, top, left + width, top + height);
-    appendField(lastSelection.value);
-    activeSelectionBox.value = null;
-    return;
-  }
-
-  startX = currentX;
-  startY = currentY;
-  activeSelectionBox.value = {
-    left: `${startX}px`,
-    top: `${startY}px`,
-    width: "0px",
-    height: "0px",
-    position: "absolute"
-  };
-  isDragging = true;
+  if (!isCoordinateMode.value) return;
+  appendField(seleccionEn(event));
 };
 
 const handlePointerMove = (event) => {
-  if (!isCoordinateMode.value || !viewerRef.value) return;
-  
-  const rect = getViewerRect();
-  if (!rect) return;
-  
-  const currentX = event.clientX - rect.left;
-  const currentY = event.clientY - rect.top;
-
-  isMouseOverPdf.value = true;
-  
-  // Lógica de "ghost/preview" cuando no se está arrastrando para dibujar
-  if (!isDragging && selectionMode.value === "preset") {
-    const presetWidth = toCssUnits(FIELD_WIDTH);
-    const presetHeight = toCssUnits(FIELD_HEIGHT);
-    
-    const maxLeft = Math.max(0, rect.width - presetWidth);
-    const maxTop = Math.max(0, rect.height - presetHeight);
-    
-    // Centrar la caja en el mouse
-    const left = Math.min(Math.max(currentX - presetWidth / 2, 0), maxLeft);
-    const top = Math.min(Math.max(currentY - presetHeight / 2, 0), maxTop);
-
-    previewBoxStyle.value = {
-      left: `${left}px`,
-      top: `${top}px`,
-      width: `${presetWidth}px`,
-      height: `${presetHeight}px`
-    };
-  }
-
-  // Lógica de dibujado manual
-  if (isDragging && selectionMode.value !== "preset") {
-    const left = Math.max(Math.min(currentX, startX), 0);
-    const top = Math.max(Math.min(currentY, startY), 0);
-    const right = Math.min(Math.max(currentX, startX), rect.width);
-    const bottom = Math.min(Math.max(currentY, startY), rect.height);
-
-    activeSelectionBox.value = {
-      left: `${left}px`,
-      top: `${top}px`,
-      width: `${Math.max(0, right - left)}px`,
-      height: `${Math.max(0, bottom - top)}px`,
-      position: "absolute"
-    };
-    updateSharedSelection(left, top, right, bottom);
-  }
-};
-
-const handlePointerLeave = () => {
-  isMouseOverPdf.value = false;
-  handlePointerUp();
-};
-
-const handlePointerUp = () => {
-  if (!isDragging || !isCoordinateMode.value) return;
-  isDragging = false;
-  if (lastSelection.value) {
-    appendField(lastSelection.value);
-  }
-  activeSelectionBox.value = null;
+  if (!isCoordinateMode.value) return;
+  alMover(event);
 };
 
 const isPdfFile = (file) =>
@@ -1029,12 +863,12 @@ const nextDocument = async () => {
 
 const prevPage = async () => {
   if (!canPrevPage.value) return;
-  await renderPage(currentPage.value - 1);
+  await pintarPagina(currentPage.value - 1);
 };
 
 const nextPage = async () => {
   if (!canNextPage.value) return;
-  await renderPage(currentPage.value + 1);
+  await pintarPagina(currentPage.value + 1);
 };
 
 const goToDocument = async (value = documentInput.value) => {
@@ -1056,7 +890,7 @@ const goToPage = async (value = pageInput.value) => {
   }
   const target = Math.min(Math.max(parsed, 1), totalPages.value || 1);
   pageInput.value = target;
-  await renderPage(target);
+  await pintarPagina(target);
 };
 
 watch(
@@ -1083,15 +917,8 @@ const removeDocument = async (index) => {
   const target = filteredDocuments.value[index];
   documents.value = documents.value.filter((doc) => doc.id !== target?.id);
   if (!documents.value.length) {
-    pdfDoc = null;
-    totalPages.value = 0;
-    currentPage.value = 1;
+    vaciar();
     documentInput.value = 1;
-    pageInput.value = 1;
-    if (pdfCanvas.value) {
-      const context = pdfCanvas.value.getContext("2d");
-      context?.clearRect(0, 0, pdfCanvas.value.width, pdfCanvas.value.height);
-    }
     currentDocumentId.value = "";
     sharedFields.value = [];
     perDocumentFields.value = {};
@@ -1106,16 +933,9 @@ const removeDocument = async (index) => {
 
 const clearQueue = () => {
   documents.value = [];
-  pdfDoc = null;
-  totalPages.value = 0;
-  currentPage.value = 1;
+  vaciar();
   documentInput.value = 1;
-  pageInput.value = 1;
   currentDocumentId.value = "";
-  if (pdfCanvas.value) {
-    const context = pdfCanvas.value.getContext("2d");
-    context?.clearRect(0, 0, pdfCanvas.value.width, pdfCanvas.value.height);
-  }
   sharedFields.value = [];
   perDocumentFields.value = {};
   selectedFieldId.value = null;
@@ -1217,8 +1037,6 @@ watch(
 
 watch(batchMode, () => {
   batchError.value = "";
-  activeSelectionBox.value = null;
-  lastSelection.value = null;
   selectedFieldId.value = null;
   if (batchMode.value !== "shared-coordinates") {
     sharedPageReference.value = "start";
@@ -1248,11 +1066,8 @@ watch(
   async (nextDocuments) => {
     if (!nextDocuments.length) {
       currentDocumentId.value = "";
-      pdfDoc = null;
-      totalPages.value = 0;
-      currentPage.value = 1;
+      vaciar();
       documentInput.value = 1;
-      pageInput.value = 1;
       return;
     }
     if (!nextDocuments.some((doc) => doc.id === currentDocumentId.value)) {
@@ -1262,16 +1077,6 @@ watch(
   },
   { deep: true }
 );
-
-onBeforeUnmount(() => {
-  if (renderTask) {
-    try {
-      renderTask.cancel();
-    } catch {
-      // noop
-    }
-  }
-});
 
 defineExpose({
   prevDocument,

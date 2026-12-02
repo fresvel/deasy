@@ -4,7 +4,7 @@
     :open="open"
     :labelled-by="labelledBy"
     :imagen="ilustracionDe('multifirmador')"
-    rotulo="Previsualizando PDF"
+    rotulo="Multifirmador"
     size="xl"
     dialog-class="max-w-[108rem]"
     content-class="flex max-h-[calc(100vh-4rem)] flex-col"
@@ -13,7 +13,7 @@
     @close="emit('close')"
   >
     <template #title>
-      <span :title="cabecera.documentName">{{ nombreCorto(cabecera.documentName) }}</span>
+      <span class="block truncate" :title="cabecera.documentName">{{ cabecera.documentName || "Firmar varios documentos" }}</span>
     </template>
     <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
       <AppAlert class="mb-4" v-if="error">
@@ -106,8 +106,6 @@ const props = defineProps({
 
 const emit = defineEmits(["close", "batch-finished"]);
 
-const LIMITE_NOMBRE = 20;
-
 const cabeceraVacia = () => ({
   documentName: "",
   documentInput: 1,
@@ -129,12 +127,6 @@ watch(() => props.open, () => { cabecera.value = cabeceraVacia(); }, { flush: "s
 
 const actualizarCabecera = (payload = {}) => {
   cabecera.value = { ...cabeceraVacia(), ...payload };
-};
-
-const nombreCorto = (value = "") => {
-  const normalized = String(value || "");
-  if (normalized.length <= LIMITE_NOMBRE) return normalized;
-  return `${normalized.slice(0, LIMITE_NOMBRE)}...`;
 };
 
 defineExpose({
