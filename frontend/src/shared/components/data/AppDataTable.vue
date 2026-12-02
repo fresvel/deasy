@@ -4,8 +4,13 @@
       <table :class="resolvedTableClass">
         <thead v-if="showHeader">
           <tr>
+            <!-- ⚠️ `??` Y NO `||`: un rótulo VACÍO es una decisión del llamante (la columna de la
+                 casilla de selección, la del estado de verificación del dossier), no un olvido.
+                 Con `||` la tabla caía al `name` y la cabecera decía «sera» o «select» (F32.P5.T12).
+                 Sólo cae al `name` quien no declara `label`. Lo que no se ve pero se anuncia va en
+                 `srLabel`. -->
             <th v-for="field in fields" :key="field.name" :class="headerCellClass">
-              {{ field.label || field.name }}
+              {{ field.label ?? field.name }}<span v-if="!field.label && field.srLabel" class="sr-only">{{ field.srLabel }}</span>
             </th>
             <th v-if="$slots.actions" :class="[headerCellClass, actionsHeaderClass]">{{ actionsLabel }}</th>
           </tr>
@@ -13,8 +18,9 @@
         <tbody>
           <tr v-if="rows.length === 0">
             <td :colspan="fields.length + ($slots.actions ? 1 : 0)" :class="emptyCellClass">
+              <!-- El vacío de toda tabla es `AppEmpty`, con su bandeja: antes era un `<p>` suelto. -->
               <slot name="empty">
-                <p class="my-3">{{ emptyText }}</p>
+                <AppEmpty>{{ emptyText }}</AppEmpty>
               </slot>
             </td>
           </tr>
@@ -38,6 +44,7 @@
 
 <script setup>
 import { computed } from "vue";
+import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 
 const props = defineProps({
   fields: {
@@ -102,7 +109,8 @@ const props = defineProps({
   },
   emptyCellClass: {
     type: String,
-    default: "px-4 py-8 text-center text-sm text-muted"
+    /* El texto, el color y el centrado los pone `AppEmpty`; la celda sólo separa su caja del borde. */
+    default: "p-4"
   }
 });
 

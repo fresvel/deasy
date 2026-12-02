@@ -10,9 +10,9 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <section class="deasy-card p-5">
         <h3 class="deasy-title deasy-title--section mb-4 flex items-center gap-2"><IconSquareCheck class="w-4 h-4 text-muted"/> Reglas</h3>
-        <div v-if="!reglas.length" class="text-sm text-muted font-medium italic">
+        <AppEmpty v-if="!reglas.length">
           Sin reglas activas para tu alcance.
-        </div>
+        </AppEmpty>
         <ul v-else class="flex flex-col gap-3 m-0 p-0 list-none">
           <li v-for="rule in reglas" :key="rule.id" class="text-sm font-medium text-icon flex items-start gap-2">
             <span class="w-1.5 h-1.5 rounded-full bg-blue-light-400 mt-1.5 shrink-0"></span> {{ rule.display_label }}
@@ -21,9 +21,9 @@
       </section>
       <section class="deasy-card p-5">
         <h3 class="deasy-title deasy-title--section mb-4 flex items-center gap-2"><IconGlobe class="w-4 h-4 text-muted"/> Periodos del proceso</h3>
-        <div v-if="!periodos.length" class="text-sm text-muted font-medium italic">
+        <AppEmpty v-if="!periodos.length">
           Sin tipos de periodo activos.
-        </div>
+        </AppEmpty>
         <ul v-else class="flex flex-col gap-3 m-0 p-0 list-none">
           <li v-for="periodType in periodos" :key="periodType.id" class="text-sm font-medium text-icon flex items-start gap-2">
             <span class="w-1.5 h-1.5 rounded-full bg-blue-light-400 mt-1.5 shrink-0"></span> {{ formatTriggerLabel(periodType) }}
@@ -32,9 +32,9 @@
       </section>
       <section class="deasy-card p-5">
         <h3 class="deasy-title deasy-title--section mb-4 flex items-center gap-2"><IconBuildingMonument class="w-4 h-4 text-muted"/> Paquetes</h3>
-        <div v-if="!paquetes.length" class="text-sm text-muted font-medium italic">
+        <AppEmpty v-if="!paquetes.length">
           Sin plantillas vinculadas.
-        </div>
+        </AppEmpty>
         <ul v-else class="flex flex-col gap-3 m-0 p-0 list-none">
           <li v-for="template in paquetes" :key="template.id" class="deasy-card text-sm font-bold text-body flex flex-col gap-2 p-3">
             <span>{{ template.template_artifact_name }}</span>
@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed } from "vue";
 import { IconBuildingMonument, IconGlobe, IconSquareCheck } from "@tabler/icons-vue";
 import { gestionaElSistema, gestionaProcesos, getStoredUser } from "@/core/utils/accessControl.js";

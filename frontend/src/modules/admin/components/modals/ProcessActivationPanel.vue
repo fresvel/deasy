@@ -87,7 +87,7 @@
               />
             </template>
           </AppDataTable>
-          <div v-else class="text-sm text-muted">Sin periodos registrados.</div>
+          <AppEmpty v-else>Sin periodos registrados.</AppEmpty>
         </div>
 
         <div v-else class="mt-3">

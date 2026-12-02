@@ -53,9 +53,10 @@
           <input v-model="busqueda" type="search" class="deasy-control" placeholder="Busca por entregable, proceso o unidad" @input="buscar" />
         </label>
         <p v-if="buscando" class="m-0 text-theme-xs text-muted">Buscando…</p>
-        <p v-else-if="!encontrados.length" class="m-0 text-theme-xs text-muted">
+        <!-- Resultados de un buscador mientras se escribe: el vacío va sin imagen (criterio de `AppEmpty`). -->
+        <AppEmpty v-else-if="!encontrados.length" :icon="false">
           {{ busqueda.trim() ? "Ningún documento con la firma completa coincide." : "No hay documentos con la firma completa sin enlazar." }}
-        </p>
+        </AppEmpty>
         <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
           <li
             v-for="doc in encontrados"
@@ -99,6 +100,7 @@
 </template>
 
 <script setup>
+import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { abrirBlobEnPestana } from "@/shared/utils/descarga.js";
 import { IconEye, IconLink } from "@tabler/icons-vue";
 import { ref } from "vue";

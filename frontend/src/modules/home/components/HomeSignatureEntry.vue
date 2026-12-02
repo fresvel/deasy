@@ -199,7 +199,7 @@ const tableFilters = ref({
 });
 
 const tableFields = [
-  { name: "select", label: "" },
+  { name: "select", label: "", srLabel: "Selección" },
   { name: "document", label: "Documento" },
   { name: "process", label: "Proceso" },
   { name: "unit", label: "Unidad" },

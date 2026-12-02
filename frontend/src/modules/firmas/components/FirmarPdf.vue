@@ -376,9 +376,10 @@
 
       <div class="deasy-card mt-2 min-h-65 max-h-90 overflow-y-auto p-2 custom-scrollbar">
         <div v-if="isSearchingUsers" class="text-muted text-sm text-center py-10 font-medium">Buscando usuarios...</div>
-        <div v-else-if="userResults.length === 0" class="text-muted text-sm text-center py-10 font-medium">
+        <!-- Resultados de un buscador mientras se escribe: el vacío va sin imagen (criterio de `AppEmpty`). -->
+        <AppEmpty v-else-if="userResults.length === 0" :icon="false">
           Sin resultados. Escribe al menos dos letras del nombre o del correo, o elige un filtro.
-        </div>
+        </AppEmpty>
         <div v-else class="flex flex-col gap-2">
           <button
             v-for="user in userResults"

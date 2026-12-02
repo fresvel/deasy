@@ -87,15 +87,10 @@
               <AppDeleteButton v-if="documents.length" label="Limpiar cola completa" @click="clearQueue" />
             </div>
 
-            <AppEmpty class="deasy-empty--lg" v-if="!documents.length">
-              <IconFiles class="h-8 w-8 opacity-50" />
-              <span class="text-sm font-medium">Aún no hay PDFs cargados.</span>
-            </AppEmpty>
+            <!-- Llevaban un icono de trazo en el slot DEBAJO de la bandeja de `AppEmpty`: dos imágenes. -->
+            <AppEmpty class="deasy-empty--lg" v-if="!documents.length">Aún no hay PDFs cargados.</AppEmpty>
 
-            <AppEmpty class="deasy-empty--lg" v-else-if="!filteredDocuments.length">
-              <IconInfoCircle class="h-8 w-8 opacity-50" />
-              <span class="text-sm font-medium">Ningún PDF coincide con los filtros actuales.</span>
-            </AppEmpty>
+            <AppEmpty class="deasy-empty--lg" v-else-if="!filteredDocuments.length">Ningún PDF coincide con los filtros actuales.</AppEmpty>
 
             <div v-else class="max-h-72 space-y-3 overflow-y-auto pr-1 custom-scrollbar">
               <div
@@ -234,18 +229,13 @@
               </AppAlert>
             </div>
 
-            <div
+            <AppEmpty
               v-if="!currentDocument"
-              class="relative z-(--z-capa-base) mx-auto flex h-full w-full max-w-sm flex-col items-center justify-center text-center opacity-70"
+              class="deasy-empty--lg relative z-(--z-capa-base) mx-auto max-w-sm"
+              title="No hay ningún PDF para visualizar"
             >
-              <div class="deasy-icon-box deasy-icon-box--xl deasy-icon-box--round deasy-icon-box--neutral mb-6 shadow-inner ring-8 ring-white/40">
-                <IconFiles class="ml-1 h-10 w-10 text-muted" />
-              </div>
-              <h3 class="deasy-title deasy-title--panel mb-2">No hay ningún PDF para visualizar</h3>
-              <p class="text-sm font-medium text-muted">
-                Añade uno o más documentos PDF a la cola desde el panel lateral izquierdo para comenzar a configurar el lote de firmas.
-              </p>
-            </div>
+              Añade uno o más documentos PDF a la cola desde el panel lateral izquierdo para comenzar a configurar el lote de firmas.
+            </AppEmpty>
           </div>
 
           <div
@@ -342,14 +332,10 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { pdfjsLib } from "@/core/utils/pdfjsSetup";
 import SignatureBox from "@/modules/firmas/components/SignatureBox.vue";
 import {
-  IconFiles,
   IconFileCheck,
   IconAlertCircle,
   IconDragDrop,
   IconSignature,
-  // Se usaba en la plantilla (linea ~104) SIN importarlo: Vue no podia resolver el
-  // componente, lo avisaba por consola y no pintaba nada donde deberia ir el icono.
-  IconInfoCircle,
   IconX } from "@tabler/icons-vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";

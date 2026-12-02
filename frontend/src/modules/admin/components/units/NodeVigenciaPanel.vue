@@ -168,7 +168,7 @@
           </div>
         </li>
       </ul>
-      <p v-else class="m-0 text-sm text-icon">Sin sucesores registrados.</p>
+      <AppEmpty v-else>Sin sucesores registrados.</AppEmpty>
       <div v-if="editable" class="flex items-end gap-2">
         <label class="deasy-form-label min-w-0 flex-1">
           Añadir un sucesor
@@ -219,6 +219,7 @@
 </template>
 
 <script setup>
+import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { IconCalendarCog } from "@tabler/icons-vue";
 import { computed, ref, watch } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";

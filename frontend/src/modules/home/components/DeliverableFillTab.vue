@@ -5,9 +5,9 @@
       <h3 class="deasy-title deasy-title--section">Secuencia del recorrido</h3>
       <AppTag variant="neutral">Vista operativa</AppTag>
     </div>
-    <div v-if="!fillWorkflowState.subject?.workflow?.pasos_entrega?.length" class="text-sm text-muted">
+    <AppEmpty v-if="!fillWorkflowState.subject?.workflow?.pasos_entrega?.length">
       Este entregable todavía no tiene una secuencia de entrega visible.
-    </div>
+    </AppEmpty>
     <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <div
         v-for="step in fillWorkflowState.subject.workflow.pasos_entrega"
@@ -70,6 +70,7 @@
 // Pestaña ENTREGA del modal de detalle: la secuencia de pasos del flujo de llenado
 // (responsable, estado, nota) y el hilo de observaciones de entrega.
 // Extraída de HomeView.vue en la Fase C. Componente PRESENTACIONAL.
+import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppTag from '@/shared/components/data/AppTag.vue';
 import DeliverableObservations from '@/modules/home/components/DeliverableObservations.vue';
 import {

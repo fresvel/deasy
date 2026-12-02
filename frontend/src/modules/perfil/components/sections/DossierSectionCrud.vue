@@ -151,5 +151,9 @@ const {
 
 const docType = props.descriptor.docType;
 const getSeraType = (sera) => mapDossierStatusToSeraType(sera);
-const fields = computed(() => (typeof props.fields === "function" ? props.fields(activeTab.value) : props.fields));
+/* LA COLUMNA `sera` ES EL ESTADO DE VERIFICACIÓN DEL REGISTRO (Enviado, Revisado, Certificado,
+   Denegado: `BtnSera`). Va sin rótulo visible —el botón ya lo dice— pero su cabecera se anuncia;
+   se pone aquí, una vez, y no en cada una de las seis secciones. */
+const conRotuloDeEstado = (lista) => lista.map((f) => (f.name === "sera" ? { srLabel: "Verificación", ...f } : f));
+const fields = computed(() => conRotuloDeEstado(typeof props.fields === "function" ? props.fields(activeTab.value) : props.fields));
 </script>
