@@ -360,11 +360,23 @@
        y el dueño lo encontró «muy suave»; con la papelera gris de rejilla, que es la imagen de
        eliminar desde ese día, un fondo rojo más fuerte la apagaba (comparado en el multifirmador,
        filas A–E). El rojo lo pone el borde: `--color-danger` al 73 % sobre blanco, el escalón de
-       §2.5 que llega a 3:1 como límite de un componente. El hover intensifica en la misma
-       dirección: el relleno al 6 % y el borde entero. */
+       §2.5 que llega a 3:1 como límite de un componente. En reposo, el relleno al 6 % (el dueño
+       pidió que el reposo fuera lo que antes era el hover); el hover, más sólido: al 16 % y el
+       borde entero. */
     .deasy-btn-imagen--peligro {
         border: 1px solid color-mix(in srgb, var(--color-danger) 73%, var(--color-white));
-        background: var(--color-white);
+        background: color-mix(in srgb, var(--color-danger) 6%, var(--color-white));
+    }
+
+    /* La papelera llena su lienzo: a 32 px el dueño la vio «muy grande» (2026-12-02). */
+    .deasy-btn-imagen--peligro .deasy-btn-imagen__imagen {
+        @apply h-6 w-6;
+    }
+
+    /* Con el teclado, el mismo paso más sólido que con el ratón, además del anillo de foco. */
+    .deasy-btn-imagen--peligro:focus-visible {
+        border-color: var(--color-danger);
+        background: color-mix(in srgb, var(--color-danger) 16%, var(--color-white));
     }
 
     .deasy-btn-imagen:focus-visible {
@@ -383,7 +395,7 @@
 
         .deasy-btn-imagen--peligro:hover:not(:disabled) {
             border-color: var(--color-danger);
-            background: color-mix(in srgb, var(--color-danger) 6%, var(--color-white));
+            background: color-mix(in srgb, var(--color-danger) 16%, var(--color-white));
         }
     }
 
