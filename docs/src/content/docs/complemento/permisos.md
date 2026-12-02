@@ -1,6 +1,6 @@
 ---
 title: "Permisos: qué puede hacer cada quien"
-description: "Las ocho tablas del RBAC con todos sus campos: cada recurso con sus acciones da los permisos, los permisos se agrupan en tres roles con código fijo, y el rol se asigna a una persona en una unidad. Con dos hallazgos: la unidad no gobierna nada y max_depth no lo lee nadie."
+description: "Las ocho tablas del RBAC con todos sus campos: cada recurso con sus acciones da los permisos, los permisos se agrupan en tres roles con código fijo, y el rol se asigna a una persona en una unidad. De los permisos salen los tres perfiles de la interfaz (espacio de usuario, gestión de procesos, gestión del sistema), qué ve cada cuenta y por qué la API de administración exige el de gestión. Con dos hallazgos: la unidad no gobierna nada y max_depth no lo lee nadie."
 sidebar:
   label: "5 · Permisos"
   order: 5
@@ -12,7 +12,8 @@ expediente.
 
 La explicación en prosa, con los middlewares y el IDOR que la moldeó, está en
 [Autenticación y autorización](/backend/auth/). **Aquí van las tablas**, campo a campo, que es lo que
-esa página no tiene.
+esa página no tiene. Qué perfil sale de esos permisos y qué pantallas ve cada cuenta está en
+[§6](#6--los-tres-perfiles-qué-ve-cada-cuenta).
 
 ## La cadena, en una frase
 
@@ -279,6 +280,130 @@ la Ley, que manda considerar el *«acceso no autorizado o exceso de autorizació
 exceso de autorización no se puede ni detectar — y al construirla apareció uno: diecinueve tablas sin
 recurso que caían al permiso de procesos. Está contado en [Autenticación](/backend/auth/).
 :::
+
+## 6 · Los tres perfiles: qué ve cada cuenta
+
+Los roles dicen qué permisos tiene una persona; la interfaz no pregunta por ningún rol. Mira la
+lista de permisos que manda el backend y deduce de ella **tres perfiles** (D-21), en
+`frontend/src/core/utils/accessControl.js`:
+
+| Perfil | Función | Lo tiene quien… | Abre |
+|---|---|---|---|
+| Espacio de usuario | `tieneEspacioDeUsuario` | tiene algún permiso de lo propio (`mi_*`, `mis_*`, `firmas`, `chat`), de cualquier acción | `/home`, `/home/documentos`, `/home/firmas`, `/perfil` y sus hijas |
+| Gestión de procesos | `gestionaProcesos` | es administrador, o puede **escribir** (cualquier acción que no sea `leer`) en `procesos`, `plantillas` o `lanzamientos` | `/procesos` |
+| Gestión del sistema | `gestionaElSistema` | es administrador, o puede escribir en algún recurso de configuración que no sea de procesos | `/admin` |
+
+Leer no da perfil de gestión en la interfaz: el rol Procesos lee `estructura`, `puestos` y
+`calendario` para configurar, y eso no le abre `/admin`. Cómo se calcula cada función y cómo la usa
+el router está en [El frontend](/frontend/#el-router-y-sus-guards).
+
+### Las tres cuentas de ejemplo
+
+Los perfiles salen de sumar los roles que tiene la cuenta. Con los tres roles de hoy:
+
+| Cuenta | Roles | Espacio de usuario | Gestión de procesos | Gestión del sistema | Entra a |
+|---|---|:--:|:--:|:--:|---|
+| `usuario@domain.com` | Usuario | sí | no | no | `/home` |
+| `gestor@domain.com` | Procesos + Usuario | sí | sí | no | `/home` |
+| `admin@domain.com` | Administrador + Usuario | sí | sí | sí | `/home` |
+| Sólo administradora | Administrador | **no** | sí | sí | `/admin` |
+
+La última es la que crea `/setup` cuando, sin datos de ejemplo, se responde que no a «Esta cuenta
+también es de un usuario». Como el Administrador no tiene nada de lo propio, esa cuenta no tiene
+tareas, expediente, firmas ni chat: entra a `/admin` y el router la devuelve allí si pide `/home` o
+`/perfil`. La ruta de entrada tras el login la da `getDefaultAuthenticatedRoute`: `/home` si hay
+espacio de usuario; si no, `/admin`; si no, `/procesos`; sin ninguno, `/logout`.
+
+### Qué ve cada perfil
+
+**La cabecera** no lleva menú de navegación desde F33.P3.T6 (D-26): el logo (lleva a `/home`), el
+acceso rápido a **Firmas** (sólo con espacio de usuario y `firmas.leer`), las **notificaciones**
+(todas las cuentas) y el **menú de la cuenta**, con «Mi perfil» sólo para quien tiene espacio de
+usuario y `mi_dossier.leer`, y «Cerrar sesión» para todas.
+
+**El aside** es uno solo en todas las pantallas (`frontend/src/layouts/menus/navegacion.js`, D-26),
+con cuatro grupos estables. Cada grupo sale si la cuenta tiene el perfil que abre su ruta, cada
+entrada si tiene el permiso que abre su destino, y un grupo sin entradas no aparece:
+
+| Grupo | Entradas | Usuario | Gestor | Admin | Sólo admin |
+|---|---|:--:|:--:|:--:|:--:|
+| Mi espacio | Mis procesos · Firmas · Centro documental | sí | sí | sí | no |
+| Mi perfil | Las seis secciones del dossier | sí | sí | sí | no |
+| Gestión de procesos | Los grupos de tablas que la cuenta edita: Procesos y Tareas | no | sí | **no** | no |
+| Gestión del sistema | Institución · Procesos · Tareas · Documentos · Usuarios · Contratos · Seguridad | no | no | sí | sí |
+
+Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y `/perfil` con «Mi
+perfil» del menú de la cuenta.
+
+**`/home`** es igual para las tres cuentas que tienen espacio de usuario: lo pendiente, las tarjetas
+de Mis procesos, Centro de firmas, Centro documental y Mi dossier, y el resumen. El panel de un proceso
+enseña además «Dependencias de la configuración» sólo a quien gestiona procesos o el sistema
+(F32.P4.T6). **`/perfil`** es el expediente propio y los cargos; no cambia con el perfil.
+
+**`/admin`** es del Administrador, que gestiona todo desde ahí (ampliación de D-26, F33.P3.T9). Lleva
+los siete grupos, y en cada sección dos columnas: **a la izquierda las tablas que edita una
+persona** (las que la cuenta puede crear, editar o borrar) y **a la derecha las que escribe el
+sistema** (tareas y sus tenencias, versiones y sus subidas, recorridos, turnos, firmas y la bitácora
+`accesos_sensibles`), que basta con poder leer porque nadie las escribe a mano.
+
+**`/procesos`** es la misma pantalla con otro ámbito, y sólo para quien gestiona procesos **sin**
+administrar el sistema: hoy, el gestor. Enseña sólo lo que esa cuenta edita, sin la columna de lo que
+escribe el sistema, en tres secciones posibles (Procesos, Tareas, Documentos). Al gestor le quedan
+Procesos y Tareas: Documentos no tiene ninguna tabla que él escriba, y si escribe su URL la pantalla
+vuelve a la portada de `/procesos` (F33.P4.T4).
+
+**Las redirecciones** (`frontend/src/core/router/index.js`), que nunca dejan a nadie ante una puerta
+cerrada:
+
+| Quién pide | Qué | Va a |
+|---|---|---|
+| Quien gestiona el sistema | `/procesos/<sección>` | `/admin/<sección>`, con lo mismo |
+| Quien sólo gestiona procesos | `/admin/procesos`, `/admin/tareas` o `/admin/documentos` | `/procesos/<sección>` |
+| Cualquiera | Una ruta cuyo perfil no tiene | Su ruta de entrada: el usuario y el gestor, `/home`; la cuenta sólo administradora, `/admin` |
+
+### Por qué la API de administración exige el perfil de gestión
+
+El editor genérico (`/admin/sql/:tabla`) decide por el **recurso de la tabla**, y ese recurso no
+separa «lo mío» de «lo de todos»: el editor no mira de quién es la fila. Hasta el 2026-12-01 eso era
+una fuga medida (D-21): el rol del usuario compartía recursos con la gestión para trabajar con lo
+suyo (`documents`, `process_execution`), y con ellos la API le servía tablas **enteras** de tareas,
+turnos y versiones; como el cargo Docente daba un rol de ejecutor, cualquier docente las leía. El
+bloqueo de la pantalla era sólo visual.
+
+F32.P1 lo cerró en el backend con `requirePerfilDeGestion` (`backend/middlewares/rbac.js`): corta a
+quien no tiene perfil de gestión **antes** de mirar la tabla, el método o el cuerpo. Va delante de
+`requireSqlAdminPermission` en los cuatro métodos de `/admin/sql/:tabla`, y es la puerta de
+`/admin/sql/meta` y `/admin/sql/stats/operation`. Antes se hizo una cosa: el único uso de esa API
+desde una pantalla del usuario (los filtros de firmante del multifirmador) pasó a
+`GET /sign/signer-filters`, de sólo lectura, con el permiso de firma (F32.P1.T2).
+
+Quien no tiene el perfil recibe **403** con «La API de administracion es solo para perfiles de
+gestion.». Lo tiene quien tiene algún permiso de un recurso de configuración (`tienePerfilDeGestion`,
+`backend/config/rbacPolicy.js`), sea de la acción que sea: Procesos y Administrador sí, Usuario no.
+Pasada esa puerta, cada tabla pide su permiso: el gestor no lee `tasks`, `turnos` ni
+`document_versions`, que son `ejecucion`, y `meta` le devuelve sólo las tablas que puede leer. La
+tabla completa de middlewares está en [Autenticación y autorización](/backend/auth/).
+
+La regla del backend (cualquier permiso de configuración) es más ancha que la del menú (escribir):
+la API deja leer por debajo las tablas que una pantalla de configuración necesita para sus
+desplegables, aunque el menú no las enseñe.
+
+### Tres reglas que no se ven a simple vista
+
+- **El Administrador sólo tiene las acciones que el catálogo declara, y nada de lo propio.**
+  `isAdmin` le concede `permisosDelAdministrador()`: los permisos de configuración que existen. Una
+  acción que su recurso no declara (`ejecucion.crear`, `ejecucion.borrar`) no la tiene nadie, y lo
+  propio sólo lo da el rol Usuario (ampliaciones de D-25; [§1](#1--de-qué-se-puede-hacer-algo-recursos-y-acciones)).
+- **Ver el trabajo de otro no es actuar en su nombre.** Con `ejecucion.leer` el Administrador lee el
+  centro documental, la bandeja de firmas y los entregables de otra persona; subir, observar,
+  resolver, anexar, reiniciar o crear tareas por ella no lo abre ningún permiso, a nadie
+  ([§2](#2--qué-se-agrupa-roles-y-sus-permisos)).
+- **Nadie da de alta ni borra un documento de identidad ajeno.** `datos_sensibles` declara sólo
+  `leer` y `editar`: el Administrador puede leer y corregir el de otra persona, y cada acceso queda en
+  la bitácora ([§5](#5--lo-sensible-quién-lo-ve-y-quién-lo-vio)).
+
+Para añadir un rol de área y que sus pantallas aparezcan solas, la guía es
+[Crear un rol](/guias/crear-un-rol/).
 
 ## Dos cosas que el modelo dice y el código no hace
 

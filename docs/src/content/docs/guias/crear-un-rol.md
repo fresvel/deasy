@@ -144,8 +144,9 @@ editor de `/admin/sql`, y `/admin/sql/meta` le devuelve sólo las tablas que pue
 En la interfaz, el menú lateral es uno solo hecho de grupos estables, y cada grupo y cada entrada
 aparece sólo a quien tiene el permiso que la abre (D-26). Un rol nuevo, por tanto, no obliga a tocar
 pantallas: sus entradas aparecen por sus permisos. Si el área necesita un grupo propio del menú, se
-añade a esa definición única con el permiso de cada entrada. Esa definición es la tarea F33.P3.T4 del
-plan; hasta que se cierre, comprueba en el navegador que la persona llega a sus tablas.
+añade a esa definición única (`frontend/src/layouts/menus/navegacion.js`) con el permiso de cada
+entrada. Qué perfil le da el rol nuevo y qué pantallas abre cada perfil está en
+[Permisos: los tres perfiles](/complemento/permisos/#6--los-tres-perfiles-qué-ve-cada-cuenta).
 
 ## 6 · Las pruebas
 
