@@ -362,7 +362,8 @@ export default class TemplateLifecycleService {
       `INSERT INTO process_definition_versions
          (linea_id, definition_version, description, status, effective_from)
        VALUES (?, ?, ?, 'draft', CURDATE())`,
-      [definition.linea_id, nextVersion, definition.description]
+      // La nota dice que cambio en ESTA version: nace vacia, no copiada de la anterior.
+      [definition.linea_id, nextVersion, null]
     );
     const newId = Number(insertResult.insertId);
     await this._cloneProcessDefinitionChildren({

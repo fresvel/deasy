@@ -372,7 +372,8 @@ const prepararSiguiente = () => {
     () => adminSqlService.create("process_definition_versions", {
       linea_id: linea.value.id,
       definition_version: detalle.value.siguiente_version,
-      description: base?.description || "",
+      // La nota dice qué cambió en ESTA versión: nace vacía, no copiada de la anterior.
+      description: "",
       effective_from: new Date().toISOString().slice(0, 10),
       ...(base ? { source_process_definition_id: base.id } : {})
     }),

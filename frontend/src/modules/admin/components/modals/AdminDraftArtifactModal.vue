@@ -1041,7 +1041,10 @@ const resolvableCargos = ref({});
 // casos, y una plantilla que ya existe —que se abre sin configuración— no podía elegir cargo.
 const loadResolvableCargos = async ({ unitId = null, unitTypeId = null } = {}) => {
   const defId = props.draftArtifactForm.process_definition_id;
-  const lugarDicho = Boolean(unitId || unitTypeId);
+  // «En la misma unidad del entregable» en una plantilla que ya existe: no hay versión elegida, pero
+  // la edición sabe en qué líneas está, y el servidor responde con los cargos que ellas alcanzan.
+  const edicionId = !unitId && !unitTypeId && !defId ? props.draftArtifactEditId : null;
+  const lugarDicho = Boolean(unitId || unitTypeId || edicionId);
   if (!lugarDicho && !defId) return;
   const key = unitTypeId ? `ut:${unitTypeId}` : (unitId ? `u:${unitId}` : "ctx");
   if (resolvableCargos.value[key]) return;
@@ -1050,6 +1053,7 @@ const loadResolvableCargos = async ({ unitId = null, unitTypeId = null } = {}) =
     const params = {};
     if (unitTypeId) params.unit_type_id = unitTypeId;
     else if (unitId) params.unit_id = unitId;
+    else if (edicionId) params.edicion_id = edicionId;
     const ruta = lugarDicho ? API_ROUTES.ADMIN_SQL_CARGOS_CON_PUESTO : API_ROUTES.ADMIN_SQL_PROCESS_RESOLVABLE_CARGOS(defId);
     const { data } = await axios.get(ruta, { params });
     resolvableCargos.value = { ...resolvableCargos.value, [key]: { loading: false, cargos: data?.cargos || [] } };

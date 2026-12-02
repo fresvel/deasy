@@ -166,11 +166,12 @@ export default class TaskAssignmentService {
   // ocupante vigente — el modelo es late-binding: se autoriza contra el puesto y la persona se enlaza después
   // (al ocuparse el puesto, un trigger reconcilia los task_items abiertos). Con `unitId` = esa unidad;
   // `unitTypeId` = cualquier unidad de ese tipo; sin ambos = las unidades del alcance del proceso.
-  async listResolvableCargos(processDefinitionId, { unitId = null, unitTypeId = null } = {}, connection = this.pool) {
+  async listResolvableCargos(processDefinitionId, { unitId = null, unitTypeId = null, todas = false } = {}, connection = this.pool) {
     const directUnitId = normalizeNumericId(unitId);
     const directUnitTypeId = normalizeNumericId(unitTypeId);
     let unitIdList = null; // null = sin restricción de unidad (alcance "todas las unidades")
-    if (!directUnitTypeId) {
+    // `todas`: los cargos con puesto en cualquier unidad, sin mirar el alcance de ninguna version.
+    if (!directUnitTypeId && !todas) {
       if (directUnitId) {
         unitIdList = [directUnitId];
       } else {
@@ -213,15 +214,42 @@ export default class TaskAssignmentService {
   // dos casos, pero su ruta lo exigia en la URL, y el editor de plantillas no la llamaba al abrir una
   // plantilla que ya existe --no sabe de que configuracion es--. Exige exactamente uno de los dos:
   // sin ninguno la pregunta seria «todos los cargos de la institucion», que no es la de un paso.
-  async listCargosConPuesto({ unitId = null, unitTypeId = null } = {}, connection = this.pool) {
+  //
+  // O UNA EDICION, para el lugar «en la misma unidad del entregable» de una plantilla que ya existe.
+  // Ahi la unidad no se conoce hasta lanzar, y lo que se sabe es en que lineas esta la plantilla: se
+  // devuelven los cargos con puesto en las unidades que esas lineas alcanzan. Una plantilla que aun
+  // no esta en ninguna linea no acota nada, y se devuelven todos los cargos con puesto.
+  async listCargosConPuesto({ unitId = null, unitTypeId = null, edicionId = null } = {}, connection = this.pool) {
     const unidad = normalizeNumericId(unitId);
     const tipo = normalizeNumericId(unitTypeId);
-    if (Boolean(unidad) === Boolean(tipo)) {
-      const error = new Error("Indica una unidad o un tipo de unidad, y sólo uno de los dos.");
+    const edicion = normalizeNumericId(edicionId);
+    if ([unidad, tipo, edicion].filter(Boolean).length !== 1) {
+      const error = new Error("Indica una unidad, un tipo de unidad o una edición, y sólo uno de los tres.");
       error.statusCode = 400;
       throw error;
     }
-    return this.listResolvableCargos(null, { unitId: unidad, unitTypeId: tipo }, connection);
+    if (!edicion) {
+      return this.listResolvableCargos(null, { unitId: unidad, unitTypeId: tipo }, connection);
+    }
+    // Una version por linea basta: el alcance es de la linea, no de la version.
+    const [versiones] = await connection.query(
+      `SELECT MAX(pdv.id) AS definicion_id
+         FROM vinculos v
+         INNER JOIN process_definition_versions pdv ON pdv.id = v.process_definition_id
+        WHERE v.edicion_id = ?
+        GROUP BY pdv.linea_id`,
+      [edicion]
+    );
+    if (!versiones?.length) {
+      return this.listResolvableCargos(null, { todas: true }, connection);
+    }
+    const porId = new Map();
+    for (const version of versiones) {
+      for (const cargo of await this.listResolvableCargos(version.definicion_id, {}, connection)) {
+        porId.set(cargo.id, cargo);
+      }
+    }
+    return [...porId.values()].sort((a, b) => String(a.name).localeCompare(String(b.name), "es"));
   }
 
   // Mapa unidad → conjunto de cargo_ids con PUESTO en ella (mismo criterio que listResolvableCargos, sin exigir

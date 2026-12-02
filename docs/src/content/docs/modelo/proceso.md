@@ -43,7 +43,10 @@ responde a una pregunta distinta:
 - **La línea** (`lineas`) — **de quién es la obligación y dónde vive**, los dos ejes juntos. Es la
   identidad de la configuración.
 - **La vigencia** (`effective_from`, obligatoria, y `effective_to`, opcional) — desde cuándo rige y
-  hasta cuándo.
+  hasta cuándo. Es historia y la escribe la base, no una persona: al activar una versión pone el día
+  de la activación (o el inicio de su línea, si la línea empieza después) y al retirarla, el día del
+  retiro. Lo hace el disparador `trg_fechas_de_la_version`.
+- **La nota** (`description`) — qué cambió en esta versión. Nace vacía: no se copia de la anterior.
 
 Junto a ellas va `definition_version`, la etiqueta de versión de las reglas (`1.0.0` en la que siembra
 el arranque). **La pareja `(línea, versión)` es única.**

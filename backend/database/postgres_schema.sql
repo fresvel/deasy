@@ -6197,3 +6197,37 @@ AFTER UPDATE OF lifecycle_state ON ediciones
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW WHEN (NEW.lifecycle_state <> 'published')
 EXECUTE FUNCTION trg_activa_solo_ediciones_publicadas_fn();
+
+
+-- 13) LAS FECHAS DE UNA VERSION LAS PONE LA BASE (frente 25, decisiones del 2026-12-02).
+--
+-- `effective_from` y `effective_to` de una configuracion son HISTORIA: cuando rigio cada version.
+-- Se escribian a mano y se quedaban con el dia en que se preparo el borrador: un borrador de octubre
+-- activado en diciembre decia que regia desde octubre.
+--
+--   al activar  -> `effective_from` es ese dia (o el inicio de su linea, si la linea empieza despues)
+--   al retirar  -> `effective_to` es ese dia, si no tenia ya uno
+--
+-- EL NOMBRE IMPORTA: los disparadores de una tabla corren por orden alfabetico, y este tiene que
+-- ir antes que `trg_norma_dentro_de_su_obligacion`, que comprueba que las fechas caben en la linea.
+CREATE OR REPLACE FUNCTION public.trg_fechas_de_la_version_fn() RETURNS trigger
+  -- Un disparador no puede depender del search_path de quien lo dispara.
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  inicio_de_la_linea date;
+BEGIN
+  IF NEW.status = 'active' AND OLD.status <> 'active' THEN
+    SELECT lin.effective_from INTO inicio_de_la_linea FROM lineas lin WHERE lin.id = NEW.linea_id;
+    NEW.effective_from := GREATEST(CURRENT_DATE, COALESCE(inicio_de_la_linea, CURRENT_DATE));
+    NEW.effective_to := NULL;
+  ELSIF NEW.status = 'retired' AND OLD.status <> 'retired' THEN
+    NEW.effective_to := COALESCE(NEW.effective_to, GREATEST(CURRENT_DATE, NEW.effective_from));
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_fechas_de_la_version
+BEFORE UPDATE OF status ON process_definition_versions
+FOR EACH ROW EXECUTE FUNCTION trg_fechas_de_la_version_fn();

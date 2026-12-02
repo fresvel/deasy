@@ -393,7 +393,8 @@ export const listCargosConPuesto = async (req, res) => {
   try {
     const result = await service().listCargosConPuesto({
       unitId: req.query.unit_id || null,
-      unitTypeId: req.query.unit_type_id || null
+      unitTypeId: req.query.unit_type_id || null,
+      edicionId: req.query.edicion_id || null
     });
     res.json({ cargos: result });
   } catch (error) {

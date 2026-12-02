@@ -187,8 +187,9 @@ describe("useAdminSubmitFlow / submitForm — guardas de process_definition_vers
     expect(h.adminSqlService.update).not.toHaveBeenCalled();
   });
 
-  it("deja pasar cambios solo de status y effective_to en una version activa", async () => {
-    const h = activeEditHarness(["status", "effective_to"]);
+  // Las fechas ya no se editan: las pone la base al activar y al retirar (decisión del 2026-12-02).
+  it("deja pasar un cambio solo de status en una version activa", async () => {
+    const h = activeEditHarness(["status"]);
     await h.flow.submitForm();
     expect(h.openProcessDefinitionVersioningModal).not.toHaveBeenCalled();
     expect(h.adminSqlService.update).toHaveBeenCalledTimes(1);

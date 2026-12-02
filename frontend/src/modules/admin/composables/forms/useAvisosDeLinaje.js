@@ -9,7 +9,13 @@ import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 // lo que no debe pasar es que ocurran sin que quien las escribe se entere.
 //
 // La función que redacta es pura y va aparte, para probarla sin red.
-export const redactarAvisosDeLinaje = ({ anterior, sucesoras = [], idPropio = null, processId = null, nombreDeProceso = () => "" } = {}) => {
+const soloFecha = (valor) => (valor ? String(valor).slice(0, 10) : "");
+const fechaLegible = (iso) => {
+  const [anio, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${anio}`;
+};
+
+export const redactarAvisosDeLinaje = ({ anterior, sucesoras = [], idPropio = null, processId = null, effectiveFrom = null, nombreDeProceso = () => "" } = {}) => {
   if (!anterior) {
     return [];
   }
@@ -26,6 +32,14 @@ export const redactarAvisosDeLinaje = ({ anterior, sucesoras = [], idPropio = nu
   if (processId && anterior.process_id && Number(anterior.process_id) !== Number(processId)) {
     const proceso = nombreDeProceso(anterior.process_id) || `el proceso ${anterior.process_id}`;
     avisos.push(`«${anterior.nombre}» es de otro proceso: ${proceso}. Si la obligación cambia de proceso, continúa.`);
+  }
+  // El tercero: esta línea empieza antes de que la anterior termine, y esos días rigen las dos.
+  const finDeLaAnterior = soloFecha(anterior.effective_to);
+  const inicioPropio = soloFecha(effectiveFrom);
+  if (finDeLaAnterior && inicioPropio && inicioPropio < finDeLaAnterior) {
+    avisos.push(
+      `«${anterior.nombre}» rige hasta el ${fechaLegible(finDeLaAnterior)} y esta línea empieza el ${fechaLegible(inicioPropio)}: esos días rigen las dos y el documento se debe dos veces. Si el traspaso lleva unos días de convivencia, continúa.`
+    );
   }
   return avisos;
 };
@@ -95,6 +109,7 @@ export function useAvisosDeLinaje({ table, formData, selectedRow }) {
       sucesoras: sucesoras.value,
       idPropio: selectedRow.value?.id ?? null,
       processId: formData.value?.process_id,
+      effectiveFrom: formData.value?.effective_from,
       nombreDeProceso
     });
     return avisos.length ? { linea_anterior_id: avisos } : {};

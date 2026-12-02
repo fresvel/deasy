@@ -48,4 +48,17 @@ describe("redactarAvisosDeLinaje", () => {
   it("sin proceso elegido todavía no compara procesos", () => {
     expect(redactarAvisosDeLinaje({ anterior, sucesoras: [], processId: "", nombreDeProceso })).toEqual([]);
   });
+
+  it("avisa si esta línea empieza antes de que la anterior termine", () => {
+    const anterior = { id: 5, nombre: "Informe · Coordinadores", process_id: 1, effective_to: "2026-06-30T00:00:00.000Z" };
+    const avisos = redactarAvisosDeLinaje({ anterior, processId: 1, effectiveFrom: "2026-06-15" });
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain("rige hasta el 30/06/2026 y esta línea empieza el 15/06/2026");
+  });
+
+  it("no avisa si empieza el mismo día en que la anterior termina, ni después", () => {
+    const anterior = { id: 5, nombre: "Informe · Coordinadores", process_id: 1, effective_to: "2026-06-30" };
+    expect(redactarAvisosDeLinaje({ anterior, processId: 1, effectiveFrom: "2026-06-30" })).toEqual([]);
+    expect(redactarAvisosDeLinaje({ anterior, processId: 1, effectiveFrom: "2026-07-01" })).toEqual([]);
+  });
 });

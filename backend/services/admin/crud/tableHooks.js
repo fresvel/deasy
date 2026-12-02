@@ -615,16 +615,16 @@ export const TABLE_HOOKS = {
         // renombrar la LINEA no actualizaba nada hasta que alguien volviera a guardar esta
         // configuracion. El nombre se deriva, y por eso sale de la lista de campos editables:
         // ofrecerlo era ofrecer editar un dato que el guardado siguiente pisaba.
+        // SIN LAS DOS FECHAS: las pone la base al activar y al retirar (`trg_fechas_de_la_version`).
+        // Son historia —cuando rigio cada version—, no un dato que se escribe.
         allowed = new Set([
           "description",
-          "status",
-          "effective_from",
-          "effective_to"
+          "status"
         ]);
         errorMessage = "Una configuracion en borrador solo permite cambios funcionales y de estado.";
       } else if (currentStatus === "active") {
-        allowed = new Set(["status", "effective_to"]);
-        errorMessage = "Una configuracion activa solo permite cambiar estado o vigencia final.";
+        allowed = new Set(["status"]);
+        errorMessage = "Una configuracion activa solo permite cambiar de estado.";
       } else {
         allowed = new Set();
         errorMessage = "Una configuracion retirada es de solo lectura.";
