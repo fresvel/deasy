@@ -69,6 +69,13 @@
             </select>
             </label>
             <label class="deasy-filter-field">
+            <span class="sr-only">Pendiente</span>
+            <select v-model="filters.pending" class="deasy-control">
+            <option value="all">Pendiente</option>
+            <option value="entrega">Por entregar</option>
+            </select>
+            </label>
+            <label class="deasy-filter-field">
             <span class="sr-only">Proceso</span>
             <select v-model="filters.process" class="deasy-control">
             <option value="all">Proceso</option>
@@ -156,6 +163,7 @@ const showAdvancedFilters = ref(false);
  * HomeView tuviera abierto --funcionaba de casualidad porque las filas traen su propio process_id--.
  */
 import { onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
@@ -163,7 +171,7 @@ import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import SupervisorStuckPanel from "@/modules/home/components/SupervisorStuckPanel.vue";
 import DeliverablePreviewModal from "@/modules/home/components/DeliverablePreviewModal.vue";
-import { useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.js";
+import { PENDIENTES_VALIDOS, useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.js";
 import { useDeliverableFilePreview } from "@/modules/home/composables/useDeliverableFilePreview.js";
 import { buildDeliverableSubject } from "@/shared/utils/deliverableSubject.js";
 import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
@@ -231,6 +239,15 @@ const {
     actionError.value = message;
   }
 });
+
+/* `?pendiente=entrega` llega desde «Entregas pendientes» de la portada (F32.P4.T8). El filtro se
+   aplica y el panel se abre, para que se vea qué está filtrado y se pueda quitar. */
+const route = useRoute();
+const pendienteDeLaRuta = String(route.query.pendiente || "");
+if (PENDIENTES_VALIDOS.includes(pendienteDeLaRuta)) {
+  filters.value.pending = pendienteDeLaRuta;
+  showAdvancedFilters.value = true;
+}
 
 // El aside es del shell desde F33.P3.T4 (la navegación común): aquí estaban sus cuatro destinos.
 onMounted(load);

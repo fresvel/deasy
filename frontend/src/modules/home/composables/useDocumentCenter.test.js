@@ -147,4 +147,25 @@ describe("useDocumentCenter", () => {
     a.filters.value.query = "x";
     expect(b.filters.value.query).toBe("");
   });
+  describe("filtro de pendiente (F32.P4.T8)", () => {
+    it("«entrega» deja sólo lo que queda por entregar y «Limpiar» lo quita", async () => {
+      const { centro } = montar([
+        fila({ document_id: 1, pending_fill_count: 1 }),
+        fila({ document_id: 2, pending_fill_count: 0, pending_signature_count: 2 })
+      ]);
+      await centro.load();
+      expect(centro.filteredItems.value).toHaveLength(2);
+      centro.filters.value.pending = "entrega";
+      expect(centro.filteredItems.value.map((f) => f.document_id)).toEqual([1]);
+      centro.resetFilters();
+      expect(centro.filteredItems.value).toHaveLength(2);
+    });
+
+    it("un valor que no conoce no filtra nada", async () => {
+      const { centro } = montar([fila({ pending_fill_count: 0 })]);
+      await centro.load();
+      centro.filters.value.pending = "firma";
+      expect(centro.filteredItems.value).toHaveLength(1);
+    });
+  });
 });

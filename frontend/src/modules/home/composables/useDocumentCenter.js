@@ -6,8 +6,19 @@ const FILTROS_VACIOS = () => ({
   termType: "all",
   unit: "all",
   process: "all",
-  status: "all"
+  status: "all",
+  pending: "all"
 });
+
+/* «entrega»: al documento le queda algún turno de entrega sin responder. Es la misma cuenta que
+   enseña «Entregas pendientes» en la portada, que abre el centro con este filtro (F32.P4.T8).
+   ⚠️ NO HAY «firma» A PROPÓSITO: `pending_signature_count` cuenta los turnos de firma sin responder
+   del documento entero, y los turnos se crean al lanzar, así que un documento todavía «En llenado»
+   ya sale con firmas pendientes (medido 2026-12-02). Lo que espera tu firma está en Firmas. */
+const PENDIENTES = {
+  entrega: (item) => Number(item?.pending_fill_count || 0) > 0
+};
+export const PENDIENTES_VALIDOS = Object.keys(PENDIENTES);
 
 /** Valores distintos de una columna, sin vacios y ordenados: alimenta un desplegable de filtro. */
 const opcionesDe = (items, key) => {
@@ -58,7 +69,8 @@ export function useDocumentCenter({ fetchDocuments, userId }) {
       const matchesUnit = f.unit === "all" || String(item.unit_label || "") === f.unit;
       const matchesProcess = f.process === "all" || String(item.process_name || "") === f.process;
       const matchesStatus = f.status === "all" || String(item.document_version_status || "") === f.status;
-      return matchesQuery && matchesYear && matchesTermType && matchesUnit && matchesProcess && matchesStatus;
+      const matchesPending = !PENDIENTES[f.pending] || PENDIENTES[f.pending](item);
+      return matchesQuery && matchesYear && matchesTermType && matchesUnit && matchesProcess && matchesStatus && matchesPending;
     });
   });
 

@@ -226,28 +226,19 @@
                  dato que cada una enseñaba —cuántos procesos, cuántos documentos— pasa al texto de
                  ayuda, y el detalle sigue en la pestaña «Resumen». Sólo las firmas pendientes
                  conservan su cuenta a la vista, en la esquina. -->
-            <!-- DOS GRUPOS (F32.P4.T6): a la izquierda lo pendiente de la cuenta, que el dueño quiere en
-                 la portada (F32.P4.T2), y a la derecha los accesos. Hasta entonces la pestaña era un
-                 solo grupo centrado y lo pendiente vivía en «Resumen». -->
+            <!-- SÓLO LO PENDIENTE (F32.P4.T8, dueño 2026-12-02): el panel «Accesos» que iba a la
+                 derecha se retiró porque sus cuatro tarjetas (Mis procesos, Centro de firmas, Centro
+                 documental, Mi dossier) repetían entradas del aside. Cada pendiente lleva a su
+                 trabajo: «Entregas pendientes» abre el Centro documental ya filtrado. -->
             <AppPanelesConPestana v-if="homeDashTab === 'inicio'" :secciones="seccionesDeInicio">
-              <template #default="{ item, seccion }">
+              <template #default="{ item }">
                 <AppNavCard
-                  v-if="seccion.key === 'acciones'"
                   simple
                   :title="item.title"
                   :description="item.description"
                   :icon="ilustracionDe(item.ilustracion)"
                   :badge="item.badge || ''"
                   @click="runHomeAction(item)"
-                />
-                <AppNavCard
-                  v-else
-                  simple
-                  :title="item.title"
-                  :description="item.description"
-                  :icon="item.icon"
-                  :badge="item.badge"
-                  @click="item.abrir()"
                 />
               </template>
             </AppPanelesConPestana>
@@ -1049,7 +1040,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconLayoutGrid, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -1542,36 +1533,6 @@ const homePendingFillCount = computed(() =>
 );
 const homeSignatureCount = computed(() => homeSignatureItems.value.length);
 
-// LAS TARJETAS DE «INICIO», en una lista: la misma tarjeta simple que el resto de menús. El dato
-// de cada una va delante de su descripción, que es el texto de ayuda de la tarjeta.
-const tarjetasDeInicio = computed(() => [
-  {
-    key: "mis-procesos",
-    title: "Mis procesos",
-    description: `${homeProcesses.value.length} proceso(s) disponible(s). Accede y gestiona las tareas y entregables de tus procesos activos.`,
-    abrir: () => scrollToProcessNav()
-  },
-  {
-    key: "centro-de-firmas",
-    title: "Centro de firmas",
-    description: `${homeSignatureCount.value ? `${homeSignatureCount.value} firma(s) pendiente(s)` : "Sin pendientes"}. Firma, solicita y valida documentos electrónicos.`,
-    badge: homeSignatureCount.value ? String(homeSignatureCount.value) : "",
-    abrir: () => navigateToGlobalSignaturePage()
-  },
-  {
-    key: "centro-documental",
-    title: "Centro documental",
-    description: `${homeDocumentCount.value} documento(s) accesibles. Consulta y descarga los documentos accesibles de tu cuenta.`,
-    abrir: () => navigateToDocumentCenterPage()
-  },
-  {
-    key: "mi-dossier",
-    title: "Mi dossier",
-    description: `${homeDossierCompletion.value}% completado · ${homeDossierTotal.value} registro(s). Gestiona tu perfil académico, experiencia y certificaciones.`,
-    abrir: () => navigateTo("perfil")
-  }
-].map((tarjeta) => ({ badge: "", ...tarjeta, icon: ilustracionDe(tarjeta.key) })));
-
 const homeErrorMessage = computed(() =>
   homeDossierError.value
   || homeSignatureError.value
@@ -1674,11 +1635,10 @@ const homeActions = computed(() => {
   return actions.slice(0, 4);
 });
 
-/* La pestaña Inicio, que es la portada: primero lo pendiente y al lado los accesos (F32.P4.T6). Lo
-   pendiente estaba en «Resumen», detrás de un clic. */
+/* La pestaña Inicio, que es la portada: sólo lo pendiente (F32.P4.T8). El panel «Accesos» repetía
+   el aside y se retiró. */
 const seccionesDeInicio = computed(() => [
-  { key: "acciones", titulo: "Acciones pendientes", icono: IconListCheck, items: homeActions.value },
-  { key: "accesos", titulo: "Accesos", icono: IconLayoutGrid, items: tarjetasDeInicio.value }
+  { key: "acciones", titulo: "Acciones pendientes", icono: IconListCheck, items: homeActions.value }
 ]);
 
 /* La pestaña Resumen: las estadísticas de la cuenta. */
@@ -2222,7 +2182,8 @@ const runHomeAction = async (target) => {
     return;
   }
   if (action === 'documents') {
-    await navigateToDocumentCenterPage();
+    // Abre el centro con sólo lo que falta entregar (F32.P4.T8).
+    await router.push({ name: 'home-documents', query: { pendiente: 'entrega' } });
     return;
   }
   if (action === 'process') {

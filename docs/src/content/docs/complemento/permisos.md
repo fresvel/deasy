@@ -335,8 +335,12 @@ entrada si tiene el permiso que abre su destino, y un grupo sin entradas no apar
 Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y `/perfil` con «Mi
 perfil» del menú de la cuenta.
 
-**`/home`** es igual para las tres cuentas que tienen espacio de usuario: lo pendiente, las tarjetas
-de Mis procesos, Centro de firmas, Centro documental y Mi dossier, y el resumen. El panel de un proceso
+**`/home`** es igual para las tres cuentas que tienen espacio de usuario: la pestaña Inicio enseña
+sólo lo pendiente (firmas, entregas, el proceso que sigue, completar el dossier), cada cosa con su
+acción, y la pestaña Resumen las estadísticas. «Entregas pendientes» abre el Centro documental con el
+filtro «Por entregar» (`/home/documentos?pendiente=entrega`). Las tarjetas de Mis procesos, Centro de
+firmas, Centro documental y Mi dossier se retiraron de la portada porque repetían el aside
+(F32.P4.T8). El panel de un proceso
 enseña además «Dependencias de la configuración» sólo a quien gestiona procesos o el sistema
 (F32.P4.T6). **`/perfil`** es el expediente propio y los cargos; no cambia con el perfil.
 
