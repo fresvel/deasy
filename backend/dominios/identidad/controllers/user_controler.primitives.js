@@ -103,9 +103,23 @@ export const getAuthenticatedUserId = (req) => {
   return Number.isNaN(userId) ? null : userId;
 };
 
-export const isAuthorizedUserScope = (req, requestedUserId) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
-  return Boolean(authenticatedUserId && Number(authenticatedUserId) === Number(requestedUserId));
+// AQUI VIVIA `isAuthorizedUserScope` («solo el dueño consulta su ambito»), y se fue con F33.P2.T6: el
+// centro documental y la bandeja de firmas de otro los lee tambien quien tenga `ejecucion.leer`. Quien
+// lee y quien opera lo decide `accesoAlTrabajoDe` (middlewares/rbac.js), con la regla de la ruta.
+
+// VER NO ES ACTUAR (F33.P2.T6). Lo que el panel ofrece como «puedo operar» sale FALSO para quien mira
+// el trabajo de otra persona: cada `can_*` del arbol, salvo los que solo leen. Se recorre el arbol
+// entero en vez de nombrar las rutas (`documents[].actions`, `tasks[].items[].actions`,
+// `permissions`...): una accion nueva nace cerrada para el que mira, no abierta por olvido.
+const CAN_QUE_SOLO_LEEN = new Set(["can_download_template", "can_review_signature_flow"]);
+
+export const soloLectura = (valor) => {
+  if (Array.isArray(valor)) return valor.map(soloLectura);
+  if (!valor || typeof valor !== "object" || valor instanceof Date) return valor;
+  return Object.fromEntries(Object.entries(valor).map(([clave, v]) => [
+    clave,
+    clave.startsWith("can_") && typeof v === "boolean" && !CAN_QUE_SOLO_LEEN.has(clave) ? false : soloLectura(v)
+  ]));
 };
 
 // --- Resolución de jerarquía de unidades y coincidencia de reglas ---

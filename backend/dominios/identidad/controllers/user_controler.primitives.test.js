@@ -22,7 +22,7 @@ import {
   buildWorkingObjectPathForUpload,
   getNumericUserId,
   getAuthenticatedUserId,
-  isAuthorizedUserScope,
+  soloLectura,
   doesPositionMatchRule,
   buildRuleDisplayLabel,
   buildFillStepDisplayLabel,
@@ -113,13 +113,28 @@ test("getAuthenticatedUserId extrae req.user.uid numérico", () => {
   assert.equal(getAuthenticatedUserId({}), null);
 });
 
-test("isAuthorizedUserScope solo autoriza si el usuario pide su propio ámbito", () => {
-  assert.equal(isAuthorizedUserScope({ user: { uid: 4 } }, 4), true);
-  assert.equal(isAuthorizedUserScope({ user: { uid: 4 } }, "4"), true, "compara numéricamente");
-  assert.equal(isAuthorizedUserScope({ user: { uid: 4 } }, 5), false);
-  assert.equal(isAuthorizedUserScope({}, 5), false, "sin autenticación no hay ámbito");
+test("soloLectura apaga cada can_* que opera, en todo el arbol, y deja los que solo leen", () => {
+  const fecha = new Date("2026-12-01T00:00:00Z");
+  const panel = {
+    permissions: { can_launch_manual: true, can_use_existing_term: true, has_document: true },
+    documents: [{ actions: { can_upload_deliverable: true, can_sign: true, can_reset_workflow: true,
+      can_manage_fill: true, can_open_process_chat: true, can_download_template: true,
+      can_review_signature_flow: true, implemented: { sign: true } }, end_date: fecha }],
+    tasks: [{ items: [{ actions: { can_upload_deliverable: true }, can_reject: "x" }] }],
+  };
+  const visto = soloLectura(panel);
+  assert.deepEqual(visto.permissions, { can_launch_manual: false, can_use_existing_term: false, has_document: true });
+  assert.deepEqual(visto.documents[0].actions, {
+    can_upload_deliverable: false, can_sign: false, can_reset_workflow: false, can_manage_fill: false,
+    can_open_process_chat: false, can_download_template: true, can_review_signature_flow: true,
+    implemented: { sign: true },
+  });
+  assert.equal(visto.documents[0].end_date, fecha, "las fechas no se tocan");
+  assert.equal(visto.tasks[0].items[0].actions.can_upload_deliverable, false);
+  assert.equal(visto.tasks[0].items[0].can_reject, "x", "solo booleanos");
+  assert.equal(panel.documents[0].actions.can_sign, true, "no muta el original");
+  assert.equal(soloLectura(null), null);
 });
-
 
 
 // EL PUESTO EXACTO YA NO EXISTE (frente 25, P25). Aqui habia dos pruebas: que `position_id` mandaba

@@ -202,6 +202,25 @@ describe("lo de otra persona: PERMISO_SOBRE_OTRO", () => {
     }
   });
 
+  // F33.P2.T6 (ver no es actuar): sobre el TRABAJO de otro solo se abren lecturas.
+  it("ninguna escritura del trabajo propio tiene equivalente ajeno, ni ejecucion.editar abre nada", () => {
+    for (const propio of ["mis_tareas.crear", "mis_tareas.editar", "firmas.firmar", "firmas.pedir"]) {
+      assert.equal(PERMISO_SOBRE_OTRO[propio], undefined, propio);
+    }
+    assert.equal(Object.values(PERMISO_SOBRE_OTRO).includes("ejecucion.editar"), false);
+  });
+
+  it("las lecturas del trabajo de otro pasan por ejecucion.leer", () => {
+    for (const propio of ["mis_tareas.leer", "mis_documentos.leer", "firmas.leer"]) {
+      assert.equal(PERMISO_SOBRE_OTRO[propio], "ejecucion.leer", propio);
+    }
+  });
+
+  it("administrar personas no es actuar en su trabajo: la cuenta y el expediente conservan sus escrituras", () => {
+    assert.equal(PERMISO_SOBRE_OTRO["mi_cuenta.editar"], "personas.editar");
+    assert.equal(PERMISO_SOBRE_OTRO["mi_dossier.crear"], "personas.crear");
+  });
+
   it("el chat no tiene equivalente ajeno: la conversacion de otro no se abre a nadie", () => {
     assert.equal(Object.keys(PERMISO_SOBRE_OTRO).some((p) => p.startsWith("chat.")), false);
   });

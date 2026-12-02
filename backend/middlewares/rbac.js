@@ -91,7 +91,10 @@ const PERMISOS_DEL_CATALOGO = new Set(PERMISSION_CATALOG.map((permiso) => permis
 const PREFIJOS_DE_CONFIGURACION = CONFIG_RESOURCES.map((recurso) => `${recurso}.`);
 
 // Se comprueba AL DECLARAR la ruta: un permiso mal escrito no puede llegar a abrir nada en ejecucion.
+// Un permiso ajeno AUSENTE no es un error: es una accion que sobre lo de otro no se abre a nadie
+// (las escrituras del espacio de trabajo, F33.P2.T6). Se devuelve `null` y la ruta queda del dueño.
 const permisoDeRuta = (codigo, debeSerDeConfiguracion) => {
+  if (debeSerDeConfiguracion && !codigo) return null;
   if (!PERMISOS_DEL_CATALOGO.has(codigo)) {
     throw new Error(`El permiso ${codigo} no existe en el catalogo RBAC.`);
   }
@@ -105,7 +108,7 @@ const permisoDeRuta = (codigo, debeSerDeConfiguracion) => {
 // reconoce al dueño en la URL (id de cuenta, cedula, id de persona).
 const requireSobrePersona = ({ esDueno, resource, action, ajeno, etiqueta }) => {
   const propio = permisoDeRuta(`${resource}.${action}`, false);
-  const permisoAjeno = permisoDeRuta(ajeno ?? PERMISO_SOBRE_OTRO[propio] ?? "", true);
+  const permisoAjeno = permisoDeRuta(ajeno ?? PERMISO_SOBRE_OTRO[propio] ?? null, true);
   return async (req, res, next) => {
     try {
       const context = await ensureAccessContext(req, res);
@@ -125,6 +128,28 @@ const requireSobrePersona = ({ esDueno, resource, action, ajeno, etiqueta }) => 
 const mismoEntero = (a, b) => {
   const objetivo = Number(a);
   return Number.isInteger(objetivo) && objetivo > 0 && objetivo === Number(b);
+};
+
+// ── VER NO ES ACTUAR (F33.P2.T6, ampliacion de D-25 del 2026-12-01) ─────────────────────────────
+//
+// El espacio de trabajo de la persona de la URL (`/users/:id/...`): centro documental, bandeja de
+// firmas, envios, recibidos, panel y entregables con sus anexos, observaciones y relevos.
+//   · LEERLO: su dueño con el permiso de lo propio, o quien tenga el ajeno de `PERMISO_SOBRE_OTRO`
+//     (`ejecucion.leer`). Es la MISMA regla de la ruta, `puedeSobrePersona`: el controlador la
+//     repite porque es quien decide de quien son las filas que devuelve.
+//   · OPERAR en el (subir, observar, resolver, anexar, reiniciar, crear tareas): SOLO el dueño. No
+//     hay permiso que lo abra sobre otro, ni siquiera al Administrador. Por eso `puedeOperar` sale de
+//     `esDueno` y no de un permiso: la ruta de la escritura ya exigio el permiso de lo propio.
+// Lo que la pantalla lee como «puedo operar» (`can_*`, `actions`) sale de `puedeOperar`.
+export const accesoAlTrabajoDe = (req, { propio = "mis_tareas.leer" } = {}) => {
+  const quienLlama = Number(req.user?.uid || req.auth?.userId || 0);
+  const esDueno = mismoEntero(req.params?.id, quienLlama);
+  const access = req.auth?.access ?? req.access;
+  return {
+    esDueno,
+    puedeLeer: Boolean(access) && puedeSobrePersona(access, { esDueno, propio }),
+    puedeOperar: esDueno
+  };
 };
 
 export const requireRouteUserAccess = ({ idParam = "id", resource = "mi_cuenta", action = "leer", ajeno } = {}) =>

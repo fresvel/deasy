@@ -8,6 +8,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  accesoAlTrabajoDe,
   puedeSobrePersona,
   requireCedulaAccess,
   requireDossierAccess,
@@ -107,7 +108,51 @@ describe("los cuatro middlewares aplican la misma regla", () => {
   test("un permiso que no existe, o un ajeno que no es de configuracion, falla al declarar la ruta", () => {
     assert.throws(() => requireRouteUserAccess({ resource: "mis_tareas", action: "manage" }), /no existe/);
     assert.throws(() => requirePersonAccess({ resource: "mi_cuenta", action: "leer", ajeno: "mis_tareas.leer" }), /configuracion/);
-    assert.throws(() => requireRouteUserAccess({ resource: "chat", action: "leer" }), /no existe/, "chat no tiene equivalente ajeno");
+  });
+
+  test("un permiso propio sin equivalente ajeno declara una ruta SOLO del dueño (chat)", async () => {
+    const mw = requireRouteUserAccess({ resource: "chat", action: "leer" });
+    assert.equal(await correr(mw, USUARIO, { id: "3" }), 200);
+    assert.equal(await correr(mw, ADMIN, { id: "3" }), 403);
+  });
+});
+
+// F33.P2.T6 (ver no es actuar): las escrituras del espacio de trabajo no tienen equivalente ajeno.
+describe("las escrituras del trabajo de otro no se abren a nadie", () => {
+  for (const accion of ["crear", "editar"]) {
+    test(`mis_tareas.${accion}: dueño 200; administrador, supervisor y usuario ajeno 403`, async () => {
+      const mw = requireRouteUserAccess({ resource: "mis_tareas", action: accion });
+      assert.equal(await correr(mw, USUARIO, { id: "3" }), 200, "el dueño escribe lo suyo");
+      assert.equal(await correr(mw, ADMIN, { id: "3" }), 403, "el administrador no escribe en nombre de otro");
+      assert.equal(await correr(mw, { ...SUPERVISOR, access: { isAdmin: false, permissions: ["ejecucion.leer", "ejecucion.editar"] } }, { id: "3" }), 403, "ni con ejecucion.editar");
+      assert.equal(await correr(mw, GESTOR, { id: "3" }), 403);
+    });
+  }
+  test("la lectura del mismo trabajo SI se abre al administrador", async () => {
+    assert.equal(await correr(requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }), ADMIN, { id: "3" }), 200);
+    assert.equal(await correr(requireRouteUserAccess({ resource: "mis_documentos", action: "leer" }), ADMIN, { id: "3" }), 200);
+    assert.equal(await correr(requireRouteUserAccess({ resource: "firmas", action: "leer" }), ADMIN, { id: "3" }), 200);
+  });
+});
+
+describe("accesoAlTrabajoDe — quien lee y quien opera el trabajo de la URL", () => {
+  const req = (quien, id) => ({ user: { uid: quien.userId }, auth: quien, params: { id: String(id) } });
+  test("el dueño lee y opera", () => {
+    assert.deepEqual(accesoAlTrabajoDe(req(USUARIO, 3)), { esDueno: true, puedeLeer: true, puedeOperar: true });
+  });
+  test("el administrador lee lo de otro y NO opera", () => {
+    assert.deepEqual(accesoAlTrabajoDe(req(ADMIN, 3)), { esDueno: false, puedeLeer: true, puedeOperar: false });
+    assert.deepEqual(accesoAlTrabajoDe(req(ADMIN, 3), { propio: "firmas.leer" }), { esDueno: false, puedeLeer: true, puedeOperar: false });
+  });
+  test("quien solo tiene ejecucion.leer lee lo de otro, por permiso y no por rol", () => {
+    assert.equal(accesoAlTrabajoDe(req(SUPERVISOR, 3), { propio: "mis_documentos.leer" }).puedeLeer, true);
+  });
+  test("un usuario o un gestor ajenos ni leen ni operan", () => {
+    assert.deepEqual(accesoAlTrabajoDe(req(USUARIO, 1)), { esDueno: false, puedeLeer: false, puedeOperar: false });
+    assert.deepEqual(accesoAlTrabajoDe(req(GESTOR, 3)), { esDueno: false, puedeLeer: false, puedeOperar: false });
+  });
+  test("sin contexto de acceso no lee nadie", () => {
+    assert.equal(accesoAlTrabajoDe({ user: { uid: 3 }, params: { id: "3" } }).puedeLeer, false);
   });
 });
 

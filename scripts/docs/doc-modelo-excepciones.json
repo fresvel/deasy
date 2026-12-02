@@ -1123,7 +1123,9 @@
       "motivo": "RBAC · recurso de LO PROPIO del catalogo de F33 (D-25; `mi_cuenta.leer`...), no una tabla (ver complemento/permisos.md).",
       "paginas": [
         "backend/auth.md",
-        "complemento/permisos.md"
+        "complemento/permisos.md",
+        "guias/crear-un-rol.md",
+        "panorama.md"
       ]
     },
     "mi_dossier": {
@@ -1131,7 +1133,8 @@
       "paginas": [
         "backend/auth.md",
         "complemento/expediente.md",
-        "complemento/permisos.md"
+        "complemento/permisos.md",
+        "guias/crear-un-rol.md"
       ]
     },
     "mis_tareas": {
@@ -1139,7 +1142,8 @@
       "paginas": [
         "backend/auth.md",
         "complemento/permisos.md",
-        "frontend/index.md"
+        "frontend/index.md",
+        "guias/crear-un-rol.md"
       ]
     },
     "mis_documentos": {
@@ -1147,7 +1151,14 @@
       "paginas": [
         "backend/auth.md",
         "complemento/permisos.md",
-        "frontend/index.md"
+        "frontend/index.md",
+        "guias/crear-un-rol.md"
+      ]
+    },
+    "talento_humano": {
+      "motivo": "Codigo de rol de EJEMPLO en la guia «Crear un rol» (D-23): ilustra como se declara un rol de area en ROLE_CATALOG y ROLE_PERMISSION_MATRIX. Ningun rol con ese codigo esta decidido ni existe; no es una tabla.",
+      "paginas": [
+        "guias/crear-un-rol.md"
       ]
     }
   },

@@ -209,6 +209,8 @@ for (const [quien, clave] of [
 // o el permiso de CONFIGURACIÓN que cubre lo de otros (`ejecucion`, `personas`, `datos_sensibles`),
 // que hoy sólo tiene el Administrador. Se fija el status: el cuerpo de lo propio lo fijan
 // `user_workspace` y `dossier`; el de la denegación es el mensaje genérico, que fija el primer caso.
+// Desde F33.P2.T6, `admin_sobre_usuario_document_center` y `..._my_sends` son 200: hasta ese día la
+// ruta le dejaba pasar y el CONTROLADOR le devolvía 403 por no ser el dueño (ver no es actuar, abajo).
 const PERSONA = { admin: 1, gestor: 2, usuario: 3 };
 const CEDULA = { admin: "1234567897", gestor: "0927654327", usuario: "1122334459" };
 const SOBRE_PERSONA = [
@@ -271,3 +273,66 @@ test("gestor -> GET /admin/sql/meta: sólo las tablas que puede leer", async () 
   const tablas = (res.body?.tables ?? []).map((t) => t.table ?? t.name ?? t).sort();
   matchSnapshot(SUITE, "f33_gestor_meta_tablas", { tablas });
 });
+
+// ── F33.P2.T6 (2026-12-01): ver no es actuar ─────────────────────────────────────────────────────
+// Ampliación de D-25: el Administrador LEE el espacio de trabajo de otra persona —centro documental,
+// bandeja de firmas, envíos, recibidos, panel y el entregable con sus anexos, observaciones y
+// relevos— y NADIE escribe en él en nombre de otro. Las lecturas pasan por `ejecucion.leer` en la
+// ruta y en el controlador (`accesoAlTrabajoDe`, middlewares/rbac.js); las escrituras
+// (`mis_tareas.crear` / `mis_tareas.editar`) ya no tienen equivalente ajeno en `PERMISO_SOBRE_OTRO`.
+// Se fija el status; de las respuestas con «puedo operar» se fija además que salen cerradas.
+const USUARIO_ID = PERSONA.usuario;
+const ENTREGABLE = `/users/${USUARIO_ID}/process-definitions/${FIXTURE.definitionId}/task-items/1`;
+const LECTURAS_T6 = [
+  ["document_center", `/users/${USUARIO_ID}/document-center`],
+  ["signature_center", `/users/${USUARIO_ID}/signature-center`],
+  ["my_sends", `/users/${USUARIO_ID}/my-sends`],
+  ["my_received", `/users/${USUARIO_ID}/my-received`],
+  ["panel", `/users/${USUARIO_ID}/process-definitions/${FIXTURE.definitionId}/panel`],
+  ["anexos", `${ENTREGABLE}/attachments`],
+  ["observaciones", `${ENTREGABLE}/observations`],
+  ["relevos", `${ENTREGABLE}/handovers`],
+];
+for (const [clave, ruta] of LECTURAS_T6) {
+  for (const quien of ["admin", "gestor"]) {
+    test(`${quien} -> GET ${ruta} (lectura del trabajo de usuario)`, async () => {
+      const token = await tokenFor(quien);
+      const res = await get(ruta, { token });
+      matchSnapshot(SUITE, `f33_t6_${quien}_lee_${clave}`, { status: res.status });
+    });
+  }
+}
+
+// Lo que la pantalla del dueño lee como «puedo operar» sale FALSO para quien mira lo de otro. Se fija
+// con las observaciones, que en esta fixture tienen dos: el dueño puede añadir, el admin no. (El panel
+// hace lo mismo con cada `can_*` —`soloLectura`, probado en su unitario—, pero aquí responde 404 para
+// todos: la fixture no da a "usuario" acceso operativo a la definición, ver `user_workspace`.)
+test("observaciones de usuario: el dueño opera, el admin sólo ve", async () => {
+  const leer = async (quien) => (await get(`${ENTREGABLE}/observations`, { token: await tokenFor(quien) })).body;
+  const [dueno, admin] = [await leer("usuario"), await leer("admin")];
+  matchSnapshot(SUITE, "f33_t6_admin_ve_sin_actuar", {
+    dueno_can_add: dueno?.can_add,
+    admin_can_add: admin?.can_add,
+    admin_can_resolve: (admin?.observations ?? []).some((o) => o.can_resolve),
+    mismas_observaciones: (dueno?.observations ?? []).length === (admin?.observations ?? []).length,
+  });
+});
+
+// Las escrituras: el admin recibe 403 de la puerta de la ruta, antes de multer y del cuerpo.
+const ESCRITURAS_T6 = [
+  ["subir", post, `${ENTREGABLE}/upload-file`],
+  ["observar", post, `${ENTREGABLE}/observations`],
+  ["resolver", post, `${ENTREGABLE}/observations/1/resolve`],
+  ["reset", post, `${ENTREGABLE}/reset-workflow`],
+  ["anexar", post, `${ENTREGABLE}/attachments`],
+  ["borrar_anexo", del, `${ENTREGABLE}/attachments/1`],
+  ["tarea_general", post, `/users/${USUARIO_ID}/general-tasks`],
+  ["lanzar", post, `/users/${USUARIO_ID}/process-definitions/${FIXTURE.definitionId}/tasks`],
+];
+for (const [clave, llamar, ruta] of ESCRITURAS_T6) {
+  test(`admin -> ${clave} en el trabajo de usuario -> 403`, async () => {
+    const token = await tokenFor("admin");
+    const res = await llamar(ruta, { token, body: { message: "en su nombre", title: "en su nombre" } });
+    matchSnapshot(SUITE, `f33_t6_admin_escribe_${clave}_denied`, snapshotShape(res));
+  });
+}

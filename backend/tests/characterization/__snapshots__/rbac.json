@@ -18,7 +18,7 @@
     "status": 200
   },
   "f33_admin_sobre_usuario_document_center_status": {
-    "status": 403
+    "status": 200
   },
   "f33_admin_sobre_usuario_dossier_status": {
     "status": 200
@@ -30,7 +30,7 @@
     "status": 200
   },
   "f33_admin_sobre_usuario_my_sends_status": {
-    "status": 403
+    "status": 200
   },
   "f33_gestor_foto_ajena_denied": {
     "status": 403,
@@ -90,6 +90,108 @@
     "status": 403
   },
   "f33_gestor_sobre_usuario_my_sends_status": {
+    "status": 403
+  },
+  "f33_t6_admin_escribe_anexar_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_t6_admin_escribe_borrar_anexo_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_t6_admin_escribe_lanzar_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_t6_admin_escribe_observar_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_t6_admin_escribe_reset_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_t6_admin_escribe_resolver_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_t6_admin_escribe_subir_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_t6_admin_escribe_tarea_general_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_t6_admin_lee_anexos": {
+    "status": 200
+  },
+  "f33_t6_admin_lee_document_center": {
+    "status": 200
+  },
+  "f33_t6_admin_lee_my_received": {
+    "status": 200
+  },
+  "f33_t6_admin_lee_my_sends": {
+    "status": 200
+  },
+  "f33_t6_admin_lee_observaciones": {
+    "status": 200
+  },
+  "f33_t6_admin_lee_panel": {
+    "status": 200
+  },
+  "f33_t6_admin_lee_relevos": {
+    "status": 200
+  },
+  "f33_t6_admin_lee_signature_center": {
+    "status": 200
+  },
+  "f33_t6_admin_ve_sin_actuar": {
+    "dueno_can_add": true,
+    "admin_can_add": false,
+    "admin_can_resolve": false,
+    "mismas_observaciones": true
+  },
+  "f33_t6_gestor_lee_anexos": {
+    "status": 403
+  },
+  "f33_t6_gestor_lee_document_center": {
+    "status": 403
+  },
+  "f33_t6_gestor_lee_my_received": {
+    "status": 403
+  },
+  "f33_t6_gestor_lee_my_sends": {
+    "status": 403
+  },
+  "f33_t6_gestor_lee_observaciones": {
+    "status": 403
+  },
+  "f33_t6_gestor_lee_panel": {
+    "status": 403
+  },
+  "f33_t6_gestor_lee_relevos": {
+    "status": 403
+  },
+  "f33_t6_gestor_lee_signature_center": {
     "status": 403
   },
   "f33_usuario_foto_ajena_denied": {

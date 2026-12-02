@@ -30,6 +30,10 @@ de todos. El dueño decidió borrarlo todo y empezar por el mínimo privilegio (
 del frente F33). El bootstrap **borra** los roles, recursos, permisos y concesiones que el catálogo ya
 no tiene; la fuente única es `backend/config/rbacCatalog.js`.
 
+Cómo se añade un rol cuando haga falta un área nueva —dónde se declara, cómo llega a una base ya
+instalada, cómo se asigna y qué pruebas cambian— está en la guía
+[Crear un rol](/guias/crear-un-rol/).
+
 ## 1 · De qué se puede hacer algo: recursos y acciones
 
 `resources` y `actions` son dos catálogos gemelos —`id · code · name · description · is_active ·
@@ -129,12 +133,20 @@ Tres lecturas que importan para revisar el modelo:
   usa el mismo buscador mínimo con el que el Usuario pide firmas, `GET /sign/signer-candidates`
   (`firmas.pedir` o `plantillas.crear`/`editar`): nombre, correo, cargo y unidad, nada más
   ([el buscador de firmantes](/datos/firmas-y-dominios/#el-buscador-de-firmantes)).
-- **Ver lo de otra persona es sólo del Administrador**: `ejecucion.leer`/`editar` (tareas,
-  entregables, documentos y firmas de otro), `personas.<acción>` (su cuenta, su foto y su
-  expediente) y `datos_sensibles.leer`/`editar` (el escaneo de su documento). Lo propio va siempre
-  por los recursos `mi_*`/`mis_*`, **sin escape por rol**: desde F33.P2.T4 una sola regla,
+- **Ver lo de otra persona es sólo del Administrador**: `ejecucion.leer` (tareas, entregables,
+  documentos y firmas de otro), `personas.<acción>` (su cuenta, su foto y su expediente) y
+  `datos_sensibles.leer`/`editar` (el escaneo de su documento). Lo propio va siempre por los
+  recursos `mi_*`/`mis_*`, **sin escape por rol**: desde F33.P2.T4 una sola regla,
   `puedeSobrePersona`, deja pasar al dueño con su permiso propio o a quien tenga el de configuración
   que lo cubre, según la tabla `PERMISO_SOBRE_OTRO` ([el detalle](/backend/auth/)).
+- **Ver no es actuar** (ampliación de D-25, 2026-12-01; código en F33.P2.T6). Sobre el *trabajo* de
+  otra persona —centro documental, bandeja de firmas, envíos, recibidos, entregables con sus anexos y
+  observaciones— el Administrador **sólo lee**. Subir, observar, resolver, anexar, reiniciar o crear
+  tareas en nombre de otro no lo abre ningún permiso, ni siquiera al Administrador: en
+  `PERMISO_SOBRE_OTRO`, `mis_tareas.crear` y `mis_tareas.editar` no tienen equivalente ajeno (hasta
+  ese día los dos daban `ejecucion.editar`). La cuenta y el expediente sí conservan sus escrituras
+  ajenas por `personas`: administrar a una persona no es actuar en su trabajo. El relevo de un
+  entregable atascado sigue siendo del jefe de unidad, por el organigrama y sin recurso (decisión 8).
 - **Tener perfil de gestión se deduce de los permisos**: lo tiene quien tiene algún recurso de
   configuración (`tienePerfilDeGestion`). Es lo que abre `/admin/sql/:tabla`, `/admin/sql/meta` y
   `/admin/sql/stats/operation`; el Usuario no lo tiene. `meta` devuelve además sólo las tablas que

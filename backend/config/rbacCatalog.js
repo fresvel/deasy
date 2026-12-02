@@ -155,6 +155,14 @@ export const ROLE_PERMISSION_MATRIX = {
 // El escaneo del documento de identidad de otro es `datos_sensibles` (decision 3 de F33.P1.T6): lo
 // declara su ruta, porque `mi_cuenta` cubre tambien la foto, que no es una categoria especial.
 // Hoy solo el Administrador tiene estos recursos (decision 9 de F33.P1.T6).
+//
+// VER NO ES ACTUAR (F33.P2.T6, ampliacion de D-25 del 2026-12-01): sobre el TRABAJO de otra persona
+// solo se abren LECTURAS. `mis_tareas.crear` y `mis_tareas.editar` (subir, observar, resolver,
+// anexar, reiniciar, crear tareas) no tienen equivalente ajeno a proposito: los escribe su dueño y
+// nadie en su nombre. Hasta ese dia los dos daban `ejecucion.editar`. El relevo de un entregable
+// atascado no pasa por aqui: es del jefe de unidad, por `/tarea/supervised-stuck` (decision 8).
+// La cuenta y el expediente SI conservan sus escrituras: administrar personas no es actuar en su
+// trabajo.
 export const PERMISO_SOBRE_OTRO = Object.freeze({
   "mi_cuenta.leer": "personas.leer",
   "mi_cuenta.editar": "personas.editar",
@@ -163,8 +171,6 @@ export const PERMISO_SOBRE_OTRO = Object.freeze({
   "mi_dossier.editar": "personas.editar",
   "mi_dossier.borrar": "personas.borrar",
   "mis_tareas.leer": "ejecucion.leer",
-  "mis_tareas.crear": "ejecucion.editar",
-  "mis_tareas.editar": "ejecucion.editar",
   "mis_documentos.leer": "ejecucion.leer",
   "firmas.leer": "ejecucion.leer"
 });

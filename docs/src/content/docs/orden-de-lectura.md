@@ -133,16 +133,18 @@ Cuatro tablas, y están aquí arriba porque un puesto necesita saber **de qué t
 ## Nivel 3 · Quién puede hacer qué, y cómo se entra — 11 tablas
 
 Este nivel va **encima del organigrama**, y es lo primero que sorprende: parece que los permisos
-deberían ir antes. Pero un rol **no se da en abstracto, se da dentro de una unidad** («gestor de
-procesos *de la Facultad de Ingeniería*»), así que necesita que las unidades ya existan.
+deberían ir antes. Pero un rol **no se da en abstracto, se da dentro de una unidad** («Procesos
+*en la Facultad de Ingeniería*»), así que necesita que las unidades ya existan. Hoy la unidad se
+guarda y no se comprueba: un rol vale en todo el sistema hasta la fase F33.P6
+([Permisos](/complemento/permisos/)).
 
 **La consecuencia práctica:** quien cambia el organigrama **puede romper los permisos de alguien**.
 Al revés no pasa nunca.
 
 | Tabla | Qué guarda |
 |---|---|
-| `roles` | Los roles: administrador del sistema, gestor de procesos, usuario… |
-| `permissions` | Cada permiso suelto, formado por **un verbo y una cosa** del nivel 0: «leer personas», «crear unidades» |
+| `roles` | Los roles, con un código fijo y un nombre editable: hoy tres, Administrador, Usuario y Procesos |
+| `permissions` | Cada permiso suelto, formado por **un recurso y una de sus acciones**: `personas.leer`, `estructura.crear` |
 | `role_permissions` | Qué permisos tiene cada rol |
 | `role_assignments` | **Que esta persona tiene este rol en esta unidad**, desde cuándo y hasta cuándo. Puede alcanzar también a las unidades de debajo, y hasta qué profundidad |
 | `role_assignment_relation_types` | Por qué tipo de vínculo se propaga ese alcance hacia abajo |
@@ -153,9 +155,12 @@ Al revés no pasa nunca.
 | `intentos_limitados` | Los intentos de entrar, para poder frenar a quien lo intenta mil veces |
 | `canales_bitacora` | Si WhatsApp y Telegram están respondiendo o están caídos |
 
-:::caution[Lo que nadie ha revisado]
-Los roles y permisos de este nivel **se generaron automáticamente y nunca se auditaron**. Que estén
-aquí descritos no quiere decir que el reparto sea el correcto: quiere decir que es el que hay.
+:::note[El reparto se rehízo el 2026-12-01]
+Hasta esa fecha los roles y permisos de este nivel **se habían generado automáticamente y nunca se
+habían auditado**: 13 roles, 100 permisos y 272 concesiones. El frente F33 los borró y empezó por el
+mínimo privilegio: tres roles, 23 recursos, 68 permisos y 96 concesiones, cada una con su decisión.
+El reparto, en [Permisos](/complemento/permisos/); cómo se añade un rol, en
+[Crear un rol](/guias/crear-un-rol/).
 :::
 
 ---

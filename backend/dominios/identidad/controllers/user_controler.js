@@ -60,8 +60,9 @@ import {
   mapAttachmentRow,
   getNumericUserId,
   getAuthenticatedUserId,
-  isAuthorizedUserScope
+  soloLectura
 } from "./user_controler.primitives.js";
+import { accesoAlTrabajoDe } from "../../../middlewares/rbac.js";
 import {
   ALMACEN_DOCUMENTS_BUCKET,
   ALMACEN_DOCUMENTS_PREFIX,
@@ -86,6 +87,17 @@ import {
 import { isUniqueViolation } from "../../../errors/sqlErrors.js";
 import { accessSubqueryForTaskItem } from "../../../services/documents/DeliverableAccessService.js";
 import DocumentosLegales from "../../../services/legal/DocumentosLegales.js";
+
+// VER NO ES ACTUAR (F33.P2.T6, ampliacion de D-25). Las LECTURAS del espacio de trabajo de la persona
+// de la URL las hace su dueño o quien tenga `ejecucion.leer` (la regla de la ruta, repetida aqui
+// porque el controlador decide de quien son las filas). Devuelve el acceso, o responde 403 y `null`.
+// Las ESCRITURAS no pasan por aqui: siguen exigiendo que quien llama sea la persona de la URL.
+const lecturaDelTrabajo = (req, res, { propio = "mis_tareas.leer", mensaje = "No autorizado." } = {}) => {
+  const acceso = accesoAlTrabajoDe(req, { propio });
+  if (acceso.puedeLeer) return acceso;
+  res.status(403).json({ message: mensaje });
+  return null;
+};
 
 let _documentosLegales = null;
 const documentosLegales = () => (_documentosLegales ??= new DocumentosLegales());
@@ -308,6 +320,8 @@ export const getUserMenu = async (req, res) => {
 
 export const getUserProcessDefinitionPanel = async (req, res) => {
   try {
+    const acceso = lecturaDelTrabajo(req, res, { mensaje: "No tienes permiso para consultar este panel." });
+    if (!acceso) return;
     const userId = getNumericUserId(req);
     const definitionId = Number(req.params?.definitionId);
     if (!userId || Number.isNaN(userId) || !definitionId || Number.isNaN(definitionId)) {
@@ -328,7 +342,8 @@ export const getUserProcessDefinitionPanel = async (req, res) => {
       });
     }
 
-    res.json(panel);
+    // Quien mira el panel de otro lo ve entero, pero sin una sola accion abierta.
+    res.json(acceso.puedeOperar ? panel : soloLectura(panel));
   } catch (error) {
     console.error("Error obteniendo panel operativo de la configuracion:", error);
     res.status(500).json({
@@ -344,9 +359,10 @@ export const getUserDocumentCenter = async (req, res) => {
     if (!userId || Number.isNaN(userId)) {
       return res.status(400).json({ message: "Se requiere el usuario." });
     }
-    if (!isAuthorizedUserScope(req, userId)) {
-      return res.status(403).json({ message: "No tienes permiso para consultar este centro documental." });
-    }
+    if (!lecturaDelTrabajo(req, res, {
+      propio: "mis_documentos.leer",
+      mensaje: "No tienes permiso para consultar este centro documental."
+    })) return;
 
     const pool = getPostgresPool();
     if (!pool) {
@@ -408,9 +424,10 @@ export const getUserGlobalSignatureCenter = async (req, res) => {
     if (!userId || Number.isNaN(userId)) {
       return res.status(400).json({ message: "Se requiere el usuario." });
     }
-    if (!isAuthorizedUserScope(req, userId)) {
-      return res.status(403).json({ message: "No tienes permiso para consultar esta bandeja de firmas." });
-    }
+    if (!lecturaDelTrabajo(req, res, {
+      propio: "firmas.leer",
+      mensaje: "No tienes permiso para consultar esta bandeja de firmas."
+    })) return;
 
     const pool = getPostgresPool();
     if (!pool) {
@@ -472,6 +489,10 @@ export const getUserGlobalSignatureCenter = async (req, res) => {
 export const createUserProcessTask = async (req, res) => {
   const userId = getNumericUserId(req);
   const definitionId = Number(req.params?.definitionId);
+  // Lanzar es una escritura: solo la persona de la URL, nunca otra en su nombre (F33.P2.T6).
+  if (!accesoAlTrabajoDe(req).puedeOperar) {
+    return res.status(403).json({ message: "No autorizado para lanzar el proceso." });
+  }
   if (!userId || Number.isNaN(userId) || !definitionId || Number.isNaN(definitionId)) {
     return res.status(400).json({ message: "Se requieren el usuario y la configuracion del proceso." });
   }
@@ -524,6 +545,8 @@ export const listTaskItemObservations = async (req, res) => {
   const userId = getNumericUserId(req);
   const definitionId = Number(req.params?.definitionId);
   const taskItemId = Number(req.params?.taskItemId);
+  const acceso = lecturaDelTrabajo(req, res, { mensaje: "No autorizado para consultar las observaciones." });
+  if (!acceso) return;
   if (!userId || !definitionId || Number.isNaN(definitionId) || !taskItemId || Number.isNaN(taskItemId)) {
     return res.status(400).json({ message: "Se requieren la configuración y el entregable." });
   }
@@ -542,14 +565,16 @@ export const listTaskItemObservations = async (req, res) => {
     const esResponsable = Number(taskItem.assigned_person_id || 0) === Number(userId);
     // Decisión del dueño (2026-08-22): participar da las DOS cosas, ver y comentar. Y como el
     // guard de arriba ya filtra por participación, quien llega aquí puede comentar por
-    // definición. Se conserva el campo porque el frontend lo lee; deja de ser una pregunta.
+    // definición — si es la persona de la URL. Quien mira el entregable de OTRA (F33.P2.T6) lo lee
+    // entero y no comenta ni resuelve: ver no es actuar.
     const observations = await listDocumentObservations(taskItem.task_item_id, pool);
     return res.json({
       task_item_id: taskItem.task_item_id,
-      can_add: true,
+      can_add: acceso.puedeOperar,
       observations: observations.map((observation) => ({
         ...observation,
-        can_resolve: !observation.resolved_at
+        can_resolve: acceso.puedeOperar
+          && !observation.resolved_at
           && (Number(observation.author_person_id) === Number(userId) || esResponsable)
       }))
     });
@@ -742,13 +767,10 @@ export const uploadDeliverablePdf = async (req, res) => {
 };
 
 export const downloadDeliverableTemplate = async (req, res) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
   const routeUserId = getNumericUserId(req);
   const definitionId = Number(req.params?.definitionId);
   const taskItemId = Number(req.params?.taskItemId);
-  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
-    return res.status(403).json({ message: "No autorizado para descargar la plantilla." });
-  }
+  if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para descargar la plantilla." })) return;
   if (!definitionId || Number.isNaN(definitionId) || !taskItemId || Number.isNaN(taskItemId)) {
     return res.status(400).json({ message: "Se requieren la configuración y el entregable." });
   }
@@ -762,7 +784,7 @@ export const downloadDeliverableTemplate = async (req, res) => {
     const target = await findDeliverableTemplateForUser(pool, {
       taskItemId,
       definitionId,
-      personId: authenticatedUserId,
+      personId: routeUserId,
     });
     if (!target) {
       return res.status(404).json({ message: "No se encontró el entregable solicitado." });
@@ -808,15 +830,12 @@ export const downloadDeliverableTemplate = async (req, res) => {
 };
 
 export const downloadDeliverableFile = async (req, res) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
   const routeUserId = getNumericUserId(req);
   const definitionId = Number(req.params?.definitionId);
   const taskItemId = Number(req.params?.taskItemId);
   const documentId = Number(req.query?.document_id || 0) || null;
   const requestedKind = String(req.query?.kind || "best").trim().toLowerCase();
-  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
-    return res.status(403).json({ message: "No autorizado para descargar el archivo del entregable." });
-  }
+  if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para descargar el archivo del entregable." })) return;
   if (!definitionId || Number.isNaN(definitionId) || !taskItemId || Number.isNaN(taskItemId)) {
     return res.status(400).json({ message: "Se requieren la configuración y el entregable." });
   }
@@ -827,7 +846,7 @@ export const downloadDeliverableFile = async (req, res) => {
   }
 
   try {
-    const target = await getAccessibleTaskItemDocumentForUser(pool, authenticatedUserId, definitionId, taskItemId, { documentId });
+    const target = await getAccessibleTaskItemDocumentForUser(pool, routeUserId, definitionId, taskItemId, { documentId });
     if (!target?.document_version_id) {
       return res.status(404).json({ message: "No se encontró un documento activo para ese entregable." });
     }
@@ -1047,13 +1066,10 @@ const ATTACHMENT_ALLOWED_KINDS = new Set(["annex", "evidence", "source", "other"
 // Y por eso responde 404 —no 403— cuando el entregable no es tuyo: mismo criterio que el defecto 1.4,
 // el código que no confirma existencia.
 export const listDeliverableHandovers = async (req, res) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
   const routeUserId = getNumericUserId(req);
   const definitionId = Number(req.params?.definitionId);
   const taskItemId = Number(req.params?.taskItemId);
-  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
-    return res.status(403).json({ message: "No autorizado para consultar el historial." });
-  }
+  if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para consultar el historial." })) return;
   if (!definitionId || Number.isNaN(definitionId) || !taskItemId || Number.isNaN(taskItemId)) {
     return res.status(400).json({ message: "Se requieren la configuración y el entregable." });
   }
@@ -1064,7 +1080,7 @@ export const listDeliverableHandovers = async (req, res) => {
   }
 
   try {
-    const target = await getAccessibleTaskItemForUser(pool, authenticatedUserId, definitionId, taskItemId);
+    const target = await getAccessibleTaskItemForUser(pool, routeUserId, definitionId, taskItemId);
     if (!target?.task_item_id) {
       return res.status(404).json({ message: "No se encontró el entregable." });
     }
@@ -1079,14 +1095,11 @@ export const listDeliverableHandovers = async (req, res) => {
 };
 
 export const listDeliverableAttachments = async (req, res) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
   const routeUserId = getNumericUserId(req);
   const definitionId = Number(req.params?.definitionId);
   const taskItemId = Number(req.params?.taskItemId);
   const documentId = Number(req.query?.document_id || 0) || null;
-  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
-    return res.status(403).json({ message: "No autorizado para consultar los anexos." });
-  }
+  if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para consultar los anexos." })) return;
   if (!definitionId || Number.isNaN(definitionId) || !taskItemId || Number.isNaN(taskItemId)) {
     return res.status(400).json({ message: "Se requieren la configuración y el entregable." });
   }
@@ -1097,7 +1110,7 @@ export const listDeliverableAttachments = async (req, res) => {
   }
 
   try {
-    const target = await getAccessibleTaskItemDocumentForUser(pool, authenticatedUserId, definitionId, taskItemId, { documentId });
+    const target = await getAccessibleTaskItemDocumentForUser(pool, routeUserId, definitionId, taskItemId, { documentId });
     if (!target?.document_version_id) {
       return res.status(404).json({ message: "No se encontró un documento activo para ese entregable." });
     }
@@ -1250,14 +1263,11 @@ export const deleteDeliverableAttachment = async (req, res) => {
 };
 
 export const downloadDeliverableAttachment = async (req, res) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
   const routeUserId = getNumericUserId(req);
   const definitionId = Number(req.params?.definitionId);
   const taskItemId = Number(req.params?.taskItemId);
   const attachmentId = Number(req.params?.attachmentId);
-  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
-    return res.status(403).json({ message: "No autorizado para descargar el anexo." });
-  }
+  if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para descargar el anexo." })) return;
   if (!definitionId || Number.isNaN(definitionId) || !taskItemId || Number.isNaN(taskItemId) || !attachmentId || Number.isNaN(attachmentId)) {
     return res.status(400).json({ message: "Se requieren la configuración, el entregable y el anexo." });
   }
@@ -1268,7 +1278,7 @@ export const downloadDeliverableAttachment = async (req, res) => {
   }
 
   try {
-    const target = await getAccessibleTaskItemDocumentForUser(pool, authenticatedUserId, definitionId, taskItemId, {});
+    const target = await getAccessibleTaskItemDocumentForUser(pool, routeUserId, definitionId, taskItemId, {});
     if (!target?.task_item_id) {
       return res.status(404).json({ message: "No se encontró el entregable." });
     }
@@ -1388,17 +1398,14 @@ export const listFlowCatalog = async (req, res) => {
 // R4: consolidado "Mis envíos" — todo lo que el usuario ha enviado (items routed) entre TODOS los
 // tipos/procesos, con su tipo, destinatario, estado y fecha. Los recibidos viven en firmas/documental.
 export const listMySends = async (req, res) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
   const routeUserId = getNumericUserId(req);
-  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
-    return res.status(403).json({ message: "No autorizado." });
-  }
+  if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para consultar los envíos." })) return;
   const pool = getPostgresPool();
   if (!pool) {
     return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
   }
   try {
-    const rows = await findRoutedItemsCreatedBy(pool, authenticatedUserId);
+    const rows = await findRoutedItemsCreatedBy(pool, routeUserId);
     return res.json({ result: "ok", sends: rows });
   } catch (error) {
     console.error("listMySends error:", error);
@@ -1411,17 +1418,14 @@ export const listMySends = async (req, res) => {
 // Nota: el asignado suele resolverse por CARGO (cargo_in_scope), asi que la pertenencia se mira
 // por participacion en los flujos, no por un campo de destinatario — que se retiro el 2026-08-23.
 export const listMyReceived = async (req, res) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
   const routeUserId = getNumericUserId(req);
-  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
-    return res.status(403).json({ message: "No autorizado." });
-  }
+  if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para consultar los recibidos." })) return;
   const pool = getPostgresPool();
   if (!pool) {
     return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
   }
   try {
-    const rows = await findRoutedItemsReceivedBy(pool, authenticatedUserId);
+    const rows = await findRoutedItemsReceivedBy(pool, routeUserId);
     return res.json({ result: "ok", received: rows });
   } catch (error) {
     console.error("listMyReceived error:", error);

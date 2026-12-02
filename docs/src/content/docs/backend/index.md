@@ -44,7 +44,7 @@ Un detalle de diseno elegante en `services/admin/`: la carpeta `kernel/` **no im
 | `sql_admin_router.js`      | `/admin/sql`      | 196        | hereda del padre + `requireSqlAdminPermission`           |
 | `sign_router.js`           | `/sign`           | 132        | por ruta                                                 |
 | `dossier_router.js`        | `/dossier`        | 85         | `authMiddleware` + `loadAccessContext`                   |
-| `chat_router.js`           | `/chat`           | 44         | `authMiddleware` (sin RBAC)                              |
+| `chat_router.js`           | `/chat`           | 53         | `authMiddleware` + `loadAccessContext`; `chat.leer` / `chat.escribir` por ruta |
 | `internal_router.js`       | `/internal`       | 20         | `requiereServicioInterno` (clave, **no** sesión)         |
 | `tarea_router.js`          | `/tarea`          | 15         | `authMiddleware` (sólo `/supervised-stuck`)              |
 | `reset_password_router.js` | `/reset-password` | 14         | pública                                                  |
