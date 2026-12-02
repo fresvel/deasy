@@ -130,11 +130,25 @@
     /* SÓLIDO EN REPOSO, COMO LAS DE TONO (dueño, 2026-12-01): gris oscuro con el icono blanco, y
        al pasar el ratón el mismo gris más oscuro. Antes, el gris de superficie con texto navy, que
        es hoy `--neutral-soft` (lo usan los interruptores en su estado apagado). El neutro va SIN
-       texto: todos sus usos son de sólo icono, con el rótulo en `title` y `aria-label`. */
+       texto: todos sus usos son de sólo icono, con el rótulo en `title` y `aria-label`.
+       EL GRIS DEL REPOSO ES EL QUE ANTES SE VEÍA DESHABILITADO (dueño, 2026-12-01): `gray-700` al
+       60 % sobre blanco (#858c98), que era lo que pintaba la base con `opacity-60`. Icono blanco
+       sobre él: 3,39:1, por encima del 3:1 de un icono y del borde (1.4.11). El hover vuelve al
+       `gray-700` entero. Deshabilitado tiene ahora su propia receta, sin opacidad: superficie
+       `gray-100`, borde `gray-200` e icono `gray-400`, que no se confunde con el reposo. */
     .deasy-btn--neutral-outline {
-        border-color: var(--color-gray-700);
-        background: var(--color-gray-700);
+        --neutro-reposo: color-mix(in srgb, var(--color-gray-700) 60%, var(--color-white));
+        border-color: var(--neutro-reposo);
+        background: var(--neutro-reposo);
         color: var(--color-white);
+    }
+
+    .deasy-btn--neutral-outline:disabled {
+        border-color: var(--color-gray-200);
+        background: var(--color-gray-100);
+        color: var(--color-gray-400);
+        opacity: 1;
+        box-shadow: none;
     }
 
     /* ── LAS CUATRO VARIANTES SUAVES ─────────────────────────────────────────────────
@@ -292,9 +306,9 @@
             color: var(--color-white);
         }
 
-        .deasy-btn--neutral-outline:hover {
-            border-color: var(--color-gray-800);
-            background: var(--color-gray-800);
+        .deasy-btn--neutral-outline:hover:not(:disabled) {
+            border-color: var(--color-gray-700);
+            background: var(--color-gray-700);
             color: var(--color-white);
         }
 
