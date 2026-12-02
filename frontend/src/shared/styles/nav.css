@@ -329,12 +329,14 @@
     /* EL NAVEGADOR ES UNA SOLA PIEZA (dueño, 2026-12-02). Primero fueron un chevrón gris suelto
        («casi no se notan como elementos de acción»); después, botones neutros separados, que el
        dueño rechazó: «el color es muy bajo y < > se ven como elementos separados. Quiero que se
-       vea como un solo elemento». Por eso es un control segmentado: UN marco del primario al 73 %
-       (3.05:1 sobre blanco, el límite de un componente pide 3:1) que encierra todo, las flechas
-       como segmentos teñidos al 10 % (lo que lleva encima es un icono, §2.5) y separadas del valor
-       por una línea del mismo marco, sin huecos entre las partes. */
+       vea como un solo elemento». Por eso es un control segmentado: UN marco que encierra todo y
+       las flechas separadas del valor por una línea del mismo marco, sin huecos entre las partes.
+       Después pidió que fueran «de color Primary/acción»: las flechas llevan la receta de los
+       botones de acción de `buttons.css` —el primario sólido con el chevrón blanco, y al pasar el
+       primario al 85 % hacia negro— y el marco es el primario entero. El valor sigue en blanco
+       para que el número se lea. */
     .deasy-counter-nav {
-        --nav-marco: color-mix(in srgb, var(--color-primary) 73%, var(--color-white));
+        --nav-marco: var(--color-primary);
         @apply inline-flex items-stretch overflow-hidden rounded-lg border bg-white;
         border-color: var(--nav-marco);
     }
@@ -345,8 +347,8 @@
 
     .deasy-counter-nav__step {
         @apply flex w-9 min-h-9 shrink-0 items-center justify-center transition-colors disabled:cursor-not-allowed;
-        background: color-mix(in srgb, var(--color-primary) 10%, var(--color-white));
-        color: var(--color-primary);
+        background: var(--color-primary);
+        color: var(--color-white);
     }
 
     .deasy-counter-nav__step:first-child {
@@ -363,7 +365,7 @@
 
     @media (hover: hover) {
         .deasy-counter-nav__step:not(:disabled):hover {
-            background: color-mix(in srgb, var(--color-primary) 20%, var(--color-white));
+            background: color-mix(in srgb, var(--color-primary) 85%, var(--black));
         }
     }
 
