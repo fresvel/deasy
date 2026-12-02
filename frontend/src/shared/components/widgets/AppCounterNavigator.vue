@@ -11,7 +11,7 @@
       <IconChevronLeft :class="iconClass" />
     </button>
 
-    <div class="deasy-counter-nav__value" :class="controls ? 'deasy-counter-nav__value--framed' : ''">
+    <div class="deasy-counter-nav__value">
       <div v-if="label" class="deasy-counter-nav__label">{{ label }}</div>
 
       <div class="deasy-counter-nav__reading">
@@ -136,7 +136,7 @@ const shellClass = computed(() => [
   props.editable ? "deasy-counter-nav--editable" : ""
 ].filter(Boolean));
 
-const iconClass = computed(() => (props.size === "sm" ? "h-3 w-3" : "h-5 w-5"));
+const iconClass = computed(() => (props.size === "sm" ? "h-3.5 w-3.5" : "h-5 w-5"));
 
 const reading = computed(() => props.valueLabel || `${props.current} / ${props.total}`);
 </script>

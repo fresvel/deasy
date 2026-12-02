@@ -327,27 +327,52 @@
      * PDF va SUPERPUESTO sobre la pagina, y ahi un borde de linea sobre fondo variable no se ve:
      * necesita el desenfoque y la sombra. */
     .deasy-counter-nav {
-        @apply inline-flex items-center overflow-hidden rounded-lg border border-line bg-white p-1;
+        @apply inline-flex items-center gap-1 overflow-hidden rounded-lg border border-line bg-white p-1;
     }
 
     .deasy-counter-nav--floating {
         @apply border-white/90 bg-white/95 p-0 shadow-md backdrop-blur-sm;
     }
 
+    /* LAS FLECHAS SON BOTONES (2026-12-02). Eran un chevrón gris sin fondo ni borde: el dueño dijo
+       que «casi no se notan como elementos de acción». Llevan la receta del NEUTRO SUAVE de
+       `buttons.css` —superficie `gray-100`, chevrón `navy`, hover a `gray-200`— con UNA diferencia
+       medida: el borde no es `line-strong` (gray-300, 1,47:1 sobre blanco) sino el gris de reposo
+       del neutro, `gray-700` al 60 % (3,39:1), porque el límite de un botón pide 3:1 (WCAG 1.4.11).
+       Deshabilitada no baja la opacidad: toma la receta de deshabilitado del neutro, que sigue
+       siendo un botón y no se confunde con el reposo. Al quedar enmarcadas las flechas, el valor
+       ya no lleva sus bordes laterales (`__value--framed`, retirado). */
     .deasy-counter-nav__step {
-        @apply flex shrink-0 items-center justify-center rounded-lg p-2 text-muted transition hover:bg-blue-light-50 hover:text-info disabled:cursor-not-allowed disabled:opacity-40;
+        --nav-borde: color-mix(in srgb, var(--color-gray-700) 60%, var(--color-white));
+        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border p-0 transition-colors disabled:cursor-not-allowed;
+        border-color: var(--nav-borde);
+        background: var(--color-gray-100);
+        color: var(--color-navy);
+    }
+
+    .deasy-counter-nav__step svg {
+        stroke-width: 2.5;
+    }
+
+    @media (hover: hover) {
+        .deasy-counter-nav__step:not(:disabled):hover {
+            border-color: var(--color-gray-700);
+            background: var(--color-gray-200);
+        }
+    }
+
+    .deasy-counter-nav__step:disabled {
+        border-color: var(--color-gray-200);
+        background: var(--color-gray-100);
+        color: var(--color-gray-400);
     }
 
     .deasy-counter-nav--sm .deasy-counter-nav__step {
-        @apply h-6 w-6 p-0;
+        @apply h-6 w-6 rounded-md p-0;
     }
 
     .deasy-counter-nav__value {
         @apply flex min-w-20 flex-col justify-center px-3 py-1 text-center;
-    }
-
-    .deasy-counter-nav__value--framed {
-        @apply border-x border-line;
     }
 
     .deasy-counter-nav--editable .deasy-counter-nav__value {
@@ -355,7 +380,7 @@
     }
 
     .deasy-counter-nav--sm .deasy-counter-nav__value {
-        @apply min-w-0 flex-1 px-1 py-0.5;
+        @apply min-w-0 flex-1 px-0.5 py-0.5;
     }
 
     .deasy-counter-nav__label {
@@ -366,8 +391,11 @@
         @apply flex items-center justify-center gap-1 text-sm font-bold text-body;
     }
 
+    /* Sobre la caja de firma el navegador mide 100 px: con las flechas enmarcadas, al texto le
+       quedan 44. Sin `nowrap` «D 1/2» se partía en dos líneas (alto 26 → 46 px), y el espaciado
+       de 0.14em ya no cabía. */
     .deasy-counter-nav--sm .deasy-counter-nav__reading {
-        @apply text-theme-xs font-black uppercase tracking-[0.14em] text-icon;
+        @apply whitespace-nowrap text-theme-xs font-black uppercase tracking-wide text-icon;
     }
 
     .deasy-counter-nav__input {
