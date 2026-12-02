@@ -218,9 +218,6 @@
               >
                 <IconChartBar class="deasy-inline-tab__icon" />
                 Resumen
-                <span v-if="homeActions.length" class="deasy-inline-tab__badge" :class="homeDashTab === 'resumen' ? 'deasy-inline-tab__badge--active' : ''">
-                  {{ homeActions.length }}
-                </span>
               </button>
             </div>
 
@@ -229,29 +226,10 @@
                  dato que cada una enseñaba —cuántos procesos, cuántos documentos— pasa al texto de
                  ayuda, y el detalle sigue en la pestaña «Resumen». Sólo las firmas pendientes
                  conservan su cuenta a la vista, en la esquina. -->
-            <!-- Un solo grupo: el mismo panel con pestaña, en una columna y centrado (dueño,
-                 2026-12-01). -->
+            <!-- DOS GRUPOS (F32.P4.T6): a la izquierda lo pendiente de la cuenta, que el dueño quiere en
+                 la portada (F32.P4.T2), y a la derecha los accesos. Hasta entonces la pestaña era un
+                 solo grupo centrado y lo pendiente vivía en «Resumen». -->
             <AppPanelesConPestana v-if="homeDashTab === 'inicio'" :secciones="seccionesDeInicio">
-              <template #default="{ item }">
-                <AppNavCard
-                  simple
-                  :title="item.title"
-                  :description="item.description"
-                  :icon="item.icon"
-                  :badge="item.badge"
-                  @click="item.abrir()"
-                />
-              </template>
-            </AppPanelesConPestana>
-
-            <!-- Tab: Resumen — LAS MISMAS TARJETAS QUE /admin (dueño, 2026-12-01). Las acciones
-                 llevan su texto en la ayuda y, las que cuentan algo pendiente, la cuenta en la
-                 esquina. Las estadísticas enseñan su número en la tarjeta y llevan a su pantalla. -->
-            <!-- Dos columnas en pantalla ancha, cada bloque en su panel (dueño, 2026-12-01): como era
-                 antes de las tarjetas. En pantalla estrecha se apilan. -->
-            <!-- CADA COLUMNA, UN PANEL CON PESTAÑA (dueño, 2026-12-01: «las dos columnas casi no
-                 se ven como layout»). El botón «Actualizar» se retiró: los datos se cargan al entrar. -->
-            <AppPanelesConPestana v-else-if="homeDashTab === 'resumen'" :secciones="seccionesDeResumen">
               <template #default="{ item, seccion }">
                 <AppNavCard
                   v-if="seccion.key === 'acciones'"
@@ -264,6 +242,23 @@
                 />
                 <AppNavCard
                   v-else
+                  simple
+                  :title="item.title"
+                  :description="item.description"
+                  :icon="item.icon"
+                  :badge="item.badge"
+                  @click="item.abrir()"
+                />
+              </template>
+            </AppPanelesConPestana>
+
+            <!-- Tab: Resumen — LAS MISMAS TARJETAS QUE /admin (dueño, 2026-12-01). Las estadísticas
+                 enseñan su número en la tarjeta y llevan a su pantalla. Las acciones pendientes que
+                 iban aquí pasaron a «Inicio» (F32.P4.T6). El botón «Actualizar» se retiró: los
+                 datos se cargan al entrar. -->
+            <AppPanelesConPestana v-else-if="homeDashTab === 'resumen'" :secciones="seccionesDeResumen">
+              <template #default="{ item }">
+                <AppNavCard
                   simple
                   :title="item.label"
                   :dato="String(item.value)"
@@ -440,48 +435,7 @@
                   </div>
                 </article>
 
-                <!-- Dependencies (Full width) -->
-                <article class="deasy-card lg:col-span-12 p-5 md:p-6 flex flex-col gap-6">
-                  <header class="flex flex-col gap-2">
-                    <h2 class="deasy-title deasy-title--panel leading-tight">Dependencias de la configuración</h2>
-                    <p class="text-muted text-sm m-0 font-medium">Resumen de reglas, disparadores y plantillas de proceso que hacen operativa esta configuración.</p>
-                  </header>
-                  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <section class="deasy-card p-5">
-                      <h3 class="deasy-title deasy-title--section mb-4 flex items-center gap-2"><IconSquareCheck class="w-4 h-4 text-muted"/> Reglas</h3>
-                      <div v-if="!selectedProcessPanel.dependencies.rules.length" class="text-sm text-muted font-medium italic">
-                        Sin reglas activas para tu alcance.
-                      </div>
-                      <ul v-else class="flex flex-col gap-3 m-0 p-0 list-none">
-                        <li v-for="rule in selectedProcessPanel.dependencies.rules" :key="rule.id" class="text-sm font-medium text-icon flex items-start gap-2">
-                          <span class="w-1.5 h-1.5 rounded-full bg-blue-light-400 mt-1.5 shrink-0"></span> {{ rule.display_label }}
-                        </li>
-                      </ul>
-                    </section>
-                    <section class="deasy-card p-5">
-                      <h3 class="deasy-title deasy-title--section mb-4 flex items-center gap-2"><IconGlobe class="w-4 h-4 text-muted"/> Periodos del proceso</h3>
-                      <div v-if="!selectedProcessPanel.dependencies.period_types.length" class="text-sm text-muted font-medium italic">
-                        Sin tipos de periodo activos.
-                      </div>
-                      <ul v-else class="flex flex-col gap-3 m-0 p-0 list-none">
-                        <li v-for="periodType in selectedProcessPanel.dependencies.period_types" :key="periodType.id" class="text-sm font-medium text-icon flex items-start gap-2">
-                          <span class="w-1.5 h-1.5 rounded-full bg-blue-light-400 mt-1.5 shrink-0"></span> {{ formatTriggerLabel(periodType) }}
-                        </li>
-                      </ul>
-                    </section>
-                    <section class="deasy-card p-5">
-                      <h3 class="deasy-title deasy-title--section mb-4 flex items-center gap-2"><IconBuildingMonument class="w-4 h-4 text-muted"/> Paquetes</h3>
-                      <div v-if="!selectedProcessPanel.dependencies.templates.length" class="text-sm text-muted font-medium italic">
-                        Sin plantillas vinculadas.
-                      </div>
-                      <ul v-else class="flex flex-col gap-3 m-0 p-0 list-none">
-                        <li v-for="template in selectedProcessPanel.dependencies.templates" :key="template.id" class="deasy-card text-sm font-bold text-body flex flex-col gap-2 p-3">
-                          <span>{{ template.template_artifact_name }}</span>
-                        </li>
-                      </ul>
-                    </section>
-                  </div>
-                </article>
+                <DependenciasDeConfiguracion :dependencies="selectedProcessPanel.dependencies" />
               </section>
             </template>
           </section>
@@ -1071,6 +1025,7 @@ import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
+import DependenciasDeConfiguracion from "@/modules/home/components/DependenciasDeConfiguracion.vue";
 import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
@@ -1091,11 +1046,10 @@ import { useDeliverableView } from '@/modules/home/composables/useDeliverableVie
 import { useDeliverableFilePreview } from '@/modules/home/composables/useDeliverableFilePreview.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import {
-  formatTriggerLabel,
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconBuildingMonument, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconGlobe, IconHistory, IconHome2, IconInfoCircle, IconLayoutGrid, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconSquareCheck, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconLayoutGrid, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -1664,6 +1618,9 @@ const homeStats = computed(() => [
   }
 ]);
 
+// LO PENDIENTE DE LA CUENTA (F32.P4.T2, F32.P4.T6): lo que tiene que hacer —firmar, entregar,
+// continuar un proceso, completar el dossier—, cada cosa con su acción directa. «Centro documental»
+// estaba aquí sin ser un pendiente: repetía la entrada del aside y se retiró.
 const homeActions = computed(() => {
   const actions = [];
   if (homeSignatureCount.value) {
@@ -1696,15 +1653,6 @@ const homeActions = computed(() => {
       ilustracion: 'mis-procesos'
     });
   }
-  if (homeDocumentCount.value) {
-    actions.push({
-      key: 'documents',
-      action: 'documents',
-      title: 'Centro documental',
-      description: `${homeDocumentCount.value} documento(s) disponibles en tu cuenta.`,
-      ilustracion: 'centro-documental'
-    });
-  }
   if (homeDossierCompletion.value < 100) {
     actions.push({
       key: 'profile',
@@ -1726,14 +1674,15 @@ const homeActions = computed(() => {
   return actions.slice(0, 4);
 });
 
-/* La pestaña Inicio: un solo grupo, un solo panel. */
+/* La pestaña Inicio, que es la portada: primero lo pendiente y al lado los accesos (F32.P4.T6). Lo
+   pendiente estaba en «Resumen», detrás de un clic. */
 const seccionesDeInicio = computed(() => [
+  { key: "acciones", titulo: "Acciones pendientes", icono: IconListCheck, items: homeActions.value },
   { key: "accesos", titulo: "Accesos", icono: IconLayoutGrid, items: tarjetasDeInicio.value }
 ]);
 
-/* Las dos partes de la pestaña Resumen, cada una en su panel con pestaña. */
+/* La pestaña Resumen: las estadísticas de la cuenta. */
 const seccionesDeResumen = computed(() => [
-  { key: "acciones", titulo: "Acciones pendientes", icono: IconListCheck, items: homeActions.value },
   { key: "estadisticas", titulo: "Estadísticas de cuenta", icono: IconChartPie, items: homeStats.value }
 ]);
 
