@@ -369,9 +369,9 @@
     /* La papelera llena su lienzo: a 32 px el dueño la vio «muy grande»; luego la pidió más
        pequeña (20 px) y después «más angosta y pequeña» (2026-12-02). */
     .deasy-btn-imagen--peligro .deasy-btn-imagen__imagen {
-        @apply h-4.5 w-4.5;
-        /* «más angosta y pequeña»: el SVG conserva su proporción, así que se estrecha con la
-           transformación: 18 px de alto por 14,4 de ancho. */
+        @apply h-5 w-5;
+        /* «más angosta», y luego «un poquito más grande»: el SVG conserva su proporción, así que
+           se estrecha con la transformación: 20 px de alto por 16 de ancho. */
         transform: scaleX(0.8);
     }
 
