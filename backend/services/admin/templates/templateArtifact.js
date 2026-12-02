@@ -33,12 +33,23 @@ import {
 // Config espejo del env (mismo valor que SqlAdminService.js). Deuda menor: unificar en un modulo de
 // constantes compartido. Son deterministas (env + literal), asi que ambos modulos leen lo mismo.
 
+// Lo que se le dice a quien publico sobre las lineas que cambiaron de version con ello.
+export const avisoDeArrastre = (arrastradas = []) => {
+  if (!arrastradas.length) return "";
+  const lista = arrastradas.map((l) => `${l.linea_nombre} (v${l.a_version})`).join(", ");
+  return arrastradas.length === 1
+    ? ` La línea ${lista} pasó a una versión nueva con esta edición.`
+    : ` ${arrastradas.length} líneas pasaron a una versión nueva con esta edición: ${lista}.`;
+};
+
 export default class TemplateArtifactService {
   // `readObjectAsText` se inyecta con el mismo patrón que `getByKeys` (que ya estaba) y por el mismo
   // motivo: sin punto de inyección, la lectura del almacén no tiene red unitaria — y el defecto que
   // cierra el §0.4 S2 vive justo ahí. Por defecto es la función real, así que el único llamador de
   // producción (`SqlAdminService.js:164`) no cambia.
-  constructor(pool, { getByKeys, readObjectAsText = readAlmacenObjectAsText } = {}) {
+  constructor(pool, { getByKeys, readObjectAsText = readAlmacenObjectAsText, arrastrarLineas = async () => [] } = {}) {
+    // Publicar una edicion arrastra a las lineas que usaban la anterior (frente 25, D-28).
+    this._arrastrarLineas = arrastrarLineas;
     this.pool = pool;
     this._getByKeys = getByKeys;
     this._readObjectAsText = readObjectAsText;
@@ -302,6 +313,7 @@ export default class TemplateArtifactService {
         throw new Error("No se puede publicar: la plantilla debe definir al menos un paso de flujo de entrega.");
       }
     }
+    let arrastradas = [];
     const connection = await this.pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -311,6 +323,7 @@ export default class TemplateArtifactService {
         "UPDATE ediciones SET lifecycle_state = 'published', is_active = 1 WHERE id = ?",
         [id]
       );
+      arrastradas = await this._arrastrarLineas(connection);
       await connection.commit();
     } catch (error) {
       await connection.rollback().catch(() => {});
@@ -323,7 +336,8 @@ export default class TemplateArtifactService {
       lifecycle_state: "published",
       is_active: 1,
       changed: true,
-      __notice: `Plantilla ${artifact.template_code} v${artifact.storage_version} publicada.`,
+      lineas_arrastradas: arrastradas,
+      __notice: `Plantilla ${artifact.template_code} v${artifact.storage_version} publicada.${avisoDeArrastre(arrastradas)}`,
     };
   }
 

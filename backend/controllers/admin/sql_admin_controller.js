@@ -306,6 +306,16 @@ export const getTemplateVersions = async (req, res) => {
   }
 };
 
+// Que lineas cambian de version si se publica esta edicion (frente 25, D-28). Solo lee.
+export const getAlcanceDePublicar = async (req, res) => {
+  try {
+    const lineas = await service().alcanceDePublicar({ edicionIds: [req.params.id] });
+    res.json({ lineas });
+  } catch (error) {
+    res.status(error.statusCode || 400).json({ message: error.message });
+  }
+};
+
 export const getConfigActivationDiff = async (req, res) => {
   try {
     const result = await service().getConfigActivationDiff(req.params.id);

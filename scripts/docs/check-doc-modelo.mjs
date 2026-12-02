@@ -88,7 +88,8 @@ const indices = new Set([...sql.matchAll(/CREATE (?:UNIQUE )?INDEX IF NOT EXISTS
 // puerta la que no sabia mirar ahi.
 const restricciones = new Set([...sql.matchAll(/\bCONSTRAINT (\w+)/g)].map((m) => m[1]));
 const triggers = new Set([
-  ...[...sql.matchAll(/CREATE OR REPLACE TRIGGER (\w+)/g)].map((m) => m[1]),
+  // `CONSTRAINT TRIGGER` no admite `OR REPLACE`: son los disparadores que se comprueban al confirmar.
+  ...[...sql.matchAll(/CREATE (?:OR REPLACE|CONSTRAINT) TRIGGER (\w+)/g)].map((m) => m[1]),
   ...[...sql.matchAll(/CREATE OR REPLACE FUNCTION (\w+)/g)].map((m) => m[1]),
 ]);
 

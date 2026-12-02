@@ -30,6 +30,7 @@ import {
   retireTemplateArtifact,
   getTemplateVersions,
   getConfigActivationDiff,
+  getAlcanceDePublicar,
   useTemplateVersionInConfig,
   startGuidedTemplateUpdate,
   finishGuidedTemplateUpdate,
@@ -108,6 +109,7 @@ router.get("/ediciones/:id/download", requireSqlAdminPermission({ resource: "pla
 router.get("/ediciones/:id/schema", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateArtifactSchema);
 router.patch("/ediciones/:id/active", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), setTemplateArtifactActive);
 router.post("/ediciones/:id/version", requireSqlAdminPermission({ resource: "plantillas", action: "crear" }), createTemplateArtifactVersion);
+router.get("/ediciones/:id/alcance-de-publicar", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getAlcanceDePublicar);
 router.patch("/ediciones/:id/publish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), publishTemplateArtifact);
 router.patch("/ediciones/:id/retire", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), retireTemplateArtifact);
 router.get("/ediciones/versions", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateVersions);

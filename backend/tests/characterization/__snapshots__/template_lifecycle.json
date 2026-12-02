@@ -2,6 +2,7 @@
   "activation_diff_borrador": {
     "status": 200,
     "topLevelKeys": [
+      "arrastre",
       "config_status",
       "from_version",
       "has_active",
@@ -38,6 +39,7 @@
       "config_definition_id": "<normalized>",
       "config_status": "active",
       "edicion_id": "<normalized>",
+      "lineas_arrastradas": [],
       "retired_previous_config": 1,
       "template_lifecycle_state": "published"
     }

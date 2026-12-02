@@ -717,8 +717,8 @@
   "processes_graph": {
     "status": 200,
     "topLevelKeys": [
-      "configs",
       "edges",
+      "lineas",
       "nodes",
       "templates"
     ],
@@ -753,6 +753,7 @@
     "shape": {
       "isArray": false,
       "topLevelKeys": [
+        "arrastre",
         "config_status",
         "from_version",
         "has_active",

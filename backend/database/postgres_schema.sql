@@ -6018,3 +6018,182 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER trg_participantes_slot_unico
 BEFORE INSERT OR UPDATE ON participantes_declarados
 FOR EACH ROW EXECUTE FUNCTION trg_participantes_slot_unico_fn();
+
+
+-- 12) LAS DOS VERSIONES: LA DEL FORMATO Y LA DE LA CONFIGURACION (frente 25, fase 4 — D-18 y D-28).
+--
+-- Un vinculo une una version de cada cosa: una configuracion y una edicion. Hasta aqui la base no
+-- decia nada de que pasa con una cuando cambia la otra, y la medicion de F25.P4.T5 encontro trece
+-- caminos que escriben `vinculos`, cada uno con sus propias comprobaciones o con ninguna.
+--
+-- LA REGLA (D-28): formato nuevo obliga a configuracion nueva, y no al reves. La configuracion que
+-- ya no es borrador es una FOTO. Son tres candados, y los tres viven aqui porque un guardia en el
+-- codigo solo ve los caminos que pasan por el (D-18):
+--
+--   a) los vinculos de una configuracion que no es borrador no se crean, cambian ni borran;
+--   b) una configuracion lleva como mucho UNA edicion de cada formato;
+--   c) una configuracion activa solo apunta a ediciones publicadas.
+--
+-- (a) Un vinculo solo se toca mientras su configuracion es borrador.
+--
+-- El borrado en cascada pasa: cuando se borra la configuracion, su fila ya no existe al llegar
+-- aqui, la consulta no devuelve estado y no hay foto que proteger.
+CREATE OR REPLACE FUNCTION public.trg_vinculo_solo_en_borrador_fn() RETURNS trigger
+  -- Un disparador no puede depender del search_path de quien lo dispara.
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  estado text;
+  version_dicha varchar(40);
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    -- Reenviar la fila tal cual no cambia la foto.
+    IF NEW IS NOT DISTINCT FROM OLD THEN
+      RETURN NEW;
+    END IF;
+    IF NEW.process_definition_id <> OLD.process_definition_id THEN
+      RAISE EXCEPTION 'Un entregable no se mueve de una version a otra: se quita de una y se agrega en la otra.';
+    END IF;
+  END IF;
+
+  SELECT pdv.status, pdv.definition_version
+    INTO estado, version_dicha
+    FROM process_definition_versions pdv
+   WHERE pdv.id = CASE WHEN TG_OP = 'DELETE' THEN OLD.process_definition_id ELSE NEW.process_definition_id END;
+
+  IF estado IS NOT NULL AND estado <> 'draft' THEN
+    RAISE EXCEPTION 'La version % ya no es un borrador y sus entregables no se pueden cambiar. Prepara la version siguiente y cambialos ahi.', version_dicha;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_vinculo_solo_en_borrador
+BEFORE INSERT OR UPDATE OR DELETE ON vinculos
+FOR EACH ROW EXECUTE FUNCTION trg_vinculo_solo_en_borrador_fn();
+
+
+-- (b) Una sola edicion de cada formato dentro de una configuracion.
+--
+-- `uq_vinculos` solo impide repetir la misma pareja (configuracion, edicion). Dos ediciones del
+-- MISMO formato eran dos parejas distintas y entraban: al lanzar salian dos documentos por puesto.
+-- No cabe en un indice porque el formato vive en `ediciones`, no en `vinculos`.
+--
+-- El candado por configuracion ordena dos altas simultaneas: sin el, cada sesion no ve la fila de
+-- la otra y las dos pasan.
+CREATE OR REPLACE FUNCTION public.trg_vinculo_una_edicion_por_formato_fn() RETURNS trigger
+  -- Un disparador no puede depender del search_path de quien lo dispara.
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  formato_id int;
+  formato_nombre varchar(255);
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND NEW.edicion_id = OLD.edicion_id
+     AND NEW.process_definition_id = OLD.process_definition_id THEN
+    RETURN NEW;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('vinculos.una_edicion_por_formato'), NEW.process_definition_id);
+
+  SELECT d.id, COALESCE(d.display_name, d.code)
+    INTO formato_id, formato_nombre
+    FROM ediciones ed
+    INNER JOIN catalogo_documental d ON d.id = ed.catalogo_documental_id
+   WHERE ed.id = NEW.edicion_id;
+
+  IF EXISTS (
+    SELECT 1
+      FROM vinculos otro
+      INNER JOIN ediciones otra_ed ON otra_ed.id = otro.edicion_id
+     WHERE otro.process_definition_id = NEW.process_definition_id
+       AND otro.id <> COALESCE(NEW.id, -1)
+       AND otra_ed.catalogo_documental_id = formato_id
+  ) THEN
+    RAISE EXCEPTION 'Esta version ya tiene una edicion de "%". Cambia la que tiene en vez de agregar otra.', formato_nombre;
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_vinculo_una_edicion_por_formato
+BEFORE INSERT OR UPDATE ON vinculos
+FOR EACH ROW EXECUTE FUNCTION trg_vinculo_una_edicion_por_formato_fn();
+
+
+-- (c) Una configuracion activa solo apunta a ediciones publicadas.
+--
+-- SE COMPRUEBA AL CONFIRMAR LA TRANSACCION, no en cada sentencia, y es a proposito: publicar una
+-- edicion exige retirar antes la anterior (`uq_ediciones_una_publicada`), asi que a mitad de camino
+-- las configuraciones activas que usaban la anterior apuntan a una retirada. Lo que se exige es que
+-- AL TERMINAR ninguna siga asi: quien publica saca en la misma transaccion la version nueva de cada
+-- linea que usaba el formato (D-28, el arrastre). Si no lo hace, la transaccion entera se deshace.
+--
+-- Se vigila por los dos lados que pueden romperlo: la configuracion que pasa a activa y la edicion
+-- que deja de estar publicada. El tercero, agregar un vinculo a una activa, lo cierra el candado (a).
+CREATE OR REPLACE FUNCTION public.trg_activa_solo_ediciones_publicadas_fn() RETURNS trigger
+  -- Un disparador no puede depender del search_path de quien lo dispara.
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  linea_nombre varchar(255);
+  version_dicha varchar(40);
+  formato_nombre varchar(255);
+BEGIN
+  -- Se lee el estado de AHORA, no el de la fila que disparo: dentro de la misma transaccion la
+  -- configuracion pudo retirarse o la edicion publicarse despues.
+  IF TG_TABLE_NAME = 'process_definition_versions' THEN
+    SELECT lin.nombre, pdv.definition_version, COALESCE(d.display_name, d.code)
+      INTO linea_nombre, version_dicha, formato_nombre
+      FROM process_definition_versions pdv
+      INNER JOIN lineas lin ON lin.id = pdv.linea_id
+      INNER JOIN vinculos v ON v.process_definition_id = pdv.id
+      INNER JOIN ediciones ed ON ed.id = v.edicion_id
+      INNER JOIN catalogo_documental d ON d.id = ed.catalogo_documental_id
+     WHERE pdv.id = NEW.id
+       AND pdv.status = 'active'
+       AND ed.lifecycle_state <> 'published'
+     ORDER BY v.id
+     LIMIT 1;
+  ELSE
+    SELECT lin.nombre, pdv.definition_version, COALESCE(d.display_name, d.code)
+      INTO linea_nombre, version_dicha, formato_nombre
+      FROM ediciones ed
+      INNER JOIN catalogo_documental d ON d.id = ed.catalogo_documental_id
+      INNER JOIN vinculos v ON v.edicion_id = ed.id
+      INNER JOIN process_definition_versions pdv ON pdv.id = v.process_definition_id
+      INNER JOIN lineas lin ON lin.id = pdv.linea_id
+     WHERE ed.id = NEW.id
+       AND ed.lifecycle_state <> 'published'
+       AND pdv.status = 'active'
+     ORDER BY pdv.id
+     LIMIT 1;
+  END IF;
+
+  IF version_dicha IS NOT NULL THEN
+    RAISE EXCEPTION 'La linea "%" tiene vigente la version %, que usa una edicion sin publicar de "%". Una version vigente solo puede usar ediciones publicadas.', linea_nombre, version_dicha, formato_nombre;
+  END IF;
+
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_activa_solo_ediciones_publicadas ON process_definition_versions;
+CREATE CONSTRAINT TRIGGER trg_activa_solo_ediciones_publicadas
+AFTER INSERT OR UPDATE OF status ON process_definition_versions
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW WHEN (NEW.status = 'active')
+EXECUTE FUNCTION trg_activa_solo_ediciones_publicadas_fn();
+
+DROP TRIGGER IF EXISTS trg_edicion_en_uso_sigue_publicada ON ediciones;
+CREATE CONSTRAINT TRIGGER trg_edicion_en_uso_sigue_publicada
+AFTER UPDATE OF lifecycle_state ON ediciones
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW WHEN (NEW.lifecycle_state <> 'published')
+EXECUTE FUNCTION trg_activa_solo_ediciones_publicadas_fn();

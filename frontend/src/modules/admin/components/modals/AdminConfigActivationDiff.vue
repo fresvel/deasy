@@ -31,6 +31,10 @@
           Tipos de periodo: {{ diff.period_types.from }} → {{ diff.period_types.to }}
         </p>
       </template>
+
+      <!-- D-28: activar publica las plantillas en borrador de esta versión, y eso arrastra a las
+           otras líneas que tenían vigente la edición anterior. -->
+      <AvisoDeArrastre :lineas="diff.arrastre || []" ademas class="mt-3" />
     </template>
   </div>
 </template>
@@ -41,6 +45,7 @@
 import { ref, watch } from "vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import AppTag from "@/shared/components/data/AppTag.vue";
+import AvisoDeArrastre from "@/modules/admin/components/modals/AvisoDeArrastre.vue";
 import { tonoDiff } from "@/shared/utils/estadoTono.js";
 
 const props = defineProps({

@@ -30,6 +30,7 @@
 // que una edicion que fallaba al vincular dejaba aplicado el `UPDATE` de `ediciones`. Ahora
 // tambien se deshace. Ver docs/planes/referencia/patrones-diseno.md §3.1.
 
+import { avisoDeArrastre } from "./templateArtifact.js";
 import fs from "node:fs";
 import { resolverPersonaPorNumero } from "../../../dominios/identidad/index.js";
 import os from "node:os";
@@ -235,6 +236,8 @@ export default class TemplateLifecycleService {
     getByKeys,
     cloneProcessDefinitionChildren,
     getNextProcessDefinitionVersion,
+    alcanceDePublicar = async () => [],
+    arrastrarLineas = async () => [],
     retireActiveDefinitionsInLinea,
     createTemplateArtifactVersion,
     getNextStorageVersionForTemplateCode,
@@ -252,6 +255,8 @@ export default class TemplateLifecycleService {
     this._getByKeys = getByKeys;
     this._cloneProcessDefinitionChildren = cloneProcessDefinitionChildren;
     this._getNextProcessDefinitionVersion = getNextProcessDefinitionVersion;
+    this._alcanceDePublicar = alcanceDePublicar;
+    this._arrastrarLineas = arrastrarLineas;
     this._retireActiveDefinitionsInLinea = retireActiveDefinitionsInLinea;
     this._createTemplateArtifactVersion = createTemplateArtifactVersion;
     this._getNextStorageVersionForTemplateCode = getNextStorageVersionForTemplateCode;
@@ -540,11 +545,26 @@ export default class TemplateLifecycleService {
     };
     const periodTypes = { from: active ? await countRows("process_definition_period_types", active.id) : 0, to: await countRows("process_definition_period_types", defId) };
 
+    // D-28: activar publica las ediciones en borrador de esta version, y eso arrastra a las OTRAS
+    // lineas que tienen vigente otra edicion de esos formatos. Se dice antes de activar.
+    const [borradores] = await this.pool.query(
+      `SELECT ed.id
+         FROM vinculos v
+         INNER JOIN ediciones ed ON ed.id = v.edicion_id
+        WHERE v.process_definition_id = ? AND ed.lifecycle_state = 'draft'`,
+      [defId]
+    );
+    const arrastre = await this._alcanceDePublicar({
+      edicionIds: (borradores || []).map((r) => r.id),
+      exceptoLineaId: draft.linea_id
+    });
+
     return {
       has_active: Boolean(active),
       from_version: active?.definition_version || null,
       to_version: draft.definition_version,
       config_status: draft.status,
+      arrastre,
       templates,
       period_types: periodTypes
     };
@@ -1040,6 +1060,8 @@ export default class TemplateLifecycleService {
         "UPDATE process_definition_versions SET status = 'active' WHERE id = ?",
         [cfgId]
       );
+      // D-28: las demas lineas que usaban la edicion anterior pasan a su version siguiente.
+      const arrastradas = await this._arrastrarLineas(connection);
       await connection.commit();
       return {
         edicion_id: tplId,
@@ -1047,7 +1069,8 @@ export default class TemplateLifecycleService {
         config_definition_id: cfgId,
         config_status: "active",
         retired_previous_config: retiredCount,
-        __notice: `Plantilla v${template.storage_version} publicada y configuración v${definition.definition_version} activada.`
+        lineas_arrastradas: arrastradas,
+        __notice: `Plantilla v${template.storage_version} publicada y configuración v${definition.definition_version} activada.${avisoDeArrastre(arrastradas)}`
       };
     } catch (error) {
       await connection.rollback().catch(() => {});
@@ -1352,7 +1375,25 @@ export default class TemplateLifecycleService {
     if (!def) {
       throw new Error("El proceso destino seleccionado no existe.");
     }
+    // UNA VERSION QUE NO ES BORRADOR ES UNA FOTO (frente 25, F25.P4.T8). Aqui solo se comprobaba que
+    // existiera, y el vinculo entraba en una version vigente o retirada: la vigente quedaba con una
+    // edicion en borrador que el lanzamiento emitia. Ahora la base lo rechaza
+    // (`trg_vinculo_solo_en_borrador`), y este camino hace lo mismo que «usar esta edicion»: si la
+    // version esta vigente, la plantilla entra en su borrador de trabajo, que se prepara si no existe.
+    if (String(def.status) === "retired") {
+      throw new Error("Esa versión está retirada y ya no admite plantillas. Elige la versión vigente o su borrador.");
+    }
+    return this._vincularEnBorrador({
+      connection,
+      definitionId: String(def.status) === "active"
+        ? (await this.getOrCreateConfigWorkingDraft(definitionId, connection)).id
+        : definitionId,
+      templateArtifactId,
+      itemMode
+    });
+  }
 
+  async _vincularEnBorrador({ connection, definitionId, templateArtifactId, itemMode }) {
     const [existingLink] = await connection.query(
       `SELECT id FROM vinculos
        WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1`,

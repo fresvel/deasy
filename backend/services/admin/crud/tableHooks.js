@@ -678,6 +678,14 @@ export const TABLE_HOOKS = {
         // se propaga el error y la respuesta nunca se construye.
         ctx.notice = "La configuracion activa anterior de la misma linea fue retirada automaticamente.";
       }
+      // D-28: las ediciones que esta activacion acaba de publicar retiraron a las anteriores, y las
+      // OTRAS lineas que las tenian vigentes pasan a su version siguiente en esta misma transaccion.
+      // Va despues de retirar la vigente de ESTA linea, para que el arrastre no la vea.
+      const arrastradas = await ctx.service.arrastrarLineasALaEdicionPublicada(ctx.connection);
+      if (arrastradas.length) {
+        const lista = arrastradas.map((l) => `${l.linea_nombre} (v${l.a_version})`).join(", ");
+        ctx.notice = `${ctx.notice ? `${ctx.notice} ` : ""}Tambien pasaron a una version nueva: ${lista}.`;
+      }
     }
   },
 

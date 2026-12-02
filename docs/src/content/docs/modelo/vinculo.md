@@ -138,6 +138,52 @@ decía `single`. Hoy `cloneProcessDefinitionChildren()`
 (`backend/services/admin/processes/processDefinitionVersion.js`) selecciona e inserta `item_mode`
 explícitamente. Si añades una columna de datos a esta tabla, añádela también ahí.
 
+## Las dos versiones: la del formato y la de la configuración
+
+El vínculo une dos cosas que cambian de versión por separado: una edición del formato y una versión
+de la configuración de una línea. La regla entre las dos es una sola y va en un sentido:
+**un formato nuevo obliga a una versión nueva de la configuración, y no al revés.** Añadir un
+documento al paquete no reedita los formatos que ya estaban.
+
+Una versión que ya no es borrador es una foto de lo que se lanzó con ella. La base lo sostiene con
+tres candados, que son disparadores para valer por cualquier vía de escritura:
+
+| Candado | Qué impide | Disparador |
+|---|---|---|
+| Los vínculos sólo se tocan en borrador | crear, cambiar o borrar un vínculo de una versión vigente o retirada, y moverlo de una versión a otra | `trg_vinculo_solo_en_borrador` |
+| Una edición por formato | que una versión lleve dos ediciones del mismo formato (al lanzar saldrían dos documentos por puesto) | `trg_vinculo_una_edicion_por_formato` |
+| Vigente sólo con publicadas | que una versión vigente apunte a una edición en borrador o retirada | `trg_activa_solo_ediciones_publicadas` y `trg_edicion_en_uso_sigue_publicada` |
+
+El tercero se comprueba **al confirmar la transacción**, no en cada sentencia. Publicar una edición
+exige retirar antes la anterior, así que a mitad de camino las versiones vigentes que la usaban
+apuntan a una retirada; lo que se exige es que al terminar ninguna siga así.
+
+### El arrastre: publicar mueve a todas las líneas que usan el formato
+
+Dos líneas del mismo proceso pueden compartir un formato. Cuando se publica su edición nueva, cada
+línea que tenía vigente la anterior recibe en la misma transacción su versión siguiente: una copia
+de la vigente con ese entregable movido a la edición publicada, ya activa. La vigente anterior queda
+retirada con su edición, y las tareas lanzadas con ella siguen con ella.
+
+- El número de la versión arrastrada es un **parche** de la vigente (1.2.0 → 1.2.1). Así no le quita
+  el número a un borrador que la línea tenga en preparación (1.3.0).
+- Un borrador que apuntaba a la edición retirada pasa a la publicada sin sacar versión: un borrador
+  no es una foto.
+- Publican tres caminos —publicar una edición, activar una versión con plantillas en borrador y la
+  actualización guiada— y los tres llaman a `arrastrarLineasALaEdicionPublicada()`
+  (`backend/services/admin/processes/processDefinitionVersion.js`). Si un camino nuevo publica sin
+  llamarla, el tercer candado deshace la transacción.
+- Retirar a mano una edición que una versión vigente usa, sin publicar otra, se rechaza: primero se
+  retira o se sustituye la versión que la usa.
+
+La pantalla lo dice antes de hacerlo. El botón de publicar del editor de plantillas abre una
+advertencia con las líneas que cambian de versión, y el resumen de «qué cambia al activar» las
+lista cuando activar una versión publica plantillas. Las dos leen lo mismo:
+`GET /admin/sql/ediciones/:id/alcance-de-publicar` y el campo `arrastre` del resumen de activación.
+
+Guardar el borrador de una plantilla indicando una versión vigente ya no la toca: la plantilla entra
+en el borrador de trabajo de esa línea, que se prepara si no existe.
+
 ## Qué cuelga del vínculo aguas abajo
 
 El vínculo no desaparece al dispararse el proceso: cada entregable concreto guarda de qué vínculo

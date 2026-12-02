@@ -189,6 +189,165 @@ export default class ProcessDefinitionVersionService {
   }
 
 
+  // EL ALCANCE DE PUBLICAR UNA EDICION (frente 25, D-28): que lineas tienen vigente una version
+  // que usa OTRA edicion del mismo formato. Es lo que el arrastre de abajo va a mover, dicho antes
+  // de moverlo, para la advertencia de la pantalla. Solo lee.
+  //
+  // `exceptoLineaId` es la linea que se esta activando en ese mismo acto: su version vigente la
+  // sustituye la que se activa, no el arrastre.
+  async alcanceDePublicar({ edicionIds = [], exceptoLineaId = null } = {}, connection = this.pool) {
+    this.ensurePool();
+    const excepto = normalizeNumericId(exceptoLineaId);
+    const alcance = [];
+    for (const edicionId of [...new Set(edicionIds.map(normalizeNumericId).filter(Boolean))]) {
+      const [rows] = await connection.query(
+        `SELECT pdv.id AS definicion_id, pdv.linea_id, pdv.definition_version,
+                lin.nombre AS linea_nombre, pr.name AS proceso_nombre,
+                COALESCE(d.display_name, d.code) AS formato_nombre,
+                usada.storage_version AS de_edicion, nueva.storage_version AS a_edicion
+           FROM ediciones nueva
+           INNER JOIN catalogo_documental d ON d.id = nueva.catalogo_documental_id
+           INNER JOIN ediciones usada
+                   ON usada.catalogo_documental_id = nueva.catalogo_documental_id
+                  AND usada.id <> nueva.id
+           INNER JOIN vinculos v ON v.edicion_id = usada.id
+           INNER JOIN process_definition_versions pdv ON pdv.id = v.process_definition_id
+           INNER JOIN lineas lin ON lin.id = pdv.linea_id
+           INNER JOIN processes pr ON pr.id = lin.process_id
+          WHERE nueva.id = ?
+            AND pdv.status = 'active'
+          ORDER BY pr.name, lin.nombre, pdv.id`,
+        [edicionId]
+      );
+      for (const row of rows || []) {
+        if (excepto && Number(row.linea_id) === excepto) continue;
+        alcance.push({
+          linea_id: Number(row.linea_id),
+          linea_nombre: row.linea_nombre,
+          proceso_nombre: row.proceso_nombre,
+          formato_nombre: row.formato_nombre,
+          de_edicion: row.de_edicion,
+          a_edicion: row.a_edicion,
+          de_version: row.definition_version,
+          a_version: bumpSemanticVersion(row.definition_version, "patch")
+        });
+      }
+    }
+    return alcance;
+  }
+
+
+  // EL ARRASTRE (frente 25, D-28). Publicar una edicion retira la anterior, y las lineas que la
+  // tenian en su version vigente se quedarian apuntando a una retirada. Aqui cada una recibe, en la
+  // misma transaccion, su version siguiente: copia de la vigente con ese entregable movido a la
+  // edicion publicada, ya activa. La vigente anterior queda retirada y lo que se lanzo con ella
+  // sigue con ella.
+  //
+  // NO RECIBE QUE EDICION SE PUBLICO, y es a proposito: busca toda version vigente que apunte a una
+  // edicion retirada cuyo formato tiene una publicada. Asi vale igual para los tres caminos que
+  // publican (publicar a secas, activar una version, la actualizacion guiada) y no hay que decirle
+  // que linea se esta activando: su vigente anterior ya esta retirada cuando se llama.
+  //
+  // Si no se llamara, `trg_edicion_en_uso_sigue_publicada` desharia la transaccion al confirmar.
+  //
+  // EL NUMERO ES UN PARCHE DE LA VIGENTE (1.2.0 -> 1.2.1), no el siguiente de la linea: la linea
+  // puede tener un borrador en preparacion con el menor siguiente (1.3.0) y no se le quita.
+  async arrastrarLineasALaEdicionPublicada(connection) {
+    this.ensurePool();
+    // Los borradores no son fotos: el que apuntaba a la edicion retirada pasa a la publicada sin
+    // sacar version, para que no nazca caducado.
+    await connection.query(
+      `UPDATE vinculos v
+          SET edicion_id = nueva.id
+         FROM ediciones vieja
+         INNER JOIN ediciones nueva
+                 ON nueva.catalogo_documental_id = vieja.catalogo_documental_id
+                AND nueva.lifecycle_state = 'published'
+         INNER JOIN process_definition_versions pdv ON pdv.status = 'draft'
+        WHERE vieja.id = v.edicion_id
+          AND vieja.lifecycle_state = 'retired'
+          AND pdv.id = v.process_definition_id`
+    );
+
+    const [rows] = await connection.query(
+      `SELECT pdv.id AS definicion_id, pdv.linea_id, pdv.definition_version,
+              lin.process_id, lin.nombre AS linea_nombre,
+              vieja.id AS edicion_vieja_id, nueva.id AS edicion_nueva_id,
+              nueva.storage_version AS a_edicion,
+              COALESCE(d.display_name, d.code) AS formato_nombre
+         FROM process_definition_versions pdv
+         INNER JOIN lineas lin ON lin.id = pdv.linea_id
+         INNER JOIN vinculos v ON v.process_definition_id = pdv.id
+         INNER JOIN ediciones vieja ON vieja.id = v.edicion_id
+         INNER JOIN ediciones nueva
+                 ON nueva.catalogo_documental_id = vieja.catalogo_documental_id
+                AND nueva.lifecycle_state = 'published'
+         INNER JOIN catalogo_documental d ON d.id = vieja.catalogo_documental_id
+        WHERE pdv.status = 'active'
+          AND vieja.lifecycle_state = 'retired'
+        ORDER BY pdv.id, v.id`
+    );
+
+    const porDefinicion = new Map();
+    for (const row of rows || []) {
+      const clave = Number(row.definicion_id);
+      if (!porDefinicion.has(clave)) porDefinicion.set(clave, { ...row, cambios: [] });
+      porDefinicion.get(clave).cambios.push(row);
+    }
+
+    const arrastradas = [];
+    for (const vigente of porDefinicion.values()) {
+      const version = await this._versionDeArrastreLibre(vigente.linea_id, vigente.definition_version, connection);
+      const nota = vigente.cambios
+        .map((c) => `«${c.formato_nombre}» pasa a la edición v${c.a_edicion}`)
+        .join("; ");
+      const [insertado] = await connection.query(
+        `INSERT INTO process_definition_versions
+           (linea_id, definition_version, description, status, effective_from)
+         VALUES (?, ?, ?, 'draft', CURDATE())`,
+        [vigente.linea_id, version, nota.slice(0, 255)]
+      );
+      const nuevaId = Number(insertado.insertId);
+      await this.cloneProcessDefinitionChildren({
+        sourceDefinitionId: vigente.definicion_id,
+        targetDefinitionId: nuevaId,
+        targetProcessId: vigente.process_id,
+        connection
+      });
+      for (const cambio of vigente.cambios) {
+        await connection.query(
+          `UPDATE vinculos SET edicion_id = ?
+            WHERE process_definition_id = ? AND edicion_id = ?`,
+          [cambio.edicion_nueva_id, nuevaId, cambio.edicion_vieja_id]
+        );
+      }
+      await this.retireActiveDefinitionsInLinea({ lineaId: vigente.linea_id, excludeId: nuevaId, connection });
+      await connection.query(
+        "UPDATE process_definition_versions SET status = 'active' WHERE id = ?",
+        [nuevaId]
+      );
+      arrastradas.push({
+        linea_id: Number(vigente.linea_id),
+        linea_nombre: vigente.linea_nombre,
+        de_version: vigente.definition_version,
+        a_version: version
+      });
+    }
+    return arrastradas;
+  }
+
+  async _versionDeArrastreLibre(lineaId, versionVigente, connection) {
+    const [rows] = await connection.query(
+      `SELECT definition_version FROM process_definition_versions WHERE linea_id = ?`,
+      [normalizeNumericId(lineaId)]
+    );
+    const usadas = new Set((rows || []).map((r) => String(r.definition_version)));
+    let candidata = bumpSemanticVersion(versionVigente, "patch");
+    while (usadas.has(candidata)) candidata = bumpSemanticVersion(candidata, "patch");
+    return candidata;
+  }
+
+
   async getProcessDefinitionVersion(definitionId, connection = this.pool) {
     this.ensurePool();
     const [rows] = await connection.query(
@@ -250,7 +409,14 @@ export default class ProcessDefinitionVersionService {
     // columna sola lo rechazaba. La regla la impone hoy `trg_vinculo_formato_un_proceso`, que compara la LINEA
     // y por tanto deja pasar este clon — y sigue rechazando el que cruce de linea, que es algo que
     // este guardia no mira porque solo compara el proceso. Ver la nota de `postgres_schema.sql`.
-    if (normalizedTargetProcessId && Number(sourceDefinition.process_id) !== normalizedTargetProcessId) {
+    //
+    // EL PROCESO DESTINO SE LEE DE LA VERSION DESTINO (frente 25, F25.P4.T8). Se comparaba contra el
+    // `targetProcessId` que pasaba quien llama, y el camino del editor generico pasaba un campo que
+    // ya no existe en la tabla: llegaba vacio y el guardia no comparaba nada (medido en F25.P4.T5).
+    const targetDefinition = await this.getProcessDefinitionVersion(normalizedTargetId, connection);
+    // Lo que diga quien llama se sigue comparando: si lo dice, tiene que coincidir tambien.
+    const procesosDestino = [Number(targetDefinition?.process_id), normalizedTargetProcessId].filter(Boolean);
+    if (procesosDestino.some((proceso) => proceso !== Number(sourceDefinition.process_id))) {
       throw new Error("Solo se puede clonar desde una configuracion del mismo proceso.");
     }
 

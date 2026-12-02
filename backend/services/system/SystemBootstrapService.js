@@ -894,13 +894,15 @@ export const ensureDefaultProcess = async (connection) => {
       // arriba acaba de recibir con el mismo valor--. El nombre se deriva al leerlo.
       `INSERT INTO process_definition_versions
         (linea_id, definition_version, description, status, effective_from)
-       VALUES (?, ?, ?, 'active', CURDATE())`,
+       VALUES (?, ?, ?, 'draft', CURDATE())`,
       [lineaId, DEFAULT_DEFINITION_VERSION, "Tareas libres y no clasificadas."]
     );
-    definition = { id: r.insertId, status: "active" };
-  } else if (definition.status !== "active") {
-    await connection.query("UPDATE process_definition_versions SET status = 'active' WHERE id = ?", [definition.id]);
+    definition = { id: r.insertId, status: "draft" };
   }
+  // NACE EN BORRADOR Y SE ACTIVA AL FINAL (frente 25, F25.P4.T8). Se insertaba ya activa y el
+  // vinculo se agregaba despues; la base ya no deja tocar los vinculos de una version que no es
+  // borrador (`trg_vinculo_solo_en_borrador`), asi que el orden es el de cualquier version:
+  // se arma en borrador y se activa cuando esta completa.
   // AQUI HABIA UNA TERCERA RESINCRONIZACION DEL NOMBRE, y es la que mas dice: el arranque reponia
   // en cada ejecucion el valor que la copia podia haber perdido. Tres sitios reparando lo mismo
   // --este, el gancho de `processes` y el `beforeUpdate` del CRUD-- y aun asi renombrar la linea lo
@@ -1058,6 +1060,10 @@ export const ensureDefaultProcess = async (connection) => {
   // AQUI SE SEMBRABA LA REGLA DE REPARTO, y la tabla se retiro (frente 25, P26). No hay nada que
   // poner en su lugar: el afinado es `lineas.recipient_policy`, que nace en `all_matches` por
   // defecto con la linea que este mismo arranque siembra sin acotar.
+
+  if (definition.status !== "active") {
+    await connection.query("UPDATE process_definition_versions SET status = 'active' WHERE id = ?", [definitionId]);
+  }
 
   return { processId, definitionId, artifactId };
 };

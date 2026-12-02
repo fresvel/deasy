@@ -177,6 +177,11 @@ export class AdminSqlService {
     return this.httpClient.post(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_VERSION(artifactId), { bump_level: bumpLevel });
   }
 
+  // Qué líneas cambian de versión si se publica esta edición (D-28). Sólo lee.
+  alcanceDePublicar(edicionId) {
+    return this.httpClient.get(API_ROUTES.ADMIN_SQL_EDICION_ALCANCE_DE_PUBLICAR(edicionId));
+  }
+
   publishTemplateArtifact(artifactId) {
     return this.httpClient.patch(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_PUBLISH(artifactId));
   }

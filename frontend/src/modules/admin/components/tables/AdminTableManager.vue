@@ -1085,6 +1085,16 @@
       @new-version="handleArtifactNewVersion"
       @create-process="handleDraftCreateProcess"
     />
+
+    <!-- La advertencia antes de publicar (D-28): a qué líneas arrastra. -->
+    <ConfirmarPublicacionModal
+      v-if="publicacionPendiente"
+      :edicion-id="publicacionPendiente.edicionId"
+      :definition-id="publicacionPendiente.definitionId"
+      :ocupado="publicando"
+      @close="publicacionPendiente = null"
+      @confirm="confirmarPublicacion"
+    />
   </div>
 </template>
 
@@ -1170,6 +1180,7 @@ import AdminFkFilterModal from "@/modules/admin/components/modals/AdminFkFilterM
 import AdminInputField from "@/modules/admin/components/forms/AdminInputField.vue";
 import AdminPersonAssignmentsModal from "@/modules/admin/components/modals/AdminPersonAssignmentsModal.vue";
 import AdminProcessDefinitionActivationModal from "@/modules/admin/components/modals/AdminProcessDefinitionActivationModal.vue";
+import ConfirmarPublicacionModal from "@/modules/admin/components/modals/ConfirmarPublicacionModal.vue";
 import AdminConfigActivationDiff from "@/modules/admin/components/modals/AdminConfigActivationDiff.vue";
 import AdminProcessDefinitionVersioningModal from "@/modules/admin/components/modals/AdminProcessDefinitionVersioningModal.vue";
 import AdminProcessWizardModal from "@/modules/admin/components/modals/AdminProcessWizardModal.vue";
@@ -2544,9 +2555,30 @@ const handleArtifactActiveChange = async (nextActive) => {
   }
 };
 
-const handleArtifactPublish = async () => {
+// PUBLICAR PASA SIEMPRE POR LA ADVERTENCIA (frente 25, D-28). Los dos botones que publican desde el
+// editor —«Publicar» y el cierre de la actualización guiada— sólo la abren; lo que publica es
+// `confirmarPublicacion`, cuando la persona ya vio a qué líneas alcanza.
+const publicacionPendiente = ref(null);
+const publicando = ref(false);
+const handleArtifactPublish = () => {
   const id = draftArtifactEditId.value;
   if (!id) return;
+  publicacionPendiente.value = { edicionId: id, definitionId: null };
+};
+const confirmarPublicacion = async () => {
+  const pendiente = publicacionPendiente.value;
+  if (!pendiente || publicando.value) return;
+  publicando.value = true;
+  try {
+    if (pendiente.definitionId) await cerrarActualizacionGuiada();
+    else await publicarEdicion(pendiente.edicionId);
+  } finally {
+    publicando.value = false;
+    publicacionPendiente.value = null;
+  }
+};
+
+const publicarEdicion = async (id) => {
   try {
     const { data } = await adminSqlService.publishTemplateArtifact(id);
     draftArtifactForm.value = {
@@ -3561,7 +3593,12 @@ const confirmGuidedTemplateUpdateStart = async (level) => {
 };
 
 // F2 paso 2: publica la plantilla borrador y activa la config borrador (atómico en el backend).
-const finishGuidedTemplateUpdate = async () => {
+const finishGuidedTemplateUpdate = () => {
+  const ctx = guidedUpdateContext.value;
+  if (!ctx?.templateDraftId || !ctx?.configDraftId) return;
+  publicacionPendiente.value = { edicionId: ctx.templateDraftId, definitionId: ctx.configDraftId };
+};
+const cerrarActualizacionGuiada = async () => {
   const ctx = guidedUpdateContext.value;
   if (!ctx?.templateDraftId || !ctx?.configDraftId) return;
   try {

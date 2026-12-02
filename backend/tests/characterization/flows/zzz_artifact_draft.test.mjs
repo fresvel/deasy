@@ -35,7 +35,7 @@ import { tokenFor } from "../lib/auth.mjs";
 import { normalize } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
-import { cleanupDraftArtifactByCode, findDeliverableByCode, closeDb } from "../lib/db.mjs";
+import { cleanupDraftArtifactByCode, findDeliverableByCode, versionVigenteDeLaLinea, esBorradorDeLaLineaDe, closeDb } from "../lib/db.mjs";
 import { FIXTURE, USERS } from "../config.mjs";
 
 const SUITE = "artifact_draft";
@@ -78,10 +78,14 @@ const FILL_WORKFLOW = JSON.stringify({
 // segunda corrida sin reset daría otro id). Todo lo demás se fija literal a propósito.
 const DRAFT_OPTS = { extraMask: ["id"] };
 
+// La versión destino se resuelve en el `before`: es la VIGENTE de la línea del fixture, y el
+// servidor cuelga la plantilla de su borrador de trabajo (ver `versionVigenteDeLaLinea`).
+let destino = String(FIXTURE.definitionId);
+
 const draftForm = (overrides = {}) => ({
   display_name: NAMES.happy,
   owner_cedula: USERS.admin.cedula,
-  process_definition_id: String(FIXTURE.definitionId),
+  process_definition_id: destino,
   fill_workflow: FILL_WORKFLOW,
   pdf_file: REFERENCE_PDF,
   ...overrides,
@@ -89,6 +93,7 @@ const draftForm = (overrides = {}) => ({
 
 before(async () => {
   await waitForReady();
+  destino = String(await versionVigenteDeLaLinea(FIXTURE.definitionId));
   // Idempotencia: si una corrida anterior murió a medias, los restos se limpian antes de empezar.
   for (const code of Object.values(CODES)) {
     await cleanupDraftArtifactByCode(code);
@@ -178,7 +183,7 @@ test("el borrador creado queda en lifecycle_state=draft y vinculado al proceso",
   matchSnapshot(SUITE, "crear_efectos", {
     lifecycle_state: created?.lifecycle_state ?? null,
     storage_version: created?.storage_version ?? null,
-    vinculado_al_proceso: Number(link?.process_definition_id) === FIXTURE.definitionId,
+    vinculado_al_proceso: await esBorradorDeLaLineaDe(Number(link?.process_definition_id), FIXTURE.definitionId),
     item_mode: link?.item_mode ?? null,
   });
 });

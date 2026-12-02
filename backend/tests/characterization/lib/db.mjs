@@ -120,7 +120,20 @@ export async function cleanupDraftArtifactByCode(code) {
       // Los vínculos se van, pero sus recorridos ya NO cuelgan de ellos: desde la fase 2 del
       // frente 24 `vinculo_id` no existe y el único portador autorado es `edicion_id`, que limpia
       // el bloque de abajo. Aquí había cuatro DELETE por el portador muerto.
-      await query("DELETE FROM vinculos WHERE id = ANY($1::int[])", [linkIds]);
+      //
+      // ⚠️ EL CANDADO SE APARTA SÓLO PARA LIMPIAR (frente 25, F25.P4.T8). La base ya no deja tocar
+      // los vínculos de una versión que no es borrador, y `zz_template_lifecycle` ACTIVA la versión
+      // en la que coló su plantilla: sin apartarlo, sus restos no se podrían quitar nunca. Es lo
+      // único que este limpiador hace que el producto no puede hacer, y va en una sola cadena para
+      // que el candado vuelva aunque el borrado falle. Los ids son enteros leídos de la base.
+      const ids = linkIds.map(Number).filter(Number.isInteger).join(", ");
+      await query(`
+        BEGIN;
+        ALTER TABLE vinculos DISABLE TRIGGER trg_vinculo_solo_en_borrador;
+        DELETE FROM vinculos WHERE id IN (${ids});
+        ALTER TABLE vinculos ENABLE TRIGGER trg_vinculo_solo_en_borrador;
+        COMMIT;
+      `);
     }
 
     // LA RECETA. `fk_pasos_declarados_edicion` NO es ON DELETE CASCADE --no se borra una edicion que
@@ -340,4 +353,37 @@ export async function restoreFillRequestFixture(snapshot) {
     "UPDATE document_versions SET status = $2, working_file_path = $3 WHERE id = $1",
     [snapshot.document_version_id, snapshot.dv_status, snapshot.working_file_path],
   );
+}
+
+
+// --- La versión en la que una prueba puede colgar una plantilla ---------------------------------
+//
+// Desde F25.P4.T8 una plantilla sólo se enlaza a una versión en BORRADOR: la vigente es una foto y
+// la retirada también. Las pruebas que crean plantillas apuntaban a `FIXTURE.definitionId`, que
+// `zz_template_lifecycle` deja retirada. Lo que mandan ahora es la versión VIGENTE de esa misma
+// línea, y el servidor cuelga la plantilla del borrador de trabajo de la línea (lo prepara si no
+// existe), que es lo que hace la pantalla.
+export async function versionVigenteDeLaLinea(definitionId) {
+  const rows = await query(
+    `SELECT vigente.id
+       FROM process_definition_versions dada
+       INNER JOIN process_definition_versions vigente
+               ON vigente.linea_id = dada.linea_id AND vigente.status = 'active'
+      WHERE dada.id = $1`,
+    [definitionId],
+  );
+  if (!rows.length) throw new Error(`La línea de la versión ${definitionId} no tiene versión vigente.`);
+  return Number(rows[0].id);
+}
+
+// ¿Las dos versiones son de la misma línea? Y además, ¿la primera es un borrador?
+export async function esBorradorDeLaLineaDe(definitionId, otraDefinitionId) {
+  const rows = await query(
+    `SELECT 1
+       FROM process_definition_versions una
+       INNER JOIN process_definition_versions otra ON otra.linea_id = una.linea_id
+      WHERE una.id = $1 AND otra.id = $2 AND una.status = 'draft'`,
+    [definitionId, otraDefinitionId],
+  );
+  return rows.length === 1;
 }
