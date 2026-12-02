@@ -22,7 +22,7 @@
 // excepciones de negocio llevan su codigo (403 "no puedes", 409 "ya esta iniciado") via
 // errors/HttpError.js. Estos casos son ahora la regresion que impide volver al 500.
 
-import { test, before } from "node:test";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { get, post, put } from "../lib/http.mjs";
 import { tokenFor } from "../lib/auth.mjs";
@@ -30,6 +30,9 @@ import { snapshotShape } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { FIXTURE } from "../config.mjs";
+import { query } from "../lib/db.mjs";
+import { closePostgresPool, conTransaccion } from "../../../config/postgres.js";
+import { ensureDocumentForTaskItem } from "../../../services/admin/generation/documents.js";
 
 const SUITE = "task_generation";
 
@@ -43,6 +46,11 @@ const USUARIO_ID = FIXTURE.usuarioPersonId;
 
 before(async () => {
   await waitForReady();
+});
+
+// El pool de la aplicación lo abre `crearItem` (abajo); sin cerrarlo, el proceso del test no termina.
+after(async () => {
+  await closePostgresPool();
 });
 
 // ─── 1. Estado ANTES de lanzar (getTermLaunchStatus / getDefinitionLaunchInfo) ───
@@ -212,28 +220,35 @@ test("un usuario NO puede acceder al entregable de otro dentro de su misma tarea
   assert.ok(tarea, "no hay tarea del sistema en la unidad del usuario: ¿corrió el lanzamiento?");
 
   // Dos entregables en LA MISMA tarea: uno del usuario, otro de una persona distinta.
+  //
+  // ⚠️ SE FABRICAN POR DEBAJO DE LA API DESDE F33.P4.T4. Hasta entonces era un
+  // `POST /admin/sql/task_items` del admin, que pasaba porque `isAdmin` concedía cualquier acción,
+  // también `ejecucion.crear`, que el catálogo NO declara: crear el trabajo de otra persona no se
+  // abre a nadie (D-25, «ver no es actuar»). Aquí se hace lo mismo que hacía ese POST: la fila
+  // (con lo que el hook `beforeCreate` heredaba de la tarea) y su primera versión
+  // (`afterInsertTx` -> `ensureDocumentForTaskItem`).
   const crearItem = async (responsiblePositionId, titulo, sortOrder) => {
-    const res = await post("/admin/sql/task_items", {
-      token: admin,
-      body: {
-        task_id: tarea.id,
-        vinculo_id: 1, // obligatorio: es la UNICA fuente de la plantilla
-        // `edicion_id: 1` iba aqui hasta el 2026-10-04 (frente 23, F2.1). Era una copia
-        // del vinculo de la linea de arriba, y la columna se retiro.
-        start_date: "2026-01-01",       // obligatorio ("Inicio entregable")
-        responsible_position_id: responsiblePositionId,
-        // El indice unico uq_task_items_defined_target es (task, pdt, target_position, target_person):
-        // cada entregable debe apuntar a SU puesto, o los dos colisionan.
-        target_position_id: responsiblePositionId,
-        origin_kind: "process_defined",
-        sort_order: sortOrder,
-        title: titulo,
-      },
+    const [fila] = await query(
+      `INSERT INTO task_items (task_id, vinculo_id, start_date, end_date, responsible_position_id,
+                               origin_kind, sort_order, title)
+       VALUES ($1, 1, '2026-01-01', $2, $3, 'process_defined', $4, $5)
+       RETURNING id`,
+      [tarea.id, tarea.end_date ?? null, responsiblePositionId, sortOrder, titulo]
+    );
+    const id = Number(fila?.id);
+    assert.ok(id, `no pude crear el task_item ${titulo}`);
+    await conTransaccion(async (conexion) => {
+      const [filas] = await conexion.query(
+        `SELECT ti.id, ti.task_id, ti.vinculo_id, pdt.edicion_id, ti.start_date, ti.end_date, ti.user_started_at
+         FROM task_items ti
+         LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+         WHERE ti.id = ?
+         LIMIT 1`,
+        [id]
+      );
+      await ensureDocumentForTaskItem(conexion, filas[0]);
     });
-    assert.ok(res.status < 400, `no pude crear el task_item: ${JSON.stringify(res.body)}`);
-    const id = res.body?.insertId ?? res.body?.id;
-    assert.ok(id, "sin id del task_item creado");
-    return Number(id);
+    return id;
   };
 
   const mioId = await crearItem(FIXTURE.unitPositionId, "Mi entregable (test IDOR)", 90);

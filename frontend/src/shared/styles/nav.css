@@ -261,7 +261,6 @@
        decir «estás aquí» de la misma forma. El modelo era el seleccionado del menú superior, que se
        retiró en F33.P3.T6 (2026-12-01); la receta queda aquí. */
     .deasy-nav-item--active,
-    .deasy-nav-item.router-link-active,
     .deasy-nav-item--subtle-active {
         @apply rounded-none border border-transparent font-semibold;
         background: transparent;
@@ -270,7 +269,6 @@
     }
 
     .deasy-nav-item--active:hover,
-    .deasy-nav-item.router-link-active:hover,
     .deasy-nav-item--subtle-active:hover {
         background: var(--chrome-realce);
         color: var(--color-white);
@@ -278,8 +276,7 @@
 
     /* El icono de lo seleccionado no cambia de caja: lo marca la línea, no un segundo realce. */
     .deasy-nav-item--active .deasy-nav-item__icon,
-    .deasy-nav-item--subtle-active .deasy-nav-glyph,
-    .deasy-nav-item.router-link-active .deasy-nav-item__icon {
+    .deasy-nav-item--subtle-active .deasy-nav-glyph {
         color: var(--color-white);
         border-color: transparent;
         background: var(--chrome-realce);

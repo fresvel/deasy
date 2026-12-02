@@ -2,7 +2,7 @@
 //
 // accessControl.js es el ESPEJO de backend/services/auth/RbacService.js: decide qué se muestra en la UI
 // con la misma regla que el backend usa para decidir qué se permite (el permiso `recurso.accion` está en
-// la lista, o `access.isAdmin`). Desde F33.P3.T1 no hay roles, ni comodín `manage`, ni predicados por
+// la lista EFECTIVA, que para el administrador ya trae lo que `isAdmin` le concede: F33.P4.T4). Desde F33.P3.T1 no hay roles, ni comodín `manage`, ni predicados por
 // rol: `puede` y los tres perfiles, deducidos de los permisos.
 //
 // Todas las funciones aceptan `user` por parámetro, así que se prueban sin localStorage.
@@ -18,6 +18,7 @@ import {
   resolveAdminTableResource,
   canReadAdminTable,
   canCreateAdminTable,
+  canDeleteAdminTable,
   canWriteAdminTable,
   tieneEspacioDeUsuario,
   gestionaProcesos,
@@ -39,8 +40,15 @@ const cuenta = ({ isAdmin = false, roleCodes = [], permissions = [] }) =>
   ({ access: { isAdmin, roleCodes, permissions }, permissions })
 const USUARIO = cuenta({ roleCodes: ['usuario'], permissions: PROPIOS })
 const GESTOR = cuenta({ roleCodes: ['usuario', 'procesos'], permissions: [...PROPIOS, ...DE_PROCESOS] })
-// El administrador tiene en su lista TODO el catálogo, lo propio incluido; aquí basta una muestra.
-const ADMIN = cuenta({ isAdmin: true, roleCodes: ['administrador', 'usuario'], permissions: [...PROPIOS, ...DE_PROCESOS, 'seguridad.leer', 'seguridad.crear'] })
+// El administrador recibe la lista EFECTIVA (F33.P4.T4): su rol Usuario da lo propio y `isAdmin`, cada
+// acción DECLARADA de cada recurso de configuración. Aquí basta una muestra; `ejecucion` sólo declara
+// leer y editar.
+const CONFIGURACION_DEL_ADMIN = ['procesos.leer', 'procesos.crear', 'procesos.editar', 'procesos.borrar',
+  'plantillas.leer', 'plantillas.crear', 'plantillas.editar', 'plantillas.borrar', 'plantillas.codigo',
+  'lanzamientos.leer', 'lanzamientos.crear', 'estructura.leer', 'estructura.crear', 'estructura.editar',
+  'estructura.borrar', 'puestos.leer', 'puestos.crear', 'puestos.editar', 'puestos.borrar',
+  'ejecucion.leer', 'ejecucion.editar', 'seguridad.leer', 'seguridad.crear', 'seguridad.editar', 'seguridad.borrar']
+const ADMIN = cuenta({ isAdmin: true, roleCodes: ['administrador', 'usuario'], permissions: [...PROPIOS, ...CONFIGURACION_DEL_ADMIN] })
 
 describe('getUserPermissions', () => {
   test('funde access.permissions y permissions, sin duplicados', () => {
@@ -60,8 +68,20 @@ describe('puede', () => {
     expect(puede('estructura', 'borrar', { permissions: ['estructura.crear'] })).toBe(false)
   })
 
-  test('a la cuenta con access.isAdmin (lo calcula el backend) le concede la configuración, sin mirar la lista', () => {
-    expect(puede('cualquier', 'cosa', cuenta({ isAdmin: true }))).toBe(true)
+  // F33.P4.T4 (D-25, «cada recurso con sólo sus acciones»): `isAdmin` ya no vale por cualquier
+  // acción. La lista la manda el backend efectiva; aquí sólo se mira la lista.
+  test('isAdmin por sí solo no concede nada: decide la lista efectiva que manda el backend', () => {
+    expect(puede('cualquier', 'cosa', cuenta({ isAdmin: true }))).toBe(false)
+    expect(puede('estructura', 'crear', cuenta({ isAdmin: true }))).toBe(false)
+    expect(puede('estructura', 'crear', ADMIN)).toBe(true)
+  })
+
+  test('el administrador no ve acciones que el catálogo no declara (ejecucion: leer y editar)', () => {
+    expect(puede('ejecucion', 'leer', ADMIN)).toBe(true)
+    expect(puede('ejecucion', 'editar', ADMIN)).toBe(true)
+    expect(puede('ejecucion', 'crear', ADMIN)).toBe(false)
+    expect(puede('ejecucion', 'borrar', ADMIN)).toBe(false)
+    expect(puedeEscribir('bitacora', ADMIN)).toBe(false)
   })
 
   test('isAdmin NO abre lo propio: sólo lo da el permiso en la lista (F33.P2.T7)', () => {
@@ -183,6 +203,10 @@ describe('isTraceabilityTable', () => {
     expect(isTraceabilityTable('task_items')).toBe(true)
     expect(isTraceabilityTable('cargos')).toBe(false)
   })
+
+  test('document_version_uploads es de trazabilidad: la escribe DeliverableUploadService (F33.P4.T4)', () => {
+    expect(isTraceabilityTable('document_version_uploads')).toBe(true)
+  })
 })
 
 describe('canReadAdminTable / canCreateAdminTable', () => {
@@ -216,6 +240,13 @@ describe('canWriteAdminTable', () => {
   test('Procesos ve sólo procesos, plantillas y lanzamientos; lo que sólo lee no sale', () => {
     expect(visibles(GESTOR)).toEqual(['processes', 'ediciones', 'process_runs'])
     expect(canReadAdminTable('units', GESTOR)).toBe(true)
+  })
+
+  test('el Administrador, en document_version_uploads (ejecucion), lee y edita pero no crea ni borra', () => {
+    registrarRecursosDeTablas([{ table: 'document_version_uploads', resource: 'ejecucion' }])
+    expect(canReadAdminTable('document_version_uploads', ADMIN)).toBe(true)
+    expect(canCreateAdminTable('document_version_uploads', ADMIN)).toBe(false)
+    expect(canDeleteAdminTable('document_version_uploads', ADMIN)).toBe(false)
   })
 
   test('el Administrador las ve todas', () => {

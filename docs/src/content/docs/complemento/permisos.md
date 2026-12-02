@@ -89,10 +89,14 @@ de la plantilla) va aparte porque es código que se ejecuta: el rol Procesos edi
 tiene.
 :::
 
-**Ya no hay comodín.** La acción `manage` desapareció con el catálogo viejo. El administrador pasa
-cualquier comprobación de **configuración** porque `RbacService` lo reconoce por el **código** de su
-rol (`isAdmin`), y además tiene concedidos sus 53 permisos. **Lo propio no**: desde F33.P2.T7 su rol no
-tiene ningún permiso de lo propio e `isAdmin` no los abre; lo propio lo da sólo el rol Usuario.
+**Ya no hay comodín.** La acción `manage` desapareció con el catálogo viejo. `RbacService` reconoce
+al administrador por el **código** de su rol (`isAdmin`) y le da los **53 permisos que el catálogo
+declara** para los recursos de configuración, aunque alguien se los quite al rol en la base; **ni uno
+más**: una acción que su recurso no declara —`ejecucion.crear`, `ejecucion.borrar`,
+`datos_sensibles.crear`— no la tiene nadie, tampoco él (F33.P4.T4; hasta entonces `isAdmin` valía por
+cualquier acción). Esos permisos llegan en la lista `permissions` del login y de `/users/me`, que es
+la que lee el frontend. **Lo propio no**: desde F33.P2.T7 su rol no tiene ningún permiso de lo propio
+e `isAdmin` no los abre; lo propio lo da sólo el rol Usuario.
 
 :::note[Una unicidad declarada dos veces]
 `permissions` lleva **dos** índices únicos: `uq_permissions_resource_action` sobre

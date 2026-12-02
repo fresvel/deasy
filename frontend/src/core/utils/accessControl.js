@@ -61,11 +61,13 @@ export const getUserPermissions = (user = getStoredUser()) => {
 // ── QUIÉN PUEDE QUÉ: UNA SOLA DEFINICIÓN (F33.P3.T1, D-21) ─────────────────────────────────────────
 //
 // ESPEJO de `RbacService.hasPermission`/`can` (backend/services/auth/RbacService.js): esto sólo decide
-// qué se ENSEÑA; qué se PERMITE lo decide el backend. La regla es la misma a los dos lados:
-//   · el permiso `recurso.accion` está en la lista de la cuenta, o
-//   · la cuenta es administradora (`access.isAdmin`, que CALCULA EL BACKEND por el código del rol) y el
-//     recurso NO es de lo propio: el administrador sólo administra (ampliación de D-25, F33.P2.T7);
-//     lo propio exige el permiso en la lista, que sólo da el rol Usuario.
+// qué se ENSEÑA; qué se PERMITE lo decide el backend. Aquí se mira SÓLO LA LISTA: el permiso
+// `recurso.accion` está en los permisos de la cuenta. La lista la manda el backend ya EFECTIVA
+// (F33.P4.T4): al administrador le añade lo que `isAdmin` le concede, que son los permisos que el
+// catálogo DECLARA y no son de lo propio. Hasta el 2026-12-01 aquí `isAdmin` valía por cualquier
+// acción no propia, también las que el catálogo no declara, y el admin veía «Agregar», «Editar» y
+// «Eliminar» en tablas de `ejecucion`, que sólo declara leer y editar (contra D-25). El frontend no
+// tiene catálogo, así que no puede reproducir esa regla: la recibe hecha.
 //
 // Aquí no se nombra ningún rol, ni por nombre ni por código. Hasta el 2026-12-01 había una lista de
 // roles (`hasAnyRole`), el comodín `recurso.manage` (el catálogo de D-25 ya no lo tiene: un comodín que
@@ -76,7 +78,6 @@ const esAdministrador = (user) => user?.access?.isAdmin === true;
 
 export const puede = (recurso, accion, user = getStoredUser()) => {
   if (!recurso || !accion) return false;
-  if (esAdministrador(user) && !esPropio(recurso)) return true;
   return getUserPermissions(user).includes(`${recurso}.${accion}`);
 };
 
@@ -90,7 +91,7 @@ const algunPermiso = (user, cumple) =>
   getUserPermissions(user).some((permiso) => cumple(...separar(permiso)));
 
 export const puedeEscribir = (recurso, user = getStoredUser()) =>
-  Boolean(recurso) && ((esAdministrador(user) && !esPropio(recurso)) || algunPermiso(user, (r, a) => r === recurso && a !== LEER));
+  Boolean(recurso) && algunPermiso(user, (r, a) => r === recurso && a !== LEER);
 
 // ── LOS TRES PERFILES, DEDUCIDOS DE LOS PERMISOS ─────────────────────────────────────────────────
 //
@@ -132,6 +133,8 @@ export const TRACEABILITY_TABLES = new Set([
   "task_items",
   "task_item_tenures",
   "document_versions",
+  // Las subidas de cada versión: las escribe `DeliverableUploadService` al entregar, nunca /admin.
+  "document_version_uploads",
   // LA EJECUCION DEL RECORRIDO, que son DOS tablas desde el paso 4 de la fase 4 del frente 24.
   // Eran cuatro --instancia y solicitud, por lado-- y las cuatro se retiraron.
   "recorridos",

@@ -129,6 +129,25 @@ describe("AppNavGroups", () => {
     expect(cabecera.get("span.truncate").text()).toBe("Dossier profesional");
   });
 
+  // F33.P4.T4: RouterLink pone `aria-current="page"` cuando la ruta coincide, y no compara la query.
+  // En /home, «Mis procesos» (`?section=processes`) se anunciaba como página actual en la portada.
+  it("aria-current sale de `entrada.active`, no del router", async () => {
+    await router.push("/perfil");
+    const w = montar({ groups: suelto([
+      { key: "q", label: "Con query", icon: Icono, to: { name: "perfil", query: { section: "x" } } },
+      { key: "a", label: "Activa", icon: Icono, to: "/", active: true },
+      { key: "b", label: "Botón activo", icon: Icono, active: true }
+    ]) });
+    const [conQuery, activa, boton] = w.findAll(".deasy-nav-item");
+    expect(conQuery.attributes("aria-current")).toBeUndefined();
+    expect(activa.attributes("aria-current")).toBe("page");
+    expect(boton.attributes("aria-current")).toBe("page");
+    // Ni las clases del router: lo seleccionado lo pinta sólo `deasy-nav-item--active`.
+    expect(conQuery.classes()).not.toContain("router-link-active");
+    expect(conQuery.classes()).not.toContain("router-link-exact-active");
+    expect(activa.classes()).toContain("deasy-nav-item--active");
+  });
+
   it("un grupo sin título pone sus entradas directamente en la sección", () => {
     const w = montar({ groups: suelto([{ key: "a", label: "A", icon: Icono }]) });
     const seccion = w.get(".deasy-nav-section");

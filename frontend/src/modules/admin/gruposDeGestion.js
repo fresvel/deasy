@@ -75,6 +75,13 @@ export const tablasDelAmbito = (ambito, tablas = [], user) => [
   ...(AMBITOS_DE_GESTION[ambito]?.trazabilidad ? tablasDelSistema(tablas, user) : [])
 ];
 
+// UNA SECCIÓN SIN NADA QUE ENSEÑAR NO SE ABRE (F33.P4.T4). Quien escribe la URL de una sección
+// --/procesos/documentos, para el gestor-- que la cuenta no puede usar recibía una pantalla con su
+// cabecera y ningún panel. `secciones` son los paneles de la pantalla (`{ items }`): si ninguno tiene
+// tarjetas, la vista vuelve a la portada de su ámbito.
+export const seccionSinContenido = (secciones = []) =>
+  secciones.every((seccion) => !seccion?.items?.length);
+
 export const grupoTieneTablas = (grupo, tablasVisibles = []) => {
   const categorias = [...grupo.main, ...grupo.support];
   return tablasVisibles.some((tabla) => categorias.includes(tabla.category));

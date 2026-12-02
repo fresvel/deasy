@@ -33,7 +33,7 @@ El sistema reconoce sus roles por el código y no por el nombre por una razón m
 2026-12-01 `/setup` contaba administradores buscando el texto `AdminSistema`, así que renombrar el rol
 reabría la instalación. Hoy el rol base que recibe quien no tiene ninguno se busca por código
 (`backend/services/auth/RbacService.js:65`), y el administrador también (`isAdmin`, en la línea 92 del
-mismo fichero). `isAdmin` abre la configuración pero no lo propio (F33.P2.T7).
+mismo fichero). `isAdmin` abre la configuración pero no lo propio (F33.P2.T7), y de la configuración sólo las acciones que el catálogo declara (F33.P4.T4).
 
 Un rol de área **no necesita que nadie lo reconozca por su código**. Las rutas deciden por permiso, no
 por rol, así que un rol nuevo funciona por lo que se le concede. Las tres constantes de código

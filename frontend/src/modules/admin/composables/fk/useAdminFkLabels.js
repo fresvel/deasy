@@ -1,5 +1,6 @@
 import axios from "@/core/services/httpClient";
 import { API_ROUTES } from "@/core/config/apiConfig";
+import { canReadAdminTable } from "@/core/utils/accessControl.js";
 
 export function useAdminFkLabels({
   fkLabelCache,
@@ -26,6 +27,14 @@ export function useAdminFkLabels({
       return;
     }
     if (fkLabelCache.value[tableName]?.[id] !== undefined) {
+      return;
+    }
+    // UNA TABLA QUE LA CUENTA NO PUEDE LEER NO SE PIDE (F33.P4.T4). El gestor ve en `process_runs` la
+    // columna «Creada por», que apunta a `persons`, y su rol no tiene `personas.leer` (decisión 5 de
+    // D-25): pedir la etiqueta era un 403 seguro en cada carga. La celda se queda con el id, que es lo
+    // mismo que enseña cuando la petición falla.
+    if (!canReadAdminTable(tableName)) {
+      setFkLabel(tableName, id, String(id));
       return;
     }
     try {

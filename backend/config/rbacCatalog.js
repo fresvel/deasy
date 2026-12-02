@@ -153,6 +153,18 @@ export const recursosVedadosA = (roleCode) => {
     .map((resource) => resource.code);
 };
 
+// LO QUE `isAdmin` CONCEDE, Y NADA MAS (F33.P4.T4): los permisos que EXISTEN en el catalogo y no son de
+// un ambito vedado al administrador. Hasta el 2026-12-01 `isAdmin` valia por CUALQUIER `recurso.accion`
+// que no fuera de lo propio, tambien por las que el catalogo no declara: el admin veia «Agregar»,
+// «Editar» y «Eliminar» sobre `document_version_uploads`, cuyo recurso (`ejecucion`) solo declara leer
+// y editar. Contra D-25: cada recurso con solo sus acciones.
+export const permisosDelAdministrador = () => {
+  const vedados = recursosVedadosA(ADMIN_ROLE_CODE);
+  return PERMISSION_CATALOG
+    .filter((permiso) => !vedados.includes(permiso.resourceCode))
+    .map((permiso) => permiso.code);
+};
+
 // Las concesiones de D-25, por CODIGO de rol.
 export const ROLE_PERMISSION_MATRIX = {
   [ADMIN_ROLE_CODE]: todasLasAcciones((resource) => resource.ambito === "configuracion"),

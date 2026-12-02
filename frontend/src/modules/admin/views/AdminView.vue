@@ -126,6 +126,7 @@ import {
   AMBITOS_DE_GESTION,
   TODOS_LOS_GRUPOS,
   cargarCatalogoDeTablas,
+  seccionSinContenido,
   slugifySection,
   tablasDelSistema,
   tablasEditables
@@ -730,6 +731,11 @@ const fetchMeta = async () => {
   metaError.value = "";
   try {
     tables.value = await cargarCatalogoDeTablas();
+    // Una sección abierta por URL sin ninguna tarjeta para esta cuenta vuelve a la portada del ámbito
+    // (`seccionSinContenido`). `replace`: la URL vacía no se queda en el historial.
+    if (showSectionIndex.value && seccionSinContenido(seccionesDeLaSeccion.value)) {
+      router.replace({ name: AMBITO.ruta }).catch(() => {});
+    }
   } catch (error) {
     metaError.value = error?.response?.data?.message || "No se pudo cargar el catalogo.";
   } finally {

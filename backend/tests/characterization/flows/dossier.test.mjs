@@ -10,11 +10,12 @@
 
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { get, post, del } from "../lib/http.mjs";
+import { get, post } from "../lib/http.mjs";
 import { tokenFor } from "../lib/auth.mjs";
 import { snapshotShape } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
+import { query } from "../lib/db.mjs";
 
 const SUITE = "dossier";
 const CEDULA = "1122334459";
@@ -47,18 +48,22 @@ test("GET /dossier/:cedula con el número repetido en dos personas -> 409, no 40
   const paisId = (Array.isArray(paises.body) ? paises.body : [])[0]?.id;
   assert.ok(paisId, "hace falta un país distinto del de la institución");
 
-  const gemelo = await post("/admin/sql/documentos_identidad", {
-    token,
-    body: { person_id: 2, tipo: "pasaporte", pais_id: paisId, numero: CEDULA }
-  });
-  const creadoId = gemelo.body?.id;
-  assert.ok(creadoId, `no se pudo fabricar la colisión: ${JSON.stringify(gemelo.body)}`);
+  //
+  // ⚠️ SE FABRICA POR DEBAJO DE LA API DESDE F33.P4.T4. Era un `POST /admin/sql/documentos_identidad`
+  // del admin, que pasaba porque `isAdmin` concedía cualquier acción; el catálogo da a
+  // `datos_sensibles` sólo leer y editar. La tabla no tiene hooks en el editor: el INSERT es lo mismo.
+  const [gemelo] = await query(
+    `INSERT INTO documentos_identidad (person_id, tipo, pais_id, numero) VALUES (2, 'pasaporte', $1, $2) RETURNING id`,
+    [paisId, CEDULA]
+  );
+  const creadoId = gemelo?.id;
+  assert.ok(creadoId, "no se pudo fabricar la colisión");
 
   const conColision = await get(`/dossier/${CEDULA}`, { token });
   matchSnapshot(SUITE, "dossier_numero_ambiguo", snapshotShape(conColision));
   assert.equal(conColision.status, 409, "con dos personas detrás, el expediente no se resuelve");
 
-  await del("/admin/sql/documentos_identidad", { token, body: { keys: { id: creadoId } } });
+  await query(`DELETE FROM documentos_identidad WHERE id = $1`, [creadoId]);
   const despues = await get(`/dossier/${CEDULA}`, { token });
   assert.equal(despues.status, 200, "retirada la colisión, vuelve a leerse");
 });

@@ -1,5 +1,5 @@
 import { getPostgresPool } from "../../config/postgres.js";
-import { ADMIN_ROLE_CODE, BASE_ROLE_CODE, PROCESOS_ROLE_CODE, recursosVedadosA } from "../../config/rbacCatalog.js";
+import { ADMIN_ROLE_CODE, BASE_ROLE_CODE, PROCESOS_ROLE_CODE, permisosDelAdministrador } from "../../config/rbacCatalog.js";
 
 const uniqueStrings = (values = []) =>
   [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))];
@@ -79,9 +79,15 @@ export default class RbacService {
     }
 
     const roleIds = uniqueStrings(roles.map((role) => role.id));
-    const permissions = roleIds.length ? await this.getPermissionsForRoles(roleIds) : [];
+    const concedidos = roleIds.length ? await this.getPermissionsForRoles(roleIds) : [];
     const roleNames = uniqueStrings(roles.map((role) => role.name));
     const roleCodes = uniqueStrings(roles.map((role) => role.code));
+    const isAdmin = roleCodes.includes(ADMIN_ROLE_CODE);
+
+    // `permissions` es la lista EFECTIVA (F33.P4.T4): al administrador se le añaden los permisos que
+    // `isAdmin` le concede aunque su rol no los tenga en la base. Asi el frontend decide solo por la
+    // lista, sin un catalogo propio ni un comodin. Se añaden al final para no reordenar los de la base.
+    const permissions = isAdmin ? uniqueStrings([...concedidos, ...permisosDelAdministrador()]) : concedidos;
 
     return {
       roles,
@@ -89,7 +95,7 @@ export default class RbacService {
       roleCodes,
       primaryRole: roleNames[0] || null,
       permissions,
-      isAdmin: roleCodes.includes(ADMIN_ROLE_CODE)
+      isAdmin
     };
   }
 
@@ -175,12 +181,15 @@ export default class RbacService {
   // Hasta el 2026-12-01 `isAdmin` valia por cualquier permiso, asi que una cuenta con solo el rol
   // Administrador tenia espacio de trabajo aunque su rol no tuviera ningun `mi_*`. Ahora lo propio lo
   // da solo el permiso, y el permiso solo lo da el rol Usuario.
+  //
+  // `isAdmin` SOLO CONCEDE LO QUE EL CATALOGO DECLARA (F33.P4.T4, D-25 «cada recurso con solo sus
+  // acciones»): `permisosDelAdministrador()`. Hasta el 2026-12-01 concedia cualquier `recurso.accion`
+  // no propio, tambien las que no existen (`ejecucion.crear`, `ejecucion.borrar`).
   hasPermission(access, permissionCode) {
     if (!permissionCode) return false;
     if (Boolean(access?.permissions?.includes(permissionCode))) return true;
     if (!access?.isAdmin) return false;
-    const recurso = String(permissionCode).split(".")[0];
-    return !recursosVedadosA(ADMIN_ROLE_CODE).includes(recurso);
+    return permisosDelAdministrador().includes(String(permissionCode));
   }
 
   can(access, resource, action) {

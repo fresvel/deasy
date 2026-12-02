@@ -48,9 +48,9 @@
     }
   },
   "create_error_tarea_sin_configuracion": {
-    "status": 400,
+    "status": 403,
     "body": {
-      "message": "La configuracion de proceso seleccionada no existe."
+      "message": "No tienes permiso ejecucion.crear para esta operacion."
     }
   },
   "create_error_unit_relations_consigo_misma": {

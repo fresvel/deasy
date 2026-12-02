@@ -15,9 +15,19 @@ const rbac = new RbacService(null);
 
 // --- hasPermission -----------------------------------------------------------
 
-test("hasPermission concede a un access con isAdmin lo que no es propio, sin mirar la lista", () => {
-  assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "cualquier.cosa"), true);
+test("hasPermission concede a un access con isAdmin lo que el catalogo declara y no es propio, sin mirar la lista", () => {
   assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "personas.leer"), true);
+  assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "ejecucion.editar"), true);
+  assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "plantillas.codigo"), true);
+});
+
+// F33.P4.T4 (D-25, «cada recurso con solo sus acciones»): `isAdmin` no inventa acciones. `ejecucion`
+// declara leer y editar; crear y borrar no existen, y el administrador tampoco los tiene.
+test("isAdmin NO concede una accion que el catalogo no declara", () => {
+  const admin = { isAdmin: true, permissions: [] };
+  for (const codigo of ["ejecucion.crear", "ejecucion.borrar", "bitacora.editar", "lanzamientos.borrar", "cualquier.cosa"]) {
+    assert.equal(rbac.hasPermission(admin, codigo), false, codigo);
+  }
 });
 
 // F33.P2.T7: el Administrador solo administra. `isAdmin` no abre lo propio; lo abre el permiso, que
@@ -76,8 +86,10 @@ test("can rechaza recurso o acción vacíos", () => {
   assert.equal(rbac.can(access, "units", ""), false);
 });
 
-test("can concede todo a un admin vía el corto-circuito de hasPermission", () => {
-  assert.equal(rbac.can({ isAdmin: true }, "loquesea", "create"), true);
+test("can concede a un admin, por isAdmin, solo las acciones declaradas del recurso", () => {
+  assert.equal(rbac.can({ isAdmin: true }, "estructura", "crear"), true);
+  assert.equal(rbac.can({ isAdmin: true }, "ejecucion", "crear"), false);
+  assert.equal(rbac.can({ isAdmin: true }, "loquesea", "create"), false);
 });
 
 // --- Ya no hay decisión por rol (F33.P2.T4) -----------------------------------
@@ -108,6 +120,16 @@ test("getUserAccess: un administrador RENOMBRADO sigue siendo administrador", as
   assert.equal(access.isAdmin, true);
   assert.deepEqual(access.roleCodes, ["administrador"]);
   assert.deepEqual(access.roleNames, ["Dirección del sistema"]);
+});
+
+test("getUserAccess: la lista del administrador es la EFECTIVA, sus concedidos primero y luego el catalogo de configuracion", async () => {
+  const pool = poolCon({ asignados: [{ id: 1, code: "administrador", name: "Administrador" }, { id: 3, code: "usuario", name: "Usuario" }], permisos: ["seguridad.leer", "mi_cuenta.leer"] });
+  const access = await new RbacService(pool).getUserAccess(7);
+  assert.deepEqual(access.permissions.slice(0, 2), ["seguridad.leer", "mi_cuenta.leer"]);
+  assert.ok(access.permissions.includes("ejecucion.editar"));
+  assert.ok(!access.permissions.includes("ejecucion.crear"));
+  assert.ok(!access.permissions.includes("mis_tareas.crear"), "lo propio no se añade");
+  assert.equal(access.permissions.filter((p) => p === "seguridad.leer").length, 1, "sin duplicados");
 });
 
 test("getUserAccess: sin rol vigente recibe el rol BASE, buscado por su código y no por su nombre", async () => {

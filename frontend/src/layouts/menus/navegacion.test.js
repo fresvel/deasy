@@ -12,7 +12,22 @@ const PROPIOS = [
   "mi_cuenta.leer", "mi_dossier.borrar", "mi_dossier.crear", "mi_dossier.editar", "mi_dossier.leer",
   "mis_documentos.leer", "mis_tareas.crear", "mis_tareas.editar", "mis_tareas.leer"
 ];
-const ADMIN = { access: { isAdmin: true, permissions: [...PROPIOS, "seguridad.crear", "procesos.crear"] } };
+// Lo que `isAdmin` concede, como lo manda el backend en la lista EFECTIVA (F33.P4.T4): cada acción
+// DECLARADA de cada recurso de configuración (`permisosDelAdministrador()` de backend/config/rbacCatalog.js).
+const CONFIGURACION_DEL_ADMIN = [
+  "procesos.leer", "procesos.crear", "procesos.editar", "procesos.borrar", "plantillas.leer",
+  "plantillas.crear", "plantillas.editar", "plantillas.borrar", "plantillas.codigo", "lanzamientos.leer",
+  "lanzamientos.crear", "ejecucion.leer", "ejecucion.editar", "estructura.leer", "estructura.crear",
+  "estructura.editar", "estructura.borrar", "correcciones.leer", "correcciones.crear", "puestos.leer",
+  "puestos.crear", "puestos.editar", "puestos.borrar", "personas.leer", "personas.crear", "personas.editar",
+  "personas.borrar", "datos_sensibles.leer", "datos_sensibles.editar", "datos_pago.leer",
+  "datos_pago.editar", "bitacora.leer", "empleo.leer", "empleo.crear", "empleo.editar", "empleo.borrar",
+  "seguridad.leer", "seguridad.crear", "seguridad.editar", "seguridad.borrar", "calendario.leer",
+  "calendario.crear", "calendario.editar", "calendario.borrar", "catalogos.leer", "catalogos.crear",
+  "catalogos.editar", "catalogos.borrar", "canales.leer", "canales.vincular", "documentos_legales.leer",
+  "documentos_legales.redactar", "documentos_legales.publicar"
+];
+const ADMIN = { access: { isAdmin: true, permissions: [...PROPIOS, ...CONFIGURACION_DEL_ADMIN] } };
 const GESTOR = {
   access: {
     isAdmin: false,
@@ -24,8 +39,8 @@ const GESTOR = {
   }
 };
 const USUARIO = { access: { isAdmin: false, permissions: [...PROPIOS] } };
-// La cuenta que sólo administra (sin el rol Usuario): el comodín, sin nada propio en su lista.
-const SOLO_ADMINISTRA = { access: { isAdmin: true, permissions: [] } };
+// La cuenta que sólo administra (sin el rol Usuario): la configuración, sin nada propio en su lista.
+const SOLO_ADMINISTRA = { access: { isAdmin: true, permissions: [...CONFIGURACION_DEL_ADMIN] } };
 
 const PARES = [
   ["Calendario", "calendario"], ["Contratos", "empleo"], ["Documentos", "ejecucion"], ["Estructura", "catalogos"],

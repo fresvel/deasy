@@ -166,6 +166,18 @@ const atributosDe = (entrada) => {
   if (entrada.to) attrs.to = entrada.to;
   else attrs.type = "button";
   if (entrada.title) attrs.title = entrada.title;
+  // `aria-current` SALE DE `entrada.active`, NO DEL ROUTER (F33.P4.T4). RouterLink lo pone él solo
+  // cuando la ruta es exacta, y no compara la query: en /home, «Mis procesos»
+  // (`{ name: 'home', query: { section: 'processes' } }`) se anunciaba como página actual en la
+  // portada. Como atributo que cae sobre el <a>, gana al que pone RouterLink; `null` lo quita.
+  attrs["aria-current"] = entrada.active ? "page" : null;
+  // Por lo mismo, sin las clases del router (`router-link-active`, `router-link-exact-active`): con
+  // ellas «Mis procesos» se PINTABA seleccionado en la portada de /home, por una regla de nav.css que
+  // las miraba. Lo seleccionado lo dice sólo `deasy-nav-item--active`. Con "" el router no pone nada.
+  if (entrada.to) {
+    attrs.activeClass = "";
+    attrs.exactActiveClass = "";
+  }
   return attrs;
 };
 

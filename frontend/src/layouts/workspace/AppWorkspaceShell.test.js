@@ -94,7 +94,8 @@ describe("el aside", () => {
   });
 
   it("quien gestiona pide el catálogo y ve sus grupos de gestión", async () => {
-    conUsuario(PROPIOS, { isAdmin: true });
+    // La lista EFECTIVA del administrador (F33.P4.T4): `isAdmin` solo ya no abre nada en la interfaz.
+    conUsuario([...PROPIOS, "personas.crear", "seguridad.crear"], { isAdmin: true });
     const { wrapper } = await montarEn("/admin/usuarios");
     expect(mockCatalogo).toHaveBeenCalledTimes(1);
     // El Administrador gestiona todo desde /admin (F33.P3.T9): no lleva «Gestión de procesos».
