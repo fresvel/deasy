@@ -1529,7 +1529,7 @@ export const SQL_TABLES = [
   {
     table: "pasos_declarados",
     label: "Pasos declarados",
-    category: "Recorrido",
+    category: "Plantillas",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
@@ -1546,7 +1546,7 @@ export const SQL_TABLES = [
   {
     table: "participantes_declarados",
     label: "Participantes declarados",
-    category: "Recorrido",
+    category: "Plantillas",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },

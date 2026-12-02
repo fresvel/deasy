@@ -21,6 +21,8 @@ export const TODOS_LOS_GRUPOS = Object.freeze([
   { key: "procesos",    label: "Procesos",    main: ["Procesos", "Plantillas"], support: [] },
   { key: "tareas",      label: "Tareas",      main: ["Tareas"], support: [] },
   // La categoría «Entrega» murió el 2026-10-09; la sustituye «Recorrido», que va aquí con «Firmas».
+  // Desde el 2026-12-01 «Recorrido» es sólo lo que escribe el sistema (recorridos, turnos): los pasos y
+  // participantes DECLARADOS son configuración de la plantilla y van en «Plantillas» (F33.P3.T13).
   { key: "documentos",  label: "Documentos",  main: ["Documentos"], support: ["Recorrido", "Firmas"] },
   { key: "usuarios",    label: "Usuarios",    main: ["Personas", "VocabularioPersona"], support: [] },
   { key: "contratos",   label: "Contratos",   main: ["Contratos"], support: [] },

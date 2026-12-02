@@ -210,7 +210,7 @@ const CATEGORIA_UI = {
   Personas:   { label: "Personas", icon: "user", description: "Personas y sus documentos, correos, teléfonos, direcciones y autoidentificación." },
   VocabularioPersona: { label: "Datos personales", icon: "user", description: "Género, estado civil, autoidentificación étnica, discapacidad y parentesco." },
   Procesos:   { label: "Procesos", icon: "check-double", description: "Procesos y sus configuraciones versionadas." },
-  Plantillas: { label: "Entregables", icon: "file", description: "Generadores, plantillas y su vínculo con cada configuración." },
+  Plantillas: { label: "Entregables", icon: "file", description: "Generadores, plantillas, su vínculo con cada configuración y los pasos declarados de su recorrido." },
   Tareas:     { label: "Tareas", icon: "square-check", description: "Corridas, tareas y los entregables instanciados." },
   Documentos: { label: "Documentos", icon: "file", description: "Rondas del documento, sus correcciones y sus firmas." },
   // ⚠️ AQUI HABIA UNA ENTRADA `Entrega` Y SOBRABA, mientras la que hacia falta no estaba. La categoria
@@ -218,7 +218,7 @@ const CATEGORIA_UI = {
   // nombra: era codigo muerto. La que la sustituye, «Recorrido», NO tenia entrada aqui, asi que caia al
   // valor por omision de la linea 445 --icono `circle` y descripcion VACIA-- y se veia como la unica
   // tarjeta de `/admin` sin explicacion. Lo arreglado es la pareja: fuera la muerta, dentro la viva.
-  Recorrido:  { label: "Recorrido", icon: "file", description: "El recorrido del documento: los pasos declarados y el turno de cada uno." },
+  Recorrido:  { label: "Recorrido", icon: "file", description: "El recorrido de cada documento y sus turnos, que escribe el sistema." },
   Firmas:     { label: "Firmas", icon: "certificate", description: "El resultado de firmar y los lotes que se mandan al firmador." },
   Seguridad:  { label: "Roles y permisos", icon: "lock", description: "Roles, permisos, sus asignaciones y la bitácora de accesos a datos sensibles." },
   Contratos:  { label: "Vacantes y contratos", icon: "certificate", description: "Vacantes, su visibilidad y los contratos." }

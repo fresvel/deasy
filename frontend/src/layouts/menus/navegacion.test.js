@@ -31,7 +31,7 @@ const PARES = [
   ["Calendario", "calendario"], ["Contratos", "empleo"], ["Documentos", "ejecucion"], ["Estructura", "catalogos"],
   ["Estructura", "correcciones"], ["Estructura", "estructura"], ["Estructura", "puestos"], ["Firmas", "catalogos"],
   ["Geografia", "catalogos"], ["Personas", "catalogos"], ["Personas", "datos_sensibles"], ["Personas", "personas"],
-  ["Plantillas", "plantillas"], ["Procesos", "procesos"], ["Recorrido", "ejecucion"], ["Recorrido", "plantillas"],
+  ["Plantillas", "plantillas"], ["Procesos", "procesos"], ["Recorrido", "ejecucion"],
   ["Seguridad", "bitacora"], ["Seguridad", "seguridad"], ["Tareas", "ejecucion"], ["Tareas", "lanzamientos"],
   ["VocabularioPersona", "catalogos"]
 ];
@@ -56,11 +56,11 @@ describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
     });
   });
 
-  it("gestor: lo propio y la gestión de procesos; Tareas por `lanzamientos.crear` y Documentos por las tablas de plantillas del recorrido", () => {
+  it("gestor: lo propio y la gestión de procesos; Tareas por `lanzamientos.crear`, y sin Documentos: los pasos declarados son de Plantillas (F33.P3.T13)", () => {
     expect(mapa(GESTOR)).toEqual({
       "Mi espacio": MI_ESPACIO,
       "Mi perfil": MI_PERFIL,
-      "Gestión de procesos": ["Procesos", "Tareas", "Documentos"]
+      "Gestión de procesos": ["Procesos", "Tareas"]
     });
   });
 
@@ -123,7 +123,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
     expect(destino("Mis cargos")).toBeUndefined();
     expect(destino("Formación")).toEqual({ name: "perfil-formacion" });
     expect(destino("Documentos")).toEqual({ name: "admin", params: { section: "documentos" } });
-    expect(destino("Documentos", GESTOR)).toEqual({ name: "process-management", params: { section: "documentos" } });
+    expect(destino("Documentos", GESTOR)).toBeUndefined();
+    expect(destino("Tareas", GESTOR)).toEqual({ name: "process-management", params: { section: "tareas" } });
     expect(destino("Institución")).toEqual({ name: "admin", params: { section: "institucion" } });
   });
 
