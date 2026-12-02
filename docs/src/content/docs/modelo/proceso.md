@@ -158,14 +158,19 @@ no hay, el borrador—. Y la **sucesión** (`linea_anterior_id`) se dibuja como 
 otro color y por debajo de la fila, sólo entre dos líneas que se estén viendo; cruza de un proceso a
 otro cuando la obligación cambió de proceso.
 
-El modal de la línea tiene cuatro pestañas, en el orden en que se entiende:
+El modal de la línea es **una sola vista, sin pestañas**. Quien gestiona no piensa «voy a preparar
+la versión siguiente», piensa «quiero cambiar lo que entrega esta línea», y el modal sigue ese orden:
 
-| Pestaña | Qué contesta | Qué se puede hacer |
+| Parte | Qué dice | Qué se puede hacer |
 |---|---|---|
-| **Línea** | Quién debe y dónde; desde cuándo obliga; a quién sucede y quién la sucede | Renombrarla. El quién y el dónde no se cambian: si la obligación pasa a otras manos, otra línea la sucede |
-| **Versión vigente** | Qué entrega (sus vínculos, con la edición y el modo de cada uno) y en qué tipos de periodo corre | Lanzarla. No se edita |
-| **Versión siguiente** | El borrador | Prepararlo —nace como copia de la vigente—, cambiar lo que entregará y sus periodos, y **activarlo**: entonces la vigente se retira. Mientras tanto la vigente sigue rigiendo |
-| **Anteriores** | Las versiones retiradas, cada una con lo que entregaba | Sólo se leen |
+| **Cabecera** | Quién debe y dónde, desde cuándo obliga, a quién sucede y quién la sucede, y el número de la versión que rige | Renombrarla, con el lápiz. El quién y el dónde no se cambian: si la obligación pasa a otras manos, otra línea la sucede |
+| **Qué entrega** | Los vínculos de la versión vigente, con la edición y el modo de cada uno, y en qué tipos de periodo corre | **Lanzar**, y **Cambiar lo que entrega** |
+| **Historial** | Las versiones retiradas, plegadas, cada una con lo que entregaba | Sólo se leen |
+
+«Cambiar lo que entrega» vuelve editable esa misma vista sobre el borrador —que se prepara como copia
+de la vigente si no existía— y una franja dice que lo que rige no cambia hasta activar. Ahí se agregan
+o quitan entregables, se eligen los periodos y se **activa**: entonces la vigente se retira. Se puede
+volver sin perder lo hecho, y el modal avisa de que hay cambios en preparación.
 
 Antes de activar, la pantalla dice qué le falta al borrador —al menos un entregable y un tipo de
 periodo, que son las dos condiciones del trigger de activación— y qué cambia respecto de la vigente.
