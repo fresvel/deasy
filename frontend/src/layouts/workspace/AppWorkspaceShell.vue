@@ -1,6 +1,6 @@
 <template>
   <div class="deasy-workspace">
-    <SHeader :menu-open="menuOpen" @onclick="toggleMenu">
+    <SHeader :menu-open="asideAbierto" @onclick="toggleMenu">
       <div class="deasy-workspace-header">
         <div class="deasy-workspace-header__context">
           <slot name="header" />
@@ -10,7 +10,7 @@
              Procesos, Documentos, Firmas, Sistema—, que subió del rail el 2026-08-16. Desde que el
              aside es una sola definición con grupos estables (F33.P3.T4) repetía sus destinos, y el
              dueño lo retiró el 2026-12-01: «lo veo duplicado». La barra se queda con el logo, el botón
-             del aside, el acceso rápido a Firmas, las notificaciones y la cuenta. -->
+             del aside (sólo en móvil desde F33.P3.T15), el acceso rápido a Firmas, las notificaciones y la cuenta. -->
 
         <div class="deasy-workspace-header__actions">
           <button
@@ -47,7 +47,7 @@
 
     <div class="deasy-workspace-layout">
       <AppWorkspaceSidebar
-        :show="menuOpen"
+        :show="asideAbierto"
         :photo="photo"
         :username="username"
         :signature-marker="signatureMarker"
@@ -93,7 +93,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 // Firmas y notificaciones llevan ILUSTRACIÓN, sin fondo (dueño, 2026-12-01). La campana es de Fluent
 // Emoji (Icons8 no tiene), adaptada a tokens con el script de deasy-ilustraciones.
@@ -142,17 +142,8 @@ const router = useRouter();
    de las notificaciones y le atendían seis eventos (`menu-toggle`, `close-mobile`, `notify`,
    `notify-close`, `sign`, `primary-nav`), casi siempre con las mismas cuatro líneas. Ahora el estado
    es del shell, y el umbral de escritorio con él: /home y /perfil lo vigilaban cada una por su lado. */
-const { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify } = useWorkspaceChrome();
-
-const ESCRITORIO = 1280;
-let eraEscritorio = isClient ? window.innerWidth >= ESCRITORIO : true;
-const alCambiarDeTamano = () => {
-  const esEscritorio = window.innerWidth >= ESCRITORIO;
-  if (esEscritorio !== eraEscritorio) {
-    eraEscritorio = esEscritorio;
-    menuOpen.value = esEscritorio;
-  }
-};
+// El umbral de escritorio lo vigila el composable (F33.P3.T15): aquí había un `resize` propio.
+const { isClient, asideAbierto, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify } = useWorkspaceChrome();
 
 // La firma de la barra lleva al centro de firmas; si ya estás en él, a su cabecera.
 const irAFirmas = () => {
@@ -201,16 +192,11 @@ watch(() => route.hash, (hash) => desplazarA(hash), { immediate: true });
 
 onMounted(() => {
   if (!isClient) return;
-  window.addEventListener("resize", alCambiarDeTamano);
   if (necesitaCatalogo(usuario)) {
     cargarCatalogoDeTablas()
       .then((lista) => { tablas.value = lista; })
       .catch(() => { tablas.value = []; });
   }
-});
-
-onBeforeUnmount(() => {
-  if (isClient) window.removeEventListener("resize", alCambiarDeTamano);
 });
 
 /** /home cierra la barra en pantalla estrecha al abrir un proceso. */

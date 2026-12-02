@@ -49,23 +49,13 @@
         />
         <span class="deasy-header-marca__nombre">Deasy</span>
       </div>
-      <!-- ⚠️ ESTE BOTON Y EL LOGO NO HACEN LO MISMO, aunque esten pegados: el logo es un
-           `<a href="/home">` que NAVEGA y este alterna la barra lateral. Se comprobo el
-           2026-08-17 al evaluar si sobraba uno, y sobre todo se comprobo que NO sobra: a 600 px
-           el unico enlace visible a `/home` del header es el logo (desde F33.P3.T6 lo es a cualquier
-           ancho: la barra ya no lleva menu) y la `aside` esta fuera de pantalla en x=-310, asi
-           que este boton es el unico modo de abrirla. Son dos funciones y solo hay un control
-           para cada una.
-
-           📌 `aria-expanded` es lo que le faltaba, y por eso `menuOpen` llevaba declarado sin
-           consumidor desde que existe el componente: la prop estaba, el atributo no. Sin el, un
-           lector de pantalla anuncia «boton» y no dice si la barra esta abierta o cerrada.
-
-           Y el nombre accesible es FIJO a proposito («Menu lateral», no «Abrir menu»): el estado
-           lo lleva `aria-expanded`, que es donde se espera. El rotulo viejo ademas mentia la
-           mitad de las veces — el boton alterna, no solo abre. -->
+      <!-- EL BOTON DEL ASIDE, SOLO EN MOVIL (F33.P3.T15, ampliación de D-26). En escritorio el aside
+           está siempre abierto y el dueño lo retiró: «Quita este elemento, lo veo inútil». Por debajo
+           de `xl` la aside está fuera de pantalla y este botón es el único modo de abrirla, así que
+           allí se queda. No es el logo: el logo NAVEGA a /home y este alterna la aside.
+           El nombre accesible es fijo («Menu lateral»); el estado lo lleva `aria-expanded`. -->
       <button
-        class="deasy-nav-action"
+        class="deasy-nav-action xl:hidden"
         type="button"
         title="Menu lateral"
         aria-label="Menu lateral"

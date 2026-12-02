@@ -146,6 +146,29 @@ describe("el cableado que era de las vistas (F32.P5.T8)", () => {
     expect(barra.findAll("a").length).toBe(1);
   });
 
+  it("en escritorio el botón del aside se oculta y el aside está abierto (F33.P3.T15)", async () => {
+    conUsuario(PROPIOS);
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1905 });
+    const { wrapper } = await montarEn("/home");
+    expect(wrapper.find('header button[aria-label="Menu lateral"]').classes()).toContain("xl:hidden");
+    expect(wrapper.findComponent({ name: "AppWorkspaceSidebar" }).props("show")).toBe(true);
+    document.body.click();
+    await flushPromises();
+    expect(wrapper.findComponent({ name: "AppWorkspaceSidebar" }).props("show")).toBe(true);
+  });
+
+  it("en móvil el botón abre el aside y el velo lo cierra", async () => {
+    conUsuario(PROPIOS);
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 });
+    const { wrapper } = await montarEn("/home");
+    const aside = () => wrapper.findComponent({ name: "AppWorkspaceSidebar" }).props("show");
+    expect(aside()).toBe(false);
+    await wrapper.find('header button[aria-label="Menu lateral"]').trigger("click");
+    expect(aside()).toBe(true);
+    await wrapper.find('div[aria-hidden="true"].fixed').trigger("click");
+    expect(aside()).toBe(false);
+  });
+
   it("sin `firmas.leer`, la barra no lleva el acceso a Firmas", async () => {
     conUsuario(PROPIOS.filter((p) => !p.startsWith("firmas.")));
     const { wrapper } = await montarEn("/home");

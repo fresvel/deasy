@@ -42,6 +42,10 @@ describe("SHeader — el boton de la barra lateral", () => {
     expect(abierto).toBeTruthy();
   });
 
+  it("solo existe en movil: en escritorio (`xl`) se oculta (F33.P3.T15)", () => {
+    expect(boton(montar({ menuOpen: true })).classes()).toContain("xl:hidden");
+  });
+
   it("pulsarlo pide alternar el menu, no navegar", async () => {
     const wrapper = montar({ menuOpen: false });
     await boton(wrapper).trigger("click");
