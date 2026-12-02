@@ -44,10 +44,8 @@
             </p>
           </div>
           <AppTag v-if="retirada" variant="neutral" outlined>Retirada</AppTag>
-          <AppTag v-else-if="partes.vigente" variant="success" outlined :title="`Versión ${partes.vigente.definition_version}, la que rige`">v{{ partes.vigente.definition_version }}</AppTag>
-          <AppButton v-if="editable" variant="neutral-outline" icon-only title="Cambiar el nombre" aria-label="Cambiar el nombre de la línea" @click="renombrar">
-            <IconPencil class="h-4 w-4" />
-          </AppButton>
+          <AppTag v-else-if="partes.vigente && modo === 'ver'" variant="success" outlined :title="`Versión ${partes.vigente.definition_version}, la que rige`">v{{ partes.vigente.definition_version }}</AppTag>
+          <button v-if="editable" type="button" class="deasy-inline-action deasy-inline-action--primary" @click="renombrar">Renombrar</button>
         </template>
       </div>
 
@@ -81,7 +79,7 @@
             </summary>
             <div class="mt-3">
         <ul class="m-0 flex list-none flex-col gap-2 p-0">
-          <li v-for="version in partes.retiradas" :key="version.id" class="rounded-xl border border-line px-3 py-2.5">
+          <li v-for="version in partes.retiradas" :key="version.id" class="px-2 py-2">
             <!-- Se despliega con el elemento nativo: abre con ratón y con teclado sin escribir nada. -->
             <details class="group">
               <summary class="flex cursor-pointer list-none items-center gap-2">
@@ -102,73 +100,62 @@
 
         <!-- ── LO QUE ENTREGARÁ: el borrador, que no toca lo que rige ───────────────────── -->
         <div v-else-if="partes.borrador" class="flex flex-col gap-6">
-        <section class="flex flex-col gap-3">
-          <p class="deasy-overline m-0">Qué entregará</p>
-          <ul v-if="partes.borrador.vinculos.length" class="m-0 flex list-none flex-col gap-2 p-0">
-            <li v-for="vinculo in partes.borrador.vinculos" :key="vinculo.id" class="grid items-center gap-3 rounded-xl border border-line px-3 py-2.5 md:grid-cols-12">
-              <button type="button" class="deasy-inline-action deasy-inline-action--primary min-w-0 truncate text-left md:col-span-5" :title="`Abrir ${vinculo.display_name}`" @click="abrirEntregable(vinculo, partes.borrador)">
-                {{ vinculo.display_name }}
-              </button>
-              <span class="flex items-center gap-2 text-theme-xs text-muted md:col-span-2">
-                v{{ vinculo.storage_version }}
-                <AppTag v-if="vinculo.lifecycle_state !== 'published'" :variant="tonoCicloVida(vinculo.lifecycle_state)" outlined>{{ etiquetaCicloVida(vinculo.lifecycle_state) }}</AppTag>
-              </span>
-              <select
-                class="deasy-control deasy-control--select md:col-span-4"
-                :aria-label="`Modo de ${vinculo.display_name}`"
-                :value="vinculo.item_mode || 'single'"
-                :disabled="!editable || ocupado"
-                @change="cambiarModo(vinculo, $event.target.value)"
-              >
-                <option v-for="modo in MODOS_DE_ENTREGA" :key="modo.value" :value="modo.value">{{ modo.label }} — {{ modo.detalle }}</option>
-              </select>
-              <div class="flex justify-end md:col-span-1">
-                <AppDeleteButton v-if="editable" label="Quitar del borrador" :disabled="ocupado" @click="quitarEntregable(vinculo)" />
-              </div>
-            </li>
-          </ul>
-          <p v-else class="m-0 text-sm text-muted">Todavía no entrega nada.</p>
-          <div v-if="editable" ref="zonaDeAgregar" class="grid items-end gap-3 md:grid-cols-12">
-            <label class="deasy-form-label md:col-span-9">
-              Agregar una plantilla publicada
+          <section class="flex flex-col gap-2">
+            <p class="deasy-overline m-0">Qué entregará</p>
+            <!-- La misma fila que al ver, con el modo y el quitar a la derecha. -->
+            <ul v-if="partes.borrador.vinculos.length" class="m-0 flex list-none flex-col p-0">
+              <li v-for="vinculo in partes.borrador.vinculos" :key="vinculo.id" class="deasy-fila-imagen px-2 py-2">
+                <component :is="ilustracionDe('plantillas')" class="deasy-fila-imagen__imagen" aria-hidden="true" />
+                <button type="button" class="deasy-fila-imagen__texto text-left" :title="`Abrir ${vinculo.display_name}`" @click="abrirEntregable(vinculo, partes.borrador)">
+                  <span class="deasy-fila-imagen__nombre">{{ vinculo.display_name }}</span>
+                  <span class="deasy-fila-imagen__detalle">{{ detalleDelEntregable(vinculo, { conModo: false }) }}</span>
+                </button>
+                <select
+                  class="deasy-control deasy-control--select w-36 shrink-0"
+                  :aria-label="`Modo de ${vinculo.display_name}`"
+                  :title="detalleDelModo(vinculo.item_mode)"
+                  :value="vinculo.item_mode || 'single'"
+                  :disabled="!editable || ocupado"
+                  @change="cambiarModo(vinculo, $event.target.value)"
+                >
+                  <option v-for="opcion in MODOS_DE_ENTREGA" :key="opcion.value" :value="opcion.value" :title="opcion.detalle">{{ opcion.label }}</option>
+                </select>
+                <AppBotonImagen v-if="editable" :imagen="ilustracionDe('eliminar')" :label="`Quitar ${vinculo.display_name}`" tono="peligro" :disabled="ocupado" @click="quitarEntregable(vinculo)" />
+              </li>
+            </ul>
+            <p v-else class="m-0 text-sm text-muted">Todavía no entrega nada.</p>
+            <div v-if="editable" ref="zonaDeAgregar" class="mt-1 px-2">
               <AdminLookupField
                 :model-value="''"
-                placeholder="Escribe para buscar una plantilla"
+                placeholder="Agregar una plantilla: escribe para buscarla"
+                aria-label="Agregar una plantilla publicada"
                 :show-search="false"
                 :show-clear="false"
                 :disabled="ocupado"
                 :suggest-provider="buscarPlantillas"
                 @select="agregarEntregable"
               />
-            </label>
-            <AppButton class="md:col-span-3" variant="neutral-outline" :disabled="ocupado" @click="$emit('crear-plantilla', { definitionId: partes.borrador.id, lineaId: linea.id })">
-              Crear una plantilla
-            </AppButton>
-          </div>
-        </section>
+              <p class="m-0 mt-1 text-theme-xs text-muted">
+                ¿No existe todavía?
+                <button type="button" class="deasy-inline-action deasy-inline-action--primary" :disabled="ocupado" @click="$emit('crear-plantilla', { definitionId: partes.borrador.id, lineaId: linea.id })">Crear una plantilla</button>
+              </p>
+            </div>
+          </section>
 
-        <section class="flex flex-col gap-3">
-          <p class="deasy-overline m-0">Cuándo</p>
-          <div class="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-            <label v-for="tipo in detalle.tipos_de_periodo" :key="tipo.id" class="deasy-check-menu__item border border-line">
-              <input type="checkbox" :checked="periodoMarcado(tipo)" :disabled="!editable || ocupado" @change="alternarPeriodo(tipo)" />
-              <span>{{ tipo.name }}</span>
-            </label>
-          </div>
-        </section>
+          <section class="flex flex-col gap-2">
+            <p class="deasy-overline m-0">Cuándo</p>
+            <div class="flex flex-wrap gap-x-4 gap-y-2">
+              <label v-for="tipo in detalle.tipos_de_periodo" :key="tipo.id" class="deasy-check-menu__item">
+                <input type="checkbox" :checked="periodoMarcado(tipo)" :disabled="!editable || ocupado" @change="alternarPeriodo(tipo)" />
+                <span>{{ tipo.name }}</span>
+              </label>
+            </div>
+          </section>
 
-        <section class="flex flex-col gap-3">
-          <p class="deasy-overline m-0">Para activarla</p>
           <label class="deasy-form-label">
-            Nota de la versión
-            <input v-model="descripcion" type="text" class="deasy-control" placeholder="Qué cambia en esta versión" :disabled="!editable || ocupado" @change="guardarDescripcion" />
+            Nota <span class="font-normal text-muted">(opcional)</span>
+            <input v-model="descripcion" type="text" class="deasy-control" placeholder="Qué cambia con esto" :disabled="!editable || ocupado" @change="guardarDescripcion" />
           </label>
-          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
-            <li v-for="paso in pasos" :key="paso.clave">
-              <AppTag :variant="tonoActividad(paso.listo)" outlined>{{ paso.texto }}</AppTag>
-            </li>
-          </ul>
-        </section>
         </div>
       </div>
     </template>
@@ -224,24 +211,23 @@
 <script setup>
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed, nextTick, ref, watch } from "vue";
-import { IconChevronRight, IconPencil } from "@tabler/icons-vue";
+import { IconChevronRight } from "@tabler/icons-vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
-import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
+import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
 import AdminLookupField from "@/modules/admin/components/forms/AdminLookupField.vue";
 import LineaVersionResumen from "./LineaVersionResumen.vue";
 import AdminConfigActivationDiff from "@/modules/admin/components/modals/AdminConfigActivationDiff.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
-import { tonoActividad, tonoCicloVida, etiquetaCicloVida } from "@/shared/utils/estadoTono.js";
 import {
   MODOS_DE_ENTREGA,
+  detalleDelEntregable,
   fechaDelDia,
   lineaRetirada,
-  pasosParaActivar,
   repartirVersiones,
   rotuloDeDonde,
   rotuloDeQuien,
@@ -280,7 +266,7 @@ const retirada = computed(() => lineaRetirada(linea.value));
 const quien = computed(() => rotuloDeQuien(linea.value));
 const donde = computed(() => rotuloDeDonde(linea.value));
 const nombreCambiado = computed(() => Boolean(nombre.value.trim()) && nombre.value.trim() !== linea.value?.nombre);
-const pasos = computed(() => pasosParaActivar(partes.value.borrador));
+const detalleDelModo = (modo) => MODOS_DE_ENTREGA.find((m) => m.value === String(modo || "single"))?.detalle || "";
 const activable = computed(() => sePuedeActivar(partes.value.borrador));
 
 const fecha = fechaDelDia;

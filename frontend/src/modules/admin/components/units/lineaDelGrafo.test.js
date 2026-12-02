@@ -3,6 +3,7 @@ import {
   fechaDelDia,
   rotuloDeQuien,
   acotacionDeLaLinea,
+  detalleDelEntregable,
   rotuloDeDonde,
   lineaRetirada,
   versionDelNodo,
@@ -147,5 +148,19 @@ describe("acotacionDeLaLinea", () => {
     expect(acotacionDeLaLinea({ unit_scope_type: "all_units", unit_naturaleza: "colegiado" })).toBe("Todos los órganos colegiados");
     expect(acotacionDeLaLinea({ recipient_policy: "unit_head", unit_scope_type: "unit_type", unit_type_name: "Carrera" }))
       .toBe("La jefatura de cada unidad · Unidades de tipo Carrera");
+  });
+});
+
+describe("detalleDelEntregable", () => {
+  it("dice la edición y el modo", () => {
+    expect(detalleDelEntregable({ storage_version: "1.0.0", item_mode: "replicated", lifecycle_state: "published" })).toBe("Edición 1.0.0 · Replicado");
+  });
+
+  it("sólo nombra el estado si la edición no está publicada", () => {
+    expect(detalleDelEntregable({ storage_version: "2.0.0", item_mode: "single", lifecycle_state: "draft" })).toBe("Edición 2.0.0 · Único · en borrador");
+  });
+
+  it("calla el modo cuando se elige al lado", () => {
+    expect(detalleDelEntregable({ storage_version: "1.0.0", item_mode: "routed", lifecycle_state: "published" }, { conModo: false })).toBe("Edición 1.0.0");
   });
 });

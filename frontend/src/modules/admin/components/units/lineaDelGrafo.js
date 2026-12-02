@@ -110,6 +110,17 @@ export const MODOS_DE_ENTREGA = [
 export const rotuloDelModo = (modo) =>
   (MODOS_DE_ENTREGA.find((m) => m.value === String(modo || "single")) || MODOS_DE_ENTREGA[0]).label;
 
+// La segunda línea de un entregable en el modal de la línea: su edición, su modo y —sólo si no
+// está publicada— su estado. `conModo: false` cuando el modo se elige al lado y repetirlo sobra.
+const ESTADOS_DE_EDICION = { draft: "en borrador", retired: "retirada" };
+export const detalleDelEntregable = (vinculo, { conModo = true } = {}) => {
+  const partes = [`Edición ${vinculo?.storage_version || "?"}`];
+  if (conModo) partes.push(rotuloDelModo(vinculo?.item_mode));
+  const estado = ESTADOS_DE_EDICION[String(vinculo?.lifecycle_state || "")];
+  if (estado) partes.push(estado);
+  return partes.join(" · ");
+};
+
 // QUÉ LE FALTA A UN BORRADOR PARA PODER ACTIVARSE. Son las dos condiciones que la base exige al
 // pasar una versión a vigente; decirlas antes evita descubrirlas por el error.
 export const pasosParaActivar = (version) => {
