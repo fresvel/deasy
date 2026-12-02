@@ -47,17 +47,6 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  async createTask(userId, processDefinitionId, payload) {
-    if (!userId || !processDefinitionId) {
-      throw new Error("Se requiere usuario y configuracion de proceso.");
-    }
-    const { data } = await axios.post(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASKS(userId, processDefinitionId),
-      payload ?? {}
-    );
-    return data;
-  }
-
   async createGeneralTask(userId, payload = {}) {
     if (!userId) {
       throw new Error("Se requiere usuario.");
@@ -417,18 +406,6 @@ class ProcessDefinitionPanelService {
 
   async listChatUnits() {
     const { data } = await axios.get(API_ROUTES.CHAT_UNITS, {
-      headers: {
-        ...this.getAuthHeaders(),
-      },
-    });
-    return data;
-  }
-
-  async getUnitThread(unitId) {
-    if (!unitId) {
-      throw new Error("Se requiere unitId.");
-    }
-    const { data } = await axios.get(API_ROUTES.CHAT_UNIT_THREAD(unitId), {
       headers: {
         ...this.getAuthHeaders(),
       },

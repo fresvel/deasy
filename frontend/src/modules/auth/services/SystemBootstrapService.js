@@ -58,12 +58,6 @@ class SystemBootstrapService {
     persistStatus(response.data);
     return response.data;
   }
-
-  clearCache() {
-    cachedStatus = null;
-    cachedAt = 0;
-    pendingRequest = null;
-  }
 }
 
 export default new SystemBootstrapService();

@@ -43,6 +43,9 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, "..");
 const TABLAS = path.join(RAIZ, "backend", "config", "sqlTables.js");
 const VISTA = path.join(RAIZ, "frontend", "src", "modules", "admin", "views", "AdminView.vue");
+// Desde f1b69219 (2026-12-01) la lista literal de grupos vive en `gruposDeGestion.js`, que comparten
+// AdminView y el aside; AdminView sólo la importa.
+const GRUPOS = path.join(RAIZ, "frontend", "src", "modules", "admin", "gruposDeGestion.js");
 
 // Las categorias que el backend declara. Se leen del `category:` de cada tabla, no de una lista
 // aparte: una lista aparte es justo lo que se desincroniza.
@@ -57,10 +60,10 @@ const categoriasDeclaradas = () => {
 // `TODOS_LOS_GRUPOS`. Leyendo `GROUP_DEFS` esta puerta no encontraba ningún `main:` y daba por
 // invisibles todas las categorías, en rojo en CI desde ese commit sin que ninguna lo fuera.
 const categoriasEnseñadas = () => {
-  const fuente = fs.readFileSync(VISTA, "utf8");
+  const fuente = fs.readFileSync(GRUPOS, "utf8");
   const ini = fuente.indexOf("const TODOS_LOS_GRUPOS");
   if (ini < 0) {
-    console.error("check:categorias-admin FALLA — no encuentro `TODOS_LOS_GRUPOS` en AdminView.vue.");
+    console.error("check:categorias-admin FALLA — no encuentro `TODOS_LOS_GRUPOS` en gruposDeGestion.js.");
     process.exit(1);
   }
   // Hasta el cierre del array, y SIN los comentarios: una categoria nombrada en una lapida

@@ -18,7 +18,6 @@ export const API_ROUTES = {
   TAREA_SUPERVISED_RESET: (taskItemId) => `${API_PREFIX}/tarea/supervised-stuck/${taskItemId}/reset`,
   USERS: `${API_PREFIX}/users`,
   USERS_RECOVER_PASSWORD: `${API_PREFIX}/reset-password/request`,
-  USERS_VERIFY_RESET_CODE: `${API_PREFIX}/reset-password/verify`,
   USERS_RESET_PASSWORD: `${API_PREFIX}/reset-password/reset`,
   USERS_LOGIN: `${API_PREFIX}/users/login`,
   USERS_RECUPERAR_CORREO: `${API_PREFIX}/users/recuperar-correo`,
@@ -39,7 +38,6 @@ export const API_ROUTES = {
   USERS_DOCUMENT_CENTER: (userId) => `${API_PREFIX}/users/${userId}/document-center`,
   USERS_SIGNATURE_CENTER: (userId) => `${API_PREFIX}/users/${userId}/signature-center`,
   USERS_PROCESS_DEFINITION_PANEL: (userId, definitionId) => `${API_PREFIX}/users/${userId}/process-definitions/${definitionId}/panel`,
-  USERS_PROCESS_DEFINITION_TASKS: (userId, definitionId) => `${API_PREFIX}/users/${userId}/process-definitions/${definitionId}/tasks`,
   USERS_PROCESS_DEFINITION_TASK_ITEM_OBSERVATIONS: (userId, definitionId, taskItemId) =>
     `${API_PREFIX}/users/${userId}/process-definitions/${definitionId}/task-items/${taskItemId}/observations`,
   USERS_PROCESS_DEFINITION_TASK_ITEM_OBSERVATION_RESOLVE: (userId, definitionId, taskItemId, observationId) =>
@@ -116,7 +114,6 @@ export const API_ROUTES = {
   ADMIN_SQL_PROCESS_DETAIL: (processId) => `${API_PREFIX}/admin/sql/processes/${processId}/detail`,
   ADMIN_SQL_PROCESS_PARENT: (processId) => `${API_PREFIX}/admin/sql/processes/${processId}/parent`,
   ADMIN_SQL_UNIT_PROCESSES: (unitId) => `${API_PREFIX}/admin/sql/units/${unitId}/processes`,
-  ADMIN_SQL_UNIT_ATTACHABLE_PROCESSES: (unitId) => `${API_PREFIX}/admin/sql/units/${unitId}/attachable-processes`,
   ADMIN_SQL_UNIT_POSITIONS_SUPRIMIR: (unitId) => `${API_PREFIX}/admin/sql/units/${unitId}/positions/suprimir`,
   ADMIN_SQL_UNIT_POSITIONS: (unitId) => `${API_PREFIX}/admin/sql/units/${unitId}/positions`,
   ADMIN_SQL_UNIT_POSITION: (positionId) => `${API_PREFIX}/admin/sql/units/positions/${positionId}`,
@@ -142,7 +139,6 @@ export const API_ROUTES = {
   ADMIN_SQL_PROCESS_TARGET_SCOPE: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/target-scope`,
   ADMIN_SQL_PROCESS_RESOLVABLE_CARGOS: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/resolvable-cargos`,
   ADMIN_SQL_TABLE: (table) => `${API_PREFIX}/admin/sql/${table}`,
-  ADMIN_GENERATE_TERM_TASKS: (termId) => `${API_PREFIX}/admin/terms/${termId}/generate-tasks`,
   ADMIN_TERM_LAUNCH_STATUS: (termId) => `${API_PREFIX}/admin/terms/${termId}/launch-status`,
   ADMIN_LAUNCH_PROCESS_DEFINITION: (definitionId) => `${API_PREFIX}/admin/process-definitions/${definitionId}/launch`,
   ADMIN_PROCESS_DEFINITION_LAUNCH_INFO: (definitionId) => `${API_PREFIX}/admin/process-definitions/${definitionId}/launch-info`,

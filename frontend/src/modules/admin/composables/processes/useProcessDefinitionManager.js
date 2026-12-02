@@ -403,37 +403,7 @@ export function useProcessDefinitionManager({
     });
   };
 
-  const clearDefinitionArtifactSelection = () => {
-    definitionArtifactsForm.value = {
-      ...definitionArtifactsForm.value,
-      edicion_id: ""
-    };
-    definitionArtifactsLabels.value = {
-      ...definitionArtifactsLabels.value,
-      edicion_id: ""
-    };
-  };
 
-  const startDefinitionArtifactEdit = (row) => {
-    if (!row) {
-      return;
-    }
-    if (!canManageDefinitionArtifacts.value) {
-      definitionArtifactsError.value = "Solo puedes modificar plantillas mientras la configuracion este en draft.";
-      return;
-    }
-    definitionArtifactsEditId.value = row.id ? String(row.id) : "";
-    definitionArtifactsForm.value = {
-      edicion_id: row.edicion_id ? String(row.edicion_id) : "",
-      // creates_task ya no se edita (siempre materializa entregable); sort_order se conserva (interno).
-      sort_order: row.sort_order !== null && row.sort_order !== undefined ? String(row.sort_order) : ""
-    };
-    definitionArtifactsLabels.value = {
-      edicion_id: row.edicion_id
-        ? String(getFkCachedLabel("ediciones", row.edicion_id) || row.edicion_id)
-        : ""
-    };
-  };
 
   const submitDefinitionArtifact = async () => {
     const definitionId = definitionArtifactsContext.value?.id;
@@ -536,9 +506,6 @@ export function useProcessDefinitionManager({
     confirmDefinitionArtifactsPrompt,
     openDefinitionArtifactsFromEditor,
     openDefinitionArtifactFkSearch,
-    clearDefinitionArtifactSelection,
-    startDefinitionArtifactEdit,
-    submitDefinitionArtifact,
     setDefinitionArtifactItemMode,
     deleteDefinitionArtifact
   };

@@ -17,12 +17,6 @@ class DossierService {
   }
 
   // Títulos
-  async getTitulos() {
-    const cedula = this.getCedula();
-    const response = await axios.get(`${API_PREFIX}/dossier/${cedula}`);
-    return response.data?.data?.titulos || [];
-  }
-
   async createTitulo(payload) {
     const cedula = this.getCedula();
     const response = await axios.post(`${API_PREFIX}/dossier/${cedula}/titulos`, payload);
@@ -54,12 +48,6 @@ class DossierService {
   }
 
   // Experiencia
-  async getExperiencia() {
-    const cedula = this.getCedula();
-    const response = await axios.get(`${API_PREFIX}/dossier/${cedula}`);
-    return response.data?.data?.experiencia || [];
-  }
-
   async createExperiencia(payload) {
     const cedula = this.getCedula();
     const response = await axios.post(`${API_PREFIX}/dossier/${cedula}/experiencia`, payload);
@@ -91,12 +79,6 @@ class DossierService {
   }
 
   // Referencias
-  async getReferencias() {
-    const cedula = this.getCedula();
-    const response = await axios.get(`${API_PREFIX}/dossier/${cedula}`);
-    return response.data?.data?.referencias || [];
-  }
-
   async createReferencia(payload) {
     const cedula = this.getCedula();
     const response = await axios.post(`${API_PREFIX}/dossier/${cedula}/referencias`, payload);
@@ -128,12 +110,6 @@ class DossierService {
   }
 
   // Certificaciones
-  async getCertificaciones() {
-    const cedula = this.getCedula();
-    const response = await axios.get(`${API_PREFIX}/dossier/${cedula}`);
-    return response.data?.data?.certificaciones || [];
-  }
-
   async createCertificacion(payload) {
     const cedula = this.getCedula();
     const response = await axios.post(`${API_PREFIX}/dossier/${cedula}/certificaciones`, payload);
@@ -165,12 +141,6 @@ class DossierService {
   }
 
   // Capacitación
-  async getCapacitacion() {
-    const cedula = this.getCedula();
-    const response = await axios.get(`${API_PREFIX}/dossier/${cedula}`);
-    return response.data?.data?.formacion || [];
-  }
-
   async createCapacitacion(payload) {
     const cedula = this.getCedula();
     const response = await axios.post(`${API_PREFIX}/dossier/${cedula}/formacion`, payload);
@@ -203,12 +173,6 @@ class DossierService {
   }
 
   // Investigación
-  async getInvestigacion() {
-    const cedula = this.getCedula();
-    const response = await axios.get(`${API_PREFIX}/dossier/${cedula}`);
-    return response.data?.data?.investigacion || {};
-  }
-
   async createInvestigacion(tipo, payload) {
     const cedula = this.getCedula();
     const response = await axios.post(`${API_PREFIX}/dossier/${cedula}/investigacion/${tipo}`, payload);

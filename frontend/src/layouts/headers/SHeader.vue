@@ -99,10 +99,6 @@ defineProps({
   menuOpen: {
     type: Boolean,
     default: false
-  },
-  menu: {
-    type: Array,
-    default: () => []
   }
 });
 

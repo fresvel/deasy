@@ -12,10 +12,6 @@ const normalizeIds = (ids) =>
   Array.from(new Set((ids || []).map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0)));
 
 export default class ChatConversationService {
-  async resolveUnreadCount(conversationId, personId) {
-    return store.unreadCount(conversationId, personId);
-  }
-
   buildProcessThreadTitle({ processName = null, scopeUnitLabel = null } = {}) {
     const normalizedProcessName = String(processName || "").trim();
     const normalizedScopeUnitLabel = String(scopeUnitLabel || "").trim();

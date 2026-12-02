@@ -1,5 +1,6 @@
 <template>
-  <!-- ⚠️ ANTES ESTO ERA UNA `AppActionBar` SUELTA Y EL BOTON FLOTABA SOBRE LAS PESTAÑAS.
+  <!-- ⚠️ ANTES ESTO ERA UNA BARRA DE ACCIONES SUELTA (`AppActionBar`, retirada el 2026-12-01) Y EL
+       BOTON FLOTABA SOBRE LAS PESTAÑAS.
        Medido el 2026-08-21 en `/perfil/formacion`: «Agregar» en y=76, las pestañas en y=120 y la
        tabla en y=197 — tres bloques sin relacion, y el boton pegado al borde derecho de la pagina
        mientras en `/admin` los suyos caian 17 px mas adentro. Ahora los tres viven en la misma

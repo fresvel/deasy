@@ -11,13 +11,11 @@ import {
 } from "../../dominios/tareas/index.js";
 export {
   syncDocumentProgressFromDocumentSignature,
-  syncDocumentProgressFromDocumentVersionSignatureSummary,
   syncDocumentProgressFromSignatureRequest,
 } from "./DocumentSignatureWorkflowService.js";
 
 const normalizeCode = (value) => String(value || "").trim().toLowerCase();
 
-const FILL_PENDING = new Set(["pendiente"]);
 const FILL_ACTIVE = new Set(["en_progreso"]);
 const FILL_APPROVED = new Set(["completado"]);
 const FILL_REJECTED = new Set(["rechazado", "devuelto"]);

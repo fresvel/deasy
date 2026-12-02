@@ -265,5 +265,3 @@ export default class TelefonoService {
     return telefonos.map((t) => ({ ...t, canales: porTelefono.get(Number(t.id)) ?? [] }));
   }
 }
-
-export { TIPOS as TIPOS_TELEFONO };

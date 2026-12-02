@@ -8,15 +8,11 @@ import {
   IconHome,
   IconInbox,
   IconInfoCircle,
-  IconLink,
   IconLock,
   IconMicroscope,
   IconSchool,
-  IconSearch,
-  IconSend,
   IconSignature,
   IconUser,
-  IconWorld,
 } from '@tabler/icons-vue';
 
 const createIconMeta = (icon, tone = 'sky') => ({ icon, tone });
@@ -33,41 +29,6 @@ const TONE_CLASSES = new Set(['slate']);
 
 export const workspaceIconToneClass = (tone = 'sky', prefix = 'deasy-nav-item__icon') =>
   (TONE_CLASSES.has(tone) ? `${prefix}--${tone}` : '');
-
-export const resolveWorkspaceAreaIcon = (name = '') => {
-  const normalized = String(name).toLowerCase();
-  if (normalized.includes('academ')) return createIconMeta(IconBook, 'sky');
-  if (normalized.includes('invest')) return createIconMeta(IconMicroscope, 'sky');
-  if (normalized.includes('vincul')) return createIconMeta(IconLink, 'sky');
-  if (normalized.includes('intern')) return createIconMeta(IconWorld, 'sky');
-  if (normalized.includes('perfil')) return createIconMeta(IconUser, 'sky');
-  if (normalized.includes('firma')) return createIconMeta(IconSignature, 'sky');
-  return createIconMeta(IconHome, 'slate');
-};
-
-export const resolveWorkspaceSectionIcon = (name = '') => {
-  const normalized = String(name).toLowerCase();
-  if (normalized.includes('coord')) return createIconMeta(IconBuildingMonument, 'sky');
-  if (normalized.includes('docen')) return createIconMeta(IconSchool, 'sky');
-  if (normalized.includes('admin')) return createIconMeta(IconLock, 'slate');
-  return createIconMeta(IconChecklist, 'sky');
-};
-
-
-export const resolveWorkspaceProcessIcon = (process = {}) => {
-  const normalized = String(process?.name || '').toLowerCase();
-  if (normalized.includes('firma')) return createIconMeta(IconSignature, 'sky');
-  if (normalized.includes('perfil')) return createIconMeta(IconUser, 'sky');
-  if (normalized.includes('academ')) return createIconMeta(IconBook, 'sky');
-  if (normalized.includes('unidad')) return createIconMeta(IconBuildingMonument, 'sky');
-  if (normalized.includes('invest')) return createIconMeta(IconMicroscope, 'sky');
-  if (normalized.includes('vincul')) return createIconMeta(IconLink, 'sky');
-  if (normalized.includes('intern')) return createIconMeta(IconWorld, 'sky');
-  if (normalized.includes('document')) return createIconMeta(IconFileDescription, 'sky');
-  if (process?.access_source === 'flow') return createIconMeta(IconSend, 'sky');
-  return createIconMeta(IconChecklist, 'sky');
-};
-
 
 export const resolveWorkspaceProfileMenuIcon = (iconName = '', label = '') => {
   const normalizedIcon = String(iconName).toLowerCase();
@@ -99,14 +60,3 @@ export const resolveWorkspaceAdminGroupIcon = (groupKey = '') => {
   return createIconMeta(IconInbox, 'sky');
 };
 
-export const resolveWorkspaceAdminTableIcon = (tableName = '') => {
-  const normalized = String(tableName).toLowerCase();
-  if (/person|user/.test(normalized)) return createIconMeta(IconUser, 'sky');
-  if (/role|permission|security|resource|action/.test(normalized)) return createIconMeta(IconLock, 'slate');
-  if (/unit|cargo|position|term|relation/.test(normalized)) return createIconMeta(IconBuildingMonument, 'sky');
-  if (/process|task|template|workflow/.test(normalized)) return createIconMeta(IconChecklist, 'sky');
-  if (/document|signature/.test(normalized)) return createIconMeta(IconSignature, 'sky');
-  if (/contract|vacanc|offer|aplication/.test(normalized)) return createIconMeta(IconFileDescription, 'sky');
-  if (/search|query|filter/.test(normalized)) return createIconMeta(IconSearch, 'sky');
-  return createIconMeta(IconInfoCircle, 'slate');
-};

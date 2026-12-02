@@ -6,10 +6,8 @@ import {
   guardarAutoidentificacion as guardarAutoidentificacionEnDatos,
   tieneAutoidentificacion
 } from "../datos/personas.js";
-import { canalesPorTelefono } from "../datos/telefonos.js";
 import { idDePaisPorIso } from "../datos/consulta/paisPorIso.js";
-import { personaPorId, personaPorCorreo, todasLasPersonas, buscarPersonas } from "../datos/consulta/personaCompleta.js";
-import { direccionesEnLote, telefonosEnLote } from "../datos/consulta/datosEnLote.js";
+import { personaPorId, personaPorCorreo, buscarPersonas } from "../datos/consulta/personaCompleta.js";
 import { datosPersonalesDe, paisDelCanton } from "../datos/consulta/datosPersonales.js";
 import DireccionService from "./DireccionService.js";
 import TelefonoService from "./TelefonoService.js";
@@ -144,61 +142,6 @@ export default class UserRepository {
     }
 
     return this.conDirecciones(await personaPorCorreo(this.pool, correo));
-  }
-
-  async findAll() {
-    this.ensurePool();
-
-    // Una sola consulta para TODAS las direcciones, no una por persona: en una lista de 43
-    // usuarios eso serian 43 viajes a la base para pintar una tabla.
-    return this.adjuntarDireccionesEnLote(await todasLasPersonas(this.pool));
-  }
-
-  async adjuntarDireccionesEnLote(rows) {
-    if (!rows.length) return rows;
-    const ids = rows.map((r) => Number(r.id)).filter(Boolean);
-    if (!ids.length) return rows;
-    const filas = await direccionesEnLote(this.pool, ids);
-    const porPersona = new Map();
-    for (const fila of filas) {
-      const lista = porPersona.get(Number(fila.person_id)) ?? [];
-      lista.push(fila);
-      porPersona.set(Number(fila.person_id), lista);
-    }
-    // Los telefonos, tambien en lote y por el mismo motivo.
-    const tels = await telefonosEnLote(this.pool, ids);
-    const telefonosPorPersona = new Map();
-    const telefonoIds = [];
-    for (const tel of tels) {
-      telefonoIds.push(Number(tel.id));
-      const lista = telefonosPorPersona.get(Number(tel.person_id)) ?? [];
-      lista.push({ ...tel, canales: [] });
-      telefonosPorPersona.set(Number(tel.person_id), lista);
-    }
-    if (telefonoIds.length) {
-      const canales = await canalesPorTelefono(this.pool, telefonoIds);
-      const porTelefono = new Map();
-      for (const canal of canales) {
-        const lista = porTelefono.get(Number(canal.telefono_id)) ?? [];
-        lista.push({ code: canal.code, name: canal.name, verificado: Number(canal.verificado) === 1, verificado_at: canal.verificado_at });
-        porTelefono.set(Number(canal.telefono_id), lista);
-      }
-      for (const lista of telefonosPorPersona.values()) {
-        for (const tel of lista) {
-          tel.canales = porTelefono.get(Number(tel.id)) ?? [];
-        }
-      }
-    }
-
-    return rows.map((row) => {
-      const lista = porPersona.get(Number(row.id)) ?? [];
-      return {
-        ...row,
-        direcciones: lista,
-        direccion: lista.find((d) => d.tipo === "residencia" && Number(d.principal) === 1) ?? null,
-        telefonos: telefonosPorPersona.get(Number(row.id)) ?? []
-      };
-    });
   }
 
   async search(term = "", limit = 20, status = null, filters = {}) {

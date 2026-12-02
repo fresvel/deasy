@@ -8,7 +8,6 @@ import {
   insertarPrincipal,
   referenciaDeEscaneo,
   guardarReferenciaDeEscaneo,
-  documentoParaDescarga,
   principalVigente,
   marcarVerificado as marcarVerificadoEnDatos
 } from "../datos/documentos.js";
@@ -257,11 +256,6 @@ export default class DocumentoIdentidadService {
     const anterior = await referenciaDeEscaneo(connection, documentoId);
     await guardarReferenciaDeEscaneo(connection, documentoId, referencia);
     return anterior;
-  }
-
-  // La referencia cruda, para el handler que hace el stream. No sale por la API.
-  async referenciaEscaneo(documentoId, connection = this.pool) {
-    return documentoParaDescarga(connection, documentoId);
   }
 
   // La bitacora se crea al primer uso y con el mismo pool: las pruebas construyen este servicio con

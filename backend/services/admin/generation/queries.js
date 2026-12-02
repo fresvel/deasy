@@ -207,22 +207,6 @@ export const getDocumentVersionFillContext = async (connection, documentVersionI
 // este fichero y `DocumentSignatureWorkflowService`: vive una sola vez, en `resolverReceta`
 // (`dominios/plantillas/datos/recetaDelRecorrido.js`), y sirve a los dos lados.
 
-export const resolveCurrentPersonsForPosition = async (connection, positionId) => {
-  if (!positionId) {
-    return [];
-  }
-  const [rows] = await connection.query(
-    `SELECT DISTINCT pa.person_id
-     FROM position_assignments pa
-     WHERE pa.position_id = ?
-       AND pa.is_current = 1
-       AND pa.person_id IS NOT NULL
-     ORDER BY pa.person_id ASC`,
-    [positionId]
-  );
-  return rows.map((row) => Number(row.person_id)).filter(Boolean);
-};
-
 // SIN LA RAMA DEL PUESTO EXACTO (frente 25, P25). Era la unica que consultaba `up.id = ?` SIN
 // cargo y SIN ambito: una regla podia repartir a una plaza ajena a su obligacion, que es el agujero
 // que `P10` cerro para `unit_id`. Hoy todo pasa por el cargo y el ambito de la obligacion.

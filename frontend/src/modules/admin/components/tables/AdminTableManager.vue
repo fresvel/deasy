@@ -545,19 +545,11 @@
       :context="definitionArtifactsContext"
       :error="definitionArtifactsError"
       :can-manage="canManageDefinitionArtifacts"
-      :can-submit="canSubmitDefinitionArtifact"
-      :labels="definitionArtifactsLabels"
-      :form="definitionArtifactsForm"
-      :edit-id="definitionArtifactsEditId"
       :loading="definitionArtifactsLoading"
       :rows="definitionArtifactsRows"
       :table-fields="definitionArtifactsTableFields"
       :format-cell="formatCell"
-      @update:form="definitionArtifactsForm = $event"
-      @clear-selection="clearDefinitionArtifactSelection"
       @open-fk-search="openDefinitionArtifactFkSearch"
-      @submit="submitDefinitionArtifact"
-      @reset="resetDefinitionArtifactsForm"
       @view-row="openRecordViewer($event, allTablesMap.vinculos)"
       @edit-row="openDefinitionArtifactTemplateEditor"
       @delete-row="deleteDefinitionArtifact"
@@ -641,19 +633,11 @@
           :context="definitionArtifactsContext"
           :error="definitionArtifactsError"
           :can-manage="!processWizardReadonly && canManageDefinitionArtifacts"
-          :can-submit="!processWizardReadonly && canSubmitDefinitionArtifact"
-          :labels="definitionArtifactsLabels"
-          :form="definitionArtifactsForm"
-          :edit-id="definitionArtifactsEditId"
           :loading="definitionArtifactsLoading"
           :rows="definitionArtifactsRows"
           :table-fields="definitionArtifactsTableFields"
           :format-cell="formatCell"
-          @update:form="definitionArtifactsForm = $event"
-          @clear-selection="clearDefinitionArtifactSelection"
           @open-fk-search="openDefinitionArtifactFkSearch"
-          @submit="wizardSubmitArtifact"
-          @reset="resetDefinitionArtifactsForm"
           @view-row="handleWizardViewRow($event, allTablesMap.vinculos)"
           @edit-row="openDefinitionArtifactTemplateEditor"
           @delete-row="deleteDefinitionArtifact"
@@ -1822,9 +1806,6 @@ const canManageDefinitionTriggers = computed(() =>
     selectedRow.value?.status,
     formData.value?.status
   )
-);
-const canSubmitDefinitionArtifact = computed(() =>
-  canManageDefinitionArtifacts.value && Boolean(definitionArtifactsForm.value.edicion_id)
 );
 // El tipo de periodo siempre es obligatorio: el proceso corre en uno o varios tipos de periodo.
 const definitionTriggerRequiresTermType = computed(() => true);
@@ -3040,8 +3021,6 @@ const {
   confirmDefinitionArtifactsPrompt,
   openDefinitionArtifactsFromEditor,
   openDefinitionArtifactFkSearch,
-  clearDefinitionArtifactSelection,
-  submitDefinitionArtifact,
   setDefinitionArtifactItemMode,
   deleteDefinitionArtifact
 } = useProcessDefinitionManager({
@@ -3332,7 +3311,6 @@ const refreshWizardAfter = async (action) => {
     await refreshProcessWizardStatus();
   }
 };
-const wizardSubmitArtifact = () => refreshWizardAfter(submitDefinitionArtifact);
 const wizardSubmitTrigger = () => refreshWizardAfter(submitDefinitionTrigger);
 const showWizardActivateConfirm = ref(false);
 const confirmWizardActivation = async () => {

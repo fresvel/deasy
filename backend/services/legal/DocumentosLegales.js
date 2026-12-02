@@ -120,21 +120,6 @@ export default class DocumentosLegales {
     return Promise.all(filas.map(async (fila) => ({ ...fila, texto: await this.#textoDe(fila) })));
   }
 
-  async publicadoDe(clase) {
-    const [filas] = await this.#pool().query(
-      `SELECT id, clase, version, contenido_hash, bucket, object_key, object_version_id
-         FROM documentos_legales
-        WHERE clase = ? AND estado = 'published'
-        LIMIT 1`,
-      [clase]
-    );
-    const fila = filas?.[0];
-    if (!fila) {
-      return null;
-    }
-    return { ...fila, texto: await this.#textoDe(fila) };
-  }
-
   /** Todos, con su estado. Es la lista de la pantalla de administración. */
   async todos() {
     const [filas] = await this.#pool().query(

@@ -336,20 +336,6 @@ class AdminPresentationService {
     return String(value).padStart(2, "0");
   }
 
-  expandHexColor(hex) {
-    if (!hex) {
-      return "";
-    }
-    const normalized = hex.replace("#", "");
-    if (normalized.length === 3) {
-      return normalized
-        .split("")
-        .map((char) => `${char}${char}`)
-        .join("");
-    }
-    return normalized;
-  }
-
 getFirstDefinedValue(...values) {
     const match = values.find((value) => value !== null && value !== undefined && value !== "");
     return match !== undefined ? String(match) : "—";

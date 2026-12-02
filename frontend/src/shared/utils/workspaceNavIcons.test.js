@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   resolveWorkspaceAdminGroupIcon,
-  resolveWorkspaceAreaIcon,
+  resolveWorkspaceProfileMenuIcon,
   workspaceIconToneClass,
 } from './workspaceNavIcons';
 
@@ -36,8 +36,8 @@ describe('workspaceIconToneClass', () => {
 describe('resolvedores de icono', () => {
   it('solo producen tonos que la hoja sepa pintar', () => {
     const tonos = [
-      resolveWorkspaceAreaIcon('Academico').tone,
-      resolveWorkspaceAreaIcon('cualquier otra cosa').tone,
+      resolveWorkspaceProfileMenuIcon('', 'Formación').tone,
+      resolveWorkspaceProfileMenuIcon('info-circle', 'cualquier otra cosa').tone,
       resolveWorkspaceAdminGroupIcon('seguridad').tone,
       resolveWorkspaceAdminGroupIcon('procesos').tone,
     ];

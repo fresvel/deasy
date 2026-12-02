@@ -70,7 +70,7 @@ const routes = [
     redirect: (to) => ({ name: "process-management", params: to.params })
   },
   { path: "/admin/:section?/:item?/:table?", name: "admin", component: AdminView, props: { ambito: "sistema" }, meta: { requiresAdminAccess: true } },
-  { path: "/procesos/:section?/:item?/:table?", name: "process-management", component: AdminView, props: { ambito: "procesos" }, meta: { requiresProcessManagementAccess: true, managementSection: "processes" } },
+  { path: "/procesos/:section?/:item?/:table?", name: "process-management", component: AdminView, props: { ambito: "procesos" }, meta: { requiresProcessManagementAccess: true } },
   // El registro en TRES PASOS (C8). Son rutas de sesion --hacen falta el token que devuelve el
   // alta-- pero NO exigen la cuenta completa: son justamente lo que la completa.
   { path: '/registro/correo', name: 'registro-correo', component: RegistroCorreo, meta: { pasoDelRegistro: 'correo' } },
@@ -97,7 +97,8 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const token = localStorage.getItem('token');
-  const publicRoutes = ['/', '/register', '/recover-password', '/setup'];
+  // `/recover-email` faltó aquí hasta el 2026-12-01: «¿Olvidaste tu correo?» devolvía al login.
+  const publicRoutes = ['/', '/register', '/recover-password', '/recover-email', '/setup'];
   let bootstrapStatus = null;
 
   try {

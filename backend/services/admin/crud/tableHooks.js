@@ -234,7 +234,6 @@ const definitionChildGuards = (entityLabel) => ({
 });
 
 const TEMPLATE_CHILD_GUARDS = definitionChildGuards("las plantillas de configuracion");
-const RULE_CHILD_GUARDS = definitionChildGuards("las reglas de alcance");
 const PERIOD_CHILD_GUARDS = definitionChildGuards("los periodos del proceso");
 
 // El remapeo de la unicidad "una sola activa por LINEA". Se compara `error.constraint`, que el

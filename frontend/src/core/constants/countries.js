@@ -234,12 +234,5 @@ const countries = [
 ];
 
 const escountries = countries.map(country => country.es_name);
-const encountries = countries.map(country => country.es_name);
 
-// Función helper para obtener el código telefónico por nombre de país en español
-const getPhoneCodeByCountry = (countryName) => {
-  const country = countries.find(c => c.es_name === countryName);
-  return country ? country.phone_code : '+593'; // Por defecto Ecuador
-};
-
-export { escountries, encountries, countries, getPhoneCodeByCountry };
+export { escountries, countries };

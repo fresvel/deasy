@@ -85,12 +85,6 @@ const props = defineProps({
   context: { type: Object, default: null },
   error: { type: String, default: "" },
   canManage: { type: Boolean, default: false },
-  // Props heredadas del wrapper (ya no se usan tras quitar la tarjeta de selección); se declaran para
-  // evitar que caigan como atributos sueltos en el div raíz.
-  canSubmit: { type: Boolean, default: false },
-  labels: { type: Object, default: () => ({}) },
-  form: { type: Object, default: () => ({}) },
-  editId: { type: [String, Number], default: "" },
   loading: { type: Boolean, default: false },
   rows: { type: Array, default: () => [] },
   tableFields: { type: Array, default: () => [] },
@@ -98,7 +92,7 @@ const props = defineProps({
   formatCell: { type: Function, required: true }
 });
 
-defineEmits(["update:form", "clear-selection", "open-fk-search", "submit", "reset", "view-row", "edit-row", "delete-row", "set-item-mode"]);
+defineEmits(["open-fk-search", "view-row", "edit-row", "delete-row", "set-item-mode"]);
 
 const itemModeLabel = (mode) => ({
   single: "Simple",

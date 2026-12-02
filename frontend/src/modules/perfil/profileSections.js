@@ -50,18 +50,12 @@ export const PROFILE_SECTIONS = [
     slug: "investigacion",
     name: "perfil-investigacion",
     label: "Investigación",
-    // El aside y las tarjetas usaban iconos distintos para esta seccion (certificate vs globe). Se
-    // conserva tal cual: unificarlo cambiaria la pantalla, y esto es un refactor.
     icon: "certificate",
-    cardIcon: "globe",
     countKey: "investigacion"
   }
   /* «Certificados de firma» estuvo aquí hasta el 2026-12-01 como una sección más, aunque no era
      del dossier (no llevaba contador). Ahora es una tarjeta con modal, `TarjetaCertificados`. */
 ];
-
-/** Icono de la tarjeta del inicio; cae al del aside salvo donde diverjan a proposito. */
-export const cardIconFor = (section) => section.cardIcon || section.icon;
 
 /** Clave del contexto que PerfilView (el layout) comparte con lo que monta su <router-view>. */
 export const PROFILE_CONTEXT = Symbol("profile-context");

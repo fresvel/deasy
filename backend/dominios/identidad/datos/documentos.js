@@ -84,15 +84,6 @@ export const guardarReferenciaDeEscaneo = async (ejecutor, documentoId, referenc
   );
 };
 
-// La referencia cruda, para el handler que hace el stream. No sale por la API.
-export const documentoParaDescarga = async (ejecutor, documentoId) => {
-  const [filas] = await ejecutor.query(
-    `SELECT id, person_id, escaneo_ref FROM documentos_identidad WHERE id = ? AND is_active = 1 LIMIT 1`,
-    [Number(documentoId)]
-  );
-  return filas?.[0] ?? null;
-};
-
 export const principalVigente = async (ejecutor, personId) => {
   const [filas] = await ejecutor.query(
     `SELECT id, person_id, numero, escaneo_ref

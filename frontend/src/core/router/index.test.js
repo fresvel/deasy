@@ -34,6 +34,7 @@ const stub = (name) => ({ name, render: () => null });
 vi.mock("@/modules/auth/views/LoginView.vue", () => ({ default: stub("LoginView") }));
 vi.mock("@/modules/auth/views/RegisterView.vue", () => ({ default: stub("RegisterView") }));
 vi.mock("@/modules/auth/views/RecoverPasswordView.vue", () => ({ default: stub("RecoverPasswordView") }));
+vi.mock("@/modules/auth/views/RecoverEmailView.vue", () => ({ default: stub("RecoverEmailView") }));
 vi.mock("@/modules/auth/views/SystemBootstrapView.vue", () => ({ default: stub("SystemBootstrapView") }));
 vi.mock("@/modules/auth/views/RegistroCorreoView.vue", () => ({ default: stub("RegistroCorreo") }));
 vi.mock("@/modules/auth/views/RegistroTelefonoView.vue", () => ({ default: stub("RegistroTelefono") }));
@@ -163,6 +164,7 @@ describe("tabla de rutas", () => {
     ["/perfil", "perfil", "PerfilView"],
     ["/register", "register", "RegisterView"],
     ["/recover-password", "recover-password", "RecoverPasswordView"],
+    ["/recover-email", "recover-email", "RecoverEmailView"],
     ["/setup", "system-bootstrap", "SystemBootstrapView"],
     ["/admin", "admin", "AdminView"],
     ["/procesos", "process-management", "AdminView"]
@@ -300,6 +302,8 @@ describe("guard: sesion", () => {
     localStorage.clear();
     expect(await goTo("/register")).toBe("register");
     expect(await goTo("/recover-password")).toBe("recover-password");
+    // «¿Olvidaste tu correo?» del login: sin sesión llegaba a `/`, porque la ruta no era pública.
+    expect(await goTo("/recover-email")).toBe("recover-email");
   });
 
   it("con sesion valida, el login redirige al destino por defecto", async () => {

@@ -106,15 +106,6 @@ class RealtimeClient {
     this.socket.emit("conversation:unsubscribe", { conversationId });
   }
 
-  subscribeProcess(processId, scopeUnitId = null) {
-    return this.#emitWithAck("process:subscribe", { processId, scopeUnitId });
-  }
-
-  unsubscribeProcess(processId) {
-    this.connect();
-    this.socket.emit("process:unsubscribe", { processId });
-  }
-
   #emitWithAck(event, payload, timeoutMs = 5000) {
     this.connect();
     return new Promise((resolve) => {

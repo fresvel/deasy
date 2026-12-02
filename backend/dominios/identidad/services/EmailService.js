@@ -6,7 +6,6 @@ import {
   insertarPrincipal,
   principalVigente,
   listarDeLaPersona,
-  personaConLaDireccion,
   marcarVerificado as marcarVerificadoEnDatos
 } from "../datos/emails.js";
 
@@ -109,16 +108,7 @@ export default class EmailService {
     return listarDeLaPersona(connection, personId);
   }
 
-  // Por aqui entra el login. La consulta busca por CUALQUIERA de los correos de la persona; lo que
-  // se queda aqui es NORMALIZAR, porque de eso depende que el indice unico signifique algo.
-  async buscarPersonaPorEmail(direccion, connection = this.pool) {
-    this.ensurePool();
-    return personaConLaDireccion(connection, normalizar(direccion));
-  }
-
   async marcarVerificado(emailId, connection = this.pool) {
     await marcarVerificadoEnDatos(connection, emailId);
   }
 }
-
-export { TIPOS as TIPOS_EMAIL, normalizar as normalizarEmail };

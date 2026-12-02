@@ -129,5 +129,3 @@ export default class DireccionService {
     return filas.find((f) => f.tipo === tipo && Number(f.principal) === 1) ?? null;
   }
 }
-
-export { TIPOS as TIPOS_DIRECCION };

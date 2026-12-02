@@ -158,9 +158,4 @@ export class Modal {
 
         return instance;
     }
-
-    static getInstance(element) {
-        if (!element) return null;
-        return modalRegistry.get(element) || null;
-    }
 }

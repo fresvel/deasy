@@ -122,19 +122,3 @@ export const canalesDeLosTelefonos = async (ejecutor, telefonoIds) => {
   );
   return filas ?? [];
 };
-
-// Los mismos canales pero SIN ordenar, para el listado en lote.
-//
-// ⚠️ Son dos funciones y no una a propósito: la de arriba lleva `ORDER BY cm.code` porque su
-// consumidor pinta la lista, y ésta no lo llevaba. Unificarlas cambiaría el orden de `canales` en una
-// respuesta de la API — un golden se movería, y un refactor no mueve goldens.
-export const canalesPorTelefono = async (ejecutor, telefonoIds) => {
-  const [filas] = await ejecutor.query(
-    `SELECT tc.telefono_id, cm.code, cm.name, tc.verificado, tc.verificado_at
-       FROM telefono_canales tc
-       JOIN canales_mensajeria cm ON cm.id = tc.canal_id
-      WHERE tc.telefono_id IN (${telefonoIds.map(() => "?").join(", ")})`,
-    telefonoIds
-  );
-  return filas ?? [];
-};

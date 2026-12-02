@@ -69,18 +69,6 @@ export const listarDeLaPersona = async (ejecutor, personId) => {
   return filas ?? [];
 };
 
-// POR AQUI ENTRA EL LOGIN. Busca por CUALQUIERA de los correos de la persona, no sólo el principal:
-// si alguien se registró con el personal y luego declara el institucional, los dos deben seguir
-// sirviendo para entrar. La dirección llega YA normalizada — normalizarla es del servicio, porque de
-// eso depende que el índice único signifique algo.
-export const personaConLaDireccion = async (ejecutor, direccion) => {
-  const [filas] = await ejecutor.query(
-    `SELECT person_id FROM emails WHERE direccion = ? AND is_active = 1 LIMIT 1`,
-    [direccion]
-  );
-  return filas?.length ? Number(filas[0].person_id) : null;
-};
-
 export const marcarVerificado = async (ejecutor, emailId) => {
   await ejecutor.query(
     `UPDATE emails SET verificado = 1, verificado_at = CURRENT_TIMESTAMP WHERE id = ?`,

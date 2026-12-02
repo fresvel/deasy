@@ -43,20 +43,6 @@ export const personaPorCorreo = async (ejecutor, correo) => {
   return filas?.[0] ?? null;
 };
 
-export const todasLasPersonas = async (ejecutor) => {
-  const [filas] = await ejecutor.query(
-    `SELECT p.*, na.iso_alpha2 AS nacionalidad, na.name AS nacionalidad_nombre,
-            em.direccion AS email, em.verificado AS email_verificado, em.id AS email_id,
-            di.numero AS cedula, di.verificado AS documento_verificado, di.tipo AS documento_tipo
-     FROM persons p
-     LEFT JOIN paises na ON na.id = p.nacionalidad_pais_id
-     LEFT JOIN emails em ON em.person_id = p.id AND em.principal = 1 AND em.is_active = 1
-     LEFT JOIN documentos_identidad di ON di.person_id = p.id AND di.principal = 1 AND di.is_active = 1
-     ORDER BY p.created_at DESC`
-  );
-  return filas ?? [];
-};
-
 // La búsqueda del listado de /admin, con su unidad, su tipo de unidad y su cargo agrupados.
 //
 // ⚠️ El `WHERE` llega COMPUESTO desde el servicio, que es quien conoce los filtros y quien mete cada

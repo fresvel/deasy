@@ -69,6 +69,3 @@ export const cargarCatalogoDeTablas = () => {
   cache = { token, promesa };
   return promesa;
 };
-
-/** Sólo para las pruebas. */
-export const olvidarCatalogoDeTablas = () => { cache = { token: null, promesa: null }; };

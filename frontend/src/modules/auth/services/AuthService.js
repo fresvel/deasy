@@ -73,14 +73,6 @@ class AuthService {
     return response.data;
   }
 
-  async verifyResetCode(email, code) {
-    const response = await axios.post(API_ROUTES.USERS_VERIFY_RESET_CODE, {
-      email,
-      code,
-    });
-    return response.data;
-  }
-
   async resetPassword(email, code, password, repassword) {
     const response = await axios.post(API_ROUTES.USERS_RESET_PASSWORD, {
       email,
@@ -89,16 +81,6 @@ class AuthService {
       repassword,
     });
     return response.data;
-  }
-
-  async logout() {
-    try {
-      await axios.post(API_ROUTES.USERS_LOGOUT, {}, { withCredentials: true });
-    } catch (error) {
-      console.warn("Error en logout:", error);
-    } finally {
-      this.clearSession();
-    }
   }
 
   setToken(token) {
@@ -119,10 +101,6 @@ class AuthService {
     return userStr ? JSON.parse(userStr) : null;
   }
 
-  isAuthenticated() {
-    return !!this.getToken();
-  }
-
   clearSession() {
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
@@ -131,11 +109,6 @@ class AuthService {
   getCedula() {
     const user = this.getUser();
     return user?.cedula || null;
-  }
-
-  getUserRole() {
-    const user = this.getUser();
-    return user?.role || null;
   }
 }
 

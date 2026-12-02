@@ -116,10 +116,6 @@ export class AdminSqlService {
     return this.httpClient.get(API_ROUTES.ADMIN_SQL_UNIT_PROCESSES(unitId));
   }
 
-  getUnitAttachableProcesses(unitId) {
-    return this.httpClient.get(API_ROUTES.ADMIN_SQL_UNIT_ATTACHABLE_PROCESSES(unitId));
-  }
-
   addUnitPosition(unitId, payload) {
     return this.httpClient.post(API_ROUTES.ADMIN_SQL_UNIT_POSITIONS(unitId), payload);
   }
@@ -228,10 +224,6 @@ export class AdminSqlService {
     }
 
     return this.httpClient.post(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_DRAFT, formData, config);
-  }
-
-  generateTermTasks(termId) {
-    return this.httpClient.post(API_ROUTES.ADMIN_GENERATE_TERM_TASKS(termId));
   }
 
   getTermLaunchStatus(termId) {
