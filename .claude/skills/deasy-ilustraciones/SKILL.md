@@ -1,6 +1,6 @@
 ---
 name: deasy-ilustraciones
-description: Las ilustraciones a color de Deasy — las imágenes de las tarjetas de menú y del botón del chat — sacadas de Icons8 Flat Color Icons y pasadas a tokens con un script. Cárgalo antes de poner, cambiar o quitar la imagen de una tarjeta, de un botón grande o de cualquier sitio que hoy lleve un icono de trazo y deba llevar una imagen, y cuando pidan «ponle un gráfico / una imagen a…».
+description: Las ilustraciones a color de Deasy — las imágenes de las tarjetas de menú, del botón del chat y de los paneles — sacadas de Icons8 Flat Color Icons (y, por excepción, Material y Fluent Emoji) y pasadas a tokens con un script; y la receta para llevar un modal, un panel o un menú a imágenes (la del modal de certificados). Cárgalo antes de poner, cambiar o quitar la imagen de una tarjeta, de un botón grande o de cualquier sitio que hoy lleve un icono de trazo y deba llevar una imagen, y cuando pidan «ponle un gráfico / una imagen a…», «mejóralo como el de certificados / notificaciones» o «llévalo a imágenes».
 ---
 
 # Las ilustraciones de Deasy
@@ -89,3 +89,52 @@ python3 -I $S comprobar                      # sale con 1 si un componente o el 
   está abierto. Usa `getBoundingClientRect()`.
 - **La receta de borde al 71 % no llega a 3:1 con el primario actual**: da 2.95. El botón del chat
   usa 73 % (3.05). Medido el 2026-12-01; la receta general de `deasy-frontend` §2.5 no se cambió.
+
+## 6. Llevar un modal, un panel o un menú a imágenes — la receta de certificados
+
+El modal de certificados de firma (`UserCertificatesPanel.vue`, commits `4ffc8d1c`, `cc5fffe5`,
+`cc43b0c8`) es el modelo aprobado por el dueño el 2026-12-01; después se aplicó a las notificaciones
+(`SNotify.vue`) y al menú de la cuenta (`AppUserMenu.vue`). Cuando pidan «mejóralo como el de
+certificados / como el de notificaciones», «ponle imágenes» o «llévalo a imágenes», se sigue esto.
+
+### Antes de tocar: el censo (va en la entrega, con cifras)
+
+Cuenta en la pieza: iconos de trazo (Tabler) por tamaño, estados vacíos (`AppEmpty` y a mano), filas
+de lista, botones de acción (y cuáles destruyen), pastillas de estado, títulos y notas de ayuda. Mide
+en el navegador tamaños y colores computados: es el «antes».
+
+### Las piezas, de arriba abajo
+
+| Pieza | Cómo queda | Con qué |
+|---|---|---|
+| **Cabecera** del modal, panel o menú | la imagen de lo que es, a **40 px** (si es la cuenta, su **foto** a 48 px) junto al título | `Ilus*` con `h-10 w-10`; la foto en una caja `rounded-xl` con borde `line` |
+| **Estado vacío** | imagen de lo que falta a **80 px**, un **título corto** y **una frase que dice qué hacer** («Suelta tu .p12 a la derecha para agregarlo») | `AppEmpty :imagen="…" title="…"` |
+| **Fila de una lista** | tres zonas centradas en vertical: **imagen a 40 px** · texto en **dos líneas** (nombre en negrita con su marca; detalle en `text-xs text-muted`) · **acciones** en un hueco fijo | patrón `.deasy-certificado` (`signatures.css`); con un segundo consumidor, se generaliza a una clase común en vez de copiarla |
+| **Acciones de la fila** | sin rótulo: **imagen de 32 px en un área de 40**; `aria-label` y `title` obligatorios; lo que borra, `tono="peligro"` | `AppBotonImagen` (la puerta `check:destructive-actions` exige el tono) |
+| **Marca de estado** («Predeterminado») | una imagen del alto de los botones, pegada a ellos, con `role="img"` y `aria-label` | no una pastilla de texto |
+| **Opciones de un menú** | imagen de 32 px y el nombre, **sin descripción debajo** | el dueño quitó las descripciones del menú de la cuenta |
+| **Agregar algo** | **divulgación progresiva**: primero sólo la zona de soltar (la única decisión); los campos y el botón aparecen cuando hay archivo, con el nombre propuesto | `PdfDropField` + `v-if` |
+| **Títulos y notas que repiten lo evidente** | fuera («Subir certificado», notas de contraseña y endpoints) | — |
+| **Botón que no hace nada en ese estado** | deshabilitado, no activo y mudo (p. ej. «Marcar todo como leído» sin notificaciones) | `disabled` |
+
+Cada imagen se elige con §3: la que **ya significa eso** en `index.js` (la de la tarjeta de la misma
+página, p. ej. «Mi perfil» = la de «Mi dossier»), y si no hay, una nueva de la colección con su hoja de
+contacto mirada antes de añadirla.
+
+### Lo que el dueño rechazó (no repetir)
+
+- **Pastilla blanca detrás de una ilustración** para que se lea sobre la barra oscura: «No me gustó
+  … el fondo blanco». Las ilustraciones van sin fondo. Si sobre fondo oscuro no llegan a 3:1 (la
+  firma, `brand-600` sobre `#101828`, da 2,73:1), se dice con la cifra; no se tapa con una caja.
+- **Un concepto parecido en vez del pedido**: el megáfono no es una campana («Esa no es una
+  campana»). Si la colección no lo tiene, se busca en otra libre y se adapta con el script (así llegó
+  la fuente `fluent`), en vez de sustituir por otra cosa.
+- **Volver a los iconos de trazo** cuando una imagen no convence: se corrige la imagen, no se retira.
+- **Descripciones bajo las opciones de un menú.**
+
+### Entrega
+
+Las cuatro cosas de `deasy-frontend` §4: el censo con cifras, el antes y el después medidos (tamaño de
+cada imagen, ancho del panel, filas), la ruta exacta con usuario y los clics que la URL no sustituye
+(«pulsa la campana»), y lo no verificado (hover, una lista con datos si no los hay). Más `comprobar`,
+`pnpm run lint` y `test:unit`, y una captura del panel abierto **mirada**.
