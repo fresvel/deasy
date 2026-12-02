@@ -22,6 +22,7 @@ import IlusBriefcase from "./IlusBriefcase.vue";
 import IlusBusinessContact from "./IlusBusinessContact.vue";
 import IlusBusinessman from "./IlusBusinessman.vue";
 import IlusCalendar from "./IlusCalendar.vue";
+import IlusCancel from "./IlusCancel.vue";
 import IlusClock from "./IlusClock.vue";
 import IlusCollaboration from "./IlusCollaboration.vue";
 import IlusConferenceCall from "./IlusConferenceCall.vue";
@@ -60,6 +61,7 @@ import IlusPrivacy from "./IlusPrivacy.vue";
 import IlusProcess from "./IlusProcess.vue";
 import IlusReading from "./IlusReading.vue";
 import IlusRules from "./IlusRules.vue";
+import IlusSearch from "./IlusSearch.vue";
 import IlusSerialTasks from "./IlusSerialTasks.vue";
 import IlusSignature from "./IlusSignature.vue";
 import IlusSms from "./IlusSms.vue";
@@ -69,6 +71,7 @@ import IlusTimeline from "./IlusTimeline.vue";
 import IlusTodoList from "./IlusTodoList.vue";
 import IlusTreeStructure from "./IlusTreeStructure.vue";
 import IlusUpload from "./IlusUpload.vue";
+import IlusViewDetails from "./IlusViewDetails.vue";
 import IlusWorkflow from "./IlusWorkflow.vue";
 
 const POR_CLAVE = {
@@ -129,6 +132,13 @@ const POR_CLAVE = {
   "predeterminado": IlusOk,
   "usar-por-defecto": IlusCheckmark,
   "soltar-archivo": IlusUpload,
+  /* El modal de validar documento (2026-12-02): el veredicto de cada firma es el sello verde de
+     «validar documento» si vale y el círculo rojo de prohibido si no; el detalle de una firma se
+     abre con la hoja de datos, y la cédula se busca con la lupa. */
+  "firma-valida": IlusApproval,
+  "firma-invalida": IlusCancel,
+  "ver-detalle": IlusViewDetails,
+  "buscar": IlusSearch,
   /* La zona de soltar dice QUÉ archivo espera. Icons8 no trae iconos de formato, y éstos cuatro
      son la única excepción a su colección: vienen de Material Icon Theme (MIT, ver
      frontend/NOTICE), decisión del dueño del 2026-12-01. El certificado .p12 sigue en Icons8. */

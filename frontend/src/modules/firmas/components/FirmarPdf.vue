@@ -591,197 +591,7 @@
     </template>
   </AppModalShell>
 
-  <AppModalShell
-    ref="validationResultModal"
-    labelled-by="validation-result-modal-title"
-    title="Validar documento"
-    :imagen="ilustracionDe('validar-documento')"
-    size="xl"
-    content-class="rounded-xl border-0 overflow-hidden"
-    body-class="p-0 bg-surface relative"
-  >
-    <div class="px-6 pt-6 pb-4">
-      <div class="deasy-card p-5 flex flex-col md:flex-row md:items-end gap-4 relative overflow-hidden">
-        <div class="absolute -right-16 -top-16 w-32 h-32 bg-blue-light-50 rounded-full blur-2xl opacity-60"></div>
-        <div class="flex-1 flex flex-col relative z-(--z-capa-base) w-full">
-          <label :for="fieldId('validationcedula')" class="deasy-form-label deasy-form-label--inline gap-2">
-            <IconSearch class="w-4 h-4 text-info" /> Buscar cédula en las firmas
-          </label>
-          <div class="relative max-w-full md:max-w-sm">
-            <input :id="fieldId('validationcedula')" v-model="validationCedula" type="text" class="deasy-control" placeholder="Ej. 0999999999 (Opcional)" />
-          </div>
-        </div>
-        <div class="relative z-(--z-capa-base) w-full md:w-auto">
-          <AppButton
-            variant="primary-outline"
-            class-name="w-full md:w-auto"
-            :disabled="isValidatingDocument || !validationFile"
-            @click="validateDocument"
-          >
-            <IconRefresh v-if="isValidatingDocument" class="w-4 h-4 animate-spin" />
-            <IconShieldCheck v-else class="w-4 h-4" />
-            {{ isValidatingDocument ? 'Validando...' : 'Revalidar documento' }}
-          </AppButton>
-        </div>
-      </div>
-
-      <AppAlert class="mt-4 flex items-start gap-3" v-if="validationError">
-        <IconAlertCircle class="w-5 h-5 shrink-0 text-danger mt-0.5" />
-        <p class="font-medium leading-relaxed m-0">{{ validationError }}</p>
-      </AppAlert>
-
-      <div v-if="validationResult" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="deasy-card p-4 flex flex-col items-start gap-2 relative overflow-hidden">
-          <div class="flex items-center gap-2 text-muted mb-1 z-(--z-capa-base)">
-            <div class="p-1.5 bg-surface rounded-2xl"><IconSignature class="w-4 h-4" /></div>
-            <div class="deasy-overline">Firmas Detectadas</div>
-          </div>
-          <div class="text-3xl font-black text-strong z-(--z-capa-base)">{{ validationResult.summary?.signatureCount || 0 }}</div>
-        </div>
-
-        <AppAlert variant="success" class="flex flex-col items-start gap-2 relative overflow-hidden">
-          <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-emerald-100 rounded-full blur-xl opacity-50"></div>
-          <div class="flex items-center gap-2 text-success mb-1 z-(--z-capa-base)">
-            <div class="p-1.5 bg-emerald-100 rounded-2xl"><IconCheck class="w-4 h-4" /></div>
-            <div class="deasy-overline">Firmas Válidas</div>
-          </div>
-          <div class="text-3xl font-black text-success z-(--z-capa-base)">{{ validationResult.summary?.validSignatureCount || 0 }}</div>
-        </AppAlert>
-
-        <div class="rounded-2xl border border-blue-light-200 bg-blue-light-50/50 p-4 flex flex-col items-start gap-2 relative overflow-hidden">
-           <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-blue-light-100 rounded-full blur-xl opacity-50"></div>
-          <div class="flex items-center gap-2 text-info mb-1 z-(--z-capa-base)">
-            <div class="p-1.5 bg-blue-light-100 rounded-2xl"><IconSearch class="w-4 h-4" /></div>
-            <div class="deasy-overline">Coincidencias</div>
-          </div>
-          <div class="text-3xl font-black text-info z-(--z-capa-base)">{{ validationResult.summary?.matchingCedulaCount || 0 }}</div>
-        </div>
-
-        <div class="rounded-2xl border border-brand-200 bg-brand-50/50 p-4 flex flex-col justify-center relative overflow-hidden">
-          <div class="flex items-center gap-2 text-primary mb-2 z-(--z-capa-base)">
-            <div class="p-1.5 bg-brand-100 rounded-2xl"><IconFileCheck class="w-4 h-4" /></div>
-            <div class="deasy-overline">Documento Activo</div>
-          </div>
-          <div class="text-sm font-bold text-primary truncate w-full z-(--z-capa-base)" :title="validationFile?.name">{{ validationFile?.name || 'Subido manualmente' }}</div>
-        </div>
-      </div>
-
-      <AppAlert variant="warning" class="mt-4 flex items-start gap-3" v-if="validationResult?.summary?.timestampCount">
-        <IconAlertTriangle class="w-5 h-5 shrink-0 text-warning mt-0.5" />
-        <p class="font-medium leading-relaxed m-0">El documento también contiene <strong class="font-black">{{ validationResult.summary.timestampCount }}</strong> sello(s) de tiempo, los cuales no se detallan en la tabla principal de firmantes.</p>
-      </AppAlert>
-
-      <AppAlert class="mt-4 flex items-start gap-3" v-if="Array.isArray(validationResult?.warnings) && validationResult.warnings.length">
-        <IconAlertCircle class="w-5 h-5 shrink-0 text-danger mt-0.5" />
-        <div class="flex flex-col gap-2">
-          <p v-for="(warning, idx) in validationResult.warnings" :key="idx" class="font-medium leading-relaxed m-0">{{ warning }}</p>
-        </div>
-      </AppAlert>
-    </div>
-
-    <!-- TABLA -->
-    <div class="bg-white border-t border-line relative min-h-50">
-      <Loading 
-        :visible="isValidatingDocument" 
-        text="Validando firmas..." 
-        subText="Por favor espere, esto puede tardar unos segundos dependiendo del tamaño de su documento." 
-        :overlay="true" 
- />
-      <AppDataTable
-        :fields="validationTableFields"
-        :rows="validationResult?.signatures || []"
-        :row-key="(row) => `${row.index}-${row.fieldName || row.signerCedula || 'firma'}`"
-        class="border-0 shadow-none rounded-none"
-      >
-        <template #cell="{ row, field }">
-          <template v-if="field.name === 'validLabel'">
-            <div class="flex items-center justify-center">
-              <AppTag v-if="row.valid" variant="success">
-                <IconCheck class="w-3.5 h-3.5" /> Válida
-              </AppTag>
-              <AppTag v-else variant="danger">
-                <IconX class="w-3.5 h-3.5" /> Inválida
-              </AppTag>
-            </div>
-          </template>
-          <template v-else-if="field.name === 'certificateAuthority'">
-            <div class="flex items-center justify-center">
-              <AppButton
-                v-if="row.certificateAuthority && row.certificateAuthority !== 'No disponible'"
-                variant="info-soft"
-                icon-only
-                title="Ver entidad certificadora"
-                @click="openCertificateAuthorityModal(row)"
-              >
-                <IconCertificate class="w-4 h-4" />
-           </AppButton>
-              <span v-else class="deasy-overline">N/A</span>
-            </div>
-          </template>
-          <template v-else-if="field.name === 'signerCedula'">
-            <div class="flex flex-col gap-2 items-start">
-              <span class="font-semibold text-strong">{{ row.signerCedula }}</span>
-              <AppTag v-if="row.matchesCedula" variant="info">
-                <IconCheck class="w-3 h-3" /> Coincide
-              </AppTag>
-            </div>
-          </template>
-          <template v-else-if="field.name === 'details'">
-            <details class="min-w-[16rem] group">
-              <summary class="deasy-overline cursor-pointer text-info hover:text-info transition flex items-center gap-2 list-none">
-                <IconInfoCircle class="w-4 h-4" />
-                <span class="group-open:hidden">Ver técnico</span>
-                <span class="hidden group-open:inline">Ocultar</span>
-              </summary>
-              <pre class="deasy-card mt-2 overflow-auto whitespace-pre-wrap text-theme-xs text-icon p-3 max-h-40 leading-relaxed custom-scrollbar">{{ JSON.stringify(row.extras || {}, null, 2) }}</pre>
-            </details>
-          </template>
-          <template v-else>
-            <span class="text-sm text-icon font-medium">{{ row[field.name] }}</span>
-          </template>
-        </template>
-        <template #empty>
-          <AppEmpty :icon="IconShieldCheck" title="Sin firmas detectadas">No se encontraron firmas electrónicas embebidas en el documento analizado o el documento no ha sido cargado correctamente.</AppEmpty>
-        </template>
-      </AppDataTable>
-    </div>
-  </AppModalShell>
-
-  <AppModalShell
-    ref="certificateAuthorityModal"
-    labelled-by="certificate-authority-modal-title"
-    title="Entidad certificadora"
-    size="lg"
-    content-class="shadow border-0"
-    body-class="pt-4"
-  >
-    <div class="flex flex-col gap-4">
-      <div class="deasy-card px-4 py-3">
-        <div class="deasy-overline">Entidad</div>
-        <div class="mt-2 whitespace-pre-wrap text-sm font-medium text-strong">
-          {{ selectedCertificateAuthority?.certificateAuthority || 'No disponible' }}
-        </div>
-      </div>
-
-      <div
-        v-if="selectedCertificateAuthority?.extras?.issuer"
-        class="deasy-card px-4 py-3"
-      >
-        <div class="deasy-overline">Issuer completo</div>
-        <div class="mt-2 whitespace-pre-wrap text-sm text-body">
-          {{ selectedCertificateAuthority.extras.issuer }}
-        </div>
-      </div>
-
-      <div
-        v-if="selectedCertificateAuthority?.extras?.issuerAttributes && Object.keys(selectedCertificateAuthority.extras.issuerAttributes).length"
-        class="deasy-card px-4 py-3"
-      >
-        <div class="deasy-overline">Atributos detectados</div>
-        <pre class="mt-3 overflow-auto whitespace-pre-wrap text-xs text-icon">{{ JSON.stringify(selectedCertificateAuthority.extras.issuerAttributes, null, 2) }}</pre>
-      </div>
-    </div>
-  </AppModalShell>
+  <ValidacionDocumento ref="validacionDocumento" @error="uploadError = $event" />
 </template>
   <script setup>
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
@@ -793,28 +603,25 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import { pdfjsLib } from '@/core/utils/pdfjsSetup';
   import { Modal } from '@/shared/utils/modalController';
   import { abrirBlobEnPestana, guardarBlob, nombreDeContentDisposition } from '@/shared/utils/descarga.js';
-  import { formatearFecha } from '@/shared/utils/fecha.js';
   import { getFileNameFromPath } from '@/shared/utils/filePath.js';
   import { pedirFirmado, urlDeFirmado } from '@/shared/utils/firmado.js';
-  import { IconAlertCircle, IconAlertTriangle, IconArrowLeft, IconCertificate, IconCheck, IconEraser, IconFileCheck, IconInfoCircle, IconRefresh, IconSearch, IconSend, IconShieldCheck, IconSignature, IconX } from "@tabler/icons-vue";
+  import { IconArrowLeft, IconEraser, IconSearch, IconSend, IconSignature, IconX } from "@tabler/icons-vue";
   import { API_ROUTES } from '@/core/config/apiConfig';
   import { storeUser } from '@/core/utils/accessControl.js';
   // Sólo las dos reglas puras: el firmador no pinta la foto y refresca el perfil con su propia condición.
   import { fullNameOf, signatureMarkerOf } from '@/shared/composables/useCurrentUser.js';
   import AppTag from '@/shared/components/data/AppTag.vue';
-  import AppDataTable from '@/shared/components/data/AppDataTable.vue';
   import AppCounterNavigator from '@/shared/components/widgets/AppCounterNavigator.vue';
   import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
   import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
-  import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
   import LanzadorDeFirma from '@/modules/firmas/components/LanzadorDeFirma.vue';
   import SignatureBox from '@/modules/firmas/components/SignatureBox.vue';
   import UserCertificatesPanel from '@/modules/firmas/components/UserCertificatesPanel.vue';
   import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
   import AppButton from '@/shared/components/buttons/AppButton.vue';
   import SToggle from '@/shared/components/forms/SToggle.vue';
-  import Loading from '@/shared/components/feedback/Loading.vue';
   import MultiSignerPanel from '@/modules/firmas/components/MultiSignerPanel.vue';
+  import ValidacionDocumento from '@/modules/firmas/components/ValidacionDocumento.vue';
 
 
 // Enlaza cada <label for> con su control. useId() da un prefijo distinto por
@@ -956,8 +763,7 @@ const fieldId = (name) => `${uid}-${name}`;
   const confirmDeleteModal = ref(null);
   const signCertModal = ref(null);
   const signResultModal = ref(null);
-  const validationResultModal = ref(null);
-  const certificateAuthorityModal = ref(null);
+  const validacionDocumento = ref(null);
   const certificatesManagerModal = ref(null);
   const certificatesPanelRef = ref(null);
   const signerInput = ref('');
@@ -1038,12 +844,6 @@ const fieldId = (name) => `${uid}-${name}`;
   const signedFieldsCount = ref(0);
   const workflowSignContext = ref(null);
   const workflowPdfStatus = ref({ type: 'info', message: '' });
-  const validationFile = ref(null);
-  const validationCedula = ref('');
-  const isValidatingDocument = ref(false);
-  const validationError = ref('');
-  const validationResult = ref(null);
-  const selectedCertificateAuthority = ref(null);
   const multiBatchRequest = ref(null);
   const activeMultiBatchJob = ref(null);
   const multiSignerPanelRef = ref(null);
@@ -1065,23 +865,8 @@ const fieldId = (name) => `${uid}-${name}`;
   const isLoadingCertificates = ref(false);
   let signCertModalInstance = null;
   let signResultModalInstance = null;
-  let validationResultModalInstance = null;
-  let certificateAuthorityModalInstance = null;
   let certificatesManagerModalInstance = null;
   let multiBatchPollTimer = null;
-  const validationTableFields = [
-    { name: 'signerCedula', label: 'Cédula de Identidad' },
-    { name: 'signerName', label: 'Nombres Apellidos' },
-    { name: 'reasonLocation', label: 'Razón / Localización' },
-    { name: 'signingTime', label: 'Fecha de Firmado' },
-    { name: 'timestampStatus', label: 'Estampa de Tiempo' },
-    { name: 'certificateAuthority', label: 'Entidad Certificadora' },
-    { name: 'certificateIssuedAt', label: 'Fecha de Emisión' },
-    { name: 'certificateExpiresAt', label: 'Fecha de Expiración' },
-    { name: 'revocationStatus', label: 'Fecha de Revocación' },
-    { name: 'validLabel', label: 'Válido' },
-    { name: 'details', label: 'Detalles' }
-  ];
   const currentSignatureMarker = computed(() => signatureMarkerOf(currentUser.value));
   const isEmbeddedWorkflowMode = computed(() =>
     props.embedded
@@ -1266,12 +1051,6 @@ const fieldId = (name) => `${uid}-${name}`;
     }
     if (signResultModal.value?.el) {
       signResultModalInstance = Modal.getOrCreateInstance(signResultModal.value.el);
-    }
-    if (validationResultModal.value?.el) {
-      validationResultModalInstance = Modal.getOrCreateInstance(validationResultModal.value.el);
-    }
-    if (certificateAuthorityModal.value?.el) {
-      certificateAuthorityModalInstance = Modal.getOrCreateInstance(certificateAuthorityModal.value.el);
     }
     if (certificatesManagerModal.value?.el) {
       certificatesManagerModalInstance = Modal.getOrCreateInstance(certificatesManagerModal.value.el);
@@ -1572,8 +1351,8 @@ const fieldId = (name) => `${uid}-${name}`;
         return;
       }
       if (mode === 'validate') {
-        validationFile.value = file;
-        validateDocument();
+        uploadError.value = '';
+        validacionDocumento.value?.validar(file);
         return;
       }
       uploadedFiles.value = [{ content: file, isRenaming: false, name: file.name }];
@@ -1582,79 +1361,6 @@ const fieldId = (name) => `${uid}-${name}`;
 
     const onPdfDropFiles = (files, mode) => {
       onAddFiles(files, mode);
-    };
-
-    const formatValidationDate = (value) => formatearFecha(value, 'completa', { vacio: 'No disponible' });
-
-    const buildValidationRowsFromPayload = (signatures = []) =>
-      signatures.map((signature) => ({
-        ...signature,
-        signerCedula: signature.signerCedula || 'No disponible',
-        signerName: [
-          signature.firstNames,
-          signature.lastName,
-          signature.secondLastName
-        ].filter(Boolean).join(' ') || signature.signerName || 'No disponible',
-        reasonLocation: [signature.reason, signature.location].filter(Boolean).join(' / ') || 'No disponible',
-        signingTime: formatValidationDate(signature.signingTime),
-        timestampStatus: signature.timestampStatus || 'No',
-        certificateAuthority: signature.certificateAuthority || 'No disponible',
-        certificateIssuedAt: formatValidationDate(signature.certificateIssuedAt),
-        certificateExpiresAt: formatValidationDate(signature.certificateExpiresAt),
-        revocationStatus: signature.revocationStatus || 'No disponible',
-        validLabel: signature.valid ? 'Sí' : 'No'
-      }));
-
-    const openValidationModal = () => {
-      if (!validationResultModal.value?.el) return;
-      validationResultModalInstance = Modal.getOrCreateInstance(validationResultModal.value.el);
-      validationResultModalInstance.show();
-    };
-
-    const openCertificateAuthorityModal = (row) => {
-      selectedCertificateAuthority.value = row;
-      if (!certificateAuthorityModal.value?.el) return;
-      certificateAuthorityModalInstance = Modal.getOrCreateInstance(certificateAuthorityModal.value.el);
-      certificateAuthorityModalInstance.show();
-    };
-
-    const validateDocument = async () => {
-      if (!validationFile.value) {
-        uploadError.value = 'Debes seleccionar un PDF para validarlo.';
-        return;
-      }
-
-      openValidationModal();
-
-      isValidatingDocument.value = true;
-      validationError.value = '';
-      uploadError.value = '';
-      validationResult.value = null;
-      try {
-        const formData = new FormData();
-        formData.append('pdf', validationFile.value);
-        if (validationCedula.value.trim()) {
-          formData.append('cedula', validationCedula.value.trim());
-        }
-        const response = await fetch(API_ROUTES.SIGN_VALIDATE, {
-          method: 'POST',
-          headers: getAuthHeaders(),
-          body: formData
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data?.error || data?.message || 'No se pudo validar el documento.');
-        }
-        validationResult.value = {
-          ...data,
-          signatures: buildValidationRowsFromPayload(data.signatures || [])
-        };
-      } catch (error) {
-        validationError.value = error.message || 'No se pudo validar el documento.';
-        uploadError.value = validationError.value;
-      } finally {
-        isValidatingDocument.value = false;
-      }
     };
 
 
@@ -2573,11 +2279,7 @@ const fieldId = (name) => `${uid}-${name}`;
       signSuccess.value = false;
       signedAlmacenPath.value = '';
       signedFieldsCount.value = 0;
-      validationFile.value = null;
-      validationCedula.value = '';
-      isValidatingDocument.value = false;
-      validationError.value = '';
-      validationResult.value = null;
+      validacionDocumento.value?.reiniciar();
       activeMultiBatchJob.value = null;
       activeMultiBatchJobId.value = '';
       isStartingMultiBatch.value = false;

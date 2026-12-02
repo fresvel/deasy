@@ -38,28 +38,28 @@
             :class="[isSelected(certificate.id) ? 'deasy-elegible--activa' : '']"
             @click="selectCertificate(certificate)"
           >
-            <!-- LA FILA DE UN CERTIFICADO (`.deasy-certificado`, signatures.css), dueño 2026-12-01: la
+            <!-- LA FILA DE UN CERTIFICADO (`.deasy-fila-imagen`, surfaces.css), dueño 2026-12-01: la
                  imagen, el texto en dos líneas y, al final, las acciones con imagen alineadas a la
                  izquierda de su hueco. La marca de predeterminado es una imagen del alto de los
                  botones, pegada a ellos; si no lo es, en su sitio va el botón para hacerlo. -->
-            <div class="deasy-certificado">
-              <component :is="ilustracionDe('certificados-firma')" class="deasy-certificado__imagen" aria-hidden="true" />
-              <div class="deasy-certificado__texto">
-                <span class="deasy-certificado__nombre" :title="certificate.label">{{ certificate.label }}</span>
-                <span class="deasy-certificado__detalle" :title="certificate.original_filename">
+            <div class="deasy-fila-imagen">
+              <component :is="ilustracionDe('certificados-firma')" class="deasy-fila-imagen__imagen" aria-hidden="true" />
+              <div class="deasy-fila-imagen__texto">
+                <span class="deasy-fila-imagen__nombre" :title="certificate.label">{{ certificate.label }}</span>
+                <span class="deasy-fila-imagen__detalle" :title="certificate.original_filename">
                   {{ certificate.original_filename }} · {{ formatDate(certificate.created_at) }}
                 </span>
               </div>
 
-              <div class="deasy-certificado__acciones" @click.stop>
+              <div class="deasy-fila-imagen__acciones" @click.stop>
                 <span
                   v-if="certificate.is_default"
-                  class="deasy-certificado__predeterminado"
+                  class="deasy-fila-imagen__marca"
                   role="img"
                   aria-label="Predeterminado"
                   title="Predeterminado"
                 >
-                  <component :is="ilustracionDe('predeterminado')" class="deasy-certificado__predeterminado-imagen" aria-hidden="true" />
+                  <component :is="ilustracionDe('predeterminado')" class="deasy-fila-imagen__marca-imagen" aria-hidden="true" />
                 </span>
                 <AppBotonImagen
                   v-else

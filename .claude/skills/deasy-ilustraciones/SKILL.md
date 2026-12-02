@@ -95,7 +95,8 @@ python3 -I $S comprobar                      # sale con 1 si un componente o el 
 
 El modal de certificados de firma (`UserCertificatesPanel.vue`, commits `4ffc8d1c`, `cc5fffe5`,
 `cc43b0c8`) es el modelo aprobado por el dueño el 2026-12-01; después se aplicó a las notificaciones
-(`SNotify.vue`) y al menú de la cuenta (`AppUserMenu.vue`). Cuando pidan «mejóralo como el de
+(`SNotify.vue`), al menú de la cuenta (`AppUserMenu.vue`) y al modal de validar documento
+(`ValidacionDocumento.vue`, 2026-12-02). Cuando pidan «mejóralo como el de
 certificados / como el de notificaciones», «ponle imágenes» o «llévalo a imágenes», se sigue esto.
 
 ### Antes de tocar: el censo (va en la entrega, con cifras)
@@ -110,11 +111,12 @@ en el navegador tamaños y colores computados: es el «antes».
 |---|---|---|
 | **Cabecera** del modal, panel o menú | la imagen de lo que es, a **40 px** (si es la cuenta, su **foto** a 48 px) junto al título | `Ilus*` con `h-10 w-10`; la foto en una caja `rounded-xl` con borde `line` |
 | **Estado vacío** | imagen de lo que falta a **80 px**, un **título corto** y **una frase que dice qué hacer** («Suelta tu .p12 a la derecha para agregarlo») | `AppEmpty :imagen="…" title="…"` |
-| **Fila de una lista** | tres zonas centradas en vertical: **imagen a 40 px** · texto en **dos líneas** (nombre en negrita con su marca; detalle en `text-xs text-muted`) · **acciones** en un hueco fijo | patrón `.deasy-certificado` (`signatures.css`); con un segundo consumidor, se generaliza a una clase común en vez de copiarla |
+| **Fila de una lista** | tres zonas centradas en vertical: **imagen a 40 px** · texto en **dos líneas** (nombre en negrita con su marca; detalle en `text-xs text-muted`) · **acciones** en un hueco fijo | `.deasy-fila-imagen` (`surfaces.css`), común desde que la usan los certificados y las firmas de validar documento |
 | **Acciones de la fila** | sin rótulo: **imagen de 32 px en un área de 40**; `aria-label` y `title` obligatorios; lo que borra, `tono="peligro"` | `AppBotonImagen` (la puerta `check:destructive-actions` exige el tono) |
 | **Marca de estado** («Predeterminado») | una imagen del alto de los botones, pegada a ellos, con `role="img"` y `aria-label` | no una pastilla de texto |
 | **Opciones de un menú** | imagen de 32 px y el nombre, **sin descripción debajo** | el dueño quitó las descripciones del menú de la cuenta |
 | **Agregar algo** | **divulgación progresiva**: primero sólo la zona de soltar (la única decisión); los campos y el botón aparecen cuando hay archivo, con el nombre propuesto | `PdfDropField` + `v-if` |
+| **Un resultado** (validar documento) | arriba el **veredicto**: imagen de 64 px, la conclusión en una línea y su explicación; debajo la lista; lo técnico, en un **modal anidado** de detalle que se abre desde la fila con `ver-detalle` | `.deasy-veredicto` con `--ok`/`--aviso`/`--error`, `.deasy-ficha` para los pares rótulo/valor (`surfaces.css`) |
 | **Títulos y notas que repiten lo evidente** | fuera («Subir certificado», notas de contraseña y endpoints) | — |
 | **Botón que no hace nada en ese estado** | deshabilitado, no activo y mudo (p. ej. «Marcar todo como leído» sin notificaciones) | `disabled` |
 

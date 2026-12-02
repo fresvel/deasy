@@ -691,3 +691,94 @@
         box-shadow: 0 0 0 2px var(--color-primary);
     }
 }
+
+@layer components {
+    /* LA FILA CON IMAGEN (dueño, 2026-12-01; común desde el 2026-12-02). Nació como
+       `.deasy-certificado` en `UserCertificatesPanel` y se generalizó al llegar el segundo
+       consumidor, la lista de firmas del modal de validar documento (`ValidacionDocumento.vue`).
+       Tres zonas centradas en vertical: la imagen, el texto en dos líneas y las acciones. Las
+       acciones ocupan siempre el mismo ancho —tres huecos de 40 px— y se alinean a la izquierda,
+       así que en una lista sus botones caen en la misma columna. Una marca de estado
+       (predeterminado, firma válida) es una imagen del alto de los botones, no una pastilla. */
+    .deasy-fila-imagen {
+        @apply flex w-full items-center gap-3;
+    }
+
+    .deasy-fila-imagen__imagen {
+        @apply h-10 w-10 shrink-0;
+    }
+
+    .deasy-fila-imagen__texto {
+        @apply min-w-0 flex-1;
+    }
+
+    .deasy-fila-imagen__nombre {
+        @apply block truncate text-sm font-bold text-strong;
+    }
+
+    .deasy-fila-imagen__detalle {
+        @apply mt-0.5 block truncate text-xs text-muted;
+    }
+
+    .deasy-fila-imagen__acciones {
+        @apply flex w-32 shrink-0 items-center justify-start gap-1;
+    }
+
+    .deasy-fila-imagen__marca {
+        @apply inline-flex h-10 w-10 shrink-0 items-center justify-center;
+    }
+
+    .deasy-fila-imagen__marca-imagen {
+        @apply h-8 w-8;
+    }
+
+    /* EL VEREDICTO de una comprobación (validar documento): la imagen de 64 px y, a su lado, la
+       conclusión en una línea fuerte y su explicación debajo. El tono sale de `--tone` con la
+       receta de superficies (§2.5 de deasy-frontend): borde al 73 % y relleno al 6 %, porque
+       encima va texto. */
+    .deasy-veredicto {
+        --tone: var(--color-info);
+        @apply flex items-center gap-4 rounded-2xl border p-4;
+        border-color: color-mix(in srgb, var(--tone) 73%, var(--color-white));
+        background: color-mix(in srgb, var(--tone) 6%, var(--color-white));
+    }
+
+    .deasy-veredicto--ok {
+        --tone: var(--color-success);
+    }
+
+    /* Basta una firma que no vale para que el documento no sea válido del todo: no hay término medio. */
+    .deasy-veredicto--error {
+        --tone: var(--color-danger);
+    }
+
+    .deasy-veredicto__imagen {
+        @apply h-16 w-16 shrink-0;
+    }
+
+    .deasy-veredicto__titulo {
+        @apply m-0 text-lg font-bold text-strong;
+    }
+
+    .deasy-veredicto__detalle {
+        @apply m-0 mt-1 text-sm text-body;
+    }
+
+    /* LA FICHA: pares rótulo/valor de un registro (el detalle de una firma), en dos columnas
+       desde `sm`. El rótulo es pequeño y gris; el valor, el dato que se lee. */
+    .deasy-ficha {
+        @apply m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2;
+    }
+
+    .deasy-ficha__rotulo {
+        @apply mb-1 text-xs font-semibold text-muted;
+    }
+
+    .deasy-ficha__valor {
+        @apply m-0 text-sm font-semibold break-words whitespace-pre-wrap text-strong;
+    }
+
+    .deasy-ficha__valor--ancho {
+        @apply sm:col-span-2;
+    }
+}
