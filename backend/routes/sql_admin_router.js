@@ -35,6 +35,7 @@ import {
   finishGuidedTemplateUpdate,
   getProcessTargetScope,
   listResolvableCargos,
+  listCargosConPuesto,
   getUnitGraph,
   createUnitWithParent,
   setUnitParent,
@@ -115,6 +116,7 @@ router.post("/ediciones/guided-update/finish", requireSqlAdminPermission({ resou
 router.get("/process_definitions/:id/activation-diff", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getConfigActivationDiff);
 router.get("/process_definitions/:id/target-scope", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getProcessTargetScope);
 router.get("/process_definitions/:id/resolvable-cargos", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), listResolvableCargos);
+router.get("/cargos-con-puesto", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), listCargosConPuesto);
 // Edición de código LaTeX: descarga/re-subida del contrato. Es código que se ejecuta, y por eso tiene
 // su acción propia, `plantillas.codigo`, que el rol Procesos no tiene (D-25).
 router.get("/ediciones/:id/source", requireSqlAdminPermission({ resource: "plantillas", action: "codigo" }), downloadTemplateArtifactSource);

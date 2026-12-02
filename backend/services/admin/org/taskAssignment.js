@@ -208,6 +208,21 @@ export default class TaskAssignmentService {
     return rows.map((row) => ({ id: Number(row.id), name: row.name, code: row.code || "" }));
   }
 
+  // Los cargos con puesto en UNA unidad o en las unidades de UN tipo, SIN proceso de por medio
+  // (F25.P5.T14). Es un dato del organigrama: `listResolvableCargos` ya no miraba el proceso en estos
+  // dos casos, pero su ruta lo exigia en la URL, y el editor de plantillas no la llamaba al abrir una
+  // plantilla que ya existe --no sabe de que configuracion es--. Exige exactamente uno de los dos:
+  // sin ninguno la pregunta seria «todos los cargos de la institucion», que no es la de un paso.
+  async listCargosConPuesto({ unitId = null, unitTypeId = null } = {}, connection = this.pool) {
+    const unidad = normalizeNumericId(unitId);
+    const tipo = normalizeNumericId(unitTypeId);
+    if (Boolean(unidad) === Boolean(tipo)) {
+      const error = new Error("Indica una unidad o un tipo de unidad, y sólo uno de los dos.");
+      error.statusCode = 400;
+      throw error;
+    }
+    return this.listResolvableCargos(null, { unitId: unidad, unitTypeId: tipo }, connection);
+  }
 
   // Mapa unidad → conjunto de cargo_ids con PUESTO en ella (mismo criterio que listResolvableCargos, sin exigir
   // ocupante). Lo usa la validación de autoría para rechazar un cargo que no tiene puesto en la unidad elegida.

@@ -1035,9 +1035,14 @@ const onUnitExactUnitChange = (index, value) => {
 // el paso no podría resolver. Cacheado por clave 'ctx' (alcance del proceso, para "misma unidad") o
 // 'u:<id>' (unidad fija). 'ctx' sirve a TODOS los pasos context_exact; cada unidad fija tiene su entrada.
 const resolvableCargos = ref({});
+//
+// EL PROCESO SÓLO HACE FALTA PARA 'ctx' (F25.P5.T14). Con la unidad o el tipo ya elegidos, los cargos
+// son un dato del organigrama y se piden sin configuración. Antes la guarda de abajo cortaba los tres
+// casos, y una plantilla que ya existe —que se abre sin configuración— no podía elegir cargo.
 const loadResolvableCargos = async ({ unitId = null, unitTypeId = null } = {}) => {
   const defId = props.draftArtifactForm.process_definition_id;
-  if (!defId) return;
+  const lugarDicho = Boolean(unitId || unitTypeId);
+  if (!lugarDicho && !defId) return;
   const key = unitTypeId ? `ut:${unitTypeId}` : (unitId ? `u:${unitId}` : "ctx");
   if (resolvableCargos.value[key]) return;
   resolvableCargos.value = { ...resolvableCargos.value, [key]: { loading: true, cargos: [] } };
@@ -1045,7 +1050,8 @@ const loadResolvableCargos = async ({ unitId = null, unitTypeId = null } = {}) =
     const params = {};
     if (unitTypeId) params.unit_type_id = unitTypeId;
     else if (unitId) params.unit_id = unitId;
-    const { data } = await axios.get(API_ROUTES.ADMIN_SQL_PROCESS_RESOLVABLE_CARGOS(defId), { params });
+    const ruta = lugarDicho ? API_ROUTES.ADMIN_SQL_CARGOS_CON_PUESTO : API_ROUTES.ADMIN_SQL_PROCESS_RESOLVABLE_CARGOS(defId);
+    const { data } = await axios.get(ruta, { params });
     resolvableCargos.value = { ...resolvableCargos.value, [key]: { loading: false, cargos: data?.cargos || [] } };
   } catch {
     resolvableCargos.value = { ...resolvableCargos.value, [key]: { loading: false, cargos: [] } };

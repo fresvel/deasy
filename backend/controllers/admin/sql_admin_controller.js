@@ -377,6 +377,20 @@ export const listResolvableCargos = async (req, res) => {
   }
 };
 
+// Los mismos cargos, cuando el lugar ya esta dicho (una unidad o un tipo de unidad): no hace falta
+// proceso. Lo consume el editor de plantillas al abrir una plantilla que ya existe.
+export const listCargosConPuesto = async (req, res) => {
+  try {
+    const result = await service().listCargosConPuesto({
+      unitId: req.query.unit_id || null,
+      unitTypeId: req.query.unit_type_id || null
+    });
+    res.json({ cargos: result });
+  } catch (error) {
+    res.status(error.statusCode || 400).json({ message: error.message });
+  }
+};
+
 export const getUnitGraph = async (req, res) => {
   try {
     const result = await service().getUnitGraph(req.query?.relation_type || "org");

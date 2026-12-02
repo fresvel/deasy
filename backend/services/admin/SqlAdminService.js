@@ -1003,6 +1003,7 @@ export default class SqlAdminService {
   getUnitTypeNameMap(...args) { return this.taskAssignment.getUnitTypeNameMap(...args); }
   getProcessTargetScope(...args) { return this.taskAssignment.getProcessTargetScope(...args); }
   listResolvableCargos(...args) { return this.taskAssignment.listResolvableCargos(...args); }
+  listCargosConPuesto(...args) { return this.taskAssignment.listCargosConPuesto(...args); }
   getResolvableCargoIdsByUnit(...args) { return this.taskAssignment.getResolvableCargoIdsByUnit(...args); }
   handoverTaskItem(...args) { return this.taskAssignment.handoverTaskItem(...args); }
   // Este delegador faltaba desde la extraccion del cluster, y su endpoint estaba muerto:

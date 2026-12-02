@@ -138,6 +138,7 @@ export const API_ROUTES = {
   ADMIN_SQL_TEMPLATE_GUIDED_UPDATE_FINISH: () => `${API_PREFIX}/admin/sql/ediciones/guided-update/finish`,
   ADMIN_SQL_PROCESS_TARGET_SCOPE: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/target-scope`,
   ADMIN_SQL_PROCESS_RESOLVABLE_CARGOS: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/resolvable-cargos`,
+  ADMIN_SQL_CARGOS_CON_PUESTO: `${API_PREFIX}/admin/sql/cargos-con-puesto`,
   ADMIN_SQL_TABLE: (table) => `${API_PREFIX}/admin/sql/${table}`,
   ADMIN_TERM_LAUNCH_STATUS: (termId) => `${API_PREFIX}/admin/terms/${termId}/launch-status`,
   ADMIN_LAUNCH_PROCESS_DEFINITION: (definitionId) => `${API_PREFIX}/admin/process-definitions/${definitionId}/launch`,

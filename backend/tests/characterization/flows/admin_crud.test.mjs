@@ -235,6 +235,10 @@ const READ_SUBSYSTEM_CASES = [
   ["activation_diff", `/admin/sql/process_definitions/${FIXTURE.definitionId}/activation-diff`],
   ["target_scope", `/admin/sql/process_definitions/${FIXTURE.definitionId}/target-scope`],
   ["resolvable_cargos", `/admin/sql/process_definitions/${FIXTURE.definitionId}/resolvable-cargos`],
+  // Sin proceso: el lugar ya esta dicho (F25.P5.T14). Y sin lugar, 400.
+  ["cargos_con_puesto_por_unidad", `/admin/sql/cargos-con-puesto?unit_id=${FIXTURE.unitId}`],
+  ["cargos_con_puesto_por_tipo", `/admin/sql/cargos-con-puesto?unit_type_id=${FIXTURE.unitTypeId}`],
+  ["cargos_con_puesto_sin_lugar", "/admin/sql/cargos-con-puesto"],
   ["unit_attachable_processes", `/admin/sql/units/${FIXTURE.unitId}/attachable-processes`],
 ];
 

@@ -762,6 +762,33 @@
       ]
     }
   },
+  "read_cargos_con_puesto_por_tipo": {
+    "status": 200,
+    "shape": {
+      "isArray": false,
+      "topLevelKeys": [
+        "cargos"
+      ]
+    }
+  },
+  "read_cargos_con_puesto_por_unidad": {
+    "status": 200,
+    "shape": {
+      "isArray": false,
+      "topLevelKeys": [
+        "cargos"
+      ]
+    }
+  },
+  "read_cargos_con_puesto_sin_lugar": {
+    "status": 400,
+    "shape": {
+      "isArray": false,
+      "topLevelKeys": [
+        "message"
+      ]
+    }
+  },
   "read_resolvable_cargos": {
     "status": 200,
     "shape": {
