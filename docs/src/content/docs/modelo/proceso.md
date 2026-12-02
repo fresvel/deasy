@@ -158,14 +158,14 @@ no hay, el borrador—. Y la **sucesión** (`linea_anterior_id`) se dibuja como 
 otro color y por debajo de la fila, sólo entre dos líneas que se estén viendo; cruza de un proceso a
 otro cuando la obligación cambió de proceso.
 
-El modal de la línea es **una sola vista, sin pestañas**. Quien gestiona no piensa «voy a preparar
+El modal de la línea tiene **dos pestañas**: «Qué entrega», que es a lo que se viene, e «Historial». Quien gestiona no piensa «voy a preparar
 la versión siguiente», piensa «quiero cambiar lo que entrega esta línea», y el modal sigue ese orden:
 
 | Parte | Qué dice | Qué se puede hacer |
 |---|---|---|
 | **Cabecera** | Quién debe y dónde, desde cuándo obliga, a quién sucede y quién la sucede, y el número de la versión que rige | Renombrarla, con el lápiz. El quién y el dónde no se cambian: si la obligación pasa a otras manos, otra línea la sucede |
 | **Qué entrega** | Los vínculos de la versión vigente, con la edición y el modo de cada uno, y en qué tipos de periodo corre | **Lanzar**, y **Cambiar lo que entrega** |
-| **Historial** | Las versiones retiradas, plegadas, cada una con lo que entregaba | Sólo se leen |
+| **Historial** (segunda pestaña) | Las versiones retiradas, cada una con lo que entregaba | Sólo se leen |
 
 «Cambiar lo que entrega» vuelve editable esa misma vista sobre el borrador —que se prepara como copia
 de la vigente si no existía— y una franja dice que lo que rige no cambia hasta activar. Ahí se agregan

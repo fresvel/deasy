@@ -49,53 +49,66 @@
         </template>
       </div>
 
+      <!-- DOS PESTAÑAS, y no más: lo que la línea entrega —que es a lo que se viene— y su
+           historial, que casi nunca se consulta y por eso no va mezclado con lo primero. -->
+      <div class="deasy-inline-tabs mt-3 shrink-0" role="tablist">
+        <button
+          v-for="opcion in pestanas"
+          :key="opcion.id"
+          type="button"
+          role="tab"
+          class="deasy-inline-tab"
+          :class="pestana === opcion.id ? 'deasy-inline-tab--active' : ''"
+          :aria-selected="pestana === opcion.id"
+          @click="pestana = opcion.id"
+        >
+          <component :is="opcion.icono" class="h-4 w-4" />
+          {{ opcion.rotulo }}<span v-if="opcion.marca" class="ml-1 font-semibold">· {{ opcion.marca }}</span>
+        </button>
+      </div>
+
       <AppAlert v-if="error" variant="danger" class="mt-3 shrink-0">{{ error }}</AppAlert>
 
       <!-- LA FRANJA: dice en cuál de los dos estados está el modal, que es lo único que hay que saber. -->
-      <AppAlert v-if="modo === 'cambiar' && partes.borrador" variant="warning" class="mt-3 shrink-0">
+      <AppAlert v-if="pestana === 'entrega' && modo === 'cambiar' && partes.borrador" variant="warning" class="mt-3 shrink-0">
         Estás preparando la <strong>v{{ partes.borrador.definition_version }}</strong>.
         <template v-if="partes.vigente">Lo que rige hoy (v{{ partes.vigente.definition_version }}) no cambia hasta que la actives.</template>
         <template v-else>La línea no entrega nada hasta que la actives.</template>
       </AppAlert>
-      <AppAlert v-else-if="partes.borrador" variant="warning" class="mt-3 shrink-0">
+      <AppAlert v-else-if="pestana === 'entrega' && partes.borrador" variant="warning" class="mt-3 shrink-0">
         Hay cambios en preparación (v{{ partes.borrador.definition_version }}) que todavía no rigen.
         <button v-if="editable" type="button" class="deasy-inline-action deasy-inline-action--primary" @click="modo = 'cambiar'">Seguir con ellos</button>
       </AppAlert>
 
       <div class="mt-4 min-h-0 flex-1 overflow-y-auto">
+        <!-- ── EL HISTORIAL: las versiones que ya no rigen, cada una con lo que entregaba ── -->
+        <div v-if="pestana === 'historial'">
+          <AppEmpty v-if="!partes.retiradas.length" :icon="false">Esta línea no tiene versiones anteriores.</AppEmpty>
+          <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
+            <li v-for="version in partes.retiradas" :key="version.id" class="px-2 py-2">
+              <!-- Se despliega con el elemento nativo: abre con ratón y con teclado sin escribir nada. -->
+              <details class="group">
+                <summary class="flex cursor-pointer list-none items-center gap-2">
+                  <IconChevronRight class="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-90" />
+                  <span class="text-sm font-bold text-strong">v{{ version.definition_version }}</span>
+                  <AppTag variant="neutral" outlined>Retirada</AppTag>
+                  <span class="ml-auto text-theme-xs text-muted">{{ fecha(version.effective_from) }} → {{ fecha(version.effective_to) }}</span>
+                </summary>
+                <div class="mt-3 border-t border-line pt-3">
+                  <LineaVersionResumen :version="version" @abrir-entregable="abrirEntregable" />
+                </div>
+              </details>
+            </li>
+          </ul>
+        </div>
+
         <!-- ── LO QUE ENTREGA HOY ───────────────────────────────────────────────────────── -->
-        <div v-if="modo === 'ver'" class="flex flex-col gap-6">
+        <div v-else-if="modo === 'ver'" class="flex flex-col gap-6">
           <LineaVersionResumen v-if="partes.vigente" :version="partes.vigente" @abrir-entregable="abrirEntregable" />
           <AppEmpty v-else :icon="false">
             <template v-if="retirada">Esta línea está retirada y ya no entrega nada.</template>
             <template v-else>Esta línea todavía no entrega nada: nadie recibe una tarea por ella.</template>
           </AppEmpty>
-
-          <!-- EL HISTORIAL, plegado: casi nunca se consulta. Se despliega con el elemento nativo. -->
-          <details v-if="partes.retiradas.length" class="group">
-            <summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-icon">
-              <IconChevronRight class="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-90" />
-              Historial · {{ partes.retiradas.length }} {{ partes.retiradas.length === 1 ? "versión anterior" : "versiones anteriores" }}
-            </summary>
-            <div class="mt-3">
-        <ul class="m-0 flex list-none flex-col gap-2 p-0">
-          <li v-for="version in partes.retiradas" :key="version.id" class="px-2 py-2">
-            <!-- Se despliega con el elemento nativo: abre con ratón y con teclado sin escribir nada. -->
-            <details class="group">
-              <summary class="flex cursor-pointer list-none items-center gap-2">
-                <IconChevronRight class="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-90" />
-                <span class="text-sm font-bold text-strong">v{{ version.definition_version }}</span>
-                <AppTag variant="neutral" outlined>Retirada</AppTag>
-                <span class="ml-auto text-theme-xs text-muted">{{ fecha(version.effective_from) }} → {{ fecha(version.effective_to) }}</span>
-              </summary>
-              <div class="mt-3 border-t border-line pt-3">
-                <LineaVersionResumen :version="version" @abrir-entregable="abrirEntregable" />
-              </div>
-            </details>
-          </li>
-        </ul>
-            </div>
-          </details>
         </div>
 
         <!-- ── LO QUE ENTREGARÁ: el borrador, que no toca lo que rige ───────────────────── -->
@@ -161,7 +174,8 @@
     </template>
 
     <template #footer>
-      <template v-if="modo === 'cambiar' && partes.borrador">
+      <AppCloseButton v-if="pestana === 'historial'" label="Cerrar" @click="$emit('close')" />
+      <template v-else-if="modo === 'cambiar' && partes.borrador">
         <AppButton variant="neutral-outline" :disabled="ocupado" title="Lo que llevas se conserva" @click="modo = 'ver'">Volver</AppButton>
         <AppButton v-if="editable" variant="danger-outline" :disabled="ocupado" @click="descartarBorrador">Descartar los cambios</AppButton>
         <AppButton v-if="editable" variant="primary-outline" :disabled="ocupado || !activable" :title="activable ? '' : 'Le falta un entregable o un tipo de periodo'" @click="confirmando = true">
@@ -211,7 +225,7 @@
 <script setup>
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed, nextTick, ref, watch } from "vue";
-import { IconChevronRight } from "@tabler/icons-vue";
+import { IconChevronRight, IconFileCheck, IconHistory } from "@tabler/icons-vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
@@ -251,6 +265,7 @@ const emit = defineEmits(["close", "cambio", "notify", "lanzar", "abrir-linea", 
 // Los dos estados del modal: «ver» lo que entrega hoy o «cambiar» lo que entregará.
 const modo = ref("ver");
 const renombrando = ref(false);
+const pestana = ref("entrega");
 const campoDelNombre = ref(null);
 const detalle = ref({ linea: null, sucesoras: [], versiones: [], tipos_de_periodo: [], siguiente_version: "1.0.0" });
 const cargando = ref(false);
@@ -268,6 +283,11 @@ const donde = computed(() => rotuloDeDonde(linea.value));
 const nombreCambiado = computed(() => Boolean(nombre.value.trim()) && nombre.value.trim() !== linea.value?.nombre);
 const detalleDelModo = (modo) => MODOS_DE_ENTREGA.find((m) => m.value === String(modo || "single"))?.detalle || "";
 const activable = computed(() => sePuedeActivar(partes.value.borrador));
+
+const pestanas = computed(() => [
+  { id: "entrega", rotulo: "Qué entrega", icono: IconFileCheck, marca: "" },
+  { id: "historial", rotulo: "Historial", icono: IconHistory, marca: partes.value.retiradas.length || "" }
+]);
 
 const fecha = fechaDelDia;
 const mensajeDe = (e, porDefecto) => e?.response?.data?.message || e?.message || porDefecto;
@@ -392,6 +412,7 @@ const guardarDescripcion = () => {
 // «CAMBIAR LO QUE ENTREGA»: lo que una línea entrega sólo cambia en su versión siguiente. Si ya
 // hay cambios en preparación se sigue con ellos; si no, se preparan —copia de lo que rige—.
 const cambiarLoQueEntrega = async () => {
+  pestana.value = "entrega";
   if (!partes.value.borrador && !(await prepararSiguiente())) return;
   modo.value = "cambiar";
 };
@@ -433,6 +454,7 @@ const llegarParaAgregar = async () => {
 
 watch(() => props.lineaId, async () => {
   modo.value = "ver";
+  pestana.value = props.pestanaInicial === "anteriores" ? "historial" : "entrega";
   renombrando.value = false;
   error.value = "";
   await cargar();
