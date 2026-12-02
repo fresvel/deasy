@@ -21,10 +21,10 @@ import InvestigacionSection from "@/modules/perfil/components/sections/Investiga
 import AdminView from "@/modules/admin/views/AdminView.vue";
 import { isTokenValid, clearAuthData } from "@/core/utils/tokenUtils.js";
 import {
-  canAccessAdmin,
-  canAccessUserSpace,
-  canAccessProcessManagement,
-  getDefaultAuthenticatedRoute
+  getDefaultAuthenticatedRoute,
+  gestionaElSistema,
+  gestionaProcesos,
+  tieneEspacioDeUsuario
 } from "@/core/utils/accessControl.js";
 import axios from "@/core/services/httpClient";
 import { API_ROUTES } from "@/core/config/apiConfig";
@@ -182,17 +182,16 @@ router.beforeEach(async (to) => {
     return getDefaultAuthenticatedRoute();
   }
 
-  // Solo deja fuera a la cuenta que unicamente administra (`canAccessUserSpace`).
-  if (to.meta?.requiresUserSpace && !canAccessUserSpace()) {
-    return '/admin';
-  }
-
-  if (to.meta?.requiresProcessManagementAccess && !canAccessProcessManagement()) {
-    return '/home';
-  }
-
-  if (to.meta?.requiresAdminAccess && !canAccessAdmin()) {
-    return '/home';
+  // LAS TRES PUERTAS SON LOS TRES PERFILES de `accessControl`, deducidos de los permisos (F33.P3.T1):
+  // ninguna pregunta por un rol. Quien llama a una puerta que no le toca va a SU ruta de entrada
+  // --no a una fija: hasta el 2026-12-01 se caia a `/home` o a `/admin` sin mirar si se podia entrar--,
+  // y esa ruta nunca es una puerta cerrada para el (en el peor caso, `/logout`).
+  const negado =
+    (to.meta?.requiresUserSpace && !tieneEspacioDeUsuario()) ||
+    (to.meta?.requiresProcessManagementAccess && !gestionaProcesos()) ||
+    (to.meta?.requiresAdminAccess && !gestionaElSistema());
+  if (negado) {
+    return getDefaultAuthenticatedRoute();
   }
 });
 

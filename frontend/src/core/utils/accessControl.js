@@ -17,9 +17,6 @@ export const registrarRecursosDeTablas = (tablas = []) => {
   }
 };
 
-// Los roles se reconocen por su CODIGO (`administrador`, `procesos`, `usuario`), que no cambia al
-// renombrar un rol (F33.P2.T1). El backend lo envia en `access.roleCodes`.
-const SYSTEM_ADMIN_ROLES = ["administrador"];
 export const getStoredUser = () => {
   if (typeof window === "undefined") return null;
   const raw = window.localStorage.getItem("user");
@@ -55,50 +52,77 @@ const normalizeList = (values = []) =>
     ? values.map((value) => String(value || "").trim()).filter(Boolean)
     : [];
 
-export const getUserRoles = (user = getStoredUser()) => {
-  const accessRoles = normalizeList(user?.access?.roleNames);
-  const accessCodes = normalizeList(user?.access?.roleCodes);
-  const publicRoles = normalizeList(user?.roles);
-  const legacyRole = user?.role ? [String(user.role).trim()] : [];
-  return [...new Set([...accessCodes, ...accessRoles, ...publicRoles, ...legacyRole].filter(Boolean))];
-};
-
 export const getUserPermissions = (user = getStoredUser()) => {
   const accessPermissions = normalizeList(user?.access?.permissions);
   const publicPermissions = normalizeList(user?.permissions);
   return [...new Set([...accessPermissions, ...publicPermissions])];
 };
 
-// ESPEJO de backend/services/auth/RbacService.js (hasAnyRole/hasPermission/canAccessResource).
-// La lógica core (`res.action || res.manage`) debe coincidir con el backend, que es la
-// fuente de verdad: esto solo decide qué se muestra, el backend decide qué se permite.
-// Diferencia intencional: el backend usa `access.isAdmin` precomputado; aquí se deriva
-// de los roles (SYSTEM_ADMIN_ROLES). Al tocar esta lógica, revisa también el backend.
-// (El backend tiene RbacService.test.js; este lado no tiene runner de tests todavía.)
-export const hasAnyRole = (roles = [], user = getStoredUser()) => {
-  const allowed = new Set(roles);
-  return getUserRoles(user).some((role) => allowed.has(role));
+// ── QUIÉN PUEDE QUÉ: UNA SOLA DEFINICIÓN (F33.P3.T1, D-21) ─────────────────────────────────────────
+//
+// ESPEJO de `RbacService.hasPermission`/`can` (backend/services/auth/RbacService.js): esto sólo decide
+// qué se ENSEÑA; qué se PERMITE lo decide el backend. La regla es la misma a los dos lados:
+//   · el permiso `recurso.accion` está en la lista de la cuenta, o
+//   · la cuenta es administradora: `access.isAdmin`, que CALCULA EL BACKEND por el código del rol.
+//
+// Aquí no se nombra ningún rol, ni por nombre ni por código. Hasta el 2026-12-01 había una lista de
+// roles (`hasAnyRole`), el comodín `recurso.manage` (el catálogo de D-25 ya no lo tiene: un comodín que
+// nadie concede sólo sirve para concederlo sin querer) y cuatro predicados por rol (`isAdminUser`,
+// `canAccessAdmin`, `canAccessProcessManagement`, `canAccessUserSpace`), más un `isAuditorView` de un
+// rol que ya no existe.
+const esAdministrador = (user) => user?.access?.isAdmin === true;
+
+export const puede = (recurso, accion, user = getStoredUser()) => {
+  if (!recurso || !accion) return false;
+  if (esAdministrador(user)) return true;
+  return getUserPermissions(user).includes(`${recurso}.${accion}`);
 };
 
-export const hasPermission = (permissionCode, user = getStoredUser()) => {
-  if (!permissionCode) return false;
-  if (hasAnyRole(SYSTEM_ADMIN_ROLES, user)) return true;
-  return getUserPermissions(user).includes(permissionCode);
+// Escribir es cualquier acción que no sea leer (crear, editar, borrar, firmar, publicar…).
+const LEER = "leer";
+const separar = (permiso) => {
+  const punto = permiso.lastIndexOf(".");
+  return punto > 0 ? [permiso.slice(0, punto), permiso.slice(punto + 1)] : [permiso, ""];
 };
+const algunPermiso = (user, cumple) =>
+  getUserPermissions(user).some((permiso) => cumple(...separar(permiso)));
 
-export const canAccessResource = (resource, action = "leer", user = getStoredUser()) => {
-  if (!resource || !action) return false;
-  return hasPermission(`${resource}.${action}`, user) ||
-    hasPermission(`${resource}.manage`, user);
-};
+export const puedeEscribir = (recurso, user = getStoredUser()) =>
+  Boolean(recurso) && (esAdministrador(user) || algunPermiso(user, (r, a) => r === recurso && a !== LEER));
 
-export const canReadResource = (resource, user = getStoredUser()) =>
-  canAccessResource(resource, "leer", user);
+// ── LOS TRES PERFILES, DEDUCIDOS DE LOS PERMISOS ─────────────────────────────────────────────────
+//
+// Los recursos de lo PROPIO son los de `ambito: "propio"` de backend/config/rbacCatalog.js (D-25); todo
+// lo demás es CONFIGURACIÓN, por área. La configuración de procesos son sus tres recursos.
+export const RECURSOS_PROPIOS = Object.freeze(["mi_cuenta", "mi_dossier", "mis_tareas", "mis_documentos", "firmas", "chat"]);
+export const RECURSOS_DE_PROCESOS = Object.freeze(["procesos", "plantillas", "lanzamientos"]);
+const esPropio = (recurso) => RECURSOS_PROPIOS.includes(recurso);
+const esDeProcesos = (recurso) => RECURSOS_DE_PROCESOS.includes(recurso);
 
-export const canWriteResource = (resource, user = getStoredUser()) =>
-  ["crear", "editar", "borrar"].some((action) =>
-    canAccessResource(resource, action, user)
-  );
+// ESPACIO DE USUARIO (`/home`, `/perfil` y sus hijas): algún permiso sobre lo propio, de cualquier
+// acción. Se mira la LISTA, sin el comodín del administrador: el comodín abre la configuración, no le da
+// a nadie trabajo propio. (Hoy el catálogo concede lo propio también al rol administrador, así que una
+// cuenta que sólo administra lo tiene en su lista y entra.)
+export const tieneEspacioDeUsuario = (user = getStoredUser()) =>
+  algunPermiso(user, (recurso) => esPropio(recurso));
+
+// GESTIÓN DE PROCESOS (`/procesos`): poder ESCRIBIR en procesos, plantillas o lanzamientos. Escribir y
+// no leer, por la regla 2 del dueño (D-21): la gestión enseña lo que se puede modificar.
+export const gestionaProcesos = (user = getStoredUser()) =>
+  esAdministrador(user) || algunPermiso(user, (recurso, accion) => esDeProcesos(recurso) && accion !== LEER);
+
+// GESTIÓN DEL SISTEMA (`/admin`): poder ESCRIBIR en algún recurso de configuración que no sea de
+// procesos. Leer no basta: el rol Procesos lee la estructura, los puestos y el calendario para
+// configurar, y eso no le da la gestión del sistema.
+export const gestionaElSistema = (user = getStoredUser()) =>
+  esAdministrador(user) ||
+  algunPermiso(user, (recurso, accion) => !esPropio(recurso) && !esDeProcesos(recurso) && accion !== LEER);
+
+export const perfilesDe = (user = getStoredUser()) => ({
+  espacioDeUsuario: tieneEspacioDeUsuario(user),
+  gestionDeProcesos: gestionaProcesos(user),
+  gestionDelSistema: gestionaElSistema(user)
+});
 
 // Tablas runtime: registros materializados/actualizados por los flujos del sistema. Se agrupan aparte
 // (bloque "Trazabilidad y soporte") y sus acciones de escritura quedan restringidas (ver AdminTableManager).
@@ -121,49 +145,31 @@ export const isTraceabilityTable = (tableName) =>
 export const resolveAdminTableResource = (tableName = "") =>
   recursosDeTabla.get(String(tableName || "").trim()) ?? null;
 
+const recursoDeTabla = (tableName) => resolveAdminTableResource(tableName);
+
 export const canReadAdminTable = (tableName, user = getStoredUser()) =>
-  canAccessResource(resolveAdminTableResource(tableName), "leer", user);
+  puede(recursoDeTabla(tableName), "leer", user);
 
 export const canCreateAdminTable = (tableName, user = getStoredUser()) =>
-  canAccessResource(resolveAdminTableResource(tableName), "crear", user);
+  puede(recursoDeTabla(tableName), "crear", user);
 
 export const canUpdateAdminTable = (tableName, user = getStoredUser()) =>
-  canAccessResource(resolveAdminTableResource(tableName), "editar", user);
+  puede(recursoDeTabla(tableName), "editar", user);
 
 export const canDeleteAdminTable = (tableName, user = getStoredUser()) =>
-  canAccessResource(resolveAdminTableResource(tableName), "borrar", user);
+  puede(recursoDeTabla(tableName), "borrar", user);
 
-export const canAccessAdmin = (user = getStoredUser()) =>
-  hasAnyRole(SYSTEM_ADMIN_ROLES, user) ||
-  canAccessResource("seguridad", "leer", user);
+// Una tabla de la gestión se ENSEÑA si se puede crear, editar o borrar en ella (F33.P3.T2, regla 2 de
+// D-21). Las que sólo se leen no salen en el menú: si una pantalla de configuración necesita leerlas
+// (los desplegables de una clave ajena), las pide por debajo con `all-tables`.
+export const canWriteAdminTable = (tableName, user = getStoredUser()) =>
+  ["crear", "editar", "borrar"].some((accion) => puede(recursoDeTabla(tableName), accion, user));
 
-/* QUIÉN ENTRA A /procesos (2026-12-01). Desde que /admin/procesos se unió aquí, esta es la única
- * puerta a las tablas de procesos, así que se entra por LEER, no por escribir. Dentro, cada tarjeta y
- * cada tabla se enseñan sólo si se pueden leer (`canReadAdminTable`), y escribir sigue pidiendo su
- * permiso.
- *
- * ⚠️ NO entra por lo propio (`mis_tareas`, `mis_documentos`, `firmas`): el rol base `usuario` lo
- * tiene, y con ello cualquier persona vería «Procesos» en el menú. La lectura que cuenta es la de
- * la DECLARACIÓN: `procesos` o `plantillas` (F33.P2.T2; F33.P3 lo deduce todo de permisos). */
-export const canAccessProcessManagement = (user = getStoredUser()) =>
-  hasAnyRole(["administrador", "procesos"], user) ||
-  ["procesos", "plantillas"].some((resource) =>
-    canAccessResource(resource, "leer", user)
-  );
-
-export const isAdminUser = (user = getStoredUser()) =>
-  hasAnyRole(SYSTEM_ADMIN_ROLES, user);
-
-// El espacio de usuario (`/home`, `/perfil` y sus hijas) es de quien tiene expediente propio.
-//
-// Para casi todos eso es cualquiera que entre. La excepcion es la cuenta que SOLO administra: un
-// `administrador` sin el rol `usuario` es una cuenta tecnica, sin expediente ni firmas, y no tiene
-// nada que hacer ahi. Administrar es un rol, no un tipo de persona: quien ademas lleva `usuario`
-// entra a lo suyo como cualquiera. No se puede decidir por permisos, porque `hasPermission` le
-// concede todos al administrador.
-const USER_SPACE_ROLE = "usuario";
-export const canAccessUserSpace = (user = getStoredUser()) =>
-  !isAdminUser(user) || hasAnyRole([USER_SPACE_ROLE], user);
-
-export const getDefaultAuthenticatedRoute = (user = getStoredUser()) =>
-  isAdminUser(user) ? "/admin" : "/home";
+// La ruta de entrada tras iniciar sesión: el espacio de usuario si lo tiene --también el administrador
+// que además es usuario (F32.P2.T3)--; si no, la gestión que tenga; y sin ninguna, salir.
+export const getDefaultAuthenticatedRoute = (user = getStoredUser()) => {
+  if (tieneEspacioDeUsuario(user)) return "/home";
+  if (gestionaProcesos(user)) return "/procesos";
+  if (gestionaElSistema(user)) return "/admin";
+  return "/logout";
+};

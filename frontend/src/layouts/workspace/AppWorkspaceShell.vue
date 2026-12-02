@@ -51,7 +51,7 @@
             :nombre="username"
             :subtitulo="sidebarSubtitle"
             :foto="photo"
-            :puede-ver-perfil="canAccessUserSpace() && canReadResource('mi_dossier')"
+            :puede-ver-perfil="tieneEspacioDeUsuario() && puede('mi_dossier', 'leer')"
           />
         </div>
       </div>
@@ -108,11 +108,10 @@ import SMessage from "@/layouts/core/SNotify.vue";
 import AppWorkspaceSidebar from "@/layouts/menus/AppWorkspaceSidebar.vue";
 import AppUserMenu from "@/shared/components/widgets/AppUserMenu.vue";
 import {
-  canAccessAdmin,
-  canAccessProcessManagement,
-  canAccessUserSpace,
-  canReadResource,
-  hasAnyRole
+  gestionaElSistema,
+  gestionaProcesos,
+  puede,
+  tieneEspacioDeUsuario
 } from "@/core/utils/accessControl.js";
 
 defineProps({
@@ -158,28 +157,15 @@ const emit = defineEmits([
 
 const route = useRoute();
 
-const isAuditorView = computed(() =>
-  hasAnyRole(["auditor"]) && !hasAnyRole(["administrador"])
-);
-
+/* Lo que enseña la barra sale de los tres perfiles de `accessControl` (F33.P3.T1): ninguna entrada
+   pregunta por un rol. Aquí estaban `isAuditorView` y `hideForAuditor` (de un rol que ya no existe) y
+   `canShowAdminNav`, que repetía la puerta de /admin. */
 const showSignatureAction = computed(() =>
-  canAccessUserSpace() && !isAuditorView.value && canReadResource("firmas")
+  tieneEspacioDeUsuario() && puede("firmas", "leer")
 );
-
-const canShowAdminNav = computed(() =>
-  canAccessAdmin() &&
-  (
-    hasAnyRole(["administrador"]) ||
-    canReadResource("seguridad")
-  )
-);
-
-/* El auditor también: desde el 2026-12-01 /procesos es la única puerta a esas tablas (ver
-   `canAccessProcessManagement`). */
-const canShowProcessManagementNav = computed(() => canAccessProcessManagement());
 
 const primaryNavItems = computed(() => {
-  const sinEspacioDeUsuario = !canAccessUserSpace();
+  const sinEspacioDeUsuario = !tieneEspacioDeUsuario();
   const items = [
     {
       key: "home",
@@ -194,7 +180,6 @@ const primaryNavItems = computed(() => {
       label: "Procesos",
       to: { name: "process-management" },
       icon: IconSitemap,
-      hideForAuditor: true,
       requiresProcessManagement: true,
       exactRouteNames: ["process-management"]
     },
@@ -213,7 +198,6 @@ const primaryNavItems = computed(() => {
       to: { name: "home-signatures" },
       icon: IconSignature,
       requiresUserSpace: true,
-      hideForAuditor: true,
       requiresResource: "firmas",
       exactRouteNames: ["home-signatures"]
     },
@@ -235,10 +219,9 @@ const primaryNavItems = computed(() => {
 
   return items.filter((item) => {
     if (sinEspacioDeUsuario && item.requiresUserSpace) return false;
-    if (isAuditorView.value && item.hideForAuditor) return false;
-    if (item.requiresProcessManagement && !canShowProcessManagementNav.value) return false;
-    if (item.requiresResource && !canReadResource(item.requiresResource)) return false;
-    if (item.requiresAdminAccess && !canShowAdminNav.value) return false;
+    if (item.requiresProcessManagement && !gestionaProcesos()) return false;
+    if (item.requiresResource && !puede(item.requiresResource, "leer")) return false;
+    if (item.requiresAdminAccess && !gestionaElSistema()) return false;
     return true;
   });
 });

@@ -24,7 +24,7 @@ vi.mock("@/modules/dossier/services/DossierService", () => ({
   }
 }));
 vi.mock("@/core/utils/accessControl.js", () => ({
-  canAccessResource: () => true // con permisos, para poder abrir el modal de borrado
+  puede: () => true // con permisos, para poder abrir el modal de borrado
 }));
 vi.mock("@/shared/utils/modalController", () => ({
   Modal: { getOrCreateInstance: () => ({ show: vi.fn(), hide: vi.fn(), dispose: vi.fn() }) }

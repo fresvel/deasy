@@ -9,7 +9,7 @@ vi.mock("@/modules/admin/services/AdminSqlService", () => ({
     corregirEstructura: vi.fn().mockResolvedValue({})
   }
 }));
-vi.mock("@/core/utils/accessControl.js", () => ({ canAccessResource: () => true }));
+vi.mock("@/core/utils/accessControl.js", () => ({ puede: () => true }));
 
 const { fraseDeEfectos, useNodeVigencia } = await import("./useNodeVigencia.js");
 const dia = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);

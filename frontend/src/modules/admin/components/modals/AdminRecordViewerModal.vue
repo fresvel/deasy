@@ -245,7 +245,7 @@ const props = defineProps({
   relatedSections: { type: Array, default: () => [] },
   downloading: { type: Boolean, default: false },
   editable: { type: Boolean, default: false },
-  isAdmin: { type: Boolean, default: false },
+  puedeEditarCodigo: { type: Boolean, default: false },
   canCreateProcessConfiguration: { type: Boolean, default: false },
   sourceBusy: { type: Boolean, default: false },
   formatRecordViewerValue: { type: Function, required: true },
@@ -268,7 +268,7 @@ const canDownloadArchive = computed(() =>
 );
 // Edición de código (LaTeX) solo cuando el visor fue abierto desde un flujo editable.
 const canEditSource = computed(() =>
-  props.editable && props.isAdmin && Boolean(props.recordViewerRow?.id) && props.recordViewerTable?.table === "ediciones"
+  props.editable && props.puedeEditarCodigo && Boolean(props.recordViewerRow?.id) && props.recordViewerTable?.table === "ediciones"
 );
 const canAddProcessConfiguration = (section) =>
   props.editable && isProcessConfigurationSection(section) && props.canCreateProcessConfiguration;

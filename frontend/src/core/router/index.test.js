@@ -72,14 +72,16 @@ vi.mock("@/core/utils/tokenUtils.js", () => ({
   clearAuthData: (...args) => mockClearAuthData(...args)
 }));
 
-const mockCanAccessAdmin = vi.fn();
-const mockCanAccessProcessManagement = vi.fn();
+// Los tres perfiles (F33.P3.T1). Aqui son dobles: lo que se prueba es que el guard los CONSULTA y a
+// donde manda; como se deducen de los permisos lo prueba accessControl.test.js.
+const mockGestionaElSistema = vi.fn();
+const mockGestionaProcesos = vi.fn();
 const mockGetDefaultAuthenticatedRoute = vi.fn();
-const mockCanAccessUserSpace = vi.fn();
+const mockTieneEspacioDeUsuario = vi.fn();
 vi.mock("@/core/utils/accessControl.js", () => ({
-  canAccessAdmin: (...args) => mockCanAccessAdmin(...args),
-  canAccessProcessManagement: (...args) => mockCanAccessProcessManagement(...args),
-  canAccessUserSpace: (...args) => mockCanAccessUserSpace(...args),
+  gestionaElSistema: (...args) => mockGestionaElSistema(...args),
+  gestionaProcesos: (...args) => mockGestionaProcesos(...args),
+  tieneEspacioDeUsuario: (...args) => mockTieneEspacioDeUsuario(...args),
   getDefaultAuthenticatedRoute: (...args) => mockGetDefaultAuthenticatedRoute(...args)
 }));
 
@@ -121,9 +123,9 @@ const asAuthenticatedUser = () => {
   localStorage.setItem("token", "token-de-prueba");
   mockGetStatus.mockResolvedValue({ installationMode: "normal" });
   mockIsTokenValid.mockImplementation((token) => Boolean(token));
-  mockCanAccessUserSpace.mockReturnValue(true);
-  mockCanAccessAdmin.mockReturnValue(true);
-  mockCanAccessProcessManagement.mockReturnValue(true);
+  mockTieneEspacioDeUsuario.mockReturnValue(true);
+  mockGestionaElSistema.mockReturnValue(true);
+  mockGestionaProcesos.mockReturnValue(true);
   mockGetDefaultAuthenticatedRoute.mockReturnValue("/home");
   // Fiel al original (tokenUtils.js:66): borra el token, y por tanto invalida la sesion. Sin esto el
   // guard seguiria viendo sesion abierta despues de un logout y el test mentiria.
@@ -361,8 +363,8 @@ describe("contrato de URL de /admin (fase 3.5)", () => {
 });
 
 describe("guard: sin espacio de usuario no se entra en /home ni en /perfil", () => {
-  // meta.requiresUserSpace. Quien no tiene espacio de usuario es la cuenta que SOLO administra
-  // (AdminSistema sin el rol Usuario); lo decide `canAccessUserSpace`, que aqui es un doble.
+  // meta.requiresUserSpace. Quien no tiene espacio de usuario es la cuenta sin ningun permiso sobre lo
+  // propio; lo decide `tieneEspacioDeUsuario`, que aqui es un doble. Va a SU ruta de entrada.
   it.each([
     ["/home"],
     ["/home/documentos"],
@@ -373,13 +375,14 @@ describe("guard: sin espacio de usuario no se entra en /home ni en /perfil", () 
     // hereda del padre. Sin estos casos, la fase 3.4 habria abierto un agujero en silencio.
     ["/perfil/formacion"],
     ["/perfil/experiencia"]
-  ])("%s redirige a /admin a quien no tiene espacio de usuario", async (path) => {
-    mockCanAccessUserSpace.mockReturnValue(false);
-    expect(await goTo(path)).toBe("admin");
+  ])("%s lleva a su ruta de entrada a quien no tiene espacio de usuario", async (path) => {
+    mockTieneEspacioDeUsuario.mockReturnValue(false);
+    mockGetDefaultAuthenticatedRoute.mockReturnValue("/procesos");
+    expect(await goTo(path)).toBe("process-management");
   });
 
   it("sin espacio de usuario si se entra en /procesos", async () => {
-    mockCanAccessUserSpace.mockReturnValue(false);
+    mockTieneEspacioDeUsuario.mockReturnValue(false);
     expect(await goTo("/procesos")).toBe("process-management");
   });
 
@@ -392,14 +395,30 @@ describe("guard: sin espacio de usuario no se entra en /home ni en /perfil", () 
 });
 
 describe("guard: permisos por meta", () => {
-  it("/admin exige canAccessAdmin; si no, cae a /home", async () => {
-    mockCanAccessAdmin.mockReturnValue(false);
+  it("/admin exige gestionaElSistema; si no, va a la ruta de entrada", async () => {
+    mockGestionaElSistema.mockReturnValue(false);
     expect(await goTo("/admin")).toBe("home");
   });
 
-  it("/procesos exige canAccessProcessManagement; si no, cae a /home", async () => {
-    mockCanAccessProcessManagement.mockReturnValue(false);
+  it("/procesos exige gestionaProcesos; si no, va a la ruta de entrada", async () => {
+    mockGestionaProcesos.mockReturnValue(false);
     expect(await goTo("/procesos")).toBe("home");
+  });
+
+  it("la ruta de entrada no es fija: quien no tiene /home y no gestiona el sistema va a /procesos", async () => {
+    mockTieneEspacioDeUsuario.mockReturnValue(false);
+    mockGestionaElSistema.mockReturnValue(false);
+    mockGetDefaultAuthenticatedRoute.mockReturnValue("/procesos");
+    expect(await goTo("/admin")).toBe("process-management");
+  });
+
+  it("una cuenta sin ningun perfil sale por /logout en vez de quedar en un bucle", async () => {
+    mockTieneEspacioDeUsuario.mockReturnValue(false);
+    mockGestionaElSistema.mockReturnValue(false);
+    mockGestionaProcesos.mockReturnValue(false);
+    mockGetDefaultAuthenticatedRoute.mockReturnValue("/logout");
+    mockAxiosPost.mockResolvedValue({});
+    expect(await goTo("/home")).toBe("login");
   });
 
   it("con permiso, /admin y /procesos se sirven", async () => {
@@ -407,11 +426,11 @@ describe("guard: permisos por meta", () => {
     expect(await goTo("/procesos")).toBe("process-management");
   });
 
-  it("una sub-ruta parametrizada de /admin tambien exige canAccessAdmin", async () => {
+  it("una sub-ruta parametrizada de /admin tambien exige gestionaElSistema", async () => {
     // requiresAdminAccess vive en el unico registro /admin/:section?...; todas las sub-rutas casan
     // ese registro, asi que el guard cubre /admin/usuarios/personas/persons igual que /admin. Sin este
     // caso, un deep-link a una tabla admin podria colarse si el guard mirara solo el path exacto.
-    mockCanAccessAdmin.mockReturnValue(false);
+    mockGestionaElSistema.mockReturnValue(false);
     expect(await goTo("/admin/usuarios/personas/persons")).toBe("home");
   });
 });

@@ -90,15 +90,13 @@ El `router.beforeEach` hace, en este orden:
 
 2.  Si no hay token válido y la ruta es privada, limpia la sesión y va a `/`.
 
-3.  Si la ruta tiene `meta.requiresUserSpace` y la cuenta solo administra (el rol de código `administrador` sin el rol `usuario`), redirige a `/admin`. Lo decide `canAccessUserSpace`, en `core/utils/accessControl.js`.
-
-4.  Comprueba `meta.requiresProcessManagementAccess` y `meta.requiresAdminAccess`.
+3.  Comprueba las tres puertas, que son los tres perfiles de `core/utils/accessControl.js`: `meta.requiresUserSpace` (`tieneEspacioDeUsuario`), `meta.requiresProcessManagementAccess` (`gestionaProcesos`) y `meta.requiresAdminAccess` (`gestionaElSistema`). Quien llama a una puerta que no le toca va a **su** ruta de entrada (`getDefaultAuthenticatedRoute`), no a una fija.
 
 :::note[/admin y /procesos son la misma vista]
 
-Desde el 2026-12-01 las dos rutas montan `AdminView` con un ámbito distinto (`props: { ambito }`), y cada una enseña sólo sus grupos: `/admin` la institución, los usuarios, los contratos y la seguridad; `/procesos` los procesos, las tareas y los documentos. El menú sale en las dos de la categoría que declara el backend, y cada tarjeta y tabla sólo si el rol puede leerla. Las URLs viejas `/admin/procesos|tareas|documentos/…` redirigen a `/procesos/…`.
+Desde el 2026-12-01 las dos rutas montan `AdminView` con un ámbito distinto (`props: { ambito }`), y cada una enseña sólo sus grupos: `/admin` la institución, los usuarios, los contratos y la seguridad; `/procesos` los procesos, las tareas y los documentos. El menú sale en las dos de la categoría que declara el backend, y cada tarjeta y tabla sólo si la cuenta puede **escribir** en su recurso (`canWriteAdminTable`, regla 2 de D-21): el Administrador las ve todas; el rol Procesos, las de `procesos`, `plantillas` y `lanzamientos`, y no las de `estructura`, `puestos` o `calendario`, que sólo lee. Un grupo sin tablas visibles no aparece. Las tablas que sólo se leen siguen llegando al editor por debajo (`all-tables`), para los desplegables de clave ajena. Las URLs viejas `/admin/procesos|tareas|documentos/…` redirigen a `/procesos/…`.
 
-A `/procesos` se entra por **leer**: el rol `procesos` o `administrador`, o el permiso de lectura de `procesos` o `plantillas` (`canAccessProcessManagement`). No por lo propio (`mis_tareas`, `mis_documentos`, `firmas`), que tiene el rol base `usuario`. Los roles se comparan por su **código** (`access.roleCodes`), no por el nombre; que el frontend deduzca todo de permisos es F33.P3.
+A `/procesos` se entra si se puede **escribir** en `procesos`, `plantillas` o `lanzamientos` (`gestionaProcesos`); a `/admin`, si se puede escribir en algún recurso de configuración que no sea de procesos (`gestionaElSistema`). Ninguna de las dos mira un rol (F33.P3.T1).
 
 :::
 
@@ -118,7 +116,15 @@ El guard hace una petición HTTP (el estado de bootstrap) antes de *cada* navega
 
 :::
 
-`src/core/utils/accessControl.js` es un **espejo declarado** de `RbacService.js` del backend: `hasAnyRole`, `hasPermission` (donde el rol de código `administrador` pasa todo), `canAccessResource(resource, action)` con las acciones del catálogo (`leer`, `crear`, `editar`, `borrar`…), y un mapa de unas 50 tablas a su recurso RBAC.
+`src/core/utils/accessControl.js` es un **espejo declarado** de `RbacService.js` del backend, y desde F33.P3.T1 no nombra ningún rol. Tiene una sola definición, `puede(recurso, accion)`: el permiso `recurso.accion` está en la lista de la cuenta, o la cuenta trae `access.isAdmin`, que calcula el backend. No hay comodín `recurso.manage`. De los permisos salen los tres perfiles:
+
+| Perfil | Función | Criterio |
+|---|---|---|
+| Espacio de usuario (`/home`, `/perfil`) | `tieneEspacioDeUsuario` | algún permiso sobre un recurso de lo propio (los de `ambito: "propio"` en `backend/config/rbacCatalog.js`: la cuenta, el expediente, las tareas, los documentos, las firmas y el chat propios), de cualquier acción |
+| Gestión de procesos (`/procesos`) | `gestionaProcesos` | escribir (cualquier acción que no sea `leer`) en `procesos`, `plantillas` o `lanzamientos` |
+| Gestión del sistema (`/admin`) | `gestionaElSistema` | escribir en algún recurso de configuración que no sea de procesos |
+
+`perfilesDe(user)` devuelve los tres de una vez. La ruta de entrada tras iniciar sesión es `/home` si hay espacio de usuario (también el administrador que es usuario); si no, `/procesos`, luego `/admin`, y sin ninguno, `/logout`. Las tablas de `/admin` y `/procesos` resuelven su recurso con el que manda el backend en `/admin/sql/meta`.
 
 :::caution[El RBAC del frontend es solo cosmetico]
 

@@ -118,11 +118,11 @@
             diagnóstico. Editarlos directamente puede afectar la consistencia del flujo.
           </span>
         </p>
-        <SToggle v-if="isAdminUser" v-model="advancedRuntimeMode" label-position="end">
+        <SToggle v-if="puedeEditarTrazabilidad" v-model="advancedRuntimeMode" label-position="end">
           <span class="whitespace-nowrap text-sm font-semibold text-warning">Modo avanzado (edición directa)</span>
         </SToggle>
       </div>
-      <p v-if="isAdminUser && advancedRuntimeMode" class="m-0 mt-2 text-xs font-bold text-danger">
+      <p v-if="puedeEditarTrazabilidad && advancedRuntimeMode" class="m-0 mt-2 text-xs font-bold text-danger">
         Edición directa habilitada: puede afectar la consistencia del flujo. No reemplaza las validaciones del backend.
       </p>
     </AppAlert>
@@ -863,7 +863,7 @@
       :format-value-for-table="formatValueForTable"
       :downloading="recordArchiveDownloading"
       :editable="recordViewerEditable"
-      :is-admin="isAdminUser"
+      :puede-editar-codigo="puedeEditarCodigo"
       :can-create-process-configuration="canCreateProcessConfiguration"
       :source-busy="templateSourceBusy"
       @close="closeRecordViewer"
@@ -1141,8 +1141,9 @@ import {
   canCreateAdminTable,
   canDeleteAdminTable,
   canUpdateAdminTable,
-  hasAnyRole,
-  isTraceabilityTable
+  canWriteAdminTable,
+  isTraceabilityTable,
+  puede
 } from "@/core/utils/accessControl.js";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import { adminPresentationService } from "@/modules/admin/services/AdminPresentationService";
@@ -1949,12 +1950,15 @@ const hasUnassignedTemplateArtifactFilters = computed(() =>
 );
 const table = computed(() => props.table);
 const currentTableName = computed(() => props.table?.table || "");
-// Tablas runtime (Trazabilidad y soporte): la escritura directa se restringe al administrador con modo avanzado
-// activo. Estado local de UI (advancedRuntimeMode), NO es un permiso ni se persiste; el backend valida igual.
+// Tablas runtime (Trazabilidad y soporte): la escritura directa pide el modo avanzado activo, y el
+// interruptor sólo sale a quien puede escribir en el recurso de esa tabla (`ejecucion` para el recorrido
+// y las versiones; `bitacora` no tiene escritura). Hasta F33.P3.T1 lo decidía el rol administrador. El
+// modo es estado local de UI, NO un permiso ni se persiste; el backend valida igual.
 const advancedRuntimeMode = ref(false);
 const isCurrentTableTraceability = computed(() => isTraceabilityTable(currentTableName.value));
+const puedeEditarTrazabilidad = computed(() => canWriteAdminTable(currentTableName.value));
 const runtimeWriteAllowed = computed(() =>
-  !isCurrentTableTraceability.value || (isAdminUser.value && advancedRuntimeMode.value));
+  !isCurrentTableTraceability.value || (puedeEditarTrazabilidad.value && advancedRuntimeMode.value));
 // TABLAS DE SOLO CONSULTA (`soloConsulta`, en el catálogo): la lista se ve, pero aquí no se crea, ni
 // se edita, ni se elimina. Son las vidas, las relaciones y las equivalencias de la estructura, que
 // se escriben desde el modal de cada nodo. El texto de la marca dice dónde.
@@ -2891,8 +2895,9 @@ const handleDownloadRecordArchive = async () => {
   }
 };
 
-// Edición de código LaTeX (solo admin): descargar el contrato y re-subir el ZIP editado.
-const isAdminUser = computed(() => hasAnyRole(["administrador"]));
+// Edición de código LaTeX: descargar el contrato y re-subir el ZIP editado. Es `plantillas.codigo`
+// (D-25: el código de una plantilla se ejecuta, y el rol Procesos edita plantillas sin tenerlo).
+const puedeEditarCodigo = computed(() => puede("plantillas", "codigo"));
 const templateSourceBusy = ref(false);
 
 const handleDownloadTemplateSource = async () => {

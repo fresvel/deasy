@@ -1,128 +1,140 @@
 // Tests del control de acceso del frontend.
 //
-// accessControl.js es el ESPEJO de backend/services/auth/RbacService.js: decide qué se
-// muestra en la UI con la misma lógica core (`res.action || res.manage`) que el backend
-// usa para decidir qué se permite. Estos tests fijan ese contrato en el frontend; si
-// deriva del backend, fallan aquí y no allá (o viceversa), haciendo visible la divergencia.
+// accessControl.js es el ESPEJO de backend/services/auth/RbacService.js: decide qué se muestra en la UI
+// con la misma regla que el backend usa para decidir qué se permite (el permiso `recurso.accion` está en
+// la lista, o `access.isAdmin`). Desde F33.P3.T1 no hay roles, ni comodín `manage`, ni predicados por
+// rol: `puede` y los tres perfiles, deducidos de los permisos.
 //
 // Todas las funciones aceptan `user` por parámetro, así que se prueban sin localStorage.
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 
 import {
-  getUserRoles,
   getUserPermissions,
-  hasAnyRole,
-  hasPermission,
-  canAccessResource,
-  canReadResource,
-  canWriteResource,
+  puede,
+  puedeEscribir,
   isTraceabilityTable,
   registrarRecursosDeTablas,
   resolveAdminTableResource,
   canReadAdminTable,
   canCreateAdminTable,
-  isAdminUser,
-  canAccessUserSpace,
-  canAccessProcessManagement,
+  canWriteAdminTable,
+  tieneEspacioDeUsuario,
+  gestionaProcesos,
+  gestionaElSistema,
+  perfilesDe,
+  getDefaultAuthenticatedRoute,
   storeUser,
 } from '@/core/utils/accessControl.js'
 
-// --- getUserRoles: fusiona tres fuentes y deduplica -------------------------
-
-describe('getUserRoles', () => {
-  test('funde access.roleNames, roles y el role legacy, sin duplicados', () => {
-    const user = {
-      access: { roleNames: ['Usuario', 'Procesos'], roleCodes: ['usuario', 'procesos'] },
-      roles: ['Procesos', 'Firmas'],
-      role: 'Usuario',
-    }
-    expect(getUserRoles(user).sort()).toEqual(['Firmas', 'Procesos', 'Usuario', 'procesos', 'usuario'])
-  })
-
-  test('devuelve [] para un usuario sin roles', () => {
-    expect(getUserRoles({})).toEqual([])
-    expect(getUserRoles(null)).toEqual([])
-  })
-})
+// Las tres cuentas de referencia, con los permisos que siembra el bootstrap (backend/config/
+// rbacCatalog.js, ROLE_PERMISSION_MATRIX) y la forma de `access` que devuelven el login y /users/me.
+const PROPIOS = ['mi_cuenta.leer', 'mi_cuenta.editar', 'mi_dossier.leer', 'mi_dossier.crear', 'mi_dossier.editar',
+  'mi_dossier.borrar', 'mis_tareas.leer', 'mis_tareas.crear', 'mis_tareas.editar', 'mis_documentos.leer',
+  'firmas.leer', 'firmas.firmar', 'firmas.pedir', 'chat.leer', 'chat.escribir']
+const DE_PROCESOS = ['procesos.leer', 'procesos.crear', 'procesos.editar', 'procesos.borrar', 'plantillas.leer',
+  'plantillas.crear', 'plantillas.editar', 'plantillas.borrar', 'lanzamientos.leer', 'lanzamientos.crear',
+  'estructura.leer', 'puestos.leer', 'calendario.leer']
+const cuenta = ({ isAdmin = false, roleCodes = [], permissions = [] }) =>
+  ({ access: { isAdmin, roleCodes, permissions }, permissions })
+const USUARIO = cuenta({ roleCodes: ['usuario'], permissions: PROPIOS })
+const GESTOR = cuenta({ roleCodes: ['usuario', 'procesos'], permissions: [...PROPIOS, ...DE_PROCESOS] })
+// El administrador tiene en su lista TODO el catálogo, lo propio incluido; aquí basta una muestra.
+const ADMIN = cuenta({ isAdmin: true, roleCodes: ['administrador', 'usuario'], permissions: [...PROPIOS, ...DE_PROCESOS, 'seguridad.leer', 'seguridad.crear'] })
 
 describe('getUserPermissions', () => {
   test('funde access.permissions y permissions, sin duplicados', () => {
     const user = {
-      access: { permissions: ['users.read'] },
-      permissions: ['users.read', 'documents.update'],
+      access: { permissions: ['personas.leer'] },
+      permissions: ['personas.leer', 'procesos.editar'],
     }
-    expect(getUserPermissions(user).sort()).toEqual(['documents.update', 'users.read'])
+    expect(getUserPermissions(user).sort()).toEqual(['personas.leer', 'procesos.editar'])
   })
 })
 
-// --- hasPermission: espejo del backend --------------------------------------
+// --- puede: la única definición, espejo del backend --------------------------
 
-describe('hasPermission', () => {
-  test('concede todo a un usuario con el rol de código administrador', () => {
-    const admin = { access: { roleNames: ['Administrador'], roleCodes: ['administrador'], permissions: [] } }
-    expect(hasPermission('cualquier.cosa', admin)).toBe(true)
-  })
-
-  test('exige que el permiso esté en la lista para un no-admin', () => {
-    const user = { access: { roleCodes: ['usuario'], permissions: ['units.read'] } }
-    expect(hasPermission('units.read', user)).toBe(true)
-    expect(hasPermission('units.delete', user)).toBe(false)
-  })
-
-  test('rechaza un código de permiso vacío', () => {
-    const admin = { access: { roleCodes: ['administrador'] } }
-    expect(hasPermission('', admin)).toBe(false)
-  })
-})
-
-// --- can*Resource: la lógica core espejada con el backend -------------------
-
-describe('canAccessResource', () => {
+describe('puede', () => {
   test('concede con el permiso exacto de la acción', () => {
-    const user = { permissions: ['units.create'] }
-    expect(canAccessResource('units', 'create', user)).toBe(true)
+    expect(puede('estructura', 'crear', { permissions: ['estructura.crear'] })).toBe(true)
+    expect(puede('estructura', 'borrar', { permissions: ['estructura.crear'] })).toBe(false)
   })
 
-  test('concede con el comodín .manage del recurso', () => {
-    const user = { permissions: ['units.manage'] }
-    expect(canAccessResource('units', 'create', user)).toBe(true)
-    expect(canAccessResource('units', 'delete', user)).toBe(true)
+  test('a la cuenta con access.isAdmin (lo calcula el backend) le concede todo, sin mirar la lista', () => {
+    expect(puede('cualquier', 'cosa', cuenta({ isAdmin: true }))).toBe(true)
   })
 
-  test('rechaza sin permiso exacto ni .manage', () => {
-    const user = { permissions: ['units.read'] }
-    expect(canAccessResource('units', 'create', user)).toBe(false)
+  test('NO decide por el código ni por el nombre del rol: sin isAdmin, el rol administrador no basta', () => {
+    expect(puede('seguridad', 'leer', { access: { roleCodes: ['administrador'], roleNames: ['Administrador'] } })).toBe(false)
   })
 
-  test('rechaza recurso o acción vacíos', () => {
-    const user = { permissions: ['units.manage'] }
-    expect(canAccessResource('', 'create', user)).toBe(false)
-    expect(canAccessResource('units', '', user)).toBe(false)
-  })
-})
-
-describe('canReadResource / canWriteResource', () => {
-  test('canReadResource usa la acción leer', () => {
-    expect(canReadResource('units', { permissions: ['units.leer'] })).toBe(true)
-    expect(canReadResource('units', { permissions: ['units.crear'] })).toBe(false)
+  test('el comodín manage ya no existe', () => {
+    expect(puede('estructura', 'crear', { permissions: ['estructura.manage'] })).toBe(false)
   })
 
-  test('canWriteResource acepta crear, editar o borrar', () => {
-    expect(canWriteResource('units', { permissions: ['units.editar'] })).toBe(true)
-    expect(canWriteResource('units', { permissions: ['units.borrar'] })).toBe(true)
-    // leer no es escritura.
-    expect(canWriteResource('units', { permissions: ['units.leer'] })).toBe(false)
+  test('rechaza recurso o acción vacíos, también al administrador', () => {
+    expect(puede('', 'leer', ADMIN)).toBe(false)
+    expect(puede('estructura', '', ADMIN)).toBe(false)
   })
 })
 
-// --- hasAnyRole -------------------------------------------------------------
+describe('puedeEscribir', () => {
+  test('cualquier acción que no sea leer es escribir', () => {
+    expect(puedeEscribir('estructura', { permissions: ['estructura.editar'] })).toBe(true)
+    expect(puedeEscribir('documentos_legales', { permissions: ['documentos_legales.publicar'] })).toBe(true)
+    expect(puedeEscribir('estructura', { permissions: ['estructura.leer'] })).toBe(false)
+  })
+})
 
-describe('hasAnyRole', () => {
-  test('detecta la intersección de roles', () => {
-    const user = { access: { roleNames: ['Usuario', 'Procesos'], roleCodes: ['usuario', 'procesos'] } }
-    expect(hasAnyRole(['procesos'], user)).toBe(true)
-    expect(hasAnyRole(['administrador'], user)).toBe(false)
+// --- Los tres perfiles, deducidos de los permisos (F33.P3.T1) ----------------
+
+describe('los tres perfiles', () => {
+  test('Usuario: sólo su espacio', () => {
+    expect(perfilesDe(USUARIO)).toEqual({ espacioDeUsuario: true, gestionDeProcesos: false, gestionDelSistema: false })
+  })
+
+  test('Procesos (con Usuario): su espacio y la gestión de procesos; leer estructura, puestos y calendario NO le da el sistema', () => {
+    expect(perfilesDe(GESTOR)).toEqual({ espacioDeUsuario: true, gestionDeProcesos: true, gestionDelSistema: false })
+  })
+
+  test('Administrador: las dos gestiones, y su espacio porque tiene permisos propios', () => {
+    expect(perfilesDe(ADMIN)).toEqual({ espacioDeUsuario: true, gestionDeProcesos: true, gestionDelSistema: true })
+  })
+
+  test('leer los procesos no es gestionarlos: la gestión pide escribir', () => {
+    expect(gestionaProcesos({ permissions: ['procesos.leer', 'plantillas.leer'] })).toBe(false)
+    expect(gestionaProcesos({ permissions: ['lanzamientos.crear'] })).toBe(true)
+  })
+
+  test('un rol de área nuevo entra al sistema por lo que se le conceda, sin tocar código', () => {
+    expect(gestionaElSistema({ permissions: ['empleo.crear'] })).toBe(true)
+    expect(gestionaElSistema({ permissions: ['bitacora.leer'] })).toBe(false)
+  })
+
+  test('el espacio de usuario es tener algún permiso propio, de cualquier acción', () => {
+    expect(tieneEspacioDeUsuario({ permissions: ['chat.leer'] })).toBe(true)
+    expect(tieneEspacioDeUsuario({ permissions: DE_PROCESOS })).toBe(false)
+    // El comodín del administrador no cuenta: no le da a nadie trabajo propio.
+    expect(tieneEspacioDeUsuario(cuenta({ isAdmin: true }))).toBe(false)
+  })
+})
+
+describe('getDefaultAuthenticatedRoute', () => {
+  test('las tres cuentas de referencia entran a /home (el admin que es usuario también, F32.P2.T3)', () => {
+    expect(getDefaultAuthenticatedRoute(USUARIO)).toBe('/home')
+    expect(getDefaultAuthenticatedRoute(GESTOR)).toBe('/home')
+    expect(getDefaultAuthenticatedRoute(ADMIN)).toBe('/home')
+  })
+
+  test('sin espacio de usuario, la gestión que tenga: primero procesos, luego el sistema', () => {
+    expect(getDefaultAuthenticatedRoute({ permissions: DE_PROCESOS })).toBe('/procesos')
+    expect(getDefaultAuthenticatedRoute({ permissions: ['personas.editar'] })).toBe('/admin')
+    expect(getDefaultAuthenticatedRoute(cuenta({ isAdmin: true }))).toBe('/procesos')
+  })
+
+  test('sin ningún perfil, sale', () => {
+    expect(getDefaultAuthenticatedRoute({ permissions: [] })).toBe('/logout')
+    expect(getDefaultAuthenticatedRoute(null)).toBe('/logout')
   })
 })
 
@@ -145,7 +157,7 @@ describe('resolveAdminTableResource', () => {
   test('una tabla sin recurso NO cae a ningun recurso por defecto, ni para el administrador', () => {
     expect(resolveAdminTableResource('tabla_inventada')).toBeNull()
     expect(resolveAdminTableResource('')).toBeNull()
-    expect(canReadAdminTable('tabla_inventada', { access: { roleCodes: ['administrador'] } })).toBe(false)
+    expect(canReadAdminTable('tabla_inventada', ADMIN)).toBe(false)
   })
 
   test('registrar de nuevo sustituye lo anterior', () => {
@@ -177,25 +189,32 @@ describe('canReadAdminTable / canCreateAdminTable', () => {
   })
 })
 
-describe('isAdminUser', () => {
-  test('es true solo con el rol de código administrador, se llame como se llame', () => {
-    expect(isAdminUser({ access: { roleNames: ['Dirección'], roleCodes: ['administrador'] } })).toBe(true)
-    expect(isAdminUser({ access: { roleCodes: ['procesos'] } })).toBe(false)
-  })
-})
+// --- F33.P3.T2: en la gestión salen las tablas que se pueden ESCRIBIR -------
+describe('canWriteAdminTable', () => {
+  beforeEach(() => registrarRecursosDeTablas([
+    { table: 'processes', resource: 'procesos' },
+    { table: 'ediciones', resource: 'plantillas' },
+    { table: 'process_runs', resource: 'lanzamientos' },
+    { table: 'units', resource: 'estructura' },
+    { table: 'cargos', resource: 'puestos' },
+    { table: 'turnos', resource: 'ejecucion' },
+    { table: 'roles', resource: 'seguridad' },
+  ]))
 
-describe('canAccessUserSpace', () => {
-  test('quien no administra entra siempre', () => {
-    expect(canAccessUserSpace({ access: { roleCodes: ['usuario'] } })).toBe(true)
-    expect(canAccessUserSpace({ access: { roleCodes: ['procesos'] } })).toBe(true)
+  const visibles = (user) =>
+    ['processes', 'ediciones', 'process_runs', 'units', 'cargos', 'turnos', 'roles'].filter((t) => canWriteAdminTable(t, user))
+
+  test('Procesos ve sólo procesos, plantillas y lanzamientos; lo que sólo lee no sale', () => {
+    expect(visibles(GESTOR)).toEqual(['processes', 'ediciones', 'process_runs'])
+    expect(canReadAdminTable('units', GESTOR)).toBe(true)
   })
 
-  test('la cuenta que solo administra se queda fuera', () => {
-    expect(canAccessUserSpace({ access: { roleCodes: ['administrador'] } })).toBe(false)
+  test('el Administrador las ve todas', () => {
+    expect(visibles(ADMIN)).toEqual(['processes', 'ediciones', 'process_runs', 'units', 'cargos', 'turnos', 'roles'])
   })
 
-  test('el administrador que ademas es Usuario entra', () => {
-    expect(canAccessUserSpace({ access: { roleCodes: ['administrador', 'usuario'] } })).toBe(true)
+  test('el Usuario ninguna', () => {
+    expect(visibles(USUARIO)).toEqual([])
   })
 })
 
@@ -233,28 +252,5 @@ describe('storeUser', () => {
   test('sin usuario no escribe nada', () => {
     storeUser(null)
     expect(almacen.has('user')).toBe(false)
-  })
-})
-
-// --- canAccessProcessManagement: la única puerta a las tablas de procesos (2026-12-01) ------
-describe('canAccessProcessManagement', () => {
-  test('el rol Procesos entra', () => {
-    expect(canAccessProcessManagement({ access: { roleCodes: ['procesos', 'usuario'] }, permissions: [] })).toBe(true)
-  })
-
-  test('leer la declaración (procesos o plantillas) basta para entrar', () => {
-    expect(canAccessProcessManagement({ roles: [], permissions: ['procesos.leer'] })).toBe(true)
-    expect(canAccessProcessManagement({ roles: [], permissions: ['plantillas.leer'] })).toBe(true)
-  })
-
-  test('el rol base usuario NO entra, aunque suba y firme sus documentos', () => {
-    // Son los permisos del rol `usuario`, tal como los siembra el bootstrap (F33.P2.T2).
-    const usuario = {
-      roles: ['Usuario'],
-      access: { roleCodes: ['usuario'] },
-      permissions: ['mi_cuenta.leer', 'mi_cuenta.editar', 'mis_tareas.leer', 'mis_tareas.crear', 'mis_tareas.editar',
-        'mis_documentos.leer', 'firmas.leer', 'firmas.firmar', 'firmas.pedir', 'chat.leer', 'chat.escribir']
-    }
-    expect(canAccessProcessManagement(usuario)).toBe(false)
   })
 })

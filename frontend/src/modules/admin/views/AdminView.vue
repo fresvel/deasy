@@ -157,7 +157,7 @@ import {
   resolveWorkspaceAdminTableIcon,
   resolveWorkspaceProfileMenuIcon,
 } from "@/shared/utils/workspaceNavIcons.js";
-import { canAccessResource, canReadAdminTable, isTraceabilityTable, registrarRecursosDeTablas } from "@/core/utils/accessControl.js";
+import { canWriteAdminTable, isTraceabilityTable, puede, registrarRecursosDeTablas } from "@/core/utils/accessControl.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
 /* UNA VISTA, DOS ÁMBITOS (dueño, 2026-12-01). `/admin` y `/procesos` eran dos pantallas sobre las
@@ -165,7 +165,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
    `ProcessManagementView` lo tenía escrito a mano (le faltaban tres tablas y el mapa). Ahora las dos
    rutas montan esta vista y cada una enseña sólo sus grupos: `sistema` la institución, los usuarios,
    los contratos y la seguridad; `procesos` lo que se declara, lo que se dispara y lo que se produce.
-   Dentro, cada tarjeta y cada tabla sigue saliendo sólo si el rol puede leerla. */
+   Dentro, cada tarjeta y cada tabla sale sólo si la cuenta puede escribir en ella (F33.P3.T2). */
 const props = defineProps({
   ambito: { type: String, default: "sistema", validator: (v) => ["sistema", "procesos"].includes(v) }
 });
@@ -303,11 +303,13 @@ const TABLE_TAB_LABEL_OVERRIDES = {
   vinculos: "Procesos asignados"
 };
 
-const hiddenTables = new Set([]);
+/* QUÉ TABLAS SALEN EN LA GESTIÓN (F33.P3.T2, regla 2 de D-21): las que la cuenta puede ESCRIBIR. El
+   Administrador, todas; el rol Procesos, las de procesos, plantillas y lanzamientos. Las que sólo lee
+   (estructura, puestos, calendario) no salen como tablas: quien las necesita para configurar --un
+   desplegable de clave ajena-- las lee por debajo, con `all-tables`, que va sin filtrar. Un grupo o una
+   tarjeta sin tablas visibles desaparece solo, porque todo el menú se deriva de esta lista. */
 const visibleTables = computed(() =>
-  tables.value.filter((table) =>
-    !hiddenTables.has(table.table) && canReadAdminTable(table.table, currentUser.value)
-  )
+  tables.value.filter((table) => canWriteAdminTable(table.table, currentUser.value))
 );
 const tableMap = computed(() =>
   Object.fromEntries(visibleTables.value.map((table) => [table.table, table]))
@@ -417,7 +419,7 @@ const legalesTabActive = computed(() =>
   selectedSection.value === "institucion" && routeTableSlug.value === LEGALES_SLUG);
 // ⚠️ ESTO SOLO DECIDE QUE SE ENSEÑA. Quien manda es el backend (`documentos_legales.*`): esconder la
 // tarjeta evita ofrecer una pantalla que devolveria 403, no protege nada por si mismo.
-const puedeVerLegales = computed(() => canAccessResource("documentos_legales", "leer", currentUser.value));
+const puedeVerLegales = computed(() => puede("documentos_legales", "leer", currentUser.value));
 
 // La URL ES el estado de navegación, como en el resto del admin: no hay un `ref` que diga «estoy en
 // canales». Se entra navegando y se sale navegando, así que un enlace directo funciona y recargar
@@ -493,7 +495,7 @@ const showSectionIndex = computed(() => Boolean(selectedSection.value) && !selec
 const currentGroup = computed(() => GROUP_DEFS.find((g) => g.key === selectedSection.value) || null);
 
 // Tablas runtime (registros materializados por los flujos): el panel «Trazabilidad y soporte», ya
-// filtradas por permiso de lectura (visibleTables).
+// filtradas por permiso de escritura (visibleTables).
 const traceabilityTables = computed(() =>
   visibleTables.value.filter((table) =>
     isTraceabilityTable(table.table) && CATEGORIAS_DEL_AMBITO.has(table.category))

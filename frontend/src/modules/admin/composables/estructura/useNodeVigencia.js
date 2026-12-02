@@ -15,12 +15,12 @@
  */
 import { computed, ref, watch } from "vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
-import { canAccessResource } from "@/core/utils/accessControl.js";
+import { puede } from "@/core/utils/accessControl.js";
 
 /* Lo mínimo que la base acepta como motivo de una corrección. */
 export const MOTIVO_MINIMO = 10;
 /* ¿Puede esta persona corregir la estructura? Es un permiso aparte del de editarla. */
-export const puedeCorregirLaEstructura = () => canAccessResource("correcciones", "crear");
+export const puedeCorregirLaEstructura = () => puede("correcciones", "crear");
 
 const VIDA_VACIA = Object.freeze({
   id: null,
