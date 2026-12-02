@@ -21,7 +21,7 @@ const montar = (props = {}) =>
     props,
     global: {
       stubs: {
-        AppLogo: { props: ["to"], template: '<a :href="to" aria-label="Ir al inicio">logo</a>' },
+        AppMarca: { props: ["to"], template: '<a :href="to" aria-label="Ir al inicio">logo</a>' },
         IconMenu2: true
       }
     }
@@ -85,7 +85,8 @@ describe("SHeader — la marca", () => {
     expect(celda(montar({ menuOpen: true })).find('[aria-label="Ir al inicio"]').exists()).toBe(true);
   });
 
-  it("lleva el nombre junto al logo", () => {
-    expect(celda(montar({ menuOpen: true })).find(".deasy-header-marca__nombre").text()).toBe("Deasy");
+  /* Desde el 2026-12-01 la marca ya lleva escrito «Deasy»: un nombre suelto al lado lo repetiría. */
+  it("no repite el nombre junto a la marca", () => {
+    expect(celda(montar({ menuOpen: true })).find(".deasy-header-marca__nombre").exists()).toBe(false);
   });
 });

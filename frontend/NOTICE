@@ -112,3 +112,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SO
 De ahí, y sólo de ahí, vienen la campana de notificaciones y la bandeja de los estados vacíos,
 `src/shared/components/ilustraciones/IlusFluentBell.vue` e `IlusFluentInboxTray.vue` (variantes Flat
 de «Bell» e «Inbox tray»), que Icons8 no trae. Geometría original escalada de 32 a 48; los colores, sustituidos por tokens.
+
+Red Hat Display (las letras de la marca)
+----------------------------------------
+
+`src/shared/components/layout/AppMarca.vue` lleva «easy» como trazados de los glifos de **Red Hat
+Display** en peso Bold, de Red Hat, Inc., bajo la SIL Open Font License 1.1
+(https://github.com/RedHatOfficial/RedHatFont). No se distribuye la fuente: sólo el contorno de
+cuatro letras dentro de un dibujo. La «D», la rúbrica y la prolongación de la cola son propias.

@@ -38,16 +38,11 @@
       <!-- ⚠️ LO DE ARRIBA YA NO RIGE DESDE EL 2026-11-27: la celda de marca dejó de medir lo que la
            barra lateral. La barra superior flota separada de los bordes, así que no hay canto con
            el que alinear el logo; ahora la marca es el logo con su nombre al lado, pegada a la
-           izquierda. El nombre se esconde en pantallas estrechas, donde no sobra sitio. -->
+           izquierda. (Desde el 2026-12-01 el nombre ya va dentro de la marca, `AppMarca`, y no se esconde.) -->
       <div class="deasy-header-marca">
-        <AppLogo
-          to="/home"
-          size="sm"
-          class-name="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-white p-1"
-          image-class="max-h-8 max-w-8 rounded-xl"
-          aria-label="Ir al inicio"
-        />
-        <span class="deasy-header-marca__nombre">Deasy</span>
+        <!-- Desde el 2026-12-01 la marca ya trae escrito «Deasy»: fuera el nombre suelto y la pastilla
+             blanca del logo de imagen, que en la barra oscura era lo que más pesaba. -->
+        <AppMarca to="/home" aria-label="Ir al inicio" />
       </div>
       <!-- EL BOTON DEL ASIDE, SOLO EN MOVIL (F33.P3.T15, ampliación de D-26). En escritorio el dueño
            lo retiró: «Quita este elemento, lo veo inútil». Allí el aside se pliega con un clic fuera y
@@ -85,7 +80,7 @@
 <script setup>
 import { defineEmits, defineProps } from "vue";
 import { IconMenu2 } from "@tabler/icons-vue";
-import AppLogo from "@/shared/components/layout/AppLogo.vue";
+import AppMarca from "@/shared/components/layout/AppMarca.vue";
 
 defineProps({
   menuOpen: {

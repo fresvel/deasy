@@ -181,8 +181,26 @@
         @apply flex shrink-0 items-center gap-2 pl-2;
     }
 
-    .deasy-header-marca__nombre {
-        @apply hidden text-2xl font-bold tracking-tight text-white sm:inline;
+    /* LA MARCA (AppMarca.vue). 40 px de alto en la barra de 64; el ancho lo pone su proporción.
+       Los colores leen de la paleta, como las ilustraciones: la «D» es el primario; la hoja, la
+       esquina y la firma son primitivas porque no hay semántico de marca para ellas, y no
+       significan nada fuera del logo. La letra es la del navbar (`--chrome-texto`): hoy la marca
+       sólo vive sobre `--color-chrome`. */
+    .deasy-marca {
+        @apply inline-flex shrink-0 items-center rounded-lg transition-opacity hover:opacity-90;
+    }
+
+    .deasy-marca__svg { @apply block h-10 w-auto; }
+    .deasy-marca__d,
+    .deasy-marca__renglon { fill: var(--color-primary); }
+    .deasy-marca__hoja { fill: var(--color-brand-100); }
+    .deasy-marca__esquina,
+    .deasy-marca__firma { fill: var(--color-blue-light-400); }
+    .deasy-marca__letra { fill: var(--chrome-texto); }
+
+    .deasy-marca:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
     }
 
     .deasy-context-header {
