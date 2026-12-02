@@ -16,7 +16,7 @@
 
       <p class="m-0 text-sm text-muted">
         Una línea es <strong>la obligación</strong>: quién la produce y dónde. Sus dos ejes se
-        declaran juntos, y de ella cuelgan las configuraciones con su versión.
+        declaran juntos, y de ella cuelgan sus versiones.
       </p>
 
       <div class="grid gap-3 md:grid-cols-12">

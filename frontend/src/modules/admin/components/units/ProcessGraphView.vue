@@ -44,13 +44,15 @@
         <span class="graph-rail__sep"></span>
         <AppInfoTip as-button placement="right" aria-label="Ayuda del mapa de procesos">
           <template v-if="editable">
-            Jerarquía padre→hijo de procesos (procesos macro y sub-procesos). Pulsa un proceso para abrirlo; pasa el
-            cursor sobre él para agregarle hijos, o arrastra desde su punto inferior al superior de otro para
-            anidarlo. Usa el botón de la relación para desvincular (el hijo queda como raíz).
+            Los procesos, de padre a hijo, y de cada uno sus líneas: quién debe un documento y dónde. Cada
+            línea lleva dentro su versión vigente y, si la hay, la que se prepara. Pulsa un proceso o una línea
+            para abrirlos; pasa el cursor sobre un proceso para agregarle un sub-proceso o una línea, o arrastra
+            desde su punto inferior al superior de otro para anidarlo. La flecha discontinua entre dos líneas
+            dice cuál sucede a cuál.
           </template>
           <template v-else>
-            Jerarquía padre→hijo de procesos (procesos macro y sub-procesos). Vista de solo lectura: no tienes
-            permisos para editar.
+            Los procesos, de padre a hijo, y de cada uno sus líneas: quién debe un documento y dónde. Vista de
+            solo lectura: no tienes permisos para editar.
           </template>
         </AppInfoTip>
       </GraphRail>
@@ -77,8 +79,8 @@
         <template #node-process="nodeProps">
           <ProcessNode :data="nodeProps.data" />
         </template>
-        <template #node-config="nodeProps">
-          <ProcessConfigNode :data="nodeProps.data" />
+        <template #node-linea="nodeProps">
+          <ProcessLineaNode :data="nodeProps.data" />
         </template>
         <template #node-template="nodeProps">
           <ProcessTemplateNode :data="nodeProps.data" />
@@ -192,39 +194,34 @@
             @descartar="descartarVida"
           />
 
-<!-- Pestaña: Configuraciones -->
-        <div v-show="detailTab === 'configuraciones'">
-          <div class="mb-3 flex items-center justify-between gap-2">
-            <p class="deasy-overline">Configuraciones</p>
-            <AppButton v-if="editable" variant="primary-outline" @click="createConfiguration">+ Nueva configuración</AppButton>
+<!-- Pestaña: Líneas — las obligaciones del proceso. Cada una se abre en su modal, que es
+             donde se ve su versión vigente y se prepara la siguiente. -->
+        <div v-show="detailTab === 'lineas'" class="flex flex-col gap-3">
+          <div v-if="editable" class="flex justify-end">
+            <AppButton variant="primary-outline" @click="nuevaLinea(detailProcess.id)">Nueva línea</AppButton>
           </div>
-          <AppEmpty v-if="!detailConfigurations.length">
-            Este proceso no tiene configuraciones.
+          <AppEmpty v-if="!lineasDelProceso.length">
+            Este proceso no tiene líneas: nadie le debe todavía un documento.
           </AppEmpty>
           <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
-            <li v-for="cfg in detailConfigurations" :key="cfg.definition_id" class="rounded-xl border border-line px-3 py-2.5">
+            <li
+              v-for="linea in lineasDelProceso"
+              :key="linea.id"
+              class="deasy-elegible cursor-pointer rounded-xl px-3 py-2.5"
+              role="button"
+              tabindex="0"
+              title="Abrir la línea"
+              @click="abrirLinea(linea.id)"
+              @keydown.enter="abrirLinea(linea.id)"
+              @keydown.space.prevent="abrirLinea(linea.id)"
+            >
               <div class="flex items-center gap-2">
-                <span class="truncate text-sm font-semibold text-strong" :title="cfg.definition_name">{{ cfg.definition_name }}</span>
-                <AppTag :variant="tonoCicloVida(cfg.status)" outlined class-name="ml-auto">{{ configStatusLabel(cfg.status) }}</AppTag>
+                <span class="min-w-0 truncate text-sm font-semibold text-strong" :title="linea.nombre">{{ linea.nombre }}</span>
+                <AppTag v-if="linea.vigente" variant="success" outlined class-name="ml-auto">v{{ linea.vigente.definition_version }} vigente</AppTag>
+                <AppTag v-else :variant="lineaRetirada(linea) ? 'neutral' : 'warning'" outlined class-name="ml-auto">{{ lineaRetirada(linea) ? "Retirada" : "Sin versión vigente" }}</AppTag>
+                <AppTag v-if="linea.borrador" variant="warning" outlined>v{{ linea.borrador.definition_version }} en preparación</AppTag>
               </div>
-              <div class="mt-1.5 flex flex-wrap items-center gap-2 text-theme-xs text-muted">
-                <span class="inline-flex items-center rounded-xl bg-surface px-2 py-0.5 ring-1 ring-line">{{ cfg.rules_count }} reglas</span>
-                <span class="inline-flex items-center rounded-xl bg-surface px-2 py-0.5 ring-1 ring-line">{{ cfg.templates_count }} plantillas</span>
-                <span class="inline-flex items-center rounded-xl bg-surface px-2 py-0.5 ring-1 ring-line">{{ cfg.runs_count }} corridas</span>
-              </div>
-              <div class="mt-2 flex flex-wrap items-center gap-2 text-theme-xs">
-                <template v-if="editable && cfg.status === 'draft'">
-                  <button type="button" class="deasy-inline-action deasy-inline-action--primary" @click="editConfiguration(cfg, 'definition')">Editar</button>
-                  <span class="text-gray-300">·</span>
-                  <button type="button" class="deasy-inline-action deasy-inline-action--neutral" @click="editConfiguration(cfg, 'rules')">Reglas</button>
-                  <button type="button" class="deasy-inline-action deasy-inline-action--neutral" @click="editConfiguration(cfg, 'triggers')">Disparadores</button>
-                  <button type="button" class="deasy-inline-action deasy-inline-action--neutral" @click="editConfiguration(cfg, 'packages')">Plantillas</button>
-                </template>
-                <template v-else>
-                  <button type="button" class="deasy-inline-action deasy-inline-action--primary" @click="editConfiguration(cfg, 'definition')">Ver</button>
-                  <button v-if="editable && cfg.status === 'active'" type="button" class="deasy-inline-action deasy-inline-action--success" @click="launchConfiguration(cfg)">Lanzar</button>
-                </template>
-              </div>
+              <p class="m-0 mt-1 truncate text-theme-xs text-muted">{{ rotuloDeQuien(linea) }} · {{ rotuloDeDonde(linea) }}</p>
             </li>
           </ul>
         </div>
@@ -237,9 +234,8 @@
 
         <!-- Pestaña: Sub-procesos -->
         <div v-show="detailTab === 'subprocesos'">
-          <div class="mb-3 flex items-center justify-between gap-2">
-            <p class="deasy-overline">Sub-procesos</p>
-            <AppButton v-if="editable" variant="neutral-outline" icon-only title="Sub-proceso" aria-label="Sub-proceso" @click="addChildFromModal"><IconSubtask class="h-5 w-5" /></AppButton>
+          <div v-if="editable" class="mb-3 flex justify-end">
+            <AppButton variant="primary-outline" @click="addChildFromModal">Nuevo sub-proceso</AppButton>
           </div>
           <AppEmpty v-if="!detailChildren.length">
             Este proceso no tiene sub-procesos.
@@ -253,7 +249,8 @@
                   class-name="ml-auto"
                   outlined
                   :variant="ch.active_count ? 'success' : (ch.definitions_count ? 'warning' : 'neutral')"
-                >{{ ch.definitions_count ? `${ch.active_count}/${ch.definitions_count} config.` : "Sin config." }}</AppTag>
+                  :title="ch.definitions_count ? `${ch.active_count} de sus ${ch.definitions_count} versiones rigen` : 'Ninguna de sus líneas tiene versión'"
+                >{{ ch.definitions_count ? `${ch.active_count} ${Number(ch.active_count) === 1 ? "versión vigente" : "versiones vigentes"}` : "Sin versiones" }}</AppTag>
               </div>
               <div class="mt-1.5 flex items-center gap-2 text-xs">
                 <span class="truncate text-muted">{{ ch.slug }}</span>
@@ -285,9 +282,8 @@
 
         <!-- Pestaña: Lanzamientos / corridas -->
         <div v-show="detailTab === 'corridas'">
-          <p class="deasy-overline mb-3">Lanzamientos / corridas</p>
           <AppEmpty v-if="!detailRuns.length">
-            Este proceso no tiene corridas registradas.
+            Este proceso no tiene lanzamientos registrados.
           </AppEmpty>
           <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
             <li v-for="run in detailRuns" :key="run.id" class="rounded-xl border border-line px-3 py-2.5">
@@ -302,7 +298,6 @@
               </div>
             </li>
           </ul>
-          <p class="m-0 mt-3 text-theme-xs leading-snug text-muted">El lanzamiento de nuevas corridas se habilitará en el siguiente paso.</p>
         </div>
         </template>
       </div>
@@ -340,99 +335,42 @@
       </ul>
     </AppModalShell>
 
-    <!-- LA CONFIGURACIÓN, EN UN MODAL CON PESTAÑAS (2026-11-24). Pulsar su nodo abría directamente
-         el asistente —ocho pasos— aunque sólo se quisiera mirar qué es. Ahora abre esto, como los
-         demás nodos del mapa: «Datos» dice qué es y de qué proceso; «Entregables», qué produce. El
-         asistente sigue ahí, a un botón, para editarla o verla entera. -->
-    <AppModalShell
-      v-if="Boolean(configDetail)"
-      controlled
-      :open="Boolean(configDetail)"
-      :title="configDetail.definition_name || 'Configuración'"
-      content-class="deasy-dialog-panel--viewport max-w-2xl"
-      body-class="flex min-h-0 flex-col"
-      footer-class="shrink-0"
-      @close="configDetail = null"
-    >
-      <div class="deasy-inline-tabs shrink-0" role="tablist">
-        <button
-          v-for="pestana in PESTANAS_DE_LA_CONFIGURACION"
-          :key="pestana.id"
-          type="button"
-          role="tab"
-          class="deasy-inline-tab"
-          :class="configTab === pestana.id ? 'deasy-inline-tab--active' : ''"
-          :aria-selected="configTab === pestana.id"
-          @click="configTab = pestana.id"
-        >
-          <component :is="pestana.icono" class="h-4 w-4" />
-          {{ pestana.rotulo }}<span v-if="pestana.id === 'entregables' && entregablesDeLaConfig.length" class="ml-1 font-semibold">· {{ entregablesDeLaConfig.length }}</span>
-        </button>
-      </div>
+    <!-- AQUÍ VIVÍA EL MODAL DE LA «CONFIGURACIÓN» (2026-11-24 → 2026-12-02), con dos pestañas —sus
+         datos y sus entregables— y un botón al asistente de cuatro pasos. Lo sustituye el de la
+         línea, que dice lo mismo y además de quién es la obligación. -->
+    <LineaModal
+      v-if="lineaAbierta"
+      :linea-id="lineaAbierta.id"
+      :pestana-inicial="lineaAbierta.pestana"
+      :editable="editable"
+      @close="cerrarLinea"
+      @cambio="loadGraph"
+      @notify="$emit('notify', $event)"
+      @abrir-linea="abrirLinea($event)"
+      @abrir-entregable="abrirEntregableDeLaLinea"
+      @lanzar="lanzarDesdeLaLinea"
+      @crear-plantilla="crearPlantillaDesdeLaLinea"
+    />
 
-      <div class="mt-4 min-h-0 flex-1 overflow-y-auto">
-        <div v-show="configTab === 'datos'" class="flex flex-col gap-4">
-          <div>
-            <p class="deasy-overline m-0">Proceso</p>
-            <p class="m-0 mt-1 text-sm font-semibold text-strong">{{ rawProcessById(configDetail.process_id)?.name || "—" }}</p>
-          </div>
-          <div>
-            <p class="deasy-overline m-0">Versión y estado</p>
-            <p class="m-0 mt-1 flex items-center gap-2 text-sm text-icon">
-              <span class="font-semibold text-strong">{{ configDetail.definition_version }}</span>
-              <AppTag :variant="tonoCicloVida(configDetail.status)" outlined>{{ configStatusLabel(configDetail.status) }}</AppTag>
-            </p>
-          </div>
-          <div v-if="configDetail.linea_cargo_name">
-            <p class="deasy-overline m-0">Cargo responsable</p>
-            <p class="m-0 mt-1 text-sm text-icon">{{ configDetail.linea_cargo_name }}</p>
-          </div>
-          <div v-if="configDetail.linea_unit_type_name">
-            <p class="deasy-overline m-0">Tipo de unidad</p>
-            <p class="m-0 mt-1 text-sm text-icon">{{ configDetail.linea_unit_type_name }}</p>
-          </div>
-        </div>
-
-        <div v-show="configTab === 'entregables'">
-          <ul v-if="entregablesDeLaConfig.length" class="m-0 flex list-none flex-col gap-2 p-0">
-            <li
-              v-for="tpl in entregablesDeLaConfig"
-              :key="tpl.id"
-              class="deasy-elegible cursor-pointer rounded-xl px-3 py-2.5"
-              role="button"
-              tabindex="0"
-              title="Abrir el entregable"
-              @click="abrirEntregableDeLaConfig(tpl)"
-              @keydown.enter="abrirEntregableDeLaConfig(tpl)"
-              @keydown.space.prevent="abrirEntregableDeLaConfig(tpl)"
-            >
-              <div class="flex items-center gap-2">
-                <span class="min-w-0 truncate text-sm font-semibold text-strong">{{ tpl.display_name }}</span>
-                <span v-if="tpl.storage_version" class="shrink-0 text-theme-xs text-muted">v{{ tpl.storage_version }}</span>
-                <span class="ml-auto shrink-0 text-theme-xs font-semibold text-primary">Ver →</span>
-              </div>
-            </li>
-          </ul>
-          <AppEmpty v-else :icon="false">Esta configuración no tiene entregables.</AppEmpty>
-        </div>
-      </div>
-
-      <template #footer>
-        <AppCloseButton label="Cerrar" @click="configDetail = null" />
-        <template v-if="editable">
-          <AppButton v-if="configDetail.status === 'draft'" variant="neutral-outline" icon-only title="Entregable" aria-label="Entregable" @click="desdeElModalDeConfig(addTemplateToConfig)"><IconFilePlus class="h-5 w-5" /></AppButton>
-          <AppButton v-else variant="neutral-outline" icon-only title="Versionar" aria-label="Versionar" @click="desdeElModalDeConfig(versionConfig)"><IconVersions class="h-5 w-5" /></AppButton>
-        </template>
-        <AppButton variant="primary-outline" @click="desdeElModalDeConfig(abrirAsistenteDeConfig)">
-          {{ editable && configDetail.status === 'draft' ? "Editar en el asistente" : "Ver en el asistente" }}
-        </AppButton>
-      </template>
-    </AppModalShell>
+    <!-- Una línea nueva para un proceso: el mismo plano que abre el asistente de procesos. -->
+    <AdminProcessWizardLineaModal
+      v-if="lineaNueva.lineaModalOpen.value"
+      :open="lineaNueva.lineaModalOpen.value"
+      :process-options="lineaNueva.processOptions.value"
+      :cargo-options="lineaNueva.cargoOptions.value"
+      :unit-type-options="lineaNueva.unitTypeOptions.value"
+      :unit-options="lineaNueva.unitOptions.value"
+      :process-id-por-defecto="procesoDeLaLineaNueva"
+      :creando="lineaNueva.creandoLinea.value"
+      :error="lineaNueva.lineaModalError.value"
+      @close="lineaNueva.cerrarLineaModal()"
+      @crear="crearLineaNueva"
+    />
 
     <!-- EL ENTREGABLE, EN UN MODAL CON PESTAÑAS (2026-11-24), como el proceso y la unidad. Era el único
          nodo del mapa que abría un panel lateral: mismo gesto —pulsar un nodo—, otra forma de
-         responder. «Datos» dice qué es y qué versión usa esta configuración; «Versiones», su linaje,
-         desde donde se abre cada una o se cambia la que la configuración usa. -->
+         responder. «Datos» dice qué es y qué edición usa esta versión de la línea; «Ediciones», su
+         linaje, desde donde se abre cada una o se cambia la que la versión usa. -->
     <AppModalShell
       v-if="Boolean(templateDetail)"
       controlled
@@ -455,20 +393,19 @@
           @click="templateTab = pestana.id"
         >
           <component :is="pestana.icono" class="h-4 w-4" />
-          {{ pestana.rotulo }}<span v-if="pestana.id === 'versiones' && templateDetail.versions.length" class="ml-1 font-semibold">· {{ templateDetail.versions.length }}</span>
+          {{ pestana.rotulo }}<span v-if="pestana.id === 'ediciones' && templateDetail.versions.length" class="ml-1 font-semibold">· {{ templateDetail.versions.length }}</span>
         </button>
       </div>
 
-      <!-- Señal de salud: la config usa una versión NO publicada de este entregable. Va fuera de las
-           pestañas: importa se mire la que se mire. -->
+      <!-- Señal de salud: la versión de la línea usa una edición NO publicada de este entregable. Va
+           fuera de las pestañas: importa se mire la que se mire. -->
       <AppAlert v-if="drawerHealthWarning" variant="warning" class="mt-3 shrink-0">
-        <p class="m-0 font-semibold">La configuración usa una versión {{ drawerHealthWarning.pinnedLabel }} de este entregable.</p>
+        <p class="m-0 font-semibold">Esta versión de la línea usa una edición {{ drawerHealthWarning.pinnedLabel }} de este entregable.</p>
         <p class="m-0 mt-0.5">
-          <template v-if="drawerHealthWarning.publishedVersion && editable">
-            Debería usar la versión publicada
-            <button type="button" class="deasy-inline-action deasy-inline-action--primary" @click="useVersionInConfig(drawerHealthWarning.publishedVersion)">v{{ drawerHealthWarning.publishedVersion.storage_version }}</button>.
+          <template v-if="drawerHealthWarning.publishedVersion">
+            Debería usar la edición publicada v{{ drawerHealthWarning.publishedVersion.storage_version }}: se cambia en «Ediciones».
           </template>
-          <template v-else-if="!drawerHealthWarning.publishedVersion">Este entregable no tiene ninguna versión publicada. Publica una o crea una nueva versión.</template>
+          <template v-else>Este entregable no tiene ninguna edición publicada. Publica una o crea una edición nueva.</template>
         </p>
       </AppAlert>
 
@@ -484,14 +421,14 @@
             <p class="m-0 mt-1 text-sm text-icon">{{ templateDetail.templateCode }}</p>
           </div>
           <div>
-            <p class="deasy-overline m-0">Configuración</p>
+            <p class="deasy-overline m-0">Línea y versión</p>
             <p class="m-0 mt-1 flex items-center gap-2 text-sm text-icon">
               {{ templateDetail.configName || "—" }}
-              <AppTag v-if="templateDetail.configStatus" :variant="tonoCicloVida(templateDetail.configStatus)" outlined>{{ configStatusLabel(templateDetail.configStatus) }}</AppTag>
+              <AppTag v-if="templateDetail.configStatus" :variant="tonoCicloVida(templateDetail.configStatus)" outlined>{{ estadoDeVersion(templateDetail.configStatus) }}</AppTag>
             </p>
           </div>
           <div>
-            <p class="deasy-overline m-0">Versión que usa esta configuración</p>
+            <p class="deasy-overline m-0">Edición que usa esta versión</p>
             <p v-if="templateDetail.loading" class="m-0 mt-1 text-sm text-muted">Cargando…</p>
             <p v-else-if="versionVinculada" class="m-0 mt-1 flex items-center gap-2 text-sm text-icon">
               <span class="font-semibold text-strong">v{{ versionVinculada.storage_version }}</span>
@@ -502,8 +439,8 @@
           </div>
         </div>
 
-        <!-- Pestaña: Versiones -->
-        <div v-show="templateTab === 'versiones'">
+        <!-- Pestaña: Ediciones -->
+        <div v-show="templateTab === 'ediciones'">
           <div v-if="templateDetail.loading" class="text-sm text-muted">Cargando…</div>
           <ul v-else-if="templateDetail.versions.length" class="m-0 flex list-none flex-col gap-2 p-0">
             <li
@@ -521,29 +458,29 @@
               <div class="flex items-center gap-2">
                 <span class="text-sm font-bold text-strong">v{{ v.storage_version }}</span>
                 <AppTag :variant="tonoCicloVida(v.lifecycle_state)" outlined>{{ versionStateLabel(v.lifecycle_state) }}</AppTag>
-                <AppTag v-if="String(v.id) === String(templateDetail.pinnedArtifactId)" variant="accent" title="Versión vinculada a esta configuración">Vinculada aquí</AppTag>
+                <AppTag v-if="String(v.id) === String(templateDetail.pinnedArtifactId)" variant="accent" title="La edición que usa esta versión de la línea">En uso aquí</AppTag>
                 <span class="ml-auto text-theme-xs font-semibold text-primary">{{ v.lifecycle_state === 'draft' ? 'Editar' : 'Ver' }} →</span>
               </div>
               <div class="mt-1 flex items-center justify-between gap-2">
                 <span class="text-theme-xs text-muted">{{ formatVersionDate(v.created_at) }}</span>
                 <AppButton
-                  v-if="editable && v.lifecycle_state !== 'retired' && String(v.id) !== String(templateDetail.pinnedArtifactId)"
+                  v-if="editable && templateDetail.configStatus !== 'retired' && v.lifecycle_state !== 'retired' && String(v.id) !== String(templateDetail.pinnedArtifactId)"
                   variant="primary-outline"
-                  :title="templateDetail.configStatus === 'active' ? 'Prepara un borrador de la configuración con esta versión' : 'La configuración (borrador) usará esta versión'"
+                  :title="templateDetail.configStatus === 'active' ? 'La versión vigente no se toca: se prepara la versión siguiente de la línea con esta edición' : 'El borrador de la línea usará esta edición'"
                   @click.stop="useVersionInConfig(v)"
-                >Usar en esta config</AppButton>
+                >{{ templateDetail.configStatus === 'active' ? "Usar en la versión siguiente" : "Usar en el borrador" }}</AppButton>
               </div>
             </li>
           </ul>
-          <AppEmpty v-else :icon="false">Sin versiones.</AppEmpty>
+          <AppEmpty v-else :icon="false">Sin ediciones.</AppEmpty>
         </div>
       </div>
 
       <template #footer>
         <AppCloseButton label="Cerrar" @click="closeTemplateVersions" />
         <template v-if="editable">
-          <AppButton variant="neutral-outline" icon-only title="Nueva versión" aria-label="Nueva versión" @click="versionFromDrawer"><IconVersions class="h-5 w-5" /></AppButton>
-          <AppButton v-if="templateDetail.configStatus === 'active'" variant="primary-outline" @click="guidedFromDrawer">Actualizar (publicar + activar)</AppButton>
+          <AppButton variant="neutral-outline" icon-only title="Nueva edición" aria-label="Nueva edición" @click="versionFromDrawer"><IconVersions class="h-5 w-5" /></AppButton>
+          <AppButton v-if="templateDetail.configStatus === 'active'" variant="primary-outline" @click="actualizarPlantillaYLinea">Actualizar la plantilla y la línea</AppButton>
         </template>
       </template>
     </AppModalShell>
@@ -563,7 +500,7 @@ import GraphRailMenu from "@/modules/admin/components/units/GraphRailMenu.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
-import { tonoCicloVida, tonoCorrida, etiquetaCicloVida, tonoVigencia, etiquetaVigencia } from "@/shared/utils/estadoTono.js";
+import { tonoCicloVida, tonoCorrida, tonoVigencia, etiquetaVigencia } from "@/shared/utils/estadoTono.js";
 import { ref, computed, watch, onMounted } from "vue";
 import { VueFlow, MarkerType, useVueFlow } from "@vue-flow/core";
 import { toBlob } from "html-to-image";
@@ -580,9 +517,13 @@ import "@vue-flow/controls/dist/style.css";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppInfoTip from "@/shared/components/widgets/AppInfoTip.vue";
-import { IconArrowLeft, IconCalendarEvent, IconDownload, IconEye, IconFilePlus, IconGridDots, IconId, IconPlus, IconRefresh, IconRocket, IconSettings, IconSitemap, IconSubtask, IconUnlink, IconVersions } from "@tabler/icons-vue";
+import { IconArrowLeft, IconCalendarEvent, IconDownload, IconEye, IconGridDots, IconId, IconPlus, IconRefresh, IconRocket, IconSitemap, IconTimeline, IconUnlink, IconVersions } from "@tabler/icons-vue";
 import ProcessNode from "./ProcessNode.vue";
-import ProcessConfigNode from "./ProcessConfigNode.vue";
+import ProcessLineaNode from "./ProcessLineaNode.vue";
+import LineaModal from "./LineaModal.vue";
+import AdminProcessWizardLineaModal from "@/modules/admin/components/modals/AdminProcessWizardLineaModal.vue";
+import { useProcessWizard } from "@/modules/admin/composables/processes/useProcessWizard.js";
+import { aristasDeSucesion, coberturaDeLineas, entregablesDeLaLinea, lineaRetirada, ordenarPorSucesion, rotuloDeDonde, rotuloDeQuien } from "./lineaDelGrafo.js";
 import ProcessTemplateNode from "./ProcessTemplateNode.vue";
 import UnitEdge from "./UnitEdge.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
@@ -590,11 +531,12 @@ import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 const props = defineProps({
   editable: { type: Boolean, default: true }
 });
-// El drawer delega en el padre la apertura de modales (wizard / lanzar): se cierra primero y emite, para
-// no apilar capas (un modal a la vez). El padre reabre el drawer al cerrar el modal (reopenDetail).
+// Lo que se abre en otra pantalla —lanzar, el editor de una plantilla— lo abre el padre: el modal de
+// aquí se cierra primero y emite, para no apilar capas (un modal a la vez), y el padre lo reabre al
+// terminar (`reopenLinea`).
 const emit = defineEmits([
-  "open-config-wizard", "edit-config", "launch-config", "go-back", "version-config", "version-template",
-  "add-template", "clone-template", "guided-update-template", "open-template-editor", "notify"
+  "launch-config", "go-back", "version-template", "create-template", "clone-template",
+  "guided-update-template", "open-template-editor", "notify"
 ]);
 
 const { fitView, onNodesInitialized } = useVueFlow();
@@ -602,25 +544,33 @@ encuadrarAlAbrir({ onNodesInitialized, fitView });
 // El ancho es el de `.graph-node--proceso` en graph.css, y el mismo que el de la unidad.
 const NODE_W = 240;
 const NODE_H = 89;
-const CONFIG_W = 210;
-const CONFIG_H = 83;
+// El ancho es el de `.graph-node--linea` en graph.css.
+const LINEA_W = 230;
+const LINEA_H = 103;
 const TEMPLATE_W = 170;
 const TEMPLATE_H = 58;
 const EDGE_COLOR = "var(--color-edge-proceso)";
-const CONFIG_EDGE_COLOR = "var(--color-edge-config)";
+const LINEA_EDGE_COLOR = "var(--color-edge-linea)";
+// La sucesión entre líneas no es jerarquía: va en otro color, con otro trazo y por debajo de la fila.
+const SUCESION_EDGE_COLOR = "var(--color-serie-cuatro)";
 const TEMPLATE_EDGE_COLOR = "var(--color-edge-plantilla)";
 
 const nodes = ref([]);
 const edges = ref([]);
-const rawGraph = ref({ nodes: [], edges: [], configs: [], templates: [] });
-const expandedConfigIds = ref(new Set());
+const rawGraph = ref({ nodes: [], edges: [], lineas: [], templates: [] });
+// LAS LÍNEAS SE VEN AL ABRIR EL MAPA (frente 25, P5): son el nodo que una persona reconoce. Antes
+// había que pedirlas —la casilla «Configuraciones» nacía apagada— y el mapa abría sólo con procesos.
+const expandedLineaIds = ref(new Set());
 const expandedTemplateIds = ref(new Set());
-const showConfigs = ref(false);
+const showLineas = ref(true);
+const showRetiradas = ref(true);
+const showSucesion = ref(true);
 const showTemplates = ref(false);
 const loading = ref(false);
 const error = ref("");
 // QUÉ SE MUESTRA, como una lista de casillas: los cuatro estados del proceso —activos, borradores,
-// programados y suprimidos— y las dos capas que cuelgan de él. Son interruptores independientes; el
+// programados y suprimidos— y lo que cuelga de él: sus líneas, las retiradas, la sucesión entre
+// ellas y los entregables de cada una. Son interruptores independientes; el
 // control segmentado que había los hacía parecer una elección excluyente, y sólo sabía ocultar los
 // suprimidos.
 const ESTADOS_CON_CASILLA = ["vigente", "borrador", "programado", "suprimido"];
@@ -630,22 +580,29 @@ const OPCIONES_DE_VISTA = [
   { value: "borrador", label: "Borradores" },
   { value: "programado", label: "Programados" },
   { value: "suprimido", label: "Procesos suprimidos" },
-  { value: "configuraciones", label: "Configuraciones" },
+  { value: "lineas", label: "Líneas" },
+  { value: "retiradas", label: "Líneas retiradas" },
+  { value: "sucesion", label: "Sucesión entre líneas" },
   { value: "entregables", label: "Entregables" }
 ];
 const vistaActiva = computed({
   get: () => [
     ...ESTADOS_CON_CASILLA.filter((estado) => estadosVisibles.value.has(estado)),
-    showConfigs.value && "configuraciones",
+    showLineas.value && "lineas",
+    showRetiradas.value && "retiradas",
+    showSucesion.value && "sucesion",
     showTemplates.value && "entregables"
   ].filter(Boolean),
   // Las dos capas disparan la MISMA función que disparaba su botón: mostrar entregables arrastra
-  // las configuraciones, y eso lo saben `toggleConfigsView` y `toggleTemplatesView`, no este setter.
+  // las líneas, y eso lo saben `toggleLineasView` y `toggleTemplatesView`, no este setter.
   set: (marcados) => {
     const quiere = new Set(marcados);
     estadosVisibles.value = new Set(ESTADOS_CON_CASILLA.filter((estado) => quiere.has(estado)));
-    if (quiere.has("configuraciones") !== showConfigs.value) toggleConfigsView();
+    showRetiradas.value = quiere.has("retiradas");
+    showSucesion.value = quiere.has("sucesion");
+    if (quiere.has("lineas") !== showLineas.value) toggleLineasView();
     if (quiere.has("entregables") !== showTemplates.value) toggleTemplatesView();
+    buildGraph();
   }
 });
 // Marcar o desmarcar una casilla del panel «Mostrar» de la columna: pasa por el mismo `set`.
@@ -664,7 +621,7 @@ const exporting = ref(false);
 const feedback = ref({ kind: "", message: "" });
 let feedbackTimer = null;
 
-// El proceso abierto: un modal con pestañas (datos, configuraciones, sub-procesos, lanzamientos).
+// El proceso abierto: un modal con pestañas (datos, vigencia, líneas, actos, sub-procesos, lanzamientos).
 const detailProcess = ref(null);
 const detailTab = ref("datos");
 // El error de lo que se intenta DENTRO del modal se enseña dentro: en la página quedaba tapado.
@@ -672,13 +629,12 @@ const modalError = ref("");
 const PESTANAS_DEL_PROCESO = [
   { id: "datos", rotulo: "Datos", icono: IconId },
   { id: "vigencia", rotulo: "Vigencia", icono: IconCalendarEvent },
-  { id: "configuraciones", rotulo: "Configuraciones", icono: IconSettings },
+  { id: "lineas", rotulo: "Líneas", icono: IconTimeline },
   { id: "actos", rotulo: "Actos", icono: IconVersions },
   { id: "subprocesos", rotulo: "Sub-procesos", icono: IconSitemap },
   { id: "corridas", rotulo: "Lanzamientos", icono: IconRocket }
 ];
 const detailLoading = ref(false);
-const detailConfigurations = ref([]);
 const detailChildren = ref([]);
 // Los actos que cita el proceso abierto, con su documento.
 const detailActos = ref([]);
@@ -739,18 +695,18 @@ const hiddenByCollapse = computed(() => {
 
 // VER EL MAPA DESDE UN PROCESO HACIA ABAJO, igual que el organigrama desde una unidad: él pasa a
 // ser la raíz y lo demás desaparece. Es una pila: «volver» regresa a la vista anterior, no al mapa
-// entero. Sus configuraciones y entregables le siguen, porque cuelgan de procesos que se ven.
+// entero. Sus líneas y entregables le siguen, porque cuelgan de procesos que se ven.
 const pilaDeEnfoque = ref([]);
 const enfocado = computed(() => pilaDeEnfoque.value[pilaDeEnfoque.value.length - 1] || null);
-// TAMBIÉN SE PUEDE ENFOCAR UNA CONFIGURACIÓN (su id en la pila es «c-<definition_id>», como el de
-// su nodo): entonces se ve ella sola con sus entregables, sin procesos.
-const configEnfocada = computed(() => {
+// TAMBIÉN SE PUEDE ENFOCAR UNA LÍNEA (su id en la pila es «l-<id>», como el de su nodo): entonces
+// se ve ella sola con sus entregables, sin procesos.
+const lineaEnfocada = computed(() => {
   const id = enfocado.value;
-  if (!id || !id.startsWith("c-")) return null;
-  return (rawGraph.value.configs || []).find((c) => `c-${c.definition_id}` === id) || null;
+  if (!id || !id.startsWith("l-")) return null;
+  return (rawGraph.value.lineas || []).find((l) => `l-${l.id}` === id) || null;
 });
 const ramaEnfocada = computed(() => {
-  if (!enfocado.value || enfocado.value.startsWith("c-")) return null;
+  if (!enfocado.value || enfocado.value.startsWith("l-")) return null;
   const rama = new Set([enfocado.value]);
   const bajar = (id) => {
     (childrenMap.value.get(id) || []).forEach((hijo) => {
@@ -776,8 +732,8 @@ const enfocar = (processId) => {
     next.delete(id);
     collapsedIds.value = next;
   }
-  // Una configuración enfocada enseña sus entregables: es lo único que tiene debajo.
-  if (id.startsWith("c-")) {
+  // Una línea enfocada enseña sus entregables: es lo único que tiene debajo.
+  if (id.startsWith("l-")) {
     expandedTemplateIds.value = new Set([...expandedTemplateIds.value, id.slice(2)]);
   }
   pilaDeEnfoque.value = [...pilaDeEnfoque.value, id];
@@ -801,37 +757,37 @@ const toggleCollapse = (processId) => {
   buildGraph();
 };
 
-// Configuraciones por proceso (para el nivel expandible de configuraciones en el grafo).
-const configsByProcess = computed(() => {
+// Las líneas de cada proceso, con la antecesora antes que su sucesora.
+const lineasPorProceso = computed(() => {
   const map = new Map();
-  (rawGraph.value.configs || []).forEach((c) => {
-    const pid = String(c.process_id);
+  (rawGraph.value.lineas || []).forEach((linea) => {
+    const pid = String(linea.process_id);
     if (!map.has(pid)) map.set(pid, []);
-    map.get(pid).push(c);
+    map.get(pid).push(linea);
   });
+  map.forEach((lista, pid) => map.set(pid, ordenarPorSucesion(lista)));
   return map;
 });
-const toggleConfigs = (processId) => {
+const toggleLineas = (processId) => {
   const id = String(processId);
-  const next = new Set(expandedConfigIds.value);
+  const next = new Set(expandedLineaIds.value);
   if (next.has(id)) next.delete(id);
   else next.add(id);
-  expandedConfigIds.value = next;
+  expandedLineaIds.value = next;
   buildGraph();
 };
 
-// Entregables (plantillas) por configuración (definition_id) para el 3er nivel del grafo.
-const templatesByConfig = computed(() => {
+// Los entregables de cada línea: los de la versión que se muestra —la vigente y, si no hay, el
+// borrador—. Los de las versiones retiradas no se dibujan.
+const entregablesPorLinea = computed(() => {
   const map = new Map();
-  (rawGraph.value.templates || []).forEach((t) => {
-    const did = String(t.definition_id);
-    if (!map.has(did)) map.set(did, []);
-    map.get(did).push(t);
+  (rawGraph.value.lineas || []).forEach((linea) => {
+    map.set(String(linea.id), entregablesDeLaLinea(linea, rawGraph.value.templates || []));
   });
   return map;
 });
-const toggleTemplates = (definitionId) => {
-  const id = String(definitionId);
+const toggleTemplates = (lineaId) => {
+  const id = String(lineaId);
   const next = new Set(expandedTemplateIds.value);
   if (next.has(id)) next.delete(id);
   else next.add(id);
@@ -839,12 +795,13 @@ const toggleTemplates = (definitionId) => {
   buildGraph();
 };
 
-// Toggles globales de la barra: expanden/colapsan TODOS los procesos / configuraciones de una vez.
-const expandAllConfigs = (on) => {
+// Toggles globales de la barra: despliegan o recogen TODAS las líneas o entregables de una vez.
+const procesosConLineas = () => new Set((rawGraph.value.lineas || []).map((l) => String(l.process_id)));
+const expandAllLineas = (on) => {
   if (on) {
-    expandedConfigIds.value = new Set((rawGraph.value.configs || []).map((c) => String(c.process_id)));
+    expandedLineaIds.value = procesosConLineas();
   } else {
-    expandedConfigIds.value = new Set();
+    expandedLineaIds.value = new Set();
     expandedTemplateIds.value = new Set();
     showTemplates.value = false;
   }
@@ -852,18 +809,18 @@ const expandAllConfigs = (on) => {
 };
 const expandAllTemplates = (on) => {
   if (on) {
-    if (!showConfigs.value) {
-      showConfigs.value = true;
-      expandedConfigIds.value = new Set((rawGraph.value.configs || []).map((c) => String(c.process_id)));
+    if (!showLineas.value) {
+      showLineas.value = true;
+      expandedLineaIds.value = procesosConLineas();
     }
-    expandedTemplateIds.value = new Set((rawGraph.value.templates || []).map((t) => String(t.definition_id)));
+    expandedTemplateIds.value = new Set((rawGraph.value.lineas || []).map((l) => String(l.id)));
   } else {
     expandedTemplateIds.value = new Set();
   }
   buildGraph();
 };
 
-// Solo los ids numéricos son procesos (configs usan "c-<id>", entregables "t-<id>").
+// Solo los ids numéricos son procesos (las líneas usan "l-<id>", los entregables "t-<id>").
 const isProcessId = (id) => /^\d+$/.test(String(id));
 
 const setFeedback = (kind, message) => {
@@ -873,7 +830,7 @@ const setFeedback = (kind, message) => {
 };
 
 const dimsOf = (n) => {
-  if (n.type === "config") return { width: CONFIG_W, height: CONFIG_H };
+  if (n.type === "linea") return { width: LINEA_W, height: LINEA_H };
   if (n.type === "template") return { width: TEMPLATE_W, height: TEMPLATE_H };
   return { width: NODE_W, height: NODE_H };
 };
@@ -882,7 +839,9 @@ const layout = (rawNodes, rawEdges) => {
   g.setGraph({ rankdir: "TB", nodesep: 45, ranksep: 75 });
   g.setDefaultEdgeLabel(() => ({}));
   rawNodes.forEach((n) => g.setNode(n.id, dimsOf(n)));
-  rawEdges.forEach((e) => g.setEdge(e.source, e.target));
+  // La sucesión no entra en el reparto: es una relación entre hermanas, y meterla bajaría a la
+  // sucesora un piso por debajo de su antecesora como si colgara de ella.
+  rawEdges.filter((e) => e.type !== "smoothstep").forEach((e) => g.setEdge(e.source, e.target));
   dagre.layout(g);
   return rawNodes.map((n) => {
     const p = g.node(n.id);
@@ -893,15 +852,15 @@ const layout = (rawNodes, rawEdges) => {
 
 const buildGraph = () => {
   const hidden = hiddenByCollapse.value;
-  // Si el proceso enfocado ya no está —se eliminó—, se vuelve al mapa entero.
-  const existeLoEnfocado = enfocado.value && (enfocado.value.startsWith("c-")
-    ? Boolean(configEnfocada.value)
+  // Si lo enfocado ya no está —se eliminó—, se vuelve al mapa entero.
+  const existeLoEnfocado = enfocado.value && (enfocado.value.startsWith("l-")
+    ? Boolean(lineaEnfocada.value)
     : (rawGraph.value.nodes || []).some((p) => String(p.id) === enfocado.value));
   if (enfocado.value && !existeLoEnfocado) pilaDeEnfoque.value = [];
   const rama = ramaEnfocada.value;
-  const soloConfig = configEnfocada.value;
-  // Con una configuración enfocada no se pinta ningún proceso: sólo ella y lo suyo.
-  const apiNodes = soloConfig ? [] : (rawGraph.value.nodes || []).filter(
+  const soloLinea = lineaEnfocada.value;
+  // Con una línea enfocada no se pinta ningún proceso: sólo ella y lo suyo.
+  const apiNodes = soloLinea ? [] : (rawGraph.value.nodes || []).filter(
     (p) => estadosVisibles.value.has(p.estado) && !hidden.has(String(p.id)) && (!rama || rama.has(String(p.id)))
   );
   const visibleIds = new Set(apiNodes.map((p) => String(p.id)));
@@ -918,7 +877,7 @@ const buildGraph = () => {
       ...p,
       editable: props.editable,
       onAddChild,
-      onAddConfig,
+      onAddLinea: nuevaLinea,
       onToggleCollapse: toggleCollapse,
       onFocus: enfocar,
       onUnfocus: volverDelEnfoque,
@@ -930,9 +889,9 @@ const buildGraph = () => {
       observaciones: observacionesDe(p),
       onOpenIssues: abrirObservaciones,
       collapsed: collapsedIds.value.has(String(p.id)),
-      hasConfigs: Number(p.definitions_count) > 0,
-      configsExpanded: expandedConfigIds.value.has(String(p.id)),
-      onToggleConfigs: toggleConfigs,
+      lineas: coberturaDeLineas(lineasPorProceso.value.get(String(p.id)) || []),
+      lineasExpanded: expandedLineaIds.value.has(String(p.id)),
+      onToggleLineas: toggleLineas,
       highlighted: highlightId.value === String(p.id)
     }
   }));
@@ -942,7 +901,7 @@ const buildGraph = () => {
       id: e.id,
       type: "process",
       source: String(e.parent_process_id),
-      // Cada clase de hijo sale de su pestaña: los subprocesos, de «sub»; las configuraciones, de «cfg».
+      // Cada clase de hijo sale de su mitad del pie: los subprocesos, de «sub»; las líneas, de «lin».
       sourceHandle: "sub",
       target: String(e.child_process_id),
       updatable: props.editable,
@@ -954,51 +913,52 @@ const buildGraph = () => {
         onDelete: openDeleteEdge
       }
     }));
-  // Nivel de configuraciones (expand-on-demand): por cada proceso visible y expandido, agrega sus
-  // configuraciones como nodos hijos (estilo distinto) con una arista punteada proceso→config.
-  // De qué procesos se pintan configuraciones: de los visibles y desplegados; o, con una
-  // configuración enfocada, sólo del suyo —que no se pinta— y sólo ella.
-  const duenos = soloConfig ? [String(soloConfig.process_id)] : apiNodes.map((p) => String(p.id));
+  // EL NIVEL DE LAS LÍNEAS: por cada proceso visible y desplegado, sus líneas como nodos hijos con
+  // una arista punteada proceso→línea. Con una línea enfocada, sólo ella —su proceso no se pinta—.
+  const duenos = soloLinea ? [String(soloLinea.process_id)] : apiNodes.map((p) => String(p.id));
+  const lineasVisibles = new Set();
   duenos.forEach((pid) => {
-    if (!soloConfig && !expandedConfigIds.value.has(pid)) return;
-    (configsByProcess.value.get(pid) || []).forEach((cfg) => {
-      if (soloConfig && cfg.definition_id !== soloConfig.definition_id) return;
-      const did = String(cfg.definition_id);
-      const cfgTemplates = templatesByConfig.value.get(did) || [];
+    if (!soloLinea && !expandedLineaIds.value.has(pid)) return;
+    (lineasPorProceso.value.get(pid) || []).forEach((linea) => {
+      if (soloLinea && linea.id !== soloLinea.id) return;
+      if (!soloLinea && !showRetiradas.value && lineaRetirada(linea)) return;
+      const lid = String(linea.id);
+      const entregables = entregablesPorLinea.value.get(lid) || [];
+      lineasVisibles.add(Number(linea.id));
       rawNodes.push({
-        id: `c-${cfg.definition_id}`,
-        type: "config",
+        id: `l-${linea.id}`,
+        type: "linea",
         position: { x: 0, y: 0 },
         data: {
-          ...cfg,
+          ...linea,
           editable: props.editable,
-          templatesCount: cfgTemplates.length,
-          templatesExpanded: expandedTemplateIds.value.has(did),
-          onToggleTemplates: toggleTemplates,
-          onAddTemplate: addTemplateToConfig,
-          onVersion: versionConfig,
+          entregablesCount: entregables.length,
+          entregablesExpanded: expandedTemplateIds.value.has(lid),
+          onToggleEntregables: toggleTemplates,
+          onSiguiente: (id) => abrirLinea(id, "siguiente"),
           onFocus: enfocar,
           onUnfocus: volverDelEnfoque,
           onUnfocusAll: quitarElEnfoque,
-          focused: enfocado.value === `c-${cfg.definition_id}`,
+          focused: enfocado.value === `l-${linea.id}`,
           focusDepth: pilaDeEnfoque.value.length,
           highlighted: false
         }
       });
-      if (!soloConfig) rawEdges.push({
-        id: `pc-${pid}-${cfg.definition_id}`,
+      if (!soloLinea) rawEdges.push({
+        id: `pl-${pid}-${linea.id}`,
         type: "process",
         source: pid,
-        sourceHandle: "cfg",
-        target: `c-${cfg.definition_id}`,
+        sourceHandle: "lin",
+        target: `l-${linea.id}`,
         updatable: false,
-        markerEnd: { type: MarkerType.ArrowClosed, color: CONFIG_EDGE_COLOR },
-        style: { stroke: CONFIG_EDGE_COLOR, strokeWidth: 1.2, strokeDasharray: "4 3" },
+        markerEnd: { type: MarkerType.ArrowClosed, color: LINEA_EDGE_COLOR },
+        style: { stroke: LINEA_EDGE_COLOR, strokeWidth: 1.2, strokeDasharray: "4 3" },
         data: { editable: false }
       });
-      // 3er nivel: entregables (plantillas) de la configuración, si está expandida.
-      if (!expandedTemplateIds.value.has(did)) return;
-      cfgTemplates.forEach((tpl) => {
+      // Tercer nivel: los entregables de la versión que la línea muestra, si está desplegada.
+      if (!expandedTemplateIds.value.has(lid)) return;
+      const estadoDeLaVersion = linea.vigente ? "active" : "draft";
+      entregables.forEach((tpl) => {
         rawNodes.push({
           id: `t-${tpl.id}`,
           type: "template",
@@ -1006,17 +966,16 @@ const buildGraph = () => {
           data: {
             ...tpl,
             editable: props.editable,
-            parentConfigStatus: cfg.status,
-            onVersion: versionTemplate,
+            parentConfigStatus: estadoDeLaVersion,
             onClone: cloneTemplate,
-            onGuidedUpdate: guidedUpdateTemplate,
             highlighted: false
           }
         });
         rawEdges.push({
-          id: `ct-${cfg.definition_id}-${tpl.id}`,
+          id: `lt-${linea.id}-${tpl.id}`,
           type: "process",
-          source: `c-${cfg.definition_id}`,
+          source: `l-${linea.id}`,
+          sourceHandle: "ent",
           target: `t-${tpl.id}`,
           updatable: false,
           markerEnd: { type: MarkerType.ArrowClosed, color: TEMPLATE_EDGE_COLOR },
@@ -1026,10 +985,41 @@ const buildGraph = () => {
       });
     });
   });
+  // LA SUCESIÓN ENTRE LÍNEAS (`linea_anterior_id`), como arista distinta: por debajo de la fila,
+  // de esquina a esquina, con otro trazo y su rótulo. Sólo entre dos líneas que se ven; la que no cabe se lee en el modal.
+  if (showSucesion.value) {
+    // Una línea que se parte tiene varias sucesoras: cada flecha baja un poco más que la anterior,
+    // para que no compartan tramo ni se tapen el rótulo.
+    const yaSalieron = new Map();
+    aristasDeSucesion(rawGraph.value.lineas || [], lineasVisibles).forEach((arista) => {
+      const turno = yaSalieron.get(arista.desde) || 0;
+      yaSalieron.set(arista.desde, turno + 1);
+      rawEdges.push({
+        id: arista.id,
+        type: "smoothstep",
+        pathOptions: { offset: 18 + turno * 16, borderRadius: 6 },
+        source: `l-${arista.desde}`,
+        sourceHandle: "suc",
+        target: `l-${arista.hasta}`,
+        targetHandle: "ant",
+        updatable: false,
+        selectable: false,
+        label: "la sucede",
+        labelBgPadding: [4, 2],
+        labelBgBorderRadius: 4,
+        labelStyle: { fill: "var(--color-icon)", fontSize: "10px", fontWeight: 600 },
+        labelBgStyle: { fill: "var(--color-white)" },
+        markerEnd: { type: MarkerType.ArrowClosed, color: SUCESION_EDGE_COLOR },
+        style: { stroke: SUCESION_EDGE_COLOR, strokeWidth: 1.4, strokeDasharray: "8 4" },
+        data: { editable: false }
+      });
+    });
+  }
   nodes.value = rawNodes.length ? layout(rawNodes, rawEdges) : [];
   edges.value = rawEdges;
 };
 
+let procesosVistosConLineas = new Set();
 const loadGraph = async () => {
   loading.value = true;
   error.value = "";
@@ -1038,9 +1028,17 @@ const loadGraph = async () => {
     rawGraph.value = {
       nodes: data.nodes || [],
       edges: data.edges || [],
-      configs: data.configs || [],
+      lineas: data.lineas || [],
       templates: data.templates || []
     };
+    // La primera vez, las líneas de todos los procesos salen desplegadas; después manda lo que la
+    // persona haya recogido, más los procesos que estrenen línea.
+    const conLineas = procesosConLineas();
+    if (showLineas.value) {
+      const nuevos = [...conLineas].filter((pid) => !procesosVistosConLineas.has(pid));
+      if (nuevos.length) expandedLineaIds.value = new Set([...expandedLineaIds.value, ...nuevos]);
+    }
+    procesosVistosConLineas = conLineas;
     buildGraph();
   } catch (e) {
     error.value = e?.response?.data?.message || "No se pudo cargar el mapa de procesos.";
@@ -1052,11 +1050,11 @@ const loadGraph = async () => {
 const rawProcessById = (processId) =>
   (rawGraph.value.nodes || []).find((p) => String(p.id) === String(processId)) || null;
 
-// Clic en un nodo → su modal con pestañas: el del proceso, el de la configuración o el del entregable.
+// Clic en un nodo → su modal con pestañas: el del proceso, el de la línea o el del entregable.
 const onNodeClick = ({ node }) => {
   if (!node?.data) return;
-  if (node.type === "config") {
-    openConfigFromNode(node.data);
+  if (node.type === "linea") {
+    abrirLinea(node.data.id);
     return;
   }
   if (node.type === "template") {
@@ -1094,46 +1092,90 @@ const resolverObservacion = (observacion) => {
   if (id) openProcessDetail(id, observacion.pestana);
 };
 
-// --- El modal de la configuración: sus datos y sus entregables ---
-const configDetail = ref(null);
-const configTab = ref("datos");
-const PESTANAS_DE_LA_CONFIGURACION = [
-  { id: "datos", rotulo: "Datos", icono: IconId },
-  { id: "entregables", rotulo: "Entregables", icono: IconVersions }
-];
-const entregablesDeLaConfig = computed(() =>
-  configDetail.value ? templatesByConfig.value.get(String(configDetail.value.definition_id)) || [] : []
-);
-const openConfigFromNode = (cfg) => {
+// --- El modal de la línea: quién debe y dónde, su versión vigente, la siguiente y las anteriores ---
+// Aquí sólo vive qué línea está abierta y en qué pestaña; el modal se lee y se escribe solo.
+const lineaAbierta = ref(null);
+// Adónde volver al cerrar lo que se abrió DESDE la línea (un modal a la vez).
+const lineaDeVuelta = ref(null);
+const abrirLinea = (lineaId, pestana = "linea") => {
   closeDetail();
-  configTab.value = "datos";
-  configDetail.value = cfg;
+  templateDetail.value = null;
+  lineaAbierta.value = { id: Number(lineaId), pestana };
 };
-// Un modal a la vez: lo que sale del de la configuración —el asistente, otro modal— lo cierra antes.
-const desdeElModalDeConfig = (accion) => {
-  const cfg = configDetail.value;
-  configDetail.value = null;
-  if (cfg) accion(cfg);
+const cerrarLinea = () => { lineaAbierta.value = null; };
+const salirDeLaLinea = (pestana) => {
+  lineaDeVuelta.value = lineaAbierta.value ? { id: lineaAbierta.value.id, pestana } : null;
+  lineaAbierta.value = null;
 };
-const abrirEntregableDeLaConfig = (tpl) => desdeElModalDeConfig(() => openTemplateFromNode(tpl));
-// Abre la configuración en el asistente; reusa el camino edit-config del padre.
-const abrirAsistenteDeConfig = (cfg) => {
-  const proc = rawProcessById(cfg.process_id);
-  closeDetail();
-  emit("edit-config", {
-    processId: cfg.process_id,
-    definition: { ...cfg, process_name: proc?.name },
-    step: "definition",
-    readonly: cfg.status !== "draft"
+const volverALaLinea = () => {
+  const vuelta = lineaDeVuelta.value;
+  lineaDeVuelta.value = null;
+  if (vuelta) lineaAbierta.value = vuelta;
+};
+const lineasDelProceso = computed(() => lineasPorProceso.value.get(String(detailProcess.value?.id)) || []);
+const estadoDeVersion = (estado) => ({ active: "Vigente", draft: "Borrador", retired: "Retirada" }[String(estado)] || "");
+
+// Lo que sale del modal de la línea hacia otra pantalla: se cierra y, al volver, se reabre donde estaba.
+const abrirEntregableDeLaLinea = ({ vinculo, version, linea, pestana }) => {
+  salirDeLaLinea(pestana);
+  abrirElEntregable({
+    template_code: vinculo.template_code,
+    display_name: vinculo.display_name,
+    edicion_id: vinculo.edicion_id,
+    definition_id: version.id,
+    configName: `${linea.nombre} · v${version.definition_version}`,
+    configStatus: version.status
   });
 };
-// Clic en un entregable → abre su MODAL, con las versiones de ese template_code en una pestaña. Desde ahí
-// se ve el linaje (borrador/publicada/retirada), se abre cada versión (editar/ver) y se versiona/actualiza.
+const lanzarDesdeLaLinea = ({ linea, version }) => {
+  salirDeLaLinea("vigente");
+  emit("launch-config", {
+    lineaId: linea.id,
+    definition: { definition_id: version.id, definition_name: `${linea.nombre} · ${version.definition_version}` }
+  });
+};
+const crearPlantillaDesdeLaLinea = ({ definitionId }) => {
+  salirDeLaLinea("siguiente");
+  emit("create-template", { definitionId, lineaId: lineaDeVuelta.value?.id });
+};
+
+// --- Una línea nueva, desde el «+» del proceso o desde su pestaña «Líneas» ---
+// Es el mismo plano y la misma creación que usa el asistente de procesos; aquí sólo se le dice de
+// qué proceso nace y qué hacer después: abrirla en «Versión siguiente», que es lo que le falta.
+const lineaNueva = useProcessWizard();
+const procesoDeLaLineaNueva = ref("");
+const nuevaLinea = async (processId) => {
+  if (!props.editable) return;
+  closeDetail();
+  procesoDeLaLineaNueva.value = processId ? String(processId) : "";
+  await lineaNueva.loadProcessOptions();
+  lineaNueva.abrirLineaModal();
+};
+const crearLineaNueva = async (form) => {
+  const id = await lineaNueva.crearLinea(form);
+  if (!id) return;
+  setFeedback("success", "Línea creada.");
+  await loadGraph();
+  abrirLinea(id, "siguiente");
+};
+
+// Clic en un entregable → abre su MODAL, con las ediciones de esa plantilla en una pestaña. Desde ahí
+// se ve el linaje (borrador/publicada/retirada), se abre cada edición (editar/ver) y se versiona.
 const openTemplateFromNode = (tpl) => {
   if (!tpl?.template_code) return;
+  const linea = (rawGraph.value.lineas || []).find((l) => Number(l.id) === Number(tpl.linea_id)) || null;
+  const esLaVigente = Number(linea?.vigente?.id) === Number(tpl.definition_id);
+  const version = esLaVigente ? linea?.vigente : linea?.borrador;
+  abrirElEntregable({
+    ...tpl,
+    configName: linea ? `${linea.nombre} · v${version?.definition_version || ""}` : "",
+    configStatus: esLaVigente ? "active" : "draft"
+  });
+};
+const abrirElEntregable = (tpl) => {
   closeDetail();
+  lineaAbierta.value = null;
   templateTab.value = "datos";
-  const cfg = (rawGraph.value.configs || []).find((c) => String(c.definition_id) === String(tpl.definition_id)) || null;
   templateDetail.value = {
     open: true,
     loading: true,
@@ -1141,19 +1183,19 @@ const openTemplateFromNode = (tpl) => {
     displayName: tpl.display_name,
     definitionId: tpl.definition_id,
     pinnedArtifactId: tpl.edicion_id,
-    configName: cfg?.definition_name || cfg?.name || "",
-    configStatus: cfg?.status || "",
+    configName: tpl.configName || "",
+    configStatus: tpl.configStatus || "",
     versions: []
   };
   loadTemplateVersions();
 };
 
-// --- El modal del entregable: sus datos y sus versiones ---
+// --- El modal del entregable: sus datos y sus ediciones ---
 const templateDetail = ref(null);
 const templateTab = ref("datos");
 const PESTANAS_DEL_ENTREGABLE = [
   { id: "datos", rotulo: "Datos", icono: IconId },
-  { id: "versiones", rotulo: "Versiones", icono: IconVersions }
+  { id: "ediciones", rotulo: "Ediciones", icono: IconVersions }
 ];
 // La versión que la configuración tiene vinculada, de entre las del linaje.
 const versionVinculada = computed(() => {
@@ -1173,45 +1215,62 @@ const loadTemplateVersions = async () => {
     if (templateDetail.value) templateDetail.value.loading = false;
   }
 };
-const closeTemplateVersions = () => { templateDetail.value = null; };
+// Cerrar el entregable devuelve a la línea desde la que se abrió, si se abrió desde una.
+const closeTemplateVersions = () => {
+  templateDetail.value = null;
+  volverALaLinea();
+};
+// Lo que sale del entregable hacia otra pantalla ya no vuelve a la línea: la abre el padre al acabar.
+const salirDelEntregable = () => {
+  templateDetail.value = null;
+  lineaDeVuelta.value = null;
+};
 // Abrir una versión concreta en el editor (borrador = editable, publicada/retirada = solo lectura).
 const openVersionFromDrawer = (v) => {
   if (!v?.id) return;
   const definitionId = templateDetail.value?.definitionId;
-  closeTemplateVersions();
+  salirDelEntregable();
   emit("open-template-editor", { templateArtifactId: v.id, definitionId });
 };
 const versionFromDrawer = () => {
   const td = templateDetail.value;
   if (!td) return;
-  closeTemplateVersions();
+  salirDelEntregable();
   emit("version-template", { templateArtifactId: td.pinnedArtifactId, displayName: td.displayName, templateCode: td.templateCode });
 };
-const guidedFromDrawer = () => {
+// ⚠️ EL ÚNICO PUNTO DE ENTRADA a «actualizar la plantilla y la línea» (la actualización guiada:
+// edición nueva + versión nueva de la línea, publicadas y activadas juntas). Estaba también en el
+// nodo del entregable; hoy sólo lo dispara el botón del pie de este modal.
+const actualizarPlantillaYLinea = () => {
   const td = templateDetail.value;
   if (!td) return;
-  closeTemplateVersions();
+  salirDelEntregable();
   emit("guided-update-template", { definitionId: td.definitionId, templateArtifactId: td.pinnedArtifactId, displayName: td.displayName, templateCode: td.templateCode });
 };
-// Acción config-céntrica: usar esta versión en la configuración (borrador → re-apunta; activa → prepara borrador
-// de trabajo y avisa que se aplica al activar).
+// ⚠️ EL ÚNICO PUNTO DE ENTRADA a «usar esta edición» en la línea: lo dispara el botón de cada fila
+// de la pestaña «Ediciones». Sobre un borrador lo re-apunta; sobre la versión vigente no la toca:
+// prepara la versión siguiente de la línea con esa edición, que rige cuando se active.
 const useVersionInConfig = async (v) => {
   const td = templateDetail.value;
   if (!td?.definitionId || !v?.id) return;
   try {
     const { data } = await adminSqlService.useTemplateVersionInConfig(td.definitionId, v.id);
-    emit("notify", { kind: "success", title: "Versión aplicada", message: data?.__notice || "Listo." });
+    emit("notify", { kind: "success", title: "Edición aplicada", message: avisoDeEdicionAplicada(data, v) });
     await loadGraph();
     await loadTemplateVersions();
     if (data?.mode === "draft" && templateDetail.value) {
       templateDetail.value.pinnedArtifactId = v.id;
     }
   } catch (err) {
-    emit("notify", { kind: "error", title: "No se pudo aplicar la versión", message: err?.response?.data?.message || "Error al usar la versión en la configuración." });
+    emit("notify", { kind: "error", title: "No se pudo aplicar la edición", message: err?.response?.data?.message || "No se pudo usar la edición en la línea." });
   }
 };
+// El aviso lo redacta la pantalla: el del servidor habla de «la configuración».
+const avisoDeEdicionAplicada = (data, v) => (data?.mode === "draft"
+  ? `El borrador de la línea ya usa la edición v${v.storage_version}.`
+  : `La versión siguiente de la línea quedó preparada con la edición v${v.storage_version}. Actívala desde la línea para que rija.`);
 const versionStateLabel = (s) => ({ draft: "Borrador", published: "Publicada", retired: "Retirada" }[String(s)] || String(s || ""));
-// Señal de salud del drawer: la config usa una versión NO publicada de este entregable. No alarma el caso normal
+// Señal de salud: la versión de la línea usa una edición NO publicada de este entregable. No alarma el caso normal
 // "config borrador + versión borrador" (se publica al activar). Sí avisa retiradas y activas no publicadas.
 const drawerHealthWarning = computed(() => {
   const td = templateDetail.value;
@@ -1224,45 +1283,13 @@ const drawerHealthWarning = computed(() => {
 });
 const formatVersionDate = (value) => formatearFecha(value, "estiloMedio", { vacio: "" });
 
-// --- Acciones desde el toolbar de los nodos de configuración y entregable (un modal a la vez) ---
-const cfgPayload = (cfg, extra = {}) => {
-  const proc = rawProcessById(cfg.process_id);
-  return { processId: cfg.process_id, definition: { ...cfg, process_name: proc?.name }, ...extra };
-};
-// Config: agregar entregable → gestor de plantillas de ESTA configuración (modal enfocado, no el wizard).
-const addTemplateToConfig = (cfg) => {
-  closeDetail();
-  const proc = rawProcessById(cfg.process_id);
-  emit("add-template", { definition: { ...cfg, process_name: proc?.name } });
-};
-// Config: versionar → wizard de nueva versión (clona la definición).
-const versionConfig = (cfg) => {
-  closeDetail();
-  emit("version-config", cfgPayload(cfg));
-};
-// Entregable: versionar (solo ad_hoc; el botón ya se oculta en oficiales).
-const versionTemplate = (tpl) => {
-  if (!tpl?.edicion_id) return;
-  emit("version-template", { templateArtifactId: tpl.edicion_id, displayName: tpl.display_name, templateCode: tpl.template_code });
-};
+// --- Acciones desde el nodo del entregable (un modal a la vez) ---
 // Entregable: crear uno nuevo a partir del actual (clona nombre/generador/campos/flujos en modo creación).
 const cloneTemplate = (tpl) => {
   if (!tpl?.edicion_id) return;
   closeDetail();
   emit("clone-template", { templateArtifactId: tpl.edicion_id, definitionId: tpl.definition_id });
 };
-// Entregable bajo config ACTIVA: actualización guiada (versiona plantilla + config y las publica/activa juntas).
-const guidedUpdateTemplate = (tpl) => {
-  if (!tpl?.edicion_id || !tpl?.definition_id) return;
-  emit("guided-update-template", {
-    definitionId: tpl.definition_id,
-    templateArtifactId: tpl.edicion_id,
-    displayName: tpl.display_name,
-    templateCode: tpl.template_code,
-    storageVersion: tpl.storage_version
-  });
-};
-
 // Opciones de proceso padre (todos menos el que se está editando; el backend bloquea ciclos).
 const parentOptions = computed(() =>
   (rawGraph.value.nodes || [])
@@ -1333,7 +1360,6 @@ const openProcessDetail = async (processId, tab = "datos") => {
     const { data } = await adminSqlService.getProcessDetail(processId);
     detailProcess.value = data.process || detailProcess.value;
     vigencia.prepararVida(detailProcess.value, data.vigencias || [], data.antecesores || []);
-    detailConfigurations.value = data.configurations || [];
     detailChildren.value = data.children || [];
     detailActos.value = data.actos || [];
     detailRuns.value = data.runs || [];
@@ -1399,38 +1425,6 @@ const detachChild = async (childId) => {
 };
 
 
-const configStatusLabel = (status) => etiquetaCicloVida(status);
-// Ver `ProcessConfigNode.vue`: el nombre lo trae la línea, no se compone del origen de la serie.
-
-
-// Acciones de configuración: cierran el modal y delegan en el padre (wizard / lanzar).
-const createConfiguration = () => {
-  if (!detailProcess.value?.id) return;
-  const payload = { processId: detailProcess.value.id, processName: detailProcess.value.name };
-  closeDetail();
-  emit("open-config-wizard", payload);
-};
-const editConfiguration = (cfg, step = "definition") => {
-  if (!detailProcess.value?.id || !cfg?.definition_id) return;
-  const payload = {
-    processId: detailProcess.value.id,
-    definition: { ...cfg, process_name: detailProcess.value.name },
-    step,
-    readonly: cfg.status !== "draft"
-  };
-  closeDetail();
-  emit("edit-config", payload);
-};
-const launchConfiguration = (cfg) => {
-  if (!detailProcess.value?.id || !cfg?.definition_id) return;
-  const payload = {
-    processId: detailProcess.value.id,
-    definition: { ...cfg, process_name: detailProcess.value.name }
-  };
-  closeDetail();
-  emit("launch-config", payload);
-};
-
 const openCreateProcess = (mode, parentProcessId, anchorName) => {
   if (!props.editable) return;
   createForm.value = { name: "", slug: "" };
@@ -1439,13 +1433,6 @@ const openCreateProcess = (mode, parentProcessId, anchorName) => {
 const onAddChild = (processId) => {
   openCreateProcess("child", processId, nodeNameById.value.get(String(processId)));
 };
-// Una configuración nueva para el proceso, desde su nodo: el mismo asistente que abre «agregar
-// configuración hermana» y el botón de la ficha del proceso.
-const onAddConfig = (processId) => {
-  if (!props.editable) return;
-  emit("open-config-wizard", { processId: Number(processId), processName: nodeNameById.value.get(String(processId)) });
-};
-
 const createDialogTitle = computed(() => (createContext.value?.mode === "child" ? "Agregar sub-proceso" : "Agregar proceso"));
 const createDialogHint = computed(() => {
   const ctx = createContext.value;
@@ -1569,10 +1556,10 @@ const onEdgeUpdate = async ({ edge, connection }) => {
   }
 };
 
-// Toggles de niveles (segmented control de la barra): expanden/colapsan todos a la vez.
-const toggleConfigsView = () => {
-  showConfigs.value = !showConfigs.value;
-  expandAllConfigs(showConfigs.value);
+// Las dos capas de la lista «Mostrar»: despliegan o recogen todos a la vez.
+const toggleLineasView = () => {
+  showLineas.value = !showLineas.value;
+  expandAllLineas(showLineas.value);
 };
 const toggleTemplatesView = () => {
   showTemplates.value = !showTemplates.value;
@@ -1628,10 +1615,11 @@ onMounted(loadGraph);
 defineExpose({
   reloadGraph: loadGraph,
   openDetail: openProcessDetail,
-  // Tras cerrar un modal externo (wizard/lanzar): recarga el grafo (badges) y reabre el drawer.
-  reopenDetail: async (processId) => {
+  // Tras cerrar un modal del padre (lanzar, el editor de una plantilla): se vuelve a leer el mapa y
+  // se reabre la línea desde la que se salió, en su pestaña.
+  reopenLinea: async () => {
     await loadGraph();
-    await openProcessDetail(processId, "configuraciones");
+    volverALaLinea();
   }
 });
 </script>

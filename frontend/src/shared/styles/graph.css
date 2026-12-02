@@ -202,9 +202,10 @@
     .graph-node__fila { min-height: 19px; }
 
 
-    /* Configuración: deliberadamente NEUTRO, para que pese menos que una entidad.
-       Es el gris de los iconos aclarado, no un color propio. */
-    .graph-node--config {
+    /* La línea: deliberadamente NEUTRA, para que el proceso —del que cuelga— siga mandando en el
+       mapa. Es el gris de los iconos aclarado, no un color propio. Hasta el 2026-12-02 este nodo
+       era la «configuración» (una VERSIÓN de la línea); ahora es la línea, con su versión dentro. */
+    .graph-node--linea {
         --graph-accent: color-mix(in srgb, var(--color-icon) 57%, var(--color-white));
         --graph-accent-solid: var(--color-icon);
         --nodo-borde: var(--color-line);
@@ -213,9 +214,9 @@
         --nodo-py: 8px;
         --nodo-radio-der: 15px;
         --nodo-radio-izq: 12px;
-        /* 210 y no 190: con la pestaña «Configuración» encima, en 190 su curva tocaba la flecha
-           que entra por el centro. Va con `CONFIG_W` de ProcessGraphView. */
-        width: 210px;
+        /* 230: caben el nombre de la línea y, debajo, «quién · dónde» sin cortar lo habitual. Va
+           con `LINEA_W` de ProcessGraphView. */
+        width: 230px;
         background: var(--color-white);
     }
 
@@ -567,7 +568,7 @@
        `graph-node__badge` cubria DOS objetos distintos con el mismo nombre:
 
          · dos `<button>` con `@click`, `title` que cambia y chevron que rota (`ProcessNode`,
-           `ProcessConfigNode`) — que es lo que este comentario describe, y por eso siguen aqui;
+           `ProcessLineaNode`) — que es lo que este comentario describe, y por eso siguen aqui;
          · dos `<span>` sin clic, sin estado y sin chevron (`UnitNode`, `ProcessGraphView`), que
            SI eran pastillas y **no aplicaban esta clase base**: escribian la geometria con
            utilidades crudas y solo tomaban el `--<tono>`.
@@ -648,7 +649,7 @@
     /* EL NODO RESALTADO Y EL NODO APAGADO — F12, 2026-08-20.
      *
      * `ring-2 ring-brand-400 ring-offset-1` estaba escrito **cuatro veces, byte a byte**, en los
-     * cuatro componentes de nodo (`ProcessNode`, `UnitNode`, `ProcessConfigNode`,
+     * cuatro componentes de nodo (`ProcessNode`, `UnitNode`, `ProcessLineaNode`,
      * `ProcessTemplateNode`). Y el par activo/inactivo —`border-line-strong bg-white` frente a
      * `border-line bg-white opacity-80`— otras dos, tambien identicas.
      *

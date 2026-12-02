@@ -1,0 +1,119 @@
+// LA LÍNEA EN EL MAPA DE PROCESOS (frente 25, P5).
+//
+// El mapa dibujaba un nodo por cada versión —«Proceso por defecto · 1.0.0», «… · 1.1.0»— y la
+// línea, que es lo que una persona reconoce («el informe del coordinador de carrera»), no aparecía.
+// Aquí vive lo que el nodo y su modal necesitan decir de ella, sin tocar la pantalla: son funciones
+// puras, con su test al lado.
+
+import { formatearFecha } from "@/shared/utils/fecha.js";
+import { TONOS, tonoActividad, tonoCicloVida } from "@/shared/utils/estadoTono.js";
+
+// Las fechas de una línea y de sus versiones son DÍAS (AAAA-MM-DD), no instantes: leídas como
+// instante caen a medianoche UTC, que en América es el día anterior. Se anclan al mediodía.
+export const fechaDelDia = (valor) =>
+  (valor ? formatearFecha(`${String(valor).slice(0, 10)}T12:00:00`, "diaMesAnio", { vacio: "—" }) : "—");
+
+// «TODAS» PUEDE ACOTARSE POR NATURALEZA (frente 28): sólo las unidades jerárquicas, sólo los órganos
+// colegiados, o sin acotar. Sin acotar se dice entero, para que se sepa que alcanza a los órganos.
+export const rotuloDeTodas = (naturaleza) =>
+  ({ jerarquica: "Todas las unidades jerárquicas", colegiado: "Todos los órganos colegiados" })[String(naturaleza || "")]
+    || "Todas las unidades y órganos";
+
+// QUIÉN DEBE. Tres estados, y los tres se dicen: un cargo, cualquiera, o quien manda en cada unidad.
+export const rotuloDeQuien = (linea) => {
+  if (String(linea?.recipient_policy || "") === "unit_head") return "La jefatura de cada unidad";
+  return linea?.cargo_name || "Cualquier cargo";
+};
+
+// DÓNDE.
+export const rotuloDeDonde = (linea) => {
+  const alcance = String(linea?.unit_scope_type || "all_units");
+  if (alcance === "unit_type") return `Unidades de tipo ${linea?.unit_type_name || "?"}`;
+  if (alcance === "unit_exact") return linea?.unit_name || "Una unidad concreta";
+  return rotuloDeTodas(linea?.unit_naturaleza);
+};
+
+// Una línea con fecha de fin ya no obliga a nadie: la obligación pasó a su sucesora o se acabó.
+export const lineaRetirada = (linea) => Boolean(linea?.effective_to);
+
+// LO QUE EL NODO DICE DE SUS VERSIONES, en dos piezas: la que rige y, si la hay, la que se prepara.
+// El tono sale del diccionario de estados: el de una versión activa si rige una; el de «no está
+// activo» si la línea obliga y no tiene ninguna —no reparte nada—; neutro si ya está retirada.
+export const versionDelNodo = (linea) => {
+  const vigente = linea?.vigente || null;
+  const borrador = linea?.borrador || null;
+  const principal = vigente
+    ? { texto: `v${vigente.definition_version}`, detalle: "vigente", tono: tonoCicloVida("active") }
+    : lineaRetirada(linea)
+      // Una línea retirada ya no obliga: que no tenga versión vigente no es un aviso, es lo esperado.
+      ? { texto: "Retirada", detalle: "", tono: TONOS.NEUTRAL }
+      : { texto: "Sin versión vigente", detalle: "", tono: tonoActividad(false) };
+  return {
+    principal,
+    borrador: borrador ? { texto: `v${borrador.definition_version}`, detalle: "en preparación" } : null
+  };
+};
+
+// Los entregables que el mapa enseña de una línea: los de la versión que se muestra —la vigente y,
+// si no hay, el borrador—. Los de las versiones retiradas se consultan en el modal.
+export const entregablesDeLaLinea = (linea, vinculos = []) => {
+  if (!linea?.mostrada_id) return [];
+  return vinculos.filter((v) => Number(v.definition_id) === Number(linea.mostrada_id));
+};
+
+// Dentro de un proceso, la antecesora va antes que su sucesora: así la flecha de la sucesión va de
+// izquierda a derecha y no cruza a sus hermanas.
+export const ordenarPorSucesion = (lineas = []) => {
+  const porId = new Map(lineas.map((l) => [Number(l.id), l]));
+  const profundidad = (linea, vistos = new Set()) => {
+    const anterior = porId.get(Number(linea.linea_anterior_id));
+    if (!anterior || vistos.has(Number(linea.id))) return 0;
+    vistos.add(Number(linea.id));
+    return 1 + profundidad(anterior, vistos);
+  };
+  return [...lineas].sort((a, b) =>
+    profundidad(a) - profundidad(b)
+    || String(a.effective_from || "").localeCompare(String(b.effective_from || ""))
+    || Number(a.id) - Number(b.id));
+};
+
+// LA SUCESIÓN, COMO ARISTA: sólo entre dos líneas que se estén viendo. La que no cabe en el mapa
+// —su antecesora está oculta— se sigue leyendo en el modal de la línea.
+export const aristasDeSucesion = (lineas = [], visibles = new Set()) =>
+  lineas
+    .filter((l) => l.linea_anterior_id && visibles.has(Number(l.id)) && visibles.has(Number(l.linea_anterior_id)))
+    .map((l) => ({ id: `ls-${l.linea_anterior_id}-${l.id}`, desde: Number(l.linea_anterior_id), hasta: Number(l.id) }));
+
+// Cuántas líneas de un proceso tienen versión vigente, de las que siguen obligando.
+export const coberturaDeLineas = (lineas = []) => {
+  const vivas = lineas.filter((l) => !lineaRetirada(l));
+  return { total: vivas.length, conVigente: vivas.filter((l) => l.vigente).length, retiradas: lineas.length - vivas.length };
+};
+
+// LOS TRES MODOS DE UN ENTREGABLE, con las palabras de la documentación del modelo.
+export const MODOS_DE_ENTREGA = [
+  { value: "single", label: "Único", detalle: "uno por persona alcanzada" },
+  { value: "replicated", label: "Replicado", detalle: "los que cree el responsable" },
+  { value: "routed", label: "Ruteado", detalle: "el recorrido se decide al enviar" }
+];
+export const rotuloDelModo = (modo) =>
+  (MODOS_DE_ENTREGA.find((m) => m.value === String(modo || "single")) || MODOS_DE_ENTREGA[0]).label;
+
+// QUÉ LE FALTA A UN BORRADOR PARA PODER ACTIVARSE. Son las dos condiciones que la base exige al
+// pasar una versión a vigente; decirlas antes evita descubrirlas por el error.
+export const pasosParaActivar = (version) => {
+  const entregables = (version?.vinculos || []).length;
+  const periodos = (version?.tipos_de_periodo || []).filter((t) => Number(t.is_active) === 1).length;
+  return [
+    { clave: "entregables", listo: entregables > 0, texto: entregables ? `${entregables} ${entregables === 1 ? "entregable" : "entregables"}` : "Falta al menos un entregable" },
+    { clave: "periodos", listo: periodos > 0, texto: periodos ? `${periodos} ${periodos === 1 ? "tipo de periodo" : "tipos de periodo"}` : "Falta al menos un tipo de periodo" }
+  ];
+};
+export const sePuedeActivar = (version) => pasosParaActivar(version).every((paso) => paso.listo);
+
+// Las versiones de una línea, repartidas en lo que el modal enseña en cada pestaña.
+export const repartirVersiones = (versiones = []) => ({
+  vigente: versiones.find((v) => v.status === "active") || null,
+  borrador: versiones.find((v) => v.status === "draft") || null,
+  retiradas: versiones.filter((v) => v.status === "retired")
+});

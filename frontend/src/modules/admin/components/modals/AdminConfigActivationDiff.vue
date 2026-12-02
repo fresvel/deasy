@@ -7,11 +7,11 @@
 
     <template v-else-if="diff">
       <p v-if="!diff.has_active" class="m-0 text-xs text-icon">
-        Primera activación de esta serie (no hay una versión activa que reemplazar). Se activará la <strong>v{{ diff.to_version }}</strong>.
+        Primera activación de esta línea (no hay una versión vigente que reemplazar). Se activará la <strong>v{{ diff.to_version }}</strong>.
       </p>
       <template v-else>
         <p class="m-0 mb-2 text-xs text-icon">
-          Reemplaza la versión activa <strong>v{{ diff.from_version }}</strong> por la <strong>v{{ diff.to_version }}</strong>.
+          Reemplaza la versión vigente <strong>v{{ diff.from_version }}</strong> por la <strong>v{{ diff.to_version }}</strong>.
         </p>
 
         <p class="m-0 mb-1 text-theme-xs font-semibold text-muted">Entregables</p>
@@ -28,7 +28,7 @@
         </ul>
 
         <p class="m-0 text-theme-xs text-muted">
-          Reglas: {{ diff.rules.from }} → {{ diff.rules.to }} · Periodos: {{ diff.period_types.from }} → {{ diff.period_types.to }}
+          Tipos de periodo: {{ diff.period_types.from }} → {{ diff.period_types.to }}
         </p>
       </template>
     </template>
@@ -36,6 +36,8 @@
 </template>
 
 <script setup>
+// AQUÍ SE LEÍA `diff.rules`, que el servidor dejó de enviar cuando se retiraron las reglas de
+// reparto (frente 25, P26): con una versión vigente que reemplazar, esta pieza reventaba al pintarse.
 import { ref, watch } from "vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import AppTag from "@/shared/components/data/AppTag.vue";

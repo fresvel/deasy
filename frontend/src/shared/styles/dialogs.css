@@ -13,7 +13,7 @@
        dice `--overlay-backdrop`, no lo que decia la utilidad.
        (Los nombres de clase van DESCRITOS y no escritos a proposito: escritos, los cuenta
        cualquier medicion y los reescribe cualquier script de migracion. Ya paso cuatro
-       veces con el comentario de `ProcessConfigNode.vue`.) */
+       veces con el comentario de `ProcessLineaNode.vue`.) */
     /* Sin borde (dueño, 2026-12-01): el gris claro rodeaba la cabecera oscura por arriba y a los
        lados. Contra el velo, el panel lo separa su sombra. */
     .deasy-dialog-panel {

@@ -26,7 +26,7 @@
       <IconAlertTriangle class="h-3 w-3" />{{ data.observaciones.length }}
     </button>
 
-    <!-- LA PESTAÑA DICE QUÉ CLASE DE NODO ES. En este mapa conviven tres —proceso, configuración y
+    <!-- LA PESTAÑA DICE QUÉ CLASE DE NODO ES. En este mapa conviven tres —proceso, línea y
          entregable— y hasta ahora se distinguían sólo por tamaño y color. Es la misma pestaña de
          carpeta que lleva la unidad con su tipo. -->
     <span class="graph-node__tipo graph-node__tipo--franja"><span class="graph-node__tipo-texto">Proceso</span></span>
@@ -42,14 +42,14 @@
     </div>
 
     <!-- LAS ACCIONES, EN EL PUNTO POR DONDE SALDRÁ SU LÍNEA (dueño, 2026-11-27): el «+» de la mitad
-         izquierda del pie agrega un sub-proceso y el de la derecha una configuración, cada uno bajo
+         izquierda del pie agrega un sub-proceso y el de la derecha una línea, cada uno bajo
          el conector de su clase. «Ver sólo esta rama» va en la esquina, cuadrado. -->
     <div v-if="hover" class="nodrag nopan">
       <template v-if="data.editable">
         <button type="button" class="graph-node__punto graph-node__punto--abajo graph-node__punto--mitad-izq" title="Agregar sub-proceso" aria-label="Agregar sub-proceso" @click.stop="data.onAddChild?.(data.id)">
           <IconPlus class="h-3.5 w-3.5" />
         </button>
-        <button type="button" class="graph-node__punto graph-node__punto--abajo graph-node__punto--mitad-der" title="Agregar configuración" aria-label="Agregar configuración" @click.stop="data.onAddConfig?.(data.id)">
+        <button type="button" class="graph-node__punto graph-node__punto--abajo graph-node__punto--mitad-der" title="Agregar línea" aria-label="Agregar línea" @click.stop="data.onAddLinea?.(data.id)">
           <IconPlus class="h-3.5 w-3.5" />
         </button>
       </template>
@@ -78,10 +78,9 @@
     </p>
 
     <!-- LO QUE CUELGA DEL PROCESO SALE DE SU PIE (2026-11-24). Un proceso tiene dos clases de hijos
-         —subprocesos y configuraciones— y las dos salían del mismo punto. Ahora el nodo acaba en
+         —subprocesos y líneas— y las dos salían del mismo punto. Ahora el nodo acaba en
          una franja partida en dos mitades, DENTRO de su contorno: cada mitad lleva un ICONO y la
-         cifra —no la palabra: «configuración» va a llamarse «línea», y el icono no caduca; el
-         nombre va en `title`—, dice cuántos son, se
+         cifra —el nombre va en `title`—, dice cuántos son, se
          pulsa para desplegarlos o recogerlos, y de su centro parten sus líneas. Las dos están
          siempre —aunque una diga que no hay—, así el nodo no cambia de forma y cada clase tiene
          su lado fijo. Tintada cuando hay algo recogido; gris suave cuando ya está a la vista.
@@ -104,24 +103,25 @@
         <Handle id="sub" type="source" :position="Position.Bottom" class="graph-node__handle" />
       </div>
       <div class="graph-node__pie-parte">
+        <!-- Las líneas: cuántas de las que obligan tienen versión vigente. -->
         <button
-          v-if="data.hasConfigs"
+          v-if="lineas.total || lineas.retiradas"
           type="button"
           class="graph-node__pie-boton"
-          :class="[data.configsExpanded ? '' : 'graph-node__pie-boton--cerrado', tonoConfiguraciones === 'success' ? '' : 'graph-node__pie-boton--aviso']"
-          :title="`${data.active_count || 0} de ${data.definitions_count} configuraciones activas · pulsa para ${data.configsExpanded ? 'ocultarlas' : 'mostrarlas'}`"
-          @click.stop="data.onToggleConfigs?.(data.id)"
+          :class="[data.lineasExpanded ? '' : 'graph-node__pie-boton--cerrado', lineas.conVigente === lineas.total ? '' : 'graph-node__pie-boton--aviso']"
+          :title="`${rotuloDeLineas} · pulsa para ${data.lineasExpanded ? 'ocultarlas' : 'mostrarlas'}`"
+          @click.stop="data.onToggleLineas?.(data.id)"
         >
-          <IconChevronRight class="h-3 w-3 transition-transform" :class="data.configsExpanded ? 'rotate-90' : ''" />
-          <IconTimeline class="h-3.5 w-3.5" />{{ data.active_count || 0 }}/{{ data.definitions_count }}
+          <IconChevronRight class="h-3 w-3 transition-transform" :class="data.lineasExpanded ? 'rotate-90' : ''" />
+          <IconTimeline class="h-3.5 w-3.5" />{{ lineas.conVigente }}/{{ lineas.total }}
         </button>
-        <span v-else class="graph-node__pie-vacio" title="Sin configuraciones"><IconTimeline class="h-3.5 w-3.5" />0</span>
+        <span v-else class="graph-node__pie-vacio" title="Sin líneas"><IconTimeline class="h-3.5 w-3.5" />0</span>
         <Handle
-          id="cfg"
+          id="lin"
           type="source"
           :position="Position.Bottom"
           class="graph-node__handle graph-node__handle--sm"
-          :class="data.hasConfigs ? '' : 'graph-node__handle--hidden'"
+          :class="lineas.total || lineas.retiradas ? '' : 'graph-node__handle--hidden'"
           :connectable="false"
         />
       </div>
@@ -141,10 +141,15 @@ const props = defineProps({
 });
 
 const { hover, entra, sale } = useHoverDelNodo();
-/* ⚠️ La cobertura de configuraciones NO usa `coberturaEstado`: aqui «cero activas» y «ninguna
-   configuracion» no son dos grados de lo mismo, asi que no hay escalon `danger`. Un proceso sin
-   configuraciones esta pendiente de definir, no roto — y ese caso ni llega aqui: pinta su propia
-   pastilla «Sin config.». */
-const tonoConfiguraciones = computed(() => ((Number(props.data.active_count) || 0) >= 1 ? "success" : "warning"));
+// LA COBERTURA DE LÍNEAS: de las que obligan, cuántas tienen versión vigente. Una línea que obliga
+// y no tiene versión no reparte nada, y por eso la cuenta avisa; las retiradas no cuentan.
+const lineas = computed(() => props.data.lineas || { total: 0, conVigente: 0, retiradas: 0 });
+const rotuloDeLineas = computed(() => {
+  const { total, conVigente, retiradas } = lineas.value;
+  const base = total === 1
+    ? `1 línea, ${conVigente ? "con" : "sin"} versión vigente`
+    : `${conVigente} de ${total} líneas con versión vigente`;
+  return retiradas ? `${base} · ${retiradas} ${retiradas === 1 ? "retirada" : "retiradas"}` : base;
+});
 </script>
 

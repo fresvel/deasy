@@ -1,0 +1,137 @@
+import { describe, it, expect } from "vitest";
+import {
+  fechaDelDia,
+  rotuloDeQuien,
+  rotuloDeDonde,
+  lineaRetirada,
+  versionDelNodo,
+  entregablesDeLaLinea,
+  ordenarPorSucesion,
+  aristasDeSucesion,
+  coberturaDeLineas,
+  rotuloDelModo,
+  pasosParaActivar,
+  sePuedeActivar,
+  repartirVersiones
+} from "./lineaDelGrafo.js";
+
+describe("quién debe y dónde", () => {
+  it("dice los tres estados del quién", () => {
+    expect(rotuloDeQuien({ cargo_name: "Coordinador" })).toBe("Coordinador");
+    expect(rotuloDeQuien({ cargo_name: null })).toBe("Cualquier cargo");
+    expect(rotuloDeQuien({ recipient_policy: "unit_head", cargo_name: null })).toBe("La jefatura de cada unidad");
+  });
+
+  it("dice el dónde según el alcance", () => {
+    expect(rotuloDeDonde({ unit_scope_type: "all_units" })).toBe("Todas las unidades y órganos");
+    expect(rotuloDeDonde({ unit_scope_type: "all_units", unit_naturaleza: "colegiado" })).toBe("Todos los órganos colegiados");
+    expect(rotuloDeDonde({ unit_scope_type: "unit_type", unit_type_name: "Carrera" })).toBe("Unidades de tipo Carrera");
+    expect(rotuloDeDonde({ unit_scope_type: "unit_exact", unit_name: "Escuela de Hábitat" })).toBe("Escuela de Hábitat");
+  });
+});
+
+describe("las fechas de una línea son días", () => {
+  it("el primero de julio no se lee como treinta de junio", () => {
+    expect(fechaDelDia("2026-07-01")).toMatch(/^0?1 jul/);
+    expect(fechaDelDia(null)).toBe("—");
+  });
+});
+
+describe("lo que el nodo dice de sus versiones", () => {
+  it("con vigente y borrador enseña las dos", () => {
+    const v = versionDelNodo({ vigente: { definition_version: "1.1.0" }, borrador: { definition_version: "1.2.0" } });
+    expect(v.principal).toEqual({ texto: "v1.1.0", detalle: "vigente", tono: "success" });
+    expect(v.borrador).toEqual({ texto: "v1.2.0", detalle: "en preparación" });
+  });
+
+  it("sin vigente avisa, salvo que la línea ya esté retirada", () => {
+    expect(versionDelNodo({ vigente: null, borrador: null }).principal.tono).toBe("warning");
+    expect(versionDelNodo({ vigente: null, effective_to: "2026-06-30" }).principal).toEqual({ texto: "Retirada", detalle: "", tono: "neutral" });
+    expect(versionDelNodo({ vigente: null }).borrador).toBe(null);
+  });
+
+  it("una línea con fecha de fin está retirada", () => {
+    expect(lineaRetirada({ effective_to: "2026-06-30" })).toBe(true);
+    expect(lineaRetirada({ effective_to: null })).toBe(false);
+  });
+});
+
+describe("los entregables que el mapa enseña", () => {
+  const vinculos = [
+    { id: 1, definition_id: 1 },
+    { id: 4, definition_id: 6 },
+    { id: 5, definition_id: 6 }
+  ];
+
+  it("son los de la versión mostrada, no los de las retiradas", () => {
+    expect(entregablesDeLaLinea({ mostrada_id: 6 }, vinculos).map((v) => v.id)).toEqual([4, 5]);
+  });
+
+  it("una línea sin versión no enseña ninguno", () => {
+    expect(entregablesDeLaLinea({ mostrada_id: null }, vinculos)).toEqual([]);
+  });
+});
+
+describe("la sucesión entre líneas", () => {
+  const lineas = [
+    { id: 6, linea_anterior_id: 5, effective_from: "2026-07-01" },
+    { id: 5, linea_anterior_id: null, effective_from: "2026-01-01" },
+    { id: 7, linea_anterior_id: 5, effective_from: "2026-07-01" }
+  ];
+
+  it("pone a la antecesora antes que sus sucesoras", () => {
+    expect(ordenarPorSucesion(lineas).map((l) => l.id)).toEqual([5, 6, 7]);
+  });
+
+  it("no se cuelga con un círculo", () => {
+    const circulo = [{ id: 1, linea_anterior_id: 2 }, { id: 2, linea_anterior_id: 1 }];
+    expect(ordenarPorSucesion(circulo)).toHaveLength(2);
+  });
+
+  it("sólo dibuja la arista si las dos líneas se ven", () => {
+    expect(aristasDeSucesion(lineas, new Set([5, 6, 7]))).toEqual([
+      { id: "ls-5-6", desde: 5, hasta: 6 },
+      { id: "ls-5-7", desde: 5, hasta: 7 }
+    ]);
+    expect(aristasDeSucesion(lineas, new Set([6, 7]))).toEqual([]);
+  });
+});
+
+describe("la cobertura de un proceso", () => {
+  it("cuenta las líneas que obligan y cuántas tienen versión vigente", () => {
+    const cobertura = coberturaDeLineas([
+      { id: 1, vigente: { id: 6 } },
+      { id: 6, vigente: null },
+      { id: 5, vigente: null, effective_to: "2026-06-30" }
+    ]);
+    expect(cobertura).toEqual({ total: 2, conVigente: 1, retiradas: 1 });
+  });
+});
+
+describe("preparar y activar la versión siguiente", () => {
+  it("un borrador vacío no se puede activar, y dice qué le falta", () => {
+    const pasos = pasosParaActivar({ vinculos: [], tipos_de_periodo: [] });
+    expect(pasos.map((p) => p.listo)).toEqual([false, false]);
+    expect(pasos[0].texto).toBe("Falta al menos un entregable");
+    expect(sePuedeActivar({ vinculos: [], tipos_de_periodo: [] })).toBe(false);
+  });
+
+  it("un tipo de periodo apagado no cuenta", () => {
+    expect(sePuedeActivar({ vinculos: [{ id: 1 }], tipos_de_periodo: [{ is_active: 0 }] })).toBe(false);
+    expect(sePuedeActivar({ vinculos: [{ id: 1 }], tipos_de_periodo: [{ is_active: 1 }] })).toBe(true);
+  });
+
+  it("reparte las versiones en vigente, borrador y retiradas", () => {
+    const partes = repartirVersiones([{ id: 9, status: "draft" }, { id: 6, status: "active" }, { id: 1, status: "retired" }]);
+    expect(partes.vigente.id).toBe(6);
+    expect(partes.borrador.id).toBe(9);
+    expect(partes.retiradas.map((v) => v.id)).toEqual([1]);
+  });
+
+  it("los modos se dicen con las palabras del modelo", () => {
+    expect(rotuloDelModo("single")).toBe("Único");
+    expect(rotuloDelModo("replicated")).toBe("Replicado");
+    expect(rotuloDelModo("routed")).toBe("Ruteado");
+    expect(rotuloDelModo(undefined)).toBe("Único");
+  });
+});

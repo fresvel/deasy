@@ -34,6 +34,11 @@ export class AdminSqlService {
     return this.httpClient.get(API_ROUTES.ADMIN_SQL_PROCESS_DETAIL(processId));
   }
 
+  /* La línea abierta en el mapa: ella, sus versiones y lo que cada una entrega. */
+  getLineaDetail(lineaId) {
+    return this.httpClient.get(API_ROUTES.ADMIN_SQL_LINEA_DETAIL(lineaId));
+  }
+
   createProcessWithParent(payload) {
     return this.httpClient.post(API_ROUTES.ADMIN_SQL_PROCESSES_WITH_PARENT, payload);
   }

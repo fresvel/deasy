@@ -436,6 +436,15 @@ export const getProcessDetail = async (req, res) => {
   }
 };
 
+export const getLineaDetail = async (req, res) => {
+  try {
+    const result = await service().getLineaDetail(req.params.id);
+    res.json(result);
+  } catch (error) {
+    res.status(error.statusCode || 400).json({ message: error.message });
+  }
+};
+
 export const createProcessWithParent = async (req, res) => {
   try {
     const result = await service().createProcessWithParent(req.body || {});

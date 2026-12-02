@@ -13,6 +13,7 @@ import { conTransaccion } from "../../../config/postgres.js";
 import { planDeMovimiento } from "../../estructura/planDeMovimiento.js";
 import { conSusSucesores } from "../../estructura/sucesores.js";
 import { conSusActosSinDocumento, listarActosDelNodo } from "../../../dominios/organizacion/index.js";
+import { conSusVersiones, repartirPorVersion, siguienteVersion } from "./versionesDeLaLinea.js";
 
 export default class ProcessGraphService {
   constructor(pool, { getByKeys } = {}) {
@@ -75,24 +76,36 @@ export default class ProcessGraphService {
         child_process_id: node.id,
         estado: node.relacion_estado
       }));
-    // Configuraciones (process_definition_versions) por proceso, para el grafo multinivel expandible.
-    const [configs] = await this.pool.query(
-      `SELECT pdv.id AS definition_id, lin.process_id, nombre_configuracion(lin.nombre, pdv.definition_version) AS definition_name,
-              pdv.linea_id, lin.nombre AS linea_nombre, pdv.definition_version, pdv.status,
-              lin.unit_scope_type, lin.cargo_id AS linea_cargo_id,
-              sc.name AS linea_cargo_name, sut.name AS linea_unit_type_name
-         FROM process_definition_versions pdv
-         INNER JOIN lineas lin ON lin.id = pdv.linea_id
+    // LAS LINEAS, QUE SON EL NODO (frente 25, P5). Aqui salia una fila por cada VERSION
+    // (process_definition_versions) y el mapa dibujaba un nodo por cada una: la linea --la obligacion,
+    // que es lo que una persona reconoce-- no aparecia, y la que no tenia ninguna version no salia.
+    // Ahora sale cada linea, con el resumen de sus versiones doblado encima: cual rige, cual se
+    // prepara y cuantas quedaron atras. Las fechas van como TEXTO: son dias, no instantes.
+    const [lineas] = await this.pool.query(
+      `SELECT lin.id, lin.process_id, lin.nombre,
+              lin.cargo_id, sc.name AS cargo_name, lin.recipient_policy,
+              lin.unit_scope_type, lin.unit_type_id, sut.name AS unit_type_name,
+              lin.unit_id, su.name AS unit_name, lin.unit_naturaleza,
+              lin.linea_anterior_id,
+              lin.effective_from::text AS effective_from, lin.effective_to::text AS effective_to
+         FROM lineas lin
          LEFT JOIN cargos sc ON sc.id = lin.cargo_id
          LEFT JOIN unit_types sut ON sut.id = lin.unit_type_id
-        ORDER BY lin.process_id, FIELD(pdv.status, 'active', 'draft', 'retired'), lin.nombre ASC`
+         LEFT JOIN units su ON su.id = lin.unit_id
+        ORDER BY lin.process_id, lin.effective_from ASC, lin.id ASC`
     );
-    // Entregables (plantillas vinculadas) por configuración, para el 3er nivel del grafo. Una misma plantilla
-    // puede estar en varias configuraciones: cada fila pdt es un nodo (duplicado por config) y el template_code
-    // es el distintivo que identifica que es el mismo entregable.
+    const [versiones] = await this.pool.query(
+      `SELECT pdv.id, pdv.linea_id, pdv.definition_version, pdv.status,
+              pdv.effective_from::text AS effective_from
+         FROM process_definition_versions pdv
+        ORDER BY pdv.linea_id, pdv.id`
+    );
+    // Los formatos que entrega cada version, para el tercer nivel del mapa. Una misma edicion puede
+    // estar en varias versiones de la linea: el mapa solo ensena los de la version que se muestra
+    // --la vigente, y si no hay, el borrador--, y eso lo decide quien dibuja con «mostrada_id».
     const [templates] = await this.pool.query(
-      `SELECT pdt.id, pdt.process_definition_id AS definition_id, lin.process_id,
-              pdt.edicion_id, d.code AS template_code, d.display_name, d.template_scope,
+      `SELECT pdt.id, pdt.process_definition_id AS definition_id, pdv.linea_id, lin.process_id,
+              pdt.edicion_id, pdt.item_mode, d.code AS template_code, d.display_name, d.template_scope,
               ta.storage_version, ta.lifecycle_state,
               (SELECT COUNT(*) FROM ediciones tav WHERE tav.catalogo_documental_id = ta.catalogo_documental_id) AS version_count
          FROM vinculos pdt
@@ -102,7 +115,12 @@ export default class ProcessGraphService {
          INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
         ORDER BY pdt.process_definition_id, pdt.sort_order ASC`
     );
-    return { nodes: await conSusActosSinDocumento("proceso", nodes, { connection: this.pool }), edges, configs, templates };
+    return {
+      nodes: await conSusActosSinDocumento("proceso", nodes, { connection: this.pool }),
+      edges,
+      lineas: conSusVersiones(lineas, versiones),
+      templates
+    };
   }
 
   async createProcessWithParent({ name, slug, parent_id = null } = {}) {
@@ -368,6 +386,93 @@ export default class ProcessGraphService {
       configurations,
       children,
       runs
+    };
+  }
+
+  // LA LINEA ABIERTA EN EL MAPA: quien debe y donde, y todas sus versiones con lo que cada una
+  // entrega (sus formatos) y en que tipos de periodo corre. Una sola peticion para el modal, que
+  // antes necesitaba tres pantallas: la configuracion, sus plantillas y sus periodos.
+  async getLineaDetail(lineaId) {
+    this.ensurePool();
+    const id = Number(lineaId);
+    if (!id) {
+      throw new Error("Línea inválida.");
+    }
+    const [lineaRows] = await this.pool.query(
+      `SELECT lin.id, lin.process_id, p.name AS process_name, lin.nombre,
+              lin.cargo_id, sc.name AS cargo_name, lin.recipient_policy,
+              lin.unit_scope_type, lin.unit_type_id, sut.name AS unit_type_name,
+              lin.unit_id, su.name AS unit_name, lin.unit_naturaleza,
+              lin.linea_anterior_id, ant.nombre AS linea_anterior_nombre, pant.name AS linea_anterior_proceso,
+              lin.effective_from::text AS effective_from, lin.effective_to::text AS effective_to
+         FROM lineas lin
+         INNER JOIN processes p ON p.id = lin.process_id
+         LEFT JOIN cargos sc ON sc.id = lin.cargo_id
+         LEFT JOIN unit_types sut ON sut.id = lin.unit_type_id
+         LEFT JOIN units su ON su.id = lin.unit_id
+         LEFT JOIN lineas ant ON ant.id = lin.linea_anterior_id
+         LEFT JOIN processes pant ON pant.id = ant.process_id
+        WHERE lin.id = ?
+        LIMIT 1`,
+      [id]
+    );
+    const linea = lineaRows?.[0];
+    if (!linea) {
+      throw new Error("La línea no existe.");
+    }
+    // Las que la suceden: varias es una obligacion que se partio.
+    const [sucesoras] = await this.pool.query(
+      `SELECT suc.id, suc.nombre, suc.process_id, ps.name AS process_name,
+              suc.effective_from::text AS effective_from
+         FROM lineas suc
+         INNER JOIN processes ps ON ps.id = suc.process_id
+        WHERE suc.linea_anterior_id = ?
+        ORDER BY suc.effective_from ASC, suc.id ASC`,
+      [id]
+    );
+    const [versiones] = await this.pool.query(
+      `SELECT pdv.id, pdv.linea_id, pdv.definition_version, pdv.status, pdv.description,
+              pdv.effective_from::text AS effective_from, pdv.effective_to::text AS effective_to,
+              (SELECT COUNT(*) FROM process_runs pr WHERE pr.process_definition_id = pdv.id) AS corridas
+         FROM process_definition_versions pdv
+        WHERE pdv.linea_id = ?
+        ORDER BY pdv.id`,
+      [id]
+    );
+    const [vinculos] = await this.pool.query(
+      `SELECT pdt.id, pdt.process_definition_id, pdt.edicion_id, pdt.sort_order, pdt.item_mode,
+              d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state
+         FROM vinculos pdt
+         INNER JOIN process_definition_versions pdv ON pdv.id = pdt.process_definition_id
+         INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
+         INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+        WHERE pdv.linea_id = ?
+        ORDER BY pdt.process_definition_id, pdt.sort_order ASC, pdt.id ASC`,
+      [id]
+    );
+    const [tiposDeLaLinea] = await this.pool.query(
+      `SELECT ppt.id, ppt.process_definition_id, ppt.term_type_id, ppt.is_active,
+              tt.code, tt.name
+         FROM process_definition_period_types ppt
+         INNER JOIN process_definition_versions pdv ON pdv.id = ppt.process_definition_id
+         INNER JOIN term_types tt ON tt.id = ppt.term_type_id
+        WHERE pdv.linea_id = ?
+        ORDER BY ppt.process_definition_id, tt.name ASC`,
+      [id]
+    );
+    // El catalogo entero de tipos de periodo: son los que el borrador puede marcar.
+    const [tiposDePeriodo] = await this.pool.query(
+      `SELECT tt.id, tt.code, tt.name
+         FROM term_types tt
+        WHERE tt.is_active = 1
+        ORDER BY tt.id ASC`
+    );
+    return {
+      linea,
+      sucesoras,
+      versiones: repartirPorVersion(versiones, { vinculos, tipos_de_periodo: tiposDeLaLinea }),
+      tipos_de_periodo: tiposDePeriodo,
+      siguiente_version: siguienteVersion(versiones)
     };
   }
 }

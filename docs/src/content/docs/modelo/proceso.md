@@ -132,6 +132,38 @@ copia `variation_key`. El detalle medido está en el frente 25 del plan.
 
 :::
 
+## Cómo se ve en la pantalla: el nodo es la línea
+
+En el mapa de procesos de `/admin` **el nodo es la línea**, no la configuración. Una persona reconoce
+«el informe del coordinador de carrera»; no reconoce «la 1.1.0». Hasta el **2026-12-02** el mapa
+dibujaba un nodo por cada fila de `process_definition_versions`: la línea del «Proceso por defecto»
+salía dos veces —una por versión— y una línea sin ninguna versión no salía.
+
+La configuración se ve **dentro** del nodo, como lo que es: **la versión** de la línea. El nodo dice
+quién debe y dónde, la versión que rige («v1.2.0 · vigente») y, si existe, la que se prepara
+(«v1.3.0 · en preparación»). Las retiradas no son nodos: se consultan en el modal. Una línea que
+obliga y no tiene versión vigente se avisa en ámbar, porque no reparte nada.
+
+De la línea cuelgan sus **entregables**: los vínculos de la versión que se muestra —la vigente y, si
+no hay, el borrador—. Y la **sucesión** (`linea_anterior_id`) se dibuja como una flecha distinta, en
+otro color y por debajo de la fila, sólo entre dos líneas que se estén viendo; cruza de un proceso a
+otro cuando la obligación cambió de proceso.
+
+El modal de la línea tiene cuatro pestañas, en el orden en que se entiende:
+
+| Pestaña | Qué contesta | Qué se puede hacer |
+|---|---|---|
+| **Línea** | Quién debe y dónde; desde cuándo obliga; a quién sucede y quién la sucede | Renombrarla. El quién y el dónde no se cambian: si la obligación pasa a otras manos, otra línea la sucede |
+| **Versión vigente** | Qué entrega (sus vínculos, con la edición y el modo de cada uno) y en qué tipos de periodo corre | Lanzarla. No se edita |
+| **Versión siguiente** | El borrador | Prepararlo —nace como copia de la vigente—, cambiar lo que entregará y sus periodos, y **activarlo**: entonces la vigente se retira. Mientras tanto la vigente sigue rigiendo |
+| **Anteriores** | Las versiones retiradas, cada una con lo que entregaba | Sólo se leen |
+
+Antes de activar, la pantalla dice qué le falta al borrador —al menos un entregable y un tipo de
+periodo, que son las dos condiciones del trigger de activación— y qué cambia respecto de la vigente.
+
+En la pantalla la palabra es **«versión»**. «Configuración» queda como el nombre de la tabla y de
+su listado en la administración.
+
 ## El tiempo: periodos y tipos de periodo
 
 Los procesos ocurren dentro de un **periodo** (`terms`): «Semestre 2026-1». Cada periodo es de un

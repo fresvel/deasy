@@ -412,9 +412,9 @@
     --color-serie-none: #94a3b8;
 
     /* Los tres del MAPA DE PROCESOS, que no son ciclicos sino fijos por lo que UNEN:
-       proceso->unidad, configuracion y plantilla. */
+       proceso->unidad, linea y plantilla. */
     --color-edge-proceso: #6366f1;
-    --color-edge-config: #94a3b8;
+    --color-edge-linea: #94a3b8;
     --color-edge-plantilla: #a78bfa;
 }
 

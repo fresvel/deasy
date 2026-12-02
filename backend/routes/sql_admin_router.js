@@ -49,6 +49,7 @@ import {
   getUnitAttachableProcesses,
   getProcessGraph,
   getProcessDetail,
+  getLineaDetail,
   createProcessWithParent,
   setProcessParent,
   addUnitPosition,
@@ -151,6 +152,8 @@ router.put(
 router.get("/processes/graph", requireSqlAdminPermission({ table: "processes", action: "leer" }), getProcessGraph);
 router.post("/processes/with-parent", requireSqlAdminPermission({ table: "processes", action: "crear" }), createProcessWithParent);
 router.get("/processes/:id/detail", requireSqlAdminPermission({ table: "processes", action: "leer" }), getProcessDetail);
+// La linea abierta en el mapa de procesos: ella, sus versiones y lo que cada una entrega.
+router.get("/lineas/:id/detail", requireSqlAdminPermission({ table: "lineas", action: "leer" }), getLineaDetail);
 router.patch("/processes/:id/parent", requireSqlAdminPermission({ table: "processes", action: "editar" }), setProcessParent);
 router.get("/units/graph", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getUnitGraph);
 router.post("/units/with-parent", requireSqlAdminPermission({ resource: "estructura", action: "crear" }), createUnitWithParent);

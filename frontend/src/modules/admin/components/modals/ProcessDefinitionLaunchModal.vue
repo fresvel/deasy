@@ -3,13 +3,13 @@
     controlled
     :open="open"
     labelled-by="processDefinitionLaunchModalLabel"
-    title="Lanzar configuración de proceso"
+    title="Lanzar la versión vigente"
     size="lg"
     @close="close"
   >
     <div class="flex flex-col gap-4">
       <div v-if="definition" class="deasy-card px-4 py-3 text-sm">
-        <span class="font-semibold text-body">Configuración:</span>
+        <span class="font-semibold text-body">Línea y versión:</span>
         <span class="ml-1 text-icon">{{ definition.name || `#${definition.id}` }}</span>
       </div>
 
@@ -17,7 +17,7 @@
 
       <template v-else>
         <div v-if="!periodTypes.length" class="text-sm text-muted italic">
-          Esta configuración no tiene tipos de periodo activos. Defínelos en "Periodos del proceso" antes de lanzar.
+          Esta versión no corre en ningún tipo de periodo. Márcalos en la versión siguiente de la línea antes de lanzar.
         </div>
 
         <template v-else>
@@ -62,8 +62,8 @@
         </template>
 
         <div class="flex flex-col gap-2">
-          <span class="deasy-overline">Historial de corridas</span>
-          <AppEmpty v-if="!runs.length">Sin corridas registradas.</AppEmpty>
+          <span class="deasy-overline">Lanzamientos anteriores</span>
+          <AppEmpty v-if="!runs.length">Sin lanzamientos registrados.</AppEmpty>
           <ul v-else class="flex flex-col gap-2 m-0 p-0 list-none">
             <li
               v-for="run in runs"
@@ -182,7 +182,7 @@ const launch = async (relaunch) => {
     emit("notify", {
       kind: "error",
       title: relaunch ? "No se pudo relanzar" : "No se pudo lanzar",
-      message: error?.response?.data?.error || error?.response?.data?.message || "Error al lanzar la configuración."
+      message: error?.response?.data?.error || error?.response?.data?.message || "No se pudo lanzar la versión."
     });
   } finally {
     busy.value = false;

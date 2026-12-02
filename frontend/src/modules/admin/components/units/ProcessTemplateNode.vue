@@ -12,14 +12,10 @@
 
     <!-- LAS ACCIONES, A LA DERECHA Y EN AZUL (dueño, 2026-11-27). De un entregable no cuelga nada,
          así que no tiene punto de conexión. No hay «entregable hermano»: un entregable se agrega
-         desde la configuración, que es de quien cuelga. Lo que queda parte de ÉSTE, y va cuadrado. -->
+         desde la línea, que es de quien cuelga. Lo que queda parte de ÉSTE, y va cuadrado.
+         «Versionar» y «actualizar la plantilla» ya no están aquí (2026-12-02): estaban dos veces
+         —en el nodo y en su modal—, y cambiar de edición tiene un solo punto de entrada, el modal. -->
     <div v-if="hover && data.editable" class="nodrag nopan graph-node__toolbar graph-node__toolbar--sm">
-      <button v-if="data.parentConfigStatus === 'active'" type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Actualizar plantilla (nueva versión de plantilla + configuración, publica y activa juntas)" aria-label="Actualizar plantilla" @click.stop="data.onGuidedUpdate?.(data)">
-        <IconRefresh class="h-3.5 w-3.5" />
-      </button>
-      <button type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Versionar entregable (crea una versión en borrador)" aria-label="Versionar entregable" @click.stop="data.onVersion?.(data)">
-        <IconGitBranch class="h-3.5 w-3.5" />
-      </button>
       <button type="button" class="graph-node__punto graph-node__punto--cuadrado graph-node__punto--en-fila" title="Crear un entregable a partir de este" aria-label="Crear un entregable a partir de este" @click.stop="data.onClone?.(data)">
         <IconCopy class="h-3.5 w-3.5" />
       </button>
@@ -43,7 +39,7 @@
       <IconAlertTriangle
         v-if="isUnhealthy"
         class="h-3.5 w-3.5 shrink-0 text-warning"
-        :title="`La configuración activa usa una versión ${stateLabel.toLowerCase()} (no publicada) de este entregable. Publica una versión o usa la publicada.`"
+        :title="`La versión vigente de la línea usa una edición ${stateLabel.toLowerCase()} (no publicada) de este entregable. Ábrelo para cambiarla.`"
       />
     </p>
   </div>
@@ -53,7 +49,7 @@
 import { tonoCicloVida, etiquetaCicloVida } from "@/shared/utils/estadoTono.js";
 import { Handle, Position } from "@vue-flow/core";
 import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
-import { IconGitBranch, IconCopy, IconRefresh, IconAlertTriangle } from "@tabler/icons-vue";
+import { IconCopy, IconAlertTriangle } from "@tabler/icons-vue";
 import { computed } from "vue";
 
 const props = defineProps({

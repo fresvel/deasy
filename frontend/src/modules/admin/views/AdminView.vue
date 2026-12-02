@@ -629,7 +629,7 @@ const tarjetaDeItem = (group, item) => {
 const tarjetaDelMapaDeProcesos = () => ({
   key: "mapa-de-procesos",
   title: "Mapa de procesos",
-  description: "El mapa de los procesos, sus configuraciones y los entregables de cada una.",
+  description: "El mapa de los procesos, sus líneas y los entregables de cada una.",
   icon: ilustracionDe("mapa-de-procesos"),
   abrir: () => navigateToTable("processes", PROCESS_GRAPH_SLUG)
 });

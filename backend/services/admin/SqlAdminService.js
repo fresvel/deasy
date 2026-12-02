@@ -975,6 +975,7 @@ export default class SqlAdminService {
   createProcessWithParent(...args) { return this.processGraph.createProcessWithParent(...args); }
   getProcessDetail(...args) { return this.processGraph.getProcessDetail(...args); }
   getProcessGraph(...args) { return this.processGraph.getProcessGraph(...args); }
+  getLineaDetail(...args) { return this.processGraph.getLineaDetail(...args); }
   setProcessParent(...args) { return this.processGraph.setProcessParent(...args); }
 
   // --- Delegadores a TemplateLifecycleService (Extract Class, cut #8) ----------------------------

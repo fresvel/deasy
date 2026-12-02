@@ -146,7 +146,7 @@ const META = {
   "serie-siete":    ["#ffffff", 3.0, "rueda de series · 7"],
   "serie-none":     ["#ffffff", 3.0, "arista sin tipo de relacion resuelto"],
   "edge-proceso":   ["#ffffff", 3.0, "arista proceso → unidad (mapa de procesos)"],
-  "edge-config":    ["#ffffff", 3.0, "arista de configuracion (mapa de procesos)"],
+  "edge-linea":     ["#ffffff", 3.0, "arista de linea (mapa de procesos)"],
   "edge-plantilla": ["#ffffff", 3.0, "arista de plantilla (mapa de procesos)"],
   "white":          ["#ffffff", 1.0, "el fondo del sistema"],
   "navy-deep":      ["#ffffff", 1.0, "fondo oscuro de la barra lateral"],
@@ -266,7 +266,7 @@ const BASE = {
      la rueda para que cumpla es una decision de diseño y va aparte. */
   "serie-uno": 4.47, "serie-dos": 2.77, "serie-tres": 2.54, "serie-cuatro": 2.15,
   "serie-cinco": 3.53, "serie-seis": 4.23, "serie-siete": 2.49, "serie-none": 2.56,
-  "edge-proceso": 4.47, "edge-config": 2.56, "edge-plantilla": 2.72,
+  "edge-proceso": 4.47, "edge-linea": 2.56, "edge-plantilla": 2.72,
 };
 
 if (process.argv.includes("--gate")) {

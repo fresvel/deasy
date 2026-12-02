@@ -36,7 +36,7 @@ Se usan **solo** en el modulo admin, para dos grafos interactivos:
 
 - **Organigrama de unidades** — `modules/admin/components/units/UnitGraphView.vue` (55 KB), con nodos y aristas propios (`UnitNode.vue`, `UnitEdge.vue`).
 
-- **Mapa de procesos** — `ProcessGraphView.vue` (52 KB), con `ProcessNode.vue`, `ProcessConfigNode.vue` y `ProcessTemplateNode.vue`.
+- **Mapa de procesos** — `ProcessGraphView.vue`, con `ProcessNode.vue`, `ProcessLineaNode.vue` y `ProcessTemplateNode.vue`; el modal de una línea es `LineaModal.vue` y lo que el nodo y el modal dicen de ella sale de `lineaDelGrafo.js`, que es puro y tiene su test.
 
 `dagre` calcula el layout jerarquico de arriba a abajo automáticamente, así no hay que posicionar nodos a mano. Ambos se cargan con `defineAsyncComponent(() => import(...))`, de modo que Vue Flow y dagre **quedan fuera del bundle inicial** y solo se descargan al abrir esas dos pantallas.
 

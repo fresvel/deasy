@@ -1,6 +1,7 @@
 import { computed, ref } from "vue";
 import { processDefinitionAdminService } from "@/modules/admin/services/ProcessDefinitionAdminService";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
+import { rotuloDeTodas } from "@/modules/admin/components/units/lineaDelGrafo.js";
 
 // Pasos del wizard guiado de proceso (de la creación a la activación).
 //
@@ -32,9 +33,8 @@ export const LINEA_SCOPE_LABELS = {
 // «TODAS» PUEDE ACOTARSE POR NATURALEZA (frente 28): sólo las unidades jerárquicas, sólo los órganos
 // colegiados, o sin acotar. Sin acotar se dice entero, para que quien la elija sepa que alcanza
 // también a los órganos.
-export const rotuloDeTodas = (naturaleza) =>
-  ({ jerarquica: "Todas las unidades jerárquicas", colegiado: "Todos los órganos colegiados" })[String(naturaleza || "")]
-    || "Todas las unidades y órganos";
+// Vive en `lineaDelGrafo.js`, que es puro: el mapa de procesos lo dice igual y no carga el asistente.
+export { rotuloDeTodas };
 
 const slugify = (value, maxLength = 80) =>
   String(value || "")

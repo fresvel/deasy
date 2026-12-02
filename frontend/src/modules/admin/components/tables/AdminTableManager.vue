@@ -144,15 +144,12 @@
       ref="processGraphRef"
       :editable="canUpdateCurrentTable"
       class="mb-2"
-      @open-config-wizard="openConfigWizardFromGraph"
-      @edit-config="editConfigFromGraph"
       @launch-config="launchConfigFromGraph"
-      @version-config="versionConfigFromGraph"
       @version-template="versionTemplateFromGraph"
       @open-template-editor="openTemplateEditorFromGraph"
       @guided-update-template="openGuidedTemplateUpdate"
       @notify="showFeedbackToast"
-      @add-template="addTemplateFromGraph"
+      @create-template="createTemplateFromGraph"
       @clone-template="cloneTemplateFromGraph"
       @go-back="handleGoBack"
     />
@@ -2824,10 +2821,14 @@ const handleDraftArtifactClose = () => {
   } else if (shouldReturnToPackages) {
     returnToDefinitionArtifactsAfterEdit();
   }
+  volverALaLineaDelMapa();
 };
 
 const handleDraftArtifactSubmit = async () => {
   const createdRow = await submitDraftArtifact();
+  if (createdRow?.id) {
+    await volverALaLineaDelMapa();
+  }
   // Edición desde Paquetes: al guardar correctamente, vuelve a la gestión de plantillas y refresca.
   if (!draftArtifactFkCreateMode.value && draftArtifactReturnToPackages.value && createdRow?.id) {
     await returnToDefinitionArtifactsAfterEdit();
@@ -3298,12 +3299,6 @@ const handleProcessWizardClose = async () => {
   if (unitGraphMode.value) {
     await unitGraphRef.value?.refreshProcesses?.();
   }
-  // Si se abrió desde el mapa de procesos, recarga el grafo y reabre el drawer del proceso.
-  if (processGraphMode.value && processGraphReturnId.value) {
-    const pid = processGraphReturnId.value;
-    processGraphReturnId.value = null;
-    await processGraphRef.value?.reopenDetail(pid);
-  }
   if (props.table?.table === "process_definition_versions") {
     await fetchRows();
   }
@@ -3393,58 +3388,35 @@ const openProcessWizardFromScratch = async () => {
   await openProcessWizard();
 };
 
-// --- Mapa de procesos: acciones del drawer (un modal a la vez). El grafo cierra su drawer y delega aquí;
-// al cerrarse el wizard/lanzamiento se reabre el drawer vía processGraphRef.reopenDetail(processGraphReturnId).
-const processGraphReturnId = ref(null);
-
-const openConfigWizardFromGraph = async ({ processId, processName } = {}) => {
-  processGraphReturnId.value = processId || null;
-  processWizardReadonly.value = false;
-  processDefinitionCloneSourceId.value = "";
-  await openProcessWizard({
-    processRow: processId ? { id: processId, name: processName || `Proceso ${processId}` } : null
-  });
+// --- Mapa de procesos: lo que el modal de una línea abre AQUÍ (un modal a la vez). El mapa cierra
+// el suyo y delega; al cerrarse lo de aquí, se le pide que reabra la línea donde estaba.
+//
+// Aquí había además cuatro entradas al asistente de cuatro pasos —crear, editar, versionar y el
+// gestor de plantillas de una configuración—: desde el frente 25, P5, todo eso se hace dentro del
+// modal de la línea, que prepara la versión siguiente sin salir del mapa.
+const mapaVuelveALaLinea = ref(false);
+const volverALaLineaDelMapa = async () => {
+  if (!processGraphMode.value || !mapaVuelveALaLinea.value) return;
+  mapaVuelveALaLinea.value = false;
+  await processGraphRef.value?.reopenLinea?.();
 };
 
-const editConfigFromGraph = async ({ processId, definition, step = "definition", readonly = false } = {}) => {
+const launchConfigFromGraph = async ({ definition } = {}) => {
   if (!definition?.definition_id) return;
-  processGraphReturnId.value = processId || null;
-  await openProcessDefinitionWizard(
-    {
-      id: definition.definition_id,
-      name: definition.definition_name,
-      process_id: processId,
-      process_name: definition.process_name,
-      status: definition.status,
-      linea_nombre: definition.linea_nombre,
-      definition_version: definition.definition_version,
-      linea_id: definition.linea_id
-    },
-    { step, readonly }
-  );
-};
-
-const launchConfigFromGraph = async ({ processId, definition } = {}) => {
-  if (!definition?.definition_id) return;
-  processGraphReturnId.value = processId || null;
+  mapaVuelveALaLinea.value = true;
   await processDefinitionLaunchModal.value?.openModal({
     id: definition.definition_id,
     name: definition.definition_name
   });
 };
 
-// Versionar una configuración desde su nodo: abre el wizard de nueva versión (clona la definición).
-const versionConfigFromGraph = async ({ processId, definition } = {}) => {
-  if (!definition?.definition_id) return;
-  processGraphReturnId.value = processId || null;
-  await openProcessDefinitionVersionWizard({
-    id: definition.definition_id,
-    process_id: processId,
-    process_name: definition.process_name,
-    linea_id: definition.linea_id,
-    linea_nombre: definition.linea_nombre,
-    definition_version: definition.definition_version
-  });
+// Una plantilla nueva para el borrador de una línea: el editor de plantillas, ya enlazado a esa
+// versión. Al guardarla queda vinculada, y la línea se reabre en «Versión siguiente».
+const createTemplateFromGraph = async ({ definitionId } = {}) => {
+  if (!definitionId) return;
+  mapaVuelveALaLinea.value = true;
+  draftArtifactPreselectDefinitionId.value = String(definitionId);
+  await openDraftArtifactModal(null, { force: true, preselectDefinitionId: draftArtifactPreselectDefinitionId.value });
 };
 
 // --- Versionado de plantillas con diálogo de nivel (Parche/Menor/Mayor), reutilizado por tabla y grafo ---
@@ -3614,40 +3586,11 @@ const finishGuidedTemplateUpdate = async () => {
   }
 };
 
-// Agregar entregable desde el grafo: abre el gestor de plantillas de esa configuración (modal enfocado
-// "Plantillas del proceso", NO el wizard de proceso). Desde ahí se crea/selecciona la plantilla.
-const addTemplateFromGraph = async ({ definition } = {}) => {
-  const id = definition?.definition_id || definition?.id;
-  if (!id) return;
-  processGraphReturnId.value = definition?.process_id || null;
-  await openDefinitionArtifactsManager(
-    {
-      id,
-      status: definition?.status,
-      name: definition?.definition_name,
-      linea_nombre: definition?.linea_nombre,
-      definition_version: definition?.definition_version,
-      process_id: definition?.process_id,
-      process_name: definition?.process_name
-    },
-    { showModal: true }
-  );
-};
-
-// Al cerrar/aceptar el gestor de plantillas: si vino del grafo, recarga el grafo para reflejar el cambio.
-const reloadGraphAfterArtifacts = async () => {
-  if (processGraphMode.value && processGraphReturnId.value) {
-    processGraphReturnId.value = null;
-    await processGraphRef.value?.reloadGraph?.();
-  }
-};
-const handleDefinitionArtifactsManagerClose = async () => {
+const handleDefinitionArtifactsManagerClose = () => {
   closeDefinitionArtifactsManager();
-  await reloadGraphAfterArtifacts();
 };
-const handleDefinitionArtifactsManagerAccept = async () => {
+const handleDefinitionArtifactsManagerAccept = () => {
   acceptDefinitionArtifactsManager();
-  await reloadGraphAfterArtifacts();
 };
 
 // Crear un entregable a partir de otro: precarga el modal en modo creación con los datos del origen
@@ -3669,13 +3612,8 @@ const cloneTemplateFromGraph = async ({ templateArtifactId, definitionId } = {})
   await openDraftArtifactModal(null, { force: true, preselectDefinitionId: definitionId ? String(definitionId) : "", cloneFrom: source });
 };
 
-// Reabre el drawer del proceso tras cerrar el modal de lanzamiento (solo si vino del grafo).
-const handleProcessGraphLaunchClose = async () => {
-  if (!processGraphMode.value || !processGraphReturnId.value) return;
-  const pid = processGraphReturnId.value;
-  processGraphReturnId.value = null;
-  await processGraphRef.value?.reopenDetail(pid);
-};
+// Reabre la línea tras cerrar el modal de lanzamiento (sólo si se abrió desde el mapa).
+const handleProcessGraphLaunchClose = () => volverALaLineaDelMapa();
 
 const openProcessDefinitionWizard = async (row, { step = "definition", readonly = false } = {}) => {
   if (!row?.id) {
