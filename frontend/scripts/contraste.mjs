@@ -153,6 +153,12 @@ const META = {
   /* [2026-11-27] El marco oscuro: el fondo de la barra superior y de la lateral. Es un FONDO, así
      que lleva 1.0 como los otros; su texto va con blanco y alfa (`--chrome-texto`). */
   "chrome":         ["#ffffff", 1.0, "fondo oscuro del marco: barra superior y lateral"],
+  /* [2026-12-02] Arriba de la cabecera de los modales, sobre el marco oscuro (`--color-chrome`,
+     gray-900): separa el modal de la barra superior, así que es un límite y pide 3:1. */
+  "dialogo-acento": ["#101828", 3.0, "acento de la cabecera de modal, sobre el marco oscuro"],
+  /* [2026-12-02] El marco con un modal abierto. Es un FONDO, y además queda bajo el velo:
+     lleva 1.0 como `chrome`. */
+  "chrome-en-pausa": ["#ffffff", 1.0, "fondo del marco mientras hay un modal abierto"],
   "gold":           ["#ffffff", 1.0, "acento decorativo"],
 };
 
@@ -253,7 +259,7 @@ const BASE = {
   "body": 10.46, "muted": 7.69, "icon": 7.69, "line": 1.24, "line-strong": 1.47,
   "surface": 1.05, "success": 5.41, "danger": 4.83, "danger-ink": 6.05, "warning": 5.43,
   "pending": 5.52, /* `action-upload` estuvo aqui con 11.45. Murio en F4 (2026-08-16) con su variante. */
-  "white": 1.00, "navy-deep": 17.84, "chrome": 17.75, "gold": 2.10,
+  "white": 1.00, "navy-deep": 17.84, "chrome": 17.75, "gold": 2.10, "dialogo-acento": 9.12, "chrome-en-pausa": 2.58,
   /* [2026-08-20 · F8] Las once aristas de grafo. **SIETE NO LLEGAN A 3:1**, y no es una regresion
      de hoy: median exactamente esto cuando eran hex dentro de `UnitGraphView.vue` y
      `ProcessGraphView.vue`. Lo que cambia es que ahora se ven y el trinquete las sujeta. Repintar

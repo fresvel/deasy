@@ -66,7 +66,7 @@
     .deasy-dialog-root .deasy-dialog-header {
         background: var(--color-chrome);
         border-bottom: 0;
-        box-shadow: none;
+        box-shadow: var(--dialogo-cabecera-acento);
     }
 
     /* 📌 Aqui reponia el color del titulo por contexto. Sobra desde que `.deasy-title` lo
@@ -84,7 +84,21 @@
     /* LA CABECERA VA EN EL COLOR DEL NAVBAR (dueño, 2026-12-01): `--color-chrome`, con lo de
        encima en el blanco con alfa del marco (`--chrome-texto`, `--chrome-texto-suave`). Antes,
        la franja gris `--color-surface`. */
+    /* EL ACENTO DE ARRIBA Y DE LA IZQUIERDA (dueño, 2026-12-02): con el velo encima, la barra
+       superior queda en el mismo color que esta cabecera (1.0:1) y un modal alto parecía pegado
+       al navbar. Se probó la cabecera entera en azul de marca y no gustó. Queda el marco, y un azul
+       claro de marca, casi lavanda (`--color-dialogo-acento`), que entra por arriba y por la izquierda
+       y se funde en unos 5 px (se afinó desde 8 px a petición del dueño).
+
+       Es una sombra interior y no dos degradados: la sombra sigue el redondeo de la esquina y los
+       degradados no (el dueño lo pidió así). Por eso la cabecera hereda el radio de arriba del
+       panel; sin él la sombra sería recta y el panel la recortaría. Lo declaran las dos reglas de
+       la cabecera, porque la de `.deasy-dialog-root` (0,2,0) quitaba la sombra. */
     .deasy-dialog-header {
+        --dialogo-cabecera-acento: inset 3px 3px 4px -2px var(--color-dialogo-acento);
+        border-top-left-radius: inherit;
+        border-top-right-radius: inherit;
+        box-shadow: var(--dialogo-cabecera-acento);
         min-height: 3.75rem;
         background: var(--color-chrome);
         border-bottom: 0;

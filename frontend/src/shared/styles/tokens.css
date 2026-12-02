@@ -292,6 +292,15 @@
        Es el mismo gris que los titulares, con nombre propio porque significa otra cosa: el día
        que el marco cambie de tono no deben cambiar los títulos. Genera `bg-chrome`. */
     --color-chrome: var(--color-gray-900);
+    /* EL ACENTO DE LA CABECERA DE LOS MODALES (dueño, 2026-12-02): el azul de arriba del degradado
+       que separa un modal de la barra superior velada (el token, 9.12:1 contra ella; pintado como
+       sombra interior fina, el canto da 3.93:1, medido 2026-12-02). Se probaron el primario, la
+       cabecera entera en azul de marca y `brand-400`; el dueño eligió este, casi lavanda. */
+    --color-dialogo-acento: var(--color-brand-300);
+    /* EL MARCO MIENTRAS HAY UN MODAL ABIERTO (dueño, 2026-12-02): la barra superior y el aside
+       pasan a este gris. Bajo el velo queda en #565f71, 2.76:1 contra la cabecera del modal, que
+       sigue en `--color-chrome`; los grises más oscuros no se distinguían (1.27 a 1.85). */
+    --color-chrome-en-pausa: var(--color-gray-400);
     --color-strong: var(--color-gray-800);  /* 11.87 -> 14.70 */
     --color-body: var(--color-gray-700);    /*  9.91 -> 10.46 */
     /* ⚠️ ESTOS DOS TIENEN EL MISMO VALOR Y NO SON UN DUPLICADO. Se midio el 2026-08-17 buscando
@@ -611,5 +620,20 @@
   --type-size: 1rem;
   --type-leading: 1.5;
   --type-leading-heading: 1.2;
+}
+
+/* EL MARCO EN PAUSA (dueño, 2026-12-02): con un modal abierto, `modalController.js` pone
+   `deasy-marco-en-pausa` en `<html>` y el marco pasa a `--color-chrome-en-pausa`. Se cambia el
+   token y no cada regla, porque el marco lo pintan seis sitios (barra superior, aside, su panel,
+   el fondo del layout…). Dentro del modal se repone el de siempre: su cabecera usa el mismo token
+   y tiene que seguir oscura. El filtro de grises está en `layout.css`. */
+@layer base {
+  .deasy-marco-en-pausa {
+    --color-chrome: var(--color-chrome-en-pausa);
+  }
+
+  .deasy-marco-en-pausa .deasy-dialog-root {
+    --color-chrome: var(--color-gray-900);
+  }
 }
 /* stylelint-enable color-no-hex */

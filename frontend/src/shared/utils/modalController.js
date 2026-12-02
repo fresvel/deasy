@@ -64,11 +64,33 @@ const topVisibleModalZIndex = (exclude) => {
 export const elevarSobreLoVisible = (elemento) => {
     if (!elemento || typeof document === 'undefined') return;
     elemento.style.zIndex = String(topVisibleModalZIndex(elemento) + 1);
+    marcarMarco(true);
 };
 
 export const liberarAltura = (elemento) => {
     if (!elemento) return;
     elemento.style.zIndex = '';
+    marcarMarco(hayOtroModalVisible(elemento));
+};
+
+/* EL MARCO EN PAUSA (dueño, 2026-12-02). Mientras haya un modal abierto, `<html>` lleva
+   `deasy-marco-en-pausa` y el CSS pasa la barra superior y el aside a gris (`layout.css`): con el
+   velo encima, el marco casi negro quedaba en el mismo color que la cabecera del modal (1.0:1).
+   Va aquí porque las dos mitades del sistema de modales pasan por este par al abrir y al cerrar.
+   Al cerrar, el que se cierra todavía puede estar visible (Vue aplica `hidden` en el render
+   siguiente), por eso se le excluye al contar. */
+const CLASE_MARCO_EN_PAUSA = 'deasy-marco-en-pausa';
+
+const hayOtroModalVisible = (exclude) => {
+    if (typeof document === 'undefined') return false;
+    return [...document.querySelectorAll('.deasy-dialog-root')].some(
+        (el) => el !== exclude && getComputedStyle(el).display !== 'none'
+    );
+};
+
+const marcarMarco = (enPausa) => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle(CLASE_MARCO_EN_PAUSA, enPausa);
 };
 
 class ModalController {

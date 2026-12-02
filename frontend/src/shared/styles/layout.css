@@ -130,6 +130,16 @@
         @apply sticky top-0 z-(--z-barra-superior) flex h-(--alto-barra-superior) w-full flex-col justify-center bg-chrome text-body;
     }
 
+    /* EL MARCO EN PAUSA (dueño, 2026-12-02): con un modal abierto, `modalController.js` pone
+       `deasy-marco-en-pausa` en `<html>` y el marco —la barra superior, el aside y el fondo del
+       layout, que es lo que asoma en la esquina del contenido— pasa a gris, con su contenido en
+       escala de grises. El modal queda como lo único con color. El cambio de color es del token
+       (`tokens.css`, al final): el marco lo pintan seis sitios. Aquí sólo el filtro. */
+    .deasy-marco-en-pausa .deasy-barra-superior,
+    .deasy-marco-en-pausa .deasy-menu-lateral {
+        filter: grayscale(1);
+    }
+
     .deasy-barra-superior__tarjeta {
         @apply mx-auto flex h-full w-full max-w-[2560px] items-center gap-2 pl-3 pr-4 sm:gap-3;
     }
