@@ -4,7 +4,7 @@ import { logChatInfo } from "./chat_logging.js";
 /**
  * Publica eventos de chat en tiempo real a través del gateway de WebSockets
  * (Socket.IO). Sustituye al antiguo broker EMQX: los topics MQTT se mapean a
- * rooms de Socket.IO (conversation:{id}, user:{id}, process:{id}).
+ * rooms de Socket.IO (conversation:{id}, chat:user:{id}, process:{id}).
  *
  * Se conserva la firma pública `publishMessageCreated(payload)` y su retorno
  * `{ published, publications }` para no tocar a quienes lo consumen
@@ -64,7 +64,7 @@ export default class ChatRealtimePublisherService {
     this.gateway.emitToConversation(conversationId, "chat.message.created", envelope);
     publications.push({ room: `conversation:${conversationId}`, event: "chat.message.created" });
 
-    // Notificación dirigida a cada destinatario (room user:{personId}).
+    // Notificación dirigida a cada destinatario (room chat:user:{personId}, sólo con `chat.leer`).
     const uniqueRecipientIds = Array.from(
       new Set(
         (payload.recipient_person_ids || [])
@@ -74,7 +74,7 @@ export default class ChatRealtimePublisherService {
     );
 
     for (const recipientPersonId of uniqueRecipientIds) {
-      this.gateway.emitToUser(recipientPersonId, "chat.notification.created", {
+      this.gateway.emitChatToUser(recipientPersonId, "chat.notification.created", {
         event: "chat.notification.created",
         conversation_id: conversationId,
         message_id: messageId,
@@ -82,7 +82,7 @@ export default class ChatRealtimePublisherService {
         title: payload?.conversation?.title || "Chat del proceso",
         body: payload?.message?.content || "Nuevo mensaje"
       });
-      publications.push({ room: `user:${recipientPersonId}`, event: "chat.notification.created" });
+      publications.push({ room: `chat:user:${recipientPersonId}`, event: "chat.notification.created" });
     }
 
     // Thread del proceso, si la conversación está ligada a uno.

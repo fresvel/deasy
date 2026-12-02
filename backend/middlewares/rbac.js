@@ -1,11 +1,12 @@
 import RbacService from "../services/auth/RbacService.js";
 import {
   actionForHttpMethod,
-  OPERATIVE_READ_ROLES,
-  OPERATIVE_WRITE_ROLES,
+  CONFIG_RESOURCES,
+  PERMISO_SOBRE_OTRO,
   resolveTableResource,
   tienePerfilDeGestion
 } from "../config/rbacPolicy.js";
+import { PERMISSION_CATALOG } from "../config/rbacCatalog.js";
 import { SQL_TABLE_MAP } from "../config/sqlTables.js";
 
 let _rbacService = null;
@@ -13,15 +14,8 @@ const rbacService = () => (_rbacService ??= new RbacService());
 
 const getAuthenticatedUserId = (req) => Number(req.user?.uid || req.auth?.userId || 0);
 
-const hasAnyRole = (access, roles = []) => rbacService().hasAnyRole(access, roles);
 const can = (access, resource, action) => rbacService().can(access, resource, action);
-const hasPermissionOrManage = (access, permissionCode) => {
-  const [resource, action] = String(permissionCode || "").split(".");
-  if (!resource || !action) {
-    return rbacService().hasPermission(access, permissionCode);
-  }
-  return can(access, resource, action);
-};
+const tienePermiso = (access, permissionCode) => rbacService().hasPermission(access, permissionCode);
 
 const deny = (res, message = "No tienes permisos para realizar esta accion.") =>
   res.status(403).json({ message });
@@ -62,8 +56,8 @@ export const requirePermissions = (requirements, options = {}) => async (req, re
     const required = Array.isArray(requirements) ? requirements : [requirements];
     const validRequired = required.filter(Boolean);
     const isAllowed = options.all
-      ? validRequired.every((permission) => hasPermissionOrManage(context.access, permission))
-      : validRequired.some((permission) => hasPermissionOrManage(context.access, permission));
+      ? validRequired.every((permission) => tienePermiso(context.access, permission))
+      : validRequired.some((permission) => tienePermiso(context.access, permission));
 
     if (isAllowed) {
       next();
@@ -77,76 +71,82 @@ export const requirePermissions = (requirements, options = {}) => async (req, re
   }
 };
 
-export const requireAnyRole = (roles = []) => async (req, res, next) => {
-  try {
-    const context = await ensureAccessContext(req, res);
-    if (!context) return;
-
-    if (hasAnyRole(context.access, roles)) {
-      next();
-      return;
-    }
-
-    deny(res);
-  } catch (error) {
-    console.error("Error validando rol:", error);
-    res.status(500).json({ message: "No se pudo validar el rol." });
-  }
+// ── LO PROPIO Y LO DE OTRA PERSONA: UNA SOLA REGLA (F33.P2.T4) ──────────────────────────────────
+//
+// Pasa el DUEÑO del recurso con su permiso de lo propio (`mis_tareas.leer`), o quien tenga el permiso
+// de CONFIGURACION que cubre lo de otros (`ejecucion.leer`). Nada mas: ni nombres ni codigos de rol.
+// Hasta el 2026-12-01 cada uno de los cuatro middlewares de abajo llevaba su propio escape por rol
+// (una lista de roles «elevados» de lectura y otra de escritura), y tres rutas de `user_router`
+// pasaban la suya a mano.
+//
+// El permiso ajeno sale de `PERMISO_SOBRE_OTRO` (config/rbacCatalog.js), salvo que la ruta declare
+// otro (el escaneo del documento: `datos_sensibles`). Un permiso propio sin equivalente ajeno no se
+// abre a nadie sobre lo de otro.
+export const puedeSobrePersona = (access, { esDueno, propio, ajeno = PERMISO_SOBRE_OTRO[propio] }) => {
+  if (esDueno === true && tienePermiso(access, propio)) return true;
+  return Boolean(ajeno) && tienePermiso(access, ajeno);
 };
 
-export const requireRouteUserAccess = ({
-  idParam = "id",
-  resource = "mi_cuenta",
-  action = "leer",
-  elevatedRoles = action === "leer" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
-} = {}) => async (req, res, next) => {
-  try {
-    const context = await ensureAccessContext(req, res);
-    if (!context) return;
+const PERMISOS_DEL_CATALOGO = new Set(PERMISSION_CATALOG.map((permiso) => permiso.code));
+const PREFIJOS_DE_CONFIGURACION = CONFIG_RESOURCES.map((recurso) => `${recurso}.`);
 
-    const routeUserId = Number(req.params?.[idParam] || 0);
-    const isOwner = routeUserId && Number(context.userId) === routeUserId;
-    const isElevated = hasAnyRole(context.access, elevatedRoles);
-    const hasResourcePermission = can(context.access, resource, action);
-
-    if ((isOwner && hasResourcePermission) || (isElevated && hasResourcePermission)) {
-      next();
-      return;
-    }
-
-    deny(res);
-  } catch (error) {
-    console.error("Error validando acceso por usuario:", error);
-    res.status(500).json({ message: "No se pudo validar acceso del usuario." });
+// Se comprueba AL DECLARAR la ruta: un permiso mal escrito no puede llegar a abrir nada en ejecucion.
+const permisoDeRuta = (codigo, debeSerDeConfiguracion) => {
+  if (!PERMISOS_DEL_CATALOGO.has(codigo)) {
+    throw new Error(`El permiso ${codigo} no existe en el catalogo RBAC.`);
   }
+  if (debeSerDeConfiguracion && !PREFIJOS_DE_CONFIGURACION.some((prefijo) => codigo.startsWith(prefijo))) {
+    throw new Error(`Lo de otra persona se abre con un permiso de configuracion, y ${codigo} no lo es.`);
+  }
+  return codigo;
 };
 
-export const requireCedulaAccess = ({
-  cedulaParam = "cedula",
-  resource = "mi_cuenta",
-  action = "leer",
-  elevatedRoles = action === "leer" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
-} = {}) => async (req, res, next) => {
-  try {
-    const context = await ensureAccessContext(req, res);
-    if (!context) return;
-
-    const targetCedula = String(req.params?.[cedulaParam] || "").trim();
-    const isOwner = targetCedula && String(context.cedula || "").trim() === targetCedula;
-    const isElevated = hasAnyRole(context.access, elevatedRoles);
-    const hasResourcePermission = can(context.access, resource, action);
-
-    if ((isOwner && hasResourcePermission) || (isElevated && hasResourcePermission)) {
-      next();
-      return;
+// `esDueno(req, context)` es lo UNICO que cambia entre los cuatro middlewares de abajo: como se
+// reconoce al dueño en la URL (id de cuenta, cedula, id de persona).
+const requireSobrePersona = ({ esDueno, resource, action, ajeno, etiqueta }) => {
+  const propio = permisoDeRuta(`${resource}.${action}`, false);
+  const permisoAjeno = permisoDeRuta(ajeno ?? PERMISO_SOBRE_OTRO[propio] ?? "", true);
+  return async (req, res, next) => {
+    try {
+      const context = await ensureAccessContext(req, res);
+      if (!context) return;
+      if (puedeSobrePersona(context.access, { esDueno: esDueno(req, context), propio, ajeno: permisoAjeno })) {
+        next();
+        return;
+      }
+      deny(res);
+    } catch (error) {
+      console.error(`Error validando acceso por ${etiqueta}:`, error);
+      res.status(500).json({ message: "No se pudo validar acceso del usuario." });
     }
-
-    deny(res);
-  } catch (error) {
-    console.error("Error validando acceso por cedula:", error);
-    res.status(500).json({ message: "No se pudo validar acceso del usuario." });
-  }
+  };
 };
+
+const mismoEntero = (a, b) => {
+  const objetivo = Number(a);
+  return Number.isInteger(objetivo) && objetivo > 0 && objetivo === Number(b);
+};
+
+export const requireRouteUserAccess = ({ idParam = "id", resource = "mi_cuenta", action = "leer", ajeno } = {}) =>
+  requireSobrePersona({
+    esDueno: (req, context) => mismoEntero(req.params?.[idParam], context.userId),
+    resource,
+    action,
+    ajeno,
+    etiqueta: "usuario"
+  });
+
+export const requireCedulaAccess = ({ cedulaParam = "cedula", resource = "mi_cuenta", action = "leer", ajeno } = {}) =>
+  requireSobrePersona({
+    esDueno: (req, context) => {
+      const objetivo = String(req.params?.[cedulaParam] || "").trim();
+      return Boolean(objetivo) && String(context.cedula || "").trim() === objetivo;
+    },
+    resource,
+    action,
+    ajeno,
+    etiqueta: "cedula"
+  });
 
 /**
  * Como `requireCedulaAccess`, pero comparando el ID DE LA PERSONA.
@@ -159,39 +159,16 @@ export const requireCedulaAccess = ({
  * Se compara como NUMERO y no como texto: `"7"` y `7` son la misma persona, y una comparacion de
  * cadenas los habria dado por distintos — dejando al dueño fuera de su propia foto.
  */
-export const requirePersonAccess = ({
-  personParam = "personId",
-  resource = "mi_cuenta",
-  action = "leer",
-  elevatedRoles = action === "leer" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
-} = {}) => async (req, res, next) => {
-  try {
-    const context = await ensureAccessContext(req, res);
-    if (!context) return;
+export const requirePersonAccess = ({ personParam = "personId", resource = "mi_cuenta", action = "leer", ajeno } = {}) =>
+  requireSobrePersona({
+    esDueno: (req, context) => mismoEntero(req.params?.[personParam], context.userId),
+    resource,
+    action,
+    ajeno,
+    etiqueta: "persona"
+  });
 
-    const objetivo = Number(req.params?.[personParam]);
-    const propio = Number(context.userId);
-    const isOwner = Number.isInteger(objetivo) && objetivo > 0 && objetivo === propio;
-    const isElevated = hasAnyRole(context.access, elevatedRoles);
-    const hasResourcePermission = can(context.access, resource, action);
-
-    if ((isOwner || isElevated) && hasResourcePermission) {
-      next();
-      return;
-    }
-
-    deny(res);
-  } catch (error) {
-    console.error("Error validando acceso por persona:", error);
-    res.status(500).json({ message: "No se pudo validar acceso del usuario." });
-  }
-};
-
-export const requireDossierAccess = (action = "leer") => requireCedulaAccess({
-  resource: "mi_dossier",
-  action,
-  elevatedRoles: action === "leer" ? OPERATIVE_READ_ROLES : OPERATIVE_WRITE_ROLES
-});
+export const requireDossierAccess = (action = "leer") => requireCedulaAccess({ resource: "mi_dossier", action });
 
 // Corta a quien no tiene perfil de gestión ANTES de mirar la tabla, el método o el cuerpo
 // (F32.P1.T3). Quién lo tiene lo dice `tienePerfilDeGestion`, en `config/rbacPolicy.js`.

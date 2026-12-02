@@ -144,12 +144,30 @@ export const ROLE_PERMISSION_MATRIX = {
   }
 };
 
-// ── Listas por CODIGO de rol que aun deciden rutas. Las retira F33.P2.T4 (permiso en vez de rol). ──
-export const ADMIN_ROLES = [ADMIN_ROLE_CODE];
-export const MANAGEMENT_ROLES = [ADMIN_ROLE_CODE, PROCESOS_ROLE_CODE];
-// Ver lo de otra persona es solo del Administrador (decision 9 de F33.P1.T6).
-export const OPERATIVE_READ_ROLES = [ADMIN_ROLE_CODE];
-export const OPERATIVE_WRITE_ROLES = [ADMIN_ROLE_CODE];
+// LO DE OTRA PERSONA (F33.P2.T4). Cada permiso de lo PROPIO, cuando la ruta apunta a OTRA persona,
+// se cambia por el permiso de CONFIGURACION que lo cubre. Es la UNICA tabla que lo dice: la usa
+// `puedeSobrePersona` (middlewares/rbac.js), y una accion propia que no este aqui NO SE ABRE A NADIE
+// sobre lo ajeno. Hasta el 2026-12-01 el escape era una lista de ROLES «elevados» (una de lectura y
+// otra de escritura): el administrador pasaba por su rol, no por un permiso que se pudiera conceder o
+// quitar.
+//   · tareas, entregables, paneles, envios, documentos y firmas de otro -> `ejecucion` (lo de todos).
+//   · la cuenta y el expediente de otro -> `personas`.
+// El escaneo del documento de identidad de otro es `datos_sensibles` (decision 3 de F33.P1.T6): lo
+// declara su ruta, porque `mi_cuenta` cubre tambien la foto, que no es una categoria especial.
+// Hoy solo el Administrador tiene estos recursos (decision 9 de F33.P1.T6).
+export const PERMISO_SOBRE_OTRO = Object.freeze({
+  "mi_cuenta.leer": "personas.leer",
+  "mi_cuenta.editar": "personas.editar",
+  "mi_dossier.leer": "personas.leer",
+  "mi_dossier.crear": "personas.crear",
+  "mi_dossier.editar": "personas.editar",
+  "mi_dossier.borrar": "personas.borrar",
+  "mis_tareas.leer": "ejecucion.leer",
+  "mis_tareas.crear": "ejecucion.editar",
+  "mis_tareas.editar": "ejecucion.editar",
+  "mis_documentos.leer": "ejecucion.leer",
+  "firmas.leer": "ejecucion.leer"
+});
 
 // El recurso que protege cada tabla del editor de /admin. Agrupacion de F33.P1.T6.
 export const TABLE_RESOURCE_MAP = {

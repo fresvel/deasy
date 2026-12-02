@@ -48,7 +48,6 @@ import {
   requirePermissions,
   requireRouteUserAccess
 } from "../../../middlewares/rbac.js";
-import { ADMIN_ROLES } from "../../../config/rbacPolicy.js";
 import multer from "multer";
 import os from "node:os";
 import {
@@ -343,13 +342,15 @@ router.delete('/me/certificates/:certificateId', authMiddleware, loadAccessConte
 
 // Lectura autenticada de la foto. Basta con tener sesion activa: los avatares se
 // muestran entre companeros, lo que se corta es el acceso anonimo por /uploads.
+// (Decision aceptada en la auditoria de rutas; cambiar la foto si va por permiso, abajo.)
 router.get('/:personId/photo', authMiddleware, loadAccessContext, getUserPhoto);
 
 router.put(
   '/:personId/photo',
   authMiddleware,
   loadAccessContext,
-  requirePersonAccess({ resource: "mi_cuenta", action: "editar", elevatedRoles: ADMIN_ROLES }),
+  // La propia, `mi_cuenta.editar`; la de otro, `personas.editar` (PERMISO_SOBRE_OTRO).
+  requirePersonAccess({ resource: "mi_cuenta", action: "editar" }),
   (req, res, next) => {
     uploadProfilePhoto.single('photo')(req, res, (err) => {
       if (err) {
@@ -365,12 +366,13 @@ router.put(
 //
 // ⚠️ MAS RESTRINGIDO QUE LA FOTO, y a proposito: el avatar lo ve cualquier companero con sesion
 // porque sale en listados, chat y firmas; un documento de identidad escaneado NO. Las DOS
-// operaciones —leer y subir— exigen ser el dueno o tener rol elevado.
+// operaciones —leer y subir— son del titular (`mi_cuenta`, decision 3 de F33.P1.T6); el escaneo de
+// OTRA persona es una categoria especial y va por `datos_sensibles` (hoy, solo el Administrador).
 router.get(
   '/:personId/documento/escaneo',
   authMiddleware,
   loadAccessContext,
-  requirePersonAccess({ resource: "mi_cuenta", action: "leer", elevatedRoles: ADMIN_ROLES }),
+  requirePersonAccess({ resource: "mi_cuenta", action: "leer", ajeno: "datos_sensibles.leer" }),
   descargarEscaneoDocumento
 );
 
@@ -378,7 +380,7 @@ router.put(
   '/:personId/documento/escaneo',
   authMiddleware,
   loadAccessContext,
-  requirePersonAccess({ resource: "mi_cuenta", action: "editar", elevatedRoles: ADMIN_ROLES }),
+  requirePersonAccess({ resource: "mi_cuenta", action: "editar", ajeno: "datos_sensibles.editar" }),
   (req, res, next) => {
     uploadEscaneoDocumento.single('escaneo')(req, res, (err) => {
       if (err) {

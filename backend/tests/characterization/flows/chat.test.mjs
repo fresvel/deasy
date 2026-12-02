@@ -108,3 +108,47 @@ test("POST /chat/units/:unitId/thread -> crea el unit_thread con scope", async (
   const res = await post(`/chat/units/${FIXTURE.unitId}/thread`, { token, body: {} });
   matchSnapshot(SUITE, "unit_thread_created", snapshotShape(res, CHAT_OPTS));
 });
+
+// --- F33.P2.T4 (2026-12-01): el chat exige `chat.leer` / `chat.escribir` además de la participación.
+//     Con el permiso, el participante entra (lo fijan los casos de arriba). Sin él, 403 aunque
+//     participe. Para medirlo se le quitan al rol `usuario` sus dos permisos de chat y se devuelven al
+//     terminar: es el único rol del "usuario" de la fixture (el admin pasa por `isAdmin`). Va AL FINAL
+//     y restaura en `finally`, así que no toca a las pruebas de arriba ni a las de otros ficheros. ---
+
+const permisosDeChatDelRolUsuario = () => query(
+  `SELECT rp.role_id, rp.permission_id
+     FROM role_permissions rp
+     JOIN roles r ON r.id = rp.role_id
+     JOIN permissions p ON p.id = rp.permission_id
+    WHERE r.code = 'usuario' AND p.code IN ('chat.leer', 'chat.escribir')`
+);
+
+test("sin chat.leer ni chat.escribir, el participante recibe 403 al leer y al escribir", async () => {
+  const quitados = await permisosDeChatDelRolUsuario();
+  if (quitados.length !== 2) throw new Error(`se esperaban 2 permisos de chat en el rol usuario, hay ${quitados.length}`);
+  try {
+    for (const { role_id, permission_id } of quitados) {
+      await query(`DELETE FROM role_permissions WHERE role_id = $1 AND permission_id = $2`, [role_id, permission_id]);
+    }
+    const token = await tokenFor("usuario");
+    const leer = await get(`/chat/conversations/${conversationId}`, { token });
+    const escribir = await post(`/chat/conversations/${conversationId}/messages`, { token, body: { content: "no debe llegar" } });
+    matchSnapshot(SUITE, "f33_sin_permiso_chat", {
+      leer: snapshotShape(leer),
+      escribir: snapshotShape(escribir),
+    });
+  } finally {
+    for (const { role_id, permission_id } of quitados) {
+      await query(
+        `INSERT INTO role_permissions (role_id, permission_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+        [role_id, permission_id]
+      );
+    }
+  }
+});
+
+test("devuelto el permiso, el participante vuelve a leer la conversación", async () => {
+  const token = await tokenFor("usuario");
+  const res = await get(`/chat/conversations/${conversationId}`, { token });
+  matchSnapshot(SUITE, "f33_con_permiso_chat_status", { status: res.status });
+});

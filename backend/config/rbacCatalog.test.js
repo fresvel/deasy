@@ -11,8 +11,11 @@ import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 
 import { SQL_TABLES } from "./sqlTables.js";
+import * as catalogo from "./rbacCatalog.js";
 import {
   ACTION_CATALOG,
+  CONFIG_RESOURCES,
+  PERMISO_SOBRE_OTRO,
   PERMISSION_CATALOG,
   RESOURCE_CATALOG,
   ROLE_CATALOG,
@@ -175,5 +178,41 @@ describe("catalogos, correcciones y bitacora", () => {
     const propios = new Set(RESOURCE_CATALOG.filter((r) => r.ambito === "propio").map((r) => r.code));
     const enPropio = Object.entries(TABLE_RESOURCE_MAP).filter(([, recurso]) => propios.has(recurso));
     assert.deepEqual(enPropio, []);
+  });
+});
+
+// F33.P2.T4: lo de OTRA persona se abre por un permiso de configuracion, nunca por una lista de roles.
+describe("lo de otra persona: PERMISO_SOBRE_OTRO", () => {
+  const permisos = new Set(PERMISSION_CATALOG.map((p) => p.code));
+  const ambito = (codigo) => RESOURCE_CATALOG.find((r) => r.code === codigo.split(".")[0])?.ambito;
+
+  it("cada clave es un permiso PROPIO que existe, y cada valor uno de CONFIGURACION que existe", () => {
+    for (const [propio, ajeno] of Object.entries(PERMISO_SOBRE_OTRO)) {
+      assert.ok(permisos.has(propio), `${propio} no existe`);
+      assert.equal(ambito(propio), "propio", propio);
+      assert.ok(permisos.has(ajeno), `${ajeno} no existe`);
+      assert.ok(CONFIG_RESOURCES.includes(ajeno.split(".")[0]), `${ajeno} no es de configuracion`);
+    }
+  });
+
+  it("hoy solo el Administrador tiene los permisos que abren lo ajeno (decision 9 de F33.P1.T6)", () => {
+    for (const ajeno of new Set(Object.values(PERMISO_SOBRE_OTRO))) {
+      const [recurso, accion] = ajeno.split(".");
+      assert.deepEqual(rolesCon(recurso, [accion]), ["administrador"], ajeno);
+    }
+  });
+
+  it("el chat no tiene equivalente ajeno: la conversacion de otro no se abre a nadie", () => {
+    assert.equal(Object.keys(PERMISO_SOBRE_OTRO).some((p) => p.startsWith("chat.")), false);
+  });
+
+  it("el catalogo ya no exporta listas de roles que decidan rutas", () => {
+    for (const nombre of ["ADMIN_ROLES", "MANAGEMENT_ROLES", "OPERATIVE_READ_ROLES", "OPERATIVE_WRITE_ROLES", "PROCESS_MANAGEMENT_ROLES"]) {
+      assert.equal(catalogo[nombre], undefined, nombre);
+    }
+  });
+
+  it("ningun permiso del catalogo es el comodin manage", () => {
+    assert.deepEqual([...permisos].filter((p) => p.endsWith(".manage")), []);
   });
 });

@@ -173,7 +173,7 @@ flowchart TD
 
 Desde el 2026-12-01 (frente F33, decisiones D-24 y D-25) hay **tres roles** —`administrador`, `usuario` y `procesos`, con nombre visible Administrador, Usuario y Procesos— y **23 recursos, cada uno con sólo sus acciones**: **68 permisos** y **96 concesiones** en la base sembrada. Seis recursos son de **lo propio** (`mi_cuenta`, `mi_dossier`, `mis_tareas`, `mis_documentos`, `firmas`, `chat`) y diecisiete de **configuración** por área. El Usuario tiene sólo lo propio; Procesos, `procesos`, `plantillas` sin `codigo`, `lanzamientos` y la lectura de `estructura`, `puestos` y `calendario`; el Administrador, todo. El catálogo completo, con cada acción y qué protege, en [Permisos](/complemento/permisos/). Hasta esa fecha eran 13 roles y 20 recursos × 5 acciones = 100 permisos, y un mismo recurso abría lo propio y lo de todos.
 
-**Cada rol tiene un código fijo además de su nombre**, y el sistema lo reconoce por el código: `/setup` cuenta administradores por `administrador`, `recover:admin` y el bootstrap reparten por código, y quien no tiene rol vigente recibe el de código `usuario`. Renombrar un rol no reabre la instalación ni deja a nadie sin permisos; cambiar el código lo rechaza la base (`trg_roles_codigo_fijo`). `getUserAccess` devuelve `roleCodes` junto a `roleNames`, `isAdmin` sale del código y `hasAnyRole` compara códigos.
+**Cada rol tiene un código fijo además de su nombre**, y el sistema lo reconoce por el código: `/setup` cuenta administradores por `administrador`, `recover:admin` y el bootstrap reparten por código, y quien no tiene rol vigente recibe el de código `usuario`. Renombrar un rol no reabre la instalación ni deja a nadie sin permisos; cambiar el código lo rechaza la base (`trg_roles_codigo_fijo`). `getUserAccess` devuelve `roleCodes` junto a `roleNames` e `isAdmin` sale del código. **Ninguna ruta decide por rol** (F33.P2.T4): ni por nombre ni por código, sólo por permiso. `requireAnyRole`, `hasAnyRole` y las listas de roles que abrían rutas (las «elevadas» de lectura y escritura, la de gestión y la del administrador) se retiraron el 2026-12-01, y con ellas el comodín `manage`: `can(recurso, acción)` sólo acepta el permiso exacto, porque el catálogo ya declara cada acción.
 
 Dos sutilezas importantes:
 
@@ -187,17 +187,33 @@ Los middlewares están en `backend/middlewares/rbac.js`:
 |:----------------------------------|:-------------------------------------------------------------------------------------------------|
 | `loadAccessContext`               | Carga roles y permisos en `req.auth` / `req.access`; 401 si el usuario no existe o esta inactivo |
 | `requirePermissions(reqs, {all})` | Que tenga el permiso (OR por defecto, AND con `{all:true}`)                                      |
-| `requireAnyRole(roles)`           | Que tenga alguno de los roles indicados, **por código**                                          |
-| `requireRouteUserAccess({...})`   | Que sea **el dueno** del recurso **o** tenga rol elevado (hoy sólo `administrador`), *y* además el permiso |
-| `requireCedulaAccess({...})`      | Igual, comparando por **número de documento**. Sólo lo usa el expediente                        |
-| `requirePersonAccess({...})`      | Igual, comparando por **id de persona**. La foto y el escaneo entran por aquí                   |
+| `requireRouteUserAccess({...})`   | **Lo propio o lo de otro**, con la regla única `puedeSobrePersona`: el **dueño** (id de cuenta en `:id`) con su permiso propio, **o** el permiso de configuración que cubre lo de otros. Sin escape por rol |
+| `requireCedulaAccess({...})`      | La misma regla, reconociendo al dueño por **número de documento**. Sólo lo usa el expediente     |
+| `requirePersonAccess({...})`      | La misma regla, reconociendo al dueño por **id de persona**. La foto y el escaneo entran por aquí |
 | `requireDossierAccess(action)`    | Azucar sintáctico sobre `requireCedulaAccess` con `resource: "mi_dossier"`                       |
 | `requireSqlAdminPermission(...)`  | Deduce el recurso desde `req.params.table` y la acción desde el método HTTP. **Una tabla del editor sin recurso queda cerrada** |
-| `requirePerfilDeGestion`          | Que quien llama tenga **perfil de gestión** (`tienePerfilDeGestion` de `config/rbacPolicy.js`). Va **antes** de `requireSqlAdminPermission` en `/admin/sql/:tabla`, en los cuatro métodos: el rol `usuario` recibe 403: sólo tiene recursos propios |
+| `requirePerfilDeGestion`          | Que quien llama tenga **perfil de gestión** (`tienePerfilDeGestion` de `config/rbacPolicy.js`). Va **antes** de `requireSqlAdminPermission` en `/admin/sql/:tabla`, en los cuatro métodos, y es la única puerta de `/admin/sql/meta` y `/admin/sql/stats/operation`: el rol `usuario` recibe 403: sólo tiene recursos propios |
+
+:::note[Lo propio y lo de otra persona: una sola regla (2026-12-01)]
+
+Los cuatro middlewares de lo propio sólo se distinguen en **cómo reconocen al dueño** en la URL; la decisión es una función, `puedeSobrePersona` (`middlewares/rbac.js`): pasa el dueño con su permiso propio (`mis_tareas.leer`), o quien tenga el permiso de **configuración** que cubre lo de otros. Qué permiso cubre cada uno lo dice una sola tabla, `PERMISO_SOBRE_OTRO` (`config/rbacCatalog.js`):
+
+| Lo propio | Lo de otro |
+|---|---|
+| `mis_tareas.leer`, `mis_documentos.leer`, `firmas.leer` | `ejecucion.leer` |
+| `mis_tareas.crear`, `mis_tareas.editar` | `ejecucion.editar` |
+| `mi_cuenta.leer` / `editar` (menú, foto) | `personas.leer` / `editar` |
+| `mi_dossier.<acción>` | `personas.<acción>` |
+
+El escaneo del documento de identidad declara el suyo en la ruta: el titular, por `mi_cuenta`; el de otro, por `datos_sensibles.leer` / `editar`. Un permiso propio sin equivalente (el chat) no se abre a nadie sobre lo ajeno, y un permiso que no existe o un «ajeno» que no sea de configuración **falla al declarar la ruta**, no al llamarla. Hoy esos permisos de configuración sólo los tiene el Administrador (decisión 9 de F33.P1.T6). Hasta esa fecha cada middleware llevaba su propia lista de roles «elevados», y tres rutas de la foto y el escaneo pasaban la suya a mano.
+
+Las rutas del espacio de trabajo bajo `/users/:id/` (centro documental, bandeja de firmas, envíos, recibidos, entregables y sus anexos y observaciones) comprueban **además**, en el controlador, que quien llama es la persona de la URL. Por eso el Administrador, que pasa la puerta, recibe igualmente 403 sobre las de otro; el menú y el expediente no llevan esa segunda comprobación. Lo fija `rbac.test.mjs` (claves `f33_*`).
+
+:::
 
 :::note[La API de administración es sólo para la gestión (2026-12-01)]
 
-Hasta esa fecha `/admin/sql/:tabla` servía tablas enteras al rol del usuario, porque `requireSqlAdminPermission` sólo mira el recurso de la tabla y ese rol compartía recursos con la gestión para trabajar con lo suyo. Ahora la ruta exige además el perfil de gestión, y desde F33.P2.T2 **se deduce de los permisos**: lo tiene quien tiene algún permiso sobre un recurso de configuración (Procesos y Administrador). El Usuario sólo tiene recursos propios y no entra. La condición vive en una sola función, `tienePerfilDeGestion`. Dentro, cada tabla pide además su recurso: el gestor (Procesos) no lee `tasks`, `turnos` ni `document_versions`, que son `ejecucion`, sólo del Administrador.
+Hasta esa fecha `/admin/sql/:tabla` servía tablas enteras al rol del usuario, porque `requireSqlAdminPermission` sólo mira el recurso de la tabla y ese rol compartía recursos con la gestión para trabajar con lo suyo. Ahora la ruta exige además el perfil de gestión —y desde F33.P2.T4 también `/admin/sql/meta` y `/admin/sql/stats/operation`, que hasta entonces miraban una lista de códigos de rol—, y desde F33.P2.T2 **se deduce de los permisos**: lo tiene quien tiene algún permiso sobre un recurso de configuración (Procesos y Administrador). El Usuario sólo tiene recursos propios y no entra. La condición vive en una sola función, `tienePerfilDeGestion`. Dentro, cada tabla pide además su recurso: el gestor (Procesos) no lee `tasks`, `turnos` ni `document_versions`, que son `ejecucion`, sólo del Administrador.
 
 Lo único que el usuario leía de esa API eran tres catálogos para los filtros de firmante; ahora tienen ruta propia en `/sign/signer-filters` ([la firma](/datos/firmas-y-dominios/)).
 

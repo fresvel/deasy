@@ -125,11 +125,22 @@ Tres lecturas que importan para revisar el modelo:
 
 - **Procesos configura y no ejecuta.** Su trabajo propio (expediente, tareas, firmas) lo hace con su
   rol de Usuario: el gestor de los datos de ejemplo lleva los dos. Tampoco lee personas —elegir a
-  alguien no es leer su ficha— ni ve lo de otros.
-- **Ver lo de otra persona es sólo del Administrador**: `ejecucion.leer` y `personas.leer`. Lo propio
-  va siempre por los recursos `mi_*`.
+  alguien no es leer su ficha— ni ve lo de otros. Para elegir a la persona concreta de una plantilla
+  usa el mismo buscador mínimo con el que el Usuario pide firmas, `GET /sign/signer-candidates`
+  (`firmas.pedir` o `plantillas.crear`/`editar`): nombre, correo, cargo y unidad, nada más
+  ([el buscador de firmantes](/datos/firmas-y-dominios/#el-buscador-de-firmantes)).
+- **Ver lo de otra persona es sólo del Administrador**: `ejecucion.leer`/`editar` (tareas,
+  entregables, documentos y firmas de otro), `personas.<acción>` (su cuenta, su foto y su
+  expediente) y `datos_sensibles.leer`/`editar` (el escaneo de su documento). Lo propio va siempre
+  por los recursos `mi_*`/`mis_*`, **sin escape por rol**: desde F33.P2.T4 una sola regla,
+  `puedeSobrePersona`, deja pasar al dueño con su permiso propio o a quien tenga el de configuración
+  que lo cubre, según la tabla `PERMISO_SOBRE_OTRO` ([el detalle](/backend/auth/)).
 - **Tener perfil de gestión se deduce de los permisos**: lo tiene quien tiene algún recurso de
-  configuración (`tienePerfilDeGestion`). Es lo que abre `/admin/sql/:tabla`; el Usuario no lo tiene.
+  configuración (`tienePerfilDeGestion`). Es lo que abre `/admin/sql/:tabla`, `/admin/sql/meta` y
+  `/admin/sql/stats/operation`; el Usuario no lo tiene. `meta` devuelve además sólo las tablas que
+  quien pregunta puede leer.
+- **El chat pide `chat.leer` para leer y abrir un hilo y `chat.escribir` para publicar**, además de
+  ser participante de la conversación ([la conversación](/complemento/conversacion/)).
 
 ## 3 · A quién y dónde: las asignaciones
 

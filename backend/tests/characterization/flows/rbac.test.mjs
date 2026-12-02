@@ -203,3 +203,71 @@ for (const [quien, clave] of [
     matchSnapshot(SUITE, clave, quien === "gestor" ? snapshotShape(res) : { status: res.status });
   });
 }
+
+// ── F33.P2.T4 (2026-12-01): lo propio sin escape por rol ─────────────────────────────────────────
+// Una sola regla (`puedeSobrePersona`, middlewares/rbac.js): el dueño con su permiso de lo propio,
+// o el permiso de CONFIGURACIÓN que cubre lo de otros (`ejecucion`, `personas`, `datos_sensibles`),
+// que hoy sólo tiene el Administrador. Se fija el status: el cuerpo de lo propio lo fijan
+// `user_workspace` y `dossier`; el de la denegación es el mensaje genérico, que fija el primer caso.
+const PERSONA = { admin: 1, gestor: 2, usuario: 3 };
+const CEDULA = { admin: "1234567897", gestor: "0927654327", usuario: "1122334459" };
+const SOBRE_PERSONA = [
+  // [quien, de quién, ruta, clave]
+  ["usuario", "usuario", (p) => `/users/${PERSONA[p]}/document-center`, "document_center"],
+  ["admin", "usuario", (p) => `/users/${PERSONA[p]}/document-center`, "document_center"],
+  ["gestor", "usuario", (p) => `/users/${PERSONA[p]}/document-center`, "document_center"],
+  ["usuario", "admin", (p) => `/users/${PERSONA[p]}/my-sends`, "my_sends"],
+  ["usuario", "usuario", (p) => `/users/${PERSONA[p]}/my-sends`, "my_sends"],
+  ["admin", "usuario", (p) => `/users/${PERSONA[p]}/my-sends`, "my_sends"],
+  ["gestor", "usuario", (p) => `/users/${PERSONA[p]}/my-sends`, "my_sends"],
+  ["usuario", "admin", (p) => `/users/${PERSONA[p]}/menu`, "menu"],
+  ["gestor", "usuario", (p) => `/users/${PERSONA[p]}/menu`, "menu"],
+  ["admin", "usuario", (p) => `/users/${PERSONA[p]}/menu`, "menu"],
+  ["usuario", "usuario", (p) => `/dossier/${CEDULA[p]}`, "dossier"],
+  ["usuario", "admin", (p) => `/dossier/${CEDULA[p]}`, "dossier"],
+  ["gestor", "usuario", (p) => `/dossier/${CEDULA[p]}`, "dossier"],
+  ["admin", "usuario", (p) => `/dossier/${CEDULA[p]}`, "dossier"],
+  // El escaneo del documento: el titular por `mi_cuenta`, el de otro por `datos_sensibles`. La
+  // fixture no sube ningún escaneo: el titular y el admin pasan la puerta y llegan al 404 «sin escaneo».
+  ["usuario", "usuario", (p) => `/users/${PERSONA[p]}/documento/escaneo`, "escaneo"],
+  ["usuario", "admin", (p) => `/users/${PERSONA[p]}/documento/escaneo`, "escaneo"],
+  ["gestor", "usuario", (p) => `/users/${PERSONA[p]}/documento/escaneo`, "escaneo"],
+  ["admin", "usuario", (p) => `/users/${PERSONA[p]}/documento/escaneo`, "escaneo"],
+];
+for (const [quien, deQuien, ruta, clave] of SOBRE_PERSONA) {
+  test(`${quien} -> GET ${ruta(deQuien)} (lo de ${deQuien})`, async () => {
+    const token = await tokenFor(quien);
+    const res = await get(ruta(deQuien), { token });
+    matchSnapshot(SUITE, `f33_${quien}_sobre_${deQuien}_${clave}_status`, { status: res.status });
+  });
+}
+
+// Cambiar la foto de OTRA persona es `personas.editar`. Sin cuerpo: la puerta responde antes que multer.
+for (const quien of ["usuario", "gestor"]) {
+  test(`${quien} -> PUT /users/1/photo (la del admin) -> 403`, async () => {
+    const token = await tokenFor(quien);
+    const res = await put("/users/1/photo", { token, body: {} });
+    matchSnapshot(SUITE, `f33_${quien}_foto_ajena_denied`, snapshotShape(res));
+  });
+}
+
+// `/admin/sql/meta` y `/admin/sql/stats/operation`: la misma regla que `/admin/sql/:tabla` (perfil de
+// gestión = algún permiso de configuración). Hasta el 2026-12-01 decidía una lista de códigos de rol.
+for (const ruta of ["/admin/sql/meta", "/admin/sql/stats/operation"]) {
+  for (const quien of ["admin", "gestor", "usuario"]) {
+    test(`${quien} -> GET ${ruta} (perfil de gestión)`, async () => {
+      const token = await tokenFor(quien);
+      const res = await get(ruta, { token });
+      const clave = `f33_${quien}_${ruta.split("/").pop()}`;
+      matchSnapshot(SUITE, clave, quien === "usuario" ? snapshotShape(res) : { status: res.status });
+    });
+  }
+}
+
+// `meta` filtra por lectura: el gestor (procesos) no ve tablas de `ejecucion` ni de `personas`.
+test("gestor -> GET /admin/sql/meta: sólo las tablas que puede leer", async () => {
+  const token = await tokenFor("gestor");
+  const res = await get("/admin/sql/meta", { token });
+  const tablas = (res.body?.tables ?? []).map((t) => t.table ?? t.name ?? t).sort();
+  matchSnapshot(SUITE, "f33_gestor_meta_tablas", { tablas });
+});

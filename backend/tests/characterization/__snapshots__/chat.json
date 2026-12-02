@@ -125,6 +125,23 @@
       }
     }
   },
+  "f33_con_permiso_chat_status": {
+    "status": 200
+  },
+  "f33_sin_permiso_chat": {
+    "leer": {
+      "status": 403,
+      "body": {
+        "message": "No tienes permisos para realizar esta accion."
+      }
+    },
+    "escribir": {
+      "status": 403,
+      "body": {
+        "message": "No tienes permisos para realizar esta accion."
+      }
+    }
+  },
   "mark_conversation_read": {
     "status": 200,
     "body": {

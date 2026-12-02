@@ -11,6 +11,129 @@
   "admin_sql_turnos_get_status": {
     "status": 200
   },
+  "f33_admin_meta": {
+    "status": 200
+  },
+  "f33_admin_operation": {
+    "status": 200
+  },
+  "f33_admin_sobre_usuario_document_center_status": {
+    "status": 403
+  },
+  "f33_admin_sobre_usuario_dossier_status": {
+    "status": 200
+  },
+  "f33_admin_sobre_usuario_escaneo_status": {
+    "status": 404
+  },
+  "f33_admin_sobre_usuario_menu_status": {
+    "status": 200
+  },
+  "f33_admin_sobre_usuario_my_sends_status": {
+    "status": 403
+  },
+  "f33_gestor_foto_ajena_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_gestor_meta": {
+    "status": 200
+  },
+  "f33_gestor_meta_tablas": {
+    "tablas": [
+      "acto_documentos",
+      "actos",
+      "cargos",
+      "ediciones",
+      "generadores_de_documento",
+      "lineas",
+      "participantes_declarados",
+      "pasos_declarados",
+      "position_assignments",
+      "position_equivalencias",
+      "position_vigencias",
+      "process_definition_period_types",
+      "process_definition_versions",
+      "process_equivalencias",
+      "process_relations",
+      "process_runs",
+      "process_vigencias",
+      "processes",
+      "relation_unit_types",
+      "term_types",
+      "terms",
+      "tipos_de_acto",
+      "unit_equivalencias",
+      "unit_positions",
+      "unit_relations",
+      "unit_types",
+      "unit_vigencias",
+      "units",
+      "vinculos"
+    ]
+  },
+  "f33_gestor_operation": {
+    "status": 200
+  },
+  "f33_gestor_sobre_usuario_document_center_status": {
+    "status": 403
+  },
+  "f33_gestor_sobre_usuario_dossier_status": {
+    "status": 403
+  },
+  "f33_gestor_sobre_usuario_escaneo_status": {
+    "status": 403
+  },
+  "f33_gestor_sobre_usuario_menu_status": {
+    "status": 403
+  },
+  "f33_gestor_sobre_usuario_my_sends_status": {
+    "status": 403
+  },
+  "f33_usuario_foto_ajena_denied": {
+    "status": 403,
+    "body": {
+      "message": "No tienes permisos para realizar esta accion."
+    }
+  },
+  "f33_usuario_meta": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "f33_usuario_operation": {
+    "status": 403,
+    "body": {
+      "message": "La API de administracion es solo para perfiles de gestion."
+    }
+  },
+  "f33_usuario_sobre_admin_dossier_status": {
+    "status": 403
+  },
+  "f33_usuario_sobre_admin_escaneo_status": {
+    "status": 403
+  },
+  "f33_usuario_sobre_admin_menu_status": {
+    "status": 403
+  },
+  "f33_usuario_sobre_admin_my_sends_status": {
+    "status": 403
+  },
+  "f33_usuario_sobre_usuario_document_center_status": {
+    "status": 200
+  },
+  "f33_usuario_sobre_usuario_dossier_status": {
+    "status": 200
+  },
+  "f33_usuario_sobre_usuario_escaneo_status": {
+    "status": 404
+  },
+  "f33_usuario_sobre_usuario_my_sends_status": {
+    "status": 200
+  },
   "gestor_sql_document_versions_get_status": {
     "status": 403
   },

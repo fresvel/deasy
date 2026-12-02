@@ -89,8 +89,8 @@ Lleva su propio `title` y `body` —porque el aviso se redacta, no se copia—, 
 `conversation_id` y `message_id` **opcionales**: hay avisos que no salen de ningún mensaje.
 
 Los avisos de un mensaje los crea el envío del mensaje, una fila por destinatario, y a la pantalla
-llegan por Socket.IO: el evento `chat.notification.created`, en la sala `user:{id}` de cada
-destinatario. Se marcan leídos al leer su conversación (`POST /chat/conversations/:id/read`), que
+llegan por Socket.IO: el evento `chat.notification.created`, en la sala `chat:user:{id}` de cada
+destinatario, a la que sólo entra quien tiene `chat.leer`. Se marcan leídos al leer su conversación (`POST /chat/conversations/:id/read`), que
 devuelve los que cerró. No hay ruta HTTP para listarlos ni para marcarlos sueltos:
 `/notifications` y `/chat/notifications` hacían eso, repetidas, y se retiraron el 2026-12-01 porque
 ninguna pantalla las usaba.
@@ -100,11 +100,21 @@ ninguna pantalla las usaba.
 **El tiempo real es Socket.IO sobre el mismo puerto, no un broker.**
 `services/realtime/RealtimeGateway.js` monta los WebSockets sobre el servidor HTTP de Express que ya
 existe y **reutiliza el JWT de la aplicación**. Sustituyó a un EMQX externo. Los *rooms* mapean uno a
-uno los antiguos *topics*: `user:{id}`, `conversation:{id}`, `process:{id}`.
+uno los antiguos *topics*: `user:{id}`, `conversation:{id}`, `process:{id}`; los avisos de chat
+van aparte, a `chat:user:{id}`.
 
 La consecuencia práctica es que **no hay una segunda fuente de identidad**: quien no puede leer la
 conversación por HTTP tampoco puede suscribirse a ella, porque lo decide el mismo
 `ChatAuthorizationService`.
+
+**Y el mismo permiso.** Desde el 2026-12-01 (F33.P2.T4) el chat es un recurso del catálogo:
+toda ruta de `/chat/*` exige `chat.leer` (leer, descargar un adjunto, abrir el hilo de un proceso o
+de una unidad, marcar leído) o `chat.escribir` (enviar un mensaje o un adjunto), **además** de la
+participación que comprueba cada conversación. El socket aplica el mismo: sin `chat.leer` no se
+suscribe a una conversación ni al hilo de un proceso (se pregunta en cada suscripción) y no entra en
+la sala `chat:user:{id}` de los avisos (se pregunta al conectar). La sala `user:{id}` sigue para los
+avisos que no son del chat —el canal caído, el teléfono verificado—. El rol Usuario y el
+Administrador tienen los dos permisos.
 
 :::caution[Aquí había una afirmación falsa, y ya está corregida]
 Hasta el 2026-08-27, [Firmas y resto del esquema](/datos/firmas-y-dominios/) decía que en el chat

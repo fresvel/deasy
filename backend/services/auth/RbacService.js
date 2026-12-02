@@ -1,5 +1,4 @@
 import { getPostgresPool } from "../../config/postgres.js";
-import { ADMIN_ROLES } from "../../config/rbacPolicy.js";
 import { ADMIN_ROLE_CODE, BASE_ROLE_CODE, PROCESOS_ROLE_CODE } from "../../config/rbacCatalog.js";
 
 const uniqueStrings = (values = []) =>
@@ -90,7 +89,7 @@ export default class RbacService {
       roleCodes,
       primaryRole: roleNames[0] || null,
       permissions,
-      isAdmin: roleCodes.some((roleCode) => ADMIN_ROLES.includes(roleCode))
+      isAdmin: roleCodes.includes(ADMIN_ROLE_CODE)
     };
   }
 
@@ -161,19 +160,16 @@ export default class RbacService {
     };
   }
 
-  // ESPEJO: frontend/src/core/utils/accessControl.js replica hasAnyRole/hasPermission/can
-  // para decidir la UI. La lógica core (`res.action || res.manage`) debe coincidir. La
-  // única diferencia intencional: aquí `access.isAdmin` viene precomputado; allí se deriva
-  // de los roles (SYSTEM_ADMIN_ROLES). Al tocar esta lógica, revisa también el espejo.
-  // Ambos lados tienen tests que fallan por separado si uno deriva (RbacService.test.js).
+  // Se decide por PERMISO, nunca por rol (F33.P2.T4): la comprobación «tiene alguno de estos roles» se
+  // retiró con el middleware que la usaba, y el único rol que el backend reconoce aquí es el
+  // administrador, por su CÓDIGO, para `isAdmin`.
   //
-  // `roles` son CODIGOS de rol (`administrador`, `procesos`, `usuario`), no nombres: el nombre se
-  // puede cambiar en /admin y el codigo no (F33.P2.T1).
-  hasAnyRole(access, roles = []) {
-    const allowedRoles = new Set(roles);
-    return Boolean(access?.roleCodes?.some((roleCode) => allowedRoles.has(roleCode)));
-  }
-
+  // Sin el comodín `manage` (hasta el 2026-12-01 «recurso punto manage» valía por cualquier acción):
+  // el catálogo de D-25 declara cada acción de cada recurso y ya no existe ningún permiso así. Un comodín que nadie concede sólo sirve para que alguien lo
+  // conceda sin querer.
+  //
+  // ESPEJO: frontend/src/core/utils/accessControl.js decide la UI con la misma lógica; su
+  // comodín `manage` y su lista de roles los retira F33.P3 (el frontend no entra en F33.P2.T4).
   hasPermission(access, permissionCode) {
     if (!permissionCode) return false;
     if (access?.isAdmin) return true;
@@ -182,7 +178,6 @@ export default class RbacService {
 
   can(access, resource, action) {
     if (!resource || !action) return false;
-    return this.hasPermission(access, `${resource}.${action}`) ||
-      this.hasPermission(access, `${resource}.manage`);
+    return this.hasPermission(access, `${resource}.${action}`);
   }
 }

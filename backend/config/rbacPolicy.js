@@ -1,19 +1,13 @@
 import {
-  ADMIN_ROLES,
   CONFIG_RESOURCES,
-  MANAGEMENT_ROLES,
-  OPERATIVE_READ_ROLES,
-  OPERATIVE_WRITE_ROLES,
+  PERMISO_SOBRE_OTRO,
   SENSITIVE_RESOURCES,
   TABLE_RESOURCE_MAP
 } from "./rbacCatalog.js";
 
 export {
-  ADMIN_ROLES,
   CONFIG_RESOURCES,
-  MANAGEMENT_ROLES,
-  OPERATIVE_READ_ROLES,
-  OPERATIVE_WRITE_ROLES,
+  PERMISO_SOBRE_OTRO,
   SENSITIVE_RESOURCES,
   TABLE_RESOURCE_MAP
 };
@@ -51,7 +45,7 @@ export const actionForHttpMethod = (method = "GET") => {
 //
 // La API de administración (`/admin/sql/:tabla`) decide por el recurso de la tabla, pero ese recurso
 // no basta para separar «lo mío» de «lo de todos»: el editor no mira de quién es la fila. Hasta el
-// 2026-12-01 se decidía por una lista de NOMBRES de rol (`PROCESS_MANAGEMENT_ROLES`, provisional).
+// 2026-12-01 se decidía por una lista provisional de NOMBRES de rol.
 // Desde F33.P2.T2 se deduce del PERMISO: tiene perfil de gestión quien tiene algún permiso sobre un
 // recurso de CONFIGURACIÓN (`ambito: "configuracion"` en el catálogo). El rol `usuario` sólo tiene
 // recursos propios (`mi_*`, `mis_*`, `firmas`, `chat`), así que no entra; `procesos` y

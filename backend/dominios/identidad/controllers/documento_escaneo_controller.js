@@ -2,7 +2,8 @@
 //
 // ⚠️ POLITICA MAS ESTRICTA QUE LA DE LA FOTO. El avatar lo puede ver cualquier compañero con sesion
 // —aparece en listados, chat y firmas—; un documento de identidad escaneado NO. Aqui la lectura
-// exige ser el dueño o tener rol elevado, y lo impone la ruta con `requirePersonAccess`.
+// exige ser el titular (`mi_cuenta`) o tener `datos_sensibles` para el de otro, y lo impone la ruta
+// con `requirePersonAccess`.
 //
 // El fichero nunca se expone por URL directa: se transmite por este handler, igual que la foto.
 import UserRepository from "../services/UserRepository.js";

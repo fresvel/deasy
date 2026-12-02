@@ -1,12 +1,10 @@
 // Tests unitarios del cálculo de permisos del backend (RbacService).
 //
-// Es la fuente de verdad de la autorización. Su ESPEJO en el frontend es
-// frontend/src/core/utils/accessControl.js — misma lógica core (`res.action ||
-// res.manage`), con una diferencia intencional: aquí `access.isAdmin` viene
-// precomputado; allí se deriva de los roles. Si alguna de las dos deriva, su test
-// falla y el de la otra no, lo que hace visible la divergencia en revisión.
+// Es la fuente de verdad de la autorización. Desde F33.P2.T4 decide sólo por PERMISO: sin
+// `hasAnyRole` y sin el comodín `manage`. Su espejo del frontend
+// (frontend/src/core/utils/accessControl.js) conserva ambos hasta F33.P3.
 //
-// hasAnyRole/hasPermission/can no tocan `this.pool`, así que se instancia sin BD.
+// hasPermission/can no tocan `this.pool`, así que se instancia sin BD.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -44,21 +42,19 @@ test("can concede si existe el permiso exacto de la acción", () => {
   assert.equal(rbac.can(access, "units", "create"), true);
 });
 
-test("can concede si existe el permiso .manage del recurso", () => {
-  // manage es el comodín: cubre cualquier acción sobre el recurso.
+test("can NO acepta el comodín manage: el catálogo declara cada acción (F33.P2.T4)", () => {
   const access = { permissions: ["units.manage"] };
-  assert.equal(rbac.can(access, "units", "create"), true);
-  assert.equal(rbac.can(access, "units", "delete"), true);
-  assert.equal(rbac.can(access, "units", "read"), true);
+  assert.equal(rbac.can(access, "units", "create"), false);
+  assert.equal(rbac.can(access, "units", "read"), false);
 });
 
-test("can rechaza si no hay ni el permiso exacto ni el .manage", () => {
+test("can rechaza si no está el permiso exacto", () => {
   const access = { permissions: ["units.read"] };
   assert.equal(rbac.can(access, "units", "create"), false);
 });
 
 test("can rechaza recurso o acción vacíos", () => {
-  const access = { permissions: ["units.manage"] };
+  const access = { permissions: ["units.create"] };
   assert.equal(rbac.can(access, "", "create"), false);
   assert.equal(rbac.can(access, "units", ""), false);
 });
@@ -67,23 +63,10 @@ test("can concede todo a un admin vía el corto-circuito de hasPermission", () =
   assert.equal(rbac.can({ isAdmin: true }, "loquesea", "create"), true);
 });
 
-// --- hasAnyRole: por CODIGO de rol (F33.P2.T1) --------------------------------
+// --- Ya no hay decisión por rol (F33.P2.T4) -----------------------------------
 
-test("hasAnyRole detecta la intersección por código de rol", () => {
-  const access = { roleNames: ["Usuario", "Procesos"], roleCodes: ["usuario", "procesos"] };
-  assert.equal(rbac.hasAnyRole(access, ["procesos"]), true);
-  assert.equal(rbac.hasAnyRole(access, ["administrador"]), false);
-});
-
-test("hasAnyRole no mira el nombre: un rol renombrado sigue siendo el mismo", () => {
-  const access = { roleNames: ["Dirección del sistema"], roleCodes: ["administrador"] };
-  assert.equal(rbac.hasAnyRole(access, ["administrador"]), true);
-  assert.equal(rbac.hasAnyRole({ roleNames: ["administrador"], roleCodes: [] }, ["administrador"]), false);
-});
-
-test("hasAnyRole es seguro ante access nulo o lista vacía", () => {
-  assert.equal(rbac.hasAnyRole(null, ["usuario"]), false);
-  assert.equal(rbac.hasAnyRole({ roleCodes: ["usuario"] }, []), false);
+test("RbacService ya no ofrece hasAnyRole", () => {
+  assert.equal(typeof rbac.hasAnyRole, "undefined");
 });
 
 // --- getUserAccess: el administrador y el rol base se reconocen por CÓDIGO ----

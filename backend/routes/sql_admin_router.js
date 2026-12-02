@@ -60,11 +60,10 @@ import {
   updateSqlRow,
   deleteSqlRow
 } from "../controllers/admin/sql_admin_controller.js";
-import { requireAnyRole, requirePerfilDeGestion, requireSqlAdminPermission } from "../middlewares/rbac.js";
+import { requirePerfilDeGestion, requireSqlAdminPermission } from "../middlewares/rbac.js";
 import { handleUploadError } from "../middlewares/uploadError.js";
 import { badRequest } from "../errors/HttpError.js";
 import { describeRejectedDraftArtifactFile } from "../services/admin/templates/artifacts.js";
-import { MANAGEMENT_ROLES } from "../config/rbacPolicy.js";
 
 const router = new Router();
 // memoryStorage sin límites deja que una subida grande agote la RAM del proceso.
@@ -91,8 +90,11 @@ const draftArtifactUpload = multer({
 // El fichero de un acto: un PDF, en memoria (se calcula su huella antes de subirlo al almacén).
 const actoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024, files: 1 } });
 
-router.get("/meta", requireAnyRole(MANAGEMENT_ROLES), getSqlMeta);
-router.get("/stats/operation", requireAnyRole(MANAGEMENT_ROLES), getOperationStats);
+// La misma regla que `/:tabla` (F33.P2.T4): perfil de gestion = algun permiso de configuracion.
+// Hasta el 2026-12-01 decidia una lista de codigos de rol. `meta` ademas filtra las tablas por el
+// permiso de leer cada una (`tablasLegibles`).
+router.get("/meta", requirePerfilDeGestion, getSqlMeta);
+router.get("/stats/operation", requirePerfilDeGestion, getOperationStats);
 // Las tres rutas del CATALOGO DE GENERADORES. Llevaban `/template_seeds/` hasta el frente 23 (F3.1):
 // el segmento es el nombre de la tabla —el CRUD generico sirve `/admin/sql/:table` con el mismo
 // nombre—, asi que renombrar la tabla y dejar la ruta vieja habria dejado el nombre muerto en el
