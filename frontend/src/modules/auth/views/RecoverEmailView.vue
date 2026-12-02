@@ -1,6 +1,6 @@
 <template>
   <AuthLayout size="md">
-    <AppLogo size="lg" :framed="true" class-name="mb-8" />
+    <AppMarca contexto="acceso" class="mb-8" />
 
     <router-link to="/" class="inline-flex items-center text-sm font-semibold text-muted hover:text-info transition-colors mb-8 group">
       <IconArrowLeft class="h-4 w-4 mr-1.5 group-hover:-translate-x-1 transition-transform" />
@@ -81,7 +81,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AuthLayout from '@/layouts/auth/AuthLayout.vue';
 import AuthService from '@/modules/auth/services/AuthService';
-import AppLogo from '@/shared/components/layout/AppLogo.vue';
+import AppMarca from '@/shared/components/layout/AppMarca.vue';
 import { resolveApiErrorMessage } from '@/shared/utils/apiError.js';
 import { IconArrowLeft, IconMail, IconLoader2, IconAlertCircle, IconCheck } from '@tabler/icons-vue';
 

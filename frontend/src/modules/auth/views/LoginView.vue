@@ -1,7 +1,7 @@
 <template>
   <AuthLayout size="md">
     <div class="mb-8 flex flex-col items-center text-center">
-      <AppLogo size="lg" :framed="true" class-name="mb-4" />
+      <AppMarca contexto="acceso" class="mb-4" />
       <h1 class="deasy-title deasy-title--page">Iniciar sesión</h1>
       <p class="deasy-auth-copy">Ingresa tus credenciales para acceder a tu espacio de trabajo.</p>
     </div>
@@ -54,7 +54,7 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end">
+      <div class="deasy-auth-enlaces">
         <router-link to="/recover-password" class="deasy-auth-link">¿Olvidaste tu contraseña?</router-link>
         <router-link to="/recover-email" class="deasy-auth-link">¿Olvidaste tu correo?</router-link>
       </div>
@@ -97,7 +97,7 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import AuthService from "@/modules/auth/services/AuthService";
 import AuthLayout from "@/layouts/auth/AuthLayout.vue";
-import AppLogo from "@/shared/components/layout/AppLogo.vue";
+import AppMarca from "@/shared/components/layout/AppMarca.vue";
 import { getDefaultAuthenticatedRoute } from "@/core/utils/accessControl.js";
 import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 import { IconUser, IconLock, IconEye, IconEyeOff, IconAlertCircle, IconArrowRight } from "@tabler/icons-vue";

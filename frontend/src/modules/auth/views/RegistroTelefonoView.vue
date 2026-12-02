@@ -1,7 +1,7 @@
 <template>
   <AuthLayout size="4xl" align="start">
     <header class="mb-8 text-center">
-      <AppLogo size="lg" :framed="true" class-name="mb-6" />
+      <AppMarca contexto="acceso" class="mb-6" />
       <PasosDelRegistro paso="telefono" />
       <h1 class="deasy-title deasy-title--page mt-6">Confirma tu teléfono</h1>
     </header>
@@ -129,7 +129,7 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import AuthLayout from "@/layouts/auth/AuthLayout.vue";
-import AppLogo from "@/shared/components/layout/AppLogo.vue";
+import AppMarca from "@/shared/components/layout/AppMarca.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import PasosDelRegistro from "@/modules/auth/components/PasosDelRegistro.vue";

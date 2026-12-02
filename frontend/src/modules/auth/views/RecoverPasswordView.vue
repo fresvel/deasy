@@ -1,6 +1,6 @@
 <template>
   <AuthLayout size="md">
-    <AppLogo size="lg" :framed="true" class-name="mb-8" />
+    <AppMarca contexto="acceso" class="mb-8" />
     
     <!-- Go back button -->
     <router-link to="/" class="inline-flex items-center text-sm font-semibold text-muted hover:text-info transition-colors mb-8 group">
@@ -172,7 +172,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import { resolveApiErrorMessage } from '@/shared/utils/apiError.js';
 import AuthLayout from '@/layouts/auth/AuthLayout.vue';
 import AuthService from '@/modules/auth/services/AuthService';
-import AppLogo from '@/shared/components/layout/AppLogo.vue';
+import AppMarca from '@/shared/components/layout/AppMarca.vue';
 import { IconArrowLeft, IconKey, IconMail, IconLoader2, IconAlertCircle, IconCheck } from '@tabler/icons-vue';
 
 // Enlaza cada <label for> con su control. useId() da un prefijo distinto por

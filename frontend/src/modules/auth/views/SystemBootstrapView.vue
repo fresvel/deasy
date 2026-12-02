@@ -1,7 +1,7 @@
 <template>
   <AuthLayout size="2xl">
     <div class="mb-7 flex flex-col items-center text-center">
-      <AppLogo size="lg" :framed="true" class-name="mb-4" />
+      <AppMarca contexto="acceso" class="mb-4" />
       <span class="deasy-overline rounded-full border border-line bg-surface px-3 py-1">
         Primera instalación · {{ environmentLabel }}
       </span>
@@ -151,7 +151,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import { resolveApiErrorMessage } from '@/shared/utils/apiError.js';
 import AuthLayout from '@/layouts/auth/AuthLayout.vue';
 import { useRouter } from "vue-router";
-import AppLogo from "@/shared/components/layout/AppLogo.vue";
+import AppMarca from "@/shared/components/layout/AppMarca.vue";
 import SToggle from "@/shared/components/forms/SToggle.vue";
 import SystemBootstrapService from "@/modules/auth/services/SystemBootstrapService";
 

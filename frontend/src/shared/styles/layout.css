@@ -184,8 +184,8 @@
     /* LA MARCA (AppMarca.vue). 40 px de alto en la barra de 64; el ancho lo pone su proporción.
        Los colores leen de la paleta, como las ilustraciones: la «D» es el primario; la hoja, la
        esquina y la firma son primitivas porque no hay semántico de marca para ellas, y no
-       significan nada fuera del logo. La letra es la del navbar (`--chrome-texto`): hoy la marca
-       sólo vive sobre `--color-chrome`. */
+       significan nada fuera del logo. La letra depende del fondo: en la barra es la del navbar
+       (`--chrome-texto`); en las pantallas de acceso, sobre blanco, la de los titulares (`--color-navy`). */
     .deasy-marca {
         @apply inline-flex shrink-0 items-center rounded-lg transition-opacity hover:opacity-90;
     }
@@ -199,6 +199,9 @@
     .deasy-marca__esquina,
     .deasy-marca__firma { fill: var(--color-blue-light-400); }
     .deasy-marca__letra { fill: var(--chrome-texto); }
+    /* 64 px: la altura de la imagen de la cabecera de portada (§8.2). */
+    .deasy-marca--acceso .deasy-marca__svg { @apply h-16; }
+    .deasy-marca--acceso .deasy-marca__letra { fill: var(--color-navy); }
 
     .deasy-marca:focus-visible {
         outline: none;
@@ -421,32 +424,3 @@
     }
 }
 
-
-@layer components {
-    /* EL LOGO ENMARCADO — F8, 2026-08-20.
-     *
-     * `AppLogo` componia su caja con TRES valores arbitrarios en un `computed`:
-     *
-     *     border-[rgba(15,53,118,0.08)]
-     *     shadow-[0_10px_24px_rgba(11,31,63,0.06)]
-     *     focus:ring-[rgba(18,63,136,0.18)]
-     *
-     * Los tres eran color con alfa decidido en JavaScript, y ninguno salia de la paleta. El
-     * tercero ademas contradecia una regla escrita: `forms.css` dice que **«el anillo del proyecto
-     * es UNO y se llama `--focus-ring`»**, y aqui habia un segundo anillo, de otro azul y de otro
-     * grosor, en el logo de la pantalla de entrada.
-     *
-     * La sombra se sustituye por `--elev-2`, que es practicamente la misma —el arbitrario era
-     * `0 10px 24px / 0.06` y el token es `0 1px 2px / 0.04, 0 12px 32px / 0.06`— y ya la usan las
-     * tarjetas con las que el logo convive. */
-    .deasy-logo--framed {
-        @apply border bg-white px-3 py-2;
-        border-color: var(--color-line);
-        box-shadow: var(--elev-2);
-    }
-
-    .deasy-logo--link:focus {
-        outline: none;
-        box-shadow: var(--focus-ring);
-    }
-}

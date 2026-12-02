@@ -12,7 +12,7 @@
          que se escribió, pero esta pantalla no lo usaba: quien se registraba veía «1 de 3» a partir
          del segundo paso y no antes — justo al revés de cuando hace falta, que es al empezar. -->
     <header class="mb-8 text-center">
-      <AppLogo size="lg" :framed="true" class-name="mb-6" />
+      <AppMarca contexto="acceso" class="mb-6" />
       <PasosDelRegistro paso="datos" />
       <h1 class="deasy-title deasy-title--page mt-6">Crear cuenta</h1>
     </header>
@@ -291,7 +291,7 @@ import { resolveApiErrorMessage } from '@/shared/utils/apiError.js';
 import { useRouter } from "vue-router";
 import AuthService from "@/modules/auth/services/AuthService";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
-import AppLogo from "@/shared/components/layout/AppLogo.vue";
+import AppMarca from "@/shared/components/layout/AppMarca.vue";
 import AuthLayout from "@/layouts/auth/AuthLayout.vue";
 import PasosDelRegistro from "@/modules/auth/components/PasosDelRegistro.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
