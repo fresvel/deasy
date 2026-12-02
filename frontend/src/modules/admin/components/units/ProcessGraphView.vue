@@ -129,191 +129,37 @@
       </template>
     </AppModalShell>
 
-    <!-- EL PROCESO, EN UN SOLO MODAL CON PESTAÑAS (2026-11-23). Eran dos sitios: un panel lateral
-         con el detalle y, aparte, un modal de edición al que se llegaba por un lápiz flotante sobre
-         el nodo o por otro lápiz dentro del panel. Ahora pulsar el nodo abre esto, y editar es una
-         pestaña más. Los errores salen DENTRO: antes salían en la página, por detrás del modal. -->
-    <AppModalShell
+    <!-- El modal del proceso vive en `ProcesoModal.vue`: aquí sólo se le da lo que pinta y se
+         atiende lo que pulsa. La lógica sigue en este fichero, que es el dueño del grafo. -->
+    <ProcesoModal
       v-if="Boolean(detailProcess)"
-      controlled
-      :open="Boolean(detailProcess)" :title="detailProcess.name || 'Proceso'" content-class="deasy-dialog-panel--viewport max-w-3xl" body-class="flex min-h-0 flex-col" footer-class="shrink-0" @close="closeDetail">
-      <!-- EL MODAL NO CRECE MÁS QUE LA PANTALLA, y lo que se desplaza es el contenido de la pestaña:
-           las pestañas, el aviso y los botones se quedan siempre a la vista. Sin esto, una pestaña
-           larga (diez puestos) empujaba la cabecera fuera de la pantalla y no había forma de volver. -->
-      <div class="deasy-inline-tabs shrink-0" role="tablist">
-        <button
-          v-for="pestana in PESTANAS_DEL_PROCESO"
-          :key="pestana.id"
-          type="button"
-          role="tab"
-          class="deasy-inline-tab"
-          :class="detailTab === pestana.id ? 'deasy-inline-tab--active' : ''"
-          :aria-selected="detailTab === pestana.id"
-          @click="detailTab = pestana.id"
-        >
-          <component :is="pestana.icono" class="h-4 w-4" />
-          {{ pestana.rotulo }}
-        </button>
-      </div>
-
-      <AppAlert v-if="modalError" variant="danger" class="mt-3 shrink-0">{{ modalError }}</AppAlert>
-
-      <div class="mt-4 min-h-0 flex-1 overflow-y-auto">
-        <!-- Pestaña: Datos — identidad y vigencia -->
-        <div v-show="detailTab === 'datos'" class="flex flex-col gap-3">
-          <label class="deasy-form-label">
-            Nombre
-            <input v-model="editForm.name" type="text" class="deasy-control" placeholder="Nombre del proceso" :disabled="!editable" />
-          </label>
-          <label class="deasy-form-label">
-            Identificador (slug)
-            <input v-model="editForm.slug" type="text" class="deasy-control" placeholder="identificador" :disabled="!editable" />
-          </label>
-          <label class="deasy-form-label">
-            Proceso padre
-            <select v-model="editForm.parent_id" class="deasy-control deasy-control--select" :disabled="!editable">
-              <option value="">— Sin padre (raíz) —</option>
-              <option v-for="opt in parentOptions" :key="opt.id" :value="String(opt.id)">{{ opt.name }}{{ opt.estado === 'vigente' ? '' : ` (${etiquetaVigencia(opt.estado).toLowerCase()})` }}</option>
-            </select>
-          </label>
-          <AppAlert v-if="cambioProgramado" variant="info">{{ cambioProgramado }}</AppAlert>
-        </div>
-
-        <div v-if="detailLoading" v-show="detailTab !== 'datos'" class="text-sm text-muted">Cargando…</div>
-        <template v-else>
-          <!-- Pestaña: Vigencia — las vidas del proceso (frente 27, D-03). La pieza es la misma
-               que usa el organigrama. -->
-          <NodeVigenciaPanel
-            v-show="detailTab === 'vigencia'"
-            :vigencia="vigencia"
-            :estado="detailProcess.estado"
-            sujeto="Proceso"
-            :editable="editable"
-            :candidatos="candidatosASuceder"
-            @reactivar="empezarVidaNueva"
-            @descartar="descartarVida"
-          />
-
-<!-- Pestaña: Líneas — las obligaciones del proceso. Cada una se abre en su modal, que es
-             donde se ve su versión vigente y se prepara la siguiente. -->
-        <div v-show="detailTab === 'lineas'" class="flex flex-col gap-3">
-          <div v-if="editable" class="flex justify-end">
-            <AppButton variant="primary-outline" @click="nuevaLinea(detailProcess.id)">Nueva línea</AppButton>
-          </div>
-          <AppEmpty v-if="!lineasDelProceso.length">
-            Este proceso no tiene líneas: nadie le debe todavía un documento.
-          </AppEmpty>
-          <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
-            <li
-              v-for="linea in lineasDelProceso"
-              :key="linea.id"
-              class="deasy-elegible cursor-pointer rounded-xl px-3 py-2.5"
-              role="button"
-              tabindex="0"
-              title="Abrir la línea"
-              @click="abrirLinea(linea.id)"
-              @keydown.enter="abrirLinea(linea.id)"
-              @keydown.space.prevent="abrirLinea(linea.id)"
-            >
-              <div class="flex items-center gap-2">
-                <span class="min-w-0 truncate text-sm font-semibold text-strong" :title="linea.nombre">{{ linea.nombre }}</span>
-                <AppTag v-if="linea.vigente" variant="success" outlined class-name="ml-auto">v{{ linea.vigente.definition_version }} vigente</AppTag>
-                <AppTag v-else :variant="lineaRetirada(linea) ? 'neutral' : 'warning'" outlined class-name="ml-auto">{{ lineaRetirada(linea) ? "Retirada" : "Sin versión vigente" }}</AppTag>
-                <AppTag v-if="linea.borrador" variant="warning" outlined>v{{ linea.borrador.definition_version }} en preparación</AppTag>
-              </div>
-              <p v-if="acotacionDeLaLinea(linea)" class="m-0 mt-1 truncate text-theme-xs text-muted">{{ acotacionDeLaLinea(linea) }}</p>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Pestaña: Actos — los papeles que lo pusieron en vigor, lo suprimieron o lo movieron. -->
-        <div v-show="detailTab === 'actos'">
-          <ActosLista v-if="detailActos.length" :actos="detailActos" :editable="editable" @cambio="alCambiarUnActo" />
-          <AppEmpty v-else :icon="false">Ningún acto ordena nada de este proceso: sus fechas no citan ninguno.</AppEmpty>
-        </div>
-
-        <!-- Pestaña: Sub-procesos -->
-        <div v-show="detailTab === 'subprocesos'">
-          <div v-if="editable" class="mb-3 flex justify-end">
-            <AppButton variant="primary-outline" @click="addChildFromModal">Nuevo sub-proceso</AppButton>
-          </div>
-          <AppEmpty v-if="!detailChildren.length">
-            Este proceso no tiene sub-procesos.
-          </AppEmpty>
-          <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
-            <li v-for="ch in detailChildren" :key="ch.id" class="rounded-xl border border-line px-3 py-2.5">
-              <div class="flex items-center gap-2">
-                <span class="truncate text-sm font-semibold text-strong">{{ ch.name }}</span>
-                <AppTag v-if="ch.estado !== 'vigente'" :variant="tonoVigencia(ch.estado)" outlined>{{ etiquetaVigencia(ch.estado) }}</AppTag>
-                <AppTag
-                  class-name="ml-auto"
-                  outlined
-                  :variant="ch.active_count ? 'success' : (ch.definitions_count ? 'warning' : 'neutral')"
-                  :title="ch.definitions_count ? `${ch.active_count} de sus ${ch.definitions_count} versiones rigen` : 'Ninguna de sus líneas tiene versión'"
-                >{{ ch.definitions_count ? `${ch.active_count} ${Number(ch.active_count) === 1 ? "versión vigente" : "versiones vigentes"}` : "Sin versiones" }}</AppTag>
-              </div>
-              <div class="mt-1.5 flex items-center gap-2 text-xs">
-                <span class="truncate text-muted">{{ ch.slug }}</span>
-                <div class="ml-auto flex items-center gap-2">
-                  <AppButton
-                    variant="info-soft"
-                    icon-only
-                    title="Abrir el sub-proceso"
-                    aria-label="Abrir el sub-proceso"
-                    @click="openProcessDetail(ch.id)"
-                  >
-                    <IconEye class="h-5 w-5" />
-                  </AppButton>
-                  <AppButton
-                    v-if="editable"
-                    variant="danger-soft"
-                    icon-only
-                    title="Desvincular del proceso padre"
-                    aria-label="Desvincular del proceso padre"
-                    @click="detachChild(ch.id)"
-                  >
-                    <IconUnlink class="h-5 w-5" />
-                  </AppButton>
-                </div>
-              </div>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Pestaña: Lanzamientos / corridas -->
-        <div v-show="detailTab === 'corridas'">
-          <AppEmpty v-if="!detailRuns.length">
-            Este proceso no tiene lanzamientos registrados.
-          </AppEmpty>
-          <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
-            <li v-for="run in detailRuns" :key="run.id" class="rounded-xl border border-line px-3 py-2.5">
-              <div class="flex items-center gap-2">
-                <span class="truncate text-sm font-semibold text-strong">{{ run.term_name || "Sin periodo" }}</span>
-                <AppTag :variant="tonoCorrida(run.status)" outlined class-name="ml-auto capitalize">{{ run.status }}</AppTag>
-              </div>
-              <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span class="truncate">{{ run.definition_name }}</span>
-                <span class="inline-flex items-center rounded-xl bg-surface px-2 py-0.5 font-semibold text-icon ring-1 ring-line">{{ run.run_mode === "automatic" ? "Automática" : "Manual" }}</span>
-                <span v-if="run.source_run_id" class="italic text-muted">relanzamiento</span>
-              </div>
-            </li>
-          </ul>
-        </div>
-        </template>
-      </div>
-
-      <template #footer>
-        <template v-if="detailTab === 'datos' && editable">
-          <AppButton variant="danger-outline" :disabled="savingEdit" @click="closeDetail">Cancelar</AppButton>
-          <AppButton variant="primary-outline" :disabled="savingEdit || !editForm.name.trim()" @click="saveProcessEdit">{{ savingEdit ? "Guardando…" : "Guardar" }}</AppButton>
-        </template>
-        <template v-else-if="detailTab === 'vigencia' && editable && vigencia.vidaModo.value !== 'cerrada'">
-          <AppButton variant="danger-outline" :disabled="savingEdit" @click="closeDetail">Cancelar</AppButton>
-          <AppButton variant="primary-outline" :disabled="savingEdit || !vigencia.sePuedeGuardar.value" @click="saveVida">{{ savingEdit ? "Guardando…" : vigencia.etiquetaDeGuardarVida.value }}</AppButton>
-        </template>
-        <AppCloseButton v-else label="Cerrar" @click="closeDetail" />
-      </template>
-    </AppModalShell>
+      v-model:pestana="detailTab"
+      v-model:formulario="editForm"
+      :proceso="detailProcess"
+      :editable="editable"
+      :cargando="detailLoading"
+      :guardando="savingEdit"
+      :error="modalError"
+      :vigencia="vigencia"
+      :candidatos-a-suceder="candidatosASuceder"
+      :opciones-de-padre="parentOptions"
+      :cambio-programado="cambioProgramado"
+      :lineas="lineasDelProceso"
+      :actos="detailActos"
+      :subprocesos="detailChildren"
+      :lanzamientos="detailRuns"
+      @close="closeDetail"
+      @guardar="saveProcessEdit"
+      @guardar-vida="saveVida"
+      @reactivar="empezarVidaNueva"
+      @descartar-vida="descartarVida"
+      @nueva-linea="nuevaLinea(detailProcess.id)"
+      @abrir-linea="abrirLinea($event)"
+      @cambio-de-acto="alCambiarUnActo"
+      @nuevo-subproceso="addChildFromModal"
+      @abrir-subproceso="openProcessDetail($event)"
+      @desvincular-subproceso="detachChild($event)"
+    />
 
     <!-- Las observaciones de un proceso, una por una y con adónde ir a resolverla: como en la unidad. -->
     <AppModalShell
@@ -493,7 +339,6 @@ import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { guardarBlob } from "@/shared/utils/descarga.js";
 import { formatearFecha } from "@/shared/utils/fecha.js";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
-import NodeVigenciaPanel from "./NodeVigenciaPanel.vue";
 import NodeMoverModal from "./NodeMoverModal.vue";
 import { useMoverNodo, fraseDelCambioProgramado } from "@/modules/admin/composables/estructura/useMoverNodo.js";
 import { useNodeVigencia } from "@/modules/admin/composables/estructura/useNodeVigencia.js";
@@ -502,7 +347,7 @@ import GraphRailMenu from "@/modules/admin/components/units/GraphRailMenu.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
-import { tonoCicloVida, tonoCorrida, tonoVigencia, etiquetaVigencia } from "@/shared/utils/estadoTono.js";
+import { tonoCicloVida } from "@/shared/utils/estadoTono.js";
 import { ref, computed, watch, onMounted } from "vue";
 import { VueFlow, MarkerType, useVueFlow } from "@vue-flow/core";
 import { toBlob } from "html-to-image";
@@ -512,20 +357,20 @@ import { useAltoDelLienzo } from "@/modules/admin/composables/estructura/useAlto
 import { Controls } from "@vue-flow/controls";
 import dagre from "dagre";
 import { encuadrarAlAbrir, ZOOM_INICIAL } from "@/modules/admin/components/units/graphEncuadre.js";
-import ActosLista from "@/modules/admin/components/units/ActosLista.vue";
 import "@vue-flow/core/dist/style.css";
 import "@vue-flow/core/dist/theme-default.css";
 import "@vue-flow/controls/dist/style.css";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppInfoTip from "@/shared/components/widgets/AppInfoTip.vue";
-import { IconArrowLeft, IconCalendarEvent, IconDownload, IconEye, IconGridDots, IconId, IconPlus, IconRefresh, IconRocket, IconSitemap, IconTimeline, IconUnlink, IconVersions } from "@tabler/icons-vue";
+import { IconArrowLeft, IconDownload, IconEye, IconGridDots, IconId, IconPlus, IconRefresh, IconVersions } from "@tabler/icons-vue";
 import ProcessNode from "./ProcessNode.vue";
 import ProcessLineaNode from "./ProcessLineaNode.vue";
 import LineaModal from "./LineaModal.vue";
+import ProcesoModal from "./ProcesoModal.vue";
 import AdminProcessWizardLineaModal from "@/modules/admin/components/modals/AdminProcessWizardLineaModal.vue";
 import { useProcessWizard } from "@/modules/admin/composables/processes/useProcessWizard.js";
-import { acotacionDeLaLinea, aristasDeSucesion, coberturaDeLineas, entregablesDeLaLinea, lineaRetirada, ordenarPorSucesion } from "./lineaDelGrafo.js";
+import { aristasDeSucesion, coberturaDeLineas, entregablesDeLaLinea, lineaRetirada, ordenarPorSucesion } from "./lineaDelGrafo.js";
 import ProcessTemplateNode from "./ProcessTemplateNode.vue";
 import UnitEdge from "./UnitEdge.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
@@ -628,14 +473,6 @@ const detailProcess = ref(null);
 const detailTab = ref("datos");
 // El error de lo que se intenta DENTRO del modal se enseña dentro: en la página quedaba tapado.
 const modalError = ref("");
-const PESTANAS_DEL_PROCESO = [
-  { id: "datos", rotulo: "Datos", icono: IconId },
-  { id: "vigencia", rotulo: "Vigencia", icono: IconCalendarEvent },
-  { id: "lineas", rotulo: "Líneas", icono: IconTimeline },
-  { id: "actos", rotulo: "Actos", icono: IconVersions },
-  { id: "subprocesos", rotulo: "Sub-procesos", icono: IconSitemap },
-  { id: "corridas", rotulo: "Lanzamientos", icono: IconRocket }
-];
 const detailLoading = ref(false);
 const detailChildren = ref([]);
 // Los actos que cita el proceso abierto, con su documento.
