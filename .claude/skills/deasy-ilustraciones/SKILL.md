@@ -134,6 +134,13 @@ contacto mirada antes de añadirla.
   la fuente `fluent`), en vez de sustituir por otra cosa.
 - **Volver a los iconos de trazo** cuando una imagen no convence: se corrige la imagen, no se retira.
 - **Descripciones bajo las opciones de un menú.**
+- **El bote de basura azul de Icons8 (`full_trash`) sobre rosa pálido** para eliminar: «esa imagen
+  no me gusta, está muy fea» y «el fondo rojo es muy suave». Desde 2026-12-02 eliminar es la papelera
+  de rejilla de Fluent (`fluent:wastebasket`) en un botón **blanco con marco rojo**: la papelera es
+  gris y sobre un fondo rojo más fuerte se apagaba (se compararon cinco combinaciones).
+- **Controles que se leen como piezas sueltas.** Las flechas del navegador de contador como botones
+  grises separados: «el color es muy bajo y < > se ven como elementos separados. Quiero que se vea
+  como un solo elemento». Es un control segmentado con un solo marco primario.
 
 ### Entrega
 

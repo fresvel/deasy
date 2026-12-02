@@ -17,7 +17,8 @@
  * acciones de una fila: una ilustración a color de 32 px en un área de 40, sin rótulo. Lo que hace
  * lo dicen el `aria-label` y el `title`, que son obligatorios.
  *
- * `tono="peligro"` es el de lo que borra algo guardado: lleva el fondo rojo suave en reposo, y la
+ * `tono="peligro"` es el de lo que borra algo guardado: lleva un marco rojo sobre blanco (desde
+ * 2026-12-02; antes, un fondo rosa que el dueño encontró demasiado suave), y la
  * puerta `check:destructive-actions` exige ese tono a todo `AppBotonImagen` que destruye.
  * Empezó en la fila de un certificado de firma (descargar, eliminar, usar por defecto).
  */

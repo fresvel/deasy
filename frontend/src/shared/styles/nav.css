@@ -326,28 +326,35 @@
      * Dos tamanos y dos tonos, y nada mas. El --floating existe porque el navegador del visor de
      * PDF va SUPERPUESTO sobre la pagina, y ahi un borde de linea sobre fondo variable no se ve:
      * necesita el desenfoque y la sombra. */
+    /* EL NAVEGADOR ES UNA SOLA PIEZA (dueño, 2026-12-02). Primero fueron un chevrón gris suelto
+       («casi no se notan como elementos de acción»); después, botones neutros separados, que el
+       dueño rechazó: «el color es muy bajo y < > se ven como elementos separados. Quiero que se
+       vea como un solo elemento». Por eso es un control segmentado: UN marco del primario al 73 %
+       (3.05:1 sobre blanco, el límite de un componente pide 3:1) que encierra todo, las flechas
+       como segmentos teñidos al 10 % (lo que lleva encima es un icono, §2.5) y separadas del valor
+       por una línea del mismo marco, sin huecos entre las partes. */
     .deasy-counter-nav {
-        @apply inline-flex items-center gap-1 overflow-hidden rounded-lg border border-line bg-white p-1;
+        --nav-marco: color-mix(in srgb, var(--color-primary) 73%, var(--color-white));
+        @apply inline-flex items-stretch overflow-hidden rounded-lg border bg-white;
+        border-color: var(--nav-marco);
     }
 
     .deasy-counter-nav--floating {
-        @apply border-white/90 bg-white/95 p-0 shadow-md backdrop-blur-sm;
+        @apply shadow-md;
     }
 
-    /* LAS FLECHAS SON BOTONES (2026-12-02). Eran un chevrón gris sin fondo ni borde: el dueño dijo
-       que «casi no se notan como elementos de acción». Llevan la receta del NEUTRO SUAVE de
-       `buttons.css` —superficie `gray-100`, chevrón `navy`, hover a `gray-200`— con UNA diferencia
-       medida: el borde no es `line-strong` (gray-300, 1,47:1 sobre blanco) sino el gris de reposo
-       del neutro, `gray-700` al 60 % (3,39:1), porque el límite de un botón pide 3:1 (WCAG 1.4.11).
-       Deshabilitada no baja la opacidad: toma la receta de deshabilitado del neutro, que sigue
-       siendo un botón y no se confunde con el reposo. Al quedar enmarcadas las flechas, el valor
-       ya no lleva sus bordes laterales (`__value--framed`, retirado). */
     .deasy-counter-nav__step {
-        --nav-borde: color-mix(in srgb, var(--color-gray-700) 60%, var(--color-white));
-        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border p-0 transition-colors disabled:cursor-not-allowed;
-        border-color: var(--nav-borde);
-        background: var(--color-gray-100);
-        color: var(--color-navy);
+        @apply flex w-9 min-h-9 shrink-0 items-center justify-center transition-colors disabled:cursor-not-allowed;
+        background: color-mix(in srgb, var(--color-primary) 10%, var(--color-white));
+        color: var(--color-primary);
+    }
+
+    .deasy-counter-nav__step:first-child {
+        border-right: 1px solid var(--nav-marco);
+    }
+
+    .deasy-counter-nav__step:last-child {
+        border-left: 1px solid var(--nav-marco);
     }
 
     .deasy-counter-nav__step svg {
@@ -356,23 +363,22 @@
 
     @media (hover: hover) {
         .deasy-counter-nav__step:not(:disabled):hover {
-            border-color: var(--color-gray-700);
-            background: var(--color-gray-200);
+            background: color-mix(in srgb, var(--color-primary) 20%, var(--color-white));
         }
     }
 
+    /* Deshabilitada sigue siendo un segmento de la pieza: gris, sin el tinte, sin opacidad. */
     .deasy-counter-nav__step:disabled {
-        border-color: var(--color-gray-200);
-        background: var(--color-gray-100);
+        background: var(--color-gray-50);
         color: var(--color-gray-400);
     }
 
     .deasy-counter-nav--sm .deasy-counter-nav__step {
-        @apply h-6 w-6 rounded-md p-0;
+        @apply w-6 min-h-6;
     }
 
     .deasy-counter-nav__value {
-        @apply flex min-w-20 flex-col justify-center px-3 py-1 text-center;
+        @apply flex min-w-20 flex-1 flex-col justify-center px-3 py-1 text-center;
     }
 
     .deasy-counter-nav--editable .deasy-counter-nav__value {

@@ -356,8 +356,15 @@
         @apply h-8 w-8;
     }
 
+    /* PELIGRO = MARCO ROJO SOBRE BLANCO (dueño, 2026-12-02). Era el relleno `error-50` en reposo,
+       y el dueño lo encontró «muy suave»; con la papelera gris de rejilla, que es la imagen de
+       eliminar desde ese día, un fondo rojo más fuerte la apagaba (comparado en el multifirmador,
+       filas A–E). El rojo lo pone el borde: `--color-danger` al 73 % sobre blanco, el escalón de
+       §2.5 que llega a 3:1 como límite de un componente. El hover intensifica en la misma
+       dirección: el relleno al 6 % y el borde entero. */
     .deasy-btn-imagen--peligro {
-        background: var(--color-error-50);
+        border: 1px solid color-mix(in srgb, var(--color-danger) 73%, var(--color-white));
+        background: var(--color-white);
     }
 
     .deasy-btn-imagen:focus-visible {
@@ -375,7 +382,8 @@
         }
 
         .deasy-btn-imagen--peligro:hover:not(:disabled) {
-            background: var(--color-error-100);
+            border-color: var(--color-danger);
+            background: color-mix(in srgb, var(--color-danger) 6%, var(--color-white));
         }
     }
 

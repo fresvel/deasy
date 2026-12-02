@@ -11,7 +11,7 @@
 import IlusApproval from "./IlusApproval.vue";
 import IlusCheckmark from "./IlusCheckmark.vue";
 import IlusDownload from "./IlusDownload.vue";
-import IlusFullTrash from "./IlusFullTrash.vue";
+import IlusFluentWastebasket from "./IlusFluentWastebasket.vue";
 import IlusOk from "./IlusOk.vue";
 import IlusSettings from "./IlusSettings.vue";
 import IlusAddressBook from "./IlusAddressBook.vue";
@@ -133,7 +133,10 @@ const POR_CLAVE = {
   /* Las acciones de la fila de un certificado (`AppBotonImagen`) y su marca de predeterminado: el
      círculo con check es el que ya lo es; el check suelto, la acción de hacerlo. */
   "descargar": IlusDownload,
-  "eliminar": IlusFullTrash,
+  /* Eliminar es la papelera de rejilla de Fluent (dueño, 2026-12-02): el bote azul de Icons8
+     («esa imagen no me gusta, está muy fea») sobre el rosa pálido no se leía. La papelera es gris,
+     así que el rojo del peligro lo pone el MARCO del botón, no un fondo: sobre rosa se perdía. */
+  "eliminar": IlusFluentWastebasket,
   "predeterminado": IlusOk,
   "usar-por-defecto": IlusCheckmark,
   "soltar-archivo": IlusUpload,
