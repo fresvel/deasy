@@ -16,7 +16,7 @@
 
     <div v-if="abierto" class="deasy-user-menu__panel" role="menu">
       <!-- CON IMÁGENES, COMO EL PANEL DE NOTIFICACIONES (dueño, 2026-12-01): la foto de la cuenta en la
-           cabecera, a 48 px, y cada opción con su ilustración y una línea que dice qué hace. -->
+           cabecera, a 48 px, y cada opción con su ilustración, sin descripción (el dueño las quitó). -->
       <div class="deasy-user-menu__cabecera">
         <span class="deasy-user-menu__foto">
           <img :src="foto || '/images/avatar.png'" alt="" class="block h-full w-full object-cover">
@@ -36,10 +36,7 @@
         @click="abierto = false"
       >
         <component :is="item.imagen" class="h-8 w-8 shrink-0" />
-        <span class="flex min-w-0 flex-col">
-          <span>{{ item.label }}</span>
-          <span class="text-xs font-normal text-muted">{{ item.detalle }}</span>
-        </span>
+        <span>{{ item.label }}</span>
       </router-link>
     </div>
   </div>
@@ -86,8 +83,8 @@ const raiz = ref(null);
 
 const items = [
   // «Mi perfil» lleva la imagen de la tarjeta «Mi dossier» de /home: es la misma página.
-  { to: "/perfil", label: "Mi perfil", detalle: "Tu dossier y tus cargos", imagen: IlusBusinessContact, soloUsuario: true },
-  { to: "/logout", label: "Cerrar sesión", detalle: "Salir de Deasy en este navegador", imagen: IlusExport, soloUsuario: false }
+  { to: "/perfil", label: "Mi perfil", imagen: IlusBusinessContact, soloUsuario: true },
+  { to: "/logout", label: "Cerrar sesión", imagen: IlusExport, soloUsuario: false }
 ];
 
 const itemsVisibles = computed(() =>

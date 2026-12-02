@@ -347,7 +347,7 @@
     }
 
     .deasy-user-menu__panel {
-        @apply absolute right-0 top-full z-1090 mt-2 flex w-72 flex-col gap-1 rounded-2xl border border-line bg-white p-3 shadow-theme-lg;
+        @apply absolute right-0 top-full z-1090 mt-2 flex w-64 flex-col gap-1 rounded-2xl border border-line bg-white p-3 shadow-theme-lg;
     }
 
     /* La cabecera del panel es donde vuelve el nombre completo y el subtitulo que se fueron de la
