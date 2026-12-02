@@ -6,23 +6,11 @@
           <slot name="header" />
         </div>
 
-        <!-- LA NAVEGACION PRIMARIA — subio aqui desde el rail de la barra lateral el 2026-08-16
-             (F4.C·B, decision del dueño). Aqui gana etiqueta: en el rail era solo icono porque
-             cabian 80 px, y en horizontal hay sitio para decir el nombre. -->
-        <nav class="deasy-primary-nav" aria-label="Navegacion principal">
-          <router-link
-            v-for="item in primaryNavItems"
-            :key="item.key"
-            :to="item.to"
-            class="deasy-primary-nav__item"
-            :class="{ 'deasy-primary-nav__item--active': isNavActive(item) }"
-            :title="item.label"
-            @click="alPulsarNavPrimaria(item)"
-          >
-            <component :is="item.icon" class="h-5 w-5 shrink-0 lg:hidden" />
-            <span class="deasy-primary-nav__label">{{ item.label }}</span>
-          </router-link>
-        </nav>
+        <!-- SIN MENÚ SUPERIOR (F33.P3.T6, ampliación de D-26). Aquí iba `deasy-primary-nav` —Inicio,
+             Procesos, Documentos, Firmas, Sistema—, que subió del rail el 2026-08-16. Desde que el
+             aside es una sola definición con grupos estables (F33.P3.T4) repetía sus destinos, y el
+             dueño lo retiró el 2026-12-01: «lo veo duplicado». La barra se queda con el logo, el botón
+             del aside, el acceso rápido a Firmas, las notificaciones y la cuenta. -->
 
         <div class="deasy-workspace-header__actions">
           <button
@@ -45,8 +33,8 @@
             <IconBell class="h-5 w-5" />
           </button>
           <!-- ⚠️ AQUI ESTABA EL BOTON DE CERRAR SESION, y se fue al menu de perfil el 2026-08-16.
-               Es lo que hace la receta §3.5, y ademas libera un hueco en una barra que desde hoy
-               lleva tambien la navegacion primaria. -->
+               Es lo que hace la receta §3.5, y ademas libero un hueco en una barra que entonces
+               llevaba tambien la navegacion primaria (retirada en F33.P3.T6). -->
           <AppUserMenu
             :nombre="username"
             :subtitulo="sidebarSubtitle"
@@ -107,14 +95,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import {
-  IconBell,
-  IconFileText,
-  IconHome,
-  IconSettings,
-  IconSignature,
-  IconSitemap,
-} from "@tabler/icons-vue";
+import { IconBell, IconSignature } from "@tabler/icons-vue";
 import SHeader from "@/layouts/headers/SHeader.vue";
 import SMessage from "@/layouts/core/SNotify.vue";
 import AppWorkspaceSidebar from "@/layouts/menus/AppWorkspaceSidebar.vue";
@@ -122,13 +103,7 @@ import AppNavGroups from "@/layouts/menus/AppNavGroups.vue";
 import AppUserMenu from "@/shared/components/widgets/AppUserMenu.vue";
 import WorkspaceChatLauncher from "@/shared/components/widgets/WorkspaceChatLauncher.vue";
 import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
-import {
-  gestionaElSistema,
-  gestionaProcesos,
-  getStoredUser,
-  puede,
-  tieneEspacioDeUsuario
-} from "@/core/utils/accessControl.js";
+import { getStoredUser, puede, tieneEspacioDeUsuario } from "@/core/utils/accessControl.js";
 import { grupoDeLaRuta, gruposDeNavegacion, necesitaCatalogo } from "@/layouts/menus/navegacion.js";
 import { cargarCatalogoDeTablas } from "@/modules/admin/gruposDeGestion.js";
 
@@ -155,10 +130,7 @@ defineProps({
   }
 });
 
-/* `primary-nav` lleva un evento que la vista puede CONSUMIR (`evento.consumida = true`): /home lo
-   hace para cerrar antes el proceso o el panel que tenga abierto. Si nadie lo consume, el shell hace
-   lo de siempre con la barra. */
-const emit = defineEmits(["photo-selected", "primary-nav"]);
+const emit = defineEmits(["photo-selected"]);
 
 const route = useRoute();
 const router = useRouter();
@@ -167,8 +139,7 @@ const router = useRouter();
    de las notificaciones y le atendían seis eventos (`menu-toggle`, `close-mobile`, `notify`,
    `notify-close`, `sign`, `primary-nav`), casi siempre con las mismas cuatro líneas. Ahora el estado
    es del shell, y el umbral de escritorio con él: /home y /perfil lo vigilaban cada una por su lado. */
-const { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
-  useWorkspaceChrome();
+const { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify } = useWorkspaceChrome();
 
 const ESCRITORIO = 1280;
 let eraEscritorio = isClient ? window.innerWidth >= ESCRITORIO : true;
@@ -178,12 +149,6 @@ const alCambiarDeTamano = () => {
     eraEscritorio = esEscritorio;
     menuOpen.value = esEscritorio;
   }
-};
-
-const alPulsarNavPrimaria = (item) => {
-  const evento = { key: item.key, active: isNavActive(item), consumida: false };
-  emit("primary-nav", evento);
-  if (!evento.consumida) revealSidebarForNav(evento);
 };
 
 // La firma de la barra lleva al centro de firmas; si ya estás en él, a su cabecera.
@@ -215,8 +180,10 @@ const alternarGrupo = (grupo) => {
   abiertos.value = { ...abiertos.value, [grupo.key]: !abiertos.value[grupo.key] };
 };
 
-// Las anclas del aside (hoy «Mis cargos», `#mis-cargos` de /perfil) se resuelven aquí: al llegar con un `#`, el
-// shell se desplaza a él. Lo que se pinta tarde (paneles que cargan) se espera un poco.
+// Las anclas se resuelven aquí: al llegar con un `#`, el shell se desplaza a él. Lo que se pinta tarde
+// (paneles que cargan) se espera un poco. El aside ya no lleva ninguna (F33.P3.T8 retiró «Mis
+// cargos»); quedan las anclas viejas de /home/firmas que `SignatureCenterView` traduce y la cabecera
+// de firmas a la que vuelve el botón ✍ de la barra cuando ya estás en ella.
 const desplazarA = async (hash, intentos = 10) => {
   if (!isClient || !hash || hash.length < 2) return;
   await nextTick();
@@ -252,70 +219,4 @@ defineExpose({ closeMenu });
 const showSignatureAction = computed(() =>
   tieneEspacioDeUsuario() && puede("firmas", "leer")
 );
-
-const primaryNavItems = computed(() => {
-  const sinEspacioDeUsuario = !tieneEspacioDeUsuario();
-  const items = [
-    {
-      key: "home",
-      label: "Inicio",
-      to: { name: "home" },
-      icon: IconHome,
-      requiresUserSpace: true,
-      exactRouteNames: ["home"]
-    },
-    {
-      key: "processes",
-      label: "Procesos",
-      to: { name: "process-management" },
-      icon: IconSitemap,
-      requiresProcessManagement: true,
-      exactRouteNames: ["process-management"]
-    },
-    {
-      key: "documents",
-      label: "Documentos",
-      to: { name: "home-documents" },
-      icon: IconFileText,
-      requiresUserSpace: true,
-      requiresResource: "mis_documentos",
-      exactRouteNames: ["home-documents"]
-    },
-    {
-      key: "signatures",
-      label: "Firmas",
-      to: { name: "home-signatures" },
-      icon: IconSignature,
-      requiresUserSpace: true,
-      requiresResource: "firmas",
-      exactRouteNames: ["home-signatures"]
-    },
-    /* ⚠️ AQUI ESTABA EL ITEM «Perfil» — se fue al menu de la esquina el 2026-08-16.
-       Al montar `AppUserMenu` quedaba DUPLICADO: el mismo destino en la navegacion primaria y en
-       el menu del avatar, a dos centimetros uno de otro. La receta §3.5 lo pone en el menu, y es
-       donde lo busca cualquiera: el perfil se abre desde tu propia cara, no desde el menu de
-       secciones. Su condicion de visibilidad viaja con el —`requiresResource: "mi_dossier"` y oculto
-       para la cuenta que solo administra, que no tiene espacio de usuario—. */
-    {
-      key: "admin",
-      label: "Sistema",
-      to: { name: "admin" },
-      icon: IconSettings,
-      requiresAdminAccess: true,
-      exactRouteNames: ["admin"]
-    }
-  ];
-
-  return items.filter((item) => {
-    if (sinEspacioDeUsuario && item.requiresUserSpace) return false;
-    if (item.requiresProcessManagement && !gestionaProcesos()) return false;
-    if (item.requiresResource && !puede(item.requiresResource, "leer")) return false;
-    if (item.requiresAdminAccess && !gestionaElSistema()) return false;
-    return true;
-  });
-});
-
-const isNavActive = (item) => {
-  return Boolean(item.exactRouteNames?.includes(route.name));
-};
 </script>

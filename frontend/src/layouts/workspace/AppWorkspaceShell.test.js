@@ -3,7 +3,7 @@
 /**
  * EL SHELL MONTA EL ASIDE, EL CHAT, LA FIRMA Y LAS NOTIFICACIONES ÉL MISMO (F33.P3.T4 y F32.P5.T8).
  * Lo que se fija: qué grupos pinta y cuál abre según la pantalla; que el chat depende de `chat.leer`;
- * que la firma y la campana no necesitan a la vista; y que una vista puede consumir `primary-nav`.
+ * que la firma y la campana no necesitan a la vista; y que la barra ya no lleva menú (F33.P3.T6).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
@@ -129,17 +129,18 @@ describe("el cableado que era de las vistas (F32.P5.T8)", () => {
     expect(notif()).toBe(true);
   });
 
-  it("una vista puede consumir `primary-nav`; si no, el shell mueve la barra", async () => {
+  it("la barra no lleva menú: sólo logo, botón del aside, Firmas, notificaciones y la cuenta (F33.P3.T6)", async () => {
     conUsuario(PROPIOS);
-    window.innerWidth = 1440;
-    const abierta = (w) => !w.find(".deasy-sidebar").classes().includes("deasy-sidebar--collapsed");
+    const { wrapper } = await montarEn("/home");
+    const barra = wrapper.find("header");
+    expect(barra.find("nav").exists()).toBe(false);
+    expect(barra.findAll("button").map((b) => b.attributes("aria-label"))).toEqual(["Menu lateral", "Firmas", "Notificaciones"]);
+    expect(barra.findAll("a").length).toBe(1);
+  });
 
-    const libre = (await montarEn("/home")).wrapper;
-    await libre.find(".deasy-primary-nav__item").trigger("click");
-    expect(abierta(libre)).toBe(false);
-
-    const consume = (await montarEn("/home", { onPrimaryNav: (evento) => { evento.consumida = true; } })).wrapper;
-    await consume.find(".deasy-primary-nav__item").trigger("click");
-    expect(abierta(consume)).toBe(true);
+  it("sin `firmas.leer`, la barra no lleva el acceso a Firmas", async () => {
+    conUsuario(PROPIOS.filter((p) => !p.startsWith("firmas.")));
+    const { wrapper } = await montarEn("/home");
+    expect(wrapper.find('header button[aria-label="Firmas"]').exists()).toBe(false);
   });
 });

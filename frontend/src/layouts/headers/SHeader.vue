@@ -52,8 +52,8 @@
       <!-- ⚠️ ESTE BOTON Y EL LOGO NO HACEN LO MISMO, aunque esten pegados: el logo es un
            `<a href="/home">` que NAVEGA y este alterna la barra lateral. Se comprobo el
            2026-08-17 al evaluar si sobraba uno, y sobre todo se comprobo que NO sobra: a 600 px
-           el unico enlace visible a `/home` del header es el logo (`deasy-primary-nav` esta en
-           `display:none` por debajo de `sm`) y la `aside` esta fuera de pantalla en x=-310, asi
+           el unico enlace visible a `/home` del header es el logo (desde F33.P3.T6 lo es a cualquier
+           ancho: la barra ya no lleva menu) y la `aside` esta fuera de pantalla en x=-310, asi
            que este boton es el unico modo de abrirla. Son dos funciones y solo hay un control
            para cada una.
 

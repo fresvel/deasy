@@ -22,7 +22,6 @@
 // Es una función pura de (ruta, usuario, tablas): no lee el router ni el almacén, y así se prueba
 // con los permisos de las tres cuentas reales sin montar nada.
 import {
-  IconBriefcase,
   IconChecklist,
   IconFileDescription,
   IconHome,
@@ -48,10 +47,7 @@ import {
 } from "@/modules/admin/gruposDeGestion.js";
 import { resolveWorkspaceAdminGroupIcon, resolveWorkspaceProfileMenuIcon } from "@/shared/utils/workspaceNavIcons.js";
 
-const ANCLA_MIS_CARGOS = "#mis-cargos";
-
 const esRuta = (route, ...nombres) => nombres.includes(route?.name);
-const hashDe = (route) => route?.hash || "";
 const seccionDeHome = (route) => (typeof route?.query?.section === "string" ? route.query.section : "");
 
 /** Los dos grupos de lo propio. Su ruta exige el espacio de usuario (la misma puerta del router). */
@@ -84,8 +80,11 @@ const GRUPOS_DE_LO_PROPIO = [
     rutas: ["perfil", ...PROFILE_SECTIONS.map((section) => section.name)],
     perfil: tieneEspacioDeUsuario,
     entradas: [
-      { key: "mi-dossier", label: "Mi dossier", icon: IconUserCheck, permiso: ["mi_dossier", "leer"],
-        to: { name: "perfil" }, activa: (route) => esRuta(route, "perfil") && hashDe(route) !== ANCLA_MIS_CARGOS },
+      // «Resumen» es la portada de /perfil: el dossier y, debajo, los cargos (F33.P3.T8). Hasta el
+      // 2026-12-01 eran dos entradas, «Mi dossier» y «Mis cargos» (`/perfil#mis-cargos`), que abrían
+      // la misma página. Se activa en /perfil con cualquier ancla.
+      { key: "resumen", label: "Resumen", icon: IconUserCheck, permiso: ["mi_dossier", "leer"],
+        to: { name: "perfil" }, activa: (route) => esRuta(route, "perfil") },
       ...PROFILE_SECTIONS.map((section) => ({
         key: section.slug,
         label: section.label,
@@ -93,11 +92,7 @@ const GRUPOS_DE_LO_PROPIO = [
         permiso: ["mi_dossier", "leer"],
         to: { name: section.name },
         activa: (route) => esRuta(route, section.name)
-      })),
-      // El panel de cargos está en la portada de /perfil; lo sirve `/users/:id/menu` (`mi_cuenta.leer`).
-      { key: "mis-cargos", label: "Mis cargos", icon: IconBriefcase, permiso: ["mi_cuenta", "leer"],
-        to: { name: "perfil", hash: ANCLA_MIS_CARGOS },
-        activa: (route) => esRuta(route, "perfil") && hashDe(route) === ANCLA_MIS_CARGOS }
+      }))
     ]
   }
 ];

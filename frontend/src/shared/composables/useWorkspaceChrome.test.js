@@ -80,43 +80,4 @@ describe("useWorkspaceChrome", () => {
       expect(menuOpen.value).toBe(true);
     });
   });
-
-  describe("revealSidebarForNav: el numero magico 1280, ahora en un solo sitio", () => {
-    it("en escritorio, pulsar la seccion ACTIVA alterna la barra", () => {
-      setViewportWidth(1280); // justo en el umbral: cuenta como escritorio
-      const { menuOpen, revealSidebarForNav, closeMenu } = useWorkspaceChrome();
-      closeMenu();
-      revealSidebarForNav({ active: true });
-      expect(menuOpen.value).toBe(true);
-      revealSidebarForNav({ active: true });
-      expect(menuOpen.value).toBe(false);
-    });
-
-    it("en escritorio, ir a OTRA seccion siempre abre la barra (nunca la cierra)", () => {
-      const { menuOpen, revealSidebarForNav, closeMenu } = useWorkspaceChrome();
-      closeMenu();
-      revealSidebarForNav({ active: false });
-      expect(menuOpen.value).toBe(true);
-      revealSidebarForNav({ active: false });
-      expect(menuOpen.value).toBe(true);
-    });
-
-    it("en movil siempre abre, aunque sea la seccion activa", () => {
-      // Debajo del umbral el rail es el unico modo de sacar la barra: alternarla la dejaria inalcanzable.
-      setViewportWidth(1279);
-      const { menuOpen, revealSidebarForNav, closeMenu } = useWorkspaceChrome();
-      closeMenu();
-      revealSidebarForNav({ active: true });
-      expect(menuOpen.value).toBe(true);
-      revealSidebarForNav({ active: true });
-      expect(menuOpen.value).toBe(true);
-    });
-
-    it("sin argumentos no revienta y se comporta como 'otra seccion'", () => {
-      const { menuOpen, revealSidebarForNav, closeMenu } = useWorkspaceChrome();
-      closeMenu();
-      expect(() => revealSidebarForNav()).not.toThrow();
-      expect(menuOpen.value).toBe(true);
-    });
-  });
 });

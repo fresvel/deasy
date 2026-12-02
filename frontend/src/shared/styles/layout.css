@@ -211,7 +211,7 @@
        de `deasy-sidebar-rail-nav`. La barra llevaba DOS navegaciones a la vez —primaria en el rail,
        secundaria en el panel— y sumaba 424 px fijos en escritorio frente a los 290 de la receta.
 
-       La primaria subio al header (`deasy-primary-nav`, mas abajo) y aqui queda una sola columna.
+       La primaria subio al header (`deasy-primary-nav`, retirada en F33.P3.T6) y aqui queda una sola columna.
        De 424 a 282, que es el ancho que la barra YA tenia por debajo de `xl`: el mismo numero para
        las dos formas, en vez de uno para movil y otro para escritorio.
 
@@ -313,45 +313,10 @@
         }
     }
 
-    /* ── LA NAVEGACION PRIMARIA, EN EL HEADER ────────────────────────────────────────────────
-       Hereda los valores del rail que sustituye —vive sobre el mismo `navy-deep`, asi que el
-       texto al 72 % y el hover al 8 % de blanco siguen siendo los correctos—, pero cambia de eje:
-       en horizontal hay sitio para la etiqueta, y un icono suelto en una barra superior es mucho
-       menos descubrible que en una columna de tres. */
-    .deasy-primary-nav {
-        @apply hidden shrink-0 items-center gap-1 sm:flex;
-    }
-
-    .deasy-primary-nav__item {
-        @apply inline-flex h-10 items-center gap-2 rounded-xl border border-transparent px-3 text-base font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-primary/15;
-        color: var(--chrome-texto);
-    }
-
-    .deasy-primary-nav__item:hover {
-        background: var(--chrome-realce);
-        color: var(--color-white);
-    }
-
-    /* LO SELECCIONADO SE VE IGUAL EN LA BARRA SUPERIOR Y EN LA LATERAL, Y EL MODELO ES ÉSTE (dueño,
-       2026-11-27): texto blanco con una línea gruesa debajo, sin pastilla. La lateral usaba una
-       pastilla azul clara para decir lo mismo; ahora copia esta receta (`nav.css`,
-       `.deasy-nav-item--active`). La línea es de 3 px: con 2 casi no se veía sobre el oscuro. */
-    .deasy-primary-nav__item--active {
-        @apply rounded-none border border-transparent font-semibold;
-        color: var(--color-white);
-        box-shadow: inset 0 -3px 0 var(--color-brand-400);
-    }
-
-    .deasy-primary-nav__item--active:hover {
-        background: transparent;
-        color: var(--color-white);
-    }
-
-    /* La etiqueta se esconde en pantallas medias: por debajo de `lg` el header tiene que caber
-       con el titulo de la pagina y las tres acciones, y el icono con su `title` basta. */
-    .deasy-primary-nav__label {
-        @apply hidden lg:inline;
-    }
+    /* ── LA NAVEGACION PRIMARIA DEL HEADER SE RETIRO (F33.P3.T6, 2026-12-01) ──────────────────
+       Aqui vivia `deasy-primary-nav` (Inicio, Procesos, Documentos, Firmas, Sistema). Con el aside
+       de grupos estables (F33.P3.T4) repetia sus destinos y el dueño la quito. Su receta de
+       «seleccionado» (texto blanco y linea de 3 px debajo) sigue en `.deasy-nav-item--active`. */
 
     /* ── EL MENU DE PERFIL DE LA BARRA — receta §3.5 de TailAdmin, 2026-08-16 ─────────────────
        Su panel es LA CARD BASE con sombra y `absolute right-0`, o sea el mismo objeto que el

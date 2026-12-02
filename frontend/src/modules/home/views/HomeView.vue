@@ -4,7 +4,6 @@
     :photo="userPhoto"
     :username="userFullName"
     :sidebar-subtitle="sidebarContextLabel"
-    @primary-nav="handlePrimaryNavInteraction"
   >
     <template #header>
       <AppContextHeader :title="homeContextTitle" :subtitle="homeContextSubtitle" />
@@ -1129,20 +1128,6 @@ const deliverableGridColumns = ref(resolveDeliverableGridColumns());
 const handleResize = () => {
   if (!isClient) return;
   deliverableGridColumns.value = resolveDeliverableGridColumns();
-};
-
-// El rail de navegación primaria: /home antepone su propio escalado (cerrar el proceso abierto, o
-// el panel) y CONSUME el evento; si no hay nada que cerrar, el shell hace lo de siempre con la barra.
-const handlePrimaryNavInteraction = (evento) => {
-  if (selectedProcessKey.value) {
-    clearSelectedProcess();
-    evento.consumida = true;
-    return;
-  }
-  if (showProcessesPanel.value) {
-    showProcessesPanel.value = false;
-    evento.consumida = true;
-  }
 };
 
 const menuLoading = ref(false);

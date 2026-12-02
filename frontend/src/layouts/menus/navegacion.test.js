@@ -44,7 +44,7 @@ const mapa = (user, route = ruta("home")) =>
   Object.fromEntries(gruposDeNavegacion({ route, user, tablas: TABLAS }).map((g) => [g.title, g.items.map((i) => i.label)]));
 
 const MI_ESPACIO = ["Inicio", "Mis procesos", "Firmas", "Centro documental"];
-const MI_PERFIL = ["Mi dossier", "Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación", "Mis cargos"];
+const MI_PERFIL = ["Resumen", "Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación"];
 
 describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
   it("admin: los cuatro grupos, con las cuatro áreas del sistema y las tres de procesos", () => {
@@ -76,7 +76,8 @@ describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
     const m = mapa({ access: { permissions: ["mi_cuenta.leer", "firmas.leer"] } });
     expect(m["Mi espacio"]).toEqual(["Inicio", "Firmas"]);
     expect(m.Firmas).toBeUndefined();
-    expect(m["Mi perfil"]).toEqual(["Mis cargos"]);
+    expect(m["Mi perfil"]).toBeUndefined();
+    expect(mapa({ access: { permissions: ["mi_dossier.leer"] } })["Mi perfil"]).toEqual(MI_PERFIL);
     expect(mapa({ access: { permissions: ["chat.leer"] } })).toEqual({ "Mi espacio": ["Inicio"] });
   });
 
@@ -96,10 +97,11 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   const destino = (label, user = ADMIN) =>
     gruposDeNavegacion({ route: ruta("home"), user, tablas: TABLAS }).flatMap((g) => g.items).find((i) => i.label === label)?.to;
 
-  it("Firmas abre la página de firmas; Mis procesos y Mis cargos conservan su query y su ancla", () => {
+  it("Firmas abre la página de firmas; Mis procesos conserva su query; Resumen abre /perfil, sin ancla", () => {
     expect(destino("Firmas")).toEqual({ name: "home-signatures" });
     expect(destino("Mis procesos")).toEqual({ name: "home", query: { section: "processes" } });
-    expect(destino("Mis cargos")).toEqual({ name: "perfil", hash: "#mis-cargos" });
+    expect(destino("Resumen")).toEqual({ name: "perfil" });
+    expect(destino("Mis cargos")).toBeUndefined();
     expect(destino("Formación")).toEqual({ name: "perfil-formacion" });
     expect(destino("Documentos")).toEqual({ name: "process-management", params: { section: "documentos" } });
     expect(destino("Institución")).toEqual({ name: "admin", params: { section: "institucion" } });
@@ -111,8 +113,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
     expect(activas(ruta("home-documents"))).toEqual(["Centro documental"]);
     expect(activas(ruta("home-signatures"))).toEqual(["Firmas"]);
     expect(activas(ruta("home-signatures", { hash: "#signature-launcher-multi" }))).toEqual(["Firmas"]);
-    expect(activas(ruta("perfil"))).toEqual(["Mi dossier"]);
-    expect(activas(ruta("perfil", { hash: "#mis-cargos" }))).toEqual(["Mis cargos"]);
+    expect(activas(ruta("perfil"))).toEqual(["Resumen"]);
+    expect(activas(ruta("perfil", { hash: "#mis-cargos" }))).toEqual(["Resumen"]);
     expect(activas(ruta("perfil-investigacion"))).toEqual(["Investigación"]);
     expect(activas(ruta("admin", { params: { section: "usuarios", item: "personas", table: "persons" } }))).toEqual(["Usuarios"]);
     expect(activas(ruta("process-management", { params: { section: "tareas" } }))).toEqual(["Tareas"]);

@@ -10,8 +10,8 @@ const DESKTOP_BREAKPOINT = 1280;
  * este estado y sus handlers a mano, con tres nombres distintos para lo mismo (`vmenu` / `menuOpen` /
  * `showMenu`) y el numero magico 1280 escrito diez veces en tres ficheros. Este composable los junto, y
  * desde F32.P5.T8 (2026-12-01) lo usa UN SOLO sitio: el propio shell. Las vistas ya no le llevan el
- * estado ni le atienden los eventos; /home, que antepone su propio escalado al rail de navegacion
- * primaria, lo hace consumiendo el evento `primary-nav` del shell.
+ * estado ni le atienden los eventos. La reaccion al menu superior (`revealSidebarForNav`) se fue con
+ * el menu (F33.P3.T6, 2026-12-01).
  *
  * Lo que NO entra aqui: la identidad del usuario (`useCurrentUser.js`), que la vista sigue pasando al
  * shell porque /perfil la cambia al subir la foto.
@@ -46,18 +46,5 @@ export function useWorkspaceChrome() {
     showNotify.value = false;
   };
 
-  /**
-   * Reaccion del rail de navegacion primaria: en escritorio alterna la barra (y la abre si se venia de
-   * otra seccion); en movil siempre la abre, porque ahi el rail es el unico modo de sacarla.
-   */
-  const revealSidebarForNav = ({ active } = {}) => {
-    if (!isClient) return;
-    if (window.innerWidth >= DESKTOP_BREAKPOINT) {
-      menuOpen.value = active ? !menuOpen.value : true;
-      return;
-    }
-    menuOpen.value = true;
-  };
-
-  return { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav };
+  return { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify };
 }

@@ -258,7 +258,8 @@
     /* LO SELECCIONADO, COMO EN LA BARRA SUPERIOR (dueño, 2026-11-27): texto blanco y una línea de
        3 px debajo, sin pastilla. Fue una pastilla azul clara con texto de marca —la receta de
        TailAdmin, pensada para una barra blanca—; sobre el marco oscuro las dos barras tienen que
-       decir «estás aquí» de la misma forma, y el modelo es `.deasy-primary-nav__item--active`. */
+       decir «estás aquí» de la misma forma. El modelo era el seleccionado del menú superior, que se
+       retiró en F33.P3.T6 (2026-12-01); la receta queda aquí. */
     .deasy-nav-item--active,
     .deasy-nav-item.router-link-active,
     .deasy-nav-item--subtle-active {
