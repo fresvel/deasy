@@ -37,17 +37,31 @@
       </button>
     </div>
 
-    <!-- UNA SOLA ACCIÓN, y eran dos que hacían lo mismo: «agregar entregable» y «versionar». En
-         una línea con versión vigente lo que se entrega sólo cambia en la versión siguiente, así
-         que el «+» lleva ahí: a preparar el borrador, o a abrir el que ya existe. -->
+    <!-- LA VERSIÓN EN PREPARACIÓN, en la esquina, como las observaciones de una unidad del
+         organigrama. Era una segunda etiqueta dentro del nodo, que lo hacía más alto que los demás
+         cuando no cabía en la fila. Pulsarla abre el borrador. -->
+    <button
+      v-if="data.borrador"
+      type="button"
+      class="nodrag graph-node__aviso"
+      :title="`Versión ${data.borrador.definition_version} en preparación · pulsa para abrirla`"
+      :aria-label="`Versión ${data.borrador.definition_version} en preparación en ${data.nombre}`"
+      @click.stop="data.onBorrador?.(data.id)"
+    >
+      <IconPencil class="h-3 w-3" />v{{ data.borrador.definition_version }}
+    </button>
+
+    <!-- EL «+» AGREGA UN ENTREGABLE, que es lo que cuelga de la línea. Lo que una línea entrega
+         sólo cambia en su versión siguiente, así que lleva ahí: prepara el borrador si no lo hay
+         y deja el cursor en el buscador de plantillas. -->
     <div v-if="hover" class="nodrag nopan">
       <button
         v-if="data.editable && !retirada"
         type="button"
         class="graph-node__punto graph-node__punto--abajo"
-        :title="rotuloDeSiguiente"
-        :aria-label="rotuloDeSiguiente"
-        @click.stop="data.onSiguiente?.(data.id)"
+        title="Agregar un entregable"
+        aria-label="Agregar un entregable"
+        @click.stop="data.onAgregarEntregable?.(data.id)"
       >
         <IconPlus class="h-3.5 w-3.5" />
       </button>
@@ -65,18 +79,6 @@
 
     <p class="m-0 truncate text-theme-xs font-semibold text-body">{{ data.nombre }}</p>
     <p class="m-0 mt-0.5 truncate text-theme-xs text-muted">{{ quien }} · {{ donde }}</p>
-    <!-- La versión: la que rige y, al lado, la que se prepara. -->
-    <p class="graph-node__fila m-0 mt-1 flex flex-wrap items-center gap-x-3">
-      <span
-        class="graph-node__dato"
-        :class="[`graph-node__dato--${version.principal.tono}`, version.principal.tono === 'success' ? '' : 'graph-node__dato--destaca']"
-      >{{ version.principal.texto }}<template v-if="version.principal.detalle"> · {{ version.principal.detalle }}</template></span>
-      <span v-if="version.borrador" class="graph-node__dato graph-node__dato--warning graph-node__dato--destaca">
-        {{ version.borrador.texto }} · {{ version.borrador.detalle }}
-      </span>
-      <span v-if="retirada && data.vigente" class="graph-node__dato graph-node__dato--neutral graph-node__dato--destaca">Retirada</span>
-    </p>
-
     <!-- Los entregables cuelgan del pie, como en el proceso. -->
     <div class="nodrag graph-node__pie">
       <div class="graph-node__pie-parte">
@@ -94,6 +96,15 @@
         <span v-else class="graph-node__pie-vacio" title="Sin entregables"><IconFileText class="h-3.5 w-3.5" />0</span>
         <Handle id="ent" type="source" :position="Position.Bottom" class="graph-node__handle graph-node__handle--sm" :class="data.entregablesCount ? '' : 'graph-node__handle--hidden'" :connectable="false" />
       </div>
+      <!-- LA VERSIÓN QUE RIGE, en la otra mitad del pie. Era una fila propia y hacía este nodo más
+           alto que el del proceso; la que se prepara va en la pastilla de la esquina. -->
+      <div class="graph-node__pie-parte">
+        <span
+          class="graph-node__pie-vacio graph-node__dato"
+          :class="[`graph-node__dato--${version.principal.tono}`, version.principal.tono === 'success' ? '' : 'graph-node__dato--destaca']"
+          :title="version.principal.detalle ? `Versión ${version.principal.texto.slice(1)} ${version.principal.detalle}` : version.principal.texto"
+        >{{ version.principal.texto }}</span>
+      </div>
     </div>
   </div>
 </template>
@@ -102,7 +113,7 @@
 import { computed } from "vue";
 import { Handle, Position } from "@vue-flow/core";
 import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
-import { IconArrowBackUp, IconChevronRight, IconFileText, IconFocusCentered, IconPlus, IconSitemap } from "@tabler/icons-vue";
+import { IconArrowBackUp, IconChevronRight, IconFileText, IconFocusCentered, IconPencil, IconPlus, IconSitemap } from "@tabler/icons-vue";
 import { lineaRetirada, rotuloDeDonde, rotuloDeQuien, versionDelNodo } from "./lineaDelGrafo.js";
 
 const props = defineProps({
@@ -116,8 +127,4 @@ const retirada = computed(() => lineaRetirada(props.data));
 // El tono de la franja y de la versión sale de un solo sitio: verde si hay una que rige, ámbar si
 // la línea obliga y no tiene ninguna, gris si la línea ya está retirada.
 const version = computed(() => versionDelNodo(props.data));
-const rotuloDeSiguiente = computed(() =>
-  props.data.borrador
-    ? `Abrir el borrador v${props.data.borrador.definition_version}`
-    : "Preparar la versión siguiente");
 </script>

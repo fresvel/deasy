@@ -143,7 +143,7 @@
                 </li>
               </ul>
               <p v-else class="m-0 text-sm text-muted">Todavía no entrega nada.</p>
-              <div v-if="editable" class="grid items-end gap-3 md:grid-cols-12">
+              <div v-if="editable" ref="zonaDeAgregar" class="grid items-end gap-3 md:grid-cols-12">
                 <label class="deasy-form-label md:col-span-9">
                   Agregar una plantilla publicada
                   <AdminLookupField
@@ -263,7 +263,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { IconChevronRight, IconFileCheck, IconHistory, IconPencilPlus, IconUserCheck } from "@tabler/icons-vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -292,6 +292,9 @@ const props = defineProps({
   lineaId: { type: Number, required: true },
   // En qué pestaña se abre: «linea», «vigente», «siguiente» o «anteriores».
   pestanaInicial: { type: String, default: "linea" },
+  // Se abrió con el «+» del nodo, para agregar un entregable: prepara el borrador si no lo hay y
+  // deja el cursor en el buscador de plantillas.
+  agregar: { type: Boolean, default: false },
   editable: { type: Boolean, default: true }
 });
 // `cambio` avisa al mapa de que hay que volver a leerlo. Lo demás son salidas a otra pantalla: se
@@ -451,9 +454,22 @@ const activar = async () => {
 const abrirEntregable = (vinculo, version) =>
   emit("abrir-entregable", { vinculo, version, linea: linea.value, pestana: tab.value });
 
-watch(() => props.lineaId, () => {
+// LLEGAR PARA AGREGAR UN ENTREGABLE. Lo que una línea entrega sólo cambia en su versión siguiente,
+// así que agregar empieza por tener borrador: si no lo hay se prepara —se puede descartar— y el
+// cursor queda en el buscador de plantillas.
+const zonaDeAgregar = ref(null);
+const llegarParaAgregar = async () => {
+  if (!props.agregar || !props.editable || !linea.value) return;
+  tab.value = "siguiente";
+  if (!partes.value.borrador) await prepararSiguiente();
+  await nextTick();
+  zonaDeAgregar.value?.querySelector("input")?.focus();
+};
+
+watch(() => props.lineaId, async () => {
   tab.value = props.pestanaInicial;
   error.value = "";
-  cargar();
+  await cargar();
+  await llegarParaAgregar();
 }, { immediate: true });
 </script>

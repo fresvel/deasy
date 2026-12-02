@@ -143,9 +143,14 @@ dibujaba un nodo por cada fila de `process_definition_versions`: la línea del �
 salía dos veces —una por versión— y una línea sin ninguna versión no salía.
 
 La configuración se ve **dentro** del nodo, como lo que es: **la versión** de la línea. El nodo dice
-quién debe y dónde, la versión que rige («v1.2.0 · vigente») y, si existe, la que se prepara
-(«v1.3.0 · en preparación»). Las retiradas no son nodos: se consultan en el modal. Una línea que
-obliga y no tiene versión vigente se avisa en ámbar, porque no reparte nada.
+quién debe y dónde y, en el pie, cuántos entregables tiene y la versión que rige («v1.2.0»). La que
+se prepara va en una pastilla en la esquina del nodo («v1.3.0»), como las observaciones de una
+unidad en el organigrama; pulsarla abre el borrador. Las retiradas no son nodos: se consultan en el
+modal. Una línea que obliga y no tiene versión vigente se avisa en ámbar, porque no reparte nada.
+
+El «+» del nodo **agrega un entregable**. Como lo que una línea entrega sólo cambia en su versión
+siguiente, abre el modal en esa versión —la prepara si no existe— con el cursor en el buscador de
+plantillas.
 
 De la línea cuelgan sus **entregables**: los vínculos de la versión que se muestra —la vigente y, si
 no hay, el borrador—. Y la **sucesión** (`linea_anterior_id`) se dibuja como una flecha distinta, en

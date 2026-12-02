@@ -342,6 +342,7 @@
       v-if="lineaAbierta"
       :linea-id="lineaAbierta.id"
       :pestana-inicial="lineaAbierta.pestana"
+      :agregar="lineaAbierta.agregar"
       :editable="editable"
       @close="cerrarLinea"
       @cambio="loadGraph"
@@ -935,7 +936,9 @@ const buildGraph = () => {
           entregablesCount: entregables.length,
           entregablesExpanded: expandedTemplateIds.value.has(lid),
           onToggleEntregables: toggleTemplates,
-          onSiguiente: (id) => abrirLinea(id, "siguiente"),
+          // El «+» agrega un entregable; la pastilla del borrador sólo lo abre.
+          onAgregarEntregable: (id) => abrirLinea(id, "siguiente", { agregar: true }),
+          onBorrador: (id) => abrirLinea(id, "siguiente"),
           onFocus: enfocar,
           onUnfocus: volverDelEnfoque,
           onUnfocusAll: quitarElEnfoque,
@@ -1097,10 +1100,10 @@ const resolverObservacion = (observacion) => {
 const lineaAbierta = ref(null);
 // Adónde volver al cerrar lo que se abrió DESDE la línea (un modal a la vez).
 const lineaDeVuelta = ref(null);
-const abrirLinea = (lineaId, pestana = "linea") => {
+const abrirLinea = (lineaId, pestana = "linea", { agregar = false } = {}) => {
   closeDetail();
   templateDetail.value = null;
-  lineaAbierta.value = { id: Number(lineaId), pestana };
+  lineaAbierta.value = { id: Number(lineaId), pestana, agregar };
 };
 const cerrarLinea = () => { lineaAbierta.value = null; };
 const salirDeLaLinea = (pestana) => {
