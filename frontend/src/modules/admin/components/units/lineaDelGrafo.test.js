@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   fechaDelDia,
   rotuloDeQuien,
+  acotacionDeLaLinea,
   rotuloDeDonde,
   lineaRetirada,
   versionDelNodo,
@@ -133,5 +134,18 @@ describe("preparar y activar la versión siguiente", () => {
     expect(rotuloDelModo("replicated")).toBe("Replicado");
     expect(rotuloDelModo("routed")).toBe("Ruteado");
     expect(rotuloDelModo(undefined)).toBe("Único");
+  });
+});
+
+describe("acotacionDeLaLinea", () => {
+  it("una línea sin acotar no dice nada", () => {
+    expect(acotacionDeLaLinea({ unit_scope_type: "all_units" })).toBe("");
+  });
+
+  it("dice sólo lo que la línea acota", () => {
+    expect(acotacionDeLaLinea({ cargo_name: "Docente", unit_scope_type: "all_units" })).toBe("Docente");
+    expect(acotacionDeLaLinea({ unit_scope_type: "all_units", unit_naturaleza: "colegiado" })).toBe("Todos los órganos colegiados");
+    expect(acotacionDeLaLinea({ recipient_policy: "unit_head", unit_scope_type: "unit_type", unit_type_name: "Carrera" }))
+      .toBe("La jefatura de cada unidad · Unidades de tipo Carrera");
   });
 });

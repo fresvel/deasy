@@ -143,7 +143,8 @@ dibujaba un nodo por cada fila de `process_definition_versions`: la línea del �
 salía dos veces —una por versión— y una línea sin ninguna versión no salía.
 
 La configuración se ve **dentro** del nodo, como lo que es: **la versión** de la línea. El nodo dice
-quién debe y dónde y, en el pie, cuántos entregables tiene y la versión que rige («v1.2.0»). La que
+quién debe y dónde **sólo si la línea lo acota** («Docente», «Unidades de tipo Carrera»): «cualquier
+cargo · todas las unidades» es no acotar nada y no se escribe. En el pie van cuántos entregables tiene y la versión que rige («v1.2.0»). La que
 se prepara va en una pastilla en la esquina del nodo («v1.3.0»), como las observaciones de una
 unidad en el organigrama; pulsarla abre el borrador. Las retiradas no son nodos: se consultan en el
 modal. Una línea que obliga y no tiene versión vigente se avisa en ámbar, porque no reparte nada.

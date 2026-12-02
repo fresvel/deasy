@@ -221,7 +221,7 @@
                 <AppTag v-else :variant="lineaRetirada(linea) ? 'neutral' : 'warning'" outlined class-name="ml-auto">{{ lineaRetirada(linea) ? "Retirada" : "Sin versión vigente" }}</AppTag>
                 <AppTag v-if="linea.borrador" variant="warning" outlined>v{{ linea.borrador.definition_version }} en preparación</AppTag>
               </div>
-              <p class="m-0 mt-1 truncate text-theme-xs text-muted">{{ rotuloDeQuien(linea) }} · {{ rotuloDeDonde(linea) }}</p>
+              <p v-if="acotacionDeLaLinea(linea)" class="m-0 mt-1 truncate text-theme-xs text-muted">{{ acotacionDeLaLinea(linea) }}</p>
             </li>
           </ul>
         </div>
@@ -524,7 +524,7 @@ import ProcessLineaNode from "./ProcessLineaNode.vue";
 import LineaModal from "./LineaModal.vue";
 import AdminProcessWizardLineaModal from "@/modules/admin/components/modals/AdminProcessWizardLineaModal.vue";
 import { useProcessWizard } from "@/modules/admin/composables/processes/useProcessWizard.js";
-import { aristasDeSucesion, coberturaDeLineas, entregablesDeLaLinea, lineaRetirada, ordenarPorSucesion, rotuloDeDonde, rotuloDeQuien } from "./lineaDelGrafo.js";
+import { acotacionDeLaLinea, aristasDeSucesion, coberturaDeLineas, entregablesDeLaLinea, lineaRetirada, ordenarPorSucesion } from "./lineaDelGrafo.js";
 import ProcessTemplateNode from "./ProcessTemplateNode.vue";
 import UnitEdge from "./UnitEdge.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";

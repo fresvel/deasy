@@ -33,6 +33,17 @@ export const rotuloDeDonde = (linea) => {
   return rotuloDeTodas(linea?.unit_naturaleza);
 };
 
+// LO QUE LA LÍNEA ACOTA, para el nodo del mapa: sólo lo que dice algo. «Cualquier cargo» y «todas
+// las unidades y órganos» son la ausencia de acotación, y escritas en cada nodo eran ruido. Una
+// línea sin acotar devuelve cadena vacía y el nodo no pinta la fila; el modal sigue diciéndolo entero.
+export const acotacionDeLaLinea = (linea) => {
+  const partes = [];
+  if (String(linea?.recipient_policy || "") === "unit_head" || linea?.cargo_name) partes.push(rotuloDeQuien(linea));
+  const alcance = String(linea?.unit_scope_type || "all_units");
+  if (alcance !== "all_units" || linea?.unit_naturaleza) partes.push(rotuloDeDonde(linea));
+  return partes.join(" · ");
+};
+
 // Una línea con fecha de fin ya no obliga a nadie: la obligación pasó a su sucesora o se acabó.
 export const lineaRetirada = (linea) => Boolean(linea?.effective_to);
 

@@ -78,7 +78,8 @@
     </div>
 
     <p class="m-0 truncate text-theme-xs font-semibold text-body">{{ data.nombre }}</p>
-    <p class="m-0 mt-0.5 truncate text-theme-xs text-muted">{{ quien }} · {{ donde }}</p>
+    <!-- Sólo si la línea acota algo: «cualquier cargo · todas las unidades» no dice nada. -->
+    <p v-if="acotacion" class="m-0 mt-0.5 truncate text-theme-xs text-muted">{{ acotacion }}</p>
     <!-- Los entregables cuelgan del pie, como en el proceso. -->
     <div class="nodrag graph-node__pie">
       <div class="graph-node__pie-parte">
@@ -114,7 +115,7 @@ import { computed } from "vue";
 import { Handle, Position } from "@vue-flow/core";
 import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
 import { IconArrowBackUp, IconChevronRight, IconFileText, IconFocusCentered, IconPencil, IconPlus, IconSitemap } from "@tabler/icons-vue";
-import { lineaRetirada, rotuloDeDonde, rotuloDeQuien, versionDelNodo } from "./lineaDelGrafo.js";
+import { acotacionDeLaLinea, lineaRetirada, rotuloDeDonde, rotuloDeQuien, versionDelNodo } from "./lineaDelGrafo.js";
 
 const props = defineProps({
   data: { type: Object, required: true }
@@ -123,6 +124,7 @@ const { hover, entra, sale } = useHoverDelNodo();
 
 const quien = computed(() => rotuloDeQuien(props.data));
 const donde = computed(() => rotuloDeDonde(props.data));
+const acotacion = computed(() => acotacionDeLaLinea(props.data));
 const retirada = computed(() => lineaRetirada(props.data));
 // El tono de la franja y de la versión sale de un solo sitio: verde si hay una que rige, ámbar si
 // la línea obliga y no tiene ninguna, gris si la línea ya está retirada.
