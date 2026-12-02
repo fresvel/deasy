@@ -15,9 +15,16 @@
     </button>
 
     <div v-if="abierto" class="deasy-user-menu__panel" role="menu">
+      <!-- CON IMÁGENES, COMO EL PANEL DE NOTIFICACIONES (dueño, 2026-12-01): la foto de la cuenta en la
+           cabecera, a 48 px, y cada opción con su ilustración y una línea que dice qué hace. -->
       <div class="deasy-user-menu__cabecera">
-        <p class="m-0 truncate text-sm font-semibold text-strong">{{ nombre }}</p>
-        <p v-if="subtitulo" class="m-0 mt-0.5 truncate text-xs text-muted">{{ subtitulo }}</p>
+        <span class="deasy-user-menu__foto">
+          <img :src="foto || '/images/avatar.png'" alt="" class="block h-full w-full object-cover">
+        </span>
+        <div class="min-w-0">
+          <p class="m-0 truncate text-sm font-semibold text-strong">{{ nombre }}</p>
+          <p v-if="subtitulo" class="m-0 mt-0.5 truncate text-xs text-muted">{{ subtitulo }}</p>
+        </div>
       </div>
 
       <router-link
@@ -28,8 +35,11 @@
         role="menuitem"
         @click="abierto = false"
       >
-        <component :is="item.icon" class="h-4.5 w-4.5 shrink-0" />
-        <span>{{ item.label }}</span>
+        <component :is="item.imagen" class="h-8 w-8 shrink-0" />
+        <span class="flex min-w-0 flex-col">
+          <span>{{ item.label }}</span>
+          <span class="text-xs font-normal text-muted">{{ item.detalle }}</span>
+        </span>
       </router-link>
     </div>
   </div>
@@ -58,7 +68,9 @@
  * monta el menu lo decide y lo pasa en `puedeVerPerfil`.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { IconChevronDown, IconLogout, IconUser } from "@tabler/icons-vue";
+import { IconChevronDown } from "@tabler/icons-vue";
+import IlusBusinessContact from "@/shared/components/ilustraciones/IlusBusinessContact.vue";
+import IlusExport from "@/shared/components/ilustraciones/IlusExport.vue";
 
 const props = defineProps({
   nombre: { type: String, default: "Usuario" },
@@ -73,8 +85,9 @@ const abierto = ref(false);
 const raiz = ref(null);
 
 const items = [
-  { to: "/perfil", label: "Mi perfil", icon: IconUser, soloUsuario: true },
-  { to: "/logout", label: "Cerrar sesion", icon: IconLogout, soloUsuario: false }
+  // «Mi perfil» lleva la imagen de la tarjeta «Mi dossier» de /home: es la misma página.
+  { to: "/perfil", label: "Mi perfil", detalle: "Tu dossier y tus cargos", imagen: IlusBusinessContact, soloUsuario: true },
+  { to: "/logout", label: "Cerrar sesión", detalle: "Salir de Deasy en este navegador", imagen: IlusExport, soloUsuario: false }
 ];
 
 const itemsVisibles = computed(() =>

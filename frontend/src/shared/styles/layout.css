@@ -347,17 +347,21 @@
     }
 
     .deasy-user-menu__panel {
-        @apply absolute right-0 top-full z-1090 mt-2 flex w-64 flex-col gap-1 rounded-2xl border border-line bg-white p-3 shadow-theme-lg;
+        @apply absolute right-0 top-full z-1090 mt-2 flex w-72 flex-col gap-1 rounded-2xl border border-line bg-white p-3 shadow-theme-lg;
     }
 
     /* La cabecera del panel es donde vuelve el nombre completo y el subtitulo que se fueron de la
        barra: ahi estorbaban y aqui hay sitio, que es el reparto que hace su receta. */
     .deasy-user-menu__cabecera {
-        @apply mb-1 border-b border-line px-3 pb-3;
+        @apply mb-1 flex items-center gap-3 border-b border-line px-3 pb-3;
+    }
+
+    .deasy-user-menu__foto {
+        @apply block h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-line;
     }
 
     .deasy-user-menu__item {
-        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-body transition-colors hover:bg-surface hover:text-navy;
+        @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-body transition-colors hover:bg-surface hover:text-navy;
     }
 
     

@@ -416,6 +416,7 @@
     .deasy-ilus-success-400 { fill: var(--color-success-400); }
     .deasy-ilus-success-500 { fill: var(--color-success-500); }
     .deasy-ilus-success-600 { fill: var(--color-success-600); }
+    .deasy-ilus-error-200 { fill: var(--color-error-200); }
     .deasy-ilus-error-300 { fill: var(--color-error-300); }
     .deasy-ilus-error-400 { fill: var(--color-error-400); }
     .deasy-ilus-error-500 { fill: var(--color-error-500); }
