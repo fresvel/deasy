@@ -47,12 +47,12 @@ const MI_ESPACIO = ["Inicio", "Mis procesos", "Firmas", "Centro documental"];
 const MI_PERFIL = ["Resumen", "Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación"];
 
 describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
-  it("admin: los cuatro grupos, con las cuatro áreas del sistema y las tres de procesos", () => {
+  // F33.P3.T9: el Administrador gestiona todo desde /admin, con los siete grupos en su orden.
+  it("admin: lo propio y «Gestión del sistema» con los siete grupos; sin «Gestión de procesos»", () => {
     expect(mapa(ADMIN)).toEqual({
       "Mi espacio": MI_ESPACIO,
       "Mi perfil": MI_PERFIL,
-      "Gestión de procesos": ["Procesos", "Tareas", "Documentos"],
-      "Gestión del sistema": ["Institución", "Usuarios", "Contratos", "Seguridad"]
+      "Gestión del sistema": ["Institución", "Procesos", "Tareas", "Documentos", "Usuarios", "Contratos", "Seguridad"]
     });
   });
 
@@ -68,8 +68,25 @@ describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
     expect(mapa(USUARIO)).toEqual({ "Mi espacio": MI_ESPACIO, "Mi perfil": MI_PERFIL });
   });
 
-  it("la cuenta que sólo administra no tiene espacio de usuario: sólo las dos gestiones", () => {
-    expect(Object.keys(mapa(SOLO_ADMINISTRA))).toEqual(["Gestión de procesos", "Gestión del sistema"]);
+  it("la cuenta que sólo administra no tiene espacio de usuario: sólo la gestión del sistema", () => {
+    expect(Object.keys(mapa(SOLO_ADMINISTRA))).toEqual(["Gestión del sistema"]);
+  });
+
+  it("en el sistema cuenta también la trazabilidad que se LEE; en procesos, no", () => {
+    const traza = [
+      { table: "accesos_sensibles", category: "Seguridad", resource: "bitacora" },
+      { table: "task_items", category: "Tareas", resource: "ejecucion" }
+    ];
+    const tablas = [...TABLAS, ...traza];
+    registrarRecursosDeTablas(tablas);
+    const ver = (permissions) => Object.fromEntries(
+      gruposDeNavegacion({ route: ruta("home"), user: { access: { permissions } }, tablas })
+        .map((g) => [g.title, g.items.map((i) => i.label)]));
+    // Escribe contratos y LEE la bitácora: Seguridad sale por la bitácora, que escribe el sistema.
+    expect(ver(["empleo.crear", "bitacora.leer"])).toEqual({ "Gestión del sistema": ["Contratos", "Seguridad"] });
+    // Escribe procesos y lee la ejecución: en /procesos no hay trazabilidad, así que Tareas no sale.
+    expect(ver(["procesos.crear", "ejecucion.leer"])).toEqual({ "Gestión de procesos": ["Procesos"] });
+    registrarRecursosDeTablas(TABLAS);
   });
 
   it("cada entrada sale por su permiso, y un grupo sin entradas no aparece", () => {
@@ -103,7 +120,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
     expect(destino("Resumen")).toEqual({ name: "perfil" });
     expect(destino("Mis cargos")).toBeUndefined();
     expect(destino("Formación")).toEqual({ name: "perfil-formacion" });
-    expect(destino("Documentos")).toEqual({ name: "process-management", params: { section: "documentos" } });
+    expect(destino("Documentos")).toEqual({ name: "admin", params: { section: "documentos" } });
+    expect(destino("Documentos", GESTOR)).toEqual({ name: "process-management", params: { section: "documentos" } });
     expect(destino("Institución")).toEqual({ name: "admin", params: { section: "institucion" } });
   });
 
@@ -117,7 +135,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
     expect(activas(ruta("perfil", { hash: "#mis-cargos" }))).toEqual(["Resumen"]);
     expect(activas(ruta("perfil-investigacion"))).toEqual(["Investigación"]);
     expect(activas(ruta("admin", { params: { section: "usuarios", item: "personas", table: "persons" } }))).toEqual(["Usuarios"]);
-    expect(activas(ruta("process-management", { params: { section: "tareas" } }))).toEqual(["Tareas"]);
+    expect(activas(ruta("admin", { params: { section: "tareas" } }))).toEqual(["Tareas"]);
+    expect(activas(ruta("process-management", { params: { section: "tareas" } }), GESTOR)).toEqual(["Tareas"]);
     expect(activas(ruta("admin"))).toEqual([]);
   });
 

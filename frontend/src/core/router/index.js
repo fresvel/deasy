@@ -62,13 +62,9 @@ const routes = [
   // «Olvidé mi correo», que NO es «olvidé mi contraseña»: pide el documento y la contraseña.
   { path: "/recover-email", name: "recover-email", component: RecoverEmail },
   { path: "/setup", name: "system-bootstrap", component: SystemBootstrapView },
-  // /admin y /procesos son la MISMA vista con dos ámbitos (2026-12-01): cada una enseña sólo sus
-  // grupos. Las secciones de procesos que vivían en /admin redirigen a /procesos con la misma ruta,
-  // para que un marcador viejo no acabe en una pantalla vacía.
-  {
-    path: "/admin/:section(procesos|tareas|documentos)/:item?/:table?",
-    redirect: (to) => ({ name: "process-management", params: to.params })
-  },
+  // /admin y /procesos son la MISMA vista con dos ámbitos (2026-12-01). Desde F33.P3.T9 /admin lleva
+  // los siete grupos y /procesos es sólo de quien gestiona procesos sin administrar el sistema: quién
+  // va a cuál lo decide el guard (`rutaDeGestion`, abajo), porque depende de la cuenta.
   { path: "/admin/:section?/:item?/:table?", name: "admin", component: AdminView, props: { ambito: "sistema" }, meta: { requiresAdminAccess: true } },
   { path: "/procesos/:section?/:item?/:table?", name: "process-management", component: AdminView, props: { ambito: "procesos" }, meta: { requiresProcessManagementAccess: true } },
   // El registro en TRES PASOS (C8). Son rutas de sesion --hacen falta el token que devuelve el
@@ -94,6 +90,25 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes
 });
+
+// LAS SECCIONES QUE TIENEN LAS DOS RUTAS DE GESTIÓN: los grupos del ámbito `procesos`
+// (`AMBITOS_DE_GESTION` de `gruposDeGestion.js`, por su slug). Van escritas aquí y no importadas
+// porque ese módulo arrastra el cliente HTTP; `index.test.js` comprueba que coinciden.
+export const SECCIONES_DE_PROCESOS = Object.freeze(["procesos", "tareas", "documentos"]);
+
+// EL ADMINISTRADOR GESTIONA TODO DESDE /admin (F33.P3.T9, ampliación de D-26). Quien administra el
+// sistema y pide /procesos va a /admin con la misma sección; quien sólo gestiona procesos y pide una
+// sección de procesos en /admin --un marcador de antes del 2026-12-01-- va a /procesos. No hay bucle:
+// cada desvío exige lo contrario del otro (`gestionaElSistema` sí / no).
+const rutaDeGestion = (to) => {
+  const conLoMismo = (name) => ({ name, params: to.params, query: to.query, hash: to.hash });
+  if (to.name === "process-management" && gestionaElSistema()) return conLoMismo("admin");
+  if (to.name === "admin" && SECCIONES_DE_PROCESOS.includes(to.params?.section)
+    && !gestionaElSistema() && gestionaProcesos()) {
+    return conLoMismo("process-management");
+  }
+  return null;
+};
 
 router.beforeEach(async (to) => {
   const token = localStorage.getItem('token');
@@ -187,6 +202,10 @@ router.beforeEach(async (to) => {
   // ninguna pregunta por un rol. Quien llama a una puerta que no le toca va a SU ruta de entrada
   // --no a una fija: hasta el 2026-12-01 se caia a `/home` o a `/admin` sin mirar si se podia entrar--,
   // y esa ruta nunca es una puerta cerrada para el (en el peor caso, `/logout`).
+  const desvio = rutaDeGestion(to);
+  if (desvio) {
+    return desvio;
+  }
   const negado =
     (to.meta?.requiresUserSpace && !tieneEspacioDeUsuario()) ||
     (to.meta?.requiresProcessManagementAccess && !gestionaProcesos()) ||

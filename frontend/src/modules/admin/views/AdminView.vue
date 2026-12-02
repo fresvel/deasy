@@ -121,22 +121,25 @@ import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import AdminTableManager from "@/modules/admin/components/tables/AdminTableManager.vue";
 import { API_ROUTES } from "@/core/config/apiConfig";
 import { conteosDeOperacion } from "@/modules/procesos/utils/conteosDeOperacion.js";
-import { isTraceabilityTable, puede } from "@/core/utils/accessControl.js";
+import { puede } from "@/core/utils/accessControl.js";
 import {
   AMBITOS_DE_GESTION,
   TODOS_LOS_GRUPOS,
   cargarCatalogoDeTablas,
   slugifySection,
-  tablasEscribibles
+  tablasDelSistema,
+  tablasEditables
 } from "@/modules/admin/gruposDeGestion.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
 /* UNA VISTA, DOS ÁMBITOS (dueño, 2026-12-01). `/admin` y `/procesos` eran dos pantallas sobre las
    mismas tablas y el mismo editor: `AdminView` derivaba su menú de la categoría del backend y
    `ProcessManagementView` lo tenía escrito a mano (le faltaban tres tablas y el mapa). Ahora las dos
-   rutas montan esta vista y cada una enseña sólo sus grupos: `sistema` la institución, los usuarios,
-   los contratos y la seguridad; `procesos` lo que se declara, lo que se dispara y lo que se produce.
-   Dentro, cada tarjeta y cada tabla sale sólo si la cuenta puede escribir en ella (F33.P3.T2). */
+   rutas montan esta vista y cada una enseña sólo sus grupos.
+   Desde F33.P3.T9 (ampliación de D-26) el Administrador gestiona TODO desde /admin: el ámbito `sistema`
+   lleva los siete grupos, y en cada sección, a la izquierda lo que edita una persona y a la derecha lo
+   que escribe el sistema. `procesos` (/procesos) es de quien configura procesos sin administrar el
+   sistema: lo que se declara, lo que se dispara y lo que se produce, y sólo lo que esa cuenta edita. */
 const props = defineProps({
   ambito: { type: String, default: "sistema", validator: (v) => ["sistema", "procesos"].includes(v) }
 });
@@ -149,7 +152,7 @@ const AMBITOS = {
     rotulo: "Administración",
     icono: IconSettings,
     ilustracion: "panel-de-administracion",
-    descripcion: "Accesos organizados para crear, editar, leer y eliminar datos del sistema."
+    descripcion: "Todas las tablas del sistema: la institución, los procesos, las tareas, los documentos, las personas, los contratos y la seguridad."
   },
   procesos: {
     ...AMBITOS_DE_GESTION.procesos,
@@ -227,7 +230,6 @@ const CATEGORIA_UI = {
 // Los grupos de este ámbito, en su orden. Las categorías de TODOS sirven para la red de «Otros».
 const GROUP_DEFS = TODOS_LOS_GRUPOS.filter((group) => AMBITO.grupos.includes(group.key));
 const CATEGORIAS_CONOCIDAS = new Set(TODOS_LOS_GRUPOS.flatMap((group) => [...group.main, ...group.support]));
-const CATEGORIAS_DEL_AMBITO = new Set(GROUP_DEFS.flatMap((group) => [...group.main, ...group.support]));
 
 
 // Slugs de URL: el nombre humano en vez de la clave interna (`slugifySection`, de `gruposDeGestion.js`).
@@ -240,12 +242,20 @@ const TABLE_TAB_LABEL_OVERRIDES = {
   vinculos: "Procesos asignados"
 };
 
-/* QUÉ TABLAS SALEN EN LA GESTIÓN (F33.P3.T2, regla 2 de D-21): las que la cuenta puede ESCRIBIR. El
-   Administrador, todas; el rol Procesos, las de procesos, plantillas y lanzamientos. Las que sólo lee
-   (estructura, puestos, calendario) no salen como tablas: quien las necesita para configurar --un
-   desplegable de clave ajena-- las lee por debajo, con `all-tables`, que va sin filtrar. Un grupo o una
-   tarjeta sin tablas visibles desaparece solo, porque todo el menú se deriva de esta lista. */
-const visibleTables = computed(() => tablasEscribibles(tables.value, currentUser.value));
+/* QUÉ TABLAS SALEN EN EL MENÚ (F33.P3.T2, regla 2 de D-21): las que la cuenta puede ESCRIBIR y edita
+   una persona --las de trazabilidad van aparte, a la derecha (F33.P3.T9)--. El Administrador, todas;
+   el rol Procesos, las de procesos, plantillas y lanzamientos. Las que sólo lee (estructura, puestos,
+   calendario) no salen como tablas: quien las necesita para configurar --un desplegable de clave
+   ajena-- las lee por debajo, con `all-tables`, que va sin filtrar. Un grupo o una tarjeta sin tablas
+   visibles desaparece solo, porque todo el menú se deriva de esta lista. */
+const visibleTables = computed(() => tablasEditables(tables.value, currentUser.value));
+
+/* LO QUE ESCRIBE EL SISTEMA (F33.P3.T9): la columna derecha de cada sección. Basta con LEERLAS, porque
+   no las escribe nadie a mano. Sólo en el ámbito del sistema: quien gestiona procesos sin administrar
+   el sistema ve sólo lo que edita. */
+const systemTables = computed(() =>
+  AMBITO.trazabilidad ? tablasDelSistema(tables.value, currentUser.value) : []);
+const categoriasDe = (group) => [...(group?.main || []), ...(group?.support || [])];
 const tableMap = computed(() =>
   Object.fromEntries(visibleTables.value.map((table) => [table.table, table]))
 );
@@ -323,7 +333,8 @@ const findTableByName = (name) => {
       .find((candidate) => candidate.table === name);
     if (match) return match;
   }
-  return null;
+  // Las de trazabilidad no están en el menú: se abren desde la columna derecha de su sección.
+  return systemTables.value.find((candidate) => candidate.table === name) || null;
 };
 
 // A qué sección/ítem pertenece una tabla. Es la cadena if/else de la antigua selectTable, sin repetir.
@@ -334,7 +345,10 @@ const resolveSectionByTable = (tableName) => {
   const group = groupedTables.value.find((candidate) =>
     [...candidate.mainTables, ...candidate.supportTables].some((item) => item.table === tableName)
   );
-  return group?.key || "";
+  if (group) return group.key;
+  // Una de trazabilidad cae en la sección que recoge su categoría.
+  const categoria = systemTables.value.find((candidate) => candidate.table === tableName)?.category;
+  return GROUP_DEFS.find((candidate) => categoriasDe(candidate).includes(categoria))?.key || "";
 };
 
 const resolveItemByTable = (tableName) => {
@@ -422,12 +436,13 @@ const currentSiblingTabs = computed(() => {
 const showSectionIndex = computed(() => Boolean(selectedSection.value) && !selectedTable.value);
 const currentGroup = computed(() => GROUP_DEFS.find((g) => g.key === selectedSection.value) || null);
 
-// Tablas runtime (registros materializados por los flujos): el panel «Trazabilidad y soporte», ya
-// filtradas por permiso de escritura (visibleTables).
-const traceabilityTables = computed(() =>
-  visibleTables.value.filter((table) =>
-    isTraceabilityTable(table.table) && CATEGORIAS_DEL_AMBITO.has(table.category))
-);
+// Tablas runtime (registros materializados por los flujos): el panel «Trazabilidad y soporte» de la
+// sección abierta, con las de SUS categorías (F33.P3.T9). Hasta entonces salían todas las del ámbito
+// en cada sección: la bitácora de accesos aparecía en Institución, Usuarios y Contratos.
+const traceabilityTables = computed(() => {
+  const categorias = categoriasDe(currentGroup.value);
+  return systemTables.value.filter((table) => categorias.includes(table.category));
+});
 
 const HERO_POR_GRUPO = {
   institucion: { icon: "map-marked-alt", description: "Unidades, cargos, geografía y periodos: cómo se describe la institución." },
@@ -448,12 +463,14 @@ const adminHeroIlus = computed(() =>
 
 const adminHeroTitle = computed(() => currentGroup.value?.label || AMBITO.titulo);
 
-/* Las partes de la pantalla: el menú y, en una sección, la trazabilidad; cada una en su panel. */
+/* Las partes de la pantalla: el menú (lo que edita una persona) y, en una sección, lo que escribe el
+   sistema; cada una en su panel. Sin la segunda, el menú va solo y centrado. La portada no la lleva:
+   la trazabilidad es de una sección. (En /procesos iba también en la portada; desde F33.P3.T9 ese
+   ámbito no enseña trazabilidad.) */
 const seccionesDeLaSeccion = computed(() => [
   { key: "menu", titulo: adminHeroTitle.value, icono: IconSettings, items: tarjetasDelIndice.value },
-  // En procesos la trazabilidad va también en la portada, como iba en la antigua /procesos.
   { key: "trazabilidad", titulo: "Trazabilidad y soporte", icono: IconHistory,
-    items: showSectionIndex.value || props.ambito === "procesos" ? traceabilityTables.value : [] }
+    items: showSectionIndex.value ? traceabilityTables.value : [] }
 ]);
 
 const adminHeroDescription = computed(() =>
@@ -692,7 +709,8 @@ const goAdminHome = () => navigateAdmin();
 
 
 // Los conteos de operación (sólo lectura), en la esquina de su tarjeta: tareas abiertas, documentos,
-// entregas y firmas. Sólo en procesos, que es donde están esas tarjetas. Si falla, salen sin número.
+// entregas y firmas. Donde están esas tarjetas: /procesos y, desde F33.P3.T9, las secciones Procesos,
+// Tareas y Documentos de /admin. Si falla, salen sin número.
 const operationStats = ref(null);
 const conteos = computed(() => conteosDeOperacion(operationStats.value));
 const fetchOperationStats = async () => {
@@ -721,7 +739,7 @@ const fetchMeta = async () => {
 
 onMounted(() => {
   fetchMeta();
-  if (props.ambito === "procesos") fetchOperationStats();
+  if (GROUP_DEFS.some((group) => ["procesos", "tareas", "documentos"].includes(group.key))) fetchOperationStats();
 });
 
 </script>

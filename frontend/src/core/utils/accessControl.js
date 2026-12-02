@@ -168,10 +168,12 @@ export const canWriteAdminTable = (tableName, user = getStoredUser()) =>
   ["crear", "editar", "borrar"].some((accion) => puede(recursoDeTabla(tableName), accion, user));
 
 // La ruta de entrada tras iniciar sesión: el espacio de usuario si lo tiene --también el administrador
-// que además es usuario (F32.P2.T3)--; si no, la gestión que tenga; y sin ninguna, salir.
+// que además es usuario (F32.P2.T3)--; si no, la gestión que tenga; y sin ninguna, salir. El sistema
+// va antes que los procesos: quien lo administra gestiona todo desde /admin (F33.P3.T9), y /procesos
+// lo devolvería allí.
 export const getDefaultAuthenticatedRoute = (user = getStoredUser()) => {
   if (tieneEspacioDeUsuario(user)) return "/home";
-  if (gestionaProcesos(user)) return "/procesos";
   if (gestionaElSistema(user)) return "/admin";
+  if (gestionaProcesos(user)) return "/procesos";
   return "/logout";
 };

@@ -14,7 +14,12 @@
 // Cada entrada lleva el permiso que abre su destino (`puede`), y cada grupo el perfil que abre su
 // ruta (la misma puerta que el router). Un grupo sin entradas visibles no aparece. Las de gestión
 // siguen la regla de la pantalla de gestión (F33.P3.T2): un grupo de tablas sale si la cuenta puede
-// escribir en alguna de ellas (`gruposDeGestion.js`, la misma lista que usa `AdminView`).
+// escribir en alguna de ellas (`gruposDeGestion.js`, la misma lista que usa `AdminView`); en el
+// ámbito del sistema cuenta también la trazabilidad que la cuenta lee (F33.P3.T9).
+//
+// EL ADMINISTRADOR GESTIONA TODO DESDE /admin (F33.P3.T9): «Gestión del sistema» lleva los siete
+// grupos, y «Gestión de procesos» sólo sale a quien configura procesos SIN administrar el sistema. Al
+// Administrador, /procesos lo devuelve el router a /admin.
 //
 // Los nombres son los de hoy, por decisión del dueño (D-26). «Mis datos» irá en Mi perfil cuando
 // exista esa pantalla: hoy no hay destino y no se enseña.
@@ -43,7 +48,7 @@ import {
   grupoTieneTablas,
   gruposDelAmbito,
   slugifySection,
-  tablasEscribibles
+  tablasDelAmbito
 } from "@/modules/admin/gruposDeGestion.js";
 import { resolveWorkspaceAdminGroupIcon, resolveWorkspaceProfileMenuIcon } from "@/shared/utils/workspaceNavIcons.js";
 
@@ -99,7 +104,8 @@ const GRUPOS_DE_LO_PROPIO = [
 
 /** Los dos grupos de la gestión: sus entradas son los grupos de tablas del ámbito que se pueden escribir. */
 const GRUPOS_DE_GESTION = [
-  { key: "gestion-procesos", title: "Gestión de procesos", icon: IconSitemap, ambito: "procesos", perfil: gestionaProcesos },
+  { key: "gestion-procesos", title: "Gestión de procesos", icon: IconSitemap, ambito: "procesos",
+    perfil: (user) => gestionaProcesos(user) && !gestionaElSistema(user) },
   { key: "gestion-sistema", title: "Gestión del sistema", icon: IconSettings, ambito: "sistema", perfil: gestionaElSistema }
 ];
 GRUPOS_DE_GESTION.forEach((grupo) => { grupo.rutas = [AMBITOS_DE_GESTION[grupo.ambito].ruta]; });
@@ -145,10 +151,9 @@ export const gruposDeNavegacion = ({ route, user, tablas = [] } = {}) => {
       grupo,
       entradas: grupo.entradas.filter((entrada) => !entrada.permiso || puede(...entrada.permiso, user))
     }));
-  const visibles = tablasEscribibles(tablas, user);
   const gestion = GRUPOS_DE_GESTION
     .filter((grupo) => grupo.perfil(user))
-    .map((grupo) => ({ grupo, entradas: entradasDeGestion(grupo, visibles) }));
+    .map((grupo) => ({ grupo, entradas: entradasDeGestion(grupo, tablasDelAmbito(grupo.ambito, tablas, user)) }));
 
   return [...propios, ...gestion]
     .filter(({ entradas }) => entradas.length > 0)

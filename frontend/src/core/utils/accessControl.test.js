@@ -134,10 +134,11 @@ describe('getDefaultAuthenticatedRoute', () => {
     expect(getDefaultAuthenticatedRoute(ADMIN)).toBe('/home')
   })
 
-  test('sin espacio de usuario, la gestión que tenga: primero procesos, luego el sistema', () => {
+  // F33.P3.T9: quien administra el sistema gestiona todo desde /admin; /procesos lo devolvería allí.
+  test('sin espacio de usuario, la gestión que tenga: primero el sistema, luego procesos', () => {
     expect(getDefaultAuthenticatedRoute({ permissions: DE_PROCESOS })).toBe('/procesos')
     expect(getDefaultAuthenticatedRoute({ permissions: ['personas.editar'] })).toBe('/admin')
-    expect(getDefaultAuthenticatedRoute(cuenta({ isAdmin: true }))).toBe('/procesos')
+    expect(getDefaultAuthenticatedRoute(cuenta({ isAdmin: true }))).toBe('/admin')
   })
 
   test('sin ningún perfil, sale', () => {

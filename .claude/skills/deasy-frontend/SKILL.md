@@ -441,7 +441,7 @@ Cuando una pantalla tiene grupos de tarjetas, cada grupo va en un `AppPanelConPe
   10-11rem). `/home` › Inicio, portada de `/admin`, subgrupo de `/procesos`, `/perfil`,
   `/home/firmas` (en `FirmarPdf` sin `embedded`; dentro de un modal las tarjetas van sueltas).
 - **Dos grupos →** dos columnas en pantalla ancha (apiladas en la estrecha). `/home` › Resumen, y
-  el menú + «Trazabilidad y soporte» de `/procesos` y de las secciones de `/admin`.
+  el menú (lo que edita una persona) + «Trazabilidad y soporte» (lo que escribe el sistema) en las secciones de `/admin`; `/procesos` sólo lleva el menú (F33.P3.T9).
 - **Más de dos →** de dos en dos, con un contador «Bloques» encima. Nunca una tercera columna.
 - **Si las tarjetas no caben en dos filas, el panel pagina**, con `AppCounterNavigator` en su
   pestaña. Mide su ancho con un `ResizeObserver`; mide después de que el menú lateral termine de

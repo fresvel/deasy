@@ -9,7 +9,12 @@
 // soporte»). Procesos es lo que se DECLARA, Tareas lo que se DISPARA y Documentos lo que se PRODUCE.
 import axios from "@/core/services/httpClient";
 import { API_ROUTES } from "@/core/config/apiConfig";
-import { canWriteAdminTable, registrarRecursosDeTablas } from "@/core/utils/accessControl.js";
+import {
+  canReadAdminTable,
+  canWriteAdminTable,
+  isTraceabilityTable,
+  registrarRecursosDeTablas
+} from "@/core/utils/accessControl.js";
 
 export const TODOS_LOS_GRUPOS = Object.freeze([
   { key: "institucion", label: "Institución", main: ["Estructura", "Geografia", "Calendario"], support: [] },
@@ -22,10 +27,17 @@ export const TODOS_LOS_GRUPOS = Object.freeze([
   { key: "seguridad",   label: "Seguridad",   main: ["Seguridad"], support: [] }
 ]);
 
-/** Qué grupos enseña cada ámbito, en su orden, y bajo qué ruta. */
+/**
+ * Qué grupos enseña cada ámbito, en su orden, bajo qué ruta, y si enseña lo que escribe el sistema.
+ *
+ * EL ADMINISTRADOR GESTIONA TODO DESDE /admin (F33.P3.T9, ampliación de D-26): el ámbito `sistema`
+ * lleva los siete grupos y, en cada sección, a la derecha las tablas que escribe el sistema
+ * (`trazabilidad`). El ámbito `procesos` (/procesos) es sólo de quien configura procesos sin
+ * administrar el sistema, y enseña sólo lo que esa cuenta edita: sin trazabilidad.
+ */
 export const AMBITOS_DE_GESTION = Object.freeze({
-  sistema: { ruta: "admin", grupos: ["institucion", "usuarios", "contratos", "seguridad"] },
-  procesos: { ruta: "process-management", grupos: ["procesos", "tareas", "documentos"] }
+  sistema: { ruta: "admin", grupos: TODOS_LOS_GRUPOS.map((grupo) => grupo.key), trazabilidad: true },
+  procesos: { ruta: "process-management", grupos: ["procesos", "tareas", "documentos"], trazabilidad: false }
 });
 
 export const gruposDelAmbito = (ambito) =>
@@ -44,6 +56,22 @@ export const slugifySection = (value) =>
 // puede ESCRIBIR. Un grupo sin ninguna desaparece.
 export const tablasEscribibles = (tablas = [], user) =>
   tablas.filter((tabla) => canWriteAdminTable(tabla.table, user));
+
+// LAS DOS COLUMNAS DE UNA SECCIÓN (F33.P3.T9). A la izquierda, lo que edita una persona: las tablas
+// que no son de trazabilidad y que la cuenta puede escribir. A la derecha, lo que escribe el sistema
+// (`TRACEABILITY_TABLES`): basta con LEERLAS, porque nadie las escribe a mano --el Administrador sólo
+// lee `accesos_sensibles`, y aun así es suya--.
+export const tablasEditables = (tablas = [], user) =>
+  tablasEscribibles(tablas, user).filter((tabla) => !isTraceabilityTable(tabla.table));
+
+export const tablasDelSistema = (tablas = [], user) =>
+  tablas.filter((tabla) => isTraceabilityTable(tabla.table) && canReadAdminTable(tabla.table, user));
+
+/** Lo que enseña un ámbito: lo editable y, si el ámbito la lleva, la trazabilidad legible. */
+export const tablasDelAmbito = (ambito, tablas = [], user) => [
+  ...tablasEditables(tablas, user),
+  ...(AMBITOS_DE_GESTION[ambito]?.trazabilidad ? tablasDelSistema(tablas, user) : [])
+];
 
 export const grupoTieneTablas = (grupo, tablasVisibles = []) => {
   const categorias = [...grupo.main, ...grupo.support];

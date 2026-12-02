@@ -340,21 +340,50 @@ describe("contrato de URL de /admin (fase 3.5)", () => {
     expect(resolved.params).toMatchObject(params);
   });
 
-  // /admin y /procesos son la misma vista con dos ámbitos (2026-12-01): las secciones de procesos
-  // se fueron de /admin, y su URL vieja lleva a /procesos con los mismos params.
+  // /admin y /procesos son la misma vista con dos ámbitos (2026-12-01).
   it("/procesos monta AdminView en el ámbito de procesos, y /admin en el de sistema", () => {
     expect(router.resolve("/procesos").matched[0].props.default).toEqual({ ambito: "procesos" });
     expect(router.resolve("/admin").matched[0].props.default).toEqual({ ambito: "sistema" });
   });
 
+  // EL ADMINISTRADOR GESTIONA TODO DESDE /admin (F33.P3.T9): /procesos lo lleva a /admin con la
+  // misma sección, y /admin/<sección de procesos> se le sirve.
+  it.each([
+    ["/procesos", "/admin"],
+    ["/procesos/procesos", "/admin/procesos"],
+    ["/procesos/procesos/procesos/mapa", "/admin/procesos/procesos/mapa"],
+    ["/procesos/tareas/tareas/tasks", "/admin/tareas/tareas/tasks"],
+    ["/admin/documentos", "/admin/documentos"]
+  ])("quien administra el sistema: %s acaba en %s", async (desde, hasta) => {
+    await router.push(desde);
+    expect(router.currentRoute.value.fullPath).toBe(hasta);
+  });
+
+  // Quien sólo gestiona procesos: su marcador viejo /admin/<sección de procesos> va a /procesos.
   it.each([
     ["/admin/procesos", "/procesos/procesos"],
     ["/admin/procesos/procesos/mapa", "/procesos/procesos/procesos/mapa"],
     ["/admin/tareas/tareas/tasks", "/procesos/tareas/tareas/tasks"],
-    ["/admin/documentos", "/procesos/documentos"]
-  ])("%s redirige a %s", async (desde, hasta) => {
+    ["/admin/documentos", "/procesos/documentos"],
+    ["/procesos/documentos", "/procesos/documentos"]
+  ])("quien sólo gestiona procesos: %s acaba en %s", async (desde, hasta) => {
+    mockGestionaElSistema.mockReturnValue(false);
     await router.push(desde);
     expect(router.currentRoute.value.fullPath).toBe(hasta);
+  });
+
+  it("quien sólo gestiona procesos no entra en una sección del sistema de /admin", async () => {
+    mockGestionaElSistema.mockReturnValue(false);
+    expect(await goTo("/admin/usuarios")).toBe("home");
+  });
+
+  it("las secciones que desvía el guard son los grupos del ámbito de procesos", async () => {
+    const { SECCIONES_DE_PROCESOS } = await import("./index.js");
+    const { AMBITOS_DE_GESTION, TODOS_LOS_GRUPOS, slugifySection } = await import("@/modules/admin/gruposDeGestion.js");
+    const slugs = TODOS_LOS_GRUPOS
+      .filter((grupo) => AMBITOS_DE_GESTION.procesos.grupos.includes(grupo.key))
+      .map((grupo) => slugifySection(grupo.label));
+    expect([...SECCIONES_DE_PROCESOS]).toEqual(slugs);
   });
 
   it("sigue siendo UNA ruta parametrizada, no children (a diferencia de /perfil)", () => {
@@ -381,12 +410,14 @@ describe("guard: sin espacio de usuario no se entra en /home ni en /perfil", () 
     ["/perfil/experiencia"]
   ])("%s lleva a su ruta de entrada a quien no tiene espacio de usuario", async (path) => {
     mockTieneEspacioDeUsuario.mockReturnValue(false);
+    mockGestionaElSistema.mockReturnValue(false);
     mockGetDefaultAuthenticatedRoute.mockReturnValue("/procesos");
     expect(await goTo(path)).toBe("process-management");
   });
 
   it("sin espacio de usuario si se entra en /procesos", async () => {
     mockTieneEspacioDeUsuario.mockReturnValue(false);
+    mockGestionaElSistema.mockReturnValue(false);
     expect(await goTo("/procesos")).toBe("process-management");
   });
 
@@ -405,6 +436,7 @@ describe("guard: permisos por meta", () => {
   });
 
   it("/procesos exige gestionaProcesos; si no, va a la ruta de entrada", async () => {
+    mockGestionaElSistema.mockReturnValue(false);
     mockGestionaProcesos.mockReturnValue(false);
     expect(await goTo("/procesos")).toBe("home");
   });
@@ -425,8 +457,9 @@ describe("guard: permisos por meta", () => {
     expect(await goTo("/home")).toBe("login");
   });
 
-  it("con permiso, /admin y /procesos se sirven", async () => {
+  it("con permiso, /admin y /procesos se sirven (/procesos, a quien no administra el sistema)", async () => {
     expect(await goTo("/admin")).toBe("admin");
+    mockGestionaElSistema.mockReturnValue(false);
     expect(await goTo("/procesos")).toBe("process-management");
   });
 

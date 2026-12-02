@@ -97,8 +97,16 @@ describe("el aside", () => {
     conUsuario(PROPIOS, { isAdmin: true });
     const { wrapper } = await montarEn("/admin/usuarios");
     expect(mockCatalogo).toHaveBeenCalledTimes(1);
-    expect(grupos(wrapper)).toEqual(["Mi espacio", "Mi perfil", "Gestión de procesos", "Gestión del sistema (abierto)"]);
+    // El Administrador gestiona todo desde /admin (F33.P3.T9): no lleva «Gestión de procesos».
+    expect(grupos(wrapper)).toEqual(["Mi espacio", "Mi perfil", "Gestión del sistema (abierto)"]);
     expect(wrapper.find(".deasy-nav-item--active").text()).toBe("Usuarios");
+  });
+
+  it("quien gestiona procesos sin administrar el sistema ve «Gestión de procesos», abierto en /procesos", async () => {
+    conUsuario([...PROPIOS, "procesos.crear"]);
+    const { wrapper } = await montarEn("/process-management/procesos");
+    expect(grupos(wrapper)).toEqual(["Mi espacio", "Mi perfil", "Gestión de procesos (abierto)"]);
+    expect(wrapper.find(".deasy-nav-item--active").text()).toBe("Procesos");
   });
 });
 
