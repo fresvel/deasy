@@ -49,8 +49,10 @@
         />
         <span class="deasy-header-marca__nombre">Deasy</span>
       </div>
-      <!-- EL BOTON DEL ASIDE, SOLO EN MOVIL (F33.P3.T15, ampliación de D-26). En escritorio el aside
-           está siempre abierto y el dueño lo retiró: «Quita este elemento, lo veo inútil». Por debajo
+      <!-- EL BOTON DEL ASIDE, SOLO EN MOVIL (F33.P3.T15, ampliación de D-26). En escritorio el dueño
+           lo retiró: «Quita este elemento, lo veo inútil». Allí el aside se pliega con un clic fuera y
+           se despliega al pasar el ratón, sin botón (eso se quedó: «el aside dejó de funcionar, ahora
+           ya no se colapsa»). Por debajo
            de `xl` la aside está fuera de pantalla y este botón es el único modo de abrirla, así que
            allí se queda. No es el logo: el logo NAVEGA a /home y este alterna la aside.
            El nombre accesible es fijo («Menu lateral»); el estado lo lleva `aria-expanded`. -->

@@ -102,7 +102,24 @@
         @apply mx-auto flex h-full w-full max-w-page flex-col gap-6 pb-6;
     }
 
-    /* (Aquí el tope del contenido subía con la barra plegada; en escritorio ya no se pliega, F33.P3.T15.) */
+    /* CON LA BARRA LATERAL PLEGADA, EL CONTENIDO SE QUEDA CON LO QUE ELLA SUELTA (dueño, 2026-11-27).
+       El tope de 1500 es fijo, así que en una ventana donde ya estaba alcanzado —desde ~1830 px—
+       plegar la barra no ensanchaba nada: el contenido seguía midiendo 1500 y los 194 px liberados
+       se iban a márgenes, la mitad a cada lado. Se veía como «sólo se centra».
+       Ahora el tope sube justo lo que la barra deja de ocupar —de `--ancho-barra-lateral` a los
+       88 px del `xl:w-22` de su plantilla—, así que los márgenes son los mismos con la barra
+       abierta que plegada y lo que cambia es el ancho del contenido. Sigue habiendo tope: en una
+       ventana de 2560 las líneas no se alargan sin fin.
+       Sólo desde `xl`: por debajo la barra no se pliega, se sale de la pantalla. */
+    @media (min-width: 1280px) {
+        /* `--peek` es la barra plegada que se asoma por encima al pasar el ratón: sigue ocupando
+           88 px, así que el contenido no debe encogerse mientras dura. */
+        /* Con `:has()` y no con `~`: la clase del estado la lleva `.deasy-sidebar`, que vive DENTRO
+           del `<aside>`; el hermano de `<main>` es el `<aside>`, que no la lleva. */
+        .deasy-workspace-layout:has(.deasy-sidebar--collapsed, .deasy-sidebar--peek) .deasy-page {
+            max-width: calc(var(--container-page) + var(--ancho-barra-lateral) - 5.5rem);
+        }
+    }
 
     /* EL MARCO: LA BARRA SUPERIOR Y LA LATERAL SON UNA SOLA PIEZA (dueño, 2026-11-27). La superior
        fue unas horas una tarjeta flotante; al pasar las dos a oscuro quedaba una franja gris
@@ -145,8 +162,21 @@
         @apply flex shrink-0 items-center gap-1 sm:gap-2;
     }
 
-    /* LA MARCA DEL HEADER: el logo con su nombre, pegada a la izquierda (desde 2026-11-27 ya no
-       mide lo que la barra lateral). `shrink-0` para que el título no le robe ancho. */
+    /* ══ LA CELDA DE MARCA DEL HEADER — la columna de la barra, arriba ═════════════════════════
+       Mide lo que mide la `aside` (el `xl:w-…` lo pone la plantilla segun `menuOpen`) y centra el
+       logo dentro, que es exactamente el tratamiento que el avatar tiene abajo: centro 141 con la
+       barra abierta, 44 colapsada. Antes el logo iba en `absolute left-3` y su centro valia 32 en
+       LOS DOS estados —ni una cosa ni la otra—, y el boton de menu ocupaba 80..116 con el canto de
+       la barra colapsada en 88: partido por la linea. Eso es lo que el dueño vio como
+       «desordenados respecto del aside».
+
+       `shrink-0` no es adorno: sin el, el flex le roba ancho a la celda en cuanto el titulo de la
+       pagina aprieta, y la alineacion se perderia justo en las pantallas donde mas se nota.
+
+       El `pl-3` es solo para el tramo SIN barra: por debajo de `xl` la `aside` esta fuera de
+       pantalla y no hay columna que seguir, asi que la celda mide lo que mide el logo y este
+       necesita su margen contra el borde. En `xl` manda el ancho y el padding estorbaria —
+       descentraria el logo dentro de la columna, que es justo lo que se viene a arreglar. */
     .deasy-header-marca {
         @apply flex shrink-0 items-center gap-2 pl-2;
     }
@@ -198,16 +228,91 @@
         @apply flex h-full min-h-0 w-full flex-col gap-3 p-3;
     }
 
-    /* En escritorio el panel es una COLUMNA del layout, no flota: con `absolute` tapaba la primera
-       columna de tarjetas. Siempre abierto desde F33.P3.T15 (sin rail plegado ni vistazo). */
+    /* ⚠️ En escritorio el panel NO flota: es una COLUMNA del layout. Con `absolute` se
+       superponia a la primera columna de tarjetas y las hacia INALCANZABLES con el raton
+       —y el panel arranca abierto en escritorio, asi que no era un caso raro.
+
+       📌 Aqui habia ademas `visible`, `translate-x-0` y `opacity-100`, y la plantilla los repetia
+       en su `:class`. Eran de cuando el panel se ESCONDIA al cerrarse; desde que el cerrado es un
+       rail de iconos ya no hay nada que revelar, y el estado se lleva entero en el ancho. */
     @media (min-width: 1280px) {
         .deasy-sidebar__flyout {
             @apply relative h-full w-full shrink-0 overflow-y-auto p-3 [scrollbar-width:thin];
             background: var(--color-chrome);
         }
+
+        /* ══ EL VISTAZO — el rail se abre al pasar el raton, y FLOTA ═══════════════════════════
+           La linea de arriba dice que en escritorio el panel NO flota, y sigue siendo cierta para
+           el estado ABIERTO: ahi es una columna y empuja el contenido, que es lo que arreglo B5.
+           El vistazo es lo contrario y por eso puede flotar: dura lo que dura el roce.
+
+           Y tiene que flotar, porque esto esta MEDIDO: la columna abierta deja el area de datos en
+           x=282 · 1318 px y el rail en x=88 · 1512 px. Si el vistazo cambiara el ancho de la
+           `aside`, al salir de ella el contenido daria un salto de 194 px hacia la izquierda —
+           justo debajo del puntero que iba a pulsar algo. Seria el fallo del 2026-08-16 otra vez
+           («el menu se va cuando mueves el raton hacia lo que ibas a usar»), solo que moviendo el
+           blanco en vez de quitarlo. Flotando, `deasy-workspace-content` no se entera: el rail
+           sigue ocupando sus 88 px en la fila y el panel se pinta encima.
+
+           📌 El `absolute` cuelga de `.deasy-sidebar`, que ya es `relative`. Como es un
+           descendiente POSICIONADO, se pinta por encima del fondo y del `border-r` de la `aside`,
+           asi que el filo gris de los 88 px queda tapado y no cruza el panel. La `aside` ya trae
+           `xl:overflow-visible`, de modo que el desbordamiento se ve sin tocarla, y su
+           `z-(--z-menu-lateral)` la deja por encima del area de datos.
+
+           El ancho sale del MISMO sitio que el del estado abierto (`--ancho-barra-lateral`, en
+           `tokens.css`): son el mismo panel, no dos. */
+        .deasy-sidebar--peek .deasy-sidebar__flyout {
+            @apply absolute inset-y-0 left-0;
+            width: var(--ancho-barra-lateral);
+            box-shadow: var(--elev-3);
+        }
     }
 
-    /* (Aquí vivía el estado colapsado de la barra, el rail de 88 px; retirado en F33.P3.T15.) */
+    /* ══ EL ESTADO COLAPSADO — restaurado el 2026-08-16, y el error que lo mato enseña ═════════
+       Al mover la navegacion primaria al header (F4.C·B) retire el rail de 80 px tratandolo como
+       «una segunda navegacion que sobra». **Era el ESTADO COLAPSADO**, que es justo lo que la
+       receta de TailAdmin tiene: su aside se pliega de 290 a 90 px con un boton y deja los iconos
+       a la vista. Al quitarlo, el sistema se quedo sin colapso — y peor: al cerrar el panel la
+       aside seguia midiendo 282 px, oscura y VACIA, una franja muerta a la izquierda del
+       contenido. Lo vio el dueño, no yo.
+
+       Lo que se restaura NO es el rail viejo. Aquel llevaba OTRO menu (la primaria, que ahora vive
+       en el header); esto es el MISMO menu de la columna, con las etiquetas escondidas — que es
+       literalmente lo que hace su `xl:w-[90px]`. Un estado, no un segundo arbol.
+
+       ── LA REGLA NO PUEDE DEPENDER DE LA FORMA, y costo dos intentos averiguarlo ───────────────
+       El menu lateral tiene **TRES anatomias** para el mismo bloque, y su icono **dos nombres**.
+       Solo se ve mirando el DOM que pinta `AppNavGroups` (el menú de los cuatro asides desde
+       F32.P5.T3), que conserva las anatomías que traían:
+
+         item        `deasy-nav-item`        > `deasy-nav-item__icon` + etiqueta + [contador]
+         grupo (A)   `deasy-nav-group-title` > `<div>`  > `deasy-nav-glyph` + etiqueta   [header 'chevron', admin]
+         grupo (B)   `deasy-nav-group-title` > `<span>` > `deasy-nav-glyph` + etiqueta   [header 'plain', perfil]
+                                             > `<svg>` chevron
+
+       Y la etiqueta va en `deasy-nav-item__label`, salvo en el aside de admin (`etiqueta-class=""`),
+       donde es un `<span>` pelado.
+
+       Por eso la regla apunta a **«los hermanos que van DESPUES del icono»** y no a la clase de la
+       etiqueta ni a la etiqueta del envoltorio: da igual como se llame lo que acompaña al icono y
+       da igual si cuelga de un `div` o de un `span`. (F11: el mismo bloque con tres anatomias y su
+       icono con dos nombres es exactamente lo que esa fase busca.)
+
+       ⚠️ Y VA EN `@layer utilities`, QUE ES LO CONTRAINTUITIVO DE TODO ESTE BLOQUE. Escrito en
+       `components` la regla **existe y no pinta**: los contadores del dossier llevan `inline-flex`
+       en el atributo, que es una utilidad, y una utilidad le gana a `components` sea cual sea la
+       especificidad — el mismo mecanismo de capas que este repo lleva todo el dia documentando,
+       pero por el otro lado. Dentro de `utilities` compiten por especificidad y `(0,2,0)` gana a
+       `.inline-flex` `(0,1,0)`. No es una utilidad nueva: es un modificador de ESTADO que tiene
+       que poder apagar lo que la plantilla escribio. */
+    @media (min-width: 1280px) {
+        /* El perfil completo no cabe en 88 px: en colapsado queda su avatar, que `UserProfile`
+           ya sabe pintar solo — es el mismo componente, no una copia. */
+        .deasy-sidebar--collapsed .deasy-nav-shell {
+            @apply px-1;
+        }
+    }
 
     /* ── LA NAVEGACION PRIMARIA DEL HEADER SE RETIRO (F33.P3.T6, 2026-12-01) ──────────────────
        Aqui vivia `deasy-primary-nav` (Inicio, Procesos, Documentos, Firmas, Sistema). Con el aside
@@ -258,6 +363,39 @@
     
 }
 
+/* ══ EL COLAPSO DE LA BARRA — en `utilities` a proposito ═══════════════════════════════════════
+   El resto del estado colapsado vive en `@layer components`, arriba, con su explicacion. Estas
+   tres reglas NO PUEDEN vivir alli, y el motivo esta medido: los contadores del menu del dossier
+   llevan `inline-flex` escrito en el atributo `class`. Una utilidad gana a `components` sea cual
+   sea la especificidad, asi que un `display: none` capado ahi **existe y no pinta** — el dueño lo
+   vio como «iconos con numeros» al colapsar.
+
+   Dentro de `utilities` la pelea vuelve a ser por especificidad, y `(0,2,0)` gana a `.inline-flex`.
+   No son utilidades nuevas: son el modificador de ESTADO de un bloque, y tienen que poder apagar
+   lo que la plantilla escribio.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+@layer utilities {
+    @media (min-width: 1280px) {
+        .deasy-sidebar--collapsed .deasy-nav-item,
+        .deasy-sidebar--collapsed .deasy-nav-group-title,
+        .deasy-sidebar--collapsed .deasy-nav-group-title > * {
+            justify-content: center;
+            padding-inline: 0;
+        }
+
+        /* Todo lo que acompaña al icono, se llame como se llame y cuelgue de donde cuelgue. */
+        .deasy-sidebar--collapsed .deasy-nav-item__icon ~ *,
+        .deasy-sidebar--collapsed .deasy-nav-glyph ~ * {
+            display: none;
+        }
+
+        /* El chevron del titulo de grupo NO es hermano del icono: cuelga del boton, al lado del
+           envoltorio que contiene al icono. Por eso necesita su propia linea. */
+        .deasy-sidebar--collapsed .deasy-nav-group-title > svg {
+            display: none;
+        }
+    }
+}
 
 
 @layer components {

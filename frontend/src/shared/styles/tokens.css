@@ -539,8 +539,11 @@
      salvo que algo use la clase, y una variable sin emitir es una variable rota. */
   --black: #000000;
 
-  /* EL ANCHO DE LA BARRA LATERAL — el de la `aside` de `SMenu`, en móvil y en escritorio (donde
-     desde F33.P3.T15 no se pliega). Antes lo pintaba también el panel del vistazo, ya retirado.
+  /* EL ANCHO DE LA BARRA LATERAL — un solo numero para los DOS sitios que lo pintan: la `aside`
+     de `SMenu` cuando esta abierta, y el panel del vistazo de `layout.css` cuando flota sobre el
+     contenido. Son el mismo panel en dos estados, no dos anchos, y hasta ahora el 282 estaba
+     escrito a mano en cada uno — el mismo reparto que ya costo un `w-[21.5rem]` de mas en el
+     panel movil, retirado el 2026-08-16 justo por esto.
 
      Va aqui sin registrar en `@theme`, como `--elev-*` o la escala de alturas: no es un escalon
      de ninguna escala, es la medida de UN componente, y registrarlo generaria utilidades que

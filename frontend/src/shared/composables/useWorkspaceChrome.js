@@ -1,8 +1,7 @@
-import { computed, getCurrentScope, onScopeDispose, ref } from "vue";
+import { ref } from "vue";
 
 /** Umbral de escritorio: el `xl` de Tailwind, el mismo que usa la rejilla del shell. */
 const DESKTOP_BREAKPOINT = 1280;
-const CONSULTA_ESCRITORIO = `(min-width: ${DESKTOP_BREAKPOINT}px)`;
 
 /**
  * Estado del chrome del workspace: el menu lateral y el panel de notificaciones.
@@ -19,30 +18,20 @@ const CONSULTA_ESCRITORIO = `(min-width: ${DESKTOP_BREAKPOINT}px)`;
  */
 export function useWorkspaceChrome() {
   const isClient = typeof window !== "undefined";
-
-  /* EN ESCRITORIO EL ASIDE NO SE PLIEGA (F33.P3.T15, ampliación de D-26): siempre abierto, sin el
-     botón de tres rayas. `menuOpen` es sólo lo que pide ese botón en móvil, y `asideAbierto` lo que
-     se pinta. Se vigila el umbral con `matchMedia`: al cruzarlo, en cualquier sentido, la petición
-     del móvil se olvida, así que al volver a estrecho el aside arranca cerrado.
-     (Retirados aquí: el rail plegado de 88 px, el vistazo y el plegado por clic fuera.) */
-  const consulta = isClient && typeof window.matchMedia === "function"
-    ? window.matchMedia(CONSULTA_ESCRITORIO)
-    : null;
-  const esEscritorio = ref(
-    consulta ? consulta.matches : !isClient || window.innerWidth >= DESKTOP_BREAKPOINT
-  );
-  const menuOpen = ref(false);
+  // La barra viene abierta en escritorio y cerrada en movil. UNA regla para las seis pantallas.
+  //
+  // ⚠️ AQUI HABIA UN PARAMETRO `menuOpenByDefault`, Y CON EL LA EXCEPCION DE PROCESOS.
+  // Este mismo comentario decia: «procesos es el unico que arranca siempre cerrado… la discrepancia es
+  // 3 contra 1 y probablemente sea un descuido, pero unificarla es una decision de producto». El dueño
+  // la tomo el 2026-08-22: **se unifica**. Con `/procesos` sin la excepcion, el parametro se queda sin
+  // consumidor, y un parametro sin consumidor no es una API sino una puerta abierta a que la
+  // discrepancia vuelva. Se retira con ella.
+  //
+  // 🪤 De donde salio la confusion: la barra plegada mide 88 px (`xl:w-22`) y la abierta 282
+  // (`--ancho-barra-lateral`), asi que medir el ancho hacia pensar que habia DOS asides. Es uno solo,
+  // en `SMenu.vue`, montado por `AppWorkspaceShell` en un unico sitio; lo que cambiaba era su ESTADO.
+  const menuOpen = ref(isClient ? window.innerWidth >= DESKTOP_BREAKPOINT : true);
   const showNotify = ref(false);
-  const asideAbierto = computed(() => esEscritorio.value || menuOpen.value);
-
-  const alCruzarElUmbral = (evento) => {
-    esEscritorio.value = evento.matches;
-    menuOpen.value = false;
-  };
-  if (consulta && getCurrentScope()) {
-    consulta.addEventListener("change", alCruzarElUmbral);
-    onScopeDispose(() => consulta.removeEventListener("change", alCruzarElUmbral));
-  }
 
   const toggleMenu = () => {
     menuOpen.value = !menuOpen.value;
@@ -57,15 +46,5 @@ export function useWorkspaceChrome() {
     showNotify.value = false;
   };
 
-  return {
-    isClient,
-    esEscritorio,
-    menuOpen,
-    asideAbierto,
-    showNotify,
-    toggleMenu,
-    closeMenu,
-    toggleNotify,
-    closeNotify
-  };
+  return { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify };
 }
