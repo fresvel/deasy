@@ -7,7 +7,6 @@
     <section id="signature-launchers">
       <FirmarPdf
         @open-general-multisigner="openGeneralMultiSignerModal"
-        @open-home-multisigner="openAllPendingInMultiSigner"
         @open-home-pending="openPendingModal"
         @open-request-modal="handleOpenRequestModal"
       />
@@ -456,10 +455,6 @@ const openMultiSignerWithItems = async (targetItems) => {
 const openSelectedInMultiSigner = async () => {
   closePendingModal();
   await openMultiSignerWithItems(selectedItems.value);
-};
-
-const openAllPendingInMultiSigner = async () => {
-  await openMultiSignerWithItems(filteredItems.value);
 };
 
 const handleBatchFinished = async () => {

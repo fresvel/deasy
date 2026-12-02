@@ -13,7 +13,6 @@ import IlusCheckmark from "./IlusCheckmark.vue";
 import IlusDownload from "./IlusDownload.vue";
 import IlusFullTrash from "./IlusFullTrash.vue";
 import IlusOk from "./IlusOk.vue";
-import IlusSearch from "./IlusSearch.vue";
 import IlusSettings from "./IlusSettings.vue";
 import IlusAddressBook from "./IlusAddressBook.vue";
 import IlusApprove from "./IlusApprove.vue";
@@ -121,7 +120,6 @@ const POR_CLAVE = {
      «Firmar documento» se retiró): lleva la firma, no la carpeta, en la tarjeta y en sus modales. */
   "multifirmador": IlusSignature,
   "turnos-recibidos": IlusClock,
-  "buscar-en-bd": IlusSearch,
   /* Las cabeceras de los modales y las zonas de soltar archivo. */
   "sesion-por-expirar": IlusHighPriority,
   /* Las acciones de la fila de un certificado (`AppBotonImagen`) y su marca de predeterminado: el

@@ -32,6 +32,19 @@ El catalogo de estado se siembra en el propio esquema: `signature_statuses` (`fi
 
 Son de sólo lectura y piden el mismo permiso que la descarga y la validación de firmados, que tiene el rol `Usuario` ([permisos](/backend/auth/)). Las usa el modal «Asignar firmante» del firmador. Antes leía esos catálogos de `/admin/sql/<tabla>`, que desde el 2026-12-01 es sólo para la gestión ([permisos](/backend/auth/)). El servicio vive en el dominio `firmas` y lee las tablas de organización e identidad desde `datos/consulta/`.
 
+### El buscador de firmantes
+
+| **Endpoint**                                     | **Función**                                               |
+|:-------------------------------------------------|:----------------------------------------------------------|
+| `GET /sign/signer-candidates?search=&unit_type_id=&unit_id=&cargo_id=&limit=` | Personas activas a las que se puede pedir una firma |
+| `GET /sign/signer-candidates?ids=4,7`            | Las mismas cuatro cosas de personas ya elegidas, para volver a pintar su nombre |
+
+Cada fila trae **sólo** `id`, `first_name`, `last_name`, `email` (el correo principal) y, como texto, el cargo y la unidad de los puestos que rigen hoy (unidos con « | » si son varios). Nunca el documento, el teléfono, la dirección ni el estado de la cuenta, y **no se busca por documento**: si se pudiera, el buscador contestaría si una cédula existe. El texto se busca en el nombre, el apellido, el nombre completo y los correos activos.
+
+**El criterio, para que no sirva de directorio:** hace falta un texto de al menos **dos letras**, un filtro (tipo de unidad, unidad o cargo) o `ids`; sin nada de eso la respuesta es `200 []`. Devuelve **20** personas por defecto y **50** como mucho, aunque se pida más. Un filtro que no es un entero positivo es un 400.
+
+Lo abren `firmas.pedir` (el Usuario que pide firmas en «Solicitar firmas») **o** `plantillas.crear` / `plantillas.editar` (Procesos, cuando pone una persona concreta en un paso de una plantilla ad hoc). Basta uno de los tres. Es la decisión 5 de D-25: Procesos elige personas con este buscador y **no** recibe `personas.leer`, porque elegir a alguien no es leer su ficha. Antes el modal «Asignar firmante» llamaba a `GET /users`, el directorio de personas, y el Usuario recibía 403; el editor de plantillas cargaba 1000 filas de `persons` por `/admin/sql/persons` para un desplegable.
+
 ### La firma en lote
 
 | **Endpoint**                      | **Función**                                               |

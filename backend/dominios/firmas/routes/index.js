@@ -1,12 +1,12 @@
 // LA SUPERFICIE HTTP DE `firmas`: el acto de firmar un PDF, de a uno o en lote.
 //
-// ⚠️ SON NUEVE DE LAS QUINCE QUE CUELGAN DE `/sign` (las dos de `/signer-filters` llegaron en
-// F32.P1.T2), y el reparto no es arbitrario. El router que
+// ⚠️ SON DIEZ DE LAS DIECISÉIS QUE CUELGAN DE `/sign` (las dos de `/signer-filters` llegaron en
+// F32.P1.T2 y `/signer-candidates` en F33.P2.T5), y el reparto no es arbitrario. El router que
 // habia --`routes/sign_router.js`-- mezclaba dos dominios:
 //
 //     POST /  ·  /validate  ·  /batch  ·  /batch/start                      firmas  (aqui)
 //     GET  /batch/:jobId  ·  /batch/:jobId/download  ·  /download           firmas  (aqui)
-//     GET  /signer-filters  ·  /signer-filters/units                         firmas  (aqui)
+//     GET  /signer-filters  ·  /signer-filters/units  ·  /signer-candidates  firmas  (aqui)
 //     POST /fill-requests/:id/{start,approve,return,reject,cancel}          tareas  (se queda)
 //     GET  /documents/:dv/signature-flow                                    tareas  (se queda)
 //
@@ -28,7 +28,11 @@ import {
   requestSignBatchStart,
   validateSignedDocument
 } from "../controllers/firma_controller.js";
-import { getFiltrosDeFirmantes, getUnidadesDelFiltro } from "../controllers/filtros_firmantes_controller.js";
+import {
+  getCandidatosAFirmante,
+  getFiltrosDeFirmantes,
+  getUnidadesDelFiltro
+} from "../controllers/filtros_firmantes_controller.js";
 
 const router = express.Router();
 
@@ -105,6 +109,21 @@ router.get("/download", authMiddleware, loadAccessContext, requirePermissions("m
 // firma.
 router.get("/signer-filters", authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), getFiltrosDeFirmantes);
 router.get("/signer-filters/units", authMiddleware, loadAccessContext, requirePermissions("firmas.leer"), getUnidadesDelFiltro);
+
+// A QUIÉN PEDIRLE UNA FIRMA (F33.P2.T5, decisión 5 de D-25): el buscador mínimo de personas. Devuelve
+// id, nombre, correo principal, cargo y unidad; nunca documento, teléfono ni dirección, y no se busca
+// por documento. Lo usan dos: el Usuario que pide firmas (`firmas.pedir`) y Procesos cuando pone una
+// persona concreta en una plantilla ad hoc (`plantillas.crear` o `plantillas.editar`). Basta uno de
+// los tres: `requirePermissions` sin `{ all: true }` es un O. Procesos NO recibe `personas.leer`:
+// elegir a alguien no es leer su ficha. El criterio (2 letras o un filtro, 50 como mucho) está en
+// `services/candidatosAFirmante.js`.
+router.get(
+  "/signer-candidates",
+  authMiddleware,
+  loadAccessContext,
+  requirePermissions(["firmas.pedir", "plantillas.crear", "plantillas.editar"]),
+  getCandidatosAFirmante
+);
 
 // EL TOPE SE DICE CON SU CIFRA. `handleUploadError` --el de `middlewares/uploadError.js`, que recoge
 // lo de todos los routers-- no puede nombrarla: no sabe cuanto vale el limite de cada uno. Aqui si.

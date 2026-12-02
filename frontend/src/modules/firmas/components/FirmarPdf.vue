@@ -136,7 +136,7 @@
            dentro de un modal (`embedded`) van sueltas. -->
       <AppPanelesConPestana v-if="!embedded" id="signature-launchers-grid" :secciones="seccionesDeFirma">
         <template #default="{ item }">
-          <LanzadorDeFirma :lanzador="item" @archivos="onPdfDropFiles($event, item.modo)" @abrir="abrirLanzador(item)" />
+          <LanzadorDeFirma :lanzador="item" @archivos="onPdfDropFiles($event, item.modo)" @abrir="abrirLanzador" />
         </template>
       </AppPanelesConPestana>
       <div v-else id="signature-launchers-grid" class="deasy-tile-grid--simple">
@@ -145,7 +145,7 @@
           :key="item.key"
           :lanzador="item"
           @archivos="onPdfDropFiles($event, item.modo)"
-          @abrir="abrirLanzador(item)"
+          @abrir="abrirLanzador"
         />
       </div>
       <AppAlert class="flex items-center gap-3 mt-6" v-if="uploadError">
@@ -251,9 +251,6 @@
                   <span v-if="field.signer.email" class="inline-flex items-center gap-2">
                     <span class="font-medium text-muted">Email:</span> {{ field.signer.email }}
                   </span>
-                  <span v-if="field.signer.cedula" class="inline-flex items-center gap-2">
-                    <span class="font-medium text-muted">CI:</span> {{ field.signer.cedula }}
-                  </span>
                 </div>
               </div>
             </div>
@@ -339,19 +336,9 @@
   >
     <div class="flex flex-col gap-4">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="flex flex-col">
-          <label :for="fieldId('statusfilter')" class="deasy-form-label">Estado</label>
-          <select :id="fieldId('statusfilter')" v-model="statusFilter" class="deasy-control deasy-control--select">
-            <option value="all">Todos</option>
-            <option value="Activo">Activo</option>
-            <option value="Inactivo">Inactivo</option>
-            <option value="Verificado">Verificado</option>
-            <option value="Reportado">Reportado</option>
-          </select>
-        </div>
-        <div class="flex flex-col">
+        <div class="flex flex-col md:col-span-2">
           <label :for="fieldId('signerinput')" class="deasy-form-label">Buscar</label>
-          <input :id="fieldId('signerinput')" v-model="signerInput" type="text" class="deasy-control" placeholder="Nombre, correo o cédula" />
+          <input :id="fieldId('signerinput')" v-model="signerInput" type="text" class="deasy-control" placeholder="Nombre o correo (al menos dos letras)" />
         </div>
         <div class="flex flex-col">
           <label :for="fieldId('signerunittypefilter')" class="deasy-form-label">Tipo de unidad</label>
@@ -390,27 +377,25 @@
       <div class="deasy-card mt-2 min-h-65 max-h-90 overflow-y-auto p-2 custom-scrollbar">
         <div v-if="isSearchingUsers" class="text-muted text-sm text-center py-10 font-medium">Buscando usuarios...</div>
         <div v-else-if="userResults.length === 0" class="text-muted text-sm text-center py-10 font-medium">
-          No se han encontrado resultados.
+          Sin resultados. Escribe al menos dos letras del nombre o del correo, o elige un filtro.
         </div>
         <div v-else class="flex flex-col gap-2">
           <button
             v-for="user in userResults"
-            :key="user.id || user._id"
+            :key="user.id"
             type="button"
             class="deasy-picker deasy-picker--flat flex-col items-start"
-            :class="[(selectedSigner?.id === user.id || selectedSigner?._id === user._id) ? 'deasy-elegible--activa' : '']"
+            :class="[selectedSigner?.id === user.id ? 'deasy-elegible--activa' : '']"
             @click="selectSigner(user)"
           >
             <div class="font-semibold text-strong text-sm flex items-center justify-between w-full gap-3">
               <span>{{ user.first_name }} {{ user.last_name }}</span>
-              <AppTag v-if="selectedSigner?.id === user.id || selectedSigner?._id === user._id" variant="info">Seleccionado</AppTag>
+              <AppTag v-if="selectedSigner?.id === user.id" variant="info">Seleccionado</AppTag>
             </div>
             <div class="text-xs text-muted mt-1 flex flex-wrap items-center gap-2">
-              <span class="bg-surface px-1.5 py-0.5 rounded border border-line">{{ user.cedula }}</span>
               <span>{{ user.email }}</span>
             </div>
-            <div v-if="user.unit_type_name || user.unit_name || user.cargo_name" class="text-xs text-icon mt-2 flex flex-wrap gap-2">
-              <span v-if="user.unit_type_name" class="deasy-card px-2 py-1">{{ user.unit_type_name }}</span>
+            <div v-if="user.unit_name || user.cargo_name" class="text-xs text-icon mt-2 flex flex-wrap gap-2">
               <span v-if="user.unit_name" class="deasy-card px-2 py-1">{{ user.unit_name }}</span>
               <span v-if="user.cargo_name" class="deasy-card px-2 py-1">{{ user.cargo_name }}</span>
             </div>
@@ -850,7 +835,7 @@ const fieldId = (name) => `${uid}-${name}`;
       default: "all"
     }
   });
-  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'request-close', 'open-home-pending', 'open-home-multisigner', 'open-general-multisigner', 'open-request-modal', 'multi-header-update']);
+  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'request-close', 'open-home-pending', 'open-general-multisigner', 'open-request-modal', 'multi-header-update']);
 
   const normalizedLauncherMode = computed(() => String(props.launcherMode || "all").trim().toLowerCase());
   const canShowLauncher = (mode) => {
@@ -872,12 +857,11 @@ const fieldId = (name) => `${uid}-${name}`;
       ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: canShowLauncher("multi") },
     { key: "certificados", certificados: true, visible: !props.embedded && canShowLauncher("certificados") },
     /* «Turnos recibidos» y «Bandeja de pendientes» abrían el mismo modal: son una (F32.P3.T7). */
+    /* «Buscar en BD» abría el multifirmador con todos los turnos: la misma puerta que «Turnos por
+       firmar» → marcar → «Enviar al multifirmador». Se retiró (F32.P3.T9). */
     { key: "pending", id: "signature-launcher-pending", titulo: "Turnos por firmar",
       ayuda: "Revisa, filtra y elige los documentos que esperan tu firma.", ilustracion: "turnos-recibidos",
-      visible: !props.embedded && canShowLauncher("pending") },
-    { key: "database", id: "signature-launcher-database", titulo: "Buscar en BD",
-      ayuda: "Consulta procesos con firma pendiente.",
-      ilustracion: "buscar-en-bd", visible: canShowLauncher("database") }
+      visible: !props.embedded && canShowLauncher("pending") }
   ].filter((item) => item.visible));
 
   const seccionesDeFirma = computed(() => [
@@ -885,10 +869,7 @@ const fieldId = (name) => `${uid}-${name}`;
   ]);
 
   /* Lo que hace pulsar una tarjeta que no es zona de soltar. */
-  const abrirLanzador = (item) => {
-    if (item.key === "database") handleDatabaseEntry();
-    else emit("open-home-pending");
-  };
+  const abrirLanzador = () => emit("open-home-pending");
 
   const resolveUiErrorMessage = (error, fallback) => {
     const candidates = [
@@ -983,7 +964,6 @@ const fieldId = (name) => `${uid}-${name}`;
   const userSearchError = ref('');
   const isSearchingUsers = ref(false);
   const selectedSigner = ref(null);
-  const statusFilter = ref('all');
   const signerUnitTypeFilter = ref('');
   const signerUnitFilter = ref('');
   const signerCargoFilter = ref('');
@@ -1106,10 +1086,6 @@ const fieldId = (name) => `${uid}-${name}`;
     props.embedded
       && Boolean(workflowSignContext.value?.documentVersionId || workflowSignContext.value?.turnoId)
   );
-
-  const handleDatabaseEntry = () => {
-    emit('open-home-multisigner');
-  };
 
   const removeBox = () => {
     const signbox = document.getElementById('active-signbox');
@@ -1351,7 +1327,7 @@ const fieldId = (name) => `${uid}-${name}`;
     scheduleUserSearch();
   });
 
-  watch([statusFilter, signerUnitFilter, signerCargoFilter], () => {
+  watch([signerUnitFilter, signerCargoFilter], () => {
     fetchUsers(signerInput.value);
   });
 
@@ -1472,7 +1448,6 @@ const fieldId = (name) => `${uid}-${name}`;
       clearAllBoxes();
       selectedField.value = null;
       filterPage.value = 'all';
-      statusFilter.value = 'all';
       requestMode.value = mode === 'request';
       try {
         const fileBuffer = await file.arrayBuffer();
@@ -1732,13 +1707,12 @@ const fieldId = (name) => `${uid}-${name}`;
       isSearchingUsers.value = true;
       userSearchError.value = '';
       try {
+        // El buscador mínimo de firmas (F33.P2.T5): nombre, correo, cargo y unidad, nada más. Sin dos
+        // letras ni un filtro responde una lista vacía; el criterio vive en el backend.
         const params = new URLSearchParams({
           search: term || '',
           limit: '20'
         });
-        if (statusFilter.value !== 'all') {
-          params.set('status', statusFilter.value);
-        }
         if (signerUnitTypeFilter.value) {
           params.set('unit_type_id', signerUnitTypeFilter.value);
         }
@@ -1748,12 +1722,10 @@ const fieldId = (name) => `${uid}-${name}`;
         if (signerCargoFilter.value) {
           params.set('cargo_id', signerCargoFilter.value);
         }
-        // Por httpClient, que pone el token: con `fetch` a pelo la ruta respondía 401 y la lista
-        // de firmantes salía siempre vacía (F32, 2026-12-01).
-        const { data } = await axios.get(API_ROUTES.USERS, { params: Object.fromEntries(params) });
+        const { data } = await axios.get(API_ROUTES.SIGN_SIGNER_CANDIDATES, { params: Object.fromEntries(params) });
         userResults.value = Array.isArray(data) ? data : [];
       } catch {
-        userSearchError.value = 'No se pudo cargar la lista de usuarios.';
+        userSearchError.value = 'No se pudo buscar firmantes.';
         userResults.value = [];
       } finally {
         isSearchingUsers.value = false;
@@ -1762,15 +1734,14 @@ const fieldId = (name) => `${uid}-${name}`;
 
     const selectSigner = (user) => {
       selectedSigner.value = user;
-      signerInput.value = user?.email || user?.cedula || '';
+      signerInput.value = user?.email || '';
       userSearchError.value = '';
     };
 
     const buildResolvedSigner = (signer) => {
       if (!signer) return null;
       return {
-        id: signer.id ?? signer._id,
-        cedula: signer.cedula,
+        id: signer.id,
         first_name: signer.first_name,
         last_name: signer.last_name,
         email: signer.email
@@ -2047,7 +2018,6 @@ const fieldId = (name) => `${uid}-${name}`;
       signerInput.value = '';
       userSearchError.value = '';
       selectedSigner.value = null;
-      statusFilter.value = 'all';
       signerUnitTypeFilter.value = '';
       signerUnitFilter.value = '';
       signerCargoFilter.value = '';
@@ -2060,7 +2030,6 @@ const fieldId = (name) => `${uid}-${name}`;
 
     const clearSignerFilters = () => {
       signerInput.value = '';
-      statusFilter.value = 'all';
       signerUnitTypeFilter.value = '';
       signerUnitFilter.value = '';
       signerCargoFilter.value = '';
@@ -2585,7 +2554,6 @@ const fieldId = (name) => `${uid}-${name}`;
       selectedField.value = null;
       filterPage.value = 'all';
       signerInput.value = '';
-      statusFilter.value = 'all';
       signerUnitTypeFilter.value = '';
       signerUnitFilter.value = '';
       signerCargoFilter.value = '';

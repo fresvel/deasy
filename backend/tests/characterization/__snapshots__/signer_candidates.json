@@ -1,0 +1,75 @@
+{
+  "admin_por_id": {
+    "status": 200,
+    "esLista": true,
+    "hayFilas": true,
+    "campos": [
+      "cargo_name",
+      "email",
+      "first_name",
+      "id",
+      "last_name",
+      "unit_name"
+    ]
+  },
+  "gestor_por_id": {
+    "status": 200,
+    "esLista": true,
+    "hayFilas": true,
+    "campos": [
+      "cargo_name",
+      "email",
+      "first_name",
+      "id",
+      "last_name",
+      "unit_name"
+    ]
+  },
+  "sin_token": {
+    "status": 401,
+    "body": {
+      "message": "Token requerido"
+    }
+  },
+  "usuario_limite": {
+    "status": 200,
+    "esLista": true,
+    "hayFilas": true,
+    "campos": [
+      "cargo_name",
+      "email",
+      "first_name",
+      "id",
+      "last_name",
+      "unit_name"
+    ],
+    "dentroDelLimite": true
+  },
+  "usuario_por_id": {
+    "status": 200,
+    "esLista": true,
+    "hayFilas": true,
+    "campos": [
+      "cargo_name",
+      "email",
+      "first_name",
+      "id",
+      "last_name",
+      "unit_name"
+    ]
+  },
+  "usuario_sin_criterio": {
+    "status": 200,
+    "body": []
+  },
+  "usuario_una_letra": {
+    "status": 200,
+    "body": []
+  },
+  "usuario_unit_id_malo": {
+    "status": 400,
+    "body": {
+      "message": "unit_id debe ser un entero positivo."
+    }
+  }
+}

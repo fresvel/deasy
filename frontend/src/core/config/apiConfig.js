@@ -150,6 +150,8 @@ export const API_ROUTES = {
   SIGN_VALIDATE: `${API_PREFIX}/sign/validate`,
   SIGN_SIGNER_FILTERS: `${API_PREFIX}/sign/signer-filters`,
   SIGN_SIGNER_FILTER_UNITS: `${API_PREFIX}/sign/signer-filters/units`,
+  // El buscador mínimo de personas (F33.P2.T5): pedir firmas y la persona concreta de una plantilla ad hoc.
+  SIGN_SIGNER_CANDIDATES: `${API_PREFIX}/sign/signer-candidates`,
   SIGN_BATCH_START: `${API_PREFIX}/sign/batch/start`,
   SIGN_BATCH_STATUS: (jobId) => `${API_PREFIX}/sign/batch/${jobId}`,
   SIGN_BATCH_DOWNLOAD: (jobId) => `${API_PREFIX}/sign/batch/${jobId}/download`,

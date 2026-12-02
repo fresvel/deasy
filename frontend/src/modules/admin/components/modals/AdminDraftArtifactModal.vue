@@ -377,10 +377,7 @@
             <div v-else-if="stepWhoMode(step) === 'person'" class="mt-2 grid grid-cols-12 gap-2">
               <div class="col-span-6">
                 <label :for="fieldId(`fill-person-id-${index}`)" class="deasy-form-label">Persona</label>
-                <select :id="fieldId(`fill-person-id-${index}`)" :value="step.person_id || ''" class="deasy-control deasy-control--select" @change="updateFillStep(index, 'person_id', Number($event.target.value) || null)">
-                  <option value="">— Selecciona persona —</option>
-                  <option v-for="p in personOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
-                </select>
+                <AppBuscadorDePersona :id="fieldId(`fill-person-id-${index}`)" :model-value="step.person_id || null" :nombre="personName(step.person_id)" @update:model-value="updateFillStep(index, 'person_id', $event)" @elegida="recordarPersona" />
               </div>
             </div>
           </div>
@@ -519,10 +516,7 @@
               <div v-else-if="stepWhoMode(signer) === 'person'" class="mt-2 grid grid-cols-12 gap-2">
                 <div class="col-span-6">
                   <label :for="fieldId(`signer-person-id-${index}-${si}`)" class="deasy-form-label">Persona</label>
-                  <select :id="fieldId(`signer-person-id-${index}-${si}`)" :value="signer.person_id || ''" class="deasy-control deasy-control--select" @change="updateSignatureSigner(index, si, 'person_id', Number($event.target.value) || null)">
-                    <option value="">— Selecciona persona —</option>
-                    <option v-for="p in personOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
-                  </select>
+                  <AppBuscadorDePersona :id="fieldId(`signer-person-id-${index}-${si}`)" :model-value="signer.person_id || null" :nombre="personName(signer.person_id)" @update:model-value="updateSignatureSigner(index, si, 'person_id', $event)" @elegida="recordarPersona" />
                 </div>
               </div>
             </div>
@@ -569,6 +563,7 @@ import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppInlineShell from "@/shared/components/modals/AppInlineShell.vue";
 import AdminSelectField from "@/modules/admin/components/forms/AdminSelectField.vue";
 import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
+import AppBuscadorDePersona from "@/shared/components/forms/AppBuscadorDePersona.vue";
 import ProfileSubsectionTabs from "@/modules/perfil/components/ProfileSubsectionTabs.vue";
 import AppInfoTip from "@/shared/components/widgets/AppInfoTip.vue";
 
@@ -618,6 +613,8 @@ onMounted(loadProcessDefinitionOptions);
 const cargoOptions = ref([]);
 const unitOptions = ref([]);
 const unitTypeOptions = ref([]);
+// Las personas NO se cargan: se buscan (`AppBuscadorDePersona`, F33.P2.T5). Esto es sólo la memoria
+// de los nombres ya elegidos, para los resúmenes de cada paso.
 const personOptions = ref([]);
 const workflowCatalogsLoaded = ref(false);
 const toRows = (data) => (Array.isArray(data) ? data : (data?.rows || data?.data || []));
@@ -626,23 +623,20 @@ const loadWorkflowCatalogs = async () => {
     return;
   }
   try {
-    const [cargoRes, unitRes, unitTypeRes, personRes] = await Promise.all([
+    const [cargoRes, unitRes, unitTypeRes] = await Promise.all([
       axios.get(API_ROUTES.ADMIN_SQL_TABLE("cargos"), { params: { filter_is_active: 1, orderBy: "name", order: "asc", limit: 500 } }),
       // Sólo las unidades que RIGEN: su estado sale de sus vidas, ya no de una bandera (frente 27, D-03).
       axios.get(API_ROUTES.ADMIN_SQL_TABLE("units"), { params: { filter_estado: "vigente", orderBy: "name", order: "asc", limit: 1000 } }),
       axios.get(API_ROUTES.ADMIN_SQL_TABLE("unit_types"), { params: { orderBy: "name", order: "asc", limit: 500 } }),
-      axios.get(API_ROUTES.ADMIN_SQL_TABLE("persons"), { params: { orderBy: "first_name", order: "asc", limit: 1000 } }),
     ]);
     cargoOptions.value = toRows(cargoRes.data).map((r) => ({ id: r.id, code: r.code || "", name: r.name || r.code || `Cargo ${r.id}` }));
     unitOptions.value = toRows(unitRes.data).map((r) => ({ id: r.id, name: r.label || r.name || `Unidad ${r.id}`, unit_type_id: r.unit_type_id ?? null }));
     unitTypeOptions.value = toRows(unitTypeRes.data).map((r) => ({ id: r.id, name: r.name || `Tipo ${r.id}` }));
-    personOptions.value = toRows(personRes.data).map((r) => ({ id: r.id, name: `${r.first_name || ""} ${r.last_name || ""}`.trim() || r.email || `Persona ${r.id}` }));
     workflowCatalogsLoaded.value = true;
   } catch {
     cargoOptions.value = [];
     unitOptions.value = [];
     unitTypeOptions.value = [];
-    personOptions.value = [];
   }
 };
 
@@ -703,7 +697,7 @@ onMounted(() => {
   modalRef.value?.el?.addEventListener("shown.bs.modal", refreshDefinitionOptionsOnShow);
   modalRef.value?.el?.addEventListener("shown.bs.modal", loadWorkflowCatalogs);
   // En modo embebido (pestaña Crear dentro del picker) no hay evento shown.bs.modal: los catálogos de
-  // tipos/unidades/cargos/personas se cargan al montar para que los selectores "Por cargo" funcionen.
+  // tipos/unidades/cargos se cargan al montar para que los selectores "Por cargo" funcionen.
   if (props.embedded) {
     refreshDefinitionOptionsOnShow();
     loadWorkflowCatalogs();
@@ -1169,6 +1163,25 @@ const newSignatureSigner = () => ({
 });
 // Firmantes del paso (lista). Back-compat: si un paso llega sin lista, se trata como vacío (se podrá añadir).
 const stepSigners = (step) => (Array.isArray(step?.signers) ? step.signers : []);
+
+// LOS NOMBRES DE LAS PERSONAS YA ELEGIDAS. Una plantilla que se abre para editar trae `person_id`
+// sin nombre: se piden al buscador por id (sólo esos, con los mismos campos mínimos).
+const recordarPersona = ({ id, name }) => {
+  if (!personName(id)) personOptions.value = [...personOptions.value, { id, name }];
+};
+const idsDePersonasElegidas = computed(() => [...new Set(
+  [...fillSteps.value, ...signatureSteps.value.flatMap(stepSigners)].map((o) => Number(o?.person_id)).filter((id) => id > 0)
+)]);
+watch(idsDePersonasElegidas, async (ids) => {
+  const faltan = ids.filter((id) => !personName(id));
+  if (!faltan.length) return;
+  try {
+    const { data } = await axios.get(API_ROUTES.SIGN_SIGNER_CANDIDATES, { params: { ids: faltan.join(",") } });
+    (Array.isArray(data) ? data : []).forEach((p) => recordarPersona({ id: p.id, name: `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.email || `Persona ${p.id}` }));
+  } catch {
+    // Sin nombre, el resumen dice «Persona concreta»: se ve el hueco, no un error.
+  }
+}, { immediate: true });
 
 const addSignatureStep = () => {
   const newIndex = signatureSteps.value.length; // índice del nuevo paso (se agrega al final)

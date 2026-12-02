@@ -67,7 +67,7 @@ import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
 import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { useRoute, useRouter } from "vue-router";
-import { IconChecklist, IconMessages, IconSearch, IconSignature } from "@tabler/icons-vue";
+import { IconChecklist, IconMessages, IconSignature } from "@tabler/icons-vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import HomeSignatureEntry from "@/modules/home/components/HomeSignatureEntry.vue";
 import AppNavGroups from "@/layouts/menus/AppNavGroups.vue";
@@ -86,13 +86,16 @@ const { userPhoto, userFullName } = useCurrentUser();
 const sidebarItems = [
   { key: "home", label: "Inicio de firmas", icon: IconSignature, tone: "sky", hash: DEFAULT_HASH },
   { key: "request", label: "Solicitar firmas", icon: IconMessages, tone: "sky", hash: "#signature-launcher-request" },
-  { key: "pending", label: "Turnos por firmar", icon: IconChecklist, tone: "sky", hash: "#signature-launcher-pending" },
-  { key: "database", label: "Buscar en BD", icon: IconSearch, tone: "sky", hash: "#signature-launcher-database" }
+  { key: "pending", label: "Turnos por firmar", icon: IconChecklist, tone: "sky", hash: "#signature-launcher-pending" }
 ];
 
 // «Turnos recibidos» y «Bandeja de pendientes» eran dos tarjetas para el mismo modal y quedaron en
-// una (F32.P3.T7). El ancla vieja de la que se fue sigue llevando a la que queda.
-const HASH_ANTERIOR = { "#signature-launcher-received": "#signature-launcher-pending" };
+// una (F32.P3.T7); «Buscar en BD» abría el multifirmador con esos mismos turnos y se retiró
+// (F32.P3.T9). Las anclas viejas siguen llevando a la que queda.
+const HASH_ANTERIOR = {
+  "#signature-launcher-received": "#signature-launcher-pending",
+  "#signature-launcher-database": "#signature-launcher-pending"
+};
 
 // El aside (`AppNavGroups`): un grupo sin título; la entrada activa es la del hash de la ruta.
 const isSidebarItemActive = (item) => (route.hash || DEFAULT_HASH) === (item?.hash || DEFAULT_HASH);
