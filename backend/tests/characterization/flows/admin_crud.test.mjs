@@ -17,7 +17,7 @@
 //      función de MySQL) sin que ningún test lo notara. Estos casos son su guardia
 //      de regresión.
 
-import { test, before } from "node:test";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { get, post, put, patch, del } from "../lib/http.mjs";
 import { tokenFor } from "../lib/auth.mjs";
@@ -25,11 +25,16 @@ import { normalize, listFingerprint } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { FIXTURE } from "../config.mjs";
+import { query, closeDb } from "../lib/db.mjs";
 
 const SUITE = "admin_crud";
 
 before(async () => {
   await waitForReady();
+});
+
+after(async () => {
+  await closeDb();
 });
 
 // Huella de un grafo: su tamaño y el contrato de claves de nodos/aristas. Fijar
@@ -641,71 +646,103 @@ test("POST /admin/sql/telefonos con principal=1 -> degrada sólo dentro de su ti
   }
 });
 
-// El camino que el trigger `trg_documentos_pais_nacional` existe para cubrir, y que ninguna prueba
-// tocaba: el CRUD generico escribe DIRECTO a la tabla, y el formulario NO ENSEÑA el pais cuando el
-// tipo es el nacional (`showWhen`). Sin el trigger, dar de alta un documento nacional desde /admin
-// muere con un NOT NULL. Comprobado quitandolo del esquema: sin este caso, las 304 seguian en verde.
-test("POST /admin/sql/documentos_identidad nacional SIN país -> lo hereda de la institución", async () => {
-  const token = await tokenFor("admin");
-  const personas = await get("/admin/sql/persons?limit=1", { token });
-  const personId = (Array.isArray(personas.body) ? personas.body[0] : null)?.id;
-  assert.ok(personId, "hace falta una persona sembrada");
+// ─── documentos_identidad: el MODELO, por SQL; la API del admin, sólo su 403 ──────────────────────
+//
+// ⚠️ DESDE F33.P4.T4 EL ADMINISTRADOR NO DA DE ALTA NI BORRA DOCUMENTOS DE IDENTIDAD AJENOS
+// (ampliación de D-25): el catálogo da a `datos_sensibles` sólo leer y editar. Estas tres pruebas
+// entraban por `POST /admin/sql/documentos_identidad` y pasaban porque `isAdmin` concedía cualquier
+// acción. Lo que fijaban era del MODELO —el trigger, el NOT NULL y el índice único—, y eso lo cumple
+// todo el que escriba, así que se prueba donde vive: con un INSERT contra la base, como el gemelo de
+// `dossier.test.mjs`. No hay otra ruta HTTP que cree un documento: el alta de la persona lo pone al
+// registrarse y `mi_cuenta` sólo sube el escaneo.
+//
+// Lo que sí es de la API —que el admin NO crea ni borra uno ajeno— lo fija el último caso.
 
+const insertarDocumento = (fila) => query(
+  `INSERT INTO documentos_identidad (person_id, tipo, pais_id, numero) VALUES ($1, $2, $3, $4) RETURNING id, pais_id`,
+  [fila.person_id, fila.tipo, fila.pais_id ?? null, fila.numero]
+);
+
+// El error de PostgreSQL reducido a lo que el modelo promete: el código y quién lo levantó. El
+// mensaje no, porque depende de la versión del servidor.
+const errorDeLaBase = async (trabajo) => {
+  try {
+    await trabajo();
+    return { rechazado: false };
+  } catch (error) {
+    return { rechazado: true, code: error.code, column: error.column ?? null, constraint: error.constraint ?? null };
+  }
+};
+
+const unaPersonaSembrada = async () => {
+  const [persona] = await query(`SELECT id FROM persons ORDER BY id ASC LIMIT 1`);
+  assert.ok(persona?.id, "hace falta una persona sembrada");
+  return persona.id;
+};
+
+// El camino que el trigger `trg_documentos_pais_nacional` existe para cubrir: quien escribe directo a
+// la tabla y no manda el país del documento nacional. Sin el trigger, el INSERT muere con un NOT NULL.
+// Comprobado quitándolo del esquema: sin este caso, las 304 seguían en verde.
+test("INSERT documentos_identidad nacional SIN país -> lo hereda de la institución", async () => {
+  const personId = await unaPersonaSembrada();
   const institucion = await get("/system/institucion");
   const paisEsperado = institucion.body?.pais?.id;
   assert.ok(paisEsperado, "hace falta la institución sembrada");
 
-  const creado = await post("/admin/sql/documentos_identidad", {
-    token,
-    body: { person_id: personId, tipo: "documento_nacional", numero: "1710034065" }
-  });
-  matchSnapshot(SUITE, "documento_nacional_hereda_pais", {
-    status: creado.status,
-    body: normalize(creado.body, { maskIdKeys: true })
-  });
-  assert.equal(creado.status, 200, "el alta no puede fallar por un país que el formulario no pide");
-
-  const leido = await get(`/admin/sql/documentos_identidad?filter_numero=1710034065`, { token });
-  const fila = (Array.isArray(leido.body) ? leido.body : [])[0];
-  assert.equal(Number(fila?.pais_id), Number(paisEsperado), "el país es el de la institución");
-
-  await del("/admin/sql/documentos_identidad", { token, body: { keys: { id: creado.body.id } } });
+  const [creado] = await insertarDocumento({ person_id: personId, tipo: "documento_nacional", numero: "1710034065" });
+  try {
+    matchSnapshot(SUITE, "documento_nacional_hereda_pais", {
+      creado: Boolean(creado?.id),
+      paisEsElDeLaInstitucion: Number(creado?.pais_id) === Number(paisEsperado)
+    });
+    assert.equal(Number(creado?.pais_id), Number(paisEsperado), "el país es el de la institución");
+  } finally {
+    await query(`DELETE FROM documentos_identidad WHERE id = $1`, [creado.id]);
+  }
 });
 
-// Y el otro lado de la misma regla: lo que la base SI exige de verdad tiene que decirse legible.
-test("POST /admin/sql/documentos_identidad pasaporte sin país -> «Falta «Pais emisor».»", async () => {
-  const token = await tokenFor("admin");
-  const personas = await get("/admin/sql/persons?limit=1", { token });
-  const personId = (Array.isArray(personas.body) ? personas.body[0] : null)?.id;
-
-  const res = await post("/admin/sql/documentos_identidad", {
-    token,
-    body: { person_id: personId, tipo: "pasaporte", numero: "ZZ998877" }
-  });
-  matchSnapshot(SUITE, "documento_sin_pais_obligatorio", {
-    status: res.status,
-    body: normalize(res.body)
-  });
+// Y el otro lado de la misma regla: fuera del documento nacional, el país no se inventa.
+test("INSERT documentos_identidad pasaporte sin país -> NOT NULL de pais_id", async () => {
+  const personId = await unaPersonaSembrada();
+  const resultado = await errorDeLaBase(() =>
+    insertarDocumento({ person_id: personId, tipo: "pasaporte", numero: "ZZ998877" })
+  );
+  matchSnapshot(SUITE, "documento_sin_pais_obligatorio", resultado);
+  assert.equal(resultado.code, "23502", "el país del pasaporte es obligatorio");
 });
 
-test("POST /admin/sql/documentos_identidad con número duplicado -> violación de unicidad", async () => {
-  const token = await tokenFor("admin");
-  const existente = await get("/admin/sql/documentos_identidad?limit=1", { token });
-  const fila = Array.isArray(existente.body) ? existente.body[0] : null;
+test("INSERT documentos_identidad con número duplicado -> índice único (tipo, país, número)", async () => {
+  const [fila] = await query(
+    `SELECT person_id, tipo, pais_id, numero FROM documentos_identidad ORDER BY id ASC LIMIT 1`
+  );
   assert.ok(fila?.numero, "hace falta un documento sembrado para poder duplicarlo");
-  const res = await post("/admin/sql/documentos_identidad", {
-    token,
-    body: {
-      person_id: fila.person_id,
-      tipo: fila.tipo,
-      pais_id: fila.pais_id,
-      numero: fila.numero,
-    },
-  });
-  matchSnapshot(SUITE, "constraint_documentos_numero_duplicado", {
-    status: res.status,
-    body: normalize(res.body),
-  });
+  const resultado = await errorDeLaBase(() => insertarDocumento(fila));
+  matchSnapshot(SUITE, "constraint_documentos_numero_duplicado", resultado);
+  assert.equal(resultado.constraint, "uq_documentos_numero");
+});
+
+// Lo que decidió el dueño (D-25, ampliación del 2026-12-01): el admin lee y corrige el documento de
+// otro, pero no lo da de alta ni lo borra. El de borrar va sobre una fila fabricada para la prueba:
+// si la regla se cayera, el DELETE no se llevaría un documento sembrado.
+test("POST y DELETE /admin/sql/documentos_identidad ajeno por el admin -> 403", async () => {
+  const token = await tokenFor("admin");
+  const personId = await unaPersonaSembrada();
+  const [fabricado] = await insertarDocumento({ person_id: personId, tipo: "pasaporte", pais_id: 60, numero: "ZZ403403" });
+  try {
+    const crear = await post("/admin/sql/documentos_identidad", {
+      token,
+      body: { person_id: personId, tipo: "pasaporte", pais_id: 60, numero: "ZZ403404" }
+    });
+    const borrar = await del("/admin/sql/documentos_identidad", { token, body: { keys: { id: fabricado.id } } });
+    matchSnapshot(SUITE, "documento_ajeno_admin_sin_alta_ni_borrado", {
+      crear: { status: crear.status, body: normalize(crear.body) },
+      borrar: { status: borrar.status, body: normalize(borrar.body) }
+    });
+    assert.equal(crear.status, 403, "el admin no da de alta un documento de identidad ajeno");
+    assert.equal(borrar.status, 403, "el admin no borra un documento de identidad ajeno");
+  } finally {
+    await query(`DELETE FROM documentos_identidad WHERE numero IN ('ZZ403403', 'ZZ403404')`);
+  }
 });
 
 test("POST /admin/sql/unit_positions con cargo inexistente -> violación de clave foránea", async () => {

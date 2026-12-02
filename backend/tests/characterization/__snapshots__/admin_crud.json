@@ -6,10 +6,10 @@
     }
   },
   "constraint_documentos_numero_duplicado": {
-    "status": 409,
-    "body": {
-      "message": "Ya existe otro registro con esa combinación de «Tipo», «Pais emisor», «Numero»."
-    }
+    "rechazado": true,
+    "code": "23505",
+    "column": null,
+    "constraint": "uq_documentos_numero"
   },
   "constraint_segunda_jefatura": {
     "status": 409,
@@ -65,20 +65,29 @@
       "message": "Selecciona una linea valida para la configuracion."
     }
   },
-  "documento_nacional_hereda_pais": {
-    "status": 200,
-    "body": {
-      "id": "<normalized>",
-      "numero": "1710034065",
-      "person_id": "<normalized>",
-      "tipo": "documento_nacional"
+  "documento_ajeno_admin_sin_alta_ni_borrado": {
+    "crear": {
+      "status": 403,
+      "body": {
+        "message": "No tienes permiso datos_sensibles.crear para esta operacion."
+      }
+    },
+    "borrar": {
+      "status": 403,
+      "body": {
+        "message": "No tienes permiso datos_sensibles.borrar para esta operacion."
+      }
     }
   },
+  "documento_nacional_hereda_pais": {
+    "creado": true,
+    "paisEsElDeLaInstitucion": true
+  },
   "documento_sin_pais_obligatorio": {
-    "status": 400,
-    "body": {
-      "message": "Falta «Pais emisor»."
-    }
+    "rechazado": true,
+    "code": "23502",
+    "column": "pais_id",
+    "constraint": null
   },
   "graft_cargos_update": {
     "status": 200,
