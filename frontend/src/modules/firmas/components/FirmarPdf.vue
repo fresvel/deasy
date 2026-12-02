@@ -8,7 +8,7 @@
        computado sobra: la clase es estatica. -->
   <div class="flex h-full w-full flex-col gap-6">
 
-    <div v-if="!multiOnly && pdfReady" class="flex flex-col gap-4 mt-4 border-b border-line pb-4">
+    <div v-if="pdfReady" class="flex flex-col gap-4 mt-4 border-b border-line pb-4">
       <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div class="flex flex-wrap items-center gap-3">
           <AppButton
@@ -65,24 +65,7 @@
       </div>
     </div>
 
-    <div v-if="workspaceMode === 'multi'">
-      <MultiSignerPanel
-        ref="multiSignerPanelRef"
-        :batch-job="activeMultiBatchJob"
-        :is-batch-submitting="isStartingMultiBatch"
-        :is-downloading-batch="isDownloadingMultiBatch"
-        :initial-files="multiSignerSeedFiles"
-        :initial-documents="multiSignerSeedDocuments"
-        :allow-manual-upload="allowManualMultiSignerUpload"
-        :enable-document-filters="enableMultiSignerDocumentFilters"
-        @back="closeMultiSigner"
-        @download-batch="downloadMultiBatch"
-        @header-update="emit('multi-header-update', $event)"
-        @start-batch="prepareMultiBatchStart"
- />
-    </div>
-
-    <div v-else-if="!multiOnly && !pdfReady && isEmbeddedWorkflowMode" class="deasy-card mt-4 p-6 lg:p-8">
+    <div v-if="!pdfReady && isEmbeddedWorkflowMode" class="deasy-card mt-4 p-6 lg:p-8">
       <div class="flex flex-col gap-6">
         <div class="flex flex-col gap-2">
           <h3 class="deasy-title deasy-title--panel">PDF del recorrido de firma</h3>
@@ -127,7 +110,7 @@
       </AppAlert>
     </div>
 
-    <div v-else-if="!multiOnly && !pdfReady">
+    <div v-else-if="!pdfReady">
       <!-- LAS MISMAS TARJETAS QUE EL RESTO DE MENÚS (dueño, 2026-11-30). Las cuatro que aceptan
            un PDF llevan el borde punteado: se suelta el archivo encima o se pulsa para elegirlo.
            En la página van en el panel con pestaña, una columna y centradas (dueño, 2026-12-01);
@@ -154,7 +137,7 @@
       </AppAlert>
     </div>
 
-    <div v-else-if="!multiOnly" class="mt-4">
+    <div v-else class="mt-4">
       <div class="deasy-card p-4 lg:p-6 w-full max-h-[80vh] overflow-y-auto overflow-x-hidden relative">
         <div class="w-full relative flex justify-center" ref="colPdf">
           <div 
@@ -342,119 +325,22 @@
     </template>
   </AppModalShell>
 
-  <AppModalShell
-    ref="signCertModal"
-    labelled-by="sign-cert-modal-title"
-    :title="multiBatchRequest ? 'Iniciar firma masiva' : signMode === 'token' ? 'Firmar documento por token' : 'Firmar documento'"
-    size="lg"
-    content-class="shadow border-0"
-    body-class="pt-4"
+  <ModalCertificadoDeFirma
+    :open="certificadoAbierto"
+    :titulo="signMode === 'token' ? 'Firmar documento por token' : 'Firmar documento'"
+    :ocupado="isSigning"
+    :error="signError"
+    :forzar-no-validados="isEmbeddedWorkflowMode"
+    @confirmar="confirmSign"
+    @close="certificadoAbierto = false"
   >
-    <div class="flex flex-col gap-4">
-      <p class="mb-0 text-sm text-icon">
-        Selecciona uno de tus certificados guardados e ingresa la contraseña del `.p12`.
-      </p>
-
-      <div
-        v-if="multiBatchRequest"
-        class="rounded-2xl border border-blue-light-200 bg-blue-light-50 px-4 py-3 text-sm text-info"
-      >
-        <div class="font-semibold">Lote preparado</div>
-        <div class="mt-1 text-info">
-          Se iniciará una firma masiva para {{ multiBatchRequest.documents.length }} documento(s) en modo
-          <span class="font-semibold">
-            {{
-              multiBatchRequest.mode === 'token'
-                ? 'token'
-                : multiBatchRequest.mode === 'per-document'
-                  ? 'coordenadas por documento'
-                  : 'coordenadas compartidas'
-            }}
-          </span>.
-        </div>
-      </div>
-
-      <div
-        v-if="!multiBatchRequest && signMode === 'token'"
-        class="rounded-2xl border border-blue-light-200 bg-blue-light-50 px-4 py-3 text-sm text-info"
-      >
-        <div class="font-semibold">Firma por token</div>
-        <div v-if="currentSignatureMarker" class="mt-1 text-info">
-          Se buscarán todas las coincidencias del marcador <span class="font-mono font-semibold">{{ currentSignatureMarker }}</span> y se estampará la firma en cada una.
-        </div>
-        <div v-else class="mt-1 text-danger">
-          Tu usuario no tiene un token de firma configurado.
-        </div>
-      </div>
-
-      <div class="deasy-card p-4">
-        <div class="flex items-center justify-between gap-3 mb-3">
-          <div>
-            <div class="text-sm font-bold text-strong">Certificados disponibles</div>
-            <div class="text-xs text-muted">Puedes gestionarlos aquí sin salir de la vista de firmas.</div>
-          </div>
-          <AppButton variant="primary-outline" @click="openCertificatesManagerModal">
-            Gestionar certificados
-          </AppButton>
-        </div>
-
-        <div v-if="isLoadingCertificates" class="text-sm text-muted font-medium py-3">
-          Cargando certificados...
-        </div>
-        <AppEmpty v-else-if="!availableCertificates.length">
-          No tienes certificados cargados.
-        </AppEmpty>
-        <div v-else class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
-          <button
-            v-for="certificate in availableCertificates"
-            :key="certificate.id"
-            type="button"
-            class="deasy-picker deasy-picker--flat"
-            :class="[selectedCertificateId === certificate.id ? 'deasy-elegible--activa' : '']"
-            @click="selectedCertificateId = certificate.id"
-          >
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-bold text-strong">{{ certificate.label }}</span>
-              <AppTag v-if="certificate.is_default" variant="info">Predeterminado</AppTag>
-            </div>
-            <div class="text-xs text-muted mt-1">{{ certificate.original_filename }}</div>
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="flex flex-col">
-          <label :for="fieldId('certpassword')" class="deasy-form-label">Contraseña del certificado</label>
-          <input :id="fieldId('certpassword')" v-model="certPassword" type="password" class="deasy-control" placeholder="Contraseña del .p12" autocomplete="current-password" />
-        </div>
-        <div class="flex flex-col">
-          <label :for="fieldId('stamptext')" class="deasy-form-label">Texto del sello</label>
-          <input :id="fieldId('stamptext')" v-model="stampText" type="text" class="deasy-control" placeholder="Ej: Dr. Juan Pérez" />
-        </div>
-      </div>
-
-      <AppAlert variant="warning">
-        <SToggle v-model="allowUntrustedSigner" label-position="end">
-          <span class="text-sm text-warning">
-            Permitir certificados no validados
-            <span class="block text-xs text-warning">
-              Solo para pruebas. Si la cadena de confianza no puede validarse, la firma continuará y se devolverá como advertencia.
-            </span>
-          </span>
-        </SToggle>
-      </AppAlert>
-
-      <p v-if="signError" class="mb-0 text-sm font-medium text-danger">{{ signError }}</p>
-    </div>
-    <template #footer>
-      <AppButton variant="danger-outline" data-modal-dismiss :disabled="isSigning">
-        Cancelar
-      </AppButton>
-      <AppButton variant="primary-outline" :disabled="isSigning" @click="confirmSign">
-        {{ isSigning ? "Firmando..." : "Confirmar firma" }}
-      </AppButton>
-    </template>
-  </AppModalShell>
+    <AppAlert v-if="signMode === 'token'" :variant="currentSignatureMarker ? 'info' : 'danger'">
+      <template v-if="currentSignatureMarker">
+        Se buscarán todas las coincidencias del marcador <span class="font-mono font-semibold">{{ currentSignatureMarker }}</span> y se estampará la firma en cada una.
+      </template>
+      <template v-else>Tu usuario no tiene un token de firma configurado.</template>
+    </AppAlert>
+  </ModalCertificadoDeFirma>
 
   <AppModalShell
     ref="signResultModal"
@@ -479,25 +365,6 @@
     </template>
   </AppModalShell>
 
-  <AppModalShell
-    ref="certificatesManagerModal"
-    labelled-by="certificates-manager-modal-title"
-    title="Gestionar certificados"
-    size="xl"
-    content-class="shadow border-0"
-    body-class="pt-4"
-  >
-    <UserCertificatesPanel
-      ref="certificatesPanelRef"
-      selectable
-      :selected-id="selectedCertificateId"
-      @select="handleCertificateSelected"
-      @loaded="handleCertificatesLoaded"
- />
-    <template #footer>
-      <AppCloseButton label="Cerrar" data-modal-dismiss />
-    </template>
-  </AppModalShell>
 
   <ValidacionDocumento ref="validacionDocumento" @error="uploadError = $event" />
 </template>
@@ -510,7 +377,7 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import { onMounted, onBeforeUnmount, ref, watch, nextTick, computed, defineExpose, defineProps, defineEmits, useId } from "vue";
   import { pdfjsLib } from '@/core/utils/pdfjsSetup';
   import { Modal } from '@/shared/utils/modalController';
-  import { abrirBlobEnPestana, guardarBlob, nombreDeContentDisposition } from '@/shared/utils/descarga.js';
+  import { abrirBlobEnPestana, guardarBlob } from '@/shared/utils/descarga.js';
   import { getFileNameFromPath } from '@/shared/utils/filePath.js';
   import { pedirFirmado, urlDeFirmado } from '@/shared/utils/firmado.js';
   import { IconArrowLeft, IconEraser, IconSearch, IconSignature, IconX } from "@tabler/icons-vue";
@@ -518,17 +385,19 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import { storeUser } from '@/core/utils/accessControl.js';
   // Sólo las dos reglas puras: el firmador no pinta la foto y refresca el perfil con su propia condición.
   import { fullNameOf, signatureMarkerOf } from '@/shared/composables/useCurrentUser.js';
-  import AppTag from '@/shared/components/data/AppTag.vue';
   import AppCounterNavigator from '@/shared/components/widgets/AppCounterNavigator.vue';
   import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
   import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
   import LanzadorDeFirma from '@/modules/firmas/components/LanzadorDeFirma.vue';
   import SignatureBox from '@/modules/firmas/components/SignatureBox.vue';
-  import UserCertificatesPanel from '@/modules/firmas/components/UserCertificatesPanel.vue';
+  import ModalCertificadoDeFirma from '@/modules/firmas/components/ModalCertificadoDeFirma.vue';
+  import {
+    cabecerasDeAutorizacion as getAuthHeaders,
+    leerRespuesta as readResponsePayload,
+    mensajeDeError as resolveUiErrorMessage
+  } from '@/modules/firmas/utils/respuestasDeFirma.js';
   import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
   import AppButton from '@/shared/components/buttons/AppButton.vue';
-  import SToggle from '@/shared/components/forms/SToggle.vue';
-  import MultiSignerPanel from '@/modules/firmas/components/MultiSignerPanel.vue';
   import ValidacionDocumento from '@/modules/firmas/components/ValidacionDocumento.vue';
 
 
@@ -541,13 +410,9 @@ const fieldId = (name) => `${uid}-${name}`;
     embedded: {
       type: Boolean,
       default: false
-    },
-    multiOnly: {
-      type: Boolean,
-      default: false
     }
   });
-  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'open-home-pending', 'open-general-multisigner', 'open-request-modal', 'multi-header-update']);
+  const emit = defineEmits(['workflow-signed', 'open-home-pending', 'open-general-multisigner', 'open-request-modal']);
 
   /* Las tarjetas del centro de firmas, en orden. Las que aceptan un PDF y las que abren algo. */
   const lanzadores = computed(() => [
@@ -559,7 +424,7 @@ const fieldId = (name) => `${uid}-${name}`;
       inputId: "validate-pdf-input", visible: true },
     { key: "multi", modo: "multi", id: "signature-launcher-multi", pdf: true, titulo: "Multifirmador",
       ayuda: "Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna.",
-      ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: true },
+      ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: !props.embedded },
     { key: "certificados", id: "signature-launcher-certificados", certificados: true, visible: !props.embedded },
     /* «Turnos recibidos» y «Bandeja de pendientes» abrían el mismo modal: son una (F32.P3.T7). */
     /* «Buscar en BD» abría el multifirmador con todos los turnos: la misma puerta que «Turnos por
@@ -576,68 +441,6 @@ const fieldId = (name) => `${uid}-${name}`;
   /* Lo que hace pulsar una tarjeta que no es zona de soltar. */
   const abrirLanzador = () => emit("open-home-pending");
 
-  const resolveUiErrorMessage = (error, fallback) => {
-    const candidates = [
-      error?.response?.data?.error,
-      error?.response?.data?.details,
-      error?.response?.data?.message,
-      error?.details,
-      error?.error,
-      error?.message,
-      typeof error === 'string' ? error : ''
-    ];
-    const resolved = candidates
-      .map((value) => String(value || '').trim())
-      .find(Boolean);
-    if (resolved === "The signer's certificate could not be validated") {
-      return 'No se pudo validar el certificado del firmante. Para este entorno de pruebas, habilita "Permitir certificados no validados".';
-    }
-    return resolved || fallback;
-  };
-
-  const readResponsePayload = async (response) => {
-    const rawText = await response.text().catch(() => '');
-    if (!rawText) {
-      return {};
-    }
-    try {
-      return JSON.parse(rawText);
-    } catch {
-      // ⚠️ Un cuerpo que NO es JSON no se devuelve como mensaje si es HTML. Lo que contesta el
-      // proxy ante un 413, un 502 o un 504 es su propia pagina, y colarla en `message` pinta
-      // «<html><head><title>413 Request Entity Too Large…» dentro del aviso de la pantalla.
-      // Un texto plano sigue valiendo: eso lo manda un servicio, no un proxy.
-      if (/^\s*</.test(rawText)) {
-        return {};
-      }
-      return {
-        message: rawText
-      };
-    }
-  };
-
-  // El peso de un lote, en la unidad en la que se puede decir en voz alta.
-  const formatBatchWeight = (bytes) => {
-    const mib = Number(bytes || 0) / (1024 * 1024);
-    return `${mib.toFixed(1).replace('.', ',')} MB`;
-  };
-
-  // POR QUE ESTO EXISTE: el fallo que mas cuesta no es el que falla, es el que falla sin decir de
-  // que. Un lote rechazado por tamaño lo rechaza el PROXY, que no habla el contrato de errores de
-  // la API --`{ message, code }`-- sino HTML. Sin este traductor, la pantalla contaba un problema
-  // de JSON y la persona buscaba el fallo en la firma.
-  const describeBatchStartFailure = (response, payload, batchBytes) => {
-    const delServidor = String(payload?.error || payload?.message || '').trim();
-    if (delServidor) {
-      return delServidor;
-    }
-    if (response.status === 413) {
-      return `El lote pesa ${formatBatchWeight(batchBytes)} y el servidor rechazó la petición por tamaño (HTTP 413). `
-        + 'Divide el lote en tandas más pequeñas, o pide que se suba el límite de subida del proxy.';
-    }
-    return `Error del servidor (${response.status}).`;
-  };
-
   let ctx;
   const colPdf=ref(null)
   let pdfDoc = null;
@@ -653,14 +456,10 @@ const fieldId = (name) => `${uid}-${name}`;
   const uploadedFiles = ref([]);
   const uploadError = ref('');
   const pdfReady = ref(false);
-  const workspaceMode = ref('single');
   const deleteModal = ref(null);
   const confirmDeleteModal = ref(null);
-  const signCertModal = ref(null);
   const signResultModal = ref(null);
   const validacionDocumento = ref(null);
-  const certificatesManagerModal = ref(null);
-  const certificatesPanelRef = ref(null);
   const currentUser = ref(null);
   const fields = ref([]);
   const tokenPreviewFields = ref([]);
@@ -699,25 +498,9 @@ const fieldId = (name) => `${uid}-${name}`;
   let isDragging = false;
   let activeBox = null;
   const pendingDeleteFieldId = ref(null);
-  const availableCertificates = ref([]);
-  const selectedCertificateId = ref(null);
-  const certPassword = ref('');
-  const stampText = ref('');
   const signMode = ref('coordinates');
-  const ALLOW_UNTRUSTED_SIGNER_STORAGE_KEY = 'deasy.allowUntrustedSigner';
-  const readAllowUntrustedSignerPreference = () => {
-    try {
-      const raw = localStorage.getItem(ALLOW_UNTRUSTED_SIGNER_STORAGE_KEY);
-      if (raw === null) {
-        return true;
-      }
-      return raw === 'true';
-    } catch {
-      return true;
-    }
-  };
-  const allowUntrustedSigner = ref(readAllowUntrustedSignerPreference());
   const isSigning = ref(false);
+  const certificadoAbierto = ref(false);
   const signError = ref('');
   const signSuccess = ref(false);
   const signResultMessage = ref('');
@@ -725,29 +508,8 @@ const fieldId = (name) => `${uid}-${name}`;
   const signedFieldsCount = ref(0);
   const workflowSignContext = ref(null);
   const workflowPdfStatus = ref({ type: 'info', message: '' });
-  const multiBatchRequest = ref(null);
-  const activeMultiBatchJob = ref(null);
-  const multiSignerPanelRef = ref(null);
 
-  watch(allowUntrustedSigner, (value) => {
-    try {
-      localStorage.setItem(ALLOW_UNTRUSTED_SIGNER_STORAGE_KEY, value ? 'true' : 'false');
-    } catch {
-      // ignore storage failures in restricted contexts
-    }
-  });
-  const activeMultiBatchJobId = ref('');
-  const multiSignerSeedFiles = ref([]);
-  const multiSignerSeedDocuments = ref([]);
-  const allowManualMultiSignerUpload = ref(true);
-  const enableMultiSignerDocumentFilters = ref(false);
-  const isStartingMultiBatch = ref(false);
-  const isDownloadingMultiBatch = ref(false);
-  const isLoadingCertificates = ref(false);
-  let signCertModalInstance = null;
   let signResultModalInstance = null;
-  let certificatesManagerModalInstance = null;
-  let multiBatchPollTimer = null;
   const currentSignatureMarker = computed(() => signatureMarkerOf(currentUser.value));
   const isEmbeddedWorkflowMode = computed(() =>
     props.embedded
@@ -916,22 +678,13 @@ const fieldId = (name) => `${uid}-${name}`;
     if (confirmDeleteModal.value?.el) {
       confirmDeleteModalInstance = Modal.getOrCreateInstance(confirmDeleteModal.value.el);
     }
-    if (signCertModal.value?.el) {
-      signCertModalInstance = Modal.getOrCreateInstance(signCertModal.value.el);
-    }
     if (signResultModal.value?.el) {
       signResultModalInstance = Modal.getOrCreateInstance(signResultModal.value.el);
-    }
-    if (certificatesManagerModal.value?.el) {
-      certificatesManagerModalInstance = Modal.getOrCreateInstance(certificatesManagerModal.value.el);
     }
     const userDataString = localStorage.getItem('user');
     if (userDataString) {
       try {
         currentUser.value = JSON.parse(userDataString);
-        if (!stampText.value && currentUser.value) {
-          stampText.value = fullNameOf(currentUser.value, '');
-        }
       } catch (error) {
         console.error('Error al cargar usuario en firmador:', error);
       }
@@ -958,10 +711,6 @@ const fieldId = (name) => `${uid}-${name}`;
       resizeTimer = null;
     }
     window.removeEventListener('resize', scheduleResizeRender);
-    if (multiBatchPollTimer) {
-      clearTimeout(multiBatchPollTimer);
-      multiBatchPollTimer = null;
-    }
   });
 
 
@@ -1156,17 +905,8 @@ const fieldId = (name) => `${uid}-${name}`;
       }
     };
 
-    const onAddFiles = async (files, mode = 'sign', options = {}) => {
+    const onAddFiles = async (files, mode = 'sign') => {
       uploadError.value = '';
-      if (mode === 'multi' && Array.isArray(options.documents) && options.documents.length) {
-        resetToStart();
-        multiSignerSeedFiles.value = [];
-        multiSignerSeedDocuments.value = [...options.documents];
-        allowManualMultiSignerUpload.value = options.allowManualUpload !== false;
-        enableMultiSignerDocumentFilters.value = Boolean(options.enableDocumentFilters);
-        workspaceMode.value = 'multi';
-        return;
-      }
       const normalizedFiles = Array.from(files || []);
       if (!normalizedFiles.length) return;
       const pdfFiles = normalizedFiles.filter(
@@ -1181,16 +921,7 @@ const fieldId = (name) => `${uid}-${name}`;
         return;
       }
       if (mode === 'multi') {
-        if (!props.embedded) {
-          emit('open-general-multisigner', { files: pdfFiles });
-          return;
-        }
-        resetToStart();
-        multiSignerSeedFiles.value = [...pdfFiles];
-        multiSignerSeedDocuments.value = Array.isArray(options.documents) ? [...options.documents] : [];
-        allowManualMultiSignerUpload.value = options.allowManualUpload !== false;
-        enableMultiSignerDocumentFilters.value = Boolean(options.enableDocumentFilters);
-        workspaceMode.value = 'multi';
+        emit('open-general-multisigner', { files: pdfFiles });
         return;
       }
       const file = pdfFiles[0];
@@ -1211,14 +942,6 @@ const fieldId = (name) => `${uid}-${name}`;
       onAddFiles(files, mode);
     };
 
-
-    const closeMultiSigner = () => {
-      if (props.multiOnly) {
-        emit('close-multi');
-        return;
-      }
-      workspaceMode.value = 'single';
-    };
 
     const buildResolvedSigner = (signer) => {
       if (!signer) return null;
@@ -1441,9 +1164,6 @@ const fieldId = (name) => `${uid}-${name}`;
         clearAllBoxes();
         selectedField.value = null;
         filterPage.value = 'all';
-        selectedCertificateId.value = null;
-        availableCertificates.value = [];
-        certPassword.value = '';
         signMode.value = 'coordinates';
         signError.value = '';
         signResultMessage.value = '';
@@ -1482,10 +1202,6 @@ const fieldId = (name) => `${uid}-${name}`;
       confirmDeleteModalInstance?.hide();
     };
 
-  const getAuthHeaders = () => {
-      const token = localStorage.getItem('token');
-      return token ? { Authorization: `Bearer ${token}` } : {};
-    };
 
     const reconcileEmbeddedWorkflowSignAfterError = async (fallbackContext = null) => {
       const embeddedMode = Boolean(
@@ -1546,48 +1262,6 @@ const fieldId = (name) => `${uid}-${name}`;
       }
     };
 
-    const loadCertificates = async () => {
-      isLoadingCertificates.value = true;
-      try {
-        const response = await fetch(API_ROUTES.USERS_MY_CERTIFICATES, {
-          headers: getAuthHeaders()
-        });
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data?.message || 'No se pudieron cargar los certificados.');
-        }
-        availableCertificates.value = Array.isArray(data?.certificates) ? data.certificates : [];
-        const selected = availableCertificates.value.find((item) => item.id === selectedCertificateId.value);
-        const defaultCertificate =
-          availableCertificates.value.find((item) => item.is_default) ||
-          availableCertificates.value[0] ||
-          null;
-        selectedCertificateId.value = selected?.id || defaultCertificate?.id || null;
-      } catch (error) {
-        signError.value = resolveUiErrorMessage(error, 'No se pudieron cargar los certificados.');
-        availableCertificates.value = [];
-        selectedCertificateId.value = null;
-      } finally {
-        isLoadingCertificates.value = false;
-      }
-    };
-
-    const handleCertificatesLoaded = (certificates) => {
-      availableCertificates.value = Array.isArray(certificates) ? certificates : [];
-      const selected = availableCertificates.value.find((item) => item.id === selectedCertificateId.value);
-      if (!selected) {
-        const defaultCertificate =
-          availableCertificates.value.find((item) => item.is_default) ||
-          availableCertificates.value[0] ||
-          null;
-        selectedCertificateId.value = defaultCertificate?.id || null;
-      }
-    };
-
-    const handleCertificateSelected = (certificate) => {
-      selectedCertificateId.value = certificate?.id || null;
-    };
-
     const ensureCurrentUserProfile = async () => {
       const hasSignatureToken = Boolean(
         currentUser.value?.signatureMarker
@@ -1608,9 +1282,6 @@ const fieldId = (name) => `${uid}-${name}`;
         currentUser.value = data.user;
         // Sin `datos_personales`: `/users/me` los trae y lo sensible no se guarda en el navegador.
         storeUser(data.user);
-        if (!stampText.value && currentUser.value) {
-          stampText.value = fullNameOf(currentUser.value, '');
-        }
         return currentUser.value;
       } catch (error) {
         console.error('No se pudo refrescar el perfil del usuario para la firma:', error);
@@ -1618,245 +1289,21 @@ const fieldId = (name) => `${uid}-${name}`;
       }
     };
 
-    const openCertificatesManagerModal = () => {
-      if (!certificatesManagerModal.value?.el) return;
-      certificatesManagerModalInstance = Modal.getOrCreateInstance(certificatesManagerModal.value.el);
-      certificatesManagerModalInstance.show();
-      nextTick(() => {
-        certificatesPanelRef.value?.loadCertificates?.();
-      });
-    };
-
-    const openSignCertModal = async () => {
+    const openSignCertModal = () => {
       signError.value = '';
       signResultMessage.value = '';
       signSuccess.value = false;
-      if (isEmbeddedWorkflowMode.value) {
-        allowUntrustedSigner.value = true;
-      }
-      await loadCertificates();
-      if (!signCertModal.value?.el) return;
-      signCertModalInstance = Modal.getOrCreateInstance(signCertModal.value.el);
-      signCertModalInstance.show();
+      certificadoAbierto.value = true;
     };
 
-    const prepareMultiBatchStart = async (payload) => {
-      multiBatchRequest.value = payload;
-      signError.value = '';
-      signResultMessage.value = '';
-      signSuccess.value = false;
-      await openSignCertModal();
-    };
-
-    const stopMultiBatchPolling = () => {
-      if (multiBatchPollTimer) {
-        clearTimeout(multiBatchPollTimer);
-        multiBatchPollTimer = null;
-      }
-    };
-
-    const pollMultiBatchStatus = async (jobId) => {
-      stopMultiBatchPolling();
-      try {
-        const response = await fetch(API_ROUTES.SIGN_BATCH_STATUS(jobId), {
-          headers: getAuthHeaders()
-        });
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data?.error || data?.message || 'No se pudo consultar el lote.');
-        }
-        activeMultiBatchJob.value = data;
-        if (['completed', 'error'].includes(data.status)) {
-          emit('batch-finished', data);
-        }
-        if (!['completed', 'error'].includes(data.status)) {
-          multiBatchPollTimer = setTimeout(() => {
-            pollMultiBatchStatus(jobId);
-          }, 1500);
-        }
-      } catch (error) {
-        signError.value = resolveUiErrorMessage(error, 'No se pudo consultar el avance de la firma masiva.');
-      }
-    };
-
-    /* El lote baja como ZIP, salvo con un solo documento firmado: entonces es ese PDF (2026-12-01).
-       El nombre lo dice el servidor en `Content-Disposition` (ver nombreDeContentDisposition). */
-
-    const downloadMultiBatch = async () => {
-      if (!activeMultiBatchJobId.value) {
-        signError.value = 'No hay un lote disponible para descargar.';
-        return;
-      }
-      try {
-        isDownloadingMultiBatch.value = true;
-        const response = await fetch(API_ROUTES.SIGN_BATCH_DOWNLOAD(activeMultiBatchJobId.value), {
-          headers: getAuthHeaders()
-        });
-        if (!response.ok) {
-          const data = await response.json().catch(() => ({}));
-          throw new Error(data?.error || data?.message || 'No se pudo descargar el lote firmado.');
-        }
-        const blob = await response.blob();
-        guardarBlob(blob, nombreDeContentDisposition(
-          response.headers.get('Content-Disposition'),
-          `firmas-lote-${activeMultiBatchJobId.value}.zip`
-        ));
-      } catch (error) {
-        signError.value = resolveUiErrorMessage(error, 'No se pudo descargar el lote firmado.');
-      } finally {
-        isDownloadingMultiBatch.value = false;
-      }
-    };
-
-    const confirmSign = async () => {
-      if (multiBatchRequest.value) {
-        if (!selectedCertificateId.value) {
-          signError.value = 'Debes seleccionar un certificado.';
-          return;
-        }
-        if (!certPassword.value) {
-          signError.value = 'Debes ingresar la contraseña del certificado.';
-          return;
-        }
-        if (!stampText.value.trim()) {
-          signError.value = 'Debes indicar el texto del sello.';
-          return;
-        }
-
-        const esModoToken = multiBatchRequest.value.mode === 'token';
-        if (esModoToken && !currentSignatureMarker.value) {
-          signError.value = 'El usuario actual no tiene token de firma configurado.';
-          return;
-        }
-
-        isSigning.value = true;
-        isStartingMultiBatch.value = true;
-        signError.value = '';
-        try {
-          const formData = new FormData();
-          let pesoDelLote = 0;
-          multiBatchRequest.value.documents.forEach((doc) => {
-            pesoDelLote += Number(doc.file?.size || 0);
-            formData.append('pdf', doc.file);
-          });
-          formData.append('certificate_id', String(selectedCertificateId.value));
-          formData.append('password', certPassword.value);
-          formData.append('stampText', stampText.value.trim());
-          formData.append('sign_mode', esModoToken ? 'token' : 'coordinates');
-          // El marcador viaja EXPLICITO, igual que en la firma de a uno. No mandarlo dejaba la
-          // firma masiva en modo token dependiendo de una reserva del servidor que leia una
-          // propiedad inexistente y contestaba «no tiene token de firma configurado» a quien si lo
-          // tiene (arreglado tambien alli, en `PdfSigningService.buildSignContext`).
-          if (esModoToken) {
-            formData.append('token', currentSignatureMarker.value);
-          }
-          if (multiBatchRequest.value.mode === 'shared-coordinates' && multiBatchRequest.value.sharedFields?.length) {
-            formData.append('fields', JSON.stringify(
-              multiBatchRequest.value.sharedFields.map((field) => ({
-                page: field.page,
-                pageReference: field.pageReference || 'start',
-                pageValue: field.pageValue || field.page,
-                pageOffset: Number(field.pageOffset || 0),
-                x: Math.round(field.x1),
-                y: Math.round(field.y1)
-              }))
-            ));
-          }
-          if (multiBatchRequest.value.mode === 'per-document' && multiBatchRequest.value.documentFields?.length) {
-            formData.append('document_fields', JSON.stringify(
-              multiBatchRequest.value.documentFields.map((doc) => ({
-                id: doc.id,
-                name: doc.name,
-                fields: Array.isArray(doc.fields)
-                  ? doc.fields.map((field) => ({
-                      page: field.page,
-                      x: Math.round(field.x1),
-                      y: Math.round(field.y1)
-                    }))
-                  : []
-              }))
-            ));
-          }
-          formData.append('document_contexts', JSON.stringify(
-            multiBatchRequest.value.documents.map((doc) => ({
-              id: doc.id,
-              name: doc.name,
-              relativePath: doc.relativePath || doc.name,
-              metadata: {
-                turnoId: Number(doc?.metadata?.turnoId || 0) || null,
-                documentVersionId: Number(doc?.metadata?.documentVersionId || 0) || null,
-                documentId: Number(doc?.metadata?.documentId || 0) || null,
-                processName: doc?.metadata?.processName || '',
-                unitLabel: doc?.metadata?.unitLabel || '',
-                termName: doc?.metadata?.termName || '',
-                termYear: doc?.metadata?.termYear || '',
-                termTypeName: doc?.metadata?.termTypeName || '',
-                stepName: doc?.metadata?.stepName || '',
-                requestedAt: doc?.metadata?.requestedAt || ''
-              }
-            }))
-          ));
-          formData.append('allow_untrusted_signer', allowUntrustedSigner.value ? 'true' : 'false');
-
-          const response = await fetch(API_ROUTES.SIGN_BATCH_START, {
-            method: 'POST',
-            headers: getAuthHeaders(),
-            body: formData
-          });
-          // ⚠️ `readResponsePayload` y no `response.json()`, y la diferencia la pago una sesion.
-          //
-          // Aqui habia un `await response.json()` ANTES de mirar `response.ok`. Cuando el que
-          // contesta es el proxy y no el backend --un 413 por tamaño, un 502, un 504-- el cuerpo es
-          // HTML, `json()` revienta con un error de sintaxis, y lo que acaba en pantalla no habla
-          // del lote: habla de JSON. El 2026-11-10 un lote de 74 documentos (36,1 MB) se rechazo
-          // asi, con el tamaño como causa real y sin que la pantalla lo nombrara ni una vez.
-          const data = await readResponsePayload(response);
-          if (!response.ok) {
-            throw new Error(describeBatchStartFailure(response, data, pesoDelLote));
-          }
-          activeMultiBatchJobId.value = data.jobId || '';
-          activeMultiBatchJob.value = {
-            jobId: data.jobId,
-            status: 'processing',
-            total: Number(data.total || multiBatchRequest.value.documents.length),
-            processed: 0,
-            successCount: 0,
-            failedCount: 0,
-            results: multiBatchRequest.value.documents.map((doc) => ({
-              fileName: doc.name,
-              status: 'pending'
-            }))
-          };
-          signCertModalInstance?.hide();
-          await pollMultiBatchStatus(activeMultiBatchJobId.value);
-          multiBatchRequest.value = null;
-        } catch (error) {
-          signError.value = resolveUiErrorMessage(error, 'No se pudo iniciar la firma masiva.');
-        } finally {
-          isSigning.value = false;
-          isStartingMultiBatch.value = false;
-        }
-        return;
-      }
-
+    /* `firma` es lo que emite ModalCertificadoDeFirma: { certificateId, password, stampText, allowUntrusted }. */
+    const confirmSign = async (firma) => {
       if (signMode.value === 'coordinates' && !fields.value.length) {
         signError.value = 'Agrega al menos un campo de firma antes de continuar.';
         return;
       }
       if (signMode.value === 'token' && !currentSignatureMarker.value) {
         signError.value = 'El usuario actual no tiene token de firma configurado.';
-        return;
-      }
-      if (!selectedCertificateId.value) {
-        signError.value = 'Debes seleccionar un certificado.';
-        return;
-      }
-      if (!certPassword.value) {
-        signError.value = 'Debes ingresar la contraseña del certificado.';
-        return;
-      }
-      if (!stampText.value.trim()) {
-        signError.value = 'Debes indicar el texto del sello.';
         return;
       }
       if (!uploadedFiles.value?.[0]?.content) {
@@ -1879,9 +1326,9 @@ const fieldId = (name) => `${uid}-${name}`;
         }));
         const formData = new FormData();
         formData.append('pdf', uploadedFiles.value[0].content);
-        formData.append('certificate_id', String(selectedCertificateId.value));
-        formData.append('password', certPassword.value);
-        formData.append('stampText', stampText.value.trim());
+        formData.append('certificate_id', String(firma.certificateId));
+        formData.append('password', firma.password);
+        formData.append('stampText', firma.stampText);
         formData.append('sign_mode', signMode.value);
         if (signMode.value === 'coordinates') {
           formData.append('fields', JSON.stringify(allFields));
@@ -1894,7 +1341,7 @@ const fieldId = (name) => `${uid}-${name}`;
         if (workflowSignContext.value?.documentVersionId) {
           formData.append('document_version_id', String(workflowSignContext.value.documentVersionId));
         }
-        formData.append('allow_untrusted_signer', allowUntrustedSigner.value ? 'true' : 'false');
+        formData.append('allow_untrusted_signer', firma.allowUntrusted ? 'true' : 'false');
 
         const response = await fetch(API_ROUTES.SIGN, {
           method: 'POST',
@@ -1932,7 +1379,7 @@ const fieldId = (name) => `${uid}-${name}`;
           });
           return;
         }
-        signCertModalInstance?.hide();
+        certificadoAbierto.value = false;
         signResultModalInstance = Modal.getOrCreateInstance(signResultModal.value.el);
         signResultModalInstance.show();
       } catch (error) {
@@ -1947,7 +1394,7 @@ const fieldId = (name) => `${uid}-${name}`;
         signSuccess.value = false;
         signError.value = resolveUiErrorMessage(error, 'No se pudo firmar el documento.');
         signResultMessage.value = signError.value;
-        signCertModalInstance?.hide();
+        certificadoAbierto.value = false;
         signResultModalInstance = Modal.getOrCreateInstance(signResultModal.value.el);
         signResultModalInstance.show();
       } finally {
@@ -1985,9 +1432,6 @@ const fieldId = (name) => `${uid}-${name}`;
       clearAllBoxes();
       selectedField.value = null;
       filterPage.value = 'all';
-      selectedCertificateId.value = null;
-      availableCertificates.value = [];
-      certPassword.value = '';
       signMode.value = 'coordinates';
       signError.value = '';
       signResultMessage.value = '';
@@ -1995,24 +1439,14 @@ const fieldId = (name) => `${uid}-${name}`;
       signedAlmacenPath.value = '';
       signedFieldsCount.value = 0;
       validacionDocumento.value?.reiniciar();
-      activeMultiBatchJob.value = null;
-      activeMultiBatchJobId.value = '';
-      isStartingMultiBatch.value = false;
-      isDownloadingMultiBatch.value = false;
-      multiBatchRequest.value = null;
-      multiSignerSeedDocuments.value = [];
-      allowManualMultiSignerUpload.value = true;
-      enableMultiSignerDocumentFilters.value = false;
       workflowSignContext.value = null;
       workflowPdfStatus.value = { type: 'info', message: '' };
-      stopMultiBatchPolling();
+      certificadoAbierto.value = false;
       pendingDeleteFieldId.value = null;
-      workspaceMode.value = 'single';
       resetPdfState();
     };
 
     const initializeWorkflowSignatureSession = (payload = {}) => {
-      allowUntrustedSigner.value = true;
       workflowSignContext.value = {
         turnoId: payload.turnoId ? Number(payload.turnoId) : null,
         documentVersionId: payload.documentVersionId ? Number(payload.documentVersionId) : null,
@@ -2033,17 +1467,9 @@ const fieldId = (name) => `${uid}-${name}`;
       signSuccess.value = false;
       signedAlmacenPath.value = '';
       uploadError.value = '';
-      multiBatchRequest.value = null;
-      activeMultiBatchJob.value = null;
-      activeMultiBatchJobId.value = '';
-      workspaceMode.value = 'single';
       if (payload.preloadPdfPath) {
         loadPdfFromRemotePath(payload.preloadPdfPath);
       }
-      multiSignerSeedFiles.value = [];
-      multiSignerSeedDocuments.value = [];
-      allowManualMultiSignerUpload.value = true;
-      enableMultiSignerDocumentFilters.value = false;
     };
 
     const retryWorkflowPdfLoad = () => {
@@ -2055,27 +1481,9 @@ const fieldId = (name) => `${uid}-${name}`;
       }
     };
 
-    const openMultiSignerWithFiles = (files = [], options = {}) => {
-      return onAddFiles(files, 'multi', options);
-    };
-
-    const multiPrevDocument = () => multiSignerPanelRef.value?.prevDocument?.();
-    const multiNextDocument = () => multiSignerPanelRef.value?.nextDocument?.();
-    const multiPrevPage = () => multiSignerPanelRef.value?.prevPage?.();
-    const multiNextPage = () => multiSignerPanelRef.value?.nextPage?.();
-    const multiGoToDocument = (value) => multiSignerPanelRef.value?.goToDocument?.(value);
-    const multiGoToPage = (value) => multiSignerPanelRef.value?.goToPage?.(value);
-
     defineExpose({
       resetToStart,
       initializeWorkflowSignatureSession,
-      openMultiSignerWithFiles,
-      multiPrevDocument,
-      multiNextDocument,
-      multiPrevPage,
-      multiNextPage,
-      multiGoToDocument,
-      multiGoToPage
     });
 
   </script>

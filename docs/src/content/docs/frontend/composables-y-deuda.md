@@ -54,15 +54,15 @@ Se alcanzan por URL: `/admin/institucion/unidades-y-cargos/organigrama` y, el ma
 |:--------------------------------------------------------------|:-------------------------------|
 | `modules/home/views/HomeView.vue`                              | **215 KB** (5 129 líneas)  |
 | `modules/admin/components/tables/AdminTableManager.vue`        | 162 KB                     |
-| `modules/firmas/components/FirmarPdf.vue`                      | 109 KB                     |
+| `modules/firmas/components/FirmarPdf.vue`                      | 56 KB                      |
 | `modules/admin/components/modals/AdminDraftArtifactModal.vue`  | 71 KB                      |
 | `modules/admin/components/units/UnitGraphView.vue`             | 55 KB                      |
 | `modules/admin/components/units/ProcessGraphView.vue`          | 52 KB                      |
-| `modules/firmas/components/MultiSignerPanel.vue`               | 46 KB                      |
 | `modules/admin/views/AdminView.vue`                            | 42 KB                      |
+| `modules/firmas/components/MultiSignerPanel.vue`               | 39 KB                      |
 | `modules/home/composables/useDeliverableView.js`               | 38 KB                      |
 
-Están en el plan de calidad y se están troceando extrayendo composables — así nacio `useFlowBuilder.js`.
+Están en el plan de calidad y se están troceando extrayendo composables — así nacio `useFlowBuilder.js`, y así salieron de `FirmarPdf.vue` el visor de PDF (`useVisorPdf.js`), el lote de firma (`useLoteDeFirma.js`), el modal del certificado y el de solicitar firmas, el 2026-12-02.
 
 :::tip[Que es un “God Object”]
 
