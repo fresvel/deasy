@@ -15,13 +15,13 @@
         <div class="deasy-workspace-header__actions">
           <button
             v-if="showSignatureAction"
-            class="deasy-nav-action"
+            class="deasy-nav-action deasy-nav-action--imagen"
             type="button"
             title="Firmas"
             aria-label="Firmas"
             @click="irAFirmas"
           >
-            <IconSignature class="h-5 w-5" />
+            <IlusSignature class="h-8 w-8" />
           </button>
           <button
             class="deasy-nav-action"
@@ -95,7 +95,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { IconBell, IconSignature } from "@tabler/icons-vue";
+import { IconBell } from "@tabler/icons-vue";
+import IlusSignature from "@/shared/components/ilustraciones/IlusSignature.vue";
 import SHeader from "@/layouts/headers/SHeader.vue";
 import SMessage from "@/layouts/core/SNotify.vue";
 import AppWorkspaceSidebar from "@/layouts/menus/AppWorkspaceSidebar.vue";
