@@ -20,8 +20,11 @@
       :class="show ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none -translate-y-2 scale-95 opacity-0'"
     >
       <header class="flex items-center justify-between border-b border-line bg-white px-5 py-4">
-        <div class="flex items-center gap-2 text-strong">
-          <IconBellFilled class="h-5 w-5 text-info" />
+        <!-- LAS IMÁGENES SON LAS DEL BOTÓN DE LA CABECERA Y DEL CHAT (dueño, 2026-12-01): el megáfono
+             («advertising»: Icons8 no tiene campana) a 40 px, como la cabecera del chat, y la bandeja
+             vacía con «ok» a 80 px, como una tarjeta. -->
+        <div class="flex items-center gap-3 text-strong">
+          <IlusAdvertising class="h-10 w-10 shrink-0" />
           <h3 class="deasy-title deasy-title--section leading-tight">Notificaciones</h3>
         </div>
         <AppCloseButton class="sm:hidden" label="Cerrar notificaciones" @click="$emit('close')" />
@@ -29,15 +32,15 @@
 
       <div class="custom-scrollbar flex max-h-[60vh] flex-1 flex-col overflow-y-auto p-3">
         <div class="flex flex-col items-center justify-center gap-3 py-10 text-muted">
-          <div class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--neutral">
-            <IconInbox class="h-6 w-6 stroke-[1.5]" />
-          </div>
-          <span class="text-sm font-medium">Bandeja vacía</span>
+          <IlusOk class="h-20 w-20" />
+          <span class="text-sm font-medium text-strong">Estás al día</span>
+          <span class="text-xs">No tienes notificaciones pendientes.</span>
         </div>
       </div>
 
       <footer class="border-t border-line bg-surface/70 p-3">
-        <button class="deasy-btn deasy-btn--neutral-outline w-full">
+        <!-- Sin notificaciones no hay nada que marcar: deshabilitado, no un botón que no hace nada. -->
+        <button class="deasy-btn deasy-btn--neutral-outline w-full" type="button" disabled>
           Marcar todo como leído
         </button>
       </footer>
@@ -47,7 +50,8 @@
 
 <script setup>
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
-import { IconBellFilled, IconInbox } from "@tabler/icons-vue";
+import IlusAdvertising from "@/shared/components/ilustraciones/IlusAdvertising.vue";
+import IlusOk from "@/shared/components/ilustraciones/IlusOk.vue";
 
 defineProps({
   show: {

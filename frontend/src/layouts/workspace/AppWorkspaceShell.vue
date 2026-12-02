@@ -24,13 +24,13 @@
             <IlusSignature class="h-8 w-8" />
           </button>
           <button
-            class="deasy-nav-action"
+            class="deasy-nav-action deasy-nav-action--imagen"
             type="button"
             title="Notificaciones"
             aria-label="Notificaciones"
             @click="toggleNotify"
           >
-            <IconBell class="h-5 w-5" />
+            <IlusAdvertising class="h-8 w-8" />
           </button>
           <!-- ⚠️ AQUI ESTABA EL BOTON DE CERRAR SESION, y se fue al menu de perfil el 2026-08-16.
                Es lo que hace la receta §3.5, y ademas libero un hueco en una barra que entonces
@@ -95,7 +95,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { IconBell } from "@tabler/icons-vue";
+import IlusAdvertising from "@/shared/components/ilustraciones/IlusAdvertising.vue";
 import IlusSignature from "@/shared/components/ilustraciones/IlusSignature.vue";
 import SHeader from "@/layouts/headers/SHeader.vue";
 import SMessage from "@/layouts/core/SNotify.vue";

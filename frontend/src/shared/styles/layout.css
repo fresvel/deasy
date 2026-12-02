@@ -147,8 +147,8 @@
         color: var(--color-white);
     }
 
-    /* EL ACCESO RÁPIDO A FIRMAS LLEVA LA ILUSTRACIÓN DE FIRMAS (dueño, 2026-12-01), la misma de la
-       tarjeta «Centro de firmas». Las ilustraciones están pensadas para fondo claro: sobre la barra
+    /* FIRMAS Y NOTIFICACIONES LLEVAN ILUSTRACIÓN (dueño, 2026-12-01): la firma de la tarjeta «Centro
+       de firmas» y el megáfono de las notificaciones. Las ilustraciones están pensadas para fondo claro: sobre la barra
        oscura el trazo azul de la firma no se leía, así que va en una pastilla blanca, como la foto
        del avatar. El hover la enmarca con el realce de la barra. */
     .deasy-barra-superior .deasy-nav-action--imagen {
