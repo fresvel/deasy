@@ -1,29 +1,13 @@
 <template>
   <AppWorkspaceShell
-    :menu-open="showMenu"
-    :show-notify="showNotify"
+    ref="shellRef"
     :photo="userPhoto"
     :username="userFullName"
     :sidebar-subtitle="sidebarContextLabel"
-    @menu-toggle="toggleMenu"
-    @close-mobile="closeMenu"
-    @notify="toggleNotify"
-    @notify-close="closeNotify"
-    @sign="router.push({ name: 'home-signatures' })"
     @primary-nav="handlePrimaryNavInteraction"
   >
     <template #header>
       <AppContextHeader :title="homeContextTitle" :subtitle="homeContextSubtitle" />
-    </template>
-
-    <template #sidebar>
-      <AppNavGroups
-        id="procesos"
-        :groups="gruposDelAside"
-        :cargando="menuLoading"
-        :error="menuError"
-        @select="(entrada) => openWorkspaceSection(entrada.key)"
-      />
     </template>
 
         <!-- Vista consolidada: Mis procesos — nivel 1: unidades / nivel 2: procesos -->
@@ -1064,8 +1048,6 @@
           </div>
       </template>
     </DeliverablePreviewModal>
-
-    <WorkspaceChatLauncher :current-person-id="currentUser?.id || currentUser?._id || null" />
 </template>
 
 <script setup>
@@ -1074,7 +1056,6 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, onMounted, onBeforeUnmount, ref, nextTick, watch } from 'vue';
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
-import { useWorkspaceChrome } from '@/shared/composables/useWorkspaceChrome.js';
 import { useRouter, useRoute } from 'vue-router';
 import AppWorkspaceShell from '@/layouts/workspace/AppWorkspaceShell.vue';
 import AppTag from '@/shared/components/data/AppTag.vue';
@@ -1094,15 +1075,12 @@ import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
 import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
-import WorkspaceChatLauncher from '@/shared/components/widgets/WorkspaceChatLauncher.vue';
 import DeliverableGrid from '@/modules/home/components/DeliverableGrid.vue';
 import RoutedProcessPanel from '@/modules/home/components/RoutedProcessPanel.vue';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
 import { useFlowBuilder } from '@/modules/home/composables/useFlowBuilder.js';
 import { useDeliverableCollapse } from '@/modules/home/composables/useDeliverableCollapse.js';
-import AppNavGroups from '@/layouts/menus/AppNavGroups.vue';
-import { gruposDelEspacio } from '@/modules/home/components/accesosDelEspacio.js';
 import DeliverablePreviewModal from '@/modules/home/components/DeliverablePreviewModal.vue';
 import { useGeneralTask } from '@/modules/home/composables/useGeneralTask.js';
 import GeneralTaskModal from '@/modules/home/components/GeneralTaskModal.vue';
@@ -1129,9 +1107,10 @@ const WORKSPACE_CHAT_CONTEXT_KEY = 'deasy_workspace_chat_context';
 
 const { currentUser, currentUserId, userPhoto, userFullName } = useCurrentUser();
 
-const { isClient, menuOpen: showMenu, showNotify, toggleMenu, closeMenu, closeNotify, revealSidebarForNav } =
-  useWorkspaceChrome();
-let isDesktopStatus = isClient ? window.innerWidth >= 1280 : true; // xl en Tailwind es 1280px
+const isClient = typeof window !== 'undefined';
+// La barra lateral, las notificaciones y el chat son del shell (F32.P5.T8). Lo único que /home le pide
+// es cerrar la barra en pantalla estrecha al abrir un proceso: `shellRef.closeMenu()`.
+const shellRef = ref(null);
 const resolveDeliverableGridColumns = () => {
   if (!isClient) return 3;
   if (window.innerWidth >= 1280) return 3;
@@ -1150,27 +1129,20 @@ const deliverableGridColumns = ref(resolveDeliverableGridColumns());
 const handleResize = () => {
   if (!isClient) return;
   deliverableGridColumns.value = resolveDeliverableGridColumns();
-  const isNowDesktop = window.innerWidth >= 1280;
-  if (isDesktopStatus !== isNowDesktop) {
-    isDesktopStatus = isNowDesktop;
-    showMenu.value = isNowDesktop;
-  }
 };
 
-const handlePrimaryNavInteraction = async ({ active } = {}) => {
-  if (!isClient) return;
-  // Si hay un proceso abierto, cerrarlo (volver al dashboard)
+// El rail de navegación primaria: /home antepone su propio escalado (cerrar el proceso abierto, o
+// el panel) y CONSUME el evento; si no hay nada que cerrar, el shell hace lo de siempre con la barra.
+const handlePrimaryNavInteraction = (evento) => {
   if (selectedProcessKey.value) {
     clearSelectedProcess();
+    evento.consumida = true;
     return;
   }
-  // Si hay un panel abierto, cerrarlo
   if (showProcessesPanel.value) {
     showProcessesPanel.value = false;
-    return;
+    evento.consumida = true;
   }
-  // Agotado el escalado propio, el resto es el comportamiento comun del rail.
-  revealSidebarForNav({ active });
 };
 
 const menuLoading = ref(false);
@@ -1860,8 +1832,8 @@ const scrollToProcessNav = async () => {
   if (firstUnit) await selectConsolidatedUnit(firstUnit);
 };
 
-// Enruta los accesos directos del aside a los mismos destinos que las tarjetas del dashboard.
-// El aside ya no navega procesos (lo hace la pagina consolidada); solo lleva a la seccion.
+// Las secciones que se piden por `?section=<clave>`: los mismos destinos que las tarjetas del
+// dashboard. El aside ya no es de esta vista (F33.P3.T4): lo monta el shell.
 const openWorkspaceSection = (key) => {
   const destinos = {
     processes: scrollToProcessNav,
@@ -1870,11 +1842,10 @@ const openWorkspaceSection = (key) => {
     dossier: () => navigateTo('perfil'),
   };
   destinos[key]?.();
-  if (window.innerWidth < 1280) showMenu.value = false;
 };
 
-// El aside de las otras vistas del espacio (/home/documentos) llega aquí con `?section=<clave>`,
-// y la sección se abre al montar (F32.P3.T6). Se llama tras cargar el menú, porque «Mis procesos»
+// La entrada «Mis procesos» del aside común llega aquí con `?section=processes`, y la sección se
+// abre al montar (F32.P3.T6). Se llama tras cargar el menú, porque «Mis procesos»
 // abre la primera de sus unidades. La query NO se limpia: `App.vue` pinta el <router-view> con
 // `:key="route.fullPath"`, así que un `router.replace` a /home remonta la vista y cierra lo que se
 // acaba de abrir (medido: la portada volvía a salir sola).
@@ -2341,7 +2312,7 @@ const handleProcessSelect = async (process) => {
   selectedProcessKey.value = process?.process_definition_id ? String(process.process_definition_id) : null;
   selectedProcessContext.value = process || null;
   if (window.innerWidth < 1024) {
-    showMenu.value = false;
+    shellRef.value?.closeMenu();
   }
   await loadSelectedProcessPanel(process);
 };
@@ -2519,8 +2490,6 @@ const routedHeaderTitle = computed(() => (isDefaultRoutedProcess.value
   ? 'Tareas'
   : (selectedProcessContext.value?.name || selectedProcessPanel.value?.definition?.name || 'Proceso')));
 
-// El aside: los accesos del espacio (`AppNavGroups`).
-const gruposDelAside = gruposDelEspacio();
 
 const openDerivedTaskFromWorkspace = () => {
   const subject = deliverableWorkspaceSubject.value ? getDeliverableSubject(deliverableWorkspaceSubject.value) : null;
@@ -3595,9 +3564,5 @@ const submitDeliverableReset = async () => {
 };
 
 
-
-const toggleNotify = () => {
-  showNotify.value = !showNotify.value;
-};
 
 </script>

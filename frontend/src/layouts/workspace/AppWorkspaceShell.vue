@@ -1,6 +1,6 @@
 <template>
   <div class="deasy-workspace">
-    <SHeader :menu-open="menuOpen" @onclick="emit('menu-toggle')">
+    <SHeader :menu-open="menuOpen" @onclick="toggleMenu">
       <div class="deasy-workspace-header">
         <div class="deasy-workspace-header__context">
           <slot name="header" />
@@ -17,7 +17,7 @@
             class="deasy-primary-nav__item"
             :class="{ 'deasy-primary-nav__item--active': isNavActive(item) }"
             :title="item.label"
-            @click="emit('primary-nav', { key: item.key, active: isNavActive(item) })"
+            @click="alPulsarNavPrimaria(item)"
           >
             <component :is="item.icon" class="h-5 w-5 shrink-0 lg:hidden" />
             <span class="deasy-primary-nav__label">{{ item.label }}</span>
@@ -31,7 +31,7 @@
             type="button"
             title="Firmas"
             aria-label="Firmas"
-            @click="emit('sign')"
+            @click="irAFirmas"
           >
             <IconSignature class="h-5 w-5" />
           </button>
@@ -40,7 +40,7 @@
             type="button"
             title="Notificaciones"
             aria-label="Notificaciones"
-            @click="emit('notify')"
+            @click="toggleNotify"
           >
             <IconBell class="h-5 w-5" />
           </button>
@@ -65,11 +65,18 @@
         :signature-marker="signatureMarker"
         :editable="editable"
         container-class="flex h-full flex-col gap-0"
-        @close-mobile="emit('close-mobile')"
+        @close-mobile="closeMenu"
         @photo-selected="emit('photo-selected', $event)"
       >
-        <div v-if="$slots.sidebar" class="deasy-secondary-nav">
-          <slot name="sidebar" />
+        <!-- EL ASIDE ES DEL SHELL (F33.P3.T4, D-26): la misma definición en todas las pantallas
+             (`layouts/menus/navegacion.js`). Hasta el 2026-12-01 cada vista lo rellenaba con un
+             slot `#sidebar`, y había cuatro menús distintos. -->
+        <div v-if="gruposDelAside.length" class="deasy-secondary-nav">
+          <AppNavGroups
+            marco="desplazable"
+            :groups="gruposDelAside"
+            @toggle-group="alternarGrupo"
+          />
         </div>
       </AppWorkspaceSidebar>
 
@@ -87,42 +94,45 @@
         </div>
       </main>
 
-      <SMessage :show="showNotify" @close="emit('notify-close')" />
+      <SMessage :show="showNotify" @close="closeNotify" />
     </div>
   </div>
+
+  <!-- EL CHAT LO MONTA EL SHELL (F32.P5.T8): antes lo montaban /home, /perfil y /admin, cada una
+       al lado del shell, y /home/firmas y /home/documentos no lo tenían. Va FUERA de
+       `.deasy-workspace`, donde estaba: dentro heredaría su `color` y el botón cambiaría de tinta. -->
+  <WorkspaceChatLauncher v-if="puedeChatear" :current-person-id="idDePersona" />
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import {
   IconBell,
   IconFileText,
   IconHome,
-    IconSettings,
+  IconSettings,
   IconSignature,
   IconSitemap,
 } from "@tabler/icons-vue";
 import SHeader from "@/layouts/headers/SHeader.vue";
 import SMessage from "@/layouts/core/SNotify.vue";
 import AppWorkspaceSidebar from "@/layouts/menus/AppWorkspaceSidebar.vue";
+import AppNavGroups from "@/layouts/menus/AppNavGroups.vue";
 import AppUserMenu from "@/shared/components/widgets/AppUserMenu.vue";
+import WorkspaceChatLauncher from "@/shared/components/widgets/WorkspaceChatLauncher.vue";
+import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 import {
   gestionaElSistema,
   gestionaProcesos,
+  getStoredUser,
   puede,
   tieneEspacioDeUsuario
 } from "@/core/utils/accessControl.js";
+import { grupoDeLaRuta, gruposDeNavegacion, necesitaCatalogo } from "@/layouts/menus/navegacion.js";
+import { cargarCatalogoDeTablas } from "@/modules/admin/gruposDeGestion.js";
 
 defineProps({
-  menuOpen: {
-    type: Boolean,
-    default: false
-  },
-  showNotify: {
-    type: Boolean,
-    default: false
-  },
   photo: {
     type: String,
     default: "/images/avatar.png"
@@ -145,17 +155,96 @@ defineProps({
   }
 });
 
-const emit = defineEmits([
-  "menu-toggle",
-  "close-mobile",
-  "notify",
-  "notify-close",
-  "sign",
-  "photo-selected",
-  "primary-nav"
-]);
+/* `primary-nav` lleva un evento que la vista puede CONSUMIR (`evento.consumida = true`): /home lo
+   hace para cerrar antes el proceso o el panel que tenga abierto. Si nadie lo consume, el shell hace
+   lo de siempre con la barra. */
+const emit = defineEmits(["photo-selected", "primary-nav"]);
 
 const route = useRoute();
+const router = useRouter();
+
+/* EL CABLEADO QUE REPETÍAN LAS VISTAS (F32.P5.T8). Las seis pasaban al shell el estado de la barra y
+   de las notificaciones y le atendían seis eventos (`menu-toggle`, `close-mobile`, `notify`,
+   `notify-close`, `sign`, `primary-nav`), casi siempre con las mismas cuatro líneas. Ahora el estado
+   es del shell, y el umbral de escritorio con él: /home y /perfil lo vigilaban cada una por su lado. */
+const { isClient, menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
+  useWorkspaceChrome();
+
+const ESCRITORIO = 1280;
+let eraEscritorio = isClient ? window.innerWidth >= ESCRITORIO : true;
+const alCambiarDeTamano = () => {
+  const esEscritorio = window.innerWidth >= ESCRITORIO;
+  if (esEscritorio !== eraEscritorio) {
+    eraEscritorio = esEscritorio;
+    menuOpen.value = esEscritorio;
+  }
+};
+
+const alPulsarNavPrimaria = (item) => {
+  const evento = { key: item.key, active: isNavActive(item), consumida: false };
+  emit("primary-nav", evento);
+  if (!evento.consumida) revealSidebarForNav(evento);
+};
+
+// La firma de la barra lleva al centro de firmas; si ya estás en él, a su cabecera.
+const irAFirmas = () => {
+  if (route.name === "home-signatures") {
+    desplazarA("#signature-home");
+    return;
+  }
+  router.push({ name: "home-signatures" });
+};
+
+// El chat, a quien puede leerlo (`chat.leer`, lo propio de D-25).
+const usuario = getStoredUser();
+const puedeChatear = computed(() => puede("chat", "leer", usuario));
+const idDePersona = computed(() => usuario?.id ?? usuario?._id ?? null);
+
+/* EL ASIDE. Los grupos los da `navegacion.js`; aquí sólo se decide cuál está abierto: el de la
+   pantalla, y los que el usuario abra. La vista se vuelve a montar en cada navegación (`App.vue`), así
+   que al cambiar de pantalla vuelve a quedar abierto sólo el suyo. */
+const tablas = ref([]);
+const abiertos = ref({ [grupoDeLaRuta(route)]: true });
+const gruposDelAside = computed(() =>
+  gruposDeNavegacion({ route, user: usuario, tablas: tablas.value }).map((grupo) => ({
+    ...grupo,
+    open: Boolean(abiertos.value[grupo.key])
+  }))
+);
+const alternarGrupo = (grupo) => {
+  abiertos.value = { ...abiertos.value, [grupo.key]: !abiertos.value[grupo.key] };
+};
+
+// Las anclas del aside (las de firmas, «Mis cargos») se resuelven aquí: al llegar con un `#`, el
+// shell se desplaza a él. Lo que se pinta tarde (paneles que cargan) se espera un poco.
+const desplazarA = async (hash, intentos = 10) => {
+  if (!isClient || !hash || hash.length < 2) return;
+  await nextTick();
+  const destino = document.getElementById(hash.slice(1));
+  if (destino) {
+    requestAnimationFrame(() => destino.scrollIntoView({ behavior: "smooth", block: "start" }));
+    return;
+  }
+  if (intentos > 0) setTimeout(() => desplazarA(hash, intentos - 1), 100);
+};
+watch(() => route.hash, (hash) => desplazarA(hash), { immediate: true });
+
+onMounted(() => {
+  if (!isClient) return;
+  window.addEventListener("resize", alCambiarDeTamano);
+  if (necesitaCatalogo(usuario)) {
+    cargarCatalogoDeTablas()
+      .then((lista) => { tablas.value = lista; })
+      .catch(() => { tablas.value = []; });
+  }
+});
+
+onBeforeUnmount(() => {
+  if (isClient) window.removeEventListener("resize", alCambiarDeTamano);
+});
+
+/** /home cierra la barra en pantalla estrecha al abrir un proceso. */
+defineExpose({ closeMenu });
 
 /* Lo que enseña la barra sale de los tres perfiles de `accessControl` (F33.P3.T1): ninguna entrada
    pregunta por un rol. Aquí estaban `isAuditorView` y `hideForAuditor` (de un rol que ya no existe) y

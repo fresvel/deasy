@@ -1,31 +1,12 @@
 <template>
   <AppWorkspaceShell
-    :menu-open="vmenu"
-    :show-notify="vnotify"
     :photo="userPhoto"
     :username="userFullName"
     :sidebar-subtitle="AMBITO.subtitulo"
-    @menu-toggle="toggleMenu"
-    @close-mobile="closeMenu"
-    @notify="toggleNotify"
-    @notify-close="closeNotify"
-    @sign="router.push({ name: 'home-signatures' })"
-    @primary-nav="revealSidebarForNav"
   >
 
       <template #header>
         <AppContextHeader :title="adminShellHeaderTitle" :subtitle="adminShellHeaderSubtitle" />
-      </template>
-
-      <template #sidebar>
-
-          <AppNavGroups
-            marco="desplazable"
-            etiqueta-class=""
-            :groups="gruposDelAside"
-            @select="(entrada) => entrada.accion()"
-            @toggle-group="(grupo) => onGroupTitleClick(grupo.dato)"
-          />
       </template>
 
         <div v-if="!selectedTable && !canalesTabActive && !legalesTabActive">
@@ -115,8 +96,6 @@
           </div>
         </div>
   </AppWorkspaceShell>
-
-  <WorkspaceChatLauncher :current-person-id="currentUser?.id || currentUser?._id || null" />
 </template>
 
 <script setup>
@@ -130,16 +109,8 @@ import AppBackButton from "@/shared/components/buttons/AppBackButton.vue";
 import AppPanelesConPestana from "@/shared/components/layout/AppPanelesConPestana.vue";
 import { ilustracionDe, ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
-import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
 
-import {
-  IconCircle,
-  IconInfoCircle,
-  IconPlus,
-  IconBell,
-  IconHome,
-} from '@tabler/icons-vue'
 
 import axios from "@/core/services/httpClient";
 import { useRoute, useRouter } from "vue-router";
@@ -147,17 +118,17 @@ import AppNavCard from "@/shared/components/layout/AppNavCard.vue";
 import CanalesPanel from "../components/canales/CanalesPanel.vue";
 import DocumentosLegalesPanel from "../components/legales/DocumentosLegalesPanel.vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
-import AppNavGroups from "@/layouts/menus/AppNavGroups.vue";
-import WorkspaceChatLauncher from "@/shared/components/widgets/WorkspaceChatLauncher.vue";
 import AdminTableManager from "@/modules/admin/components/tables/AdminTableManager.vue";
 import { API_ROUTES } from "@/core/config/apiConfig";
 import { conteosDeOperacion } from "@/modules/procesos/utils/conteosDeOperacion.js";
+import { isTraceabilityTable, puede } from "@/core/utils/accessControl.js";
 import {
-  resolveWorkspaceAdminGroupIcon,
-  resolveWorkspaceAdminTableIcon,
-  resolveWorkspaceProfileMenuIcon,
-} from "@/shared/utils/workspaceNavIcons.js";
-import { canWriteAdminTable, isTraceabilityTable, puede, registrarRecursosDeTablas } from "@/core/utils/accessControl.js";
+  AMBITOS_DE_GESTION,
+  TODOS_LOS_GRUPOS,
+  cargarCatalogoDeTablas,
+  slugifySection,
+  tablasEscribibles
+} from "@/modules/admin/gruposDeGestion.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
 /* UNA VISTA, DOS ÁMBITOS (dueño, 2026-12-01). `/admin` y `/procesos` eran dos pantallas sobre las
@@ -172,8 +143,7 @@ const props = defineProps({
 
 const AMBITOS = {
   sistema: {
-    ruta: "admin",
-    grupos: ["institucion", "usuarios", "contratos", "seguridad"],
+    ...AMBITOS_DE_GESTION.sistema,
     subtitulo: "Administración",
     titulo: "Panel de administración",
     rotulo: "Administración",
@@ -182,8 +152,7 @@ const AMBITOS = {
     descripcion: "Accesos organizados para crear, editar, leer y eliminar datos del sistema."
   },
   procesos: {
-    ruta: "process-management",
-    grupos: ["procesos", "tareas", "documentos"],
+    ...AMBITOS_DE_GESTION.procesos,
     subtitulo: "Gestión de procesos",
     titulo: "Procesos",
     rotulo: "Procesos",
@@ -194,8 +163,6 @@ const AMBITOS = {
 };
 const AMBITO = AMBITOS[props.ambito];
 
-const { menuOpen: vmenu, showNotify: vnotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
-  useWorkspaceChrome();
 const tables = ref([]);
 const loadingMeta = ref(false);
 const metaError = ref("");
@@ -211,7 +178,6 @@ const CANALES_SLUG = "canales";
 const LEGALES_SLUG = "documentos-legales";
 // selectedTable / selectedSection / los cinco item / los dos grafos NO son refs: se DERIVAN de la
 // URL (fase 3.5, cierre). Ver el bloque "Estado derivado de la URL" más abajo.
-const openCategories = ref({});
 const adminManager = ref(null);
 
 // La foto deja de ser fija: antes /admin y /procesos pintaban siempre `/images/avatar.png`.
@@ -255,45 +221,16 @@ const CATEGORIA_UI = {
   Contratos:  { label: "Vacantes y contratos", icon: "certificate", description: "Vacantes, su visibilidad y los contratos." }
 };
 
-// Los grupos del aside. `main` y `support` llevan CATEGORÍAS, no tablas: lo de `support` se pinta
-// bajo el separador de apoyo, que es donde va la fontanería de los flujos.
-//
-// «Gestiones» se disolvió el 2026-08-28: eran 25 de las 54 tablas, casi la mitad, en un cajón cuyo
-// nombre no decía nada. Se parte siguiendo la frontera que el propio modelo documenta en /modelo/
-// —«declarar no crea trabajo»—: Procesos es lo que se DECLARA, Tareas lo que se DISPARA y
-// Documentos lo que se PRODUCE y se firma.
-const TODOS_LOS_GRUPOS = [
-  { key: "institucion", label: "Institución", main: ["Estructura", "Geografia", "Calendario"], support: [] },
-  { key: "procesos",    label: "Procesos",    main: ["Procesos", "Plantillas"], support: [] },
-  { key: "tareas",      label: "Tareas",      main: ["Tareas"], support: [] },
-  // ⚠️ `support` DECIA ["Entrega", "Firmas"], y la primera dejo de existir el 2026-10-09: la categoria
-  // «Entrega» era la de las cuatro tablas del flujo de llenado, retiradas con las ocho del recorrido
-  // partido en dos. Las cuatro que las sustituyen estan en la categoria «Recorrido» --una para los dos
-  // lados-- y, hasta este arreglo, NINGUN grupo la listaba: existian en `sqlTables.js`, el backend las
-  // servia, y en `/admin` no aparecian. Un grupo vacio y cuatro tablas invisibles.
-  //
-  // Se ve en el navegador y en ningun test: esta lista no la cruza nadie con las categorias reales.
-  { key: "documentos",  label: "Documentos",  main: ["Documentos"], support: ["Recorrido", "Firmas"] },
-  { key: "usuarios",    label: "Usuarios",    main: ["Personas", "VocabularioPersona"], support: [] },
-  { key: "contratos",   label: "Contratos",   main: ["Contratos"], support: [] },
-  { key: "seguridad",   label: "Seguridad",   main: ["Seguridad"], support: [] }
-];
-
+// Los grupos (qué categorías junta cada uno) viven en `gruposDeGestion.js` desde F33.P3.T4: el aside
+// común enseña los mismos. «Gestiones» se disolvió el 2026-08-28 siguiendo la frontera que el modelo
+// documenta en /modelo/ —«declarar no crea trabajo»—.
 // Los grupos de este ámbito, en su orden. Las categorías de TODOS sirven para la red de «Otros».
 const GROUP_DEFS = TODOS_LOS_GRUPOS.filter((group) => AMBITO.grupos.includes(group.key));
 const CATEGORIAS_CONOCIDAS = new Set(TODOS_LOS_GRUPOS.flatMap((group) => [...group.main, ...group.support]));
 const CATEGORIAS_DEL_AMBITO = new Set(GROUP_DEFS.flatMap((group) => [...group.main, ...group.support]));
 
 
-// Slugs de URL: la ruta usa el nombre humano en vez de la clave interna. Se derivan de la etiqueta
-// para no mantener un mapa a mano — y por eso vale igual para los grupos y para los ítems.
-const slugifySection = (value) =>
-  String(value || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
+// Slugs de URL: el nombre humano en vez de la clave interna (`slugifySection`, de `gruposDeGestion.js`).
 const SECTION_SLUG_BY_KEY = Object.fromEntries(GROUP_DEFS.map((group) => [group.key, slugifySection(group.label)]));
 const SECTION_KEY_BY_SLUG = Object.fromEntries(GROUP_DEFS.map((group) => [slugifySection(group.label), group.key]));
 
@@ -308,9 +245,7 @@ const TABLE_TAB_LABEL_OVERRIDES = {
    (estructura, puestos, calendario) no salen como tablas: quien las necesita para configurar --un
    desplegable de clave ajena-- las lee por debajo, con `all-tables`, que va sin filtrar. Un grupo o una
    tarjeta sin tablas visibles desaparece solo, porque todo el menú se deriva de esta lista. */
-const visibleTables = computed(() =>
-  tables.value.filter((table) => canWriteAdminTable(table.table, currentUser.value))
-);
+const visibleTables = computed(() => tablasEscribibles(tables.value, currentUser.value));
 const tableMap = computed(() =>
   Object.fromEntries(visibleTables.value.map((table) => [table.table, table]))
 );
@@ -450,13 +385,6 @@ const selectedSection = computed(() => {
   return Object.hasOwn(SECTION_KEY_BY_SLUG, slug) ? SECTION_KEY_BY_SLUG[slug] : "";
 });
 
-const activeItemKey = computed(() => {
-  const table = selectedTable.value;
-  if (table) return resolveItemByTable(table.table);
-  const itemSlug = route.params.item || "";
-  return itemSlug === "-" ? "" : itemSlug;
-});
-
 const currentSiblingSourceItem = computed(() => {
   const tableName = selectedTable.value?.table;
   if (!tableName) {
@@ -568,35 +496,6 @@ const handleHeroBack = () => {
 
 
 
-const resolveIconMeta = (iconName, label = "") => {
-  switch (iconName) {
-    case 'map-marked-alt':
-      return resolveWorkspaceAdminGroupIcon('estructura_academico');
-    case 'check-double':
-    case 'square-check':
-      return resolveWorkspaceAdminGroupIcon('procesos');
-    case 'user':
-      return resolveWorkspaceAdminGroupIcon('usuarios');
-    case 'id-card':
-    case 'certificate':
-      return resolveWorkspaceAdminGroupIcon('contratacion');
-    case 'lock':
-      return resolveWorkspaceAdminGroupIcon('seguridad');
-    case 'plus':
-      return { icon: IconPlus, tone: 'emerald' };
-    case 'bell':
-      return { icon: IconBell, tone: 'amber' };
-    case 'circle':
-      return { icon: IconCircle, tone: 'slate' };
-    case 'info-circle':
-      return { icon: IconInfoCircle, tone: 'slate' };
-    default:
-      return resolveWorkspaceProfileMenuIcon(iconName, label);
-  }
-};
-const groupIconMeta = (group) => resolveWorkspaceAdminGroupIcon(group?.key || "");
-const tableIconMeta = (tableName = "") => resolveWorkspaceAdminTableIcon(tableName);
-
 // La descripción de cada grupo en la portada. Se mantiene junto a HERO_POR_GRUPO a propósito: una
 // es la tarjeta y otra la cabecera, y decir lo mismo dos veces con palabras distintas confunde.
 const groupDescMap = Object.fromEntries(
@@ -606,18 +505,6 @@ const descriptionForGroup = (group) => groupDescMap[group?.key] || 'Gestión seg
 
 
 
-
-// Un ítem del índice está activo si es el de la URL dentro de su sección, o si contiene la tabla
-// abierta. Las cinco funciones que el template llama por nombre son ya un alias de esta.
-const isSectionItemActive = (sectionKey, item) => {
-  if (!item) {
-    return false;
-  }
-  if (selectedSection.value === sectionKey && activeItemKey.value === item.key) {
-    return true;
-  }
-  return item.tables.includes(selectedTable.value?.table || "");
-};
 
 const openGroupIndex = (group) => {
   if (!group) {
@@ -629,20 +516,8 @@ const openGroupIndex = (group) => {
   }
   // Grupos sin índice de sección propio (p. ej. "Otros"): ir directo a su primera tabla.
   const firstTable = [...(group.mainTables || []), ...(group.supportTables || [])][0];
-  openCategories.value[group.label] = true;
   if (firstTable) {
     selectTable(firstTable);
-  }
-};
-
-const onGroupTitleClick = (group) => {
-  if (!group) {
-    return;
-  }
-  const isOpen = Boolean(openCategories.value[group.label]);
-  openCategories.value[group.label] = !isOpen;
-  if (!isOpen) {
-    openGroupIndex(group);
   }
 };
 
@@ -809,67 +684,11 @@ const handleManagerGoBack = () => {
   navigateAdmin({ section: selectedSection.value });
 };
 
-// Sin tabla, sin seccion y sin item no hay nada abierto: los cinco showXIndex derivan de la seccion,
-// asi que comprobarlos aparte era redundante.
-const isHomeActive = computed(() =>
-  !selectedTable.value && !selectedSection.value && !activeItemKey.value
-);
-
-/* EL ASIDE (`AppNavGroups`). Primero «Inicio», suelto; después un grupo plegable por cada grupo del
-   ámbito. Dentro, los ítems del índice de la sección (salen del backend) o, si el grupo no tiene
-   índice, sus tablas con «Relaciones y soporte» entre las principales y las de soporte. Cada
-   entrada lleva su `accion`, y el abierto de cada grupo sigue en `openCategories`. */
-const entradaDeTabla = (table) => ({
-  key: table.table,
-  label: table.label,
-  icon: tableIconMeta(table.table).icon,
-  tone: tableIconMeta(table.table).tone,
-  active: selectedTable.value?.table === table.table,
-  accion: () => selectTable(table)
-});
-
-const entradasDelGrupo = (group) => {
-  const items = menuItemsDe(group.key);
-  if (items.length) {
-    return items.map((item) => ({
-      key: item.key,
-      label: item.label,
-      icon: resolveIconMeta(item.icon, item.label).icon,
-      tone: resolveIconMeta(item.icon, item.label).tone,
-      active: isSectionItemActive(group.key, item),
-      accion: () => openGroupItem(group, item)
-    }));
-  }
-  return [
-    ...group.mainTables.map(entradaDeTabla),
-    ...(group.supportTables.length ? [{ key: "__soporte", kind: "overline", label: "Relaciones y soporte" }] : []),
-    ...group.supportTables.map(entradaDeTabla)
-  ];
-};
-
-const gruposDelAside = computed(() => [
-  {
-    key: "__inicio",
-    items: [{ key: "inicio", label: "Inicio", icon: IconHome, active: isHomeActive.value, accion: goAdminHome }]
-  },
-  ...groupedTables.value.map((group) => ({
-    key: group.key,
-    title: group.label,
-    icon: groupIconMeta(group).icon,
-    tone: groupIconMeta(group).tone,
-    header: "chevron",
-    open: Boolean(openCategories.value[group.label]),
-    dato: group,
-    items: entradasDelGrupo(group)
-  }))
-]);
-
-const goAdminHome = () => {
-  Object.keys(openCategories.value).forEach((key) => {
-    openCategories.value[key] = false;
-  });
-  navigateAdmin();
-};
+/* AQUÍ ESTABA EL ASIDE DE LA GESTIÓN: «Inicio» suelto y un grupo plegable por grupo del ámbito, con
+   sus categorías dentro. Desde F33.P3.T4 (D-26) el aside es el común de todas las pantallas, que monta
+   el shell (`layouts/menus/navegacion.js`): sus grupos «Gestión de procesos» y «Gestión del sistema»
+   enseñan los grupos de este ámbito que la cuenta puede escribir, con la misma regla de aquí. */
+const goAdminHome = () => navigateAdmin();
 
 
 // Los conteos de operación (sólo lectura), en la esquina de su tarjeta: tareas abiertas, documentos,
@@ -885,28 +704,14 @@ const fetchOperationStats = async () => {
   }
 };
 
+// El catálogo sale de `cargarCatalogoDeTablas`, que lo pide una vez por sesión: el aside también lo
+// necesita, y la vista se vuelve a montar en cada navegación. Registra el recurso de cada tabla ANTES
+// de devolverla, así que los `computed` que filtran por permiso lo encuentran al cambiar `tables`.
 const fetchMeta = async () => {
   loadingMeta.value = true;
   metaError.value = "";
   try {
-    const response = await axios.get(API_ROUTES.ADMIN_SQL_META);
-    const lista = response.data?.tables || [];
-    // ANTES de asignar `tables`: los `computed` que filtran por permiso se recalculan al cambiar
-    // `tables`, y tienen que encontrar ya el recurso de cada tabla. Ver `registrarRecursosDeTablas`.
-    registrarRecursosDeTablas(lista);
-    tables.value = lista;
-    groupedTables.value.forEach((group) => {
-      if (openCategories.value[group.label] === undefined) {
-        openCategories.value[group.label] = false;
-      }
-    });
-    // El acordeon del aside NO vive en la URL (es chrome, no navegacion): se abre la categoria de la
-    // seccion activa. Es exactamente el estado en que quedaba tras hydrateFromRoute, que re-ejecutaba
-    // los openers en cada remontaje (App.vue re-monta la vista por route.fullPath).
-    const activeGroup = groupedTables.value.find((group) => group.key === selectedSection.value);
-    if (activeGroup) {
-      openCategories.value[activeGroup.label] = true;
-    }
+    tables.value = await cargarCatalogoDeTablas();
   } catch (error) {
     metaError.value = error?.response?.data?.message || "No se pudo cargar el catalogo.";
   } finally {

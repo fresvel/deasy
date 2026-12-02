@@ -38,7 +38,7 @@
     </AppPanelesConPestana>
 
     <!-- Los cargos de la persona con su tipo de puesto, de sólo lectura (F32.P4.T5). -->
-    <MisCargosPanel class="mt-6" :persona-id="currentUser?.id ?? currentUser?._id ?? null" />
+    <MisCargosPanel id="mis-cargos" class="mt-6 scroll-mt-24" :persona-id="currentUser?.id ?? currentUser?._id ?? null" />
   </div>
 </template>
 

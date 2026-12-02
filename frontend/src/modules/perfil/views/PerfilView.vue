@@ -1,30 +1,14 @@
 <template>  
   <AppWorkspaceShell
-    :menu-open="vmenu"
-    :show-notify="vnotify"
     :photo="userPhoto"
     :username="userFullName"
     sidebar-subtitle="Dossier profesional"
     :signature-marker="signatureMarker"
     editable
-    @menu-toggle="toggleMenu"
-    @close-mobile="closeMenu"
-    @notify="toggleNotify"
-    @notify-close="closeNotify"
-    @sign="router.push({ name: 'home-signatures' })"
     @photo-selected="handlePhotoSelected"
-    @primary-nav="revealSidebarForNav"
   >
     <template #header>
       <AppContextHeader :title="profileContextTitle" :subtitle="profileContextSubtitle" />
-    </template>
-
-    <template #sidebar>
-        <AppNavGroups
-          marco="columna"
-          :groups="gruposDelAside"
-          @toggle-group="showDossierMenu = !showDossierMenu"
-        />
     </template>
 
         <!-- Aqui habia una cadena de 8 v-else-if sobre `process`, un string en espanol con tilde. Cada
@@ -33,8 +17,6 @@
             <router-view />
         </div>
   </AppWorkspaceShell>
-
-  <WorkspaceChatLauncher :current-person-id="currentUser?.id || currentUser?._id || null" />
 </template>
           
     <script setup>  
@@ -42,16 +24,9 @@
     
 import { ref, computed, onMounted, onBeforeUnmount, provide } from 'vue';
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
-import { useWorkspaceChrome } from '@/shared/composables/useWorkspaceChrome.js';
 import { useRoute, useRouter } from 'vue-router';
 import axios from '@/core/services/httpClient';
     import AppWorkspaceShell from '@/layouts/workspace/AppWorkspaceShell.vue';
-import AppNavGroups from '@/layouts/menus/AppNavGroups.vue';
-    import WorkspaceChatLauncher from '@/shared/components/widgets/WorkspaceChatLauncher.vue';
-import {
-      resolveWorkspaceProfileMenuIcon,
-      resolveWorkspaceSectionIcon,
-    } from '@/shared/utils/workspaceNavIcons.js';
 // Las secciones ya no se importan aqui: cada una es una ruta hija y las monta el <router-view>.
 import { PROFILE_SECTIONS, PROFILE_CONTEXT } from '@/modules/perfil/profileSections.js';
 
@@ -120,43 +95,11 @@ const goBackFromProfileHome = () => {
         }
 
         window.addEventListener('dossier-updated', loadDossierCounts);
-        if (typeof window !== 'undefined') {
-            window.addEventListener('resize', handleResize);
-        }
     });
 
-const { isClient, menuOpen: vmenu, showNotify: vnotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
-  useWorkspaceChrome();
-
-const dossierIconMeta = resolveWorkspaceSectionIcon('Perfil');
-const inicioIconMeta = resolveWorkspaceProfileMenuIcon('user', 'Inicio');
-const sectionIconMeta = (section) => resolveWorkspaceProfileMenuIcon(section.icon, section.label);
-
-// El aside (`AppNavGroups`): un grupo plegable, «Dossier profesional», con Inicio y una entrada por
-// sección. Son router-link: la sección activa la decide la URL, no un string. Cada sección lleva su
-// conteo como insignia, también cuando es 0.
-const gruposDelAside = computed(() => [{
-  key: 'dossier',
-  title: 'Dossier profesional',
-  icon: dossierIconMeta.icon,
-  tone: dossierIconMeta.tone,
-  header: 'plain',
-  open: showDossierMenu.value,
-  items: [
-    { key: 'inicio', label: 'Inicio', to: { name: 'perfil' }, icon: inicioIconMeta.icon, tone: inicioIconMeta.tone,
-      active: route.name === 'perfil' },
-    ...PROFILE_SECTIONS.map((section) => ({
-      key: section.slug,
-      label: section.label,
-      to: { name: section.name },
-      icon: sectionIconMeta(section).icon,
-      tone: sectionIconMeta(section).tone,
-      active: route.name === section.name,
-      badge: dossierCounts.value[section.countKey] ?? 0,
-      badgeTone: 'count'
-    }))
-  ]
-}]);
+// El aside es del shell desde F33.P3.T4 (la navegación común, grupo «Mi perfil»): aquí estaba el
+// grupo «Dossier profesional» con un conteo por sección. Los conteos siguen en las tarjetas de la
+// portada (`dossierCounts`, abajo); el menú común no los lleva.
 
 // ProfileHomePanel pasa a ser ruta hija, asi que ya no puede recibir props del padre. El contexto va por
 // provide/inject: es lo idiomatico para que un layout comparta datos con lo que monta el <router-view>,
@@ -176,21 +119,6 @@ const profileContextSubtitle = computed(() =>
 );
 
 
-    let isDesktopStatus = isClient ? window.innerWidth >= 1280 : true;
-
-    const handleResize = () => {
-        if (!isClient) return;
-        const isNowDesktop = window.innerWidth >= 1280;
-        if (isDesktopStatus !== isNowDesktop) {
-            isDesktopStatus = isNowDesktop;
-            vmenu.value = isNowDesktop;
-        }
-    };
-
-    const showDossierMenu = ref(true);
-    
-    
-    
     const handlePhotoSelected = async (file) => {
         if (!file || !currentUser.value?.cedula) {
             return;
@@ -221,9 +149,6 @@ const profileContextSubtitle = computed(() =>
 
     onBeforeUnmount(() => {
         window.removeEventListener('dossier-updated', loadDossierCounts);
-        if (typeof window !== 'undefined') {
-            window.removeEventListener('resize', handleResize);
-        }
     });
 
     // Aqui vivia el conmutador de pestanas: `process`/`area`, `onmenuClick` --que recorria el menu

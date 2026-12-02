@@ -10,7 +10,7 @@ El patron comun: una función `useXxx({ deps })` que **declara y devuelve sus pr
 
 ⚠️ **Sigue enviando dos claves que el backend IGNORA**, `approval_mode` y `required_min`: el cupo de firmantes se retiro el 2026-10-09 (un paso esta aprobado cuando firman todos los suyos) y el convertidor de la receta no las mira. Lo que las mataria es quitarlas del formulario, que es lo que convierte una clave ignorada en una clave que no existe.
 
-Otros: `useProcessPanels.js`, `useDeliverableView.js` (38 KB, el mayor), `useDocumentCenter.js`, `useGeneralTask.js`, `useRecipientSearch.js`, `useWorkspaceChrome.js` (estado del *chrome* compartido por las cuatro vistas que montan `AppWorkspaceShell`), y 24 composables en el modulo admin repartidos en seis subcarpetas (`data/`, `fk/`, `forms/`, `modals/`, `processes/`, `ui/`).
+Otros: `useProcessPanels.js`, `useDeliverableView.js` (38 KB, el mayor), `useDocumentCenter.js`, `useGeneralTask.js`, `useRecipientSearch.js`, `useWorkspaceChrome.js` (el estado de la barra lateral y de las notificaciones; desde el 2026-12-01 lo usa sólo `AppWorkspaceShell`, y las vistas ya no lo llevan), y 24 composables en el modulo admin repartidos en seis subcarpetas (`data/`, `fk/`, `forms/`, `modals/`, `processes/`, `ui/`).
 
 ## Tiempo real en el cliente
 

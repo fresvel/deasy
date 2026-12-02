@@ -1,23 +1,11 @@
 <template>
   <AppWorkspaceShell
-    :menu-open="menuOpen"
-    :show-notify="showNotify"
     :photo="userPhoto"
     :username="userFullName"
     sidebar-subtitle="Centro documental"
-    @menu-toggle="toggleMenu"
-    @close-mobile="closeMenu"
-    @notify="toggleNotify"
-    @notify-close="closeNotify"
-    @sign="router.push({ name: 'home-signatures' })"
-    @primary-nav="revealSidebarForNav"
   >
     <template #header>
       <AppContextHeader title="Centro documental" />
-    </template>
-
-    <template #sidebar>
-      <AppNavGroups id="procesos" :groups="GRUPOS_DEL_ASIDE" @select="(entrada) => openWorkspaceSection(entrada.key)" />
     </template>
 
     <section class="flex flex-col gap-6">
@@ -169,20 +157,15 @@ const showAdvancedFilters = ref(false);
  */
 import { onMounted, ref } from "vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
-import { useRouter } from "vue-router";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
-import AppNavGroups from "@/layouts/menus/AppNavGroups.vue";
-import { gruposDelEspacio } from "@/modules/home/components/accesosDelEspacio.js";
 import SupervisorStuckPanel from "@/modules/home/components/SupervisorStuckPanel.vue";
 import DeliverablePreviewModal from "@/modules/home/components/DeliverablePreviewModal.vue";
-import { useWorkspaceChrome } from "@/shared/composables/useWorkspaceChrome.js";
 import { useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.js";
 import { useDeliverableFilePreview } from "@/modules/home/composables/useDeliverableFilePreview.js";
 import { buildDeliverableSubject } from "@/shared/utils/deliverableSubject.js";
-const GRUPOS_DEL_ASIDE = gruposDelEspacio();
 import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -195,11 +178,7 @@ const DOCUMENT_FIELDS = [
   { name: "status", label: "Estado" }
 ];
 
-const router = useRouter();
 const processPanelService = new ProcessDefinitionPanelService();
-
-const { menuOpen, showNotify, toggleMenu, closeMenu, toggleNotify, closeNotify, revealSidebarForNav } =
-  useWorkspaceChrome();
 
 const { currentUserId, userPhoto, userFullName } = useCurrentUser();
 
@@ -253,18 +232,6 @@ const {
   }
 });
 
-// Cada entrada del aside lleva a la pantalla que nombra. «Mis procesos» vive dentro de /home: va
-// con `?section=processes`, que HomeView lee al montar y abre (F32.P3.T6). Antes caía en la
-// portada sin abrir nada, porque HomeView no leía la query.
-const openWorkspaceSection = (key) => {
-  const destinos = {
-    processes: { name: "home", query: { section: "processes" } },
-    signatures: { name: "home-signatures" },
-    documents: { name: "home-documents" },
-    dossier: { name: "perfil" }
-  };
-  if (destinos[key]) router.push(destinos[key]);
-};
-
+// El aside es del shell desde F33.P3.T4 (la navegación común): aquí estaban sus cuatro destinos.
 onMounted(load);
 </script>

@@ -33,13 +33,17 @@ Object.defineProperty(globalThis, "localStorage", {
 
 const stub = (name) => ({ name, render: () => null });
 
+// El doble del shell apunta qué ranuras le rellena la vista: desde F33.P3.T4 ninguna rellena el aside.
+const ranurasDelShell = [];
 vi.mock("@/layouts/workspace/AppWorkspaceShell.vue", () => ({
   default: {
     name: "AppWorkspaceShell",
-    setup: (_props, { slots }) => () => [slots.header?.(), slots.sidebar?.(), slots.default?.()]
+    setup: (_props, { slots }) => () => {
+      ranurasDelShell.splice(0, ranurasDelShell.length, ...Object.keys(slots));
+      return [slots.header?.(), slots.default?.()];
+    }
   }
 }));
-vi.mock("@/shared/components/widgets/WorkspaceChatLauncher.vue", () => ({ default: stub("WorkspaceChatLauncher") }));
 // Ni `create` ni `interceptors` los usa la vista: los usa `core/services/httpClient`, que ahora fabrica
 // su propia instancia con `axios.create()` y le engancha el interceptor al CARGAR el modulo. La vista
 // entra en ese grafo por partida doble (su propio import y el de `userPhotoService`). Si el doble no
@@ -93,54 +97,20 @@ beforeEach(() => {
   localStorage.setItem("user", JSON.stringify({ id: 1, cedula: "0987654321", first_name: "Gestor" }));
 });
 
-describe("aside del dossier", () => {
-  it("ofrece Inicio y las 7 secciones, todas como enlaces", async () => {
+/* EL ASIDE YA NO ES DE ESTA VISTA (F33.P3.T4, D-26). Aquí se probaba el grupo «Dossier profesional»
+ * que PerfilView pasaba al shell: Inicio y las secciones, sus URLs, sus contadores y cuál estaba activa.
+ * Ese menú es ahora el grupo «Mi perfil» de la navegación común y sus pruebas viven con ella
+ * (`layouts/menus/navegacion.test.js`: destinos, entrada activa por ruta y por ancla). Aquí queda que
+ * la vista no lo rellena, y que el chat tampoco es suyo (F32.P5.T8). */
+describe("el armazón es del shell", () => {
+  it("la vista sólo rellena la cabecera y el contenido: ni aside ni chat", async () => {
     const { wrapper } = await montarEn("/perfil");
-    const enlaces = wrapper.findAll("a.deasy-nav-item");
-    expect(enlaces).toHaveLength(PROFILE_SECTIONS.length + 1);
-    const etiquetas = enlaces.map((a) => a.find(".deasy-nav-item__label").text());
-    expect(etiquetas).toEqual(["Inicio", ...PROFILE_SECTIONS.map((s) => s.label)]);
-  });
-
-  it("cada enlace apunta a la URL de su seccion", async () => {
-    const { wrapper } = await montarEn("/perfil");
-    const hrefs = wrapper.findAll("a.deasy-nav-item").map((a) => a.attributes("href"));
-    expect(hrefs).toEqual([
-      "/perfil",
-      "/perfil/formacion",
-      "/perfil/experiencia",
-      "/perfil/referencias",
-      "/perfil/capacitacion",
-      "/perfil/certificacion",
-      "/perfil/investigacion"
-    ]);
-  });
-
-  it("toda seccion del menu lleva contador: los certificados de firma ya no estan en el", async () => {
-    const { wrapper } = await montarEn("/perfil");
-    const conContador = wrapper.findAll("a.deasy-nav-item").filter((a) => a.find("span.ml-auto").exists());
-    expect(conContador).toHaveLength(PROFILE_SECTIONS.length);
+    expect(ranurasDelShell.sort()).toEqual(["default", "header"]);
+    expect(wrapper.findComponent({ name: "WorkspaceChatLauncher" }).exists()).toBe(false);
   });
 });
 
 describe("la URL manda", () => {
-  it.each(PROFILE_SECTIONS.map((s) => [s.slug, s.label]))(
-    "/perfil/%s marca '%s' como activa en el aside",
-    async (slug, label) => {
-      const { wrapper } = await montarEn(`/perfil/${slug}`);
-      const activos = wrapper
-        .findAll("a.deasy-nav-item--active")
-        .map((a) => a.find(".deasy-nav-item__label").text());
-      expect(activos).toEqual([label]);
-    }
-  );
-
-  it("/perfil marca Inicio", async () => {
-    const { wrapper } = await montarEn("/perfil");
-    const activos = wrapper.findAll("a.deasy-nav-item--active").map((a) => a.find(".deasy-nav-item__label").text());
-    expect(activos).toEqual(["Inicio"]);
-  });
-
   it("monta la seccion de la URL, y solo esa", async () => {
     const { wrapper } = await montarEn("/perfil/experiencia");
     expect(wrapper.findComponent({ name: "experiencia-section" }).exists()).toBe(true);
@@ -184,24 +154,18 @@ describe("cabecera", () => {
 });
 
 describe("navegacion", () => {
-  it("clicar una seccion cambia la URL y lo que se monta", async () => {
+  it("cambiar la URL cambia lo que se monta", async () => {
     const { wrapper, router } = await montarEn("/perfil");
-    const enlace = wrapper
-      .findAll("a.deasy-nav-item")
-      .find((a) => a.find(".deasy-nav-item__label").text() === "Referencias");
-    await enlace.trigger("click");
+    await router.push("/perfil/referencias");
     await new Promise((r) => setTimeout(r, 0));
-    expect(router.currentRoute.value.path).toBe("/perfil/referencias");
     expect(wrapper.findComponent({ name: "referencias-section" }).exists()).toBe(true);
+    expect(wrapper.findComponent({ name: "ProfileHomePanel" }).exists()).toBe(false);
   });
 
   it("se puede volver a Inicio desde una seccion", async () => {
     const { wrapper, router } = await montarEn("/perfil/formacion");
-    const inicio = wrapper
-      .findAll("a.deasy-nav-item")
-      .find((a) => a.find(".deasy-nav-item__label").text() === "Inicio");
-    await inicio.trigger("click");
+    await router.push({ name: "perfil" });
     await new Promise((r) => setTimeout(r, 0));
-    expect(router.currentRoute.value.name).toBe("perfil");
+    expect(wrapper.findComponent({ name: "ProfileHomePanel" }).exists()).toBe(true);
   });
 });

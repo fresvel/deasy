@@ -4,6 +4,7 @@
        archivo ya en el formulario, listo para agregar. Sustituye a la página
        /perfil/certificados-firma, que era una ruta para un solo panel. -->
   <PdfDropField
+    :id="id || undefined"
     variant="tile"
     abre
     title="Certificados de firma"
@@ -33,6 +34,10 @@ import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import UserCertificatesPanel from "@/modules/firmas/components/UserCertificatesPanel.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
+
+/* El `id` es el ancla del aside en /home/firmas (F33.P3.T4). Va por prop y no cae solo: la
+   tarjeta y su modal son dos raíces. */
+defineProps({ id: { type: String, default: "" } });
 
 const abierto = ref(false);
 const archivo = ref(null);

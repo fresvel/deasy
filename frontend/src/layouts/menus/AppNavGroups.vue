@@ -83,6 +83,10 @@
    la huella de estilos en las 18 capturas). Por eso sobreviven las divergencias que venían
    de los cuatro originales y que aquí quedan con nombre, para unificarlas cuando el aside
    se rediseñe (F32.P3.T5): el `marco`, el `header` de un grupo, las dos insignias y `etiquetaClass`.
+   Desde F33.P3.T4 (2026-12-01) lo monta UN SOLO sitio, el shell, con la navegación común
+   (`navegacion.js`): las vistas ya no le pasan grupos. Las formas de los cuatro originales siguen
+   aquí con sus pruebas; las que hoy no usa nadie (los marcos «grupo» y «columna», `select`, las
+   insignias, el rótulo) se pueden retirar cuando el aside se rediseñe.
    (Este comentario va aquí y no en la plantilla: un comentario de primer nivel la convierte en
    un fragmento y el `id` que le pasa /home no caería en la raíz.) */
 /**

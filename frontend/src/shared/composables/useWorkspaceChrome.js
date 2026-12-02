@@ -8,26 +8,17 @@ const DESKTOP_BREAKPOINT = 1280;
  *
  * Las vistas que montan AppWorkspaceShell (admin, perfil, procesos, home, documentos, firmas) repetian
  * este estado y sus handlers a mano, con tres nombres distintos para lo mismo (`vmenu` / `menuOpen` /
- * `showMenu`) y el numero magico 1280 escrito diez veces en tres ficheros. Desde el 2026-08-22 comparten
- * ademas el mismo valor inicial: la excepcion de procesos se retiro. El shell ya resuelve solo su navegacion y sus
- * permisos (AppWorkspaceShell.vue:162-267), pero exige a cada vista que le lleve este estado.
+ * `showMenu`) y el numero magico 1280 escrito diez veces en tres ficheros. Este composable los junto, y
+ * desde F32.P5.T8 (2026-12-01) lo usa UN SOLO sitio: el propio shell. Las vistas ya no le llevan el
+ * estado ni le atienden los eventos; /home, que antepone su propio escalado al rail de navegacion
+ * primaria, lo hace consumiendo el evento `primary-nav` del shell.
  *
- * Lo que NO entra aqui, y es a proposito:
- *
- * - **La identidad del usuario** (`userPhoto`, `userFullName`): es otra pieza, `useCurrentUser.js`. Se
- *   unifico en F32.P5.T2 (2026-12-01); el fallback del nombre por vista va como parametro.
- * - **`handlePrimaryNavInteraction` entero.** Admin, perfil y procesos comparten exactamente
- *   `revealSidebarForNav`, pero home antepone su propio escalado (navegar a /home, cerrar el proceso
- *   abierto, cerrar paneles) y solo despues cae en la misma logica. Por eso se expone la pieza compartida
- *   y no el handler completo: home la llama al final del suyo.
- *
- * Cuando el shell pase a ser layout de ruta (ver docs/planes/referencia/frontend.md, fase 3), este estado
- * subira al layout y las paginas dejaran de verlo. Este composable es el paso intermedio que quita la
- * duplicacion sin tocar el router todavia.
+ * Lo que NO entra aqui: la identidad del usuario (`useCurrentUser.js`), que la vista sigue pasando al
+ * shell porque /perfil la cambia al subir la foto.
  */
 export function useWorkspaceChrome() {
   const isClient = typeof window !== "undefined";
-  // La barra viene abierta en escritorio y cerrada en movil. UNA regla para las seis vistas.
+  // La barra viene abierta en escritorio y cerrada en movil. UNA regla para las seis pantallas.
   //
   // ⚠️ AQUI HABIA UN PARAMETRO `menuOpenByDefault`, Y CON EL LA EXCEPCION DE PROCESOS.
   // Este mismo comentario decia: «procesos es el unico que arranca siempre cerrado… la discrepancia es

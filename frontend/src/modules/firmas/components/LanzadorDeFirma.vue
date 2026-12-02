@@ -1,5 +1,5 @@
 <template>
-  <TarjetaCertificados v-if="lanzador.certificados" />
+  <TarjetaCertificados v-if="lanzador.certificados" :id="lanzador.id" />
   <PdfDropField
     v-else-if="lanzador.pdf"
     :id="lanzador.id"

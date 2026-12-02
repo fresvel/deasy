@@ -855,7 +855,7 @@ const fieldId = (name) => `${uid}-${name}`;
     { key: "multi", modo: "multi", id: "signature-launcher-multi", pdf: true, titulo: "Multifirmador",
       ayuda: "Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna.",
       ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: canShowLauncher("multi") },
-    { key: "certificados", certificados: true, visible: !props.embedded && canShowLauncher("certificados") },
+    { key: "certificados", id: "signature-launcher-certificados", certificados: true, visible: !props.embedded && canShowLauncher("certificados") },
     /* «Turnos recibidos» y «Bandeja de pendientes» abrían el mismo modal: son una (F32.P3.T7). */
     /* «Buscar en BD» abría el multifirmador con todos los turnos: la misma puerta que «Turnos por
        firmar» → marcar → «Enviar al multifirmador». Se retiró (F32.P3.T9). */
