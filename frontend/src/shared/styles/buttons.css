@@ -358,12 +358,12 @@
 
     /* PELIGRO = FONDO ROJO DE LA PALETA (dueño, 2026-12-02, tras cinco pruebas el mismo día): el
        rosa `error-50` le pareció «muy suave», el marco sobre blanco y los rosas `error-100/200` se
-       quedaron cortos; `error-500` fue demasiado y `error-300` poco. Quedó `error-400`, que era el
-       color del foco en `error-300` («ese sería el color»); el hover y el foco suben un escalón
-       (`error-500`) con el borde un escalón más oscuro: la misma dirección, más presente. */
+       quedaron cortos y `error-500` fue demasiado. Con la cesta ya legible (abajo), el dueño pidió
+       «bajarle el tono»: `error-300` en reposo; el hover y el foco suben un escalón (`error-400`)
+       con el borde un escalón más oscuro: la misma dirección, más presente. */
     .deasy-btn-imagen--peligro {
-        border: 1px solid var(--color-error-500);
-        background: var(--color-error-400);
+        border: 1px solid var(--color-error-400);
+        background: var(--color-error-300);
     }
 
     /* La papelera llena su lienzo: a 32 px el dueño la vio «muy grande», y luego pidió más pequeña
@@ -375,8 +375,8 @@
     /* LA CESTA, BLANCA CON AROS ROJO OSCURO (dueño, 2026-12-02: «casi no se nota»). La papelera de
        Fluent es gris (`gray-300` la rejilla, `gray-400` los aros) y sobre `error-400` daba 1,3:1.
        Aquí, y SÓLO en el botón de peligro, la rejilla va en blanco y los aros en `error-800`: el
-       dibujo conserva sus dos tonos. Contraste: rejilla 2,79:1 en reposo y 3,76:1 sobre
-       `error-500`; aros 3,11:1 y 2,31:1. Se comparó con la cesta entera oscura (6,37:1), que el
+       dibujo conserva sus dos tonos. Contraste: rejilla 1,94:1 en reposo (`error-300`) y
+       2,79:1 sobre `error-400`; aros 4,46:1 y 3,11:1. Se comparó con la cesta entera oscura (6,37:1), que el
        dueño eligió primero y cambió por esta. El componente generado no se toca: lo recolorea esta
        regla, más específica que la de su clase de color. */
     .deasy-btn-imagen--peligro .deasy-ilus-gray-300 {
@@ -389,8 +389,8 @@
 
     /* Con el teclado, el mismo paso más sólido que con el ratón, además del anillo de foco. */
     .deasy-btn-imagen--peligro:focus-visible {
-        border-color: var(--color-error-600);
-        background: var(--color-error-500);
+        border-color: var(--color-error-500);
+        background: var(--color-error-400);
     }
 
     .deasy-btn-imagen:focus-visible {
@@ -408,8 +408,8 @@
         }
 
         .deasy-btn-imagen--peligro:hover:not(:disabled) {
-            border-color: var(--color-error-600);
-            background: var(--color-error-500);
+            border-color: var(--color-error-500);
+            background: var(--color-error-400);
         }
     }
 
