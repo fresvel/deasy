@@ -58,9 +58,10 @@ python3 -I $S comprobar                      # sale con 1 si un componente o el 
    prefijo `material:` (`anadir material:pdf`, `lista --fuente material`). Lo decidió el dueño el
    2026-12-01 tras descartar `print` y `document` para PDF y Word. Los cuatro van juntos, para que
    la fila de formatos no mezcle estilos.
-   **La segunda excepción es la campana de notificaciones**: Icons8 no tiene campana y el megáfono
-   (`advertising`) no le sirvió al dueño («Esa no es una campana»). Viene de **Fluent Emoji**, variante
-   Flat (MIT, commit fijado), con el prefijo `fluent:` (`anadir fluent:bell`, `lista --fuente fluent`).
+   **La segunda excepción es Fluent Emoji**, variante Flat (MIT, commit fijado), con el prefijo
+   `fluent:` (`anadir fluent:bell`, `lista --fuente fluent`), para lo que Icons8 no tiene y el dueño
+   pidió tal cual: la **campana** de notificaciones (el megáfono `advertising` no le sirvió: «Esa no es
+   una campana») y la **bandeja** del estado vacío por defecto de `AppEmpty` (`fluent:inbox_tray`).
    Para cualquier otra cosa, la regla de arriba sigue.
 2. **Que se lea al tamaño real**: 80 px en la tarjeta, 64 px en la cabecera de portada
    (`AppPageHeader size="hero"`), 40 px en el «Volver» (`AppBackButton`), en el botón y en la

@@ -109,6 +109,6 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-De ahí, y sólo de ahí, viene la campana de notificaciones,
-`src/shared/components/ilustraciones/IlusFluentBell.vue` (variante Flat de «Bell»), que Icons8 no
-trae. Geometría original escalada de 32 a 48; los colores, sustituidos por tokens.
+De ahí, y sólo de ahí, vienen la campana de notificaciones y la bandeja de los estados vacíos,
+`src/shared/components/ilustraciones/IlusFluentBell.vue` e `IlusFluentInboxTray.vue` (variantes Flat
+de «Bell» e «Inbox tray»), que Icons8 no trae. Geometría original escalada de 32 a 48; los colores, sustituidos por tokens.

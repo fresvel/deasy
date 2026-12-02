@@ -1,7 +1,7 @@
 <template>
 
   <div class="deasy-empty">
-    <component :is="imagen" v-if="imagen" class="deasy-empty__imagen" aria-hidden="true" />
+    <component :is="imagenResuelta" v-if="imagenResuelta" class="deasy-empty__imagen" aria-hidden="true" />
     <div v-else-if="iconoResuelto" class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--round deasy-icon-box--neutral deasy-icon-box--outlined">
       <component :is="iconoResuelto" class="h-6 w-6" />
     </div>
@@ -23,7 +23,10 @@
  * alli el trio de color estaba copiado 15 veces y, al extraerlo, aparecieron 46 alertas que ningun
  * lector de pantalla anunciaba.
  *
- * EL DEFECTO ES LA BANDEJA, y es una decision del dueño (2026-08-19): `IconInbox` es el gesto
+ * EL DEFECTO ES LA BANDEJA, y desde el 2026-12-01 es una ILUSTRACION: la bandeja de entrada de Fluent
+ * Emoji (`IlusFluentInboxTray`; Icons8 no tiene bandeja), por decision del dueño («Si usa la
+ * bandeja»), como la campana de notificaciones. Un `icon` explicito sigue pintando su icono de trazo
+ * en la caja, y `:icon="false"` sigue sin nada. La bandeja fue decision del dueño (2026-08-19): `IconInbox` es el gesto
  * universal de «vacio» y es NEUTRO — sirve igual para firmas, certificados, unidades o cargos—,
  * mientras que una carpeta o un documento chirrian en «no hay cargos asignados».
  *
@@ -41,10 +44,10 @@
  * 126 px y ocupa media lista, y el usuario esta escribiendo, no contemplando un estado.
  */
 import { computed } from "vue";
-import { IconInbox } from "@tabler/icons-vue";
+import IlusFluentInboxTray from "@/shared/components/ilustraciones/IlusFluentInboxTray.vue";
 
 const props = defineProps({
-  /* Un componente de icono, o `false` para no poner ninguno. Por defecto, la bandeja. */
+  /* Un componente de icono de trazo, o `false` para no poner ninguno. Sin él, la bandeja ilustrada. */
   icon: { type: [Object, Function, Boolean], default: undefined },
   /* Una ilustración a color (`Ilus*`, skill `deasy-ilustraciones`) en lugar del icono de trazo: la
      de lo que falta. Empezó en el modal de certificados (dueño, 2026-12-01). Gana a `icon`. */
@@ -53,5 +56,6 @@ const props = defineProps({
   title: { type: String, default: "" },
 });
 
-const iconoResuelto = computed(() => (props.icon === false ? null : (props.icon ?? IconInbox)));
+const imagenResuelta = computed(() => props.imagen || (props.icon === undefined ? IlusFluentInboxTray : null));
+const iconoResuelto = computed(() => (props.icon === false || props.icon === undefined ? null : props.icon));
 </script>
