@@ -216,8 +216,16 @@
         @apply min-w-0;
     }
 
+    /* EL TÍTULO SE APOYA EN LA LÍNEA DE «easy», no en el centro del logo (dueño, 2026-12-02). Las
+       dos cajas estaban centradas en 32 px, pero las letras del logo van abajo (la «D» y la firma
+       llenan la parte alta): «eas» se apoya en 43 px y el título lo hacía en 37, y se veía flotar.
+       Los 12 px de `pt-3` bajan el texto 6 px, porque la fila lo centra: el relleno agranda la caja
+       y la deja dentro de su contenedor, que es `overflow-x-auto` y recortaba las letras con
+       `translate` (medido: los descendentes quedaban fuera). Salen de la marca de 40 px
+       (`.deasy-marca__svg`, h-10): si cambia su alto, se vuelven a medir. Bajo `sm` la marca es sólo
+       la «D», sin letras, y el título se queda centrado. */
     .deasy-context-header__title {
-        @apply truncate text-lg font-semibold leading-tight text-white;
+        @apply truncate text-lg font-semibold leading-tight text-white sm:pt-3;
     }
 
     .deasy-context-header__subtitle {
