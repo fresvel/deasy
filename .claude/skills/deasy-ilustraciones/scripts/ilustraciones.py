@@ -61,6 +61,18 @@ FUENTES = {
         # ilustraciones de Icons8 que ya están en uso.
         "familias": {"#e64a19": "orange"},
     },
+    # La campana de notificaciones (dueño, 2026-12-01: «busca una campana svg libre y la adaptes»):
+    # Icons8 no tiene campana. Fluent Emoji, variante Flat (sin degradados), MIT. Cada emoji vive en
+    # su carpeta: `assets/Bell/Flat/bell_flat.svg` se pide como `fluent:bell`.
+    "fluent": {
+        "titulo": "Fluent Emoji (Flat)",
+        "repo": "microsoft/fluentui-emoji",
+        "commit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+        "carpeta": "assets",
+        "lienzo": "0 0 32 32",
+        "escala": 1.5,
+        "ruta": lambda icono: f"assets/{icono.replace('_', ' ').capitalize()}/Flat/{icono}_flat.svg",
+    },
 }
 RAIZ_CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "deasy-ilustraciones"
 
@@ -109,7 +121,8 @@ def leer_svg(nombre, desde=None):
     cache = cache_de(fuente)
     ruta = cache / f"{icono}.svg"
     if not ruta.exists():
-        url = f"https://raw.githubusercontent.com/{f['repo']}/{f['commit']}/{f['carpeta']}/{icono}.svg"
+        camino = f["ruta"](icono) if "ruta" in f else f"{f['carpeta']}/{icono}.svg"
+        url = f"https://raw.githubusercontent.com/{f['repo']}/{f['commit']}/{camino.replace(' ', '%20')}"
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl"}), timeout=30) as r:
                 datos = r.read().decode()
@@ -132,6 +145,13 @@ def nombres_de_la_coleccion(desde=None, fuente="icons8"):
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl"}), timeout=30) as r:
             arbol = json.load(r)
         carpeta = f["carpeta"] + "/"
+        if "ruta" in f:  # una carpeta por imagen: assets/<Nombre>/Flat/<nombre>_flat.svg
+            nombres = sorted(t["path"].rsplit("/", 1)[1][:-len("_flat.svg")] for t in arbol["tree"]
+                             if t["path"].startswith(carpeta) and t["path"].endswith("/Flat/" + t["path"].rsplit("/", 1)[1])
+                             and t["path"].endswith("_flat.svg"))
+            cache.mkdir(parents=True, exist_ok=True)
+            indice.write_text(json.dumps(nombres))
+            return [pre + n for n in nombres]
         nombres = sorted(t["path"][len(carpeta):-4] for t in arbol["tree"]
                          if t["path"].startswith(carpeta) and t["path"].endswith(".svg") and "/" not in t["path"][len(carpeta):])
         cache.mkdir(parents=True, exist_ok=True)

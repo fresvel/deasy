@@ -87,3 +87,28 @@ De ahí, y sólo de ahí, vienen los cuatro iconos de formato de archivo de
 `src/shared/components/ilustraciones/IlusMaterial*.vue` (pdf, word, table, powerpoint), que
 Icons8 no trae. Geometría original escalada de 24 a 48; los colores, sustituidos por tokens.
 Las formas evocan los programas de esos formatos; se usan sólo para nombrar el tipo de archivo.
+
+────────────────────────────────────────────────────────────────────────────────────────────────
+
+Fluent Emoji — https://github.com/microsoft/fluentui-emoji
+Copyright (c) Microsoft Corporation. Licencia MIT (LICENSE del repositorio, commit
+1ffb34c752ecf5d402f04cfb4b392c77f57c54bc):
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+De ahí, y sólo de ahí, viene la campana de notificaciones,
+`src/shared/components/ilustraciones/IlusFluentBell.vue` (variante Flat de «Bell»), que Icons8 no
+trae. Geometría original escalada de 32 a 48; los colores, sustituidos por tokens.

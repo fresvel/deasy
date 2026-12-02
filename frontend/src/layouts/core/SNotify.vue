@@ -20,11 +20,11 @@
       :class="show ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none -translate-y-2 scale-95 opacity-0'"
     >
       <header class="flex items-center justify-between border-b border-line bg-white px-5 py-4">
-        <!-- LAS IMÁGENES SON LAS DEL BOTÓN DE LA CABECERA Y DEL CHAT (dueño, 2026-12-01): el megáfono
-             («advertising»: Icons8 no tiene campana) a 40 px, como la cabecera del chat, y la bandeja
-             vacía con «ok» a 80 px, como una tarjeta. -->
+        <!-- LA CAMPANA DEL BOTÓN DE LA CABECERA, a 40 px como la cabecera del chat, y la bandeja vacía
+             con «ok» a 80 px, como una tarjeta (dueño, 2026-12-01). La campana es de Fluent Emoji:
+             Icons8 no tiene ninguna, y el megáfono que hubo antes no le gustó al dueño. -->
         <div class="flex items-center gap-3 text-strong">
-          <IlusAdvertising class="h-10 w-10 shrink-0" />
+          <IlusFluentBell class="h-10 w-10 shrink-0" />
           <h3 class="deasy-title deasy-title--section leading-tight">Notificaciones</h3>
         </div>
         <AppCloseButton class="sm:hidden" label="Cerrar notificaciones" @click="$emit('close')" />
@@ -50,7 +50,7 @@
 
 <script setup>
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
-import IlusAdvertising from "@/shared/components/ilustraciones/IlusAdvertising.vue";
+import IlusFluentBell from "@/shared/components/ilustraciones/IlusFluentBell.vue";
 import IlusOk from "@/shared/components/ilustraciones/IlusOk.vue";
 
 defineProps({
