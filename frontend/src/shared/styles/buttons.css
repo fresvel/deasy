@@ -366,10 +366,13 @@
         background: var(--color-error-300);
     }
 
-    /* La papelera llena su lienzo: a 32 px el dueño la vio «muy grande», y luego pidió más pequeña
-       que 24: 20 px (2026-12-02). */
+    /* La papelera llena su lienzo: a 32 px el dueño la vio «muy grande»; luego la pidió más
+       pequeña (20 px) y después «más angosta y pequeña» (2026-12-02). */
     .deasy-btn-imagen--peligro .deasy-btn-imagen__imagen {
-        @apply h-5 w-5;
+        @apply h-4.5 w-4.5;
+        /* «más angosta y pequeña»: el SVG conserva su proporción, así que se estrecha con la
+           transformación: 18 px de alto por 14,4 de ancho. */
+        transform: scaleX(0.8);
     }
 
     /* LA CESTA, BLANCA CON AROS ROJO OSCURO (dueño, 2026-12-02: «casi no se nota»). La papelera de
