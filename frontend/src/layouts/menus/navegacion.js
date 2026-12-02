@@ -33,8 +33,7 @@ import {
   IconSettings,
   IconSignature,
   IconSitemap,
-  IconUser,
-  IconUserCheck
+  IconUser
 } from "@tabler/icons-vue";
 import {
   gestionaElSistema,
@@ -64,8 +63,8 @@ const GRUPOS_DE_LO_PROPIO = [
     rutas: ["home", "home-documents", "home-signatures"],
     perfil: tieneEspacioDeUsuario,
     entradas: [
-      { key: "inicio", label: "Inicio", icon: IconHome, to: { name: "home" },
-        activa: (route) => esRuta(route, "home") && !seccionDeHome(route) },
+      // SIN ENTRADA A LA PORTADA (dueño, 2026-12-01, F33.P3.T10): como en los grupos de gestión, el
+      // grupo sólo lleva secciones. A /home se llega por el logo de la cabecera.
       // «Mis procesos» vive dentro de /home: `?section=processes`, que HomeView lee al montar (F32.P3.T6).
       { key: "mis-procesos", label: "Mis procesos", icon: IconChecklist, permiso: ["mis_tareas", "leer"],
         to: { name: "home", query: { section: "processes" } },
@@ -85,11 +84,9 @@ const GRUPOS_DE_LO_PROPIO = [
     rutas: ["perfil", ...PROFILE_SECTIONS.map((section) => section.name)],
     perfil: tieneEspacioDeUsuario,
     entradas: [
-      // «Resumen» es la portada de /perfil: el dossier y, debajo, los cargos (F33.P3.T8). Hasta el
-      // 2026-12-01 eran dos entradas, «Mi dossier» y «Mis cargos» (`/perfil#mis-cargos`), que abrían
-      // la misma página. Se activa en /perfil con cualquier ancla.
-      { key: "resumen", label: "Resumen", icon: IconUserCheck, permiso: ["mi_dossier", "leer"],
-        to: { name: "perfil" }, activa: (route) => esRuta(route, "perfil") },
+      // SIN ENTRADA A LA PORTADA (dueño, 2026-12-01, F33.P3.T10): la portada de /perfil (el dossier y
+      // los cargos) se abre desde el menú de la cuenta y desde la tarjeta de perfil del aside. Antes
+      // fue «Resumen» (F33.P3.T8), y antes «Mi dossier» y «Mis cargos», que abrían la misma página.
       ...PROFILE_SECTIONS.map((section) => ({
         key: section.slug,
         label: section.label,

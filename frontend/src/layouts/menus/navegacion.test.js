@@ -43,8 +43,8 @@ const ruta = (name, extra = {}) => ({ name, query: {}, hash: "", params: {}, ...
 const mapa = (user, route = ruta("home")) =>
   Object.fromEntries(gruposDeNavegacion({ route, user, tablas: TABLAS }).map((g) => [g.title, g.items.map((i) => i.label)]));
 
-const MI_ESPACIO = ["Inicio", "Mis procesos", "Firmas", "Centro documental"];
-const MI_PERFIL = ["Resumen", "Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación"];
+const MI_ESPACIO = ["Mis procesos", "Firmas", "Centro documental"];
+const MI_PERFIL = ["Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación"];
 
 describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
   // F33.P3.T9: el Administrador gestiona todo desde /admin, con los siete grupos en su orden.
@@ -91,11 +91,12 @@ describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
 
   it("cada entrada sale por su permiso, y un grupo sin entradas no aparece", () => {
     const m = mapa({ access: { permissions: ["mi_cuenta.leer", "firmas.leer"] } });
-    expect(m["Mi espacio"]).toEqual(["Inicio", "Firmas"]);
+    expect(m["Mi espacio"]).toEqual(["Firmas"]);
     expect(m.Firmas).toBeUndefined();
     expect(m["Mi perfil"]).toBeUndefined();
     expect(mapa({ access: { permissions: ["mi_dossier.leer"] } })["Mi perfil"]).toEqual(MI_PERFIL);
-    expect(mapa({ access: { permissions: ["chat.leer"] } })).toEqual({ "Mi espacio": ["Inicio"] });
+    // Sin ninguna sección visible, Mi espacio no sale: ya no tiene entrada a la portada.
+    expect(mapa({ access: { permissions: ["chat.leer"] } })).toEqual({});
   });
 
   it("sin el catálogo de tablas, los grupos de gestión no salen", () => {
@@ -114,10 +115,11 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   const destino = (label, user = ADMIN) =>
     gruposDeNavegacion({ route: ruta("home"), user, tablas: TABLAS }).flatMap((g) => g.items).find((i) => i.label === label)?.to;
 
-  it("Firmas abre la página de firmas; Mis procesos conserva su query; Resumen abre /perfil, sin ancla", () => {
+  it("Firmas abre la página de firmas; Mis procesos conserva su query; las portadas no tienen entrada", () => {
     expect(destino("Firmas")).toEqual({ name: "home-signatures" });
     expect(destino("Mis procesos")).toEqual({ name: "home", query: { section: "processes" } });
-    expect(destino("Resumen")).toEqual({ name: "perfil" });
+    expect(destino("Resumen")).toBeUndefined();
+    expect(destino("Inicio")).toBeUndefined();
     expect(destino("Mis cargos")).toBeUndefined();
     expect(destino("Formación")).toEqual({ name: "perfil-formacion" });
     expect(destino("Documentos")).toEqual({ name: "admin", params: { section: "documentos" } });
@@ -126,13 +128,12 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   });
 
   it("activa por ruta, y por query o hash cuando aplica", () => {
-    expect(activas(ruta("home"))).toEqual(["Inicio"]);
+    expect(activas(ruta("home"))).toEqual([]);
     expect(activas(ruta("home", { query: { section: "processes" } }))).toEqual(["Mis procesos"]);
     expect(activas(ruta("home-documents"))).toEqual(["Centro documental"]);
     expect(activas(ruta("home-signatures"))).toEqual(["Firmas"]);
     expect(activas(ruta("home-signatures", { hash: "#signature-launcher-multi" }))).toEqual(["Firmas"]);
-    expect(activas(ruta("perfil"))).toEqual(["Resumen"]);
-    expect(activas(ruta("perfil", { hash: "#mis-cargos" }))).toEqual(["Resumen"]);
+    expect(activas(ruta("perfil"))).toEqual([]);
     expect(activas(ruta("perfil-investigacion"))).toEqual(["Investigación"]);
     expect(activas(ruta("admin", { params: { section: "usuarios", item: "personas", table: "persons" } }))).toEqual(["Usuarios"]);
     expect(activas(ruta("admin", { params: { section: "tareas" } }))).toEqual(["Tareas"]);
