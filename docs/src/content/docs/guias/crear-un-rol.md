@@ -124,7 +124,7 @@ tanto, sólo lo borra de una base existente cuando pasa por aquí; el arranque s
 
 El rol se da en `/admin/seguridad`, tabla «Asignaciones de rol» (`role_assignments`): persona, rol y
 unidad, con origen `manual`. La unidad es obligatoria, pero **hoy no limita nada**: el rol vale en todo
-el sistema hasta que la fase F33.P6 haga que valga sólo en su unidad (D-23). Una asignación lleva su
+el sistema hasta que el frente F34 haga que valga sólo en su unidad (D-23). Una asignación lleva su
 vigencia (`start_date`, `end_date`) y se revoca cerrándola, no borrándola.
 
 Un rol también podría darse solo, por ocupar un puesto: la tabla `cargo_role_map` dice «el cargo X

@@ -135,7 +135,7 @@ Cuatro tablas, y están aquí arriba porque un puesto necesita saber **de qué t
 Este nivel va **encima del organigrama**, y es lo primero que sorprende: parece que los permisos
 deberían ir antes. Pero un rol **no se da en abstracto, se da dentro de una unidad** («Procesos
 *en la Facultad de Ingeniería*»), así que necesita que las unidades ya existan. Hoy la unidad se
-guarda y no se comprueba: un rol vale en todo el sistema hasta la fase F33.P6
+guarda y no se comprueba: un rol vale en todo el sistema hasta el frente F34
 ([Permisos](/complemento/permisos/)).
 
 **La consecuencia práctica:** quien cambia el organigrama **puede romper los permisos de alguien**.

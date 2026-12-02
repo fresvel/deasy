@@ -1,0 +1,8 @@
+id: F34
+titulo: El rol vale en su unidad
+ciclo: exploratorio
+abierto: '2026-12-02'
+fases:
+  P1:
+    titulo: Qué tablas son de una unidad y cómo hereda la jerarquía
+    etapa: decision
