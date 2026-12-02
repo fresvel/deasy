@@ -37,7 +37,6 @@
                llevaba tambien la navegacion primaria (retirada en F33.P3.T6). -->
           <AppUserMenu
             :nombre="username"
-            :subtitulo="sidebarSubtitle"
             :foto="photo"
             :puede-ver-perfil="tieneEspacioDeUsuario() && puede('mi_dossier', 'leer')"
           />
@@ -118,10 +117,6 @@ defineProps({
   username: {
     type: String,
     default: "Usuario"
-  },
-  sidebarSubtitle: {
-    type: String,
-    default: "Cuenta institucional"
   },
   signatureMarker: {
     type: String,

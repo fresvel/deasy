@@ -3,7 +3,6 @@
     ref="shellRef"
     :photo="userPhoto"
     :username="userFullName"
-    :sidebar-subtitle="sidebarContextLabel"
   >
     <template #header>
       <AppContextHeader :title="homeContextTitle" :subtitle="homeContextSubtitle" />
@@ -1307,8 +1306,6 @@ const deliverableWorkspaceTitle = computed(() => {
   return version ? `${subject.title} · v${version}` : subject.title;
 });
 
-const sidebarContextLabel = computed(() => selectedGroupLabel.value);
-
 const homeContextTitle = computed(() => {
   if (selectedProcessKey.value) {
     if (isRoutedProcess.value) return routedHeaderTitle.value;
@@ -1319,7 +1316,7 @@ const homeContextTitle = computed(() => {
 
 const homeContextSubtitle = computed(() => {
   if (selectedProcessKey.value) return '';
-  const label = sidebarContextLabel.value;
+  const label = selectedGroupLabel.value;
   return label && label !== userFullName.value ? label : '';
 });
 

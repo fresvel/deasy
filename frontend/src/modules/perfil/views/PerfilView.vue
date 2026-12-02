@@ -2,7 +2,6 @@
   <AppWorkspaceShell
     :photo="userPhoto"
     :username="userFullName"
-    sidebar-subtitle="Dossier profesional"
     :signature-marker="signatureMarker"
     editable
     @photo-selected="handlePhotoSelected"

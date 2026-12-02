@@ -2,7 +2,6 @@
   <AppWorkspaceShell
     :photo="userPhoto"
     :username="userFullName"
-    sidebar-subtitle="Centro documental"
   >
     <template #header>
       <AppContextHeader title="Centro documental" />

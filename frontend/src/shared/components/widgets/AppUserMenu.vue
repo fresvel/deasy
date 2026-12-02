@@ -16,14 +16,15 @@
 
     <div v-if="abierto" class="deasy-user-menu__panel" role="menu">
       <!-- CON IMÁGENES, COMO EL PANEL DE NOTIFICACIONES (dueño, 2026-12-01): la foto de la cuenta en la
-           cabecera, a 48 px, y cada opción con su ilustración, sin descripción (el dueño las quitó). -->
+           cabecera, a 48 px, y cada opción con su ilustración, sin descripción (el dueño las quitó).
+           SÓLO EL NOMBRE (dueño, 2026-12-02): la segunda línea cambiaba con la página («Todas las
+           unidades» en /home, «Dossier profesional» en /perfil…) y repetía el título o no decía nada. -->
       <div class="deasy-user-menu__cabecera">
         <span class="deasy-user-menu__foto">
           <img :src="foto || '/images/avatar.png'" alt="" class="block h-full w-full object-cover">
         </span>
         <div class="min-w-0">
           <p class="m-0 truncate text-sm font-semibold text-strong">{{ nombre }}</p>
-          <p v-if="subtitulo" class="m-0 mt-0.5 truncate text-xs text-muted">{{ subtitulo }}</p>
         </div>
       </div>
 
@@ -71,7 +72,6 @@ import IlusExport from "@/shared/components/ilustraciones/IlusExport.vue";
 
 const props = defineProps({
   nombre: { type: String, default: "Usuario" },
-  subtitulo: { type: String, default: "" },
   foto: { type: String, default: "" },
   /* `dossier` — el mismo permiso que condicionaba al item «Perfil» cuando vivia en la navegacion
      primaria. Viaja con el destino: si no puedes leer el dossier, el item no se ofrece. */

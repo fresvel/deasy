@@ -2,7 +2,6 @@
   <AppWorkspaceShell
     :photo="userPhoto"
     :username="userFullName"
-    :sidebar-subtitle="AMBITO.subtitulo"
   >
 
       <template #header>
@@ -148,7 +147,6 @@ const props = defineProps({
 const AMBITOS = {
   sistema: {
     ...AMBITOS_DE_GESTION.sistema,
-    subtitulo: "Administración",
     titulo: "Panel de administración",
     rotulo: "Administración",
     icono: IconSettings,
@@ -157,7 +155,6 @@ const AMBITOS = {
   },
   procesos: {
     ...AMBITOS_DE_GESTION.procesos,
-    subtitulo: "Gestión de procesos",
     titulo: "Procesos",
     rotulo: "Procesos",
     icono: IconSitemap,

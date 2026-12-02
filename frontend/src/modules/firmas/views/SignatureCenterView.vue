@@ -2,7 +2,6 @@
   <AppWorkspaceShell
     :photo="userPhoto"
     :username="userFullName"
-    sidebar-subtitle="Centro de firmas"
   >
     <template #header>
       <AppContextHeader title="Centro de firmas" />
