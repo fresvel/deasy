@@ -190,7 +190,9 @@
         @apply inline-flex shrink-0 items-center rounded-lg transition-opacity hover:opacity-90;
     }
 
-    .deasy-marca__svg { @apply block h-10 w-auto; }
+    .deasy-marca__svg { @apply h-10 w-auto; }
+    .deasy-marca__svg--d { @apply block sm:hidden; }
+    .deasy-marca__svg--completa { @apply hidden sm:block; }
     .deasy-marca__d,
     .deasy-marca__renglon { fill: var(--color-primary); }
     .deasy-marca__hoja { fill: var(--color-brand-100); }

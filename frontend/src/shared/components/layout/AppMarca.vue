@@ -9,7 +9,16 @@
      pide de nuevo. -->
 <template>
   <component :is="raiz" v-bind="atributos" class="deasy-marca">
-    <svg class="deasy-marca__svg" viewBox="0 56.78 305.24 114.72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <!-- Por debajo de `sm` la barra no tiene sitio para la palabra (a 375 px ya iba justa): sólo la «D». -->
+    <svg class="deasy-marca__svg deasy-marca__svg--d" viewBox="0 56.78 89.48 114.72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path class="deasy-marca__d" d="M0 56.78h36.71a52.77 52.77 0 0 1 52.77 52.77v9.18a52.77 52.77 0 0 1 -52.77 52.77h-36.71z"/>
+      <path class="deasy-marca__hoja" d="M13.77 70.54h22.94a39.01 39.01 0 0 1 39.01 39.01v9.18a39.01 39.01 0 0 1 -39.01 39.01h-22.94z"/>
+      <polygon class="deasy-marca__esquina" points="13.77,70.54 43.59,70.54 13.77,100.37"/>
+      <rect class="deasy-marca__renglon" x="27.53" y="100.66" width="36.71" height="8.6" rx="4.3"/>
+      <rect class="deasy-marca__renglon" x="27.53" y="115.57" width="27.53" height="8.6" rx="4.3"/>
+      <rect class="deasy-marca__renglon" x="27.53" y="130.49" width="36.71" height="8.6" rx="4.3"/>
+    </svg>
+    <svg class="deasy-marca__svg deasy-marca__svg--completa" viewBox="0 56.78 305.24 114.72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs><clipPath :id="corte"><path clip-rule="evenodd" d="M-50 -50H900V300H-50Z M-50 150.50H259.70V300H-50Z"/></clipPath></defs>
       <rect class="deasy-marca__firma" x="44.74" y="161.17" width="215.46" height="10.33"/>
       <path class="deasy-marca__d" d="M0 56.78h36.71a52.77 52.77 0 0 1 52.77 52.77v9.18a52.77 52.77 0 0 1 -52.77 52.77h-36.71z"/>
