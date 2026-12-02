@@ -2,7 +2,7 @@
   <AppModalShell
     ref="modalRef"
     labelled-by="processDefinitionVersioningModalLabel"
-    title="Crear nueva version"
+    title="Crear nueva version" :imagen="ilustracionDe('advertencia')"
     size="xl"
     close-action
     @close="$emit('close')"
@@ -17,6 +17,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { ref } from "vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";

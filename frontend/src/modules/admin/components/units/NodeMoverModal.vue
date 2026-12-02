@@ -6,7 +6,7 @@
     v-if="Boolean(mover.peticion.value)"
     controlled
     :open="Boolean(mover.peticion.value)"
-    :title="mover.peticion.value.padreId ? 'Cambiar de padre' : 'Desvincular'"
+    :title="mover.peticion.value.padreId ? 'Cambiar de padre' : 'Desvincular'" :imagen="ilustracionDe('advertencia')"
     content-class="max-w-md"
     @close="mover.cancelar"
   >
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";

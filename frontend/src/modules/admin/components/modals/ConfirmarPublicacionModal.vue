@@ -2,7 +2,7 @@
   <AppModalShell
     controlled
     :open="true"
-    :title="definitionId ? 'Publicar la plantilla y activar la versión' : 'Publicar la edición'"
+    :title="definitionId ? 'Publicar la plantilla y activar la versión' : 'Publicar la edición'" :imagen="ilustracionDe('advertencia')"
     content-class="max-w-md"
     @close="$emit('close')"
   >
@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 /*
  * La advertencia antes de publicar (frente 25, D-28). Publicar una edición arrastra a las líneas
  * que tenían vigente la anterior, y eso se dice aquí, con la lista, antes de hacerlo.

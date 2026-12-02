@@ -37,6 +37,7 @@ import IlusDocument from "./IlusDocument.vue";
 import IlusFile from "./IlusFile.vue";
 import IlusFilingCabinet from "./IlusFilingCabinet.vue";
 import IlusFlowChart from "./IlusFlowChart.vue";
+import IlusFluentWarning from "./IlusFluentWarning.vue";
 import IlusHighPriority from "./IlusHighPriority.vue";
 import IlusFolder from "./IlusFolder.vue";
 import IlusGlobe from "./IlusGlobe.vue";
@@ -125,6 +126,10 @@ const POR_CLAVE = {
   "turnos-recibidos": IlusClock,
   /* Las cabeceras de los modales y las zonas de soltar archivo. */
   "sesion-por-expirar": IlusHighPriority,
+  // La cabecera de todo modal que advierte antes de hacer algo: confirmar una activación, una
+  // publicación, un retiro o un borrado, y las observaciones de un nodo. Amarillo, no el rojo de la
+  // sesión: aquí se avisa, no se corta.
+  advertencia: IlusFluentWarning,
   /* Las acciones de la fila de un certificado (`AppBotonImagen`) y su marca de predeterminado: el
      círculo con check es el que ya lo es; el check suelto, la acción de hacerlo. */
   "descargar": IlusDownload,

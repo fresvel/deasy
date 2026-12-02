@@ -97,7 +97,7 @@
     <AppModalShell
       v-if="Boolean(selectedEdge)"
       controlled
-      :open="Boolean(selectedEdge)" title="Desvincular proceso" content-class="max-w-md" @close="selectedEdge = null">
+      :open="Boolean(selectedEdge)" title="Desvincular proceso" :imagen="ilustracionDe('advertencia')" content-class="max-w-md" @close="selectedEdge = null">
       <p class="m-0 text-sm text-icon">
         ¿Desvincular <strong>{{ selectedEdgeLabel }}</strong>? El sub-proceso quedará como proceso raíz (sin padre).
       </p>
@@ -320,7 +320,7 @@
       v-if="Boolean(observacionesAbiertas)"
       controlled
       :open="Boolean(observacionesAbiertas)"
-      :title="`Observaciones de ${observacionesAbiertas.name}`"
+      :title="`Observaciones de ${observacionesAbiertas.name}`" :imagen="ilustracionDe('advertencia')"
       content-class="max-w-md"
       @close="observacionesAbiertas = null"
     >
@@ -489,6 +489,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { guardarBlob } from "@/shared/utils/descarga.js";
 import { formatearFecha } from "@/shared/utils/fecha.js";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";

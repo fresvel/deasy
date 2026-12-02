@@ -283,7 +283,7 @@
     ref="deleteModal"
     id="deleteFieldsModal"
     labelled-by="delete-fields-modal-title"
-    title="Eliminar campos"
+    title="Eliminar campos" :imagen="ilustracionDe('advertencia')"
     size="md"
     body-class="p-6 overflow-y-auto max-h-[80vh]"
   >
@@ -418,7 +418,7 @@
   <AppModalShell
     ref="confirmDeleteModal"
     labelled-by="confirm-delete-signature-title"
-    title="Eliminar firma"
+    title="Eliminar firma" :imagen="ilustracionDe('advertencia')"
     size="centered"
     content-class="shadow border-0"
     body-class="pt-4"
@@ -594,6 +594,7 @@
   <ValidacionDocumento ref="validacionDocumento" @error="uploadError = $event" />
 </template>
   <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";

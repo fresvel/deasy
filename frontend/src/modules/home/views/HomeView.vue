@@ -877,7 +877,7 @@
     <AppModalShell
       ref="deliverableResetModal"
       labelled-by="deliverable-reset-modal-title"
-      title="Rehacer el recorrido del entregable"
+      title="Rehacer el recorrido del entregable" :imagen="ilustracionDe('advertencia')"
       size="md"
       content-class="shadow border-0"
       body-class="pt-4"

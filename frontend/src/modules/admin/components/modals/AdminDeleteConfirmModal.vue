@@ -1,5 +1,5 @@
 <template>
-  <AppModalShell ref="modalRef" labelled-by="sqlDeleteModalLabel" title="Eliminar registro">
+  <AppModalShell ref="modalRef" labelled-by="sqlDeleteModalLabel" title="Eliminar registro" :imagen="ilustracionDe('advertencia')">
     <p>Confirma la eliminacion del registro seleccionado.</p>
     <template #footer>
       <AdminButton variant="danger-outline" data-modal-dismiss>Cancelar</AdminButton>
@@ -9,6 +9,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { ref } from "vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";

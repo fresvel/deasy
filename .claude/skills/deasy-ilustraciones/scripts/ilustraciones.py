@@ -72,9 +72,20 @@ FUENTES = {
         "lienzo": "0 0 32 32",
         "escala": 1.5,
         "ruta": lambda icono: f"assets/{icono.replace('_', ' ').capitalize()}/Flat/{icono}_flat.svg",
+        # El triángulo de advertencia (dueño, 2026-12-02: «como el de la sesión pero amarillo»). Su
+        # ámbar cae a 37°, un grado del lado naranja del corte de 38°, y saldría melocotón. Se fija
+        # su familia SÓLO para esa imagen: la campana usa el mismo hex y ya está aprobada en naranja.
+        "familias_de": {"warning": {"#ffb02e": "warning"}},
     },
 }
 RAIZ_CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "deasy-ilustraciones"
+
+
+def familias_de(nombre):
+    """Los colores cuya familia fija la fuente, más los que fija para esa imagen en concreto."""
+    fuente, icono = partir(nombre)
+    f = FUENTES[fuente]
+    return {**f.get("familias", {}), **f.get("familias_de", {}).get(icono, {})}
 
 
 def partir(nombre):
@@ -260,10 +271,13 @@ def construir(nombre, pal, usados, desde=None):
 
 
     def a_clase(m):
-        t = token(m.group(1), pal, f.get("familias", {}).get(m.group(1).lower()))
+        t = token(m.group(1), pal, familias_de(nombre).get(m.group(1).lower()))
         usados.add(t)
         return f'class="deasy-ilus-{t}"'
 
+    # Fluent escribe el negro y el blanco por su nombre; son los dos únicos colores con nombre que
+    # se aceptan, y pasan a token como cualquier otro.
+    cuerpo = cuerpo.replace('fill="black"', 'fill="#000000"').replace('fill="white"', 'fill="#ffffff"')
     cuerpo = re.sub(r'fill="(#[0-9A-Fa-f]{3,6})"', a_clase, cuerpo)
     if "#" in cuerpo or "fill=" in cuerpo:
         fallar(f"«{nombre}» conserva un color sin convertir")
@@ -326,7 +340,7 @@ def hoja(nombres, salida, desde=None):
     for i, n in enumerate(nombres):
         s = leer_svg(n, desde)
         # Se pinta con los colores YA convertidos a token: es lo que se verá en la aplicación.
-        fams = FUENTES[partir(n)[0]].get("familias", {})
+        fams = familias_de(n)
         s = re.sub(r'fill="(#[0-9A-Fa-f]{3,6})"',
                    lambda m: f'fill="{hex_de(token(m.group(1), pal, fams.get(m.group(1).lower())), pal)}"', s)
         cuerpo = s[s.index(">", s.index("<svg")) + 1:s.rindex("</svg>")]

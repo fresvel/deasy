@@ -151,7 +151,7 @@
       v-if="Boolean(puestosEnBloque)"
       controlled
       :open="Boolean(puestosEnBloque)"
-      title="Suprimir los puestos de la unidad"
+      title="Suprimir los puestos de la unidad" :imagen="ilustracionDe('advertencia')"
       content-class="max-w-md"
       @close="puestosEnBloque = null"
     >
@@ -189,7 +189,7 @@
       v-if="Boolean(observacionesDe)"
       controlled
       :open="Boolean(observacionesDe)"
-      :title="`Observaciones de ${observacionesDe.name}`"
+      :title="`Observaciones de ${observacionesDe.name}`" :imagen="ilustracionDe('advertencia')"
       content-class="max-w-md"
       @close="observacionesDe = null"
     >
@@ -212,7 +212,7 @@
       v-if="Boolean(selectedEdge)"
       controlled
       :open="Boolean(selectedEdge)"
-      title="Quitar relación"
+      title="Quitar relación" :imagen="ilustracionDe('advertencia')"
       content-class="max-w-md"
       @close="selectedEdge = null"
     >
@@ -720,6 +720,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { guardarBlob } from "@/shared/utils/descarga.js";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";

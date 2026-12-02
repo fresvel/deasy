@@ -33,7 +33,7 @@
       v-if="showConfirm"
       controlled
       :open="showConfirm"
-      title="Confirmar activación"
+      title="Confirmar activación" :imagen="ilustracionDe('advertencia')"
       content-class="max-w-md"
       @close="showConfirm = false"
     >
@@ -60,6 +60,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed, ref } from "vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AdminProcessWizardShell from "@/modules/admin/components/modals/AdminProcessWizardShell.vue";

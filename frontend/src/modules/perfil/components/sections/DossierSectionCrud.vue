@@ -62,7 +62,7 @@
     <AppModalShell
       controlled
       :open="showDeleteModal"
-      title="Confirmar eliminación"
+      title="Confirmar eliminación" :imagen="ilustracionDe('advertencia')"
       :labelled-by="`${docType}-delete-modal-title`"
       size="md"
       @close="showDeleteModal = false"
@@ -85,6 +85,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 /**
  * CRUD de una seccion del dossier. Absorbe lo que los cinco *Section.vue clasicos repetian: el shell, las
  * subpestanas, la tabla, los dos modales, el input de fichero y el visor de PDF.

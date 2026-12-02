@@ -235,7 +235,7 @@
       v-if="confirmacion"
       controlled
       :open="Boolean(confirmacion)"
-      :title="aviso.titulo"
+      :title="aviso.titulo" :imagen="ilustracionDe('advertencia')"
       @close="cancelarConfirmacion"
     >
       <AppAlert :variant="confirmacion.accion === 'publicar' ? 'danger' : 'warning'">

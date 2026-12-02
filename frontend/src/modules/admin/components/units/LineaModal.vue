@@ -239,7 +239,7 @@
     v-if="confirmando && partes.borrador"
     controlled
     :open="true"
-    :title="`Activar la versión ${partes.borrador.definition_version}`"
+    :title="`Activar la versión ${partes.borrador.definition_version}`" :imagen="ilustracionDe('advertencia')"
     content-class="max-w-md"
     @close="confirmando = false"
   >
@@ -263,6 +263,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed, nextTick, ref, watch } from "vue";
 import { IconChevronRight, IconFileCheck, IconHistory, IconPencilPlus, IconUserCheck } from "@tabler/icons-vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";

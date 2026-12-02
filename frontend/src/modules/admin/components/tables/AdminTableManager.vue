@@ -505,7 +505,7 @@
     <AppModalShell
       ref="retireDefinitionModal"
       labelled-by="retireDefinitionModalLabel"
-      title="Retirar configuración"
+      title="Retirar configuración" :imagen="ilustracionDe('advertencia')"
     >
       <p class="mb-2">
         Vas a <strong>retirar</strong> la configuración
@@ -702,7 +702,7 @@
       v-if="showWizardActivateConfirm"
       controlled
           :open="showWizardActivateConfirm"
-          title="Confirmar activación"
+          title="Confirmar activación" :imagen="ilustracionDe('advertencia')"
           content-class="max-w-md"
           @close="showWizardActivateConfirm = false"
         >
@@ -1099,6 +1099,7 @@
 </template>
 
 <script setup>
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 
 import { computed, defineAsyncComponent, defineEmits, defineProps, defineExpose, onMounted, ref, useId, watch } from "vue";
