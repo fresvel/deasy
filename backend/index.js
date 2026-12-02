@@ -291,7 +291,7 @@ const prepararArchivoLegal = async () => {
 //
 // Sin esto, un recurso añadido a `rbacCatalog.js` no llegaba nunca a una base ya instalada, y como una
 // tabla sin permiso queda CERRADA, sus tablas se quedaban inaccesibles para todos menos el administrador.
-// Que añade, que concede y por que no toca lo demas: `services/system/sincronizarCatalogoRbac.js`.
+// Que añade, que concede, que retira (solo lo vedado) y por que no toca lo demas: `services/system/sincronizarCatalogoRbac.js`.
 //
 // Best-effort A PROPOSITO, y aqui no es comodidad sino que el fallo es SEGURO: si no sincroniza, lo
 // nuevo sigue cerrado -- nadie ve de mas--, y la transaccion garantiza que no queda a medias. Tumbar el
@@ -304,14 +304,15 @@ const prepararArchivoLegal = async () => {
 const sincronizarPermisosAlArrancar = async () => {
   try {
     const resultado = await sincronizarCatalogoRbac();
-    if (!resultado.roles.length && !resultado.recursos.length && !resultado.acciones.length && !resultado.permisos.length) {
+    if (!resultado.roles.length && !resultado.recursos.length && !resultado.acciones.length && !resultado.permisos.length && !resultado.retiradas) {
       console.log("✅ Catalogo RBAC al dia");
       return;
     }
     console.log(
       `✅ Catalogo RBAC sincronizado: ${resultado.roles.length} rol(es), ` +
       `${resultado.recursos.length} recurso(s), ${resultado.acciones.length} accion(es), ` +
-      `${resultado.permisos.length} permiso(s) y ${resultado.concesiones} concesion(es) nuevos ` +
+      `${resultado.permisos.length} permiso(s) y ${resultado.concesiones} concesion(es) nuevos, ` +
+      `${resultado.retiradas} concesion(es) vedada(s) retirada(s) ` +
       `(recursos: ${resultado.recursos.join(", ") || "ninguno"})`
     );
   } catch (error) {

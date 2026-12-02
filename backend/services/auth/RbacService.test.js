@@ -15,8 +15,25 @@ const rbac = new RbacService(null);
 
 // --- hasPermission -----------------------------------------------------------
 
-test("hasPermission concede todo a un access con isAdmin, sin mirar la lista", () => {
+test("hasPermission concede a un access con isAdmin lo que no es propio, sin mirar la lista", () => {
   assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "cualquier.cosa"), true);
+  assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "personas.leer"), true);
+});
+
+// F33.P2.T7: el Administrador solo administra. `isAdmin` no abre lo propio; lo abre el permiso, que
+// solo da el rol Usuario.
+test("isAdmin NO abre lo propio: una cuenta con solo Administrador no tiene espacio de trabajo", () => {
+  const soloAdmin = { isAdmin: true, permissions: ["personas.leer", "ejecucion.leer"] };
+  for (const codigo of ["mi_cuenta.leer", "mi_dossier.editar", "mis_tareas.crear", "mis_documentos.leer", "firmas.firmar", "chat.leer"]) {
+    assert.equal(rbac.hasPermission(soloAdmin, codigo), false, codigo);
+  }
+});
+
+test("un Administrador que ademas es Usuario tiene lo propio por el permiso de su rol Usuario", () => {
+  const adminYUsuario = { isAdmin: true, permissions: ["mi_cuenta.leer", "chat.leer"] };
+  assert.equal(rbac.hasPermission(adminYUsuario, "mi_cuenta.leer"), true);
+  assert.equal(rbac.hasPermission(adminYUsuario, "chat.leer"), true);
+  assert.equal(rbac.hasPermission(adminYUsuario, "chat.escribir"), false);
 });
 
 test("hasPermission exige que el código esté en la lista de permisos", () => {

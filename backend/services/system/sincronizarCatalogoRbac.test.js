@@ -1,4 +1,5 @@
-// La sincronizacion del catalogo RBAC al arrancar: que añade, que concede, y sobre todo que NO hace.
+// La sincronizacion del catalogo RBAC al arrancar: que añade, que concede, que retira (solo lo vedado,
+// F33.P2.T7) y sobre todo que NO hace.
 //
 // POR QUE EXISTE. Sus garantias son negativas -- no devuelve un permiso quitado, no borra, no deja
 // nada a medias-- y una garantia negativa se rompe en silencio: el arranque sigue en verde. La base
@@ -15,7 +16,8 @@ import {
   RESOURCE_CATALOG,
   ROLE_CATALOG,
   ROLE_PERMISSION_MATRIX,
-  permissionCode
+  permissionCode,
+  recursosVedadosA
 } from "../../config/rbacCatalog.js";
 
 // Dos recursos que una base instalada «antes» no tendria: uno propio y uno de configuracion.
@@ -61,6 +63,18 @@ const crearBase = (tablas) => {
         if (choca) return [{ affectedRows: 0 }];
         datos.permissions.push({ id: siguienteId++, resource_id, action_id, code, description, is_active: 1 });
         return [{ affectedRows: 1 }];
+      }
+      if (s.startsWith("SELECT p.id, p.code FROM role_permissions rp INNER JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = ?")) {
+        const [role_id] = params;
+        const codigos = new Map(datos.permissions.map((p) => [p.id, p.code]));
+        return [datos.role_permissions.filter((rp) => rp.role_id === role_id)
+          .map((rp) => ({ id: rp.permission_id, code: codigos.get(rp.permission_id) }))];
+      }
+      if (s.startsWith("DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?")) {
+        const [role_id, permission_id] = params;
+        const antes = datos.role_permissions.length;
+        datos.role_permissions = datos.role_permissions.filter((rp) => !(rp.role_id === role_id && rp.permission_id === permission_id));
+        return [{ affectedRows: antes - datos.role_permissions.length }];
       }
       if (s.startsWith("INSERT INTO role_permissions (role_id, permission_id)")) {
         const [role_id, permission_id] = params;
@@ -198,7 +212,28 @@ describe("sincronizarCatalogoRbac", () => {
     assert.equal(base.datos.roles.find((r) => r.code === "usuario").name, "Personal");
   });
 
-  it("solo añade: ni UPDATE ni DELETE, y un permiso desactivado sigue desactivado", async () => {
+  // F33.P2.T7: el Administrador solo administra. Una base sembrada ANTES de esa regla le daba lo
+  // propio, y el bootstrap no vuelve a correr en una base instalada: lo retira el arranque.
+  it("RETIRA al Administrador las concesiones de lo propio que tenga la base, y nada mas", async () => {
+    const tablas = instalacionCompleta();
+    const admin = tablas.roles.find((r) => r.code === "administrador").id;
+    const usuario = tablas.roles.find((r) => r.code === "usuario").id;
+    const propios = tablas.permissions.filter((p) => recursosVedadosA("administrador").includes(p.code.split(".")[0]));
+    for (const p of propios) tablas.role_permissions.push({ role_id: admin, permission_id: p.id });
+    const delUsuarioAntes = concedidos(tablas, "usuario");
+    const base = crearBase(tablas);
+
+    const resultado = await sincronizarCatalogoRbac(base.pool);
+
+    assert.equal(resultado.retiradas, propios.length);
+    assert.deepEqual(concedidos(base.datos, "administrador"), paqueteDe("administrador"));
+    assert.deepEqual(concedidos(base.datos, "usuario"), delUsuarioAntes, "al Usuario no se le toca lo propio");
+    assert.ok(base.datos.role_permissions.some((rp) => rp.role_id === usuario));
+    const segunda = await sincronizarCatalogoRbac(base.pool);
+    assert.equal(segunda.retiradas, 0);
+  });
+
+  it("solo retira lo vedado: ni UPDATE ni DELETE sobre una base sin concesiones vedadas, y un permiso desactivado sigue desactivado", async () => {
     const tablas = instalacionAntigua();
     tablas.permissions.find((p) => p.code === "mi_cuenta.leer").is_active = 0;
     tablas.resources.find((r) => r.code === "estructura").name = "Nombre que puso un administrador";
@@ -215,8 +250,8 @@ describe("sincronizarCatalogoRbac", () => {
     const trasLaPrimera = structuredClone(base.datos);
     const segunda = await sincronizarCatalogoRbac(base.pool);
     assert.deepEqual(
-      { roles: segunda.roles, recursos: segunda.recursos, acciones: segunda.acciones, permisos: segunda.permisos, concesiones: segunda.concesiones },
-      { roles: [], recursos: [], acciones: [], permisos: [], concesiones: 0 }
+      { roles: segunda.roles, recursos: segunda.recursos, acciones: segunda.acciones, permisos: segunda.permisos, concesiones: segunda.concesiones, retiradas: segunda.retiradas },
+      { roles: [], recursos: [], acciones: [], permisos: [], concesiones: 0, retiradas: 0 }
     );
     assert.deepEqual(base.datos, trasLaPrimera);
   });

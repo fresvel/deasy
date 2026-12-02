@@ -215,7 +215,7 @@ const alternarGrupo = (grupo) => {
   abiertos.value = { ...abiertos.value, [grupo.key]: !abiertos.value[grupo.key] };
 };
 
-// Las anclas del aside (las de firmas, «Mis cargos») se resuelven aquí: al llegar con un `#`, el
+// Las anclas del aside (hoy «Mis cargos», `#mis-cargos` de /perfil) se resuelven aquí: al llegar con un `#`, el
 // shell se desplaza a él. Lo que se pinta tarde (paneles que cargan) se espera un poco.
 const desplazarA = async (hash, intentos = 10) => {
   if (!isClient || !hash || hash.length < 2) return;

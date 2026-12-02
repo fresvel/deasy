@@ -43,15 +43,13 @@ const ruta = (name, extra = {}) => ({ name, query: {}, hash: "", params: {}, ...
 const mapa = (user, route = ruta("home")) =>
   Object.fromEntries(gruposDeNavegacion({ route, user, tablas: TABLAS }).map((g) => [g.title, g.items.map((i) => i.label)]));
 
-const MI_ESPACIO = ["Inicio", "Mis procesos", "Centro documental"];
-const FIRMAS = ["Turnos por firmar", "Solicitar firmas", "Validar documento", "Multifirmador", "Certificados de firma"];
+const MI_ESPACIO = ["Inicio", "Mis procesos", "Firmas", "Centro documental"];
 const MI_PERFIL = ["Mi dossier", "Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación", "Mis cargos"];
 
 describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
-  it("admin: los cinco grupos, con las cuatro áreas del sistema y las tres de procesos", () => {
+  it("admin: los cuatro grupos, con las cuatro áreas del sistema y las tres de procesos", () => {
     expect(mapa(ADMIN)).toEqual({
       "Mi espacio": MI_ESPACIO,
-      Firmas: FIRMAS,
       "Mi perfil": MI_PERFIL,
       "Gestión de procesos": ["Procesos", "Tareas", "Documentos"],
       "Gestión del sistema": ["Institución", "Usuarios", "Contratos", "Seguridad"]
@@ -61,14 +59,13 @@ describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
   it("gestor: lo propio y la gestión de procesos; Tareas por `lanzamientos.crear` y Documentos por las tablas de plantillas del recorrido", () => {
     expect(mapa(GESTOR)).toEqual({
       "Mi espacio": MI_ESPACIO,
-      Firmas: FIRMAS,
       "Mi perfil": MI_PERFIL,
       "Gestión de procesos": ["Procesos", "Tareas", "Documentos"]
     });
   });
 
   it("usuario: sólo lo propio", () => {
-    expect(mapa(USUARIO)).toEqual({ "Mi espacio": MI_ESPACIO, Firmas: FIRMAS, "Mi perfil": MI_PERFIL });
+    expect(mapa(USUARIO)).toEqual({ "Mi espacio": MI_ESPACIO, "Mi perfil": MI_PERFIL });
   });
 
   it("la cuenta que sólo administra no tiene espacio de usuario: sólo las dos gestiones", () => {
@@ -76,17 +73,16 @@ describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
   });
 
   it("cada entrada sale por su permiso, y un grupo sin entradas no aparece", () => {
-    const sinFirmas = { access: { permissions: ["mi_cuenta.leer", "firmas.leer"] } };
-    const m = mapa(sinFirmas);
-    expect(m.Firmas).toEqual(["Validar documento", "Certificados de firma"]);
-    expect(m["Mi espacio"]).toEqual(["Inicio"]);
+    const m = mapa({ access: { permissions: ["mi_cuenta.leer", "firmas.leer"] } });
+    expect(m["Mi espacio"]).toEqual(["Inicio", "Firmas"]);
+    expect(m.Firmas).toBeUndefined();
     expect(m["Mi perfil"]).toEqual(["Mis cargos"]);
     expect(mapa({ access: { permissions: ["chat.leer"] } })).toEqual({ "Mi espacio": ["Inicio"] });
   });
 
   it("sin el catálogo de tablas, los grupos de gestión no salen", () => {
     const titulos = gruposDeNavegacion({ route: ruta("home"), user: ADMIN, tablas: [] }).map((g) => g.title);
-    expect(titulos).toEqual(["Mi espacio", "Firmas", "Mi perfil"]);
+    expect(titulos).toEqual(["Mi espacio", "Mi perfil"]);
   });
 
   it("el catálogo sólo hace falta a quien gestiona algo", () => {
@@ -100,12 +96,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   const destino = (label, user = ADMIN) =>
     gruposDeNavegacion({ route: ruta("home"), user, tablas: TABLAS }).flatMap((g) => g.items).find((i) => i.label === label)?.to;
 
-  it("las anclas de firmas, Mis procesos y Mis cargos se conservan como destinos", () => {
-    expect(destino("Turnos por firmar")).toEqual({ name: "home-signatures", hash: "#signature-launcher-pending" });
-    expect(destino("Solicitar firmas")).toEqual({ name: "home-signatures", hash: "#signature-launcher-request" });
-    expect(destino("Validar documento")).toEqual({ name: "home-signatures", hash: "#signature-launcher-validate" });
-    expect(destino("Multifirmador")).toEqual({ name: "home-signatures", hash: "#signature-launcher-multi" });
-    expect(destino("Certificados de firma")).toEqual({ name: "home-signatures", hash: "#signature-launcher-certificados" });
+  it("Firmas abre la página de firmas; Mis procesos y Mis cargos conservan su query y su ancla", () => {
+    expect(destino("Firmas")).toEqual({ name: "home-signatures" });
     expect(destino("Mis procesos")).toEqual({ name: "home", query: { section: "processes" } });
     expect(destino("Mis cargos")).toEqual({ name: "perfil", hash: "#mis-cargos" });
     expect(destino("Formación")).toEqual({ name: "perfil-formacion" });
@@ -117,8 +109,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
     expect(activas(ruta("home"))).toEqual(["Inicio"]);
     expect(activas(ruta("home", { query: { section: "processes" } }))).toEqual(["Mis procesos"]);
     expect(activas(ruta("home-documents"))).toEqual(["Centro documental"]);
-    expect(activas(ruta("home-signatures"))).toEqual([]);
-    expect(activas(ruta("home-signatures", { hash: "#signature-launcher-multi" }))).toEqual(["Multifirmador"]);
+    expect(activas(ruta("home-signatures"))).toEqual(["Firmas"]);
+    expect(activas(ruta("home-signatures", { hash: "#signature-launcher-multi" }))).toEqual(["Firmas"]);
     expect(activas(ruta("perfil"))).toEqual(["Mi dossier"]);
     expect(activas(ruta("perfil", { hash: "#mis-cargos" }))).toEqual(["Mis cargos"]);
     expect(activas(ruta("perfil-investigacion"))).toEqual(["Investigación"]);
@@ -130,6 +122,6 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   it("el grupo de la pantalla en curso", () => {
     expect(["home", "home-documents", "home-signatures", "perfil", "perfil-formacion", "process-management", "admin", "login"]
       .map((name) => grupoDeLaRuta(ruta(name))))
-      .toEqual(["mi-espacio", "mi-espacio", "firmas", "mi-perfil", "mi-perfil", "gestion-procesos", "gestion-sistema", ""]);
+      .toEqual(["mi-espacio", "mi-espacio", "mi-espacio", "mi-perfil", "mi-perfil", "gestion-procesos", "gestion-sistema", ""]);
   });
 });

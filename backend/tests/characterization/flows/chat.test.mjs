@@ -112,7 +112,7 @@ test("POST /chat/units/:unitId/thread -> crea el unit_thread con scope", async (
 // --- F33.P2.T4 (2026-12-01): el chat exige `chat.leer` / `chat.escribir` además de la participación.
 //     Con el permiso, el participante entra (lo fijan los casos de arriba). Sin él, 403 aunque
 //     participe. Para medirlo se le quitan al rol `usuario` sus dos permisos de chat y se devuelven al
-//     terminar: es el único rol del "usuario" de la fixture (el admin pasa por `isAdmin`). Va AL FINAL
+//     terminar: es el único rol del "usuario" de la fixture (lo propio sólo lo da ese rol, F33.P2.T7). Va AL FINAL
 //     y restaura en `finally`, así que no toca a las pruebas de arriba ni a las de otros ficheros. ---
 
 const permisosDeChatDelRolUsuario = () => query(

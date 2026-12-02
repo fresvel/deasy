@@ -78,25 +78,26 @@ beforeEach(() => {
 });
 
 describe("el aside", () => {
-  it("el de un usuario: sus tres grupos, con el de la pantalla abierto", async () => {
+  it("el de un usuario: sus dos grupos, con el de la pantalla abierto (Firmas está en Mi espacio)", async () => {
     conUsuario(PROPIOS);
     const { wrapper } = await montarEn("/home-signatures");
-    expect(grupos(wrapper)).toEqual(["Mi espacio", "Firmas (abierto)", "Mi perfil"]);
+    expect(grupos(wrapper)).toEqual(["Mi espacio (abierto)", "Mi perfil"]);
+    expect(wrapper.find(".deasy-nav-item--active").text()).toBe("Firmas");
     expect(mockCatalogo).not.toHaveBeenCalled();
   });
 
   it("el usuario puede abrir otro grupo sin cerrar el suyo", async () => {
     conUsuario(PROPIOS);
     const { wrapper } = await montarEn("/home");
-    await wrapper.findAll(".deasy-nav-group-title")[2].trigger("click");
-    expect(grupos(wrapper)).toEqual(["Mi espacio (abierto)", "Firmas", "Mi perfil (abierto)"]);
+    await wrapper.findAll(".deasy-nav-group-title")[1].trigger("click");
+    expect(grupos(wrapper)).toEqual(["Mi espacio (abierto)", "Mi perfil (abierto)"]);
   });
 
   it("quien gestiona pide el catálogo y ve sus grupos de gestión", async () => {
     conUsuario(PROPIOS, { isAdmin: true });
     const { wrapper } = await montarEn("/admin/usuarios");
     expect(mockCatalogo).toHaveBeenCalledTimes(1);
-    expect(grupos(wrapper)).toEqual(["Mi espacio", "Firmas", "Mi perfil", "Gestión de procesos", "Gestión del sistema (abierto)"]);
+    expect(grupos(wrapper)).toEqual(["Mi espacio", "Mi perfil", "Gestión de procesos", "Gestión del sistema (abierto)"]);
     expect(wrapper.find(".deasy-nav-item--active").text()).toBe("Usuarios");
   });
 });

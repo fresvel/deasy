@@ -90,8 +90,9 @@ tiene.
 :::
 
 **Ya no hay comodín.** La acción `manage` desapareció con el catálogo viejo. El administrador pasa
-cualquier comprobación porque `RbacService` lo reconoce por el **código** de su rol (`isAdmin`), y
-además tiene concedidos los 68 permisos.
+cualquier comprobación de **configuración** porque `RbacService` lo reconoce por el **código** de su
+rol (`isAdmin`), y además tiene concedidos sus 53 permisos. **Lo propio no**: desde F33.P2.T7 su rol no
+tiene ningún permiso de lo propio e `isAdmin` no los abre; lo propio lo da sólo el rol Usuario.
 
 :::note[Una unicidad declarada dos veces]
 `permissions` lleva **dos** índices únicos: `uq_permissions_resource_action` sobre
@@ -117,15 +118,22 @@ de `/admin` lo enseña de sólo lectura. Hasta el 2026-12-01 `/setup` contaba ad
 texto `AdminSistema`.
 
 `role_permissions` es la tabla-join, con `uq_role_permissions (role_id, permission_id)`. En la base
-sembrada son **96 filas** repartidas en 3 roles (medido el 2026-12-01):
+sembrada son **81 filas** repartidas en 3 roles (medido el 2026-12-01, tras F33.P2.T7):
 
 | Código | Nombre | Permisos | Qué tiene |
 |---|---|:--:|---|
-| `administrador` | Administrador | **68** | Todo |
+| `administrador` | Administrador | **53** | Toda la configuración (los 17 recursos con todas sus acciones) y nada de lo propio |
 | `usuario` | Usuario | 15 | Sólo lo propio: `mi_cuenta`, `mi_dossier`, `mis_tareas`, `mis_documentos`, `firmas`, `chat` |
 | `procesos` | Procesos | 13 | `procesos` y `plantillas` (sin `codigo`), `lanzamientos`, y `leer` de `estructura`, `puestos` y `calendario` |
 
-Tres lecturas que importan para revisar el modelo:
+Cuatro lecturas que importan para revisar el modelo:
+
+- **El Administrador sólo administra** (F33.P2.T7, ampliación de D-25). Hasta el 2026-12-01 tenía los
+  68 permisos, lo propio incluido. Ahora quien administra y además trabaja lleva también el rol
+  Usuario: `admin@domain.com` tiene los dos y conserva su espacio. Una cuenta con sólo Administrador
+  (la que crea `/setup` si se responde que no a «Esta cuenta también es de un usuario») entra a
+  `/admin` y no tiene tareas, expediente, firmas ni chat propios. El arranque retira esas concesiones
+  de una base sembrada antes (`AMBITOS_VEDADOS`, ver [Autenticación](/backend/auth/)).
 
 - **Procesos configura y no ejecuta.** Su trabajo propio (expediente, tareas, firmas) lo hace con su
   rol de Usuario: el gestor de los datos de ejemplo lleva los dos. Tampoco lee personas —elegir a

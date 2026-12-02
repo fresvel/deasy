@@ -60,8 +60,16 @@ describe('puede', () => {
     expect(puede('estructura', 'borrar', { permissions: ['estructura.crear'] })).toBe(false)
   })
 
-  test('a la cuenta con access.isAdmin (lo calcula el backend) le concede todo, sin mirar la lista', () => {
+  test('a la cuenta con access.isAdmin (lo calcula el backend) le concede la configuración, sin mirar la lista', () => {
     expect(puede('cualquier', 'cosa', cuenta({ isAdmin: true }))).toBe(true)
+  })
+
+  test('isAdmin NO abre lo propio: sólo lo da el permiso en la lista (F33.P2.T7)', () => {
+    const soloAdmin = { access: { isAdmin: true }, permissions: [] }
+    expect(puede('firmas', 'firmar', soloAdmin)).toBe(false)
+    expect(puede('mi_dossier', 'leer', soloAdmin)).toBe(false)
+    expect(tieneEspacioDeUsuario(soloAdmin)).toBe(false)
+    expect(puede('firmas', 'firmar', { access: { isAdmin: true }, permissions: ['firmas.firmar'] })).toBe(true)
   })
 
   test('NO decide por el código ni por el nombre del rol: sin isAdmin, el rol administrador no basta', () => {

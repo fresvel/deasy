@@ -1,5 +1,5 @@
 import { getPostgresPool } from "../../config/postgres.js";
-import { ADMIN_ROLE_CODE, BASE_ROLE_CODE, PROCESOS_ROLE_CODE } from "../../config/rbacCatalog.js";
+import { ADMIN_ROLE_CODE, BASE_ROLE_CODE, PROCESOS_ROLE_CODE, recursosVedadosA } from "../../config/rbacCatalog.js";
 
 const uniqueStrings = (values = []) =>
   [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))];
@@ -170,10 +170,17 @@ export default class RbacService {
   //
   // ESPEJO: frontend/src/core/utils/accessControl.js decide la UI con la misma lógica; su
   // comodín `manage` y su lista de roles los retira F33.P3 (el frontend no entra en F33.P2.T4).
+  //
+  // `isAdmin` NO ABRE LO PROPIO (F33.P2.T7, ampliacion de D-25): el Administrador solo administra.
+  // Hasta el 2026-12-01 `isAdmin` valia por cualquier permiso, asi que una cuenta con solo el rol
+  // Administrador tenia espacio de trabajo aunque su rol no tuviera ningun `mi_*`. Ahora lo propio lo
+  // da solo el permiso, y el permiso solo lo da el rol Usuario.
   hasPermission(access, permissionCode) {
     if (!permissionCode) return false;
-    if (access?.isAdmin) return true;
-    return Boolean(access?.permissions?.includes(permissionCode));
+    if (Boolean(access?.permissions?.includes(permissionCode))) return true;
+    if (!access?.isAdmin) return false;
+    const recurso = String(permissionCode).split(".")[0];
+    return !recursosVedadosA(ADMIN_ROLE_CODE).includes(recurso);
   }
 
   can(access, resource, action) {

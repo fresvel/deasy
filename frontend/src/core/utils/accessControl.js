@@ -63,7 +63,9 @@ export const getUserPermissions = (user = getStoredUser()) => {
 // ESPEJO de `RbacService.hasPermission`/`can` (backend/services/auth/RbacService.js): esto sólo decide
 // qué se ENSEÑA; qué se PERMITE lo decide el backend. La regla es la misma a los dos lados:
 //   · el permiso `recurso.accion` está en la lista de la cuenta, o
-//   · la cuenta es administradora: `access.isAdmin`, que CALCULA EL BACKEND por el código del rol.
+//   · la cuenta es administradora (`access.isAdmin`, que CALCULA EL BACKEND por el código del rol) y el
+//     recurso NO es de lo propio: el administrador sólo administra (ampliación de D-25, F33.P2.T7);
+//     lo propio exige el permiso en la lista, que sólo da el rol Usuario.
 //
 // Aquí no se nombra ningún rol, ni por nombre ni por código. Hasta el 2026-12-01 había una lista de
 // roles (`hasAnyRole`), el comodín `recurso.manage` (el catálogo de D-25 ya no lo tiene: un comodín que
@@ -74,7 +76,7 @@ const esAdministrador = (user) => user?.access?.isAdmin === true;
 
 export const puede = (recurso, accion, user = getStoredUser()) => {
   if (!recurso || !accion) return false;
-  if (esAdministrador(user)) return true;
+  if (esAdministrador(user) && !esPropio(recurso)) return true;
   return getUserPermissions(user).includes(`${recurso}.${accion}`);
 };
 
@@ -88,7 +90,7 @@ const algunPermiso = (user, cumple) =>
   getUserPermissions(user).some((permiso) => cumple(...separar(permiso)));
 
 export const puedeEscribir = (recurso, user = getStoredUser()) =>
-  Boolean(recurso) && (esAdministrador(user) || algunPermiso(user, (r, a) => r === recurso && a !== LEER));
+  Boolean(recurso) && ((esAdministrador(user) && !esPropio(recurso)) || algunPermiso(user, (r, a) => r === recurso && a !== LEER));
 
 // ── LOS TRES PERFILES, DEDUCIDOS DE LOS PERMISOS ─────────────────────────────────────────────────
 //
@@ -101,8 +103,8 @@ const esDeProcesos = (recurso) => RECURSOS_DE_PROCESOS.includes(recurso);
 
 // ESPACIO DE USUARIO (`/home`, `/perfil` y sus hijas): algún permiso sobre lo propio, de cualquier
 // acción. Se mira la LISTA, sin el comodín del administrador: el comodín abre la configuración, no le da
-// a nadie trabajo propio. (Hoy el catálogo concede lo propio también al rol administrador, así que una
-// cuenta que sólo administra lo tiene en su lista y entra.)
+// a nadie trabajo propio. Desde F33.P2.T7 el rol administrador no tiene nada propio: una cuenta que sólo
+// administra no entra y el router la manda a /admin.
 export const tieneEspacioDeUsuario = (user = getStoredUser()) =>
   algunPermiso(user, (recurso) => esPropio(recurso));
 

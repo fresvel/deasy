@@ -33,7 +33,7 @@ El sistema reconoce sus roles por el código y no por el nombre por una razón m
 2026-12-01 `/setup` contaba administradores buscando el texto `AdminSistema`, así que renombrar el rol
 reabría la instalación. Hoy el rol base que recibe quien no tiene ninguno se busca por código
 (`backend/services/auth/RbacService.js:65`), y el administrador también (`isAdmin`, en la línea 92 del
-mismo fichero).
+mismo fichero). `isAdmin` abre la configuración pero no lo propio (F33.P2.T7).
 
 Un rol de área **no necesita que nadie lo reconozca por su código**. Las rutas deciden por permiso, no
 por rol, así que un rol nuevo funciona por lo que se le concede. Las tres constantes de código
@@ -57,7 +57,7 @@ decisión en el plan, igual que D-25 registró el de los tres roles de hoy. Para
    crear, editar, borrar; `canales`: leer, vincular). Concede las que el área necesita: Procesos, por
    ejemplo, tiene `estructura`, `puestos` y `calendario` sólo para leer.
 3. **Mira qué abre cada permiso además de su tabla.** Algunos permisos de configuración abren también
-   lo de otra persona: la tabla `PERMISO_SOBRE_OTRO` (`backend/config/rbacCatalog.js:166`) dice, por
+   lo de otra persona: la tabla `PERMISO_SOBRE_OTRO` (`backend/config/rbacCatalog.js:190`) dice, por
    ejemplo, que `personas.leer` deja leer la cuenta y el expediente de cualquiera. Hoy ese acceso es
    sólo del Administrador por decisión expresa (decisión 9 de D-25), y una prueba lo vigila. Si el rol
    nuevo necesita uno de esos permisos, es otra decisión del dueño, no un detalle de implementación.
@@ -66,7 +66,7 @@ decisión en el plan, igual que D-25 registró el de los tres roles de hoy. Para
 
 Si el área necesita proteger algo que ningún recurso cubre, hace falta además un recurso nuevo: se
 añade a `RESOURCE_CATALOG` con su `ambito` y sus acciones, y sus tablas del editor a `TABLE_RESOURCE_MAP`
-(`backend/config/rbacCatalog.js:179`). La interfaz no lleva copia de ese mapa: lo lee de
+(`backend/config/rbacCatalog.js:203`). La interfaz no lleva copia de ese mapa: lo lee de
 `/admin/sql/meta`.
 
 ## 2 · Declararlo en el catálogo
@@ -78,7 +78,7 @@ son dos entradas:
 // ROLE_CATALOG (línea 23): el código fijo, el nombre que se ve y para qué sirve.
 { code: "talento_humano", name: "Talento humano", description: "Gestiona puestos y empleo." },
 
-// ROLE_PERMISSION_MATRIX (línea 134): el paquete, recurso por recurso.
+// ROLE_PERMISSION_MATRIX (línea 157): el paquete, recurso por recurso.
 talento_humano: {
   puestos: ["leer", "crear", "editar", "borrar"],
   empleo: ["leer", "crear", "editar", "borrar"],
@@ -95,8 +95,8 @@ puede corregir después.
 
 Hay dos caminos por los que el catálogo llega a la base, y se comportan distinto a propósito.
 
-**El arranque del backend solo añade.** En cada arranque, `sincronizarCatalogoRbac`
-(`backend/services/system/sincronizarCatalogoRbac.js`, llamada desde `backend/index.js:334`) inserta
+**El arranque del backend añade, y sólo retira lo vedado.** En cada arranque, `sincronizarCatalogoRbac`
+(`backend/services/system/sincronizarCatalogoRbac.js`, llamada desde `backend/index.js:335`) inserta
 los roles, recursos, acciones y permisos que falten, y concede **sólo lo que acaba de crear**: a un rol
 recién creado, su paquete entero. Por eso, para que el rol nuevo exista en una base instalada, basta
 con reiniciar el backend; el registro lo dice con una línea `Catalogo RBAC sincronizado: 1 rol(es)…`.
@@ -107,13 +107,18 @@ concede: no puede distinguir «nunca lo tuvo» de «alguien se lo quitó a mano�
 administrador retiró. Ese permiso se concede en `/admin` (tabla «Permisos por rol») o con el camino
 siguiente.
 
+Lo único que el arranque borra son las concesiones **vedadas**: `AMBITOS_VEDADOS`
+(`backend/config/rbacCatalog.js`) dice qué ámbito no puede tener un rol, y hoy veda lo propio al
+Administrador (F33.P2.T7). Si el rol nuevo no debe tener nunca una clase de recursos, se declara ahí,
+no sólo en la matriz: la matriz dice qué se concede, y `AMBITOS_VEDADOS`, qué no se tolera.
+
 **El bootstrap reescribe y poda.** `seedBaseRbacCatalog`
 (`backend/services/system/SystemBootstrapService.js:285`) corre al instalar (`/setup`) y al recuperar
 el administrador (`npm run recover:admin`). Primero llama a `borrarLoRetirado` (línea 257), que borra
 los roles, permisos, recursos y acciones que el catálogo ya no tiene, con sus concesiones, sus
 asignaciones y su fila en el mapa cargo–rol. Después deja el paquete de cada rol del catálogo
 exactamente como dice la matriz, deshaciendo lo cambiado a mano. Retirar un rol del catálogo, por
-tanto, sólo lo borra de una base existente cuando pasa por aquí; el arranque nunca borra.
+tanto, sólo lo borra de una base existente cuando pasa por aquí; el arranque sólo borra lo vedado.
 
 ## 4 · Asignarlo a una persona
 
@@ -161,4 +166,4 @@ para que el arranque siembre el rol.
 
 Un rol nuevo cambia lo que el sitio describe: añade su fila a la tabla de roles de
 [Permisos](/complemento/permisos/) y recuenta permisos y concesiones. Hoy son **23 recursos, 68
-permisos y 96 concesiones**: 68 del Administrador, 15 del Usuario y 13 de Procesos.
+permisos y 81 concesiones**: 53 del Administrador, 15 del Usuario y 13 de Procesos.

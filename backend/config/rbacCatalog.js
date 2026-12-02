@@ -1,6 +1,6 @@
 // EL CATALOGO RBAC (frente 33, D-24 y D-25). Es la unica fuente: lo siembra el bootstrap
 // (`seedBaseRbacCatalog`, que ademas BORRA lo que aqui ya no esta) y lo repone el arranque
-// (`sincronizarCatalogoRbac`, que solo añade).
+// (`sincronizarCatalogoRbac`, que añade lo que falta y solo retira lo que `AMBITOS_VEDADOS` veda).
 //
 // TRES ROLES Y NINGUNO MAS (D-24). Cada uno con un CODIGO FIJO ademas del nombre que se ve: el
 // sistema reconoce a sus roles por el codigo --el administrador de `/setup`, el rol base que recibe
@@ -24,7 +24,7 @@ export const ROLE_CATALOG = [
   {
     code: ADMIN_ROLE_CODE,
     name: "Administrador",
-    description: "Administra todo el sistema: configuracion, seguridad, personas y lo de cualquiera."
+    description: "Administra el sistema: configuracion, seguridad, personas y la supervision de lo de cualquiera. No trabaja: para eso usa su rol de Usuario."
   },
   {
     code: BASE_ROLE_CODE,
@@ -107,6 +107,10 @@ export const SENSITIVE_RESOURCES = RESOURCE_CATALOG
   .filter((resource) => resource.sensible)
   .map((resource) => resource.code);
 
+export const PROPIO_RESOURCES = RESOURCE_CATALOG
+  .filter((resource) => resource.ambito === "propio")
+  .map((resource) => resource.code);
+
 export const CONFIG_RESOURCES = RESOURCE_CATALOG
   .filter((resource) => resource.ambito === "configuracion")
   .map((resource) => resource.code);
@@ -130,9 +134,28 @@ const todasLasAcciones = (filtro = () => true) => Object.fromEntries(
   RESOURCE_CATALOG.filter(filtro).map((resource) => [resource.code, [...resource.acciones]])
 );
 
+// EL ADMINISTRADOR SOLO ADMINISTRA (F33.P2.T7, ampliacion de D-25 del 2026-12-01): ningun permiso
+// de lo propio. Quien administra y ademas trabaja tiene tambien el rol Usuario, que es el UNICO que da
+// lo propio; una cuenta con solo Administrador entra a /admin y no tiene espacio de trabajo. Hasta ese
+// dia el Administrador tenia el catalogo entero (68 concesiones; ahora 53).
+//
+// Es una regla, no solo una matriz: `sincronizarCatalogoRbac` RETIRA del rol cualquier permiso de un
+// ambito vedado que encuentre en la base (una instalacion anterior, o una concesion hecha a mano), y
+// `RbacService.hasPermission` no extiende `isAdmin` a lo propio.
+export const AMBITOS_VEDADOS = Object.freeze({
+  [ADMIN_ROLE_CODE]: Object.freeze(["propio"])
+});
+
+export const recursosVedadosA = (roleCode) => {
+  const vedados = AMBITOS_VEDADOS[roleCode] ?? [];
+  return RESOURCE_CATALOG
+    .filter((resource) => vedados.includes(resource.ambito))
+    .map((resource) => resource.code);
+};
+
 // Las concesiones de D-25, por CODIGO de rol.
 export const ROLE_PERMISSION_MATRIX = {
-  [ADMIN_ROLE_CODE]: todasLasAcciones(),
+  [ADMIN_ROLE_CODE]: todasLasAcciones((resource) => resource.ambito === "configuracion"),
   [BASE_ROLE_CODE]: todasLasAcciones((resource) => resource.ambito === "propio"),
   [PROCESOS_ROLE_CODE]: {
     procesos: CRUD,
@@ -154,7 +177,8 @@ export const ROLE_PERMISSION_MATRIX = {
 //   · la cuenta y el expediente de otro -> `personas`.
 // El escaneo del documento de identidad de otro es `datos_sensibles` (decision 3 de F33.P1.T6): lo
 // declara su ruta, porque `mi_cuenta` cubre tambien la foto, que no es una categoria especial.
-// Hoy solo el Administrador tiene estos recursos (decision 9 de F33.P1.T6).
+// Hoy solo el Administrador tiene estos recursos (decision 9 de F33.P1.T6), y desde F33.P2.T7 SOLO
+// por aqui: su rol ya no tiene lo propio, asi que sobre su propia cuenta entra como sobre cualquiera.
 //
 // VER NO ES ACTUAR (F33.P2.T6, ampliacion de D-25 del 2026-12-01): sobre el TRABAJO de otra persona
 // solo se abren LECTURAS. `mis_tareas.crear` y `mis_tareas.editar` (subir, observar, resolver,

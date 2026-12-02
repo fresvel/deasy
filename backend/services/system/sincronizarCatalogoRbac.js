@@ -5,7 +5,9 @@ import {
   RESOURCE_CATALOG,
   ROLE_CATALOG,
   ROLE_PERMISSION_MATRIX,
-  permissionCode
+  AMBITOS_VEDADOS,
+  permissionCode,
+  recursosVedadosA
 } from "../../config/rbacCatalog.js";
 
 // El catalogo RBAC del codigo, llevado a una base YA INSTALADA, en cada arranque (frente 20, P8).
@@ -27,8 +29,12 @@ import {
 // permiso llegado por aqui sea identico al sembrado en la instalacion.
 //
 // LAS REGLAS, y cada una cierra una forma de hacer daño:
-//   1. SOLO AÑADE. Inserta los roles, recursos, acciones y permisos que falten; no actualiza ni borra
-//      nada. Borrar lo retirado es del bootstrap (`seedBaseRbacCatalog`), no del arranque.
+//   1. AÑADE, Y SOLO RETIRA LO VEDADO. Inserta los roles, recursos, acciones y permisos que falten; no
+//      actualiza nada, y borra UNA sola cosa: las concesiones que `AMBITOS_VEDADOS` prohibe a un rol
+//      (F33.P2.T7: el Administrador no tiene lo propio). Eso no es deshacer el trabajo de un
+//      administrador: es una regla del modelo, y una base instalada antes de ella -- o una concesion
+//      hecha a mano en /admin -- la incumpliria para siempre si el arranque solo añadiera. Lo demas
+//      retirado del catalogo lo borra el bootstrap (`seedBaseRbacCatalog`), no el arranque.
 //   2. SOLO CONCEDE LO QUE ACABA DE CREAR, segun ROLE_PERMISSION_MATRIX: a un rol que acaba de crear,
 //      su paquete entero; a un rol que ya existia, solo los permisos que acaba de crear. Un permiso que
 //      ya existia no se vuelve a conceder: si un rol no lo tiene, es porque alguien se lo quito, y el
@@ -41,6 +47,31 @@ import {
 //      creado y SIN CONCEDER PARA SIEMPRE: al arranque siguiente ya «existia», y la regla 2 lo daria
 //      por quitado a mano.
 //
+// Las concesiones de un rol a los recursos que su codigo tiene vedados. Se LEEN antes de borrar para
+// que una base al dia no reciba ni una sentencia de escritura.
+const retirarLasVedadas = async (conexion) => {
+  let retiradas = 0;
+  const idsRol = await idsPorCodigo(conexion, "SELECT id, code FROM roles");
+  for (const rol of Object.keys(AMBITOS_VEDADOS)) {
+    const roleId = idsRol.get(rol);
+    const vedados = new Set(recursosVedadosA(rol));
+    if (!roleId || !vedados.size) continue;
+    const [filas] = await conexion.query(
+      `SELECT p.id, p.code FROM role_permissions rp INNER JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = ?`,
+      [roleId]
+    );
+    for (const fila of filas ?? []) {
+      if (!vedados.has(String(fila.code).split(".")[0])) continue;
+      const [resultado] = await conexion.query(
+        `DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?`,
+        [roleId, Number(fila.id)]
+      );
+      retiradas += Number(resultado?.affectedRows) > 0 ? 1 : 0;
+    }
+  }
+  return retiradas;
+};
+
 // Los roles se reconocen por su CODIGO (F33.P2.T1): un rol renombrado en /admin no se vuelve a crear.
 //
 // Dos arranques a la vez no se pisan: el segundo INSERT espera en el indice unico a que el primero
@@ -155,8 +186,10 @@ export async function sincronizarCatalogoRbac(pool = getPostgresPool()) {
       }
     }
 
+    const retiradas = await retirarLasVedadas(conexion);
+
     await conexion.commit();
-    return { roles, recursos, acciones, permisos, concesiones };
+    return { roles, recursos, acciones, permisos, concesiones, retiradas };
   } catch (error) {
     await conexion.rollback().catch(() => {});
     throw error;

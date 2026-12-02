@@ -1,11 +1,15 @@
-// LA NAVEGACIÓN DEL ASIDE: UNA SOLA DEFINICIÓN (F33.P3.T4, D-26).
+// LA NAVEGACIÓN DEL ASIDE: UNA SOLA DEFINICIÓN (F33.P3.T4 y F33.P3.T7, D-26).
 //
 // Hasta el 2026-12-01 cada pantalla rellenaba su aside: /home y /home/documentos con cuatro accesos
 // sueltos (`accesosDelEspacio.js`), /home/firmas con sus tres anclas, /perfil con el dossier y /admin y
-// /procesos con sus grupos. Al navegar el menú cambiaba de forma y de contenido. Ahora hay cinco GRUPOS
+// /procesos con sus grupos. Al navegar el menú cambiaba de forma y de contenido. Ahora hay cuatro GRUPOS
 // ESTABLES, los mismos en todas las pantallas, y la monta el shell (`AppWorkspaceShell`):
 //
-//   Mi espacio · Firmas · Mi perfil · Gestión de procesos · Gestión del sistema
+//   Mi espacio · Mi perfil · Gestión de procesos · Gestión del sistema
+//
+// Firmas no es un grupo (ampliación de D-26, F33.P3.T7): es una entrada de Mi espacio que abre la
+// página de firmas, /home/firmas. Las cinco anclas que tuvo (una por tarjeta de esa página) repetían
+// lo que la página ya enseña.
 //
 // Cada entrada lleva el permiso que abre su destino (`puede`), y cada grupo el perfil que abre su
 // ruta (la misma puerta que el router). Un grupo sin entradas visibles no aparece. Las de gestión
@@ -19,14 +23,10 @@
 // con los permisos de las tres cuentas reales sin montar nada.
 import {
   IconBriefcase,
-  IconCertificate,
   IconChecklist,
   IconFileDescription,
-  IconFiles,
   IconHome,
-  IconMessages,
   IconSettings,
-  IconShieldCheck,
   IconSignature,
   IconSitemap,
   IconUser,
@@ -54,24 +54,13 @@ const esRuta = (route, ...nombres) => nombres.includes(route?.name);
 const hashDe = (route) => route?.hash || "";
 const seccionDeHome = (route) => (typeof route?.query?.section === "string" ? route.query.section : "");
 
-// Una entrada de firmas es un ANCLA de /home/firmas (la tarjeta de su lanzador). Se conservan como
-// destinos: así eran las del aside de firmas, y el shell se desplaza al ancla al llegar.
-const entradaDeFirma = (key, label, icon, ancla, permiso) => ({
-  key,
-  label,
-  icon,
-  permiso,
-  to: { name: "home-signatures", hash: ancla },
-  activa: (route) => esRuta(route, "home-signatures") && hashDe(route) === ancla
-});
-
-/** Los tres grupos de lo propio. Su ruta exige el espacio de usuario (la misma puerta del router). */
+/** Los dos grupos de lo propio. Su ruta exige el espacio de usuario (la misma puerta del router). */
 const GRUPOS_DE_LO_PROPIO = [
   {
     key: "mi-espacio",
     title: "Mi espacio",
     icon: IconHome,
-    rutas: ["home", "home-documents"],
+    rutas: ["home", "home-documents", "home-signatures"],
     perfil: tieneEspacioDeUsuario,
     entradas: [
       { key: "inicio", label: "Inicio", icon: IconHome, to: { name: "home" },
@@ -80,23 +69,12 @@ const GRUPOS_DE_LO_PROPIO = [
       { key: "mis-procesos", label: "Mis procesos", icon: IconChecklist, permiso: ["mis_tareas", "leer"],
         to: { name: "home", query: { section: "processes" } },
         activa: (route) => esRuta(route, "home") && seccionDeHome(route) === "processes" },
+      // La página de firmas entera: sus tarjetas (turnos, solicitar, validar…) son su menú (F33.P3.T7).
+      { key: "firmas", label: "Firmas", icon: IconSignature, permiso: ["firmas", "leer"],
+        to: { name: "home-signatures" }, activa: (route) => esRuta(route, "home-signatures") },
       { key: "centro-documental", label: "Centro documental", icon: IconFileDescription,
         permiso: ["mis_documentos", "leer"], to: { name: "home-documents" },
         activa: (route) => esRuta(route, "home-documents") }
-    ]
-  },
-  {
-    key: "firmas",
-    title: "Firmas",
-    icon: IconSignature,
-    rutas: ["home-signatures"],
-    perfil: tieneEspacioDeUsuario,
-    entradas: [
-      entradaDeFirma("turnos", "Turnos por firmar", IconChecklist, "#signature-launcher-pending", ["firmas", "firmar"]),
-      entradaDeFirma("solicitar", "Solicitar firmas", IconMessages, "#signature-launcher-request", ["firmas", "pedir"]),
-      entradaDeFirma("validar", "Validar documento", IconShieldCheck, "#signature-launcher-validate", ["firmas", "leer"]),
-      entradaDeFirma("multifirmador", "Multifirmador", IconFiles, "#signature-launcher-multi", ["firmas", "firmar"]),
-      entradaDeFirma("certificados", "Certificados de firma", IconCertificate, "#signature-launcher-certificados", ["firmas", "leer"])
     ]
   },
   {

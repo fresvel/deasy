@@ -158,7 +158,7 @@ Al revés no pasa nunca.
 :::note[El reparto se rehízo el 2026-12-01]
 Hasta esa fecha los roles y permisos de este nivel **se habían generado automáticamente y nunca se
 habían auditado**: 13 roles, 100 permisos y 272 concesiones. El frente F33 los borró y empezó por el
-mínimo privilegio: tres roles, 23 recursos, 68 permisos y 96 concesiones, cada una con su decisión.
+mínimo privilegio: tres roles, 23 recursos, 68 permisos y 81 concesiones, cada una con su decisión.
 El reparto, en [Permisos](/complemento/permisos/); cómo se añade un rol, en
 [Crear un rol](/guias/crear-un-rol/).
 :::

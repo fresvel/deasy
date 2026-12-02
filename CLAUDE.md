@@ -38,7 +38,7 @@ Los usuarios de referencia los crea el bootstrap (`/setup` → «usar datos de e
 - Los marcadores de firma de prueba son fijos y están en dos sitios que van juntos:
   `SystemBootstrapView.vue` y `tests/characterization/setup/bootstrap_system.mjs`.
 - El JWT cambia en cada login y caduca a las 2 h.
-- Los tres entran al espacio de usuario (`/home`, `/perfil` y sus hijas). El router sólo deja fuera a la cuenta que únicamente administra (`AdminSistema` sin el rol `Usuario`), que el bootstrap crea si, sin datos de ejemplo, se responde que no a «Esta cuenta también es de un usuario».
+- Los tres entran al espacio de usuario (`/home`, `/perfil` y sus hijas). El router sólo deja fuera a la cuenta que únicamente administra (rol Administrador sin el rol Usuario: desde F33.P2.T7 el Administrador no tiene permisos de lo propio), que el bootstrap crea si, sin datos de ejemplo, se responde que no a «Esta cuenta también es de un usuario».
 
 ## Monorepo layout
 

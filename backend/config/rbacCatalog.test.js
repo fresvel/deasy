@@ -21,7 +21,8 @@ import {
   ROLE_CATALOG,
   ROLE_PERMISSION_MATRIX,
   SENSITIVE_RESOURCES,
-  TABLE_RESOURCE_MAP
+  TABLE_RESOURCE_MAP,
+  recursosVedadosA
 } from "./rbacCatalog.js";
 import { resolveTableResource } from "./rbacPolicy.js";
 import { COLUMNA_TITULAR } from "../services/auth/AccesosSensiblesService.js";
@@ -101,9 +102,9 @@ describe("el catalogo de D-24 y D-25", () => {
     }
   });
 
-  it("Administrador lo tiene todo (68); Usuario solo lo propio (15); Procesos lo de D-25 (13)", () => {
+  it("Administrador toda la configuracion (53); Usuario solo lo propio (15); Procesos lo de D-25 (13)", () => {
     const cuantas = (rol) => Object.values(ROLE_PERMISSION_MATRIX[rol]).flat().length;
-    assert.equal(cuantas("administrador"), 68);
+    assert.equal(cuantas("administrador"), 53);
     assert.equal(cuantas("usuario"), 15);
     assert.equal(cuantas("procesos"), 13);
     assert.deepEqual(
@@ -124,6 +125,24 @@ describe("el catalogo de D-24 y D-25", () => {
     assert.ok(!ROLE_PERMISSION_MATRIX.procesos.plantillas.includes("codigo"));
     assert.equal(ROLE_PERMISSION_MATRIX.procesos.personas, undefined);
     assert.equal(ROLE_PERMISSION_MATRIX.procesos.ejecucion, undefined);
+  });
+
+  // F33.P2.T7 (ampliacion de D-25): el Administrador solo administra; lo propio sale solo del Usuario.
+  it("el Administrador no tiene NINGUN recurso propio, y lo propio solo lo da el Usuario", () => {
+    const propios = RESOURCE_CATALOG.filter((r) => r.ambito === "propio").map((r) => r.code);
+    for (const recurso of propios) {
+      assert.equal(ROLE_PERMISSION_MATRIX.administrador[recurso], undefined, recurso);
+      assert.deepEqual(rolesCon(recurso, TODAS), ["usuario"], recurso);
+    }
+    assert.deepEqual(recursosVedadosA("administrador").sort(), [...propios].sort());
+    assert.deepEqual(recursosVedadosA("usuario"), []);
+  });
+
+  it("ningun rol tiene en la matriz un recurso que AMBITOS_VEDADOS le veda", () => {
+    for (const [rol, matriz] of Object.entries(ROLE_PERMISSION_MATRIX)) {
+      const vedados = new Set(recursosVedadosA(rol));
+      assert.deepEqual(Object.keys(matriz).filter((recurso) => vedados.has(recurso)), [], rol);
+    }
   });
 
   it("el usuario no lanza procesos (decision 1)", () => {
