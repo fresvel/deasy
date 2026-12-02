@@ -144,6 +144,8 @@ const POR_CLAVE = {
   "firma-invalida": IlusCancel,
   "ver-detalle": IlusViewDetails,
   "buscar": IlusSearch,
+  /* Solicitar firmas (2026-12-02): «ver dónde firma» lleva a la caja en el documento; es buscarla. */
+  "ver-en-documento": IlusSearch,
   /* La zona de soltar dice QUÉ archivo espera. Icons8 no trae iconos de formato, y éstos cuatro
      son la única excepción a su colección: vienen de Material Icon Theme (MIT, ver
      frontend/NOTICE), decisión del dueño del 2026-12-01. El certificado .p12 sigue en Icons8. */

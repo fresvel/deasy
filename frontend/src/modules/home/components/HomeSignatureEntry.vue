@@ -12,28 +12,11 @@
       />
     </section>
 
-    <AppModalShell
-      controlled
+    <ModalSolicitarFirmas
       :open="requestModalOpen"
-      labelled-by="home-signature-request-modal"
-      :imagen="ilustracionDe('solicitar-firmas')"
-      rotulo="Solicitud singular"
-      title="Solicitar firmas"
-      size="xl"
-      dialog-class="max-w-[108rem]"
-      content-class="flex max-h-[calc(100vh-4rem)] flex-col"
-      body-class="flex-1 min-h-0 overflow-y-auto p-0"
+      :archivo="requestFile"
       @close="closeRequestModal"
-    >
-      <div class="flex min-h-0 flex-col px-4 pb-4 pt-2">
-        <FirmarPdf
-          ref="requestModalRef"
-          embedded
-          launcher-mode="request"
-          @request-close="closeRequestModal"
-        />
-      </div>
-    </AppModalShell>
+    />
 
     <ModalMultifirmador
       ref="generalMultiSignerRef"
@@ -166,8 +149,8 @@ import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
-import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import ModalMultifirmador from "@/modules/firmas/components/ModalMultifirmador.vue";
+import ModalSolicitarFirmas from "@/modules/firmas/components/ModalSolicitarFirmas.vue";
 import FirmarPdf from "@/modules/firmas/components/FirmarPdf.vue";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -187,7 +170,7 @@ const requestModalOpen = ref(false);
 const pendingPreparation = ref(false);
 const multiSignerError = ref("");
 const rowActionLoading = ref({});
-const requestModalRef = ref(null);
+const requestFile = ref(null);
 const generalMultiSignerRef = ref(null);
 const multiSignerRef = ref(null);
 
@@ -382,20 +365,19 @@ const closePendingModal = () => {
   pendingModalOpen.value = false;
 };
 
-const openRequestModal = async (files = []) => {
+const openRequestModal = (files = []) => {
   if (!files.length) return;
-  await requestModalRef.value?.resetToStart?.();
-  await requestModalRef.value?.openSingleFlowWithFiles?.(files, "request");
+  requestFile.value = files[0];
   requestModalOpen.value = true;
 };
 
 const closeRequestModal = () => {
   requestModalOpen.value = false;
-  requestModalRef.value?.resetToStart?.();
+  requestFile.value = null;
 };
 
-const handleOpenRequestModal = async (payload = {}) => {
-  await openRequestModal(Array.isArray(payload?.files) ? payload.files : []);
+const handleOpenRequestModal = (payload = {}) => {
+  openRequestModal(Array.isArray(payload?.files) ? payload.files : []);
 };
 
 const openGeneralMultiSignerModal = async (payload = {}) => {

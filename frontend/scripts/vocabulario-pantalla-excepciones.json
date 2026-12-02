@@ -13,12 +13,6 @@
     "  · una frase falsa que no use ninguna palabra retirada. Esto reduce el hueco; no lo cierra."
   ],
   "frases": {
-    "Solicitud singular": {
-      "motivo": "VERBO: distingue pedir firma de a un documento frente al lote. No nombra una fila.",
-      "ficheros": [
-        "src/modules/home/components/HomeSignatureEntry.vue"
-      ]
-    },
     "solicitud de equipo": {
       "motivo": "EJEMPLO de titulo que el usuario teclea en el campo («Ej. Memorando interno, solicitud de equipo…»). Es su castellano, no nuestro vocabulario.",
       "ficheros": [

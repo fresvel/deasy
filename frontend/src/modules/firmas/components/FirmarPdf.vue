@@ -49,7 +49,6 @@
             Eliminar
           </AppButton>
           <AppButton
-            v-if="!requestMode"
             variant="primary-outline"
             @click="submitTokenAction"
           >
@@ -59,9 +58,8 @@
             variant="primary-outline"
             @click="submitAction"
           >
-            <IconSignature v-if="!requestMode" class="w-5 h-5" stroke-width="2" />
-            <IconSend v-else class="w-5 h-5" stroke-width="2" />
-            {{ requestMode ? 'Enviar' : 'Firmar' }}
+            <IconSignature class="w-5 h-5" stroke-width="2" />
+            Firmar
           </AppButton>
         </div>
       </div>
@@ -326,96 +324,6 @@
   </AppModalShell>
 
   <AppModalShell
-    ref="assignSignerModal"
-    labelled-by="assign-signer-title"
-    title="Asignar firmante"
-    size="lg"
-    dialog-class="items-center"
-    content-class="shadow border-0"
-    body-class="pt-4"
-  >
-    <div class="flex flex-col gap-4">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="flex flex-col md:col-span-2">
-          <label :for="fieldId('signerinput')" class="deasy-form-label">Buscar</label>
-          <input :id="fieldId('signerinput')" v-model="signerInput" type="text" class="deasy-control" placeholder="Nombre o correo (al menos dos letras)" />
-        </div>
-        <div class="flex flex-col">
-          <label :for="fieldId('signerunittypefilter')" class="deasy-form-label">Tipo de unidad</label>
-          <select :id="fieldId('signerunittypefilter')" v-model="signerUnitTypeFilter" class="deasy-control deasy-control--select">
-            <option value="">Todos</option>
-            <option v-for="option in signerUnitTypeOptions" :key="option.id" :value="String(option.id)">
-              {{ option.label || option.name }}
-            </option>
-          </select>
-        </div>
-        <div class="flex flex-col">
-          <label :for="fieldId('signerunitfilter')" class="deasy-form-label">Unidad</label>
-          <select :id="fieldId('signerunitfilter')" v-model="signerUnitFilter" class="deasy-control deasy-control--select" :disabled="!signerUnitTypeFilter || isLoadingSignerOptions">
-            <option value="">Todas</option>
-            <option v-for="option in signerUnitOptions" :key="option.id" :value="String(option.id)">
-              {{ option.label || option.name }}
-            </option>
-          </select>
-        </div>
-        <div class="flex flex-col">
-          <label :for="fieldId('signercargofilter')" class="deasy-form-label">Cargo</label>
-          <select :id="fieldId('signercargofilter')" v-model="signerCargoFilter" class="deasy-control deasy-control--select" :disabled="isLoadingSignerOptions">
-            <option value="">Todos</option>
-            <option v-for="option in signerCargoOptions" :key="option.id" :value="String(option.id)">
-              {{ option.label || option.name }}
-            </option>
-          </select>
-        </div>
-        <div class="flex items-end justify-end">
-          <AppButton variant="primary-outline" class-name="w-full md:w-auto" @click="clearSignerFilters">
-            Limpiar filtros
-          </AppButton>
-        </div>
-      </div>
-
-      <div class="deasy-card mt-2 min-h-65 max-h-90 overflow-y-auto p-2 custom-scrollbar">
-        <div v-if="isSearchingUsers" class="text-muted text-sm text-center py-10 font-medium">Buscando usuarios...</div>
-        <!-- Resultados de un buscador mientras se escribe: el vacío va sin imagen (criterio de `AppEmpty`). -->
-        <AppEmpty v-else-if="userResults.length === 0" :icon="false">
-          Sin resultados. Escribe al menos dos letras del nombre o del correo, o elige un filtro.
-        </AppEmpty>
-        <div v-else class="flex flex-col gap-2">
-          <button
-            v-for="user in userResults"
-            :key="user.id"
-            type="button"
-            class="deasy-picker deasy-picker--flat flex-col items-start"
-            :class="[selectedSigner?.id === user.id ? 'deasy-elegible--activa' : '']"
-            @click="selectSigner(user)"
-          >
-            <div class="font-semibold text-strong text-sm flex items-center justify-between w-full gap-3">
-              <span>{{ user.first_name }} {{ user.last_name }}</span>
-              <AppTag v-if="selectedSigner?.id === user.id" variant="info">Seleccionado</AppTag>
-            </div>
-            <div class="text-xs text-muted mt-1 flex flex-wrap items-center gap-2">
-              <span>{{ user.email }}</span>
-            </div>
-            <div v-if="user.unit_name || user.cargo_name" class="text-xs text-icon mt-2 flex flex-wrap gap-2">
-              <span v-if="user.unit_name" class="deasy-card px-2 py-1">{{ user.unit_name }}</span>
-              <span v-if="user.cargo_name" class="deasy-card px-2 py-1">{{ user.cargo_name }}</span>
-            </div>
-          </button>
-        </div>
-      </div>
-      <p v-if="userSearchError" class="text-danger text-sm font-medium mt-1 mb-0">{{ userSearchError }}</p>
-    </div>
-    <template #footer>
-      <AppButton variant="danger-outline" data-modal-dismiss>
-        Cancelar
-      </AppButton>
-      <AppButton variant="primary-outline" @click="confirmSigner">
-        Guardar y Asignar
-      </AppButton>
-    </template>
-  </AppModalShell>
-
-  <AppModalShell
     ref="confirmDeleteModal"
     labelled-by="confirm-delete-signature-title"
     title="Eliminar firma" :imagen="ilustracionDe('advertencia')"
@@ -600,13 +508,12 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
   import { onMounted, onBeforeUnmount, ref, watch, nextTick, computed, defineExpose, defineProps, defineEmits, useId } from "vue";
-  import axios from '@/core/services/httpClient';
   import { pdfjsLib } from '@/core/utils/pdfjsSetup';
   import { Modal } from '@/shared/utils/modalController';
   import { abrirBlobEnPestana, guardarBlob, nombreDeContentDisposition } from '@/shared/utils/descarga.js';
   import { getFileNameFromPath } from '@/shared/utils/filePath.js';
   import { pedirFirmado, urlDeFirmado } from '@/shared/utils/firmado.js';
-  import { IconArrowLeft, IconEraser, IconSearch, IconSend, IconSignature, IconX } from "@tabler/icons-vue";
+  import { IconArrowLeft, IconEraser, IconSearch, IconSignature, IconX } from "@tabler/icons-vue";
   import { API_ROUTES } from '@/core/config/apiConfig';
   import { storeUser } from '@/core/utils/accessControl.js';
   // Sólo las dos reglas puras: el firmador no pinta la foto y refresca el perfil con su propia condición.
@@ -638,39 +545,28 @@ const fieldId = (name) => `${uid}-${name}`;
     multiOnly: {
       type: Boolean,
       default: false
-    },
-    launcherMode: {
-      type: String,
-      default: "all"
     }
   });
-  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'request-close', 'open-home-pending', 'open-general-multisigner', 'open-request-modal', 'multi-header-update']);
+  const emit = defineEmits(['workflow-signed', 'batch-finished', 'close-multi', 'open-home-pending', 'open-general-multisigner', 'open-request-modal', 'multi-header-update']);
 
-  const normalizedLauncherMode = computed(() => String(props.launcherMode || "all").trim().toLowerCase());
-  const canShowLauncher = (mode) => {
-    const normalizedMode = String(mode || "").trim().toLowerCase();
-    if (!normalizedMode) return false;
-    if (normalizedLauncherMode.value === "all") return true;
-    return normalizedLauncherMode.value === normalizedMode;
-  };
   /* Las tarjetas del centro de firmas, en orden. Las que aceptan un PDF y las que abren algo. */
   const lanzadores = computed(() => [
     { key: "request", modo: "request", id: "signature-launcher-request", pdf: true, titulo: "Solicitar firmas",
       ayuda: "Envía el documento a otros usuarios. Arrastra y suelta o selecciona un PDF.", ilustracion: "solicitar-firmas",
-      inputId: "request-pdf-input", visible: canShowLauncher("request") },
+      inputId: "request-pdf-input", visible: !props.embedded },
     { key: "validate", modo: "validate", id: "signature-launcher-validate", pdf: true, titulo: "Validar documento",
       ayuda: "Verifica firmas y estado del documento. Arrastra y suelta o selecciona un PDF.", ilustracion: "validar-documento",
-      inputId: "validate-pdf-input", visible: canShowLauncher("validate") },
+      inputId: "validate-pdf-input", visible: true },
     { key: "multi", modo: "multi", id: "signature-launcher-multi", pdf: true, titulo: "Multifirmador",
       ayuda: "Haz clic para elegir PDFs o arrastra una carpeta (solo PDFs); se conserva su estructura interna.",
-      ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: canShowLauncher("multi") },
-    { key: "certificados", id: "signature-launcher-certificados", certificados: true, visible: !props.embedded && canShowLauncher("certificados") },
+      ilustracion: "multifirmador", inputId: "multi-pdf-input", multiple: true, visible: true },
+    { key: "certificados", id: "signature-launcher-certificados", certificados: true, visible: !props.embedded },
     /* «Turnos recibidos» y «Bandeja de pendientes» abrían el mismo modal: son una (F32.P3.T7). */
     /* «Buscar en BD» abría el multifirmador con todos los turnos: la misma puerta que «Turnos por
        firmar» → marcar → «Enviar al multifirmador». Se retiró (F32.P3.T9). */
     { key: "pending", id: "signature-launcher-pending", titulo: "Turnos por firmar",
       ayuda: "Revisa, filtra y elige los documentos que esperan tu firma.", ilustracion: "turnos-recibidos",
-      visible: !props.embedded && canShowLauncher("pending") }
+      visible: !props.embedded }
   ].filter((item) => item.visible));
 
   const seccionesDeFirma = computed(() => [
@@ -757,28 +653,14 @@ const fieldId = (name) => `${uid}-${name}`;
   const uploadedFiles = ref([]);
   const uploadError = ref('');
   const pdfReady = ref(false);
-  const requestMode = ref(false);
   const workspaceMode = ref('single');
   const deleteModal = ref(null);
-  const assignSignerModal = ref(null);
   const confirmDeleteModal = ref(null);
   const signCertModal = ref(null);
   const signResultModal = ref(null);
   const validacionDocumento = ref(null);
   const certificatesManagerModal = ref(null);
   const certificatesPanelRef = ref(null);
-  const signerInput = ref('');
-  const userResults = ref([]);
-  const userSearchError = ref('');
-  const isSearchingUsers = ref(false);
-  const selectedSigner = ref(null);
-  const signerUnitTypeFilter = ref('');
-  const signerUnitFilter = ref('');
-  const signerCargoFilter = ref('');
-  const signerUnitTypeOptions = ref([]);
-  const signerUnitOptions = ref([]);
-  const signerCargoOptions = ref([]);
-  const isLoadingSignerOptions = ref(false);
   const currentUser = ref(null);
   const fields = ref([]);
   const tokenPreviewFields = ref([]);
@@ -801,9 +683,7 @@ const fieldId = (name) => `${uid}-${name}`;
   let viewport = null;
   const pdfScale = ref(1.75); 
   let deleteModalInstance = null;
-  let assignSignerModalInstance = null;
   let confirmDeleteModalInstance = null;
-  let searchTimeout = null;
   let resizeObserver = null;
   let resizeTimer = null;
   let lastContainerWidth = null;
@@ -963,11 +843,7 @@ const fieldId = (name) => `${uid}-${name}`;
     const box = createBox(left, top, presetWidth, presetHeight);
     updateCoordinates(left, top, left + presetWidth, top + presetHeight, rect.height);
     activeBox = box;
-    if (requestMode.value) {
-      openAssignSignerModal();
-    } else {
-      saveFieldWithSigner(currentUser.value);
-    }
+    saveFieldWithSigner(currentUser.value);
   };
 
   const isMouseOverPdf = ref(false);
@@ -1021,10 +897,6 @@ const fieldId = (name) => `${uid}-${name}`;
     if (!isDragging) return;
     isDragging = false;
     if (!activeBox || !lastSelection.value) return;
-    if (requestMode.value) {
-      openAssignSignerModal();
-      return;
-    }
     saveFieldWithSigner(currentUser.value);
   };
 
@@ -1040,9 +912,6 @@ const fieldId = (name) => `${uid}-${name}`;
     registerEvents();
     if (deleteModal.value?.el) {
       deleteModalInstance = Modal.getOrCreateInstance(deleteModal.value.el);
-    }
-    if (assignSignerModal.value?.el) {
-      assignSignerModalInstance = Modal.getOrCreateInstance(assignSignerModal.value.el);
     }
     if (confirmDeleteModal.value?.el) {
       confirmDeleteModalInstance = Modal.getOrCreateInstance(confirmDeleteModal.value.el);
@@ -1095,28 +964,7 @@ const fieldId = (name) => `${uid}-${name}`;
     }
   });
 
-  const scheduleUserSearch = () => {
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
-    }
-    searchTimeout = setTimeout(() => {
-      fetchUsers(signerInput.value);
-    }, 300);
-  };
 
-  watch(signerInput, () => {
-    scheduleUserSearch();
-  });
-
-  watch([signerUnitFilter, signerCargoFilter], () => {
-    fetchUsers(signerInput.value);
-  });
-
-  watch(signerUnitTypeFilter, async () => {
-    signerUnitFilter.value = '';
-    await loadSignerUnitOptions();
-    fetchUsers(signerInput.value);
-  });
   
 
 
@@ -1219,7 +1067,7 @@ const fieldId = (name) => `${uid}-${name}`;
       lastFieldId.value = null;
     };
 
-    const loadPdfFromFile = async (file, mode = 'sign') => {
+    const loadPdfFromFile = async (file) => {
       resetPdfState();
       fields.value = [];
       tokenPreviewFields.value = [];
@@ -1229,7 +1077,6 @@ const fieldId = (name) => `${uid}-${name}`;
       clearAllBoxes();
       selectedField.value = null;
       filterPage.value = 'all';
-      requestMode.value = mode === 'request';
       try {
         const fileBuffer = await file.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({
@@ -1250,7 +1097,7 @@ const fieldId = (name) => `${uid}-${name}`;
       }
     };
 
-    const loadPdfFromRemotePath = async (objectPath, mode = 'sign') => {
+    const loadPdfFromRemotePath = async (objectPath) => {
       if (!objectPath) {
         workflowPdfStatus.value = {
           type: 'info',
@@ -1296,7 +1143,7 @@ const fieldId = (name) => `${uid}-${name}`;
           { type: 'application/pdf' }
         );
         uploadedFiles.value = [{ content: remoteFile, isRenaming: false, name: remoteFile.name }];
-        await loadPdfFromFile(remoteFile, mode);
+        await loadPdfFromFile(remoteFile);
         workflowPdfStatus.value = {
           type: 'success',
           message: 'El PDF del entregable se precargó correctamente.'
@@ -1347,7 +1194,7 @@ const fieldId = (name) => `${uid}-${name}`;
         return;
       }
       const file = pdfFiles[0];
-      if (!props.embedded && mode === 'request') {
+      if (mode === 'request') {
         emit('open-request-modal', { files: [file], mode });
         return;
       }
@@ -1357,7 +1204,7 @@ const fieldId = (name) => `${uid}-${name}`;
         return;
       }
       uploadedFiles.value = [{ content: file, isRenaming: false, name: file.name }];
-      return loadPdfFromFile(file, mode);
+      return loadPdfFromFile(file);
     };
 
     const onPdfDropFiles = (files, mode) => {
@@ -1371,79 +1218,6 @@ const fieldId = (name) => `${uid}-${name}`;
         return;
       }
       workspaceMode.value = 'single';
-    };
-
-    const loadSignerFilterOptions = async () => {
-      isLoadingSignerOptions.value = true;
-      try {
-        const { data } = await axios.get(API_ROUTES.SIGN_SIGNER_FILTERS);
-        signerUnitTypeOptions.value = data?.unitTypes || [];
-        signerCargoOptions.value = data?.cargos || [];
-      } catch (error) {
-        // Los desplegables quedan vacíos, que se ve igual que "no hay tipos de unidad ni
-        // cargos configurados": sin traza no había forma de distinguir el fallo del vacío.
-        console.error('No se pudieron cargar los filtros de firmantes:', error);
-        signerUnitTypeOptions.value = [];
-        signerCargoOptions.value = [];
-      } finally {
-        isLoadingSignerOptions.value = false;
-      }
-    };
-
-    const loadSignerUnitOptions = async () => {
-      if (!signerUnitTypeFilter.value) {
-        signerUnitOptions.value = [];
-        return;
-      }
-      isLoadingSignerOptions.value = true;
-      try {
-        const response = await axios.get(API_ROUTES.SIGN_SIGNER_FILTER_UNITS, {
-          params: { unit_type_id: signerUnitTypeFilter.value }
-        });
-        signerUnitOptions.value = response.data || [];
-      } catch (error) {
-        // Mismo caso que loadSignerFilterOptions: la lista vacía no distingue "ese tipo de
-        // unidad no tiene unidades" de "la petición falló".
-        console.error('No se pudieron cargar las unidades del filtro de firmantes:', error);
-        signerUnitOptions.value = [];
-      } finally {
-        isLoadingSignerOptions.value = false;
-      }
-    };
-
-    const fetchUsers = async (term) => {
-      isSearchingUsers.value = true;
-      userSearchError.value = '';
-      try {
-        // El buscador mínimo de firmas (F33.P2.T5): nombre, correo, cargo y unidad, nada más. Sin dos
-        // letras ni un filtro responde una lista vacía; el criterio vive en el backend.
-        const params = new URLSearchParams({
-          search: term || '',
-          limit: '20'
-        });
-        if (signerUnitTypeFilter.value) {
-          params.set('unit_type_id', signerUnitTypeFilter.value);
-        }
-        if (signerUnitFilter.value) {
-          params.set('unit_id', signerUnitFilter.value);
-        }
-        if (signerCargoFilter.value) {
-          params.set('cargo_id', signerCargoFilter.value);
-        }
-        const { data } = await axios.get(API_ROUTES.SIGN_SIGNER_CANDIDATES, { params: Object.fromEntries(params) });
-        userResults.value = Array.isArray(data) ? data : [];
-      } catch {
-        userSearchError.value = 'No se pudo buscar firmantes.';
-        userResults.value = [];
-      } finally {
-        isSearchingUsers.value = false;
-      }
-    };
-
-    const selectSigner = (user) => {
-      selectedSigner.value = user;
-      signerInput.value = user?.email || '';
-      userSearchError.value = '';
     };
 
     const buildResolvedSigner = (signer) => {
@@ -1535,16 +1309,11 @@ const fieldId = (name) => `${uid}-${name}`;
     };
 
     const submitAction = () => {
-      if (requestMode.value) {
-        console.log('Enviar turnos de firma');
-        return;
-      }
       signMode.value = 'coordinates';
       openSignCertModal();
     };
 
     const submitTokenAction = async () => {
-      if (requestMode.value) return;
       const previewFields = await buildTokenPreviewFields();
       if (!previewFields.length) {
         signMode.value = 'coordinates';
@@ -1660,14 +1429,6 @@ const fieldId = (name) => `${uid}-${name}`;
     };
 
     const goBackToStart = () => {
-      if (
-        props.embedded
-        && !isEmbeddedWorkflowMode.value
-        && normalizedLauncherMode.value === 'request'
-      ) {
-        emit('request-close');
-        return;
-      }
       if (isEmbeddedWorkflowMode.value) {
         uploadedFiles.value = [];
         uploadError.value = '';
@@ -1719,43 +1480,6 @@ const fieldId = (name) => `${uid}-${name}`;
       removeField(pendingDeleteFieldId.value);
       pendingDeleteFieldId.value = null;
       confirmDeleteModalInstance?.hide();
-    };
-
-    const openAssignSignerModal = () => {
-      if (!assignSignerModal.value?.el) return;
-      signerInput.value = '';
-      userSearchError.value = '';
-      selectedSigner.value = null;
-      signerUnitTypeFilter.value = '';
-      signerUnitFilter.value = '';
-      signerCargoFilter.value = '';
-      signerUnitOptions.value = [];
-      loadSignerFilterOptions();
-      assignSignerModalInstance = Modal.getOrCreateInstance(assignSignerModal.value.el);
-      assignSignerModalInstance.show();
-      fetchUsers('');
-    };
-
-    const clearSignerFilters = () => {
-      signerInput.value = '';
-      signerUnitTypeFilter.value = '';
-      signerUnitFilter.value = '';
-      signerCargoFilter.value = '';
-      signerUnitOptions.value = [];
-      fetchUsers('');
-    };
-
-  const confirmSigner = () => {
-      if (!activeBox || !lastSelection.value) {
-        userSearchError.value = 'Selecciona un area de firma antes de asignar.';
-        return;
-      }
-      if (!selectedSigner.value) {
-        userSearchError.value = 'Selecciona un usuario de la lista.';
-        return;
-      }
-      saveFieldWithSigner(selectedSigner.value);
-      assignSignerModalInstance?.hide();
     };
 
   const getAuthHeaders = () => {
@@ -2261,16 +1985,6 @@ const fieldId = (name) => `${uid}-${name}`;
       clearAllBoxes();
       selectedField.value = null;
       filterPage.value = 'all';
-      signerInput.value = '';
-      signerUnitTypeFilter.value = '';
-      signerUnitFilter.value = '';
-      signerCargoFilter.value = '';
-      signerUnitTypeOptions.value = [];
-      signerUnitOptions.value = [];
-      signerCargoOptions.value = [];
-      userResults.value = [];
-      userSearchError.value = '';
-      selectedSigner.value = null;
       selectedCertificateId.value = null;
       availableCertificates.value = [];
       certPassword.value = '';
@@ -2322,10 +2036,9 @@ const fieldId = (name) => `${uid}-${name}`;
       multiBatchRequest.value = null;
       activeMultiBatchJob.value = null;
       activeMultiBatchJobId.value = '';
-      requestMode.value = false;
       workspaceMode.value = 'single';
       if (payload.preloadPdfPath) {
-        loadPdfFromRemotePath(payload.preloadPdfPath, 'sign');
+        loadPdfFromRemotePath(payload.preloadPdfPath);
       }
       multiSignerSeedFiles.value = [];
       multiSignerSeedDocuments.value = [];
@@ -2338,16 +2051,12 @@ const fieldId = (name) => `${uid}-${name}`;
       signError.value = '';
       signResultMessage.value = '';
       if (workflowSignContext.value?.preloadPdfPath) {
-        loadPdfFromRemotePath(workflowSignContext.value.preloadPdfPath, 'sign');
+        loadPdfFromRemotePath(workflowSignContext.value.preloadPdfPath);
       }
     };
 
     const openMultiSignerWithFiles = (files = [], options = {}) => {
       return onAddFiles(files, 'multi', options);
-    };
-
-    const openSingleFlowWithFiles = (files = [], mode = 'request') => {
-      return onAddFiles(files, mode);
     };
 
     const multiPrevDocument = () => multiSignerPanelRef.value?.prevDocument?.();
@@ -2361,7 +2070,6 @@ const fieldId = (name) => `${uid}-${name}`;
       resetToStart,
       initializeWorkflowSignatureSession,
       openMultiSignerWithFiles,
-      openSingleFlowWithFiles,
       multiPrevDocument,
       multiNextDocument,
       multiPrevPage,
