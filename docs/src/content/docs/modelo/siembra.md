@@ -1,6 +1,6 @@
 ---
 title: "La siembra: de qué parte un sistema vacío"
-description: "Qué construye el arranque de una instalación virgen: siete eslabones que son, en miniatura, la cadena entera del modelo."
+description: "Qué construye el arranque de una instalación virgen: seis eslabones que son, en miniatura, la cadena entera del modelo."
 sidebar:
   label: "1 · La siembra"
   order: 1
@@ -8,7 +8,7 @@ sidebar:
 
 Una instalación nueva de Deasy no tiene nada. El arranque no siembra datos de prueba sueltos:
 **construye el ejemplo mínimo completo de la cadena entera**, y por eso es el mejor sitio para
-empezar a entenderla. Hace siete cosas, en este orden, y cada una es un eslabón.
+empezar a entenderla. Hace seis cosas, en este orden, y cada una es un eslabón.
 
 :::note[Esto no es la casilla de «datos de ejemplo»]
 
@@ -32,31 +32,30 @@ dentro de **una sola transacción**: si algo falla, no queda medio sembrado.
 
 3. **Le da una configuración activa** (`process_definition_versions`, versión `1.0.0`, con
    `status = 'active'`), que es la versión concreta de sus reglas.
-4. **Registra el primer generador del catálogo** (`generadores_de_documento`, de `tipo = 'latex'`):
-   el paquete base del que nacen las plantillas, con su maqueta y su contrato de campos. Es la
-   «semilla» de siempre; lo que cambió en el frente 23 es que ya no es *el* mecanismo sino *uno* de
-   los generadores posibles. Los campos que declara su `schema.json` **se quedan en el fichero**: la
-   tabla que los reflejaba se retiró por no tener ningún consumidor.
-5. **Crea el entregable y su primera edición publicada** (`catalogo_documental` + `ediciones` con
+4. **Crea el entregable y su primera edición publicada** (`catalogo_documental` + `ediciones` con
    `lifecycle_state = 'published'`). Aquí aparece la distinción que gobierna todo lo documental: el
-   entregable es el *título del libro*, la edición es *una impresión concreta* de ese libro. A
-   continuación publica los objetos del seed en el almacén, en dos destinos: el catálogo `Seeds/` y el
-   artefacto instanciado en `System/`.
-6. **Vincula la configuración con esa edición** (`vinculos`) en modo
+   entregable es el *título del libro*, la edición es *una impresión concreta* de ese libro. El
+   entregable se llama «Documento libre» y su edición nace sin
+   generador (`generador_id` vacío), sin archivos (`available_formats` vacío) y sin objetos en el
+   almacén. Significa «documento libre, sin papel de partida»: lo que se pide viaja como
+   instrucciones del entregable (`task_items.instructions`).
+5. **Vincula la configuración con esa edición** (`vinculos`) en modo
    **`routed`**: quien lo use define sobre la marcha quién entrega y quién firma. Por eso este paso
    **no siembra ningún flujo**.
-7. **Crea el periodo «Permanente»** (`terms`, del tipo `PERM`), lo declara como tipo de periodo de la
+6. **Crea el periodo «Permanente»** (`terms`, del tipo `PERM`), lo declara como tipo de periodo de la
    configuración (`process_definition_period_types`) y añade una regla de reparto
    con la política `all_matches` de su línea —que nace sin acotar, `all_units`—, para que el proceso
    pueda dispararse en cualquier momento y para cualquiera.
 
-Si esos siete pasos te resultan claros, el resto de estas páginas es el detalle de cada uno.
+Si esos seis pasos te resultan claros, el resto de estas páginas es el detalle de cada uno.
 
-:::caution[La publicación en el almacén puede abortar el arranque entero]
+:::note[La siembra no escribe en el almacén ni registra generadores]
 
-El paso 5 propaga el error si el almacén no está o el seed no viene empaquetado, y con la transacción
-abierta eso deshace todo lo anterior. Es deliberado: lo contrario dejaría filas de
-`ediciones` apuntando a objetos que no existen. Todos los pasos son idempotentes, así que
-repetir el arranque sobre lo ya sembrado no duplica nada.
+La siembra sólo escribe filas. El catálogo `generadores_de_documento` nace vacío: un generador es un
+servicio que el administrador registra cuando existe el primero. Todos los pasos son idempotentes,
+así que repetir el arranque sobre lo ya sembrado no duplica nada.
+
+Hasta el 2026-12-03 el arranque registraba un generador LaTeX y subía su paquete al almacén. Ese
+paquete está hoy en `reservado/editor-informes/` y nada del sistema lo lee.
 
 :::

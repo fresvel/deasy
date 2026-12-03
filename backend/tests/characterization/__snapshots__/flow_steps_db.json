@@ -126,7 +126,7 @@
     {
       "accion": "entrega",
       "code": null,
-      "deliverable_code": "tpl_informe_general",
+      "deliverable_code": "tpl_documento_libre",
       "id": "<normalized>",
       "item_mode": "routed",
       "lifecycle_state": "retired",
@@ -153,7 +153,7 @@
     {
       "accion": "firma",
       "code": "firma_1",
-      "deliverable_code": "tpl_informe_general",
+      "deliverable_code": "tpl_documento_libre",
       "id": "<normalized>",
       "item_mode": "routed",
       "lifecycle_state": "retired",

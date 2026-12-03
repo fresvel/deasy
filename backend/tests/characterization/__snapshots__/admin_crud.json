@@ -321,19 +321,8 @@
   "list_generadores_de_documento": {
     "status": 200,
     "isArray": true,
-    "count": 1,
-    "itemKeys": [
-      "code",
-      "created_at",
-      "description",
-      "destino",
-      "id",
-      "is_active",
-      "nombre",
-      "preview_path",
-      "source_path",
-      "tipo"
-    ]
+    "count": 0,
+    "itemKeys": []
   },
   "list_lineas": {
     "status": 200,
@@ -641,7 +630,7 @@
   "pertenencia_vinculo_de_otro_proceso": {
     "status": 400,
     "body": {
-      "message": "El entregable \"tpl_informe_general\" ya se usa en otro proceso y no se puede vincular aqui. Crea o usa un entregable propio de este proceso."
+      "message": "El entregable \"tpl_documento_libre\" ya se usa en otro proceso y no se puede vincular aqui. Crea o usa un entregable propio de este proceso."
     }
   },
   "principal_emails_degrada_anterior": {

@@ -50,7 +50,7 @@ Las tres colas: `deasy.sign.request`, `deasy.sign.validate.request` y el prefijo
 
 | **Bucket**           | **Variable de entorno**     | **Contenido**             |
 |:---------------------|:----------------------------|:--------------------------|
-| `deasy-templates`    | `ALMACEN_TEMPLATES_BUCKET`    | plantillas y semillas     |
+| `deasy-templates`    | `ALMACEN_TEMPLATES_BUCKET`    | plantillas                |
 | `deasy-documents`    | `ALMACEN_DOCUMENTS_BUCKET`    | documentos generados      |
 | `deasy-dossier`      | `ALMACEN_DOSSIER_BUCKET`      | respaldos del CV personal |
 | `deasy-spool`        | `ALMACEN_SPOOL_BUCKET`        | area temporal de firma    |

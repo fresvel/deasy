@@ -127,8 +127,13 @@ export default class TemplateArtifactService {
     // el propio backend, así que un JSON roto es corrupción del paquete, no una entrada del usuario.
     // La clave se DERIVA del prefijo (frente 23, F4.2): `schema_object_key` era una columna que
     // guardaba exactamente esto. Ver `schemaObjectKeyForPrefix` en `artifacts.js`.
+    //
+    // UNA EDICION SIN ARCHIVOS no tiene `schema.json` que leer, y no es un fallo: es el documento
+    // libre del Proceso por defecto (D-42). Lo dice la fila (`available_formats` vacio), no un
+    // objeto que falta: asi el «vacio» no tapa un error del almacen, que sigue subiendo.
+    const sinArchivos = !Object.keys(parseAvailableFormats(artifact.available_formats)).length;
     const schemaObjectKey = schemaObjectKeyForPrefix(artifact.base_object_prefix);
-    const schemaText = await this._readObjectAsText(bucket, schemaObjectKey);
+    const schemaText = sinArchivos ? "{}" : await this._readObjectAsText(bucket, schemaObjectKey);
     let schema;
     try {
       schema = JSON.parse(schemaText || "{}");
@@ -398,8 +403,11 @@ export default class TemplateArtifactService {
     }
 
     // Copia los objetos de la versión actual a la nueva ruta en el almacén.
+    // Una edicion sin archivos (el documento libre, D-42) no tiene nada que copiar, y su version
+    // siguiente nace igual. Que falten objetos solo es un error si la fila dice que los hay.
     const objectNames = await listAlmacenObjects(bucket, oldPrefix, true);
-    if (!objectNames.length) {
+    const declaraArchivos = Object.keys(parseAvailableFormats(artifact.available_formats)).length > 0;
+    if (!objectNames.length && declaraArchivos) {
       throw new Error("La versión actual no tiene objetos en el almacén para clonar.");
     }
     for (const objectName of objectNames) {

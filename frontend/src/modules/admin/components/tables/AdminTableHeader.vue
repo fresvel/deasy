@@ -23,12 +23,6 @@
           <strong class="text-icon">Sólo consulta.</strong> {{ table.soloConsulta }}
         </span>
         <AdminButton
-          v-if="isGeneradoresTable && canUpdate"
-          variant="neutral-outline" icon-only title="Sincronizar generadores" aria-label="Sincronizar generadores"
-          :disabled="!table || loading"
-          @click="$emit('sync-template-seeds')"
-        ><font-awesome-icon icon="rotate-right" class="mr-2" /></AdminButton>
-        <AdminButton
           v-if="canCreate"
           variant="primary-outline"
           size="md"
@@ -89,10 +83,6 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  isGeneradoresTable: {
-    type: Boolean,
-    default: false
-  },
   isProcessDefinitionsTable: {
     type: Boolean,
     default: false
@@ -109,7 +99,6 @@ const props = defineProps({
 
 defineEmits([
   "go-back",
-  "sync-template-seeds",
   "create"
 ]);
 

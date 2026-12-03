@@ -183,7 +183,7 @@ era «la serie», que admitía un eje **o** el otro; la línea lleva los dos.
 | `terms` | Los periodos concretos: «2026-1», «2026-2», «Permanente», con sus fechas |
 | `catalogo_documental` | **El entregable como obra**: «Informe de Gestión Docente». Es el título, no el archivo |
 | `ediciones` | **Las ediciones de esa obra.** La versión 3 del informe. Es lo que de verdad se rellena |
-| `generadores_de_documento` | **Quién produce el PDF**: el paquete LaTeX de arranque que trae el sistema, o un servicio al que se le pide |
+| `generadores_de_documento` | **Quién produce el PDF**: un servicio al que se le pide, registrado por el administrador. Nace vacía, y una edición puede no tener generador |
 | `vinculos` | **Qué ediciones produce este proceso**, y en qué modo: una sola, varias copias, o definida al momento |
 
 :::note[Los tres modos de un entregable]

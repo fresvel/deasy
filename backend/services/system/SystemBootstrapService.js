@@ -1,11 +1,6 @@
 import bcrypt from "bcrypt";
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { getPostgresPool } from "../../config/postgres.js";
-import { almacenClient, ensureBucketExists, statAlmacenObject } from "../storage/almacen_service.js";
-import { ALMACEN_TEMPLATES_BUCKET } from "../admin/kernel/constants.js";
 import { seedGenericCatalog } from "./genericCatalog.js";
 import { PAISES, PROVINCIAS_EC, CANTONES_EC, PARROQUIAS_EC } from "../../dominios/organizacion/index.js";
 import { TelefonoService, EmailService, DocumentoIdentidadService } from "../../dominios/identidad/index.js";
@@ -655,10 +650,11 @@ const ensureBootstrapUnit = async (connection) => {
 };
 
 // Proceso por defecto 'default': paraguas de tareas libres / no clasificadas.
-// Su plantilla base NACE DE UN SEED real (contrato latex/jinja2 + schema), empaquetado dentro del backend
-// en services/system/seeds/informe-general. El bootstrap lo publica al almacén (catálogo Seeds/ + artifact
-// instanciado System/) y registra la fila generadores_de_documento + ediciones. El flujo de entrega queda
-// simple (1 paso: el dueño llena) y la firma ad-hoc, para ser robusto en instalación virgen.
+// Su plantilla es un DOCUMENTO LIBRE (D-42): no trae papel que descargar ni generador que lo
+// produzca (D-41). Existe para que todo entregable tenga plantilla; lo que se pide viaja como
+// instrucciones del entregable. Hasta el 2026-12-03 nacia de un paquete LaTeX que el arranque
+// subia al almacen y registraba como generador; nadie lo leia, y se retiro entero. El paquete
+// queda reservado en `reservado/editor-informes/`, fuera de lo que el sistema ejecuta.
 const DEFAULT_PROCESS_SLUG = "default";
 const DEFAULT_PROCESS_NAME = "Proceso por defecto";
 // AQUI HABIA UN SEGUNDO CONSTANTE, `DEFAULT_VARIATION = "general"`, Y ERA UN DEFECTO.
@@ -675,18 +671,10 @@ const PERMANENT_TERM_NAME = "Permanente";
 const PERMANENT_TERM_START = "1900-01-01";
 const PERMANENT_TERM_END = "9999-12-31";
 
-// Seed base "informe-general" empaquetado y autocontenido en el backend (contrato latex/jinja2 + schema).
-const BASE_SEED_TYPE = "latex";
-const BASE_SEED_NAME = "informe-general";
-const BASE_SEED_CODE = `${BASE_SEED_TYPE}/${BASE_SEED_NAME}`;
-const BASE_SEED_DISPLAY = "Informe general";
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const BASE_SEED_DIR = path.join(__dirname, "seeds", BASE_SEED_NAME);
-
-const DEFAULT_TEMPLATE_CODE = "tpl_informe_general";
+const DEFAULT_TEMPLATE_CODE = "tpl_documento_libre";
+const DEFAULT_TEMPLATE_DISPLAY = "Documento libre";
+// El prefijo es obligatorio en la columna y dice donde irian sus objetos; hoy no hay ninguno.
 const DEFAULT_TEMPLATE_PREFIX = `System/${DEFAULT_TEMPLATE_CODE}/1.0.0/`;
-const DEFAULT_TEMPLATE_SRC_PREFIX = `${DEFAULT_TEMPLATE_PREFIX}template/jinja2/`;
-const SEEDS_CATALOG_PREFIX = `Seeds/${BASE_SEED_CODE}/`;
 
 // El artifact base YA NO LLEVA meta.yaml (sub-paso 7 del §0.8; ver plan-maestro-2026-08.md).
 //
@@ -702,139 +690,6 @@ const SEEDS_CATALOG_PREFIX = `Seeds/${BASE_SEED_CODE}/`;
 // `ediciones.meta_object_key` era NOT NULL y el bootstrap la rellenaba con la ruta de un
 // objeto que ya no se subía. El 8 borró la columna, el `meta.yaml` entero y el `WorkflowSyncService`
 // que lo leía: no queda puntero que colgar ni lector que se lo encuentre ausente.
-
-const SEED_CONTENT_TYPES = {
-  ".json": "application/json",
-  ".yaml": "text/yaml",
-  ".yml": "text/yaml",
-  ".j2": "text/plain",
-  ".tex": "text/plain",
-  ".sh": "text/x-shellscript",
-  ".md": "text/markdown",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".bib": "text/plain"
-};
-const guessSeedContentType = (filePath) => SEED_CONTENT_TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream";
-
-// Lista recursiva de archivos de un directorio como [{ abs, rel }] con rel en formato POSIX.
-const walkSeedFiles = (dir, base = dir) => {
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const abs = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...walkSeedFiles(abs, base));
-    } else if (entry.isFile()) {
-      out.push({ abs, rel: path.relative(base, abs).split(path.sep).join("/") });
-    }
-  }
-  return out;
-};
-
-const putBufferObject = (bucket, objectName, buffer, contentType = "application/octet-stream") =>
-  new Promise((resolve, reject) => {
-    almacenClient.putObject(bucket, objectName, buffer, buffer.length, { "Content-Type": contentType }, (error, etag) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-      resolve(etag);
-    });
-  });
-
-const putSeedFileObject = async (bucket, objectName, absPath) => {
-  const buffer = await fs.promises.readFile(absPath);
-  return putBufferObject(bucket, objectName, buffer, guessSeedContentType(absPath));
-};
-
-// Publica en el almacén el seed base: (1) el árbol completo al catálogo Seeds/ y (2) el artifact instanciado en
-// System/ (src jinja2 + schema.json + data.yaml desde defaults.yaml). SIN meta.yaml desde el sub-paso 7
-// del §0.8: el flujo se autora en la base, no en un YAML (ver el bloque de arriba). Best-effort: un fallo
-// del almacén no debe abortar el bootstrap (las filas SQL ya quedan registradas y se puede re-publicar).
-//
-// EL CENTINELA `ya_existe` VALE PARA UN DESTINO Y NO PARA EL OTRO, y confundirlos fue el defecto 1.15:
-//
-//   Seeds/<tipo>/<nombre>/**   el CATÁLOGO. Es la copia publicada de `services/system/seeds/` y NADIE
-//                              lo edita a mano -> se republica SIEMPRE que se llame a esta función.
-//   System/<code>/v0001/**     el ARTIFACT instanciado. El admin SÍ lo edita desde la web -> si su
-//                              `main.tex.j2` ya está, no se toca. Ahí el centinela es correcto.
-//
-// Antes un solo `return` temprano gobernaba los dos, y el efecto no era que "no se reescribiera": era
-// que **ningún cambio en `services/system/seeds/**` alcanzaba jamás a un entorno ya arrancado, producción
-// incluida**. Medido el 2026-08-14: el arreglo de `49d41ce4` (2026-08-13, «el ZIP de una plantilla creada
-// por la web ya se puede renderizar») llevaba un día en el repo y estaba ausente de todas las pilas —
-// el almacén servía un `make.sh` sin `data.json`. Lo destapó el `content_hash` de `zzz_artifact_draft`, que
-// es el único sensor que hay sobre el paquete publicado: el golden era correcto y el entorno el que
-// mentía. Agravante: `test:char:fixture` resetea solo `db`, así que los buckets sobreviven a cada
-// corrida (defecto 1.17, cerrado el 2026-08-14).
-//
-// ⚠️ QUIÉN LLAMA A ESTO, Y POR QUÉ IMPORTA. Hasta el 1.17 el único llamador era `ensureDefaultProcess`,
-// que cuelga de `POST /system/bootstrap/initialize` — y ese endpoint **responde 409 en cuanto la
-// instalación deja de ser virgen**. O sea: partir el centinela arreglaba la lógica, pero **no había
-// forma de ejecutarla en un entorno vivo**. Desde el 1.17 la llama también `index.js` en cada arranque
-// (`publishSeedsOnBoot`), que es lo que hace que una semilla actualizada llegue de verdad al
-// desplegar. Si algún día se quita esa llamada, este comentario vuelve a describir una intención en
-// vez de un hecho.
-//
-// Los tres ayudantes del almacén entran por parámetro CON SU VALOR POR DEFECTO: es la única costura que
-// permite probar el reparto catálogo/artifact sin `mock.module` (que en este Node pide un flag
-// experimental, y cambiar el `test:unit` global por un test sería peor negocio). Ningún llamador pasa
-// nada, así que el comportamiento en producción es idéntico.
-export const publishBaseSeedAssets = async ({
-  ensure = ensureBucketExists,
-  stat = statAlmacenObject,
-  put = putSeedFileObject,
-  existeSeedDir = () => fs.existsSync(BASE_SEED_DIR),
-  listar = () => walkSeedFiles(BASE_SEED_DIR),
-  // EL BUCKET ES EL MISMO DEL QUE LEEN LAS PLANTILLAS, no un nombre escrito aquí. Hasta el
-  // 2026-11-25 era el literal "deasy-templates": en desarrollo coincide con la variable y no se
-  // notaba, pero en qa y prod el bucket se llama de otra forma, así que la semilla se publicaba
-  // donde nadie la leía y el arranque decía «publicada» igualmente. Se vio en qa.
-  bucket = ALMACEN_TEMPLATES_BUCKET,
-} = {}) => {
-  const mainKey = `${DEFAULT_TEMPLATE_SRC_PREFIX}main.tex.j2`;
-  try {
-    await ensure(bucket);
-    let artifactYaExiste = false;
-    try {
-      await stat(bucket, mainKey);
-      artifactYaExiste = true;
-    } catch {
-      // No existe: se publica también el artifact.
-    }
-    if (!existeSeedDir()) {
-      console.warn("publishBaseSeedAssets: no se encontró el seed base empaquetado en", BASE_SEED_DIR);
-      return { published: false, reason: "seed_no_empaquetado" };
-    }
-
-    const files = listar();
-    // 1. Catálogo Seeds/<tipo>/<nombre>/... — SIEMPRE, mande lo que mande el centinela.
-    for (const file of files) {
-      await put(bucket, `${SEEDS_CATALOG_PREFIX}${file.rel}`, file.abs);
-    }
-    if (artifactYaExiste) {
-      return { published: true, catalogo: true, artifact: false, reason: "artifact_ya_existe" };
-    }
-    // 2. Artifact instanciado System/<code>/v0001/...
-    for (const file of files) {
-      if (file.rel === "schema.json") {
-        await put(bucket, `${DEFAULT_TEMPLATE_PREFIX}schema.json`, file.abs);
-      } else if (file.rel === "defaults.yaml") {
-        await put(bucket, `${DEFAULT_TEMPLATE_PREFIX}data.yaml`, file.abs);
-        await put(bucket, `${DEFAULT_TEMPLATE_SRC_PREFIX}data.yaml`, file.abs);
-      } else if (file.rel.startsWith("src/")) {
-        await put(bucket, `${DEFAULT_TEMPLATE_SRC_PREFIX}${file.rel.slice("src/".length)}`, file.abs);
-      }
-      // README.md sólo vive en el catálogo Seeds/ (de ahí lo lee `syncTemplateSeedsFromSource` para
-      // describir la semilla). El artifact instanciado ya no lleva meta.yaml.
-    }
-    return { published: true, catalogo: true, artifact: true };
-  } catch (error) {
-    console.warn("publishBaseSeedAssets: no se pudieron publicar los objetos del seed base:", error?.message);
-    return { published: false, reason: error?.message };
-  }
-};
 
 export const ensureDefaultProcess = async (connection) => {
   // 1. proceso
@@ -909,26 +764,6 @@ export const ensureDefaultProcess = async (connection) => {
   // dejaba caducado, porque ninguno de los tres se disparaba con eso.
   const definitionId = Number(definition.id);
 
-  // 4. EL PRIMER GENERADOR DEL CATALOGO (frente 23, F3.1). Esta fila era «la semilla» —el paquete
-  //    latex/jinja2 que se copia— y sigue siendo exactamente eso; lo que cambio es que ahora es UNO
-  //    de los generadores posibles y no EL mecanismo. `tipo = 'latex'` y `source_path` apuntando al
-  //    catalogo del almacén; `destino` queda NULL porque un generador latex no llama a nadie.
-  let seedRow = await fetchOne(
-    connection,
-    "SELECT id FROM generadores_de_documento WHERE code = ? LIMIT 1",
-    [BASE_SEED_CODE]
-  );
-  if (!seedRow) {
-    const [r] = await connection.query(
-      `INSERT INTO generadores_de_documento
-        (code, nombre, description, tipo, destino, source_path, preview_path, is_active)
-       VALUES (?, ?, ?, ?, NULL, ?, NULL, 1)`,
-      [BASE_SEED_CODE, BASE_SEED_DISPLAY, "Generador base del sistema (informe general, LaTeX).", BASE_SEED_TYPE, SEEDS_CATALOG_PREFIX]
-    );
-    seedRow = { id: r.insertId };
-  }
-  const generadorId = Number(seedRow.id);
-
   // 5. entregable base (deliverable) + su versión publicada. Modelo libro/ediciones: la identidad y el
   //    scope viven en `catalogo_documental`; la versión guarda el storage el almacén y QUIÉN la produce
   //    (`generador_id`). A QUE LINEA SIRVE no se guarda en ninguna de las dos desde el 2026-10-04
@@ -946,8 +781,8 @@ export const ensureDefaultProcess = async (connection) => {
        VALUES (?, ?, ?, 'official', NULL)`,
       [
         DEFAULT_TEMPLATE_CODE,
-        BASE_SEED_DISPLAY,
-        "Plantilla base del proceso por defecto, instanciada del seed informe-general.",
+        DEFAULT_TEMPLATE_DISPLAY,
+        "Plantilla del proceso por defecto: documento libre, sin papel de partida.",
       ]
     );
     deliverable = { id: r.insertId };
@@ -960,41 +795,19 @@ export const ensureDefaultProcess = async (connection) => {
     [deliverableId]
   );
   if (!artifact) {
-    const availableFormats = { jinja2: { entry_object_key: DEFAULT_TEMPLATE_SRC_PREFIX } };
     const [r] = await connection.query(
       `INSERT INTO ediciones
         (catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix,
          available_formats, generador_id, is_active)
-       VALUES (?, '1.0.0', 'published', ?, ?, ?, 1)`,
+       VALUES (?, '1.0.0', 'published', ?, '{}', NULL, 1)`,
       [
         deliverableId,
         DEFAULT_TEMPLATE_PREFIX,
-        JSON.stringify(availableFormats),
-        generadorId,
       ]
     );
     artifact = { id: r.insertId };
   }
   const artifactId = Number(artifact.id);
-
-  // AQUI SE VOLCABAN LOS 18 CAMPOS del `schema.json` del seed a `template_artifact_fields`
-  //       (sub-paso S6 del §0.4). Se fue con la tabla (frente 23, F4.1): su unico lector en todo el
-  //       sistema era el codigo que la copiaba a la version siguiente. Los 18 campos siguen donde
-  //       siempre estuvieron de verdad —el `schema.json` que `publishBaseSeedAssets` sube unas lineas
-  //       mas abajo—, y de ahi los lee el editor de `/admin`.
-
-  // 5bis. publica en el almacén el seed base (catálogo Seeds/ + artifact System/) desde el seed empaquetado.
-  //       Idempotente; si la publicación falla (el almacén caído, seed no empaquetado) se PROPAGA el error para
-  //       abortar/rollback el bootstrap: así no quedan filas SQL apuntando a objetos el almacén inexistentes.
-  //       Una re-ejecución es éxito: el catálogo `Seeds/` se republica siempre y el artifact se
-  //       respeta si ya está (`artifact_ya_existe`), pero las dos devuelven `published: true`.
-  const publishResult = await publishBaseSeedAssets();
-  if (!publishResult?.published && publishResult?.reason !== "ya_existe") {
-    throw new Error(
-      `No se pudieron publicar los objetos del seed base en el almacén (${publishResult?.reason || "desconocido"}). ` +
-      "Se aborta el bootstrap para no dejar plantillas apuntando a objetos inexistentes."
-    );
-  }
 
   // 5. vínculo configuración↔plantilla
   let pdt = await fetchOne(

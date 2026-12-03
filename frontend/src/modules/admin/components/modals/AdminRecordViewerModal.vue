@@ -201,7 +201,7 @@ import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import { ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
 import AdminTableActions from "@/modules/admin/components/tables/AdminTableActions.vue";
 
-const ARCHIVE_DOWNLOADABLE_TABLES = new Set(["ediciones", "generadores_de_documento"]);
+const ARCHIVE_DOWNLOADABLE_TABLES = new Set(["ediciones"]);
 const MAX_RELATED_FIELDS = 6;
 const RELATED_FIELD_PRIORITY = {
   process_definition_versions: ["linea_id", "definition_version", "name", "status", "effective_from"],

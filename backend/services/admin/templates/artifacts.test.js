@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import {
   sanitizeLatexSource,
   parseAvailableFormats,
-  findPreferredPdfObject,
   describeRejectedDraftArtifactFile,
   checkJinjaBlockBalance,
   hasDownloadableTemplateFile,
@@ -34,26 +33,6 @@ test("sanitizeLatexSource permite rutas relativas dentro del árbol", () => {
 test("sanitizeLatexSource incluye la ruta del fichero en cada violación", () => {
   const [violation] = sanitizeLatexSource("plantilla/cuerpo.tex", "\\write18{x}");
   assert.match(violation, /^plantilla\/cuerpo\.tex:/);
-});
-
-// --- findPreferredPdfObject: orden de preferencia ----------------------------
-
-test("findPreferredPdfObject prefiere el PDF de render/output sobre el de preview", () => {
-  const names = [
-    "tpl/preview/doc.pdf",
-    "tpl/render/output/pdf/final.pdf",
-    "tpl/otro.pdf",
-  ];
-  assert.equal(findPreferredPdfObject(names), "tpl/render/output/pdf/final.pdf");
-});
-
-test("findPreferredPdfObject cae a preview cuando no hay render", () => {
-  assert.equal(findPreferredPdfObject(["tpl/x.pdf", "tpl/preview/p.pdf"]), "tpl/preview/p.pdf");
-});
-
-test("findPreferredPdfObject ignora los objetos que no son PDF", () => {
-  assert.equal(findPreferredPdfObject(["tpl/a.docx", "tpl/b.png"]), null);
-  assert.equal(findPreferredPdfObject([]), null);
 });
 
 // --- parseAvailableFormats: parsing defensivo --------------------------------
@@ -147,7 +126,7 @@ test("un mimetype que no cuadra con la extension permitida tambien se rechaza", 
 //
 // Sólo comprueba que lo que se abre se cierre. Los delimitadores son los REALES del proyecto
 // (`[[% %]]`, comentarios `[[# #]]`), verificados en el `Environment` que arma
-// `services/system/seeds/informe-general/src/make.sh`. Medido sobre los 23 ficheros del seed real:
+// `reservado/editor-informes/informe-general/src/make.sh`. Medido sobre los 23 ficheros del seed real:
 // 24 etiquetas `[[%` y CERO falsos positivos.
 
 test("un for sin su endfor se caza, y el motivo nombra lo que falta", () => {

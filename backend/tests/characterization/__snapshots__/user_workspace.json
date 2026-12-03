@@ -13,7 +13,7 @@
           "edicion_id": "<normalized>",
           "id": "<normalized>",
           "item_mode": "routed",
-          "name": "Informe general",
+          "name": "Documento libre",
           "sort_order": 1
         }
       ],
@@ -335,7 +335,7 @@
             "signature_flow_count": "0",
             "sort_order": 1,
             "template_artifact_active": 1,
-            "template_artifact_name": "Informe general"
+            "template_artifact_name": "Documento libre"
           }
         ]
       },
@@ -449,7 +449,7 @@
                 "responded_at": null,
                 "status": "pendiente",
                 "step_order": 1,
-                "template_artifact_name": "Informe general"
+                "template_artifact_name": "Documento libre"
               }
             ],
             "turnos_firma": []
@@ -611,7 +611,7 @@
                       "responded_at": null,
                       "status": "pendiente",
                       "step_order": 1,
-                      "template_artifact_name": "Informe general"
+                      "template_artifact_name": "Documento libre"
                     }
                   ],
                   "turnos_firma": []
@@ -729,7 +729,7 @@
                         "responded_at": null,
                         "status": "pendiente",
                         "step_order": 1,
-                        "template_artifact_name": "Informe general"
+                        "template_artifact_name": "Documento libre"
                       }
                     ],
                     "turnos_firma": []
@@ -832,7 +832,7 @@
                     "responded_at": null,
                     "status": "pendiente",
                     "step_order": 1,
-                    "template_artifact_name": "Informe general"
+                    "template_artifact_name": "Documento libre"
                   }
                 ],
                 "turnos_firma": []
@@ -862,7 +862,7 @@
           "responded_at": null,
           "status": "pendiente",
           "step_order": 1,
-          "template_artifact_name": "Informe general"
+          "template_artifact_name": "Documento libre"
         }
       ],
       "user_packages": []

@@ -33,7 +33,7 @@ El criterio que los mató, y que conviene tener presente al añadir cualquier co
 ```mermaid
 %% diagrama 09 — plantillas: el generador, el libro (catalogo_documental) y sus ediciones
 flowchart TD
-    GEN["generadores_de_documento<br/>(quien produce el PDF: tipo latex / servicio,<br/>source_path o destino, preview_path)"]
+    GEN["generadores_de_documento<br/>(quien produce el PDF: un servicio,<br/>destino; nace vacío)"]
     DEL["catalogo_documental — EL LIBRO<br/>code UNIQUE, display_name, description,<br/>template_scope (official / ad_hoc), owner_person_id"]
     ART["ediciones — LA EDICION<br/>storage_version, lifecycle_state, base_object_prefix,<br/>available_formats, generador_id, content_hash,<br/>parent_version_id (autorreferencial = linaje)"]
 
@@ -45,9 +45,9 @@ Con UNIQUE sobre `(catalogo_documental_id, storage_version)`. El esquema lleva c
 
 **El proceso propietario no vive en ninguna de las dos** desde el 2026-10-04: a qué línea sirve una edición lo dice su **vínculo** en `vinculos`. `catalogo_documental` tuvo dos columnas con ese dato copiado —`owner_process_id` y `owner_variation_key`— y se retiraron junto con el guardia que las comparaba con el vínculo, que era su único lector. Lo que la base impone hoy es que el formato **no cruce de proceso** —`trg_vinculo_formato_un_proceso`, que no se puede saltar ni el clon, ni los scripts, ni un `INSERT` a mano—. La regla llegó a decir «a una sola línea» y se retiró el 2026-10-12 porque rompía la simetría de las dos identidades; está contado en [el vínculo](/modelo/vinculo/).
 
-:::note[La semilla pasó a ser un catálogo de generadores]
+:::note[El catálogo de generadores nace vacío]
 
-La tabla del diagrama se llamaba `template_seeds` y colgaba de `catalogo_documental`. Significaba «el esqueleto LaTeX que se copia», y era **el** mecanismo: no había camino para definir un documento sin escribir `.tex.j2`. El frente 23 le cambió el significado —pasa a ser **el servicio que produce este documento**— y movió el puntero a la edición, que es quien lo declara. La semilla LaTeX sigue ahí: es el primer generador del catálogo, de `tipo = 'latex'`. Desde el 2026-12-03 **una plantilla subida nace sin generador** y su paquete ya no se copia al crearla; el generador lo asigna el administrador cuando existe un servicio que produce el documento.
+La tabla del diagrama se llamaba `template_seeds` y colgaba de `catalogo_documental`. Significaba «el esqueleto LaTeX que se copia», y era **el** mecanismo: no había camino para definir un documento sin escribir `.tex.j2`. El frente 23 le cambió el significado —pasa a ser **el servicio que produce este documento**— y movió el puntero a la edición, que es quien lo declara. Desde el 2026-12-03 el arranque no registra ningún generador ni sube ningún paquete: la tabla nace vacía, **una plantilla nace sin generador** y el administrador lo asigna cuando existe un servicio que produce el documento.
 
 :::
 
@@ -57,11 +57,11 @@ En `sqlTables.js` la tabla `task_items` se etiqueta “Entregables” (la *insta
 
 :::
 
-### El contenido: Jinja2 sobre LaTeX
+### El contenido: archivos en el almacén
 
-Para el generador de `tipo = 'latex'`, el cuerpo del documento es un **contrato Jinja2 + LaTeX** empaquetado en el almacén, no en la base de datos. El bootstrap pública el paquete `backend/services/system/seeds/informe-general` — `schema.json`, `defaults.yaml`, `README.md` y el árbol `src/` con `main.tex.j2` y `make.sh` — y válida el pipeline: render Jinja2 con `StrictUndefined` → `pdflatex` → PDF.
+El cuerpo de una plantilla son los archivos de su edición, guardados en el almacén y no en la base de datos. `ediciones.available_formats` dice cuáles hay. Una edición puede no tener ninguno: la plantilla del «Proceso por defecto», «Documento libre», nace publicada sin generador, sin archivos y sin objetos en el almacén. Una edición así se puede leer —su lista de campos sale vacía sin consultar el almacén— y versionar, porque no hay objetos que clonar.
 
-**No hay `meta.yaml`**: el flujo se autora en la base, no en un YAML, desde el §0.8. Y `data.yaml` **no es un fichero de la semilla**: es un objeto del almacén que el bootstrap escribe copiando `defaults.yaml` al prefijo de la edicion (`publishBaseSeedAssets`).
+**No hay `meta.yaml`**: el flujo se autora en la base, no en un YAML, desde el §0.8.
 
 La **propiedad** se expresa por el prefijo dentro del almacén, en `base_object_prefix`: `System/...` para las plantillas curadas por el administrador, `Users/{id_de_persona}/...` para las subidas por un gestor —el id y no la cédula, porque un documento de identidad puede cambiar y la ruta de los ficheros no debe—. El pipeline de maduración documentado es:
 
@@ -69,9 +69,9 @@ La **propiedad** se expresa por el prefijo dentro del almacén, en `base_object_
 
 El paso intermedio que había —`jinja2`, un contrato LaTeX curado por el administrador dentro de cada plantilla— se retiró el 2026-12-03: nadie lo leía. Las ediciones anteriores lo conservan.
 
-:::note[Deuda declarada]
+:::note[El paquete LaTeX está reservado]
 
-Falta *cablear* el render Jinja2 a PDF en tiempo de ejecución: hoy el render vive en el `make.sh` de la propia semilla (utileria de línea de comandos), y el backend no lo invoca.
+El paquete «informe-general» (plantillas `.tex.j2`, `schema.json`, `defaults.yaml` y su script de compilación) se movió el 2026-12-03 a `reservado/editor-informes/informe-general/`, en la raíz del repositorio. Es material para un posible editor de informes: nada del sistema lo lee, no entra en ninguna imagen y sus pruebas no corren en ninguna puerta. El servidor no compila LaTeX.
 
 :::
 

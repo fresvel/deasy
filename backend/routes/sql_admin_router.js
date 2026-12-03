@@ -15,10 +15,7 @@ import {
 import {
   getSqlMeta,
   getOperationStats,
-  syncTemplateSeeds,
-  getTemplateSeedPreview,
   downloadTemplateArtifactArchive,
-  downloadTemplateSeedArchive,
   downloadTemplateArtifactSource,
   applyTemplateArtifactSource,
   createTemplateArtifactDraft,
@@ -98,13 +95,6 @@ const actoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize:
 // permiso de leer cada una (`tablasLegibles`).
 router.get("/meta", requirePerfilDeGestion, getSqlMeta);
 router.get("/stats/operation", requirePerfilDeGestion, getOperationStats);
-// Las tres rutas del CATALOGO DE GENERADORES. Llevaban `/template_seeds/` hasta el frente 23 (F3.1):
-// el segmento es el nombre de la tabla —el CRUD generico sirve `/admin/sql/:table` con el mismo
-// nombre—, asi que renombrar la tabla y dejar la ruta vieja habria dejado el nombre muerto en el
-// espacio de URLs y dos nombres para la misma cosa.
-router.post("/generadores_de_documento/sync", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), syncTemplateSeeds);
-router.get("/generadores_de_documento/:id/preview", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateSeedPreview);
-router.get("/generadores_de_documento/:id/download", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), downloadTemplateSeedArchive);
 router.get("/ediciones/:id/download", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), downloadTemplateArtifactArchive);
 router.get("/ediciones/:id/schema", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateArtifactSchema);
 router.patch("/ediciones/:id/active", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), setTemplateArtifactActive);

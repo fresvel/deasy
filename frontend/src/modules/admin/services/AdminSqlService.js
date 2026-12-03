@@ -220,10 +220,6 @@ export class AdminSqlService {
     });
   }
 
-  syncTemplateSeeds() {
-    return this.httpClient.post(API_ROUTES.ADMIN_SQL_GENERADORES_SYNC);
-  }
-
   saveDraftTemplateArtifact(formData, artifactId = "", config = {}) {
     if (artifactId) {
       return this.httpClient.put(

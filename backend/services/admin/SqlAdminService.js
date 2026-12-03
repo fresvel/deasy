@@ -989,12 +989,10 @@ export default class SqlAdminService {
   forkDeliverableForConfig(...args) { return this.templateLifecycle.forkDeliverableForConfig(...args); }
   getConfigActivationDiff(...args) { return this.templateLifecycle.getConfigActivationDiff(...args); }
   getOrCreateConfigWorkingDraft(...args) { return this.templateLifecycle.getOrCreateConfigWorkingDraft(...args); }
-  getTemplateSeedPreview(...args) { return this.templateLifecycle.getTemplateSeedPreview(...args); }
   publishDraftTemplatesForDefinition(...args) { return this.templateLifecycle.publishDraftTemplatesForDefinition(...args); }
   repointConfigTemplateLink(...args) { return this.templateLifecycle.repointConfigTemplateLink(...args); }
   saveTemplateArtifactDraft(...args) { return this.templateLifecycle.saveTemplateArtifactDraft(...args); }
   startTemplateUpdateForActiveConfig(...args) { return this.templateLifecycle.startTemplateUpdateForActiveConfig(...args); }
-  syncTemplateSeedsFromSource(...args) { return this.templateLifecycle.syncTemplateSeedsFromSource(...args); }
   updateTemplateArtifactDraft(...args) { return this.templateLifecycle.updateTemplateArtifactDraft(...args); }
   useTemplateVersionInConfig(...args) { return this.templateLifecycle.useTemplateVersionInConfig(...args); }
 

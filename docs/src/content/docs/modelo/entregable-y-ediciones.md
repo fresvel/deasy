@@ -9,12 +9,11 @@ sidebar:
 Aquí vive la distinción que más confusión causa si no se nombra bien, así que la nombro con una
 metáfora y la sostengo toda la página.
 
-Un **entregable** (`catalogo_documental`) es el *título del libro*: «Informe general de actividades». Es la
+Un **entregable** (`catalogo_documental`) es el *título del libro*: «Informe de Gestión Docente». Es la
 identidad de la cosa que hay que producir. No tiene formato, ni campos, ni maqueta — solo nombre
 (`code`, `display_name`, `description`) y, si es un entregable personal, quién lo creó
-(`owner_person_id`). **De qué semilla nació ya no se guarda aquí**: desde el 2026-10-04 lo que se
-guarda es quién produce su PDF, y cuelga de la **edición** (`ediciones.generador_id`), no
-del nombre.
+(`owner_person_id`). **Quién produce su PDF no se guarda aquí**: desde el 2026-10-04 cuelga de la
+**edición** (`ediciones.generador_id`), que puede quedar vacío.
 
 **A qué línea de proceso sirve no está escrito aquí**, y desde el 2026-10-04 tampoco en ninguna otra
 columna: lo dice el **vínculo** de su edición en `vinculos`, que sabe a qué
@@ -150,38 +149,52 @@ no de cada edición de cada plantilla.
 ## El generador: quién produce el PDF
 
 El catálogo `generadores_de_documento` dice **quién produce** un documento, y una edición lo declara
-en `generador_id`. **Una plantilla que sube quien configura procesos nace sin generador**: nadie le
-produce el documento, la persona trabaja el archivo y sube el resultado. El generador aparece el día
-que existe un servicio que ofrece la página web para producirlo, y lo asigna el administrador. Su
-`tipo` tiene `CHECK` con dos valores y parte el catálogo en dos mitades excluyentes:
+en `generador_id`. **Una plantilla nace sin generador**: nadie le produce el documento, la persona
+trabaja el archivo y sube el resultado. El generador aparece el día que existe un servicio que
+ofrece la página web para producirlo: el administrador lo registra en el catálogo y lo asigna a la
+edición.
 
-- **`latex`** — trae un paquete en el almacén (`source_path`): un proyecto LaTeX+Jinja2 completo, con
-  su maqueta y su `schema.json`. No llama a nadie, así que su `destino` es nulo. Es lo que antes se
-  llamaba «la semilla». **Ya no se copia al crear una plantilla** (ver la nota de abajo).
+**El catálogo nace vacío.** El arranque no registra ningún generador ni sube nada al almacén. Su
+`tipo` tiene `CHECK` con dos valores:
+
 - **`servicio`** — un servicio programado que devuelve el PDF, al que se llama por su `destino`
-  (nombre de cola o URL de endpoint). No trae paquete, así que su `source_path` es nulo.
+  (nombre de cola o URL de endpoint). Es el valor por defecto y el que llevará un generador que el
+  administrador registre.
+- **`latex`** — el valor sigue en el `CHECK`, con su columna `source_path` para el prefijo de un
+  paquete en el almacén. Ninguna fila lo usa: el arranque dejó de registrar el generador LaTeX el
+  2026-12-03.
 
-:::note[La semilla no murió: dejó de ser EL mecanismo]
+Una edición puede además no tener archivos. La plantilla del «Proceso por defecto», «Documento
+libre», es una edición publicada con `generador_id` vacío,
+`available_formats` vacío y ningún objeto en el almacén. Significa «documento libre, sin papel de
+partida»: el encargo sin archivo viaja con instrucciones (`task_items.instructions`), obligatorias.
+Una edición sin archivos se puede leer —su lista de campos sale vacía sin ir al almacén— y
+versionar, porque no hay objetos que clonar.
+
+:::note[De «la semilla» al catálogo de generadores]
 
 Esta tabla se llamaba `template_seeds` y significaba otra cosa: «la semilla», el esqueleto LaTeX que
 **todo** documento tenía que copiar. De ese camino sólo se construyó la copia —no hay renderizador,
 ni formulario de llenado, ni editor de campos—, así que exigía escribir `.tex.j2` para definir
 cualquier documento. El frente 23 lo desacopló: el llenado web lo harán servicios programados caso a
-caso, y la semilla LaTeX se queda como **el primer generador del catálogo**, no como el único camino.
+caso.
 
 :::
 
-:::note[Crear una plantilla ya no copia la semilla]
+:::note[El paquete LaTeX salió del sistema el 2026-12-03]
 
-Hasta el 2026-12-03 guardar una plantilla forzaba el generador por defecto —la semilla LaTeX— y
-copiaba su paquete dentro de cada plantilla, al crearla y en cada edición del borrador. Nadie leía
-esa copia: lo que descarga quien recibe el entregable es el Word, PDF, Excel o PowerPoint de
-referencia, y el servidor no compila LaTeX. Además, crear una plantilla fallaba si el paquete no
-estaba en el almacén.
+Hasta esa fecha guardar una plantilla forzaba un generador por defecto y copiaba su paquete LaTeX
+dentro de cada plantilla, y el arranque subía ese paquete al almacén, lo registraba como generador
+y lo volvía a publicar en cada inicio del backend. Nadie leía esas copias: lo que descarga quien
+recibe el entregable es el Word, PDF, Excel o PowerPoint de referencia, y el servidor no compila
+LaTeX.
 
 Hoy el guardado ignora cualquier generador que llegue: al crear queda vacío y al editar se conserva
 el que la edición tuviera. El modal de plantilla ya no pregunta por él. Las ediciones anteriores
-conservan su generador y su contrato `jinja2`.
+conservan su generador y su contrato `jinja2`. Con el paquete se retiraron las rutas de `/admin`
+que sincronizaban el catálogo con el almacén y que servían la vista previa y la descarga de un
+generador, y el botón «Sincronizar generadores». El paquete queda en
+`reservado/editor-informes/informe-general/`, fuera de lo que el sistema ejecuta.
 
 :::
 

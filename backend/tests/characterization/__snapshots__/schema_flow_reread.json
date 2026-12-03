@@ -1,8 +1,8 @@
 {
   "schema_fixture_sembrada_por_sync": {
     "artifact_id": 1,
-    "template_code": "tpl_informe_general",
-    "display_name": "Informe general",
+    "template_code": "tpl_documento_libre",
+    "display_name": "Documento libre",
     "fill_workflow": {
       "required": true,
       "steps": []

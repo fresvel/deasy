@@ -41,7 +41,6 @@ import {
   hashDirectory,
   buildProtectedManifest,
   listAlmacenObjects,
-  getAlmacenObjectStream,
   streamToBuffer,
   copyAlmacenObjectToFile,
   downloadAlmacenPrefixToDirectory,
@@ -62,7 +61,7 @@ import {
   workflowHasSteps
 } from "./workflows.js";
 import { replaceAuthoredFlowForArtifact, copyAuthoredFlowToArtifact, hasFillStepsForArtifact } from "./flowRows.js";
-import { parseAvailableFormats, findPreferredPdfObject } from "./artifacts.js";
+import { parseAvailableFormats } from "./artifacts.js";
 import {
   ALMACEN_TEMPLATES_BUCKET,
   CONTRACT_FORMAT,
@@ -77,7 +76,6 @@ const ALMACEN_TEMPLATES_PREFIX = (process.env.ALMACEN_TEMPLATES_PREFIX || "Syste
 // Formatos de documento de referencia (al menos uno es obligatorio al crear una plantilla).
 const REFERENCE_DOC_FORMATS = ["pdf", "docx", "xlsx", "pptx"];
 
-const ALMACEN_TEMPLATES_SEEDS_PREFIX = (process.env.ALMACEN_TEMPLATES_SEEDS_PREFIX || "Seeds").replace(/^\/+|\/+$/g, "");
 const TEMPLATE_USERS_PREFIX = (
   process.env.ALMACEN_TEMPLATES_USERS_PREFIX
   || process.env.ALMACEN_TEMPLATES_DRAFT_PREFIX
@@ -691,170 +689,6 @@ export default class TemplateLifecycleService {
     );
 
     return { catalogo_documental_id: newDeliverableId, artifact_id: newArtifactId, code, base_object_prefix: newPrefix };
-  }
-
-  async getTemplateSeedPreview(seedId) {
-    this.ensurePool();
-    const [rows] = await this.pool.query(
-      `SELECT id, nombre, preview_path, source_path
-       FROM generadores_de_documento
-       WHERE id = ?
-       LIMIT 1`,
-      [Number(seedId)]
-    );
-    const row = rows?.[0];
-    if (!row) {
-      throw new Error("El generador seleccionado no existe.");
-    }
-    if (!row.preview_path) {
-      const seedObjects = await listAlmacenObjects(ALMACEN_TEMPLATES_BUCKET, row.source_path, true);
-      const fallbackPreviewPath = findPreferredPdfObject(seedObjects);
-      if (!fallbackPreviewPath) {
-        throw new Error("El seed seleccionado no tiene preview PDF publicado en el almacén.");
-      }
-      row.preview_path = fallbackPreviewPath;
-      await this.pool.query(
-        "UPDATE generadores_de_documento SET preview_path = ? WHERE id = ?",
-        [fallbackPreviewPath, row.id]
-      );
-    }
-    let objectStream;
-    try {
-      objectStream = await getAlmacenObjectStream(ALMACEN_TEMPLATES_BUCKET, row.preview_path);
-    } catch (error) {
-      const message = String(error?.message || "");
-      if (!/does not exist|NoSuchKey/i.test(message)) {
-        throw error;
-      }
-      const seedObjects = await listAlmacenObjects(ALMACEN_TEMPLATES_BUCKET, row.source_path, true);
-      const fallbackPreviewPath = findPreferredPdfObject(seedObjects);
-      if (!fallbackPreviewPath) {
-        throw new Error("El seed seleccionado no tiene preview PDF publicado en el almacén.");
-      }
-      row.preview_path = fallbackPreviewPath;
-      await this.pool.query(
-        "UPDATE generadores_de_documento SET preview_path = ? WHERE id = ?",
-        [fallbackPreviewPath, row.id]
-      );
-      objectStream = await getAlmacenObjectStream(ALMACEN_TEMPLATES_BUCKET, row.preview_path);
-    }
-    return {
-      stream: objectStream,
-      fileName: `${slugify(row.nombre || "generador") || "generador"}-preview.pdf`
-    };
-  }
-
-  async syncTemplateSeedsFromSource() {
-    this.ensurePool();
-    const bucket = ALMACEN_TEMPLATES_BUCKET;
-    const prefixRoot = `${ALMACEN_TEMPLATES_SEEDS_PREFIX}/`;
-    const objectNames = await listAlmacenObjects(bucket, prefixRoot, true);
-    if (!objectNames.length) {
-      throw new Error(`No existen seeds publicados en el almacén bajo ${prefixRoot}`);
-    }
-
-    let discovered = 0;
-    let inserted = 0;
-    let updated = 0;
-
-    const seedGroups = new Map();
-    for (const objectName of objectNames) {
-      if (!objectName.startsWith(prefixRoot)) {
-        continue;
-      }
-      const relativePath = objectName.slice(prefixRoot.length);
-      const parts = relativePath.split("/").filter(Boolean);
-      if (parts.length < 2) {
-        continue;
-      }
-
-      const seedType = parts[0];
-      const seedName = parts[1];
-      const seedCode = `${seedType}/${seedName}`;
-      const objectSuffix = parts.slice(2).join("/");
-
-      if (!seedGroups.has(seedCode)) {
-        seedGroups.set(seedCode, {
-          seedCode,
-          displayName: humanizeSlug(seedName),
-          seedType,
-          sourcePath: `${prefixRoot}${seedType}/${seedName}/`,
-          previewPath: null,
-          readmeObjectKey: null,
-          objectNames: []
-        });
-      }
-
-      const group = seedGroups.get(seedCode);
-      group.objectNames.push(objectName);
-      if (!group.readmeObjectKey && objectSuffix === "README.md") {
-        group.readmeObjectKey = objectName;
-      }
-    }
-
-    for (const group of seedGroups.values()) {
-      discovered += 1;
-      group.previewPath = findPreferredPdfObject(group.objectNames);
-      let description = `Seed ${group.displayName}`;
-      if (group.readmeObjectKey) {
-        try {
-          const readmeStream = await getAlmacenObjectStream(bucket, group.readmeObjectKey);
-          const readmeContent = (await streamToBuffer(readmeStream)).toString("utf8");
-          const firstBodyLine = readmeContent
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .find((line) => line && !line.startsWith("#"));
-          if (firstBodyLine) {
-            description = firstBodyLine.slice(0, 255);
-          }
-        } catch {
-          // Fallback to generated description.
-        }
-      }
-
-      const [existingRows] = await this.pool.query(
-        `SELECT id
-         FROM generadores_de_documento
-         WHERE code = ?
-         LIMIT 1`,
-        [group.seedCode]
-      );
-
-      // EL TIPO ES SIEMPRE `latex`, Y NO ES UNA SIMPLIFICACION. Lo que este descubrimiento encuentra
-      // es un PAQUETE publicado en el almacén, y un paquete lo compila la tuberia LaTeX: un generador de
-      // tipo `servicio` no tiene paquete que descubrir, se registra a mano con su `destino`. El
-      // segmento de carpeta no se pierde: viaja dentro de `code` (`latex/informe-general`).
-      if (existingRows?.length) {
-        await this.pool.query(
-          `UPDATE generadores_de_documento
-           SET nombre = ?,
-               description = ?,
-               tipo = 'latex',
-               source_path = ?,
-               preview_path = ?,
-               is_active = 1
-           WHERE id = ?`,
-          [group.displayName, description, group.sourcePath, group.previewPath, existingRows[0].id]
-        );
-        updated += 1;
-      } else {
-        await this.pool.query(
-          `INSERT INTO generadores_de_documento (
-            code,
-            nombre,
-            description,
-            tipo,
-            source_path,
-            preview_path,
-            is_active
-          ) VALUES (?, ?, ?, 'latex', ?, ?, 1)`,
-          [group.seedCode, group.displayName, description, group.sourcePath, group.previewPath]
-        );
-        inserted += 1;
-      }
-    }
-
-    return { discovered, inserted, updated, bucket, prefix: ALMACEN_TEMPLATES_SEEDS_PREFIX };
   }
 
   // === FASE 2: actualización guiada de la plantilla de una configuración ACTIVA ===

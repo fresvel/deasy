@@ -56,22 +56,6 @@
       "template_storage_version": "1.1.0"
     }
   },
-  "seed_preview": {
-    "status": 404,
-    "body": {
-      "message": "El seed seleccionado no tiene preview PDF publicado en el almacén."
-    }
-  },
-  "seed_sync": {
-    "status": 200,
-    "body": {
-      "bucket": "deasy-templates",
-      "discovered": 1,
-      "inserted": 0,
-      "prefix": "Seeds",
-      "updated": 1
-    }
-  },
   "use_in_config_sin_datos": {
     "status": 400,
     "body": {

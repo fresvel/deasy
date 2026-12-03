@@ -37,8 +37,8 @@ const UNIT_TYPE_CARRERA = 7;  // el tipo de las unidades 8 y 9 — y las dos UNI
 const CARGO_COORDINADOR = 1;  // quien firma
 const TERM_TYPE_PERM = 5;     // Permanente
 const TERM_PERM = 1;
-// Objetos que el bootstrap ya publicó en el almacén: los reutilizamos apuntando a ellos.
-const SEED_ARTIFACT_ID = 1;   // tpl_informe_general, ya publicado por el bootstrap
+// La edición que el arranque deja publicada: de ella se forkea el entregable de la línea nueva.
+const SEED_ARTIFACT_ID = 1;   // tpl_documento_libre: la plantilla sin archivos del Proceso por defecto
 
 const rowsOf = (res) => (Array.isArray(res.body) ? res.body : res.body?.data ?? res.body?.rows ?? []);
 
@@ -185,23 +185,23 @@ const main = async () => {
   // 5. Entregable PROPIO de esta línea, "forkeado" del que sembró el bootstrap.
   //
   //    REGLA DE NEGOCIO: un entregable sirve a UNA SOLA LÍNEA (proceso + variación). Por eso aquí
-  //    NO se reutiliza "tpl_informe_general" (es del proceso por defecto) y se forkea.
+  //    NO se reutiliza "tpl_documento_libre" (es del proceso por defecto) y se forkea.
   //
   //    Y desde el 2026-10-04 lo impide la BASE: `trg_vinculo_formato_un_proceso`. Si quitas el fork y vinculas
   //    el artefacto del proceso por defecto, este script muere con
-  //    «El entregable "tpl_informe_general" pertenece a otra línea...». Antes lo intentaba un
+  //    «El entregable "tpl_documento_libre" pertenece a otra línea...». Antes lo intentaba un
   //    guardia de JavaScript (`assertDeliverableBelongsToConfigLine`), que este script **se
   //    saltaba** porque no pasa por el hook de alta del CRUD.
   //
   //    forkDeliverableForConfig es justo la operación que la UI llama "Crear a partir de
-  //    este": crea el entregable de la línea destino, COPIA los objetos del almacén a un
+  //    este": crea el entregable de la línea destino, copia los objetos del almacén (aquí ninguno: el origen no trae archivos) a un
   //    prefijo propio y publica el artefacto. Hoy no está expuesta como endpoint, así que se
   //    invoca directamente sobre el servicio (este script corre dentro del backend).
   //
   //    Se llama ANTES de crear el vínculo: el fork solo hace UPDATE del enlace existente
   //    (que aún no hay, así que no afecta a nada) y nos devuelve el artefacto nuevo, que no tiene
   //    vínculo todavía y por tanto SÍ se puede vincular.
-  console.log("Forkeando el entregable a la nueva línea (copia objetos en el almacén)...");
+  console.log("Forkeando el entregable a la nueva línea...");
   const fork = await sqlAdmin().forkDeliverableForConfig({
     sourceArtifactId: SEED_ARTIFACT_ID,
     definitionId,

@@ -77,12 +77,10 @@
         <AdminTableHeader
           :table="table"
           :loading="loading"
-          :is-generadores-table="isGeneradoresTable"
           :is-process-definitions-table="isProcessDefinitionFilterTable"
           :can-create="canCreateCurrentTable"
           :can-update="canUpdateCurrentTable"
           @go-back="handleGoBack"
-          @sync-template-seeds="syncTemplateSeedsFromSource"
           @create="handlePrimaryCreateAction"
         />
       </template>
@@ -247,12 +245,10 @@
         <AdminTableHeader
           :table="table"
           :loading="loading"
-          :is-generadores-table="isGeneradoresTable"
           :is-process-definitions-table="isProcessDefinitionFilterTable"
           :can-create="canCreateCurrentTable"
           :can-update="canUpdateCurrentTable"
           @go-back="handleGoBack"
-          @sync-template-seeds="syncTemplateSeedsFromSource"
           @create="handlePrimaryCreateAction"
         />
       </template>
@@ -305,12 +301,10 @@
         <AdminTableHeader
           :table="table"
           :loading="loading"
-          :is-generadores-table="isGeneradoresTable"
           :is-process-definitions-table="isProcessDefinitionFilterTable"
           :can-create="canCreateCurrentTable"
           :can-update="canUpdateCurrentTable"
           @go-back="handleGoBack"
-          @sync-template-seeds="syncTemplateSeedsFromSource"
           @create="handlePrimaryCreateAction"
         />
       </template>
@@ -352,12 +346,10 @@
         <AdminTableHeader
           :table="table"
           :loading="loading"
-          :is-generadores-table="isGeneradoresTable"
           :is-process-definitions-table="isProcessDefinitionFilterTable"
           :can-create="canCreateCurrentTable"
           :can-update="canUpdateCurrentTable"
           @go-back="handleGoBack"
-          @sync-template-seeds="syncTemplateSeedsFromSource"
           @create="handlePrimaryCreateAction"
         />
       </template>
@@ -1742,7 +1734,6 @@ const hasFkTemplateArtifactFilters = computed(() =>
 );
 
 const isProcessDefinitionFilterTable = computed(() => props.table?.table === "process_definition_versions");
-const isGeneradoresTable = computed(() => props.table?.table === "generadores_de_documento");
 const isTemplateArtifactsTable = computed(() => props.table?.table === "ediciones");
 const isPersonTable = computed(() => props.table?.table === "persons");
 const isUnitsTable = computed(() => props.table?.table === "units");
@@ -2583,19 +2574,12 @@ const handleArtifactNewVersion = async (bumpLevel = "minor") => {
 };
 
 const {
-  syncTemplateSeedsFromSource,
   applyUnitRelationDefaults
 } = useAdminSyncActions({
   props,
-  loading,
-  error,
   formData,
   fkDisplay,
   allTablesMap,
-  isTemplateArtifactsTable,
-  isGeneradoresTable,
-  fetchRows: (...args) => fetchRows(...args),
-  showFeedbackToast,
   resolveDisplayField,
   setFkLabel
 });
@@ -2844,7 +2828,7 @@ const handleDraftArtifactSubmit = async () => {
   }
 };
 
-// Descarga el ZIP de formatos del registro abierto en el visor (paquetes de plantilla o seeds).
+// Descarga el ZIP de formatos del registro abierto en el visor (paquetes de plantilla).
 const handleDownloadRecordArchive = async () => {
   const row = recordViewerRow.value;
   const tableName = recordViewerTable.value?.table;
@@ -2854,8 +2838,6 @@ const handleDownloadRecordArchive = async () => {
   let url = null;
   if (tableName === "ediciones") {
     url = API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_DOWNLOAD(row.id);
-  } else if (tableName === "generadores_de_documento") {
-    url = API_ROUTES.ADMIN_SQL_GENERADOR_DOWNLOAD(row.id);
   }
   if (!url) {
     return;

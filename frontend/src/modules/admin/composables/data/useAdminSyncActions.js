@@ -1,47 +1,14 @@
 import axios from "@/core/services/httpClient";
 import { API_ROUTES } from "@/core/config/apiConfig";
-import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 
 export function useAdminSyncActions({
   props,
-  loading,
-  error,
   formData,
   fkDisplay,
   allTablesMap,
-  isGeneradoresTable,
-  fetchRows,
-  showFeedbackToast,
   resolveDisplayField,
   setFkLabel
 }) {
-
-  const syncTemplateSeedsFromSource = async () => {
-    loading.value = true;
-    error.value = "";
-    try {
-      const response = await adminSqlService.syncTemplateSeeds();
-      const { discovered = 0, inserted = 0, updated = 0 } = response.data || {};
-      if (isGeneradoresTable.value) {
-        await fetchRows();
-      }
-      showFeedbackToast({
-        kind: "success",
-        title: "Generadores sincronizados",
-        message: `Detectados: ${discovered}. Insertados: ${inserted}. Actualizados: ${updated}.`
-      });
-    } catch (err) {
-      error.value = err?.response?.data?.message || "No se pudieron sincronizar los generadores.";
-      showFeedbackToast({
-        kind: "error",
-        title: "No se pudieron sincronizar",
-        message: error.value,
-        duration: 7000
-      });
-    } finally {
-      loading.value = false;
-    }
-  };
 
   const applyUnitRelationDefaults = async () => {
     if (props.table?.table !== "unit_relations") {
@@ -75,7 +42,6 @@ export function useAdminSyncActions({
   };
 
   return {
-    syncTemplateSeedsFromSource,
     applyUnitRelationDefaults
   };
 }

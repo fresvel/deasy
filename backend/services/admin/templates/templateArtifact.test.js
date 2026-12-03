@@ -208,19 +208,33 @@ const SCHEMA_JSON = JSON.stringify({
 
 // Doble mínimo para el camino del schema: `getByKeys` da el artifact y el pool solo tiene que
 // responder a la lectura del flujo, que aquí no es el objeto de la prueba.
-const buildSchemaService = ({ readObjectAsText }) => new TemplateArtifactService(
+const buildSchemaService = ({ readObjectAsText, availableFormats = { docx: { entry_object_key: "System/tpl_x/1.0.0/docx/" } } }) => new TemplateArtifactService(
   { query: async () => [[]] },
   {
     getByKeys: async () => ({
       id: ART_ID,
       // Sin `schema_object_key` (frente 23, F4.2): la clave del `schema.json` se DERIVA del prefijo.
       base_object_prefix: "System/tpl_x/1.0.0/",
+      available_formats: availableFormats,
       template_code: "tpl_x",
       display_name: "Plantilla X",
     }),
     readObjectAsText,
   },
 );
+
+test("una edicion SIN archivos devuelve cero campos sin leer el almacén (documento libre, D-42)", async () => {
+  // Lo decide la fila, no un objeto que falta: por eso el lector ni se llama, y un fallo del
+  // almacén en una edicion que SI declara archivos sigue subiendo (el caso de mas abajo).
+  let leido = false;
+  const service = buildSchemaService({
+    availableFormats: {},
+    readObjectAsText: async () => { leido = true; throw new Error("NoSuchKey"); },
+  });
+  const resultado = await service.getTemplateArtifactSchema(ART_ID);
+  assert.deepEqual(resultado.fields, []);
+  assert.equal(leido, false);
+});
 
 test("los campos del editor salen del schema.json del almacén", async () => {
   const service = buildSchemaService({ readObjectAsText: async () => SCHEMA_JSON });

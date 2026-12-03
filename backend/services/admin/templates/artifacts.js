@@ -118,7 +118,7 @@ export const describeRejectedDraftArtifactFile = ({ fieldname, originalname, mim
 // revienta en render, cuando ya es tarde.
 //
 // ⚠️ LOS DELIMITADORES NO SON LOS DE JINJA POR DEFECTO. Comprobado en
-// `services/system/seeds/informe-general/src/make.sh`, que construye el `Environment`:
+// `reservado/editor-informes/informe-general/src/make.sh`, que construye el `Environment`:
 //     block_start_string="[[%"   block_end_string="%]]"   comment_start_string="[[#"
 // Las expresiones sí son las de serie, `{{ … }}`.
 //
@@ -222,27 +222,6 @@ export const parseAvailableFormats = (value) => {
     return {};
   }
 };
-
-export const findPreferredPdfObject = (objectNames = []) => {
-  const pdfCandidates = (objectNames || []).filter((name) => /\.pdf$/i.test(String(name || "")));
-  if (!pdfCandidates.length) {
-    return null;
-  }
-  const preferredMatchers = [
-    /\/render\/output\/pdf\/.+\.pdf$/i,
-    /\/render\/.+\.pdf$/i,
-    /\/preview\/.+\.pdf$/i,
-    /\.pdf$/i
-  ];
-  for (const matcher of preferredMatchers) {
-    const match = pdfCandidates.find((name) => matcher.test(name));
-    if (match) {
-      return match;
-    }
-  }
-  return pdfCandidates[0];
-};
-
 
 // --- La clave del `schema.json`, DERIVADA (frente 23, F4.2) ---------------------------------------
 //

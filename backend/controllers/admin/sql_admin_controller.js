@@ -9,7 +9,6 @@ import { tablasLegibles } from "../../services/admin/tablasLegibles.js";
 import { parseAvailableFormats } from "../../services/admin/templates/artifacts.js";
 import { getPostgresPool } from "../../config/postgres.js";
 import {
-  findGeneradorDeDocumentoById,
   findTemplateArtifactById,
 } from "../../services/admin/templates/artifactLookup.js";
 import {
@@ -55,33 +54,6 @@ export const getOperationStats = async (_req, res) => {
     res.json(stats);
   } catch (error) {
     res.status(error.statusCode || 500).json({ message: error.message });
-  }
-};
-
-export const syncTemplateSeeds = async (_req, res) => {
-  try {
-    const result = await service().syncTemplateSeedsFromSource();
-    res.json(result);
-  } catch (error) {
-    res.status(error.statusCode || 400).json({ message: error.message });
-  }
-};
-
-export const getTemplateSeedPreview = async (req, res) => {
-  try {
-    const result = await service().getTemplateSeedPreview(req.params.id);
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `inline; filename=\"${result.fileName}\"`);
-    result.stream.on("error", (error) => {
-      if (!res.headersSent) {
-        res.status(404).json({ message: error.message });
-        return;
-      }
-      res.end();
-    });
-    result.stream.pipe(res);
-  } catch (error) {
-    res.status(404).json({ message: error.message });
   }
 };
 
@@ -132,42 +104,6 @@ export const downloadTemplateArtifactArchive = async (req, res) => {
     console.error("Error al descargar el ZIP del paquete de plantilla:", error);
     if (!res.headersSent) {
       return res.status(error.statusCode || 500).json({ message: error.message || "No se pudo generar el ZIP del paquete." });
-    }
-    return res.end();
-  }
-};
-
-// Descarga un ZIP con todos los archivos de un seed (bajo su source_path en el almacén).
-export const downloadTemplateSeedArchive = async (req, res) => {
-  const id = Number(req.params?.id);
-  if (!id || Number.isNaN(id)) {
-    return res.status(400).json({ message: "Identificador de seed invalido." });
-  }
-  const pool = getPostgresPool();
-  if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
-  }
-  try {
-    const seed = await findGeneradorDeDocumentoById(pool, id);
-    if (!seed) {
-      return res.status(404).json({ message: "No se encontro el seed." });
-    }
-    if (!seed.source_path) {
-      return res.status(404).json({ message: "El seed no tiene ruta fuente registrada." });
-    }
-    const resources = await collectPrefixResources(seed.source_path, { bucket: TEMPLATES_BUCKET });
-    if (!resources.length) {
-      return res.status(404).json({ message: "El seed no tiene archivos publicados en el almacén para descargar." });
-    }
-    return await sendResourcesAsZip(res, {
-      bucket: TEMPLATES_BUCKET,
-      resources,
-      fileBaseName: (seed.code || seed.nombre || `generador-${id}`).replaceAll("/", "-")
-    });
-  } catch (error) {
-    console.error("Error al descargar el ZIP del seed:", error);
-    if (!res.headersSent) {
-      return res.status(error.statusCode || 500).json({ message: error.message || "No se pudo generar el ZIP del seed." });
     }
     return res.end();
   }
