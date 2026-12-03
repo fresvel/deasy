@@ -56,9 +56,7 @@
  *
  *   - `valueLabel` — leer un ESTADO («Coordenadas compartidas») en vez de `n / total`.
  *     MultiSignerBatchStatusPanel navega modos, no numeros.
- *   - `size="sm"` — el navegador superpuesto sobre el PDF mide 24 px, no 36.
- *   - `tone="floating"` — sobre una pagina de PDF el fondo es variable, y un borde de linea sobre
- *     blanco no se distingue: hace falta desenfoque y sombra.
+ *   - `size="sm"` — 24 px y no 36, para los paneles con pestaña (`AppPanelConPestana`).
  *   - `controls` — poder mostrar solo la lectura, sin flechas.
  *
  * ⚠️ Y una diferencia que NO era de aspecto sino un defecto: las copias OCULTABAN las flechas con
@@ -101,11 +99,6 @@ const props = defineProps({
     default: "md",
     validator: (v) => ["sm", "md"].includes(v)
   },
-  tone: {
-    type: String,
-    default: "plain",
-    validator: (v) => ["plain", "floating"].includes(v)
-  },
   controls: {
     type: Boolean,
     default: true
@@ -132,7 +125,6 @@ defineEmits(["previous", "next", "update:modelValue", "submit"]);
 
 const shellClass = computed(() => [
   props.size === "sm" ? "deasy-counter-nav--sm" : "",
-  props.tone === "floating" ? "deasy-counter-nav--floating" : "",
   props.editable ? "deasy-counter-nav--editable" : ""
 ].filter(Boolean));
 

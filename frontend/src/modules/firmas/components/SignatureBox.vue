@@ -30,14 +30,6 @@
       </button>
       <slot name="actions"></slot>
     </div>
-
-    <div
-      v-if="!isPreview && $slots.navigation"
-      class="absolute bottom-0 left-0 right-0 z-(--z-capa-controles) flex translate-y-[calc(100%+0.4rem)] flex-col items-stretch gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
-      :class="{ 'opacity-100': isActive }"
-    >
-      <slot name="navigation"></slot>
-    </div>
   </div>
 </template>
 

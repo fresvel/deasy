@@ -59,8 +59,8 @@ Se alcanzan por URL: `/admin/institucion/unidades-y-cargos/organigrama` y, el ma
 | `modules/admin/components/units/UnitGraphView.vue`             | 55 KB                      |
 | `modules/admin/components/units/ProcessGraphView.vue`          | 52 KB                      |
 | `modules/admin/views/AdminView.vue`                            | 42 KB                      |
-| `modules/firmas/components/MultiSignerPanel.vue`               | 39 KB                      |
 | `modules/home/composables/useDeliverableView.js`               | 38 KB                      |
+| `modules/firmas/components/MultiSignerPanel.vue`               | 37 KB                      |
 
 Están en el plan de calidad y se están troceando extrayendo composables — así nacio `useFlowBuilder.js`, y así salieron de `FirmarPdf.vue` el visor de PDF (`useVisorPdf.js`), el lote de firma (`useLoteDeFirma.js`), el modal del certificado y el de solicitar firmas, el 2026-12-02.
 

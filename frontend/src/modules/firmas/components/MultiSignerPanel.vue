@@ -198,33 +198,6 @@
                   </button>
                 </template>
 
-                <template #navigation>
-                  <div class="grid w-full grid-cols-2 gap-2">
-                    <AppCounterNavigator
-                      size="sm"
-                      tone="floating"
-                      :value-label="`D ${currentDocumentIndex + 1}/${filteredDocumentCount}`"
-                      :previous-disabled="!canPrevDocument"
-                      :next-disabled="!canNextDocument"
-                      previous-title="Documento anterior"
-                      next-title="Siguiente documento"
-                      @previous="prevDocument"
-                      @next="nextDocument"
-                    />
-
-                    <AppCounterNavigator
-                      size="sm"
-                      tone="floating"
-                      :value-label="`P ${currentPage}/${Math.max(totalPages, 1)}`"
-                      :previous-disabled="!canPrevPage"
-                      :next-disabled="!canNextPage"
-                      previous-title="Página anterior"
-                      next-title="Página siguiente"
-                      @previous="prevPage"
-                      @next="nextPage"
-                    />
-                  </div>
-                </template>
               </SignatureBox>
 
             </div>
@@ -246,31 +219,6 @@
           </div>
           </div>
 
-          <div
-            v-if="currentDocument"
-            class="border-t border-line/80 bg-white/90 px-5 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/80"
-          >
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div class="text-xs font-medium text-muted">
-                {{ isCoordinateMode ? 'Usa el visor para ubicar la firma en el documento actual.' : 'Revisa el PDF antes de iniciar el lote.' }}
-              </div>
-              <AppCounterNavigator
-                label="Página"
-                v-model="pageInput"
-                editable
-                :min="1"
-                :current="currentPage"
-                :total="totalPages"
-                :previous-disabled="!canPrevPage"
-                :next-disabled="!canNextPage"
-                previous-title="Página anterior"
-                next-title="Página siguiente"
-                @previous="prevPage"
-                @next="nextPage"
-                @submit="goToPage"
-              />
-            </div>
-          </div>
         </div>
       </section>
 
@@ -343,7 +291,6 @@ import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
 import { useVisorPdf } from "@/modules/firmas/composables/useVisorPdf.js";
 import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
-import AppCounterNavigator from "@/shared/components/widgets/AppCounterNavigator.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import MultiSignerBatchStatusPanel from "@/modules/firmas/components/MultiSignerBatchStatusPanel.vue";
@@ -473,7 +420,6 @@ const failedCount = computed(() => documents.value.filter((doc) => doc.status ==
 const pendingCount = computed(() =>
   documents.value.filter((doc) => ["Pendiente", "Procesando"].includes(doc.status)).length
 );
-const filteredDocumentCount = computed(() => Math.max(filteredDocuments.value.length, 1));
 const progressPercent = computed(() => {
   const total = Number(props.batchJob?.total || documents.value.length || 0);
   const processed = Number(props.batchJob?.processed || 0);

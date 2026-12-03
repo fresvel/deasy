@@ -323,9 +323,8 @@
      * La regla de §1-bis lo dice al reves de la ✕: aquella era un boton disfrazado de variante;
      * este es un widget con dos botones dentro.
      *
-     * Dos tamanos y dos tonos, y nada mas. El --floating existe porque el navegador del visor de
-     * PDF va SUPERPUESTO sobre la pagina, y ahi un borde de linea sobre fondo variable no se ve:
-     * necesita el desenfoque y la sombra. */
+     * Dos tamanos y nada mas. El tono --floating, para el navegador superpuesto a la caja de firma,
+     * se fue el 2026-12-02 con ese navegador: el multifirmador navega sólo desde el pie del modal. */
     /* EL NAVEGADOR ES UNA SOLA PIEZA (dueño, 2026-12-02). Primero fueron un chevrón gris suelto
        («casi no se notan como elementos de acción»); después, botones neutros separados, que el
        dueño rechazó: «el color es muy bajo y < > se ven como elementos separados. Quiero que se
@@ -339,10 +338,6 @@
         --nav-marco: var(--color-primary);
         @apply inline-flex items-stretch overflow-hidden rounded-lg border bg-white;
         border-color: var(--nav-marco);
-    }
-
-    .deasy-counter-nav--floating {
-        @apply shadow-md;
     }
 
     .deasy-counter-nav__step {
