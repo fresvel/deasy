@@ -1142,7 +1142,6 @@
       "paginas": [
         "backend/auth.md",
         "complemento/permisos.md",
-        "frontend/index.md",
         "guias/crear-un-rol.md"
       ]
     },
@@ -1151,7 +1150,6 @@
       "paginas": [
         "backend/auth.md",
         "complemento/permisos.md",
-        "frontend/index.md",
         "guias/crear-un-rol.md"
       ]
     },

@@ -9,14 +9,13 @@ import path from "node:path";
 import fs from "fs-extra";
 import { spawn } from "node:child_process";
 import { pipeline } from "node:stream/promises";
+import { TEMPLATE_DOWNLOAD_EXCLUDED_FORMATS } from "../../../services/admin/templates/artifacts.js";
 import { almacenClient, getAlmacenObjectStream } from "../../../services/storage/almacen_service.js";
 
 export const ALMACEN_DOCUMENTS_BUCKET = process.env.ALMACEN_DOCUMENTS_BUCKET || "deasy-documents";
 export const ALMACEN_DOCUMENTS_PREFIX = String(process.env.ALMACEN_DOCUMENTS_PREFIX || "Unidades").replace(/^\/+|\/+$/g, "");
 export const ALMACEN_TEMPLATES_BUCKET = process.env.ALMACEN_TEMPLATES_BUCKET || "deasy-templates";
 
-// latex/jinja2 son las fuentes de la plantilla: no se entregan al usuario final.
-const TEMPLATE_DOWNLOAD_EXCLUDED_FORMATS = new Set(["latex", "jinja2"]);
 
 export const resolveStoredDocumentObject = (storedPath) => {
   const normalizedPath = String(storedPath || "").trim().replace(/^\/+/, "");

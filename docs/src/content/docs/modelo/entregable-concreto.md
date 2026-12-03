@@ -39,6 +39,21 @@ Un entregable nace de una de dos formas, y lo dice `origin_kind`, que tiene `CHE
   (`source_task_item_id`). Ese enlace **no cambia una vez escrito** —lo impone la base, y en `/admin`
   es de sólo lectura—, y un entregable no desciende de sí mismo.
 
+### El encargo sin archivo lleva instrucciones
+
+Un encargo lleva siempre un archivo o unas instrucciones. Quien encarga sin subir un documento
+escribe lo que pide, y eso se guarda en `task_items.instructions`. El entregable apunta a la
+plantilla genérica del «Proceso por defecto», que no trae papel: quien lo recibe lee las
+instrucciones en la tarjeta y en el detalle del entregable, y no se le ofrece la descarga de la
+plantilla.
+
+- La API rechaza con 400 un encargo sin vínculo y sin descripción.
+- El panel ofrece la descarga de la plantilla sólo si la edición tiene un formato que no sea
+  fuente (`latex`, `jinja2`) y con sitio en el almacén. Es la misma regla con la que la descarga
+  arma su paquete.
+- `title` es sólo la etiqueta. Hasta el 2026-12-03 el encargo libre guardaba ahí «título, dos
+  saltos de línea y descripción», en una columna de 180 caracteres.
+
 ## Tres campos que hay que leer con cuidado
 
 ### `assigned_person_id` es una caché, no el dato
@@ -190,6 +205,7 @@ erDiagram
     int vinculo_id FK "el vinculo del que nacio -- NOT NULL"
     text origin_kind "process_defined, user_added"
     varchar title "etiqueta propia de la replica"
+    text instructions "lo que pide quien encarga, sin archivo"
     int sort_order
     int created_by_person_id FK
     int source_task_item_id FK "de que entregable es replica"

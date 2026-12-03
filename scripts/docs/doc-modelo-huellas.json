@@ -6,6 +6,7 @@
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
+      "frontend/index.md",
       "modelo/organizacion.md",
       "orden-de-lectura.md"
     ]
@@ -112,6 +113,7 @@
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
+      "guias/crear-un-rol.md",
       "modelo/mapa-con-campos.md",
       "orden-de-lectura.md"
     ]
@@ -124,6 +126,7 @@
       "datos/firmas-y-dominios.md",
       "datos/motor-de-procesos.md",
       "frontend/composables-y-deuda.md",
+      "frontend/index.md",
       "modelo/flujo-de-entrega.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -330,6 +333,7 @@
       "complemento/firma-en-lote.md",
       "datos/firmas-y-dominios.md",
       "datos/index.md",
+      "frontend/index.md",
       "modelo/flujo-de-firma.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -343,6 +347,7 @@
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
+      "frontend/index.md",
       "modelo/documento.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -355,9 +360,11 @@
     "paginas": [
       "backend/auth.md",
       "complemento/credenciales.md",
+      "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
+      "frontend/index.md",
       "modelo/cierre.md",
       "modelo/documento.md",
       "modelo/entregable-concreto.md",
@@ -610,6 +617,7 @@
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/modos-y-plantillas.md",
+      "frontend/index.md",
       "modelo/entregable-y-ediciones.md",
       "modelo/flujo-de-entrega.md",
       "modelo/flujo-de-firma.md",
@@ -626,6 +634,7 @@
     "paginas": [
       "datos/firmas-y-dominios.md",
       "datos/index.md",
+      "frontend/index.md",
       "modelo/flujo-de-entrega.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -717,6 +726,7 @@
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
+      "guias/crear-un-rol.md",
       "modelo/entregable-y-ediciones.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -870,6 +880,7 @@
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
+      "frontend/index.md",
       "modelo/entregable-concreto.md",
       "modelo/flujo-de-entrega.md",
       "modelo/flujo-de-firma.md",
@@ -923,6 +934,7 @@
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
+      "guias/crear-un-rol.md",
       "modelo/entregable-y-ediciones.md",
       "modelo/mapa-con-campos.md",
       "orden-de-lectura.md",
@@ -949,7 +961,7 @@
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
       "confusiones.md",
-      "frontend/index.md",
+      "guias/crear-un-rol.md",
       "modelo/estructura-con-memoria.md",
       "modelo/organizacion.md",
       "orden-de-lectura.md"
@@ -990,6 +1002,7 @@
     "paginas": [
       "datos/firmas-y-dominios.md",
       "datos/motor-de-procesos.md",
+      "frontend/index.md",
       "modelo/entregable-concreto.md",
       "modelo/entregable-y-ediciones.md",
       "modelo/lo-que-no-cierra.md",
@@ -1003,7 +1016,7 @@
     ]
   },
   "task_items": {
-    "huella": "c8a92b557ca6c220",
+    "huella": "acd5023f0ba113d5",
     "paginas": [
       "complemento/expediente.md",
       "confusiones.md",
@@ -1011,6 +1024,7 @@
       "datos/index.md",
       "datos/modos-y-plantillas.md",
       "datos/motor-de-procesos.md",
+      "frontend/index.md",
       "modelo/cierre.md",
       "modelo/disparo.md",
       "modelo/documento.md",
@@ -1033,6 +1047,7 @@
     "paginas": [
       "backend/auth.md",
       "backend/index.md",
+      "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
@@ -1131,6 +1146,7 @@
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
+      "frontend/index.md",
       "modelo/cierre.md",
       "modelo/flujo-de-entrega.md",
       "modelo/flujo-de-firma.md",

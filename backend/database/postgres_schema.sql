@@ -3676,6 +3676,12 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   -- ya no existe.
   origin_kind TEXT CHECK (origin_kind IN ('process_defined','user_added')) NOT NULL DEFAULT 'process_defined',
   title VARCHAR(180) NULL,
+  -- Lo que quien encarga pide de este entregable, en sus palabras (D-42, 2026-12-03). Solo lo
+  -- llevan los encargos sin archivo: el entregable apunta a la plantilla generica del Proceso por
+  -- defecto, que no trae papel, y esto es lo que lee quien lo recibe donde iria la descarga.
+  -- Hasta ese dia el texto iba pegado al titulo («titulo + dos saltos + descripcion»), en una
+  -- columna de 180 caracteres: una descripcion larga, que admite 2000, no cabia.
+  instructions TEXT NULL,
   sort_order INT NOT NULL DEFAULT 1,
   created_by_person_id INT NULL,
   source_task_item_id INT NULL,

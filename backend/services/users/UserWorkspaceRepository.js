@@ -23,6 +23,7 @@ import {
   accessSubqueryCorrelated,
   accessSubqueryForTaskItem,
 } from "../documents/DeliverableAccessService.js";
+import { hasDownloadableTemplateFile } from "../admin/templates/artifacts.js";
 
 export const getActiveUserPositions = async (pool, userId) => {
   const [rows] = await pool.query(
@@ -475,7 +476,9 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        pdt.edicion_id,
        ti.origin_kind,
        ti.title,
+       ti.instructions,
        tar.generador_id,
+       tar.available_formats,
        ti.sort_order,
        ti.responsible_position_id,
        ti.assigned_person_id,
@@ -512,7 +515,11 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
     // Ocho `userId` quedaron en uno: el resto los absorbió la subconsulta correlacionada.
     [...taskIds, userId]
   );
-  return rows;
+  // Los formatos no salen al cliente: sólo si la plantilla trae un papel que bajar (D-42).
+  return rows.map(({ available_formats: availableFormats, ...row }) => ({
+    ...row,
+    has_template_file: hasDownloadableTemplateFile(availableFormats),
+  }));
 };
 
 export const getDocumentsForTaskItemIds = async (pool, taskItemIds) => {

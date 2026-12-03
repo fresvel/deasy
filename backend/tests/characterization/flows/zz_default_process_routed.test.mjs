@@ -418,6 +418,8 @@ test("free · un envio SIN flujo se rechaza: el destinatario vive en el flujo, n
     body: {
       mode: "free",
       title: `${FREE_TITLE} (sin flujo)`,
+      // Con descripción: sin ella saldría antes el rechazo de D-42, y éste caracteriza el del flujo.
+      description: FREE_DESCRIPTION,
       unit_id: UNIT_ID,
       recipient_person_id: GESTOR,   // traer destinatario ya NO basta
     },
@@ -425,6 +427,24 @@ test("free · un envio SIN flujo se rechaza: el destinatario vive en el flujo, n
   assert.ok(res.status >= 400, `esperaba un rechazo y vino ${res.status}`);
   assert.notEqual(res.status, 500, "un guard de entrada no debe salir por 500");
   await matchSnapshot(SUITE, "free_sin_flujo_rechazado", snapshotShape(res, MASK_OPTS));
+});
+
+// D-42 (2026-12-03): un encargo lleva siempre un archivo o unas instrucciones. Sin vínculo no hay
+// plantilla configurada que traiga el papel, así que la descripción es obligatoria.
+test("free · un encargo SIN descripción se rechaza: sin archivo, es lo que lee quien lo recibe", async () => {
+  const token = await tokenFor("usuario");
+  const res = await post(`/users/${USUARIO}/general-tasks`, {
+    token,
+    body: {
+      mode: "free",
+      title: `${FREE_TITLE} (sin descripción)`,
+      unit_id: UNIT_ID,
+      recipient_person_id: GESTOR,
+      flow: { entrega: [{ person_id: GESTOR }], firma: [{ person_id: ADMIN }] },
+    },
+  });
+  assert.equal(res.status, 400, `esperaba 400 y vino ${res.status}`);
+  await matchSnapshot(SUITE, "free_sin_descripcion_rechazado", snapshotShape(res, MASK_OPTS));
 });
 
 test("free · el flujo de ENTREGA cuelga del ENTREGABLE y es el que definió el usuario", async () => {

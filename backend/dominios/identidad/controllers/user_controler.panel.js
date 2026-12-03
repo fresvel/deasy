@@ -292,7 +292,7 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
         },
         actions: {
           can_upload_deliverable: canUploadDeliverable,
-          can_download_template: Boolean(taskItem?.edicion_id),
+          can_download_template: Boolean(taskItem?.edicion_id && taskItem?.has_template_file),
           can_manage_fill: canManageFill,
           can_review_signature_flow: Boolean(
             relatedSignatureSteps.length
@@ -357,7 +357,7 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
       });
       const fallbackActions = {
         can_upload_deliverable: canUploadDeliverable,
-        can_download_template: Boolean(item.edicion_id),
+        can_download_template: Boolean(item.edicion_id && item.has_template_file),
         can_manage_fill: canManageFill,
         can_review_signature_flow: Boolean(
           relatedSignatureSteps.length

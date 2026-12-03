@@ -265,3 +265,20 @@ export const schemaObjectKeyForPrefix = (baseObjectPrefix) => {
   const prefijo = String(baseObjectPrefix || "").replace(/\/?$/, "/");
   return `${prefijo}schema.json`;
 };
+
+// latex y jinja2 son las fuentes de la plantilla: no se entregan a quien llena el documento.
+export const TEMPLATE_DOWNLOAD_EXCLUDED_FORMATS = new Set(["latex", "jinja2"]);
+
+/**
+ * Si la edicion trae un papel que el usuario pueda bajar. Es la misma regla con la que la
+ * descarga arma su paquete (collectDeliverableTemplateResources): un formato que no sea fuente y
+ * que tenga dónde estar en el almacen. Una plantilla sin papel es el «documento libre» del
+ * Proceso por defecto (D-42): el panel no ofrece su descarga y enseña las instrucciones.
+ */
+export const hasDownloadableTemplateFile = (availableFormats) =>
+  Object.entries(parseAvailableFormats(availableFormats)).some(([format, entry]) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+    const normalized = String(format || "").trim().toLowerCase();
+    if (!normalized || TEMPLATE_DOWNLOAD_EXCLUDED_FORMATS.has(normalized)) return false;
+    return Boolean(String(entry.entry_object_key || "").trim().replace(/^\/+/, ""));
+  });

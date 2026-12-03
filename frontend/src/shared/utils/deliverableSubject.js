@@ -104,6 +104,8 @@ export const buildDeliverableSubject = (payload = {}, fallbacks = {}) => {
       || documentPayload?.originUnitLabel
       || '',
     processLabel: payload?.process_label || payload?.processLabel || '',
+    // Lo que quien encarga pide de este entregable (D-42). Sólo lo trae el encargo sin archivo.
+    instructions: String(payload?.instructions || '').trim(),
     description:
       payload?.template_artifact_description
       || payload?.templateArtifactDescription

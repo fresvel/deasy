@@ -1258,6 +1258,7 @@ Table "task_items" {
   "vinculo_id" int4 [not null]
   "origin_kind" text [not null, check: `origin_kind = ANY (ARRAY['process_defined'::text, 'user_added'::text])`, default: 'process_defined']
   "title" varchar(180)
+  "instructions" text
   "sort_order" int4 [not null, default: 1]
   "created_by_person_id" int4
   "source_task_item_id" int4

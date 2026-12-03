@@ -118,6 +118,10 @@ const onCardClick = (event) => {
       </div>
 
       <div v-show="!h.isDeliverableCollapsed(deliverable.item)" class="mt-3 flex flex-col gap-3">
+        <div v-if="h.getDeliverableSubject(deliverable.item).instructions" class="flex flex-col gap-2">
+          <p class="deasy-overline">Instrucciones</p>
+          <p class="m-0 line-clamp-3 whitespace-pre-line text-sm text-body">{{ h.getDeliverableSubject(deliverable.item).instructions }}</p>
+        </div>
         <div v-if="h.getDeliverableProgress(deliverable.item)" class="flex flex-col gap-2">
           <div class="flex items-center justify-between gap-3">
             <p class="deasy-overline">{{ h.getDeliverableProgress(deliverable.item).label }}</p>

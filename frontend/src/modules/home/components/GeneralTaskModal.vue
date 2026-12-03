@@ -36,8 +36,9 @@
         <input v-model="generalTaskForm.title" type="text" maxlength="180" :placeholder="generalTaskForm.itemMode ? 'Ej. Requerimiento docente — Prof. Pérez' : 'Ej. Memorando interno, solicitud de equipo…'" class="deasy-control" />
       </label>
       <label v-if="!generalTaskForm.itemMode" class="flex flex-col gap-2">
-        <span class="deasy-form-label">Descripción</span>
-        <textarea v-model="generalTaskForm.description" rows="3" maxlength="2000" placeholder="Detalle del documento…" class="deasy-control deasy-control--textarea"></textarea>
+        <span class="deasy-form-label">Instrucciones *</span>
+        <textarea v-model="generalTaskForm.description" rows="3" maxlength="2000" placeholder="Qué documento pides y qué debe contener…" class="deasy-control deasy-control--textarea"></textarea>
+        <span class="text-theme-xs text-muted">Es lo que leerá quien reciba el encargo.</span>
       </label>
     </section>
 
@@ -155,7 +156,7 @@
   </div>
   <template #footer>
     <AppButton variant="danger-outline" data-modal-dismiss>Cancelar</AppButton>
-    <AppButton variant="primary-outline" :disabled="generalTaskSubmitting || !generalTaskForm.title.trim()" @click="$emit('submit')">
+    <AppButton variant="primary-outline" :disabled="generalTaskSubmitting || !generalTaskForm.title.trim() || (!generalTaskForm.itemMode && !generalTaskForm.description.trim())" @click="$emit('submit')">
       {{ generalTaskSubmitting
         ? 'Creando…'
         : (generalTaskForm.itemMode === 'routed'

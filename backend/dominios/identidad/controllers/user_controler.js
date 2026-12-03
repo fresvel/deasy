@@ -1448,6 +1448,12 @@ export const createGeneralTask = async (req, res) => {
   if (input.mode === "derived" && (!input.sourceTaskId || Number.isNaN(input.sourceTaskId))) {
     return res.status(400).json({ message: "Se requiere la tarea de origen para agregar el entregable." });
   }
+  // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin vínculo no hay plantilla
+  // configurada que traiga el papel: el entregable va a la genérica del Proceso por defecto, y la
+  // descripción es lo único que quien lo recibe tiene para saber qué se le pide.
+  if (!input.processDefinitionTemplateId && !input.description) {
+    return res.status(400).json({ message: "Describe lo que pides: es lo que leerá quien reciba el encargo." });
+  }
 
   const pool = getPostgresPool();
   if (!pool) {

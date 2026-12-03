@@ -251,7 +251,7 @@
           "definition_id": "<normalized>",
           "document_status": "Pendiente de llenado",
           "id": "<normalized>",
-          "label": "Informe de evento (characterization seed)\n\nTarea ad-hoc determinista para golden-master.",
+          "label": "Informe de evento (characterization seed)",
           "process_id": "<normalized>",
           "process_name": "Proceso por defecto"
         }
@@ -342,7 +342,7 @@
       "documents": [
         {
           "actions": {
-            "can_download_template": true,
+            "can_download_template": false,
             "can_manage_fill": true,
             "can_open_process_chat": true,
             "can_reset_workflow": true,
@@ -376,7 +376,7 @@
           "start_date": "<normalized>",
           "task_id": "<normalized>",
           "task_item_id": "<normalized>",
-          "template_artifact_name": "Informe de evento (characterization seed)\n\nTarea ad-hoc determinista para golden-master.",
+          "template_artifact_name": "Informe de evento (characterization seed)",
           "total_fill_count": 1,
           "total_signature_count": "0",
           "unit_label": "Carrera de Tecnologías de la Información",
@@ -482,7 +482,7 @@
           "items": [
             {
               "actions": {
-                "can_download_template": true,
+                "can_download_template": false,
                 "can_manage_fill": true,
                 "can_open_process_chat": true,
                 "can_reset_workflow": true,
@@ -504,7 +504,7 @@
               "attachments": [],
               "document": {
                 "actions": {
-                  "can_download_template": true,
+                  "can_download_template": false,
                   "can_manage_fill": true,
                   "can_open_process_chat": true,
                   "can_reset_workflow": true,
@@ -538,7 +538,7 @@
                 "start_date": "<normalized>",
                 "task_id": "<normalized>",
                 "task_item_id": "<normalized>",
-                "template_artifact_name": "Informe de evento (characterization seed)\n\nTarea ad-hoc determinista para golden-master.",
+                "template_artifact_name": "Informe de evento (characterization seed)",
                 "total_fill_count": 1,
                 "total_signature_count": "0",
                 "unit_label": "Carrera de Tecnologías de la Información",
@@ -622,7 +622,7 @@
               "documents": [
                 {
                   "actions": {
-                    "can_download_template": true,
+                    "can_download_template": false,
                     "can_manage_fill": true,
                     "can_open_process_chat": true,
                     "can_reset_workflow": true,
@@ -656,7 +656,7 @@
                   "start_date": "<normalized>",
                   "task_id": "<normalized>",
                   "task_item_id": "<normalized>",
-                  "template_artifact_name": "Informe de evento (characterization seed)\n\nTarea ad-hoc determinista para golden-master.",
+                  "template_artifact_name": "Informe de evento (characterization seed)",
                   "total_fill_count": 1,
                   "total_signature_count": "0",
                   "unit_label": "Carrera de Tecnologías de la Información",
@@ -740,7 +740,9 @@
               "edicion_id": "<normalized>",
               "end_date": "<normalized>",
               "generador_id": "<normalized>",
+              "has_template_file": false,
               "id": "<normalized>",
+              "instructions": "Tarea ad-hoc determinista para golden-master.",
               "item_mode": "routed",
               "origin_kind": "user_added",
               "origin_unit_id": "<normalized>",
@@ -756,8 +758,8 @@
               "target_unit_id": "<normalized>",
               "target_unit_label": "Carrera de Tecnologías de la Información",
               "task_id": "<normalized>",
-              "template_artifact_name": "Informe de evento (characterization seed)\n\nTarea ad-hoc determinista para golden-master.",
-              "title": "Informe de evento (characterization seed)\n\nTarea ad-hoc determinista para golden-master.",
+              "template_artifact_name": "Informe de evento (characterization seed)",
+              "title": "Informe de evento (characterization seed)",
               "total_fill_count": 1,
               "unit_label": "Carrera de Tecnologías de la Información",
               "user_started_at": null,

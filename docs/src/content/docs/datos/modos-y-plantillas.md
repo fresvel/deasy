@@ -16,7 +16,7 @@ Truco de implementación para distinguirlos en la base de datos: los flujos *de 
 
 Las replicas son `task_items` con `origin_kind=’user_added’` enlazadas por `source_task_item_id` al original.
 
-El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es un `routed` comodin para tareas ad-hoc que no pertenecen a ningun proceso (por ejemplo, “haz el informe de este evento”). El `CLAUDE.md` insiste: **no es “memorandums”**.
+El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es un `routed` comodin para tareas ad-hoc que no pertenecen a ningun proceso (por ejemplo, “haz el informe de este evento”). El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar: lo que se pide viaja como instrucciones del entregable (`task_items.instructions`), obligatorias cuando el encargo no lleva archivo.
 
 :::note[Resolutores de flujo autorables]
 

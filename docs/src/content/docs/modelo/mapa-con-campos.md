@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 392 columnas · 106 claves ajenas · 10 diagramas.**
+**43 tablas · 393 columnas · 106 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -500,7 +500,7 @@ erDiagram
 
 ## Lo que ocurre (2 de 3)
 
-**3 tablas** · 45 columnas · 14 claves ajenas propias. Apunta a `ediciones`, `persons`, `tasks`, `unit_positions`, `units`, `vinculos`, que salen como caja vacía.
+**3 tablas** · 46 columnas · 14 claves ajenas propias. Apunta a `ediciones`, `persons`, `tasks`, `unit_positions`, `units`, `vinculos`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -511,6 +511,7 @@ erDiagram
     int vinculo_id FK
     text origin_kind
     varchar title
+    text instructions
     int sort_order
     int created_by_person_id FK
     int source_task_item_id FK

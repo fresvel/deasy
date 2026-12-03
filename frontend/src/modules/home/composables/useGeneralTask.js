@@ -103,6 +103,12 @@ export function useGeneralTask({
       generalTaskError.value = 'Debes indicar un título.';
       return;
     }
+    // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin plantilla configurada
+    // (`itemMode` vacío) no hay papel: la descripción es lo que lee quien lo recibe.
+    if (!form.itemMode && !form.description.trim()) {
+      generalTaskError.value = 'Describe lo que pides: es lo que leerá quien reciba el encargo.';
+      return;
+    }
     if (form.mode === 'free' && !form.unitId) {
       generalTaskError.value = 'Debes seleccionar una unidad.';
       return;

@@ -197,7 +197,7 @@
       "start_date": "<normalized>",
       "target_unit_id": 8,
       "task_id": "<normalized>",
-      "title": "zz char routed libre\n\nEntregable ad-hoc con flujo definido al enviar.",
+      "title": "zz char routed libre",
       "user_started_at": null,
       "vinculo_id": "<normalized>"
     },
@@ -296,6 +296,12 @@
       "task_item_id": "<normalized>",
       "term_id": "<normalized>",
       "unit_id": 8
+    }
+  },
+  "free_sin_descripcion_rechazado": {
+    "status": 400,
+    "body": {
+      "message": "Describe lo que pides: es lo que leerá quien reciba el encargo."
     }
   },
   "free_sin_flujo_rechazado": {

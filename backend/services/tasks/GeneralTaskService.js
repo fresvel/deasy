@@ -261,6 +261,7 @@ const insertDerivedTaskItem = async (connection, {
   sourceTaskId,
   definitionTemplateId,
   itemTitle,
+  instructions,
   authenticatedUserId,
   sourceTaskItemId,
   targetUnitId,
@@ -275,6 +276,7 @@ const insertDerivedTaskItem = async (connection, {
        vinculo_id,
        origin_kind,
        title,
+       instructions,
        sort_order,
        created_by_person_id,
        source_task_item_id,
@@ -283,11 +285,12 @@ const insertDerivedTaskItem = async (connection, {
        assigned_person_id,
        start_date,
        end_date
-     ) VALUES (?, ?, 'user_added', ?, 999, ?, ?, ?, ?, ?, ?, ?)`,
+     ) VALUES (?, ?, 'user_added', ?, ?, 999, ?, ?, ?, ?, ?, ?, ?)`,
     [
       sourceTaskId,
       definitionTemplateId,
       itemTitle,
+      instructions || null,
       authenticatedUserId,
       sourceTaskItemId || null,
       targetUnitId,
@@ -353,11 +356,10 @@ const createDerivedDeliverable = async (connection, { authenticatedUserId, input
   const taskItemId = await insertDerivedTaskItem(connection, {
     sourceTaskId: input.sourceTaskId,
     definitionTemplateId,
-    // Modos configurados: el título es la ETIQUETA limpia (se ve en la tarjeta).
-    // Legacy genérico: conserva el "título + descripción" concatenado.
-    itemTitle: input.processDefinitionTemplateId
-      ? input.title
-      : (input.description ? `${input.title}\n\n${input.description}` : input.title),
+    // El título es siempre la etiqueta limpia. Lo que se pide va aparte, en `instructions`
+    // (D-42): pegado al título no cabía en sus 180 caracteres.
+    itemTitle: input.title,
+    instructions: input.description,
     authenticatedUserId,
     sourceTaskItemId: input.sourceTaskItemId,
     targetUnitId,
@@ -432,6 +434,7 @@ const insertFreeTaskItem = async (connection, {
   taskId,
   freeTpl,
   itemTitle,
+  instructions,
   authenticatedUserId,
   unitId,
   responsiblePositionId,
@@ -442,14 +445,15 @@ const insertFreeTaskItem = async (connection, {
     // Sin `edicion_id`: se retiro el 2026-10-04 (frente 23, F2.1). Lo decia `freeTpl`, que
     // ES el vinculo, asi que la columna repetia el dato de la columna de al lado.
     `INSERT INTO task_items (
-       task_id, vinculo_id, origin_kind, title,
+       task_id, vinculo_id, origin_kind, title, instructions,
        sort_order, created_by_person_id, target_unit_id,
        responsible_position_id, assigned_person_id, start_date, end_date
-     ) VALUES (?, ?, 'user_added', ?, 1, ?, ?, ?, ?, ?, ?)`,
+     ) VALUES (?, ?, 'user_added', ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
     [
       taskId,
       freeTpl.id,
       itemTitle,
+      instructions || null,
       authenticatedUserId,
       unitId,
       responsiblePositionId,
@@ -533,7 +537,8 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
   const freeItemId = await insertFreeTaskItem(connection, {
     taskId,
     freeTpl,
-    itemTitle: composedTitle,
+    itemTitle: input.title,
+    instructions: input.description,
     authenticatedUserId,
     unitId,
     responsiblePositionId,

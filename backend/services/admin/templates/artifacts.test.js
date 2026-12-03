@@ -9,6 +9,7 @@ import {
   findPreferredPdfObject,
   describeRejectedDraftArtifactFile,
   checkJinjaBlockBalance,
+  hasDownloadableTemplateFile,
 } from "./artifacts.js";
 
 // --- sanitizeLatexSource: barrera anti-inyección -----------------------------
@@ -216,4 +217,25 @@ test("un else fuera de todo bloque se caza", () => {
 test("un fichero sin nada de Jinja no da violaciones", () => {
   assert.deepEqual(checkJinjaBlockBalance("tabla_01.tex", "\\begin{tabular}{ll}a & b\\end{tabular}"), []);
   assert.deepEqual(checkJinjaBlockBalance("vacio.j2", ""), []);
+});
+
+// --- hasDownloadableTemplateFile: si la plantilla trae un papel que bajar (D-42) ---------------
+
+test("hasDownloadableTemplateFile: un Word con su prefijo en el almacén es papel", () => {
+  assert.equal(hasDownloadableTemplateFile({ docx: { entry_object_key: "Plantillas/x/docx/" } }), true);
+  assert.equal(hasDownloadableTemplateFile('{"docx":{"entry_object_key":"Plantillas/x/docx/"}}'), true);
+});
+
+test("hasDownloadableTemplateFile: sólo fuentes (latex, jinja2) no es papel", () => {
+  assert.equal(
+    hasDownloadableTemplateFile({ latex: { entry_object_key: "a/" }, JINJA2: { entry_object_key: "b/" } }),
+    false
+  );
+});
+
+test("hasDownloadableTemplateFile: sin formatos, sin prefijo o con basura no es papel", () => {
+  assert.equal(hasDownloadableTemplateFile(null), false);
+  assert.equal(hasDownloadableTemplateFile({}), false);
+  assert.equal(hasDownloadableTemplateFile({ docx: { entry_object_key: " / " } }), false);
+  assert.equal(hasDownloadableTemplateFile({ docx: "ruta" }), false);
 });

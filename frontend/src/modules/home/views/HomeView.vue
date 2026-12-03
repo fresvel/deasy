@@ -662,6 +662,11 @@
               </div>
             </section>
 
+            <section v-if="getDeliverableSubject(deliverableWorkspaceSubject).instructions" class="deasy-card p-4">
+              <h3 class="deasy-title deasy-title--section">Instrucciones</h3>
+              <p class="m-0 mt-3 whitespace-pre-line border-t border-line pt-3 text-sm text-body">{{ getDeliverableSubject(deliverableWorkspaceSubject).instructions }}</p>
+            </section>
+
             <section class="deasy-card p-4">
               <div class="flex items-center gap-2">
                 <h3 class="deasy-title deasy-title--section">Acciones</h3>
@@ -2925,7 +2930,10 @@ const startDeliverableFlow = async (payload) => {
       title: 'Entregable iniciado',
       type: 'success',
       message: `El entregable ${subject.title} quedó iniciado.`,
-      detail: 'Ahora ya puedes descargar la plantilla y subir el archivo de trabajo.'
+      // Un documento libre no trae plantilla que bajar (D-42): no se promete esa descarga.
+      detail: subject.actions?.can_download_template
+        ? 'Ahora ya puedes descargar la plantilla y subir el archivo de trabajo.'
+        : 'Ahora ya puedes subir el archivo de trabajo.'
     });
     setProcessActionInfo(`El entregable ${subject.title} quedó iniciado correctamente.`, 'success');
   } catch (error) {
