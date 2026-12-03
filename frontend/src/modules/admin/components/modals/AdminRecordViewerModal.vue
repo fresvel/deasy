@@ -166,22 +166,6 @@
         <font-awesome-icon icon="file-zipper" />
         <span>{{ downloading ? "Generando ZIP…" : "Descargar formatos (ZIP)" }}</span>
       </AdminButton>
-      <AdminButton
-        v-if="canEditSource"
-        variant="neutral-outline" icon-only title="Descargar código (LaTeX)" aria-label="Descargar código (LaTeX)"
-        :disabled="sourceBusy"
-        @click="$emit('download-source')"
-      ><font-awesome-icon icon="download" /></AdminButton>
-      <AdminButton
-        v-if="canEditSource"
-        variant="primary-outline"
-        :disabled="sourceBusy"
-        @click="triggerSourceUpload"
-      >
-        <font-awesome-icon icon="rotate-right" />
-        <span>{{ sourceBusy ? "Verificando…" : "Subir código editado" }}</span>
-      </AdminButton>
-      <input ref="sourceInputRef" type="file" accept=".zip" class="hidden" aria-label="Subir código editado (ZIP)" @change="onSourcePicked" />
       <AppCloseButton label="Cerrar" @click="$emit('close')" />
     </template>
   </AppModalShell>
@@ -245,30 +229,22 @@ const props = defineProps({
   relatedSections: { type: Array, default: () => [] },
   downloading: { type: Boolean, default: false },
   editable: { type: Boolean, default: false },
-  puedeEditarCodigo: { type: Boolean, default: false },
   canCreateProcessConfiguration: { type: Boolean, default: false },
-  sourceBusy: { type: Boolean, default: false },
   formatRecordViewerValue: { type: Function, required: true },
   getAvailableFormatSections: { type: Function, required: true },
   rowKeyForTable: { type: Function, required: true },
   formatValueForTable: { type: Function, required: true }
 });
 
-const emit = defineEmits([
+defineEmits([
   "close",
   "download-archive",
-  "download-source",
-  "upload-source",
   "add-process-configuration",
   "view-related-record"
 ]);
 
 const canDownloadArchive = computed(() =>
   Boolean(props.recordViewerRow?.id) && ARCHIVE_DOWNLOADABLE_TABLES.has(props.recordViewerTable?.table)
-);
-// Edición de código (LaTeX) solo cuando el visor fue abierto desde un flujo editable.
-const canEditSource = computed(() =>
-  props.editable && props.puedeEditarCodigo && Boolean(props.recordViewerRow?.id) && props.recordViewerTable?.table === "ediciones"
 );
 const canAddProcessConfiguration = (section) =>
   props.editable && isProcessConfigurationSection(section) && props.canCreateProcessConfiguration;
@@ -277,14 +253,6 @@ const processConfigurationEmptyText = computed(() =>
     ? "Agrega una configuracion para definir su variacion, vigencia, reglas, paquetes y disparadores."
     : "Las configuraciones se gestionan desde el modo editar."
 );
-const sourceInputRef = ref(null);
-const triggerSourceUpload = () => sourceInputRef.value?.click();
-const onSourcePicked = (event) => {
-  const file = event?.target?.files?.[0];
-  if (file) emit("upload-source", file);
-  if (event?.target) event.target.value = "";
-};
-
 const modalRef = ref(null);
 
 const normalizeViewerValue = (value) => {

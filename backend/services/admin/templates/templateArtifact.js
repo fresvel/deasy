@@ -4,30 +4,20 @@
 // necesita su propia descomposicion. El resto solo depende de this.pool + getByKeys (inyectado), como
 // OrgStructureService. SqlAdminService mantiene 11 delegadores; el controller y saveTemplateArtifactDraft
 // (que llama estos metodos) no se tocan.
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import crypto from "node:crypto";
 import {
   copyAlmacenObjectBinary,
   listAlmacenObjects,
   putAlmacenObjectFromText,
   readAlmacenObjectAsText,
-  unzipToDirectory,
-  walkFiles,
 } from "../kernel/storage.js";
 import {
-  checkJinjaBlockBalance,
   parseAvailableFormats,
-  sanitizeLatexSource,
   schemaObjectKeyForPrefix
 } from "./artifacts.js";
 import { copyAuthoredFlowToArtifact, hasFillStepsForArtifact, readAuthoredFlowForArtifact } from "./flowRows.js";
 import { bumpSemanticVersion } from "../kernel/versioning.js";
 import {
   ALMACEN_TEMPLATES_BUCKET,
-  CONTRACT_FORMAT,
-  EDITABLE_CONTENT_SUBPATH,
 } from "../kernel/constants.js";
 
 // Config espejo del env (mismo valor que SqlAdminService.js). Deuda menor: unificar en un modulo de
@@ -79,7 +69,6 @@ export default class TemplateArtifactService {
     );
     return rows?.[0] ?? null;
   }
-
 
 
   // Todas las versiones de un template_code (para el drawer de versiones del grafo): linaje completo con su
@@ -483,131 +472,6 @@ export default class TemplateArtifactService {
       is_active: 0,
       __notice: `Nueva versión ${nextStorageVersion} creada (en borrador). Publícala cuando esté lista.`,
     };
-  }
-
-
-  // Aplica una re-subida de código (ZIP del subárbol process/jinja2/src) editado por el admin:
-  // verifica que los archivos protegidos no cambiaron (hash vs manifest), que solo se tocó Contenido/,
-  // sanea contra inyecciones LaTeX y, si todo es válido, crea una NUEVA versión con el contenido editado.
-  // Solo quien tiene `plantillas.codigo` (gate también en la ruta).
-  async applyTemplateArtifactSource(artifactId, zipFilePath, actor = {}) {
-    this.ensurePool();
-    if (actor?.puedeEditarCodigo !== true) {
-      const error = new Error("Editar el código de la plantilla requiere el permiso plantillas.codigo.");
-      error.statusCode = 403;
-      throw error;
-    }
-    const artifact = await this._getByKeys("ediciones", { id: Number(artifactId) });
-    if (!artifact) {
-      throw new Error("El artifact seleccionado no existe.");
-    }
-    const bucket = ALMACEN_TEMPLATES_BUCKET;
-    const basePrefix = String(artifact.base_object_prefix || "").replace(/\/?$/, "/");
-    const formats = parseAvailableFormats(artifact.available_formats);
-    const jinjaEntry = formats?.[CONTRACT_FORMAT]?.entry_object_key;
-    if (!jinjaEntry) {
-      throw new Error("La plantilla no tiene un contrato jinja2 editable.");
-    }
-    const srcRelPrefix = String(jinjaEntry).startsWith(basePrefix)
-      ? String(jinjaEntry).slice(basePrefix.length)
-      : EDITABLE_CONTENT_SUBPATH.replace(/Contenido\/$/, "");
-    const editablePrefix = EDITABLE_CONTENT_SUBPATH.startsWith(srcRelPrefix)
-      ? EDITABLE_CONTENT_SUBPATH.slice(srcRelPrefix.length)
-      : "Contenido/";
-
-    let manifest;
-    try {
-      manifest = JSON.parse(await readAlmacenObjectAsText(bucket, `${basePrefix}manifest.json`));
-    } catch {
-      throw new Error("La plantilla no tiene manifest.json de integridad. Vuelve a generarla con el flujo actual.");
-    }
-    const protectedMap = manifest?.protected || {};
-
-    const workDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "tpl-source-"));
-    try {
-      await unzipToDirectory(zipFilePath, workDir);
-      const uploaded = walkFiles(workDir)
-        .map((abs) => ({ abs, rel: path.relative(workDir, abs).replaceAll("\\", "/") }))
-        .filter((entry) => !path.basename(entry.rel).startsWith("."));
-      if (!uploaded.length) {
-        throw new Error("El ZIP no contiene archivos.");
-      }
-
-      const violations = [];
-      const editedContent = [];
-      const seenProtected = new Set();
-      for (const entry of uploaded) {
-        if (entry.rel.includes("..") || entry.rel.startsWith("/")) {
-          violations.push(`Ruta no permitida: ${entry.rel}`);
-          continue;
-        }
-        const fullRel = `${srcRelPrefix}${entry.rel}`;
-        if (Object.hasOwn(protectedMap, fullRel)) {
-          const hash = crypto.createHash("sha256").update(fs.readFileSync(entry.abs)).digest("hex");
-          if (hash !== protectedMap[fullRel]) {
-            violations.push(`Archivo protegido modificado: ${entry.rel}`);
-          }
-          seenProtected.add(fullRel);
-        } else if (entry.rel.startsWith(editablePrefix)) {
-          const contenido = fs.readFileSync(entry.abs, "utf8");
-          violations.push(...sanitizeLatexSource(entry.rel, contenido));
-          // Balance de bloques Jinja (§0.4 S4), sobre EXACTAMENTE el mismo conjunto que el saneo
-          // LaTeX, y sólo sobre los `.j2`. Las dos acotaciones son deliberadas:
-          //
-          // · SÓLO LA ZONA EDITABLE, aunque hoy el Jinja viva sobre todo en `Preambulo/` (medido:
-          //   24 etiquetas `[[%` en el seed, todas fuera de `Contenido/`). Porque `Preambulo/` es
-          //   PROTEGIDO: su rama de arriba ya exige que el SHA-256 case con el manifiesto, así que
-          //   sus bytes son, por construcción, idénticos a los ya publicados. Validarlos sería
-          //   revisar contenido que el usuario no ha escrito y NO PUEDE ARREGLAR — cambiarlo hace
-          //   fallar el hash —, es decir, un error sin salida que dejaría la plantilla ineditable.
-          //   La zona editable es la única por donde entra Jinja nuevo, y es donde emitirá el
-          //   generador del §0.4 S8.
-          //
-          // · SÓLO LOS `.j2`, porque el render sólo procesa `*.j2` (`make.sh` recorre y filtra por
-          //   esa extensión). En un `.tex` suelto —`Contenido/tables/tabla_01.tex` es uno— un
-          //   `[[%` es texto literal que nadie interpreta, y marcarlo sería un falso positivo.
-          if (entry.rel.endsWith(".j2")) {
-            violations.push(...checkJinjaBlockBalance(entry.rel, contenido));
-          }
-          editedContent.push(entry);
-        } else {
-          violations.push(`Archivo no permitido (solo se edita ${editablePrefix} y no se añaden archivos al contrato): ${entry.rel}`);
-        }
-      }
-      // No se permite borrar archivos protegidos del contrato (los que viven bajo el src).
-      for (const key of Object.keys(protectedMap)) {
-        if (key.startsWith(srcRelPrefix) && !seenProtected.has(key)) {
-          violations.push(`Falta un archivo protegido del contrato: ${key.slice(srcRelPrefix.length)}`);
-        }
-      }
-      if (violations.length) {
-        const error = new Error(`La re-subida no cumple el contrato:\n- ${violations.slice(0, 25).join("\n- ")}`);
-        error.statusCode = 422;
-        throw error;
-      }
-      if (!editedContent.length) {
-        throw new Error("No se detectaron cambios en el contenido editable (Contenido/).");
-      }
-
-      const version = await this.createTemplateArtifactVersion(artifactId, "patch");
-      for (const entry of editedContent) {
-        await putAlmacenObjectFromText(
-          bucket,
-          `${version.base_object_prefix}${srcRelPrefix}${entry.rel}`,
-          fs.readFileSync(entry.abs, "utf8"),
-          "text/plain"
-        );
-      }
-      return {
-        id: version.id,
-        storage_version: version.storage_version,
-        base_object_prefix: version.base_object_prefix,
-        edited_files: editedContent.length,
-        __notice: `Código verificado y actualizado en nueva versión ${version.storage_version} (inactiva). Archivos de contenido actualizados: ${editedContent.length}.`
-      };
-    } finally {
-      fs.rmSync(workDir, { recursive: true, force: true });
-    }
   }
 
 

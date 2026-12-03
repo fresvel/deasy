@@ -41,8 +41,8 @@ instalada, cómo se asigna y qué pruebas cambian— está en la guía
 created_at · updated_at`, idénticos—, y `permissions` los cruza. **Ya no es el producto cartesiano:
 cada recurso declara sólo sus acciones**, y la siembra crea sólo esos permisos.
 
-Medido en la base sembrada el 2026-12-01: **23 recursos, 11 acciones, 68 permisos**. Las acciones son
-`leer` · `crear` · `editar` · `borrar` · `codigo` · `firmar` · `pedir` · `escribir` · `vincular` ·
+Medido en la base sembrada el 2026-12-03: **23 recursos, 10 acciones, 67 permisos**. Las acciones son
+`leer` · `crear` · `editar` · `borrar` · `firmar` · `pedir` · `escribir` · `vincular` ·
 `redactar` · `publicar`. Los recursos son de dos clases:
 
 **Lo propio** (6). El trabajo de quien llama; el servicio filtra por él.
@@ -61,7 +61,7 @@ Medido en la base sembrada el 2026-12-01: **23 recursos, 11 acciones, 68 permiso
 | Recurso | Acciones | Tablas del editor de `/admin` |
 |---|---|---|
 | `procesos` | leer, crear, editar, borrar | 7: procesos, líneas, configuraciones, vigencias, relaciones, equivalencias |
-| `plantillas` | leer, crear, editar, borrar, **codigo** | 5: generadores, ediciones, vínculos, pasos y participantes declarados |
+| `plantillas` | leer, crear, editar, borrar | 5: generadores, ediciones, vínculos, pasos y participantes declarados |
 | `lanzamientos` | leer, crear | `process_runs`; lanzar y generar tareas |
 | `ejecucion` | leer, editar | 8: lo de **todos**: tareas, entregables, tenencias, recorridos, turnos, versiones, subidas y firmas |
 | `estructura` | leer, crear, editar, borrar | 11: unidades, tipos, relaciones, vigencias, equivalencias y actos |
@@ -85,13 +85,12 @@ es la fila.
 En **`canales`**, `leer` enseña si los canales están vivos y **`vincular` enseña el código de
 vinculación de WhatsApp**: quien lo escanea decide **qué cuenta de WhatsApp *es* el canal de la
 institución**. En **`documentos_legales`**, quien `redacta` no `publica`: publicar sella el texto diez
-años con retención COMPLIANCE. Y en **`plantillas`**, `codigo` (descargar y volver a subir el código
-de la plantilla) va aparte porque es código que se ejecuta: el rol Procesos edita plantillas y no lo
-tiene.
+años con retención COMPLIANCE. `plantillas` tuvo una acción más, la de descargar y volver a subir las
+fuentes LaTeX de una plantilla, hasta el 2026-12-03: se retiró con el editor de código (F25.P7.T12).
 :::
 
 **Ya no hay comodín.** La acción `manage` desapareció con el catálogo viejo. `RbacService` reconoce
-al administrador por el **código** de su rol (`isAdmin`) y le da los **53 permisos que el catálogo
+al administrador por el **código** de su rol (`isAdmin`) y le da los **52 permisos que el catálogo
 declara** para los recursos de configuración, aunque alguien se los quite al rol en la base; **ni uno
 más**: una acción que su recurso no declara —`ejecucion.crear`, `ejecucion.borrar`,
 `datos_sensibles.crear`— no la tiene nadie, tampoco él (F33.P4.T4; hasta entonces `isAdmin` valía por
@@ -123,13 +122,13 @@ de `/admin` lo enseña de sólo lectura. Hasta el 2026-12-01 `/setup` contaba ad
 texto `AdminSistema`.
 
 `role_permissions` es la tabla-join, con `uq_role_permissions (role_id, permission_id)`. En la base
-sembrada son **81 filas** repartidas en 3 roles (medido el 2026-12-01, tras F33.P2.T7):
+sembrada son **80 filas** repartidas en 3 roles (medido el 2026-12-03, tras F33.P2.T7):
 
 | Código | Nombre | Permisos | Qué tiene |
 |---|---|:--:|---|
-| `administrador` | Administrador | **53** | Toda la configuración (los 17 recursos con todas sus acciones) y nada de lo propio |
+| `administrador` | Administrador | **52** | Toda la configuración (los 17 recursos con todas sus acciones) y nada de lo propio |
 | `usuario` | Usuario | 15 | Sólo lo propio: `mi_cuenta`, `mi_dossier`, `mis_tareas`, `mis_documentos`, `firmas`, `chat` |
-| `procesos` | Procesos | 13 | `procesos` y `plantillas` (sin `codigo`), `lanzamientos`, y `leer` de `estructura`, `puestos` y `calendario` |
+| `procesos` | Procesos | 13 | `procesos` y `plantillas`, `lanzamientos`, y `leer` de `estructura`, `puestos` y `calendario` |
 
 Cuatro lecturas que importan para revisar el modelo:
 
@@ -476,7 +475,7 @@ erDiagram
 
   actions {
     int id PK
-    varchar code "leer, crear, editar, borrar, codigo, firmar... 11"
+    varchar code "leer, crear, editar, borrar, firmar... 10"
     varchar name
     varchar description
     smallint is_active

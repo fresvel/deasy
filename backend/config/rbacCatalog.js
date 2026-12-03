@@ -43,7 +43,6 @@ export const ACTION_CATALOG = [
   { code: "crear", name: "Crear", description: "Crear registros." },
   { code: "editar", name: "Editar", description: "Modificar registros." },
   { code: "borrar", name: "Borrar", description: "Eliminar registros." },
-  { code: "codigo", name: "Editar codigo", description: "Descargar y volver a subir el codigo de una plantilla." },
   { code: "firmar", name: "Firmar", description: "Firmar documentos y gestionar los certificados propios." },
   { code: "pedir", name: "Pedir", description: "Pedir firmas a otras personas." },
   { code: "escribir", name: "Escribir", description: "Escribir mensajes." },
@@ -65,9 +64,9 @@ export const RESOURCE_CATALOG = [
 
   // ── La configuracion, por area ───────────────────────────────────────────────────────────────
   { code: "procesos", ambito: "configuracion", acciones: CRUD, name: "Procesos", description: "Procesos, lineas, configuraciones, vigencias y relaciones." },
-  // `codigo` va aparte porque el codigo de una plantilla es codigo que se ejecuta: Procesos edita
-  // plantillas y no lo tiene.
-  { code: "plantillas", ambito: "configuracion", acciones: [...CRUD, "codigo"], name: "Plantillas", description: "Generadores, ediciones, vinculos y los pasos y participantes declarados." },
+  // Tuvo una accion mas, `codigo` (editar las fuentes LaTeX de una plantilla), hasta el
+  // 2026-12-03: se fue con el editor de codigo (F25.P7.T12).
+  { code: "plantillas", ambito: "configuracion", acciones: CRUD, name: "Plantillas", description: "Generadores, ediciones, vinculos y los pasos y participantes declarados." },
   { code: "lanzamientos", ambito: "configuracion", acciones: ["leer", "crear"], name: "Lanzamientos", description: "Lanzar procesos y generar sus tareas en un periodo." },
   // Supervision de lo de TODOS. Sin `reconciliar`: la ruta se retiro (decision 4 de F33.P1.T6).
   { code: "ejecucion", ambito: "configuracion", acciones: ["leer", "editar"], name: "Ejecucion", description: "Tareas, entregables, turnos, versiones y firmas de todas las personas." },

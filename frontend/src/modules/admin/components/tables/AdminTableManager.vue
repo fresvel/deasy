@@ -834,15 +834,11 @@
       :format-value-for-table="formatValueForTable"
       :downloading="recordArchiveDownloading"
       :editable="recordViewerEditable"
-      :puede-editar-codigo="puedeEditarCodigo"
       :can-create-process-configuration="canCreateProcessConfiguration"
-      :source-busy="templateSourceBusy"
       @close="closeRecordViewer"
       @add-process-configuration="openProcessConfigurationFromViewer"
       @view-related-record="handleRecordViewerRelatedRecord"
       @download-archive="handleDownloadRecordArchive"
-      @download-source="handleDownloadTemplateSource"
-      @upload-source="handleUploadTemplateSource"
     />
 
     <AdminFkFilterModal
@@ -1122,8 +1118,7 @@ import {
   canDeleteAdminTable,
   canUpdateAdminTable,
   canWriteAdminTable,
-  isTraceabilityTable,
-  puede
+  isTraceabilityTable
 } from "@/core/utils/accessControl.js";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import { adminPresentationService } from "@/modules/admin/services/AdminPresentationService";
@@ -2859,41 +2854,6 @@ const handleDownloadRecordArchive = async () => {
     showFeedbackToast({ kind: "error", title: "Descarga fallida", message });
   } finally {
     recordArchiveDownloading.value = false;
-  }
-};
-
-// Edición de código LaTeX: descargar el contrato y re-subir el ZIP editado. Es `plantillas.codigo`
-// (D-25: el código de una plantilla se ejecuta, y el rol Procesos edita plantillas sin tenerlo).
-const puedeEditarCodigo = computed(() => puede("plantillas", "codigo"));
-const templateSourceBusy = ref(false);
-
-const handleDownloadTemplateSource = async () => {
-  const row = recordViewerRow.value;
-  if (!recordViewerEditable.value || !row?.id || templateSourceBusy.value) return;
-  templateSourceBusy.value = true;
-  try {
-    const response = await axios.get(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_SOURCE(row.id), { responseType: "blob" });
-    guardarBlob(response.data, `${row.template_code || `plantilla-${row.id}`}-source.zip`);
-  } catch (error) {
-    showFeedbackToast({ kind: "error", title: "Descarga fallida", message: error?.response?.data?.message || "No se pudo descargar el código." });
-  } finally {
-    templateSourceBusy.value = false;
-  }
-};
-
-const handleUploadTemplateSource = async (file) => {
-  const row = recordViewerRow.value;
-  if (!recordViewerEditable.value || !row?.id || !file || templateSourceBusy.value) return;
-  templateSourceBusy.value = true;
-  try {
-    const form = new FormData();
-    form.append("source", file);
-    const { data } = await axios.post(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_SOURCE(row.id), form);
-    showFeedbackToast({ kind: "success", title: "Código actualizado", message: data?.__notice || "Se creó una nueva versión con el código editado." });
-  } catch (error) {
-    showFeedbackToast({ kind: "error", title: "No se pudo actualizar el código", message: error?.response?.data?.message || "La re-subida no cumple el contrato o falló." });
-  } finally {
-    templateSourceBusy.value = false;
   }
 };
 

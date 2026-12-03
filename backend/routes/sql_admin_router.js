@@ -16,8 +16,6 @@ import {
   getSqlMeta,
   getOperationStats,
   downloadTemplateArtifactArchive,
-  downloadTemplateArtifactSource,
-  applyTemplateArtifactSource,
   createTemplateArtifactDraft,
   updateTemplateArtifactDraft,
   getTemplateArtifactSchema,
@@ -110,15 +108,6 @@ router.get("/process_definitions/:id/activation-diff", requireSqlAdminPermission
 router.get("/process_definitions/:id/target-scope", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getProcessTargetScope);
 router.get("/process_definitions/:id/resolvable-cargos", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), listResolvableCargos);
 router.get("/cargos-con-puesto", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), listCargosConPuesto);
-// Edición de código LaTeX: descarga/re-subida del contrato. Es código que se ejecuta, y por eso tiene
-// su acción propia, `plantillas.codigo`, que el rol Procesos no tiene (D-25).
-router.get("/ediciones/:id/source", requireSqlAdminPermission({ resource: "plantillas", action: "codigo" }), downloadTemplateArtifactSource);
-router.post(
-  "/ediciones/:id/source",
-  requireSqlAdminPermission({ resource: "plantillas", action: "codigo" }),
-  draftArtifactUpload.single("source"),
-  applyTemplateArtifactSource
-);
 router.post(
   "/ediciones/draft",
   requireSqlAdminPermission({ resource: "plantillas", action: "crear" }),

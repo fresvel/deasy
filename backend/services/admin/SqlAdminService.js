@@ -570,7 +570,6 @@ export default class SqlAdminService {
   publishTemplateArtifact(...args) { return this.templateArtifact.publishTemplateArtifact(...args); }
   retireTemplateArtifact(...args) { return this.templateArtifact.retireTemplateArtifact(...args); }
   createTemplateArtifactVersion(...args) { return this.templateArtifact.createTemplateArtifactVersion(...args); }
-  applyTemplateArtifactSource(...args) { return this.templateArtifact.applyTemplateArtifactSource(...args); }
   getNextStorageVersionForTemplateCode(...args) { return this.templateArtifact.getNextStorageVersionForTemplateCode(...args); }
 
   async getTaskItem(taskItemId, connection = this.pool) {

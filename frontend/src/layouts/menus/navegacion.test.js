@@ -16,7 +16,7 @@ const PROPIOS = [
 // DECLARADA de cada recurso de configuración (`permisosDelAdministrador()` de backend/config/rbacCatalog.js).
 const CONFIGURACION_DEL_ADMIN = [
   "procesos.leer", "procesos.crear", "procesos.editar", "procesos.borrar", "plantillas.leer",
-  "plantillas.crear", "plantillas.editar", "plantillas.borrar", "plantillas.codigo", "lanzamientos.leer",
+  "plantillas.crear", "plantillas.editar", "plantillas.borrar", "lanzamientos.leer",
   "lanzamientos.crear", "ejecucion.leer", "ejecucion.editar", "estructura.leer", "estructura.crear",
   "estructura.editar", "estructura.borrar", "correcciones.leer", "correcciones.crear", "puestos.leer",
   "puestos.crear", "puestos.editar", "puestos.borrar", "personas.leer", "personas.crear", "personas.editar",

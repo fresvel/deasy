@@ -1,7 +1,3 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { randomUUID } from "node:crypto";
 import SqlAdminService from "../../services/admin/SqlAdminService.js";
 import SqlAdminConBitacora from "../../services/admin/SqlAdminConBitacora.js";
 import CorreccionesDeEstructura from "../../services/estructura/CorreccionesDeEstructura.js";
@@ -66,8 +62,6 @@ const buildArtifactDraftActor = (req) => {
   return {
     personId: Number(req.user?.uid || req.auth?.userId || 0) || null,
     roleNames,
-    // Editar el código de una plantilla es `plantillas.codigo` (D-25); lo comprueba también el servicio.
-    puedeEditarCodigo: tienePermiso("plantillas.codigo"),
     // Diseñador: puede crear plantillas sin vincular. Quien no lo es debe vincular a un proceso
     // existente o 'default'.
     requireProcessLink: !isDesigner,
@@ -106,67 +100,6 @@ export const downloadTemplateArtifactArchive = async (req, res) => {
       return res.status(error.statusCode || 500).json({ message: error.message || "No se pudo generar el ZIP del paquete." });
     }
     return res.end();
-  }
-};
-
-// Descarga el ZIP del código fuente editable (subárbol process/jinja2/src) de una plantilla. Solo admin.
-export const downloadTemplateArtifactSource = async (req, res) => {
-  const id = Number(req.params?.id);
-  if (!id || Number.isNaN(id)) {
-    return res.status(400).json({ message: "Identificador de plantilla invalido." });
-  }
-  const pool = getPostgresPool();
-  if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
-  }
-  try {
-    const artifact = await findTemplateArtifactById(pool, id);
-    if (!artifact) {
-      return res.status(404).json({ message: "No se encontro el paquete de plantilla." });
-    }
-    const formats = parseAvailableFormats(artifact.available_formats);
-    const jinjaEntry = formats?.jinja2?.entry_object_key;
-    if (!jinjaEntry) {
-      return res.status(404).json({ message: "La plantilla no tiene un contrato jinja2 editable." });
-    }
-    const resources = await collectPrefixResources(jinjaEntry, { bucket: TEMPLATES_BUCKET });
-    if (!resources.length) {
-      return res.status(404).json({ message: "El contrato no tiene archivos publicados en el almacén." });
-    }
-    return await sendResourcesAsZip(res, {
-      bucket: TEMPLATES_BUCKET,
-      resources,
-      fileBaseName: `${artifact.template_code || `plantilla-${id}`}-source`
-    });
-  } catch (error) {
-    console.error("Error al descargar el source de la plantilla:", error);
-    if (!res.headersSent) {
-      return res.status(error.statusCode || 500).json({ message: error.message || "No se pudo generar el ZIP del source." });
-    }
-    return res.end();
-  }
-};
-
-// Re-sube el código editado (ZIP) y, si cumple el contrato (hash de protegidos + saneo), crea nueva versión.
-export const applyTemplateArtifactSource = async (req, res) => {
-  const id = Number(req.params?.id);
-  if (!id || Number.isNaN(id)) {
-    return res.status(400).json({ message: "Identificador de plantilla invalido." });
-  }
-  const file = req.files?.source?.[0] || req.file || null;
-  if (!file?.buffer) {
-    return res.status(400).json({ message: "Debes adjuntar el ZIP del código editado (campo 'source')." });
-  }
-  const tmpPath = path.join(os.tmpdir(), `tpl-source-${randomUUID()}.zip`);
-  try {
-    fs.writeFileSync(tmpPath, file.buffer);
-    const result = await service().applyTemplateArtifactSource(id, tmpPath, buildArtifactDraftActor(req));
-    return res.json(result);
-  } catch (error) {
-    console.error("Error al aplicar el source de la plantilla:", error);
-    return res.status(error.statusCode || 400).json({ message: error.message });
-  } finally {
-    fs.rmSync(tmpPath, { force: true });
   }
 };
 

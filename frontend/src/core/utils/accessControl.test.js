@@ -44,7 +44,7 @@ const GESTOR = cuenta({ roleCodes: ['usuario', 'procesos'], permissions: [...PRO
 // acción DECLARADA de cada recurso de configuración. Aquí basta una muestra; `ejecucion` sólo declara
 // leer y editar.
 const CONFIGURACION_DEL_ADMIN = ['procesos.leer', 'procesos.crear', 'procesos.editar', 'procesos.borrar',
-  'plantillas.leer', 'plantillas.crear', 'plantillas.editar', 'plantillas.borrar', 'plantillas.codigo',
+  'plantillas.leer', 'plantillas.crear', 'plantillas.editar', 'plantillas.borrar',
   'lanzamientos.leer', 'lanzamientos.crear', 'estructura.leer', 'estructura.crear', 'estructura.editar',
   'estructura.borrar', 'puestos.leer', 'puestos.crear', 'puestos.editar', 'puestos.borrar',
   'ejecucion.leer', 'ejecucion.editar', 'seguridad.leer', 'seguridad.crear', 'seguridad.editar', 'seguridad.borrar']

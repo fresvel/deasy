@@ -79,18 +79,18 @@ describe("el catalogo de D-24 y D-25", () => {
     assert.equal(RESOURCE_CATALOG.filter((r) => r.ambito === "configuracion").length, 17);
   });
 
-  it("cada recurso declara SOLO sus acciones, y todas existen: 68 permisos, no recursos × acciones", () => {
+  it("cada recurso declara SOLO sus acciones, y todas existen: 67 permisos, no recursos × acciones", () => {
     for (const recurso of RESOURCE_CATALOG) {
       assert.ok(recurso.acciones.length > 0, recurso.code);
       for (const accion of recurso.acciones) assert.ok(TODAS.includes(accion), `${recurso.code}.${accion}`);
     }
-    assert.equal(PERMISSION_CATALOG.length, 68);
-    assert.equal(new Set(PERMISSION_CATALOG.map((p) => p.code)).size, 68);
+    assert.equal(PERMISSION_CATALOG.length, 67);
+    assert.equal(new Set(PERMISSION_CATALOG.map((p) => p.code)).size, 67);
   });
 
-  it("ejecucion no tiene reconciliar (decision 4) y plantillas tiene codigo", () => {
+  it("ejecucion no tiene reconciliar (decision 4) y plantillas ya no tiene codigo (F25.P7.T12)", () => {
     assert.deepEqual(RESOURCE_CATALOG.find((r) => r.code === "ejecucion").acciones, ["leer", "editar"]);
-    assert.ok(RESOURCE_CATALOG.find((r) => r.code === "plantillas").acciones.includes("codigo"));
+    assert.ok(!RESOURCE_CATALOG.find((r) => r.code === "plantillas").acciones.includes("codigo"));
   });
 
   it("la matriz solo concede permisos que existen", () => {
@@ -102,9 +102,9 @@ describe("el catalogo de D-24 y D-25", () => {
     }
   });
 
-  it("Administrador toda la configuracion (53); Usuario solo lo propio (15); Procesos lo de D-25 (13)", () => {
+  it("Administrador toda la configuracion (52); Usuario solo lo propio (15); Procesos lo de D-25 (13)", () => {
     const cuantas = (rol) => Object.values(ROLE_PERMISSION_MATRIX[rol]).flat().length;
-    assert.equal(cuantas("administrador"), 53);
+    assert.equal(cuantas("administrador"), 52);
     assert.equal(cuantas("usuario"), 15);
     assert.equal(cuantas("procesos"), 13);
     assert.deepEqual(
@@ -121,8 +121,7 @@ describe("el catalogo de D-24 y D-25", () => {
     });
   });
 
-  it("Procesos no edita codigo de plantillas, ni lee personas, ni ve lo de otros (decisiones 5 y 9)", () => {
-    assert.ok(!ROLE_PERMISSION_MATRIX.procesos.plantillas.includes("codigo"));
+  it("Procesos no lee personas ni ve lo de otros (decisiones 5 y 9)", () => {
     assert.equal(ROLE_PERMISSION_MATRIX.procesos.personas, undefined);
     assert.equal(ROLE_PERMISSION_MATRIX.procesos.ejecucion, undefined);
   });

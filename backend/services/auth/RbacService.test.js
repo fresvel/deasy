@@ -18,7 +18,7 @@ const rbac = new RbacService(null);
 test("hasPermission concede a un access con isAdmin lo que el catalogo declara y no es propio, sin mirar la lista", () => {
   assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "personas.leer"), true);
   assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "ejecucion.editar"), true);
-  assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "plantillas.codigo"), true);
+  assert.equal(rbac.hasPermission({ isAdmin: true, permissions: [] }, "plantillas.borrar"), true);
 });
 
 // F33.P4.T4 (D-25, «cada recurso con solo sus acciones»): `isAdmin` no inventa acciones. `ejecucion`
