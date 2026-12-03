@@ -21,3 +21,6 @@ fases:
   P6:
     titulo: Los nombres, al final, y el cierre
     etapa: registro
+  P7:
+    titulo: 'El generador: quién produce el PDF'
+    etapa: cambio
