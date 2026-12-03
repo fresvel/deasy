@@ -25,9 +25,30 @@
 
     <AppAlert v-if="generalTaskError">{{ generalTaskError }}</AppAlert>
 
+    <!-- Los pasos, en secuencia. Con un solo paso (la réplica: sólo «Documento») no se pinta. -->
+    <div v-if="conPasos" class="deasy-card flex items-stretch gap-2 overflow-x-auto p-2">
+      <button
+        v-for="(paso, index) in pasos"
+        :key="paso.key"
+        type="button"
+        class="deasy-stepper__step group"
+        :class="{ 'deasy-stepper__step--active': paso.key === pasoActual, 'deasy-stepper__step--complete': paso.completo }"
+        @click="pasoActual = paso.key"
+      >
+        <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--round" :class="clasesPaso(paso)">
+          <IconCheck v-if="paso.completo" class="h-4 w-4" />
+          <template v-else>{{ index + 1 }}</template>
+        </span>
+        <span class="flex flex-col">
+          <span class="text-sm font-bold leading-tight">{{ paso.label }}</span>
+          <span class="deasy-stepper__hint">{{ paso.completo ? 'Completo' : 'Pendiente' }}</span>
+        </span>
+      </button>
+    </div>
+
     <!-- Documento -->
-    <section class="deasy-card flex flex-col gap-3 p-4">
-      <div class="flex items-center gap-2">
+    <section v-show="pasoActual === 'documento'" class="deasy-card flex flex-col gap-3 p-4">
+      <div v-if="!conPasos" class="flex items-center gap-2">
         <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--primary"><IconFileDescription class="h-4 w-4" /></span>
         <h6 class="deasy-title deasy-title--section">Documento</h6>
       </div>
@@ -43,12 +64,12 @@
     </section>
 
     <!-- Flujo del envío -->
-    <section v-if="isSendFlowModal" class="deasy-card flex flex-col gap-3 p-4">
-      <div class="flex items-center gap-2">
+    <section v-if="isSendFlowModal" v-show="pasoActual === 'recorrido'" class="deasy-card flex flex-col gap-3 p-4">
+      <div v-if="!conPasos" class="flex items-center gap-2">
         <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--primary"><IconSend class="h-4 w-4" /></span>
         <h6 class="deasy-title deasy-title--section">Recorrido del envío</h6>
       </div>
-      <p class="m-0 -mt-1 text-xs font-medium text-muted">Quién elabora el documento y quién lo firma (en orden).</p>
+      <p class="m-0 text-xs font-medium text-muted">Quién elabora el documento y quién lo firma (en orden).</p>
 
       <div class="deasy-card p-3">
         <div class="flex items-center justify-between">
@@ -130,8 +151,8 @@
     </section>
 
     <!-- Destino y plazo -->
-    <section v-if="generalTaskForm.mode === 'free'" class="deasy-card flex flex-col gap-3 p-4">
-      <div class="flex items-center gap-2">
+    <section v-if="generalTaskForm.mode === 'free'" v-show="pasoActual === 'destino'" class="deasy-card flex flex-col gap-3 p-4">
+      <div v-if="!conPasos" class="flex items-center gap-2">
         <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--primary"><IconBuildingMonument class="h-4 w-4" /></span>
         <h6 class="deasy-title deasy-title--section">Destino y plazo</h6>
       </div>
@@ -156,7 +177,9 @@
   </div>
   <template #footer>
     <AppButton variant="danger-outline" data-modal-dismiss>Cancelar</AppButton>
-    <AppButton variant="primary-outline" :disabled="generalTaskSubmitting || !generalTaskForm.title.trim() || (!generalTaskForm.itemMode && !generalTaskForm.description.trim())" @click="$emit('submit')">
+    <AppButton v-if="conPasos && indicePaso > 0" variant="neutral-outline" @click="irAlPaso(-1)">← Anterior</AppButton>
+    <AppButton v-if="conPasos && !esUltimoPaso" variant="primary-outline" @click="irAlPaso(1)">Siguiente →</AppButton>
+    <AppButton v-if="esUltimoPaso" variant="primary-outline" :disabled="generalTaskSubmitting || !generalTaskForm.title.trim() || (!generalTaskForm.itemMode && !generalTaskForm.description.trim())" @click="$emit('submit')">
       {{ generalTaskSubmitting
         ? 'Creando…'
         : (generalTaskForm.itemMode === 'routed'
@@ -182,8 +205,8 @@
 import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppTag from '@/shared/components/data/AppTag.vue';
-import { ref } from 'vue';
-import { IconFileDescription, IconBuildingMonument, IconSend } from '@tabler/icons-vue';
+import { computed, ref, watch } from 'vue';
+import { IconCheck, IconFileDescription, IconBuildingMonument, IconSend } from '@tabler/icons-vue';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
 const recipientQuery = defineModel('recipientQuery', { type: String, default: '' });
@@ -191,7 +214,7 @@ const flowPickerMode = defineModel('flowPickerMode', { type: String, default: 'p
 const generalTaskForm = defineModel('generalTaskForm', { type: Object, required: true });
 const flowCargoForm = defineModel('flowCargoForm', { type: Object, required: true });
 
-defineProps({
+const props = defineProps({
   generalTaskModalTitle: { type: String, default: '' },
   generalTaskError: { type: String, default: '' },
   generalTaskSubmitting: { type: Boolean, default: false },
@@ -218,6 +241,41 @@ defineEmits(['submit']);
 
 // El show/hide del modal lo gobierna useGeneralTask (en HomeView) via el `.el` del
 // AppModalShell. Se expone aqui para que el padre, con ref en <GeneralTaskModal>, lo alcance.
+// LOS PASOS, EN SECUENCIA (pedido del dueño el 2026-12-03): Documento → Recorrido → Destino y
+// plazo, con el mismo indicador numerado del asistente de procesos (`deasy-stepper`). Qué pasos
+// hay lo dicen las mismas condiciones que antes decidían qué secciones se pintaban; ninguno se
+// bloquea, porque el orden ayuda a llenar pero no hay dato de un paso que dependa del anterior.
+const pasoActual = ref('documento');
+const pasos = computed(() => {
+  const form = generalTaskForm.value || {};
+  const lista = [{
+    key: 'documento',
+    label: 'Documento',
+    completo: Boolean(String(form.title || '').trim() && (form.itemMode || String(form.description || '').trim())),
+  }];
+  if (props.isSendFlowModal) {
+    lista.push({ key: 'recorrido', label: 'Recorrido', completo: props.flowEntrega.length > 0 });
+  }
+  if (form.mode === 'free') {
+    lista.push({ key: 'destino', label: 'Destino y plazo', completo: Boolean(form.unitId) });
+  }
+  return lista;
+});
+const conPasos = computed(() => pasos.value.length > 1);
+const indicePaso = computed(() => Math.max(0, pasos.value.findIndex((paso) => paso.key === pasoActual.value)));
+const esUltimoPaso = computed(() => indicePaso.value === pasos.value.length - 1);
+const irAlPaso = (delta) => {
+  const destino = pasos.value[indicePaso.value + delta];
+  if (destino) pasoActual.value = destino.key;
+};
+// Sale un NOMBRE DE TONO, no un color: el mismo criterio que `AdminProcessWizardShell`.
+const clasesPaso = (paso) => {
+  if (paso.completo) return 'deasy-icon-box--success deasy-icon-box--solid';
+  return paso.key === pasoActual.value ? 'deasy-icon-box--primary deasy-icon-box--solid' : 'deasy-icon-box--neutral';
+};
+// Abrir el modal reemplaza el formulario entero: ahí se vuelve al primer paso.
+watch(generalTaskForm, () => { pasoActual.value = 'documento'; });
+
 const shellRef = ref(null);
 defineExpose({ get el() { return shellRef.value?.el ?? null; } });
 </script>
