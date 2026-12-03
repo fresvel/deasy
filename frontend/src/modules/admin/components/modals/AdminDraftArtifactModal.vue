@@ -87,33 +87,6 @@
 
     <!-- Pestaña: General -->
     <div v-show="activeTab === 'general'" class="mt-4 grid gap-3 md:grid-cols-12">
-      <AdminFieldGroup label="Generador" :label-for="fieldId('generador-id')" group-class="md:col-span-6">
-        <template #labelSuffix>
-          <AppInfoTip>Quién produce el PDF de esta plantilla; por defecto, el generador LaTeX general.</AppInfoTip>
-        </template>
-        <AdminSelectField
-          :id="fieldId('generador-id')"
-          :model-value="draftArtifactForm.generador_id"
-          @update:model-value="updateField('generador_id', $event)"
-        >
-          <option
-            v-for="row in draftArtifactSeedOptions"
-            :key="row.id"
-            :value="String(row.id)"
-          >
-            {{ row.nombre }}{{ row.code === DEFAULT_GENERADOR_CODE ? " (por defecto)" : "" }}
-          </option>
-        </AdminSelectField>
-      </AdminFieldGroup>
-      <!-- Badge de solo lectura: redundante al crear (desde admin siempre es oficial). Solo en edición/consulta. -->
-      <AdminFieldGroup v-if="draftArtifactEditId" label="Tipo de plantilla" group-class="md:col-span-6">
-        <template #labelSuffix>
-          <AppInfoTip>{{ isAdHoc ? "Extensión puntual de usuario: permite persona concreta; sin tipo de unidad." : "Desde admin solo se crean oficiales: permiten tipo de unidad; sin persona concreta." }}</AppInfoTip>
-        </template>
-        <AppTag :variant="tonoAmbito(isAdHoc ? 'ad_hoc' : 'official')" dot>
-          {{ isAdHoc ? "De usuario (ad-hoc)" : "De proceso (oficial)" }}
-        </AppTag>
-      </AdminFieldGroup>
       <AdminFieldGroup label="Nombre de la plantilla" :label-for="fieldId('display-name')" group-class="md:col-span-6">
         <AdminInputField
           :id="fieldId('display-name')"
@@ -129,6 +102,15 @@
           placeholder="Descripcion breve"
           @update:model-value="updateField('description', $event)"
  />
+      </AdminFieldGroup>
+      <!-- Badge de solo lectura: redundante al crear (desde admin siempre es oficial). Solo en edición/consulta. -->
+      <AdminFieldGroup v-if="draftArtifactEditId" label="Tipo de plantilla" group-class="md:col-span-12">
+        <template #labelSuffix>
+          <AppInfoTip>{{ isAdHoc ? "Extensión puntual de usuario: permite persona concreta; sin tipo de unidad." : "Desde admin solo se crean oficiales: permiten tipo de unidad; sin persona concreta." }}</AppInfoTip>
+        </template>
+        <AppTag :variant="tonoAmbito(isAdHoc ? 'ad_hoc' : 'official')" dot>
+          {{ isAdHoc ? "De usuario (ad-hoc)" : "De proceso (oficial)" }}
+        </AppTag>
       </AdminFieldGroup>
       <!-- El vínculo a proceso se gestiona DESDE el proceso: no se muestra si viene por contexto ni al editar
            (el link se conserva). Solo aparecería en un alta standalone (hoy deshabilitada). -->
@@ -195,17 +177,6 @@
       <div class="md:col-span-3">
         <label :for="fieldId('upload-pptx')" class="deasy-form-label deasy-form-label--inline">PowerPoint</label>
         <PdfDropField action-text="Arrastra o elige" :file-name="isDraftFileSelected('pptx') ? getDraftArtifactFileLabel('pptx') : ''" accept=".ppt,.pptx" :input-id="fieldId('upload-pptx')" @files-selected="emitDraftFiles('pptx', $event)" />
-      </div>
-      <div v-if="draftArtifactPreviewStatus !== 'idle'" class="md:col-span-12">
-        <!-- Rotulo del preview: no es un <label> porque no hay control que etiquetar (es un iframe). -->
-        <span class="deasy-form-label deasy-form-label--inline">Preview del seed</span>
-        <div v-if="draftArtifactPreviewStatus === 'loading'" class="deasy-card px-4 py-5 text-center text-sm font-medium text-muted">
-          Cargando preview…
-        </div>
-        <iframe v-else-if="draftArtifactPreviewStatus === 'ready' && draftArtifactPreviewUrl" :src="draftArtifactPreviewUrl" class="deasy-card min-h-105 w-full" title="Preview del seed"></iframe>
-        <AppEmpty v-else :icon="false">
-          Este seed no tiene un PDF de preview publicado.
-        </AppEmpty>
       </div>
     </div>
 
@@ -645,9 +616,6 @@ const props = defineProps({
   draftArtifactError: { type: String, default: "" },
   draftArtifactLoading: { type: Boolean, default: false },
   draftArtifactForm: { type: Object, default: () => ({}) },
-  draftArtifactSeedOptions: { type: Array, default: () => [] },
-  draftArtifactPreviewUrl: { type: String, default: "" },
-  draftArtifactPreviewStatus: { type: String, default: "idle" },
   getDraftArtifactFileLabel: { type: Function, required: true },
   // Cuando el wizard crea un proceso desde este modal, se pasa su id para seleccionarlo y refrescar opciones.
   newProcessDefinitionId: { type: [String, Number], default: "" },
@@ -704,29 +672,6 @@ onMounted(() => {
   }
 });
 
-// Código del generador por defecto (debe coincidir con DEFAULT_TEMPLATE_SEED_CODE del backend).
-const DEFAULT_GENERADOR_CODE = "latex/informe-general";
-
-// Al crear (sin editar), preselecciona el generador por defecto (o el primero) en cuanto cargan las
-// opciones, para no mostrar una opción "General" separada que duplique al generador real.
-watch(
-  () => [props.draftArtifactSeedOptions, props.draftArtifactEditId, props.draftArtifactForm.generador_id],
-  () => {
-    if (props.draftArtifactEditId) {
-      return;
-    }
-    const options = props.draftArtifactSeedOptions || [];
-    if (!options.length || props.draftArtifactForm.generador_id) {
-      return;
-    }
-    const fallback = options.find((row) => row.code === DEFAULT_GENERADOR_CODE) || options[0];
-    if (fallback?.id) {
-      updateField("generador_id", String(fallback.id));
-    }
-  },
-  { immediate: true, deep: true }
-);
-
 // Al volver del wizard con un proceso nuevo: recarga opciones y selecciona el creado.
 watch(() => props.newProcessDefinitionId, async (id) => {
   if (!id) {
@@ -738,7 +683,7 @@ watch(() => props.newProcessDefinitionId, async (id) => {
 });
 
 // ── Pestañas ──
-// Flujo guiado: generador → documento de referencia → entrega → firmas → campos del documento (schema).
+// Flujo guiado: datos generales → documento de referencia → entrega → firmas → campos del documento (schema).
 const TAB_KEYS = ["general", "formatos", "entrega", "firmas", "campos"];
 // 'routed' NO autora flujo (se define al enviar) → se ocultan las pestañas de entrega y firmas.
 const isRouted = computed(() => String(props.draftArtifactForm.item_mode || "single") === "routed");
@@ -756,7 +701,7 @@ const isGeneralComplete = computed(() => {
   const hasProcess = !requireProcessLink.value || Boolean(props.draftArtifactForm.process_definition_id);
   return hasName && hasProcess;
 });
-// Al crear se exige al menos un documento de referencia (pdf/docx/xlsx/pptx); el seed ya no basta.
+// Al crear se exige al menos un documento de referencia (pdf/docx/xlsx/pptx): la plantilla nace sin generador (D-41).
 // En edición se considera completo si ya hay formatos existentes en la plantilla.
 const isFormatosComplete = computed(() => {
   const labels = ["pdf", "docx", "xlsx", "pptx"].map((k) => props.getDraftArtifactFileLabel(k));

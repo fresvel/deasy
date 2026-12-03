@@ -25,8 +25,11 @@
 // corridas con la base reseteada y el almacén en distinto estado, y la versión se calcula de la BASE
 // (`getNextStorageVersionForTemplateCode` une ediciones→catalogo_documental por `code`), no de
 // el almacén. Con el round-trip autolimpiante vuelve a 1.0.0 en cada corrida. Fijarlos literalmente
-// convierte el golden en una huella byte a byte del meta.yaml, el schema.json, el contrato de la
-// semilla y el fichero subido.
+// convierte el golden en una huella byte a byte del schema.json y el fichero subido.
+//
+// El contrato de la semilla YA NO entra en esa huella (D-41, 2026-12-03): crear una plantilla dejo de
+// copiar el paquete del generador, asi que `available_formats` no trae `jinja2`, `generador_id` nace
+// nulo y `content_hash` cambio. Ese movimiento del golden es la prueba del cambio.
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";

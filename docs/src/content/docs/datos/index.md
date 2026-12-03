@@ -49,9 +49,10 @@ fecha lo usa.
 con otro que ya existe no resuelve una confusion: la mueve.
 
 Y un quinto eslabon al lado de la edicion, el **generador** (`generadores_de_documento`): **quien
-produce el PDF**. Lo declara `ediciones.generador_id`, y de `tipo = 'latex'` es tambien la plantilla de
-fabrica cuyo paquete se copia al crear el entregable. Se llamaba `template_seed` y era *el* mecanismo;
-desde el frente 23 es *uno* de los generadores posibles. La cadena completa, de molde a documento
+produce el PDF**. Lo declara `ediciones.generador_id`, que queda vacio en una plantilla subida: el
+generador es un servicio y lo asigna el administrador. Se llamaba `template_seed` y era *el* mecanismo
+—un paquete LaTeX que se copiaba al crear cada plantilla—; desde el frente 23 es *uno* de los
+generadores posibles, y desde el 2026-12-03 ya no se copia. La cadena completa, de molde a documento
 firmado:
 
 `catalogo_documental` → `ediciones` (← `generador`) → `vinculos` → `task_items` → `document_versions` → `document_version_uploads`

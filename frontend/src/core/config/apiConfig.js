@@ -123,7 +123,6 @@ export const API_ROUTES = {
   ADMIN_SQL_GENERADORES_SYNC: `${API_PREFIX}/admin/sql/generadores_de_documento/sync`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_DRAFT: `${API_PREFIX}/admin/sql/ediciones/draft`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_DRAFT_UPDATE: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/draft/${artifactId}`,
-  ADMIN_SQL_GENERADOR_PREVIEW: (generadorId) => `${API_PREFIX}/admin/sql/generadores_de_documento/${generadorId}/preview`,
   ADMIN_SQL_GENERADOR_DOWNLOAD: (generadorId) => `${API_PREFIX}/admin/sql/generadores_de_documento/${generadorId}/download`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_DOWNLOAD: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/download`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_SOURCE: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/source`,

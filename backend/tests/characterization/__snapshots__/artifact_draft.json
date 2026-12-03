@@ -10,18 +10,15 @@
     "body": {
       "__notice": "La plantilla de documento fue cargada correctamente en el almacén y registrada en el sistema.",
       "available_formats": {
-        "jinja2": {
-          "entry_object_key": "System/draft_zzz-char-draft/1.0.0/template/jinja2/"
-        },
         "pdf": {
           "entry_object_key": "System/draft_zzz-char-draft/1.0.0/template/pdf/"
         }
       },
       "base_object_prefix": "System/draft_zzz-char-draft/1.0.0/",
-      "content_hash": "c43d7b58d85f039ef58c87d14c78ba2a65eb4e7e5625feaa940cd3b2b112afd1",
+      "content_hash": "fe1f94abb402c40c0d06530355340c334413857f8a63a0a6f1ae82cef95e56a8",
       "description": null,
       "display_name": "zzz char draft",
-      "generador_id": 1,
+      "generador_id": null,
       "id": "<normalized>",
       "is_active": 1,
       "owner_person_id": 1,
@@ -42,15 +39,12 @@
     "body": {
       "__notice": "La plantilla de documento fue actualizada y cargada correctamente en el almacén.",
       "available_formats": {
-        "jinja2": {
-          "entry_object_key": "System/draft_zzz-char-draft/1.0.0/template/jinja2/"
-        },
         "pdf": {
           "entry_object_key": "System/draft_zzz-char-draft/1.0.0/template/pdf/"
         }
       },
       "base_object_prefix": "System/draft_zzz-char-draft/1.0.0/",
-      "content_hash": "c43d7b58d85f039ef58c87d14c78ba2a65eb4e7e5625feaa940cd3b2b112afd1",
+      "content_hash": "fe1f94abb402c40c0d06530355340c334413857f8a63a0a6f1ae82cef95e56a8",
       "description": "editado por el characterization test",
       "display_name": "zzz char draft",
       "generador_id": null,
@@ -117,18 +111,15 @@
     "body": {
       "__notice": "La plantilla de documento fue cargada correctamente en el almacén y registrada en el sistema.",
       "available_formats": {
-        "jinja2": {
-          "entry_object_key": "System/draft_zzz-char-routed/1.0.0/template/jinja2/"
-        },
         "pdf": {
           "entry_object_key": "System/draft_zzz-char-routed/1.0.0/template/pdf/"
         }
       },
       "base_object_prefix": "System/draft_zzz-char-routed/1.0.0/",
-      "content_hash": "c43d7b58d85f039ef58c87d14c78ba2a65eb4e7e5625feaa940cd3b2b112afd1",
+      "content_hash": "fe1f94abb402c40c0d06530355340c334413857f8a63a0a6f1ae82cef95e56a8",
       "description": null,
       "display_name": "zzz char routed",
-      "generador_id": 1,
+      "generador_id": null,
       "id": "<normalized>",
       "is_active": 1,
       "owner_person_id": 1,

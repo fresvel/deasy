@@ -11,7 +11,6 @@ export function useAdminSyncActions({
   allTablesMap,
   isGeneradoresTable,
   fetchRows,
-  loadDraftArtifactSeedOptions,
   showFeedbackToast,
   resolveDisplayField,
   setFkLabel
@@ -26,7 +25,6 @@ export function useAdminSyncActions({
       if (isGeneradoresTable.value) {
         await fetchRows();
       }
-      await loadDraftArtifactSeedOptions();
       showFeedbackToast({
         kind: "success",
         title: "Generadores sincronizados",

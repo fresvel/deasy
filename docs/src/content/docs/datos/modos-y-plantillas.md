@@ -47,7 +47,7 @@ Con UNIQUE sobre `(catalogo_documental_id, storage_version)`. El esquema lleva c
 
 :::note[La semilla pasó a ser un catálogo de generadores]
 
-La tabla del diagrama se llamaba `template_seeds` y colgaba de `catalogo_documental`. Significaba «el esqueleto LaTeX que se copia», y era **el** mecanismo: no había camino para definir un documento sin escribir `.tex.j2`. El frente 23 le cambió el significado —pasa a ser **el servicio que produce este documento**— y movió el puntero a la edición, que es quien lo declara. La semilla LaTeX sigue ahí: es el primer generador del catálogo, de `tipo = 'latex'`.
+La tabla del diagrama se llamaba `template_seeds` y colgaba de `catalogo_documental`. Significaba «el esqueleto LaTeX que se copia», y era **el** mecanismo: no había camino para definir un documento sin escribir `.tex.j2`. El frente 23 le cambió el significado —pasa a ser **el servicio que produce este documento**— y movió el puntero a la edición, que es quien lo declara. La semilla LaTeX sigue ahí: es el primer generador del catálogo, de `tipo = 'latex'`. Desde el 2026-12-03 **una plantilla subida nace sin generador** y su paquete ya no se copia al crearla; el generador lo asigna el administrador cuando existe un servicio que produce el documento.
 
 :::
 
@@ -65,7 +65,9 @@ Para el generador de `tipo = 'latex'`, el cuerpo del documento es un **contrato 
 
 La **propiedad** se expresa por el prefijo dentro del almacén, en `base_object_prefix`: `System/...` para las plantillas curadas por el administrador, `Users/{id_de_persona}/...` para las subidas por un gestor —el id y no la cédula, porque un documento de identidad puede cambiar y la ruta de los ficheros no debe—. El pipeline de maduración documentado es:
 
-`office` (Word/Excel/PDF subido por el gestor) ⟶ `jinja2` (curado por el administrador)
+`office` (Word/Excel/PDF subido por quien configura el proceso) ⟶ un **servicio** que ofrece la página web para producir el documento, cuando el caso es estable y recurrente
+
+El paso intermedio que había —`jinja2`, un contrato LaTeX curado por el administrador dentro de cada plantilla— se retiró el 2026-12-03: nadie lo leía. Las ediciones anteriores lo conservan.
 
 :::note[Deuda declarada]
 

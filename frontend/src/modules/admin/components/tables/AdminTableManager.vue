@@ -808,9 +808,6 @@
           :draft-artifact-error="draftArtifactError"
           :draft-artifact-loading="draftArtifactLoading"
           :draft-artifact-form="draftArtifactForm"
-          :draft-artifact-seed-options="draftArtifactSeedOptions"
-          :draft-artifact-preview-url="draftArtifactPreviewUrl"
-          :draft-artifact-preview-status="draftArtifactPreviewStatus"
           :get-draft-artifact-file-label="getDraftArtifactFileLabel"
           :new-process-definition-id="draftNewProcessDefinitionId"
           :preselect-process-definition-id="draftArtifactPreselectDefinitionId"
@@ -1066,9 +1063,6 @@
       :draft-artifact-error="draftArtifactError"
       :draft-artifact-loading="draftArtifactLoading"
       :draft-artifact-form="draftArtifactForm"
-      :draft-artifact-seed-options="draftArtifactSeedOptions"
-      :draft-artifact-preview-url="draftArtifactPreviewUrl"
-      :draft-artifact-preview-status="draftArtifactPreviewStatus"
       :get-draft-artifact-file-label="getDraftArtifactFileLabel"
       :new-process-definition-id="draftNewProcessDefinitionId"
       :preselect-process-definition-id="draftArtifactPreselectDefinitionId"
@@ -1347,7 +1341,6 @@ const definitionArtifactsLabels = ref({
   edicion_id: ""
 });
 const definitionArtifactsPromptContext = ref(null);
-const draftArtifactSeedOptions = ref([]);
 const draftArtifactError = ref("");
 const draftArtifactLoading = ref(false);
 const draftArtifactEditId = ref("");
@@ -1358,7 +1351,6 @@ const draftArtifactExistingFiles = ref({
   pptx: ""
 });
 const draftArtifactForm = ref({
-  generador_id: "",
   display_name: "",
   description: "",
   storage_version: "",
@@ -1858,34 +1850,6 @@ const allProcessDefinitionActivationRequirementsMet = computed(() =>
   processDefinitionActivationHasActiveTriggers.value
   && processDefinitionActivationHasActiveArtifacts.value
 );
-// El preview del seed se descarga por axios (responseType blob) para que lleve el header Bearer del
-// interceptor; un <iframe src="..."> con la URL cruda no manda el token → backend responde "Token requerido".
-const draftArtifactPreviewUrl = ref("");
-// idle = sin seed; loading = descargando; ready = PDF disponible; empty = seed sin preview PDF.
-const draftArtifactPreviewStatus = ref("idle");
-let draftArtifactPreviewObjectUrl = "";
-const loadDraftArtifactPreview = async (seedId) => {
-  if (draftArtifactPreviewObjectUrl) {
-    URL.revokeObjectURL(draftArtifactPreviewObjectUrl);
-    draftArtifactPreviewObjectUrl = "";
-  }
-  draftArtifactPreviewUrl.value = "";
-  if (!seedId) {
-    draftArtifactPreviewStatus.value = "idle";
-    return;
-  }
-  draftArtifactPreviewStatus.value = "loading";
-  try {
-    const response = await axios.get(API_ROUTES.ADMIN_SQL_GENERADOR_PREVIEW(seedId), { responseType: "blob" });
-    draftArtifactPreviewObjectUrl = URL.createObjectURL(response.data);
-    draftArtifactPreviewUrl.value = draftArtifactPreviewObjectUrl;
-    draftArtifactPreviewStatus.value = "ready";
-  } catch {
-    draftArtifactPreviewUrl.value = "";
-    draftArtifactPreviewStatus.value = "empty";
-  }
-};
-watch(() => draftArtifactForm.value.generador_id, (generadorId) => loadDraftArtifactPreview(generadorId), { immediate: true });
 const currentLoggedUser = computed(() => {
   if (typeof window === "undefined") {
     return null;
@@ -2514,7 +2478,6 @@ const {
 });
 
 const {
-  loadDraftArtifactSeedOptions,
   openDraftArtifactModal,
   closeDraftArtifactModal,
   handleDraftArtifactFileChange,
@@ -2530,7 +2493,6 @@ const {
   draftArtifactForm,
   draftArtifactExistingFiles,
   draftArtifactFiles,
-  draftArtifactSeedOptions,
   currentLoggedUser,
   fetchRows: (...args) => fetchRows(...args),
   showFeedbackToast,
@@ -2633,7 +2595,6 @@ const {
   isTemplateArtifactsTable,
   isGeneradoresTable,
   fetchRows: (...args) => fetchRows(...args),
-  loadDraftArtifactSeedOptions: (...args) => loadDraftArtifactSeedOptions(...args),
   showFeedbackToast,
   resolveDisplayField,
   setFkLabel

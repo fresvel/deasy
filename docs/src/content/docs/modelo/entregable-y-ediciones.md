@@ -149,13 +149,15 @@ no de cada edición de cada plantilla.
 
 ## El generador: quién produce el PDF
 
-El catálogo `generadores_de_documento` dice **quién produce** cada tipo de documento, y cada edición
-declara el suyo en `generador_id`. Su `tipo` tiene `CHECK` con dos valores y parte el catálogo en dos
-mitades excluyentes:
+El catálogo `generadores_de_documento` dice **quién produce** un documento, y una edición lo declara
+en `generador_id`. **Una plantilla que sube quien configura procesos nace sin generador**: nadie le
+produce el documento, la persona trabaja el archivo y sube el resultado. El generador aparece el día
+que existe un servicio que ofrece la página web para producirlo, y lo asigna el administrador. Su
+`tipo` tiene `CHECK` con dos valores y parte el catálogo en dos mitades excluyentes:
 
-- **`latex`** — trae un paquete de partida en el almacén (`source_path`): un proyecto LaTeX+Jinja2
-  completo que se copia entero al crear una plantilla, con su maqueta y su `schema.json`. No llama a
-  nadie, así que su `destino` es nulo. Es lo que antes se llamaba «la semilla».
+- **`latex`** — trae un paquete en el almacén (`source_path`): un proyecto LaTeX+Jinja2 completo, con
+  su maqueta y su `schema.json`. No llama a nadie, así que su `destino` es nulo. Es lo que antes se
+  llamaba «la semilla». **Ya no se copia al crear una plantilla** (ver la nota de abajo).
 - **`servicio`** — un servicio programado que devuelve el PDF, al que se llama por su `destino`
   (nombre de cola o URL de endpoint). No trae paquete, así que su `source_path` es nulo.
 
@@ -166,6 +168,20 @@ Esta tabla se llamaba `template_seeds` y significaba otra cosa: «la semilla», 
 ni formulario de llenado, ni editor de campos—, así que exigía escribir `.tex.j2` para definir
 cualquier documento. El frente 23 lo desacopló: el llenado web lo harán servicios programados caso a
 caso, y la semilla LaTeX se queda como **el primer generador del catálogo**, no como el único camino.
+
+:::
+
+:::note[Crear una plantilla ya no copia la semilla]
+
+Hasta el 2026-12-03 guardar una plantilla forzaba el generador por defecto —la semilla LaTeX— y
+copiaba su paquete dentro de cada plantilla, al crearla y en cada edición del borrador. Nadie leía
+esa copia: lo que descarga quien recibe el entregable es el Word, PDF, Excel o PowerPoint de
+referencia, y el servidor no compila LaTeX. Además, crear una plantilla fallaba si el paquete no
+estaba en el almacén.
+
+Hoy el guardado ignora cualquier generador que llegue: al crear queda vacío y al editar se conserva
+el que la edición tuviera. El modal de plantilla ya no pregunta por él. Las ediciones anteriores
+conservan su generador y su contrato `jinja2`.
 
 :::
 

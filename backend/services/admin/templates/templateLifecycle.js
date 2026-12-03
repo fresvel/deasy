@@ -74,9 +74,6 @@ import {
 // dossier, fotos), asi no deja estado en el contenedor ni ensucia el repo en dev.
 const TEMPLATE_DRAFT_STAGING_ROOT = path.join(os.tmpdir(), "deasy", "template-drafts");
 const ALMACEN_TEMPLATES_PREFIX = (process.env.ALMACEN_TEMPLATES_PREFIX || "System").replace(/^\/+|\/+$/g, "");
-// Generador por defecto cuando se crea una plantilla sin elegir uno. Coincide con el del bootstrap.
-// Es la semilla LaTeX: el PRIMER generador del catalogo, no el unico posible (frente 23, F3.1).
-const DEFAULT_GENERADOR_CODE = process.env.DEFAULT_TEMPLATE_SEED_CODE || "latex/informe-general";
 // Formatos de documento de referencia (al menos uno es obligatorio al crear una plantilla).
 const REFERENCE_DOC_FORMATS = ["pdf", "docx", "xlsx", "pptx"];
 
@@ -1206,15 +1203,15 @@ export default class TemplateLifecycleService {
   // Deja en `draftDir` TODOS los formatos que va a tener el borrador y devuelve el mapa
   // `available_formats` que se persiste. Tres fuentes, en este orden:
   //
-  //   1. la semilla elegida (contrato jinja2 + defaults.yaml + el render latex, si lo publica),
-  //   2. los formatos que ya tenia el artifact, cuando NO se cambia de semilla,
-  //   3. los ficheros que suba el usuario, que ganan sobre lo anterior.
+  //   1. los formatos que ya tenia la edicion (incluido el contrato jinja2 de las anteriores a D-41),
+  //   2. los ficheros que suba el usuario, que ganan sobre lo anterior.
+  //
+  // Ya no hay una tercera: la semilla del generador dejo de copiarse aqui (D-41).
   //
   async _materializeDraftFormats({
     draftDir,
     bucket,
     baseObjectPrefix,
-    generadorId = null,
     uploadedFiles = {},
     existingAvailableFormats = {}
   } = {}) {
@@ -1237,75 +1234,28 @@ export default class TemplateLifecycleService {
       return true;
     };
 
-    let seedRow = null;
-    if (generadorId) {
-      seedRow = await this._getByKeys("generadores_de_documento", { id: generadorId });
-      if (!seedRow) {
-        throw new Error("El generador seleccionado no existe.");
-      }
-      await downloadAlmacenPrefixToDirectory(
-        ALMACEN_TEMPLATES_BUCKET,
-        `${seedRow.source_path}src/`,
-        buildArtifactFormatDir(draftDir, CONTRACT_FORMAT)
-      );
-      setAvailableFormatEntry(availableFormats, CONTRACT_FORMAT, baseObjectPrefix);
-      // `defaults.yaml` NO ES UN FÓSIL, y por eso se conserva tal cual (§0.6, cierre del censo).
-      // El censo lo listaba como «vivo pero fuera del CRUD», y las dos mitades siguen siendo ciertas:
-      // se copia entero a `data.yaml` del paquete y es el payload de datos con el que se renderiza
-      // (`brand_rgb`, `palette`, `layout*`, `bibliography_*`, los tokens de firma), pero el usuario no
-      // puede tocar ninguna de esas claves desde la aplicación.
-      // La decisión es NO cablearlo aquí: sus claves son campos de formulario, y modelar los campos
-      // del formulario es justo lo que el §0.8 dejó fuera de alcance a propósito (decisión 3 — no
-      // tienen tabla, viven en el `schema.json` del almacén). Cablear estas y no las demás sería inventar
-      // un segundo sitio donde vive un campo. Su dueño natural es el generador del §0.4.
-      const defaultsObjectKey = `${seedRow.source_path}defaults.yaml`;
+    const hasContract = await preserveExistingFormat(CONTRACT_FORMAT);
+    await preserveExistingFormat("latex");
+    // El `data.yaml` que ya tenia el paquete, a las MISMAS dos rutas en que lo dejo la semilla:
+    // la raiz no la baja nadie (`preserveExistingFormat` solo trae prefijos de formato), y la copia
+    // de dentro del contrato falta en los paquetes anteriores a este arreglo, asi que reescribir
+    // las dos desde el original repara de paso lo ya publicado.
+    //
+    // Sin esto, editar un borrador sin cambiar de semilla dejaba `data.yaml` fuera del `draftDir`
+    // — y como el manifiesto se recalcula SOBRE el `draftDir`, el objeto sobrevivia en el almacén pero
+    // desaparecia de `manifest.json`. Manifiesto y bucket derivaban en la PRIMERA edicion (medido:
+    // la clave `data.yaml` desaparecia de `protected`).
+    //
+    // Solo si el paquete conserva contrato jinja2: sin renderizador el payload no significa nada, y
+    // escribirlo crearia un `template/jinja2/` fantasma —no declarado en `available_formats`, luego
+    // no descargable— que ademas entraria en `protected` del manifiesto.
+    if (hasContract) {
       try {
         for (const target of buildPackageDataFileTargets(draftDir)) {
-          await copyAlmacenObjectToFile(ALMACEN_TEMPLATES_BUCKET, defaultsObjectKey, target);
+          await copyAlmacenObjectToFile(bucket, `${baseObjectPrefix}${PACKAGE_DATA_FILE_NAME}`, target);
         }
       } catch {
-        // Optional for non-latex seeds.
-      }
-      // El render compilado (formato latex) es opcional/derivable: si el seed no lo publica (p.ej. el seed
-      // base se empaqueta sin render/), se omite sin abortar. El contrato real es jinja2.
-      if (String(seedRow.tipo || "").toLowerCase() === "latex") {
-        try {
-          await downloadAlmacenPrefixToDirectory(
-            ALMACEN_TEMPLATES_BUCKET,
-            `${seedRow.source_path}render/`,
-            buildArtifactFormatDir(draftDir, "latex")
-          );
-          setAvailableFormatEntry(availableFormats, "latex", baseObjectPrefix);
-        } catch {
-          // Sin render/ publicado: se omite el formato latex.
-        }
-      }
-    }
-
-    if (!seedRow) {
-      const hasContract = await preserveExistingFormat(CONTRACT_FORMAT);
-      await preserveExistingFormat("latex");
-      // El `data.yaml` que ya tenia el paquete, a las MISMAS dos rutas que la rama de la semilla:
-      // la raiz no la baja nadie (`preserveExistingFormat` solo trae prefijos de formato), y la copia
-      // de dentro del contrato falta en los paquetes anteriores a este arreglo, asi que reescribir
-      // las dos desde el original repara de paso lo ya publicado.
-      //
-      // Sin esto, editar un borrador sin cambiar de semilla dejaba `data.yaml` fuera del `draftDir`
-      // — y como el manifiesto se recalcula SOBRE el `draftDir`, el objeto sobrevivia en el almacén pero
-      // desaparecia de `manifest.json`. Manifiesto y bucket derivaban en la PRIMERA edicion (medido:
-      // la clave `data.yaml` desaparecia de `protected`).
-      //
-      // Solo si el paquete conserva contrato jinja2: sin renderizador el payload no significa nada, y
-      // escribirlo crearia un `template/jinja2/` fantasma —no declarado en `available_formats`, luego
-      // no descargable— que ademas entraria en `protected` del manifiesto.
-      if (hasContract) {
-        try {
-          for (const target of buildPackageDataFileTargets(draftDir)) {
-            await copyAlmacenObjectToFile(bucket, `${baseObjectPrefix}${PACKAGE_DATA_FILE_NAME}`, target);
-          }
-        } catch {
-          // Un paquete de semilla no-latex puede no tener `data.yaml`: no es un error.
-        }
+        // Un paquete de semilla no-latex puede no tener `data.yaml`: no es un error.
       }
     }
 
@@ -1662,20 +1612,19 @@ export default class TemplateLifecycleService {
     // default 'single'. 'routed' no autora flujo predefinido: se define al enviar (runtime).
     const requestedItemMode = normalizeItemMode(data.item_mode);
     const existingAvailableFormats = parseAvailableFormats(existingArtifact?.available_formats);
-    let generadorId = data.generador_id ? Number(data.generador_id) : null;
-
-    // Toda plantilla declara quien la produce: si al crear no se eligió ninguno, se usa el generador
-    // por defecto del catálogo, que es la semilla LaTeX (frente 23, F3.2).
-    if (!isEdit && !generadorId) {
-      const [defaultSeedRows] = await this.pool.query(
-        "SELECT id FROM generadores_de_documento WHERE code = ? AND is_active = 1 LIMIT 1",
-        [DEFAULT_GENERADOR_CODE]
-      );
-      if (!defaultSeedRows?.[0]?.id) {
-        throw new Error(`No existe el generador por defecto "${DEFAULT_GENERADOR_CODE}". Ejecuta el bootstrap del sistema.`);
-      }
-      generadorId = Number(defaultSeedRows[0].id);
-    }
+    // QUIEN PRODUCE EL DOCUMENTO NO SE DECIDE AQUI (D-41, frente 25 — 2026-12-03). Una plantilla que
+    // sube quien configura procesos nace SIN generador: la persona trabaja el documento y sube el
+    // resultado. El generador es un servicio y lo asigna el administrador a la edicion, por otro
+    // camino. Por eso este guardado ignora cualquier generador que venga en el cuerpo: al crear queda
+    // vacio y al editar se conserva el que la edicion ya tuviera.
+    //
+    // Hasta ese dia se forzaba el generador por defecto —la semilla LaTeX— y se copiaba su paquete
+    // dentro de cada plantilla, en la creacion y en cada edicion del borrador. Medido: nadie leia esa
+    // copia (la descarga del usuario excluye el contrato y no hay compilador en el servidor), y crear
+    // una plantilla fallaba si el paquete no estaba en el almacen.
+    const generadorId = isEdit && existingArtifact?.generador_id
+      ? Number(existingArtifact.generador_id)
+      : null;
 
     if (!isEdit) {
       // Al crear, siempre se exige al menos un documento de referencia (word/excel/pdf/pptx).
@@ -1688,11 +1637,10 @@ export default class TemplateLifecycleService {
         throw new Error("Debes definir al menos un paso en el flujo de entrega.");
       }
     } else if (
-      !generadorId
-      && !Object.values(uploadedFiles).some(Boolean)
+      !Object.values(uploadedFiles).some(Boolean)
       && !Object.keys(existingAvailableFormats).length
     ) {
-      throw new Error("Selecciona un seed o sube al menos un archivo para actualizar el borrador.");
+      throw new Error("Sube al menos un archivo para actualizar el borrador.");
     }
 
     return {
@@ -1831,7 +1779,6 @@ export default class TemplateLifecycleService {
       draftDir,
       bucket,
       baseObjectPrefix,
-      generadorId,
       uploadedFiles,
       existingAvailableFormats
     });

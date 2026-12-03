@@ -1,6 +1,4 @@
-import axios from "@/core/services/httpClient";
 import { Modal } from "@/shared/utils/modalController";
-import { API_ROUTES } from "@/core/config/apiConfig";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 
 export function useAdminDraftArtifactFlow({
@@ -12,7 +10,6 @@ export function useAdminDraftArtifactFlow({
   draftArtifactForm,
   draftArtifactExistingFiles,
   draftArtifactFiles,
-  draftArtifactSeedOptions,
   currentLoggedUser,
   fetchRows,
   showFeedbackToast,
@@ -33,7 +30,6 @@ export function useAdminDraftArtifactFlow({
       pptx: ""
     };
     draftArtifactForm.value = {
-      generador_id: "",
       display_name: "",
       description: "",
       process_definition_id: "",
@@ -66,22 +62,6 @@ export function useAdminDraftArtifactFlow({
 
   const getDraftArtifactInstance = () => draftArtifactInstance;
 
-  const loadDraftArtifactSeedOptions = async () => {
-    try {
-      const response = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("generadores_de_documento"), {
-        params: {
-          filter_is_active: 1,
-          orderBy: "nombre",
-          order: "asc",
-          limit: 500
-        }
-      });
-      draftArtifactSeedOptions.value = response.data || [];
-    } catch {
-      draftArtifactSeedOptions.value = [];
-    }
-  };
-
   const openDraftArtifactModal = async (row = null, { force = false, show = true, preselectDefinitionId = "", cloneFrom = null } = {}) => {
     if (!force && (!props.table || props.table.table !== "ediciones")) {
       return;
@@ -97,7 +77,6 @@ export function useAdminDraftArtifactFlow({
     if (row) {
       const availableFormats = normalizeAvailableFormats(row.available_formats) || {};
       draftArtifactForm.value = {
-        generador_id: row.generador_id ? String(row.generador_id) : "",
         display_name: row.display_name ? String(row.display_name) : "",
         description: row.description ? String(row.description) : "",
         storage_version: row.storage_version ? String(row.storage_version) : "",
@@ -130,7 +109,6 @@ export function useAdminDraftArtifactFlow({
       // Crear A PARTIR DE otra plantilla: modo creación (editId vacío) con datos del origen precargados.
       // No copia los documentos de referencia (binarios en el almacén): el autor los vuelve a adjuntar.
       draftArtifactForm.value = {
-        generador_id: cloneFrom.generador_id ? String(cloneFrom.generador_id) : "",
         display_name: cloneFrom.display_name ? `${cloneFrom.display_name} (copia)` : "",
         description: cloneFrom.description ? String(cloneFrom.description) : "",
         process_definition_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
@@ -152,7 +130,6 @@ export function useAdminDraftArtifactFlow({
       }
     } else {
       draftArtifactForm.value = {
-        generador_id: "",
         display_name: "",
         description: "",
         // Preselecciona la configuración de origen cuando la plantilla se crea desde la edición de una config
@@ -165,7 +142,6 @@ export function useAdminDraftArtifactFlow({
         signature_workflow: { required: true, steps: [] }
       };
     }
-    await loadDraftArtifactSeedOptions();
     // En modo embebido (pestaña Crear dentro del picker) se prepara el form sin abrir el modal standalone.
     if (show) {
       ensureDraftArtifactInstance();
@@ -208,7 +184,6 @@ export function useAdminDraftArtifactFlow({
         throw new Error("No se pudo inferir la cedula del usuario logueado.");
       }
       const form = new FormData();
-      form.append("generador_id", draftArtifactForm.value.generador_id || "");
       form.append("owner_cedula", ownerCedula);
       if (ownerPersonId) {
         form.append("owner_person_id", ownerPersonId);
@@ -282,7 +257,6 @@ export function useAdminDraftArtifactFlow({
   return {
     ensureDraftArtifactInstance,
     getDraftArtifactInstance,
-    loadDraftArtifactSeedOptions,
     openDraftArtifactModal,
     closeDraftArtifactModal,
     handleDraftArtifactFileChange,
