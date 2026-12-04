@@ -74,6 +74,41 @@ export const describeRejectedDraftArtifactFile = ({ fieldname, originalname, mim
   return null;
 };
 
+// --- El archivo de una plantilla PERSONAL (frente 25, F25.P3.T10) ---------------------------------
+//
+// Quien encarga un trabajo sube UN archivo por UN campo, y de el nace su plantilla personal. Que
+// tipos valen NO se decide aqui: es la tabla de arriba, la misma que rige el modal de /admin. Lo
+// unico propio es de donde sale el formato: alla lo dice el campo (`pdf_file`), aqui la extension
+// del nombre, que es justo el control (ver la nota de arriba).
+export const PERSONAL_TEMPLATE_FILE_FIELD = "plantilla_file";
+
+const ETIQUETAS_ADMITIDAS = Object.values(DRAFT_ARTIFACT_FILE_POLICY).map((policy) => policy.label).join(", ");
+
+// El formato (`pdf`, `docx`, `xlsx`, `pptx`) que la politica le reconoce a un nombre de archivo, o
+// `null` si no admite su extension.
+export const formatoDeAdjuntoDePlantilla = (originalname) => {
+  const name = String(originalname || "").toLowerCase();
+  const campo = Object.keys(DRAFT_ARTIFACT_FILE_POLICY).find((fieldname) =>
+    DRAFT_ARTIFACT_FILE_POLICY[fieldname].extensions.some((extension) => name.endsWith(extension))
+  );
+  return campo ? campo.replace(/_file$/, "") : null;
+};
+
+// Igual que `describeRejectedDraftArtifactFile`: `null` si vale, o el motivo en castellano.
+export const describeRejectedPersonalTemplateFile = ({ fieldname, originalname, mimetype } = {}) => {
+  if (String(fieldname || "") !== PERSONAL_TEMPLATE_FILE_FIELD) {
+    return `No se esperaba ningun archivo en el campo "${fieldname}".`;
+  }
+  const formato = formatoDeAdjuntoDePlantilla(originalname);
+  if (!formato) {
+    return `La plantilla solo admite ${ETIQUETAS_ADMITIDAS}.`;
+  }
+  // La extension ya paso; lo que queda por mirar es el mimetype, con la regla del campo de su formato.
+  return describeRejectedDraftArtifactFile({ fieldname: `${formato}_file`, originalname, mimetype })
+    ? `El archivo dice ser ${DRAFT_ARTIFACT_FILE_POLICY[`${formato}_file`].label} por su nombre y se declaro como "${mimetype}".`
+    : null;
+};
+
 export const parseAvailableFormats = (value) => {
   if (!value) {
     return {};

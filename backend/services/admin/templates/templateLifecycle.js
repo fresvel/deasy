@@ -13,7 +13,7 @@
 //
 // ESTADO DE `saveTemplateArtifactDraft` (actualizado 2026-08-09, fase C CERRADA). El cut #8 la movio
 // LITERAL y quedo en 542 lineas con complejidad 164. Hoy es ~150 lineas: validacion, preparacion del
-// paquete y una secuencia de pasos que persisten. La logica esta en _resolveDraftOwner,
+// paquete y una secuencia de pasos que persisten. La logica esta en
 // _validateAuthoredWorkflows, _materializeDraftFormats, _linkDraftToProcessDefinition,
 // _persistDraftEdit y _persistDraftCreation.
 //
@@ -32,21 +32,15 @@
 
 import { avisoDeArrastre } from "./templateArtifact.js";
 import fs from "node:fs";
-import { resolverPersonaPorNumero } from "../../../dominios/identidad/index.js";
-import os from "node:os";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
 import {
   hasVisibleFiles,
   hashDirectory,
   listAlmacenObjects,
-  copyAlmacenObjectToFile,
-  downloadAlmacenPrefixToDirectory,
   copyAlmacenObjectBinary,
   removeAlmacenPrefix,
   uploadDirectoryToAlmacen,
 } from "../kernel/storage.js";
-import { sanitizeStorageSegment } from "../../../utils/templateArchive.js";
 import { normalizeItemMode } from "../kernel/versioning.js";
 import { slugify, humanizeSlug, normalizeNumericId } from "../kernel/primitives.js";
 import {
@@ -60,41 +54,20 @@ import {
 } from "./workflows.js";
 import { replaceAuthoredFlowForArtifact, copyAuthoredFlowToArtifact, hasFillStepsForArtifact } from "./flowRows.js";
 import { parseAvailableFormats } from "./artifacts.js";
+import {
+  TEMPLATE_DRAFT_STAGING_ROOT,
+  buildArtifactFormatDir,
+  esClaveDeFichero,
+  materializarFormatosDeBorrador
+} from "./formatosDePlantilla.js";
+
+// Se re-exporta porque es parte de lo que este módulo ofrecía antes de sacar los formatos.
+export { esClaveDeFichero };
 import { ALMACEN_TEMPLATES_BUCKET } from "../kernel/constants.js";
 
-// Staging efimero de los borradores: se arma, se sube al almacén y se borra dentro de la
-// misma peticion. Va al temporal del sistema, como el resto de subidas (certificados,
-// dossier, fotos), asi no deja estado en el contenedor ni ensucia el repo en dev.
-const TEMPLATE_DRAFT_STAGING_ROOT = path.join(os.tmpdir(), "deasy", "template-drafts");
 const ALMACEN_TEMPLATES_PREFIX = (process.env.ALMACEN_TEMPLATES_PREFIX || "System").replace(/^\/+|\/+$/g, "");
 // Formatos de documento de referencia (al menos uno es obligatorio al crear una plantilla).
 const REFERENCE_DOC_FORMATS = ["pdf", "docx", "xlsx", "pptx"];
-
-const TEMPLATE_USERS_PREFIX = (
-  process.env.ALMACEN_TEMPLATES_USERS_PREFIX
-  || process.env.ALMACEN_TEMPLATES_DRAFT_PREFIX
-  || "Users"
-).replace(/^\/+|\/+$/g, "");
-// Layout aplanado por formato (sin eje "modes" ni "mode" ni "src"): template/<format>/...
-const buildArtifactFormatDir = (baseDir, format) =>
-  path.join(baseDir, "template", format);
-
-const setAvailableFormatEntry = (availableFormats, format, baseObjectPrefix) => {
-  availableFormats[format] = {
-    entry_object_key: `${baseObjectPrefix}template/${format}/`
-  };
-};
-
-// `entry_object_key` es un PREFIJO —fíjate en la barra final de la línea de arriba: lo escribe así
-// SIEMPRE—, pero puede haber filas antiguas donde apunte a un fichero concreto. Por eso todo el que
-// lo consume tiene que preguntar de cuál de los dos se trata antes de usarlo.
-//
-// Esta pregunta vivía duplicada en dos sitios y FALTABA en un tercero, que es el defecto 1.18: la
-// rama de subida hacía `path.basename()` a pelo, y el basename de un prefijo terminado en `/` es su
-// último segmento — o sea `"pdf"`. Al editar, `referencia.pdf` se guardaba como `template/pdf/pdf`,
-// SIN EXTENSIÓN, y como el nombre del fichero entra en `hashDirectory`, el golden `editar_ok` lleva
-// congelado ese nombre roto desde entonces.
-export const esClaveDeFichero = (objectKey) => /\.[a-z0-9]+$/i.test(String(objectKey || ""));
 
 // LA ESTRUCTURA DEL PAQUETE: la carpeta `template/` y una salida por formato declarado. Hasta el
 // 2026-12-03 se exigia ademas un `schema.json` de campos; se fue con la pestaña «Campos»
@@ -817,55 +790,10 @@ export default class TemplateLifecycleService {
     return this.saveTemplateArtifactDraft(artifactId, data, files, actor);
   }
 
-  // Resuelve el propietario del borrador: su id de persona, y `ownerRef`, que es el SEGMENTO DE RUTA.
-  //
-  // SOLO LA PLANTILLA PERSONAL TIENE DUEÑO (D-40, frente 25 — 2026-12-04). Una institucional no es
-  // de nadie: hasta ese dia este metodo le ponia como dueño a quien la creaba en /admin, y la base
-  // ya no lo admite (`ck_catalogo_documental_personal_con_dueno_y_proceso`). Para `official`
-  // devuelve vacio sin consultar nada.
-  //
-  // ⚠️ `ownerRef` ES EL ID DE LA PERSONA desde el 2026-08-27, no su cedula. Cambio al abrir el modelo
-  // a pasaportes: un documento de identidad puede cambiar -un pasaporte se renueva, un extranjero se
-  // nacionaliza- y usarlo de direccion de los ficheros le pierde los borradores a su dueño. En
-  // EDICION se reutiliza el `base_object_prefix` ya almacenado, asi que los prefijos viejos siguen
-  // resolviendo; solo los nuevos cuelgan del id.
-  //
-  // La cedula sigue sirviendo para ENCONTRAR a la persona (`ownerCedula`), que es otra cosa.
-  //
-  // Precedencia: la persona pedida explicitamente gana; si no, la del artifact existente; y como
-  // ultimo recurso se busca por cedula.
-  async _resolveDraftOwner({
-    templateScope = "official",
-    ownerCedula = "",
-    requestedOwnerPersonId = null,
-    existingArtifact = null
-  } = {}) {
-    if (templateScope !== "ad_hoc") {
-      return { ownerRef: "", ownerPersonId: null };
-    }
-    const cedulaBuscada = String(ownerCedula || "").trim();
-    let ownerPersonId = normalizeNumericId(existingArtifact?.owner_person_id);
-
-    if (requestedOwnerPersonId) {
-      const ownerPerson = await this._getByKeys("persons", { id: requestedOwnerPersonId });
-      if (!ownerPerson) {
-        throw new Error("La persona propietaria indicada no existe.");
-      }
-      return { ownerRef: String(requestedOwnerPersonId), ownerPersonId: requestedOwnerPersonId };
-    }
-
-    if (!ownerPersonId && cedulaBuscada) {
-      // `LIMIT 1` sobre `numero` elegia en silencio ante dos coincidencias, y aqui el resultado es
-      // el DUENO de una plantilla. Ante ambiguedad no se resuelve nadie.
-      const { personId: duenoId } = await resolverPersonaPorNumero(this.pool, cedulaBuscada);
-      const ownerRows = duenoId ? [{ id: duenoId }] : [];
-      if (ownerRows?.length) {
-        ownerPersonId = ownerRows[0].id;
-      }
-    }
-
-    return { ownerRef: ownerPersonId ? String(ownerPersonId) : "", ownerPersonId };
-  }
+  // AQUI SE RESOLVIA EL DUEÑO DEL BORRADOR (`_resolveDraftOwner`), para la rama `ad_hoc` de este
+  // guardado. Se retiro el 2026-12-04 (F25.P3.T10): una plantilla personal no nace en este editor
+  // sino al encargar un trabajo (`plantillaPersonal.js`), con quien encarga como dueño, y este
+  // camino solo crea plantillas institucionales, que no son de nadie (D-40).
 
   // Valida el contrato del flujo AUTORADO, antes de subir el meta.yaml, en vez de degradar en
   // silencio durante la normalizacion del sync. Devuelve los avisos NO bloqueantes (p. ej. un cargo
@@ -947,57 +875,10 @@ export default class TemplateLifecycleService {
   //
   // Ya no hay una tercera: la semilla del generador dejo de copiarse aqui (D-41).
   //
-  async _materializeDraftFormats({
-    draftDir,
-    bucket,
-    baseObjectPrefix,
-    uploadedFiles = {},
-    existingAvailableFormats = {}
-  } = {}) {
-    const availableFormats = {};
-
-    // Aqui se conservaban ademas los formatos `jinja2` y `latex` de la edicion y su `data.yaml`.
-    // Se fueron con la semilla (F25.P7.T16): una plantilla solo tiene los archivos que se suben.
-    const fileFieldMap = {
-      pdf: "pdf",
-      docx: "docx",
-      xlsx: "xlsx",
-      pptx: "pptx"
-    };
-
-    for (const [format, file] of Object.entries(uploadedFiles)) {
-      const targetDir = buildArtifactFormatDir(draftDir, fileFieldMap[format]);
-      const existingEntry = existingAvailableFormats?.[fileFieldMap[format]];
-
-      if (file) {
-        const safeName = slugify(path.parse(file.originalname || format).name) || format;
-        const extension = path.extname(file.originalname || "") || `.${format}`;
-        const fallbackFileName = `${safeName}${extension.toLowerCase()}`;
-        // Conservar el nombre anterior solo tiene sentido si la clave APUNTA A UN FICHERO. Si es un
-        // prefijo —el caso normal— hay que quedarse con el nombre del fichero que acaba de subir el
-        // usuario, no con el último segmento de la ruta. Defecto 1.18.
-        const fileName = esClaveDeFichero(existingEntry?.entry_object_key)
-          ? path.basename(String(existingEntry.entry_object_key))
-          : fallbackFileName;
-        fs.mkdirSync(targetDir, { recursive: true });
-        fs.writeFileSync(path.join(targetDir, fileName), file.buffer);
-        setAvailableFormatEntry(availableFormats, fileFieldMap[format], baseObjectPrefix);
-        continue;
-      }
-
-      if (existingEntry?.entry_object_key) {
-        const existingObjectKey = String(existingEntry.entry_object_key);
-        if (esClaveDeFichero(existingObjectKey)) {
-          const fileName = path.basename(existingObjectKey);
-          await copyAlmacenObjectToFile(bucket, existingObjectKey, path.join(targetDir, fileName));
-        } else {
-          await downloadAlmacenPrefixToDirectory(bucket, existingObjectKey, targetDir);
-        }
-        setAvailableFormatEntry(availableFormats, fileFieldMap[format], baseObjectPrefix);
-      }
-    }
-
-    return { availableFormats };
+  // El trabajo lo hace `materializarFormatosDeBorrador` (`formatosDePlantilla.js`), que comparte
+  // con la plantilla personal del encargo.
+  async _materializeDraftFormats(opciones = {}) {
+    return materializarFormatosDeBorrador(opciones);
   }
 
   // Materializa el vinculo de la plantilla con su configuracion de proceso destino.
@@ -1272,14 +1153,16 @@ export default class TemplateLifecycleService {
   async _resolveDraftRequest(artifactId, data, files) {
     const isEdit = artifactId !== null && artifactId !== undefined && artifactId !== "";
     const displayName = String(data.display_name || "").trim();
-    const ownerCedula = String(data.owner_cedula || "").trim();
 
     if (!displayName) {
       throw new Error("Ingresa el nombre del artifact borrador.");
     }
-    // El dueño solo se pide para una plantilla personal: una institucional no lo tiene (D-40).
-    if (!ownerCedula && !isEdit && String(data.template_scope || "").trim() === "ad_hoc") {
-      throw new Error("No se pudo inferir la cedula del usuario actual para crear el borrador.");
+    // Este guardado solo crea y edita plantillas INSTITUCIONALES. Una personal nace al encargar un
+    // trabajo, ya publicada y con su dueño y su proceso (D-40, F25.P3.T10): aqui no tiene borrador
+    // que editar —una edicion publicada la rechaza la guarda de mas abajo— ni configuracion a la
+    // que enlazarse.
+    if (String(data.template_scope || "").trim() === "ad_hoc") {
+      throw new Error("Una plantilla personal no se crea ni se edita aquí: nace al encargar un trabajo.");
     }
 
     const uploadedFiles = {
@@ -1348,8 +1231,6 @@ export default class TemplateLifecycleService {
       existingArtifact,
       displayName,
       description: String(data.description || "").trim() || null,
-      ownerCedula,
-      requestedOwnerPersonId: normalizeNumericId(data.owner_person_id),
       generadorId,
       uploadedFiles,
       requestedItemMode,
@@ -1409,35 +1290,24 @@ export default class TemplateLifecycleService {
       existingArtifact,
       displayName,
       description,
-      ownerCedula,
-      requestedOwnerPersonId,
       generadorId,
       uploadedFiles,
       requestedItemMode,
       existingAvailableFormats
     } = await this._resolveDraftRequest(artifactId, data, files);
 
-    const requestedTemplateScope = String(data.template_scope || existingArtifact?.template_scope || "official").trim();
-    const templateScope = requestedTemplateScope === "ad_hoc" ? "ad_hoc" : "official";
-    const { ownerRef, ownerPersonId } = await this._resolveDraftOwner({
-      templateScope,
-      ownerCedula,
-      requestedOwnerPersonId,
-      existingArtifact
-    });
+    // Siempre institucional y sin dueño: la entrada ya rechazo lo personal.
+    const templateScope = "official";
+    const ownerPersonId = null;
     const baseSlug = slugify(displayName) || "artifact";
     const templateCode = String(existingArtifact?.template_code || `draft_${baseSlug}`).slice(0, 180);
     const storageVersion = existingArtifact?.storage_version || await this._getNextStorageVersionForTemplateCode(templateCode);
     const bucket = ALMACEN_TEMPLATES_BUCKET;
-    const adHocToken = sanitizeStorageSegment(data.task_item_id || data.draft_token || randomUUID(), "draft");
-    // 'official' (de proceso) vive en un repo distinto del de usuarios; 'ad_hoc' (de usuario) bajo Users/.
-    const defaultBaseObjectPrefix = templateScope === "ad_hoc"
-      ? `${TEMPLATE_USERS_PREFIX}/${ownerRef}/AdHoc/${adHocToken}/${templateCode}/${storageVersion}/`
-      : `${ALMACEN_TEMPLATES_PREFIX}/${templateCode}/${storageVersion}/`;
+    const defaultBaseObjectPrefix = `${ALMACEN_TEMPLATES_PREFIX}/${templateCode}/${storageVersion}/`;
     const baseObjectPrefix = String(existingArtifact?.base_object_prefix || defaultBaseObjectPrefix);
     const draftDir = path.join(
       TEMPLATE_DRAFT_STAGING_ROOT,
-      ownerRef || templateScope,
+      templateScope,
       templateCode,
       storageVersion
     );

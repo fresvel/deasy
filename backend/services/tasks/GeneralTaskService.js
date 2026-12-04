@@ -11,6 +11,11 @@
 //   - mode="free": crea una TAREA suelta bajo el "Proceso por defecto" (el routed comodín de
 //     las tareas ad-hoc), con su propio periodo Custom y un único entregable endosado.
 //
+// Desde el 2026-12-04 (F25.P3.T10) el encargo libre puede llevar una PLANTILLA PERSONAL: un archivo
+// que sube quien encarga —de él nace la plantilla, suya y del proceso del encargo— o una propia
+// que ya tenía. El entregable llega a ella directamente, sin vínculo (D-40). El modo derivado no
+// cambia: el controller rechaza una plantilla personal en él.
+//
 // Los errores de negocio se lanzan como `Error` a secas, igual que antes: el controller los
 // traduce todos a 400. No se ha introducido `HttpError` aquí porque eso cambiaría el contrato
 // de error caracterizado, y esto es un refactor, no un arreglo.
@@ -19,6 +24,13 @@ import {
   ensureDocumentForTaskItem,
   materializeRuntimeFlowForTaskItem,
 } from "../admin/TaskGenerationService.js";
+import {
+  buscarPlantillaPersonalUsable,
+  descartarPlantillaSubida,
+  listarPlantillasPersonales,
+  registrarPlantillaPersonal,
+  subirPlantillaPersonal,
+} from "../admin/templates/plantillaPersonal.js";
 
 const GENERAL_PROCESS_SLUG = "default";
 
@@ -53,6 +65,19 @@ export const getActiveGeneralDefinition = async (conn) => {
   return rows?.[0]?.id ? Number(rows[0].id) : null;
 };
 
+/** El proceso al que pertenece una configuración: es el que lleva una plantilla personal (D-40). */
+export const getProcessOfDefinition = async (conn, definitionId) => {
+  const [rows] = await conn.query(
+    `SELECT lin.process_id
+     FROM process_definition_versions pdv
+     INNER JOIN lineas lin ON lin.id = pdv.linea_id
+     WHERE pdv.id = ?
+     LIMIT 1`,
+    [definitionId]
+  );
+  return rows?.[0]?.process_id ? Number(rows[0].process_id) : null;
+};
+
 /**
  * Resuelve la posición vigente del usuario en una unidad concreta.
  * Sin unidad devuelve `null` — y eso es intencionado: quien llama lo trata como "no tienes
@@ -81,13 +106,26 @@ export const resolveUserPositionInUnit = async (conn, personId, unitId) => {
  * (título obligatorio, tarea de origen en modo derivado) ANTES de abrir ninguna conexión, así
  * que el orden de los guards no cambia.
  */
+// Un encargo con archivo llega como `multipart/form-data`, y ahí todo campo es texto: el flujo y
+// el periodo viajan serializados. Sin archivo siguen llegando como objetos, en JSON.
+const objetoDe = (valor) => {
+  if (valor && typeof valor === "object") return valor;
+  if (typeof valor !== "string" || !valor.trim()) return null;
+  try {
+    const leido = JSON.parse(valor);
+    return leido && typeof leido === "object" ? leido : null;
+  } catch {
+    return null;
+  }
+};
+
 export const parseGeneralTaskInput = (body) => {
   const source = body || {};
   return {
     mode: String(source.mode || "free").trim().toLowerCase(), // 'free' | 'derived'
     title: String(source.title || "").trim(),
     description: String(source.description || "").trim() || null,
-    customTerm: source.custom_term ?? null,
+    customTerm: objetoDe(source.custom_term),
     sourceTaskId: source.source_task_id
       ? Number(source.source_task_id)
       : (source.parent_task_id ? Number(source.parent_task_id) : null),
@@ -101,7 +139,10 @@ export const parseGeneralTaskInput = (body) => {
     recipientPersonId: source.recipient_person_id ? Number(source.recipient_person_id) : null,
     // P1 routed: flujo definido al enviar { entrega:[{person_id}...], firma:[{person_id}...] }.
     // "me" en el frontend se resuelve al creador antes de enviar.
-    runtimeFlow: (source.flow && typeof source.flow === "object") ? source.flow : null,
+    runtimeFlow: objetoDe(source.flow),
+    // Una plantilla PROPIA ya creada, para volver a encargar con ella (F25.P3.T10). El archivo de
+    // una nueva no viaja aquí: es un fichero y lo recoge el router.
+    plantillaEdicionId: source.plantilla_edicion_id ? Number(source.plantilla_edicion_id) : null,
   };
 };
 
@@ -432,7 +473,8 @@ const resolveFreeRecipient = async (connection, authenticatedUserId, recipientPe
 
 const insertFreeTaskItem = async (connection, {
   taskId,
-  freeTpl,
+  vinculoId,
+  edicionId,
   itemTitle,
   instructions,
   authenticatedUserId,
@@ -442,16 +484,19 @@ const insertFreeTaskItem = async (connection, {
   endDate,
 }) => {
   const [freeItemResult] = await connection.query(
-    // Sin `edicion_id`: se retiro el 2026-10-04 (frente 23, F2.1). Lo decia `freeTpl`, que
-    // ES el vinculo, asi que la columna repetia el dato de la columna de al lado.
+    // EXACTAMENTE UNA de las dos (`ck_task_items_vinculo_o_edicion`): el vinculo del «Documento
+    // libre» cuando el encargo no trae papel, o la edicion de la plantilla personal cuando lo trae
+    // (D-40). `edicion_id` se retiro de aqui el 2026-10-04 porque era copia de la del vinculo, y
+    // vuelve el 2026-12-04 como alternativa: nunca van las dos.
     `INSERT INTO task_items (
-       task_id, vinculo_id, origin_kind, title, instructions,
+       task_id, vinculo_id, edicion_id, origin_kind, title, instructions,
        sort_order, created_by_person_id, target_unit_id,
        responsible_position_id, assigned_person_id, start_date, end_date
-     ) VALUES (?, ?, 'user_added', ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
+     ) VALUES (?, ?, ?, 'user_added', ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
     [
       taskId,
-      freeTpl.id,
+      vinculoId,
+      edicionId,
       itemTitle,
       instructions || null,
       authenticatedUserId,
@@ -477,7 +522,43 @@ const loadFreeTaskItemRow = async (connection, freeItemId) => {
   return freeItemRows[0];
 };
 
-const createFreeTask = async (connection, { authenticatedUserId, input, definitionId }) => {
+/**
+ * A qué plantilla llega el entregable de un encargo libre. Tres casos, excluyentes:
+ *   - se subió un archivo  → nace la plantilla personal, de quien encarga y de este proceso;
+ *   - se eligió una propia → se comprueba que es suya y de este proceso;
+ *   - ninguna de las dos   → el «Documento libre» del Proceso por defecto, por su vínculo (D-42).
+ * Devuelve `{ vinculoId, edicionId }` con exactamente uno de los dos.
+ */
+const resolveFreeTemplate = async (connection, { authenticatedUserId, input, definitionId, plantillaSubida }) => {
+  if (plantillaSubida || input.plantillaEdicionId) {
+    const processId = await getProcessOfDefinition(connection, definitionId);
+    if (plantillaSubida) {
+      const edicionId = await registrarPlantillaPersonal(connection, {
+        subida: plantillaSubida,
+        ownerPersonId: authenticatedUserId,
+        ownerProcessId: processId,
+      });
+      return { vinculoId: null, edicionId };
+    }
+    const propia = await buscarPlantillaPersonalUsable(connection, {
+      edicionId: input.plantillaEdicionId,
+      ownerPersonId: authenticatedUserId,
+      processId,
+    });
+    if (!propia) {
+      throw new Error("La plantilla elegida no es tuya o no pertenece a este proceso.");
+    }
+    return { vinculoId: null, edicionId: propia.edicion_id };
+  }
+
+  const freeTpl = await getFirstProcessTemplate(connection, definitionId);
+  if (!freeTpl) {
+    throw new Error("El proceso por defecto no tiene una plantilla base.");
+  }
+  return { vinculoId: Number(freeTpl.id), edicionId: null };
+};
+
+const createFreeTask = async (connection, { authenticatedUserId, input, definitionId, plantillaSubida }) => {
   // Resolver unidad de contexto para tarea suelta.
   const unitId = input.requestedUnitId;
 
@@ -527,16 +608,19 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
   // elegida. El destinatario ya no se guarda —vive en el flujo—; el dueño del
   // documento resuelve al destinatario, que es quien realiza/atiende la tarea (paso de
   // llenado `document_owner`); el creador queda como autor/delegador.
-  const freeTpl = await getFirstProcessTemplate(connection, definitionId);
-  if (!freeTpl) {
-    throw new Error("El proceso por defecto no tiene una plantilla base.");
-  }
+  const { vinculoId, edicionId } = await resolveFreeTemplate(connection, {
+    authenticatedUserId,
+    input,
+    definitionId,
+    plantillaSubida,
+  });
 
   const freeTargetPersonId = await resolveFreeRecipient(connection, authenticatedUserId, input.recipientPersonId);
 
   const freeItemId = await insertFreeTaskItem(connection, {
     taskId,
-    freeTpl,
+    vinculoId,
+    edicionId,
     itemTitle: input.title,
     instructions: input.description,
     authenticatedUserId,
@@ -563,6 +647,8 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
     unit_id: unitId,
     recipient_person_id: freeTargetPersonId,
     responsible_position_id: responsiblePositionId,
+    // Sólo cuando el encargo lleva plantilla personal: sin ella la respuesta no cambia de forma.
+    ...(edicionId ? { plantilla_edicion_id: edicionId } : {}),
   };
 };
 
@@ -582,11 +668,19 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
  * aquí dentro pasaría a caer en el `catch` del controller y saldría como 400 — un fallo de
  * infraestructura disfrazado de culpa del cliente. Se le marca `statusCode` para conservar el 500.
  */
-export const createGeneralTaskForUser = async (pool, { authenticatedUserId, input }) => {
+export const createGeneralTaskForUser = async (pool, { authenticatedUserId, input, plantillaFile = null }) => {
+  // EL ARCHIVO SE SUBE ANTES de pedir la conexión, y fuera de la transacción: el almacén no se
+  // deshace con un `ROLLBACK`. Hasta que la transacción confirme, lo subido no lo nombra ninguna
+  // fila —nadie lo puede usar—, y si no confirma se retira en el `catch` de abajo.
+  const plantillaSubida = plantillaFile
+    ? await subirPlantillaPersonal({ file: plantillaFile, ownerPersonId: authenticatedUserId })
+    : null;
+
   let connection;
   try {
     connection = await pool.getConnection();
   } catch (error) {
+    await descartarPlantillaSubida(plantillaSubida);
     error.statusCode = 500;
     throw error;
   }
@@ -600,14 +694,27 @@ export const createGeneralTaskForUser = async (pool, { authenticatedUserId, inpu
 
     const payload = input.mode === "derived"
       ? await createDerivedDeliverable(connection, { authenticatedUserId, input, definitionId })
-      : await createFreeTask(connection, { authenticatedUserId, input, definitionId });
+      : await createFreeTask(connection, { authenticatedUserId, input, definitionId, plantillaSubida });
 
     await connection.commit();
     return payload;
   } catch (error) {
     await connection.rollback().catch(() => {});
+    await descartarPlantillaSubida(plantillaSubida);
     throw error;
   } finally {
     connection.release();
   }
+};
+
+/**
+ * Las plantillas propias que una persona puede volver a usar en un encargo libre: las suyas, del
+ * Proceso por defecto. Sólo lo mínimo para elegir: edición, nombre, formatos y fecha.
+ */
+export const listPersonalTemplatesForFreeTask = async (connection, { personId }) => {
+  const definitionId = await getActiveGeneralDefinition(connection);
+  if (!definitionId) return [];
+  const processId = await getProcessOfDefinition(connection, definitionId);
+  if (!processId) return [];
+  return listarPlantillasPersonales(connection, { ownerPersonId: personId, processId });
 };

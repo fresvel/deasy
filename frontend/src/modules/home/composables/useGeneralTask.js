@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue';
 import { Modal } from '@/shared/utils/modalController';
 import { mapSigner } from '@/modules/home/views/homeView.helpers.js';
+import { plantillaVacia, tienePlantilla } from './plantillaDelEncargo.js';
 
 // Concepto "TAREA/ENVÍO ad-hoc": formulario, apertura del modal (con contexto por modo),
 // validación, envío y los computeds derivados (título del modal, unidad emisora, etc.).
@@ -47,7 +48,19 @@ export function useGeneralTask({
     templateName: '',
     recipientPersonId: null,
     recipientLabel: '',
+    ...plantillaVacia(),
   });
+  // Las plantillas propias que el encargo libre ofrece reutilizar. Se piden al abrir el modal: si
+  // la lectura falla, el encargo sigue pudiéndose hacer sin plantilla o subiendo un archivo.
+  const misPlantillas = ref([]);
+  const loadMisPlantillas = async () => {
+    try {
+      const data = await processPanelService.listPersonalTemplates(currentUserId.value);
+      misPlantillas.value = Array.isArray(data?.plantillas) ? data.plantillas : [];
+    } catch {
+      misPlantillas.value = [];
+    }
+  };
 
   const openGeneralTaskModal = (mode = 'free', context = {}) => {
     const today = new Date().toISOString().slice(0, 10);
@@ -69,7 +82,9 @@ export function useGeneralTask({
       templateName: context.templateName || '',
       recipientPersonId: null,
       recipientLabel: '',
+      ...plantillaVacia(),
     };
+    if (mode === 'free') loadMisPlantillas();
     // routed / proceso por defecto (free): el usuario define el flujo al enviar. Entrega arranca con "Tú".
     const usesRuntimeFlow = mode === 'free' || context.itemMode === 'routed';
     resetFlowBuilder(usesRuntimeFlow);
@@ -104,8 +119,10 @@ export function useGeneralTask({
       return;
     }
     // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin plantilla configurada
-    // (`itemMode` vacío) no hay papel: la descripción es lo que lee quien lo recibe.
-    if (!form.itemMode && !form.description.trim()) {
+    // (`itemMode` vacío) y sin plantilla propia no hay papel: la descripción es lo que lee quien lo
+    // recibe.
+    const conPlantilla = form.mode === 'free' && tienePlantilla(form);
+    if (!form.itemMode && !conPlantilla && !form.description.trim()) {
       generalTaskError.value = 'Describe lo que pides: es lo que leerá quien reciba el encargo.';
       return;
     }
@@ -154,8 +171,12 @@ export function useGeneralTask({
           start_date: form.startDate || null,
           end_date: form.endDate || null,
         },
+        // Una plantilla propia ya creada; el archivo de una nueva viaja aparte, como fichero.
+        plantilla_edicion_id: conPlantilla && form.plantillaModo === 'propia' ? form.plantillaEdicionId : null,
       };
-      await processPanelService.createGeneralTask(userId, payload);
+      await processPanelService.createGeneralTask(userId, payload, {
+        plantillaFile: conPlantilla && form.plantillaModo === 'subir' ? form.plantillaArchivo : null,
+      });
       generalTaskModalInstance?.hide();
       await loadUserMenu();
       await refreshActiveProcessPanel();
@@ -178,6 +199,7 @@ export function useGeneralTask({
     generalTaskForm,
     generalTaskSubmitting,
     generalTaskError,
+    misPlantillas,
     isSendFlowModal,
     senderUnits,
     showSenderUnitSelect,

@@ -6,7 +6,10 @@ import assert from "node:assert/strict";
 import {
   parseAvailableFormats,
   describeRejectedDraftArtifactFile,
+  describeRejectedPersonalTemplateFile,
+  formatoDeAdjuntoDePlantilla,
   hasDownloadableTemplateFile,
+  PERSONAL_TEMPLATE_FILE_FIELD,
 } from "./artifacts.js";
 
 // --- parseAvailableFormats: parsing defensivo --------------------------------
@@ -99,4 +102,52 @@ test("hasDownloadableTemplateFile: sin formatos, sin prefijo o con basura no es 
   assert.equal(hasDownloadableTemplateFile({}), false);
   assert.equal(hasDownloadableTemplateFile({ docx: { entry_object_key: " / " } }), false);
   assert.equal(hasDownloadableTemplateFile({ docx: "ruta" }), false);
+});
+
+// --- El archivo de una plantilla personal (F25.P3.T10) ----------------------------------------
+//
+// Quien encarga sube UN archivo por UN campo. Los tipos que valen son los de la tabla de arriba:
+// estas pruebas fijan que la regla es la MISMA, no una segunda lista.
+
+test("el formato de un archivo sale de su extensión, con la política de /admin", () => {
+  assert.equal(formatoDeAdjuntoDePlantilla("Formato de informe.PDF"), "pdf");
+  assert.equal(formatoDeAdjuntoDePlantilla("acta.docx"), "docx");
+  assert.equal(formatoDeAdjuntoDePlantilla("notas.xlsx"), "xlsx");
+  assert.equal(formatoDeAdjuntoDePlantilla("clase.pptx"), "pptx");
+  for (const nombre of ["payload.sh", "viejo.doc", "datos.csv", "sin-extension", "", null]) {
+    assert.equal(formatoDeAdjuntoDePlantilla(nombre), null, `${JSON.stringify(nombre)} no es un formato admitido`);
+  }
+});
+
+test("la plantilla personal admite los cuatro formatos por su único campo", () => {
+  const casos = [
+    ["f.pdf", "application/pdf"],
+    ["f.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    ["f.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+    ["f.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+    ["f.pdf", "application/octet-stream"],
+    ["f.pdf", ""],
+  ];
+  for (const [originalname, mimetype] of casos) {
+    assert.equal(
+      describeRejectedPersonalTemplateFile({ fieldname: PERSONAL_TEMPLATE_FILE_FIELD, originalname, mimetype }),
+      null,
+      `${originalname} (${mimetype}) debe valer`
+    );
+  }
+});
+
+test("la plantilla personal rechaza otro tipo, otro campo y un mimetype que desmiente al nombre", () => {
+  assert.match(
+    describeRejectedPersonalTemplateFile({ fieldname: PERSONAL_TEMPLATE_FILE_FIELD, originalname: "payload.sh", mimetype: "application/pdf" }),
+    /solo admite PDF, Word \(\.docx\), Excel \(\.xlsx\), PowerPoint \(\.pptx\)/
+  );
+  assert.match(
+    describeRejectedPersonalTemplateFile({ fieldname: "pdf_file", originalname: "f.pdf", mimetype: "application/pdf" }),
+    /No se esperaba ningun archivo en el campo "pdf_file"/
+  );
+  assert.match(
+    describeRejectedPersonalTemplateFile({ fieldname: PERSONAL_TEMPLATE_FILE_FIELD, originalname: "f.pdf", mimetype: "text/x-shellscript" }),
+    /dice ser PDF por su nombre y se declaro como "text\/x-shellscript"/
+  );
 });

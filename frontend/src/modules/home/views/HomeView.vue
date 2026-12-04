@@ -768,6 +768,7 @@
       v-model:general-task-form="generalTaskForm"
       :general-task-error="generalTaskError"
       :general-task-submitting="generalTaskSubmitting"
+      :mis-plantillas="misPlantillas"
       :flow-entrega="flowEntrega"
       :flow-firma="flowFirma"
       :flow-picker-target="flowPickerTarget"
@@ -2534,6 +2535,7 @@ const {
   showSenderUnitSelect,
   senderUnitName,
   generalTaskModalTitle,
+  misPlantillas,
   openGeneralTaskModal,
   submitGeneralTask,
 } = useGeneralTask({

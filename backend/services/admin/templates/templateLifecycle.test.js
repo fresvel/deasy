@@ -387,33 +387,21 @@ test("un segmento con punto pero sin extensión al final NO cuenta", () => {
 // (`ck_catalogo_documental_personal_con_dueno_y_proceso`). Hasta ese dia el cliente de /admin
 // mandaba como dueño a quien la creaba y estos dos escritores lo guardaban.
 
-test("una plantilla institucional no resuelve dueño aunque la peticion lo traiga", async () => {
+// `_resolveDraftOwner` se retiro el 2026-12-04 (F25.P3.T10) con la rama `ad_hoc` de este guardado:
+// una plantilla personal nace al encargar un trabajo (`plantillaPersonal.js`), no en este editor.
+
+test("el guardado de borradores rechaza una plantilla personal antes de consultar nada", async () => {
   const consultas = [];
   const service = new TemplateLifecycleService(
     { query: async (sql) => { consultas.push(sql); return [[]]; } },
     { getByKeys: async () => { consultas.push("getByKeys"); return { id: 1 }; } }
   );
 
-  const dueno = await service._resolveDraftOwner({
-    templateScope: "official",
-    ownerCedula: "1234567897",
-    requestedOwnerPersonId: 1,
-    existingArtifact: { owner_person_id: 9 },
-  });
-
-  assert.deepEqual(dueno, { ownerRef: "", ownerPersonId: null });
-  assert.deepEqual(consultas, [], "para una institucional no hay nada que buscar");
-});
-
-test("una plantilla personal si resuelve a su dueño", async () => {
-  const service = new TemplateLifecycleService(
-    { query: async () => [[]] },
-    { getByKeys: async () => ({ id: 4 }) }
+  await assert.rejects(
+    service.saveTemplateArtifactDraft(null, { display_name: "Mio", template_scope: "ad_hoc", process_definition_id: 1 }, {}),
+    /Una plantilla personal no se crea ni se edita aquí: nace al encargar un trabajo/
   );
-
-  const dueno = await service._resolveDraftOwner({ templateScope: "ad_hoc", requestedOwnerPersonId: 4 });
-
-  assert.deepEqual(dueno, { ownerRef: "4", ownerPersonId: 4 });
+  assert.deepEqual(consultas, [], "se rechaza en la entrada: ni base ni almacen");
 });
 
 test("la copia para una configuracion nace institucional y sin dueño", async () => {

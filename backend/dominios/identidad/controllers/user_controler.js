@@ -82,7 +82,8 @@ import { buildUserProcessDefinitionPanel } from "./user_controler.panel.js";
 import { buildUserMenu } from "../../../services/users/UserMenuService.js";
 import {
   parseGeneralTaskInput,
-  createGeneralTaskForUser
+  createGeneralTaskForUser,
+  listPersonalTemplatesForFreeTask
 } from "../../../services/tasks/GeneralTaskService.js";
 import { isUniqueViolation } from "../../../errors/sqlErrors.js";
 import { accessSubqueryForTaskItem } from "../../../services/documents/DeliverableAccessService.js";
@@ -1448,10 +1449,21 @@ export const createGeneralTask = async (req, res) => {
   if (input.mode === "derived" && (!input.sourceTaskId || Number.isNaN(input.sourceTaskId))) {
     return res.status(400).json({ message: "Se requiere la tarea de origen para agregar el entregable." });
   }
-  // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin vínculo no hay plantilla
-  // configurada que traiga el papel: el entregable va a la genérica del Proceso por defecto, y la
-  // descripción es lo único que quien lo recibe tiene para saber qué se le pide.
-  if (!input.processDefinitionTemplateId && !input.description) {
+  // La plantilla personal del encargo (D-40, F25.P3.T10): un archivo que se sube ahora, o una propia
+  // ya creada. Son dos caminos excluyentes, y sólo del encargo libre: el entregable que se añade a
+  // una tarea de otro proceso lleva la plantilla de su vínculo.
+  const plantillaFile = req.file || null;
+  const conPlantillaPersonal = Boolean(plantillaFile || input.plantillaEdicionId);
+  if (plantillaFile && input.plantillaEdicionId) {
+    return res.status(400).json({ message: "Sube un archivo o elige una plantilla tuya, no las dos cosas." });
+  }
+  if (conPlantillaPersonal && (input.mode === "derived" || input.processDefinitionTemplateId)) {
+    return res.status(400).json({ message: "Una plantilla propia sólo se usa en un encargo libre." });
+  }
+  // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin vínculo y sin plantilla
+  // personal no hay papel: el entregable va a la genérica del Proceso por defecto, y la descripción
+  // es lo único que quien lo recibe tiene para saber qué se le pide.
+  if (!input.processDefinitionTemplateId && !conPlantillaPersonal && !input.description) {
     return res.status(400).json({ message: "Describe lo que pides: es lo que leerá quien reciba el encargo." });
   }
 
@@ -1461,12 +1473,34 @@ export const createGeneralTask = async (req, res) => {
   }
 
   try {
-    const payload = await createGeneralTaskForUser(pool, { authenticatedUserId, input });
+    const payload = await createGeneralTaskForUser(pool, { authenticatedUserId, input, plantillaFile });
     return res.json(payload);
   } catch (error) {
     console.error("Error creando tarea general:", error);
     // 400 por defecto (error de negocio); el servicio marca `statusCode` cuando el fallo es de
     // infraestructura, como no poder adquirir la conexión, que antes del corte salía como 500.
     return res.status(error.statusCode ?? 400).json({ message: error.message || "No se pudo crear la tarea." });
+  }
+};
+
+// «Mis plantillas» del encargo libre: las que la persona creó subiendo un archivo al encargar.
+// SÓLO SU DUEÑO las ve —ni siquiera quien puede leer el trabajo ajeno (`ejecucion.leer`)—, porque
+// lo que se lista es lo que se puede volver a usar, y sólo el dueño puede.
+export const listMyPersonalTemplates = async (req, res) => {
+  const authenticatedUserId = getAuthenticatedUserId(req);
+  const routeUserId = getNumericUserId(req);
+  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
+    return res.status(403).json({ message: "No autorizado para ver estas plantillas." });
+  }
+  const pool = getPostgresPool();
+  if (!pool) {
+    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+  }
+  try {
+    const plantillas = await listPersonalTemplatesForFreeTask(pool, { personId: authenticatedUserId });
+    return res.json({ plantillas });
+  } catch (error) {
+    console.error("Error listando plantillas personales:", error);
+    return res.status(500).json({ message: "No se pudieron cargar tus plantillas." });
   }
 };

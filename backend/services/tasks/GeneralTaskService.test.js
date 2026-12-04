@@ -21,7 +21,22 @@ test("un cuerpo vacío cae en el modo libre con todo a null", () => {
     processDefinitionTemplateId: null,
     recipientPersonId: null,
     runtimeFlow: null,
+    plantillaEdicionId: null,
   });
+});
+
+test("en multipart el flujo y el periodo llegan como texto y se leen igual", () => {
+  const flow = { entrega: [{ person_id: 3 }], firma: [] };
+  const input = parseGeneralTaskInput({
+    flow: JSON.stringify(flow),
+    custom_term: JSON.stringify({ end_date: "2026-12-31" }),
+    plantilla_edicion_id: "17",
+  });
+  assert.deepEqual(input.runtimeFlow, flow);
+  assert.deepEqual(input.customTerm, { end_date: "2026-12-31" });
+  assert.equal(input.plantillaEdicionId, 17);
+  assert.equal(parseGeneralTaskInput({ flow: "[1,2" }).runtimeFlow, null, "un JSON roto no es un flujo");
+  assert.equal(parseGeneralTaskInput({ custom_term: "7" }).customTerm, null, "un escalar no es un periodo");
 });
 
 test("tolera un cuerpo ausente sin lanzar", () => {
@@ -297,4 +312,65 @@ test("la conexión se libera aunque el rollback falle", async () => {
     /consulta rota/
   );
   assert.deepEqual(calls, ["begin", "rollback", "release"]);
+});
+
+// --- El encargo libre con plantilla personal (F25.P3.T10) --------------------------------------
+
+// La conexión de un encargo libre que llega hasta elegir la plantilla. `plantilla` es lo que
+// devuelve la búsqueda de la plantilla propia; `inserciones` recoge los INSERT de `task_items`.
+const conexionDeEncargoLibre = ({ plantilla, inserciones = [] }) => makeConnection((sql, params) => {
+  if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
+  if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
+  if (sql.includes("FROM term_types")) return [[{ id: 9, code: "CUS", name: "Custom" }]];
+  if (sql.includes("INSERT INTO terms")) return [{ insertId: 70 }];
+  if (sql.includes("INSERT INTO tasks")) return [{ insertId: 80 }];
+  if (sql.includes("SELECT lin.process_id")) return [[{ process_id: 1 }]];
+  if (sql.includes("FROM catalogo_documental cd")) {
+    assert.deepEqual(params, [17, 7, 1], "se busca por edición, DUEÑO y proceso");
+    return [plantilla ? [plantilla] : []];
+  }
+  if (sql.includes("INSERT INTO task_items")) {
+    inserciones.push(params);
+    throw new Error("corte de la prueba");
+  }
+  throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
+});
+
+const encargoConPlantillaPropia = () => parseGeneralTaskInput({
+  title: "Informe",
+  unit_id: 100,
+  plantilla_edicion_id: 17,
+  flow: { entrega: [{ person_id: 7 }], firma: [] },
+});
+
+test("una plantilla que no es de quien encarga se rechaza con mensaje propio, y con rollback", async () => {
+  const connection = conexionDeEncargoLibre({ plantilla: null });
+
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(connection), {
+      authenticatedUserId: 7,
+      input: encargoConPlantillaPropia(),
+    }),
+    /La plantilla elegida no es tuya o no pertenece a este proceso/
+  );
+  assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
+});
+
+test("con una plantilla propia el entregable lleva su edición y NINGÚN vínculo", async () => {
+  const inserciones = [];
+  const connection = conexionDeEncargoLibre({
+    plantilla: { edicion_id: 17, nombre: "Formato", available_formats: { pdf: {} }, creada_en: null },
+    inserciones,
+  });
+
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(connection), {
+      authenticatedUserId: 7,
+      input: encargoConPlantillaPropia(),
+    }),
+    /corte de la prueba/
+  );
+  assert.equal(inserciones.length, 1);
+  const [taskId, vinculoId, edicionId] = inserciones[0];
+  assert.deepEqual([taskId, vinculoId, edicionId], [80, null, 17]);
 });

@@ -126,6 +126,12 @@ el servidor no lo escribe.
 `owner_process_id` apunta al **proceso** y no a una versión de configuración, porque la pertenencia
 de una plantilla personal sobrevive a las versiones.
 
+**Una plantilla personal nace al encargar un trabajo**, de un archivo que sube quien encarga: él es
+su dueño y el proceso del encargo es su proceso. Nace con su edición `1.0.0` ya publicada, sin
+borrador, y sólo su dueño la ve y la reutiliza. No se crea ni se edita en la pantalla de plantillas
+de `/admin`, que sólo guarda plantillas institucionales. Está en
+[encargar con una plantilla propia](/modelo/entregable-concreto/#encargar-con-una-plantilla-propia).
+
 Un entregable concreto llega a una plantilla personal **sin vínculo**, apuntando a su edición, y la
 base exige que la tarea sea de ese mismo proceso. Una plantilla personal que ya tiene entregables no
 cambia de proceso ni deja de ser personal. Está en

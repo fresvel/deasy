@@ -53,7 +53,8 @@ plantilla genérica del «Proceso por defecto», que no trae papel: quien lo rec
 instrucciones en la tarjeta y en el detalle del entregable, y no se le ofrece la descarga de la
 plantilla.
 
-- La API rechaza con 400 un encargo sin vínculo y sin descripción.
+- La API rechaza con 400 un encargo sin vínculo, sin plantilla propia y sin descripción. Con
+  plantilla propia —un archivo que se sube o una ya creada— la descripción es opcional.
 - El panel ofrece la descarga de la plantilla sólo si la edición tiene algún formato con sitio en
   el almacén. Es la misma regla con la que la descarga arma su paquete.
 - `title` es sólo la etiqueta. Hasta el 2026-12-03 el encargo libre guardaba ahí «título, dos
@@ -209,8 +210,54 @@ Y por el otro lado, `trg_plantilla_personal_en_uso`: una plantilla personal que 
 entregables no cambia de proceso ni deja de ser personal. Sin él la regla se rodearía en dos pasos,
 cambiando la plantilla después de crear el entregable.
 
-Lo que la base **no** impone es que quien encarga sea el dueño de la plantilla: si otra persona
-puede reutilizarla no está decidido.
+Lo que la base **no** impone es que quien encarga sea el dueño de la plantilla. Eso lo impone el
+servicio del encargo: sólo el dueño ve sus plantillas y sólo él encarga con ellas. Que otra persona
+pueda reutilizarlas es la adopción, que sigue sin decidir.
+
+### Encargar con una plantilla propia
+
+La plantilla personal **nace al encargar**. En el paso «Documento» del encargo libre hay tres
+caminos excluyentes:
+
+| Camino | Qué hace | A dónde llega el entregable |
+|---|---|---|
+| **Sin plantilla** | Nada: se escriben las instrucciones, que entonces son obligatorias | Al «Documento libre» del Proceso por defecto, por su vínculo |
+| **Subir un archivo** | Crea una plantilla personal con ese archivo | A la edición de la plantilla recién creada, directamente |
+| **Una de las mías** | Reutiliza una plantilla que la persona subió en un encargo anterior | A la edición de esa plantilla, directamente |
+
+Lo que nace al subir el archivo:
+
+- una fila de `catalogo_documental` con `template_scope = 'ad_hoc'`, **quien encarga** como
+  `owner_person_id` y el **proceso del encargo** como `owner_process_id`. Su nombre es el del
+  archivo sin la extensión, que es por lo que se la reconoce al reutilizarla; su `code` lo genera
+  el servidor (`personal_<persona>_<nombre>_<sufijo>`), con un sufijo al azar que lo hace único;
+- una fila de `ediciones`, la `1.0.0`, **ya publicada**. No hay borrador ni publicación aparte,
+  porque se usa en el mismo acto, y no tiene generador: es un documento subido;
+- el archivo en el almacén, bajo `Users/<persona>/AdHoc/<code>/1.0.0/template/<formato>/`.
+
+Subir otro archivo crea **otra** plantilla personal: no versiona una existente.
+
+El archivo admite los mismos cuatro formatos que una plantilla institucional —PDF, Word (`.docx`),
+Excel (`.xlsx`) y PowerPoint (`.pptx`)—, uno por encargo y con el mismo tope de 30 MB. La regla de
+tipos es una sola (`backend/services/admin/templates/artifacts.js`) y manda la extensión.
+
+**Todo o nada.** El archivo se sube al almacén antes de abrir la transacción, porque el almacén no
+se deshace con ella; el catálogo, la edición, la tarea y el entregable se escriben en una sola
+transacción. Si ésta falla, lo subido se retira, y mientras tanto ninguna fila lo nombra, así que
+nadie puede usarlo.
+
+| Petición | Qué hace |
+|---|---|
+| `POST /users/:id/general-tasks` en multipart, con el archivo de la plantilla | Encarga subiendo la plantilla. El flujo y el periodo viajan como texto JSON |
+| `POST /users/:id/general-tasks` con la edición de una plantilla propia | Encarga con una plantilla propia. Se rechaza con 400 si no es de quien encarga o no es del proceso del encargo |
+| `GET /users/:id/plantillas-personales` | Las plantillas propias del Proceso por defecto: edición, nombre, formatos y fecha. Sólo las ve su dueño |
+
+Crear el encargo lo protege el permiso de siempre, el de crear las tareas propias, y leer la lista,
+el de leerlas; no hay permiso propio de plantillas para quien encarga. No hay pantalla aparte
+de «mis plantillas».
+
+El entregable que se **añade a una tarea que ya existe** no admite plantilla propia: lleva la de su
+vínculo, y la API rechaza con 400 el intento.
 
 :::note[Por qué vuelve una columna que se retiró]
 
@@ -225,8 +272,8 @@ lanzar»— y una plantilla personal no se exige a nadie, así que su entregable
 vínculo. La columna vuelve como **alternativa excluyente**: existe sólo cuando no hay vínculo, y con
 exactamente una de las dos rellena nunca hay dos respuestas que comparar.
 
-Todavía no hay pantalla para crear una plantilla personal ni para encargar con ella: el modelo y
-sus lectores ya lo sostienen, y el camino de usuario llega después.
+La plantilla personal se crea y se usa desde el encargo libre: está en
+[encargar con una plantilla propia](#encargar-con-una-plantilla-propia).
 
 :::
 

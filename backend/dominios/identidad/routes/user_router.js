@@ -22,6 +22,7 @@ import {
   deleteDeliverableAttachment,
   downloadDeliverableAttachment,
   createGeneralTask,
+  listMyPersonalTemplates,
   listAddableDeliverables,
   searchTaskRecipients,
   listFlowCatalog,
@@ -58,6 +59,10 @@ import {
   uploadMyCertificate
 } from "../controllers/user_certificate_controller.js";
 import { limitaIntentos, limitaYCuenta } from "../../../middlewares/limitaIntentos.js";
+import {
+  PERSONAL_TEMPLATE_FILE_FIELD,
+  describeRejectedPersonalTemplateFile
+} from "../../../services/admin/templates/artifacts.js";
 
 const router=new Router();
 
@@ -117,6 +122,18 @@ const uploadAttachment = multer({
       return cb(null, true);
     }
     cb(badRequest("Formato de anexo no permitido."));
+  }
+});
+
+// El archivo del que nace una plantilla personal al encargar (F25.P3.T10). En memoria y con el
+// mismo tope que el borrador de plantilla de /admin, porque es el mismo papel; qué tipos valen lo
+// dice la política de `artifacts.js`, que comparten los dos. Una petición JSON pasa de largo.
+const uploadPlantillaDelEncargo = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 30 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    const motivo = describeRejectedPersonalTemplateFile(file);
+    return motivo ? cb(badRequest(motivo)) : cb(null, true);
   }
 });
 
@@ -205,7 +222,15 @@ router.post(
   authMiddleware,
   loadAccessContext,
   requireRouteUserAccess({ resource: "mis_tareas", action: "crear" }),
+  uploadPlantillaDelEncargo.single(PERSONAL_TEMPLATE_FILE_FIELD),
   createGeneralTask
+);
+router.get(
+  '/:id/plantillas-personales',
+  authMiddleware,
+  loadAccessContext,
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
+  listMyPersonalTemplates
 );
 router.get(
   '/:id/addable-catalogo_documental',

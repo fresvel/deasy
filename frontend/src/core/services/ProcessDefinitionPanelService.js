@@ -47,13 +47,42 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  async createGeneralTask(userId, payload = {}) {
+  // Con `plantillaFile` el encargo viaja en multipart: el archivo es la plantilla personal que nace
+  // con él (F25.P3.T10). Ahí todo campo es texto, así que el flujo y el periodo van serializados y
+  // lo que no tiene valor no se envía. Sin archivo sigue yendo en JSON, como siempre.
+  async createGeneralTask(userId, payload = {}, { plantillaFile = null } = {}) {
     if (!userId) {
       throw new Error("Se requiere usuario.");
     }
+    if (!plantillaFile) {
+      const { data } = await axios.post(
+        API_ROUTES.USERS_GENERAL_TASKS(userId),
+        payload,
+        { headers: { ...this.getAuthHeaders() } }
+      );
+      return data;
+    }
+    const formData = new FormData();
+    for (const [campo, valor] of Object.entries(payload)) {
+      if (valor === null || valor === undefined || valor === "") continue;
+      formData.append(campo, typeof valor === "object" ? JSON.stringify(valor) : String(valor));
+    }
+    formData.append("plantilla_file", plantillaFile);
     const { data } = await axios.post(
       API_ROUTES.USERS_GENERAL_TASKS(userId),
-      payload,
+      formData,
+      { headers: { ...this.getAuthHeaders(), "Content-Type": "multipart/form-data" } }
+    );
+    return data;
+  }
+
+  // Las plantillas que la persona creó subiendo un archivo al encargar: sólo las ve su dueño.
+  async listPersonalTemplates(userId) {
+    if (!userId) {
+      throw new Error("Se requiere usuario.");
+    }
+    const { data } = await axios.get(
+      API_ROUTES.USERS_PLANTILLAS_PERSONALES(userId),
       { headers: { ...this.getAuthHeaders() } }
     );
     return data;

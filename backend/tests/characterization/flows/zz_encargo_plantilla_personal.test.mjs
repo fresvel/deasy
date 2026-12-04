@@ -11,12 +11,13 @@
 //   4. y, al quedar listo para firma, abre el de firma.
 //
 // ── Por qué el entregable se inserta por SQL ──────────────────────────────────────────────
-// Todavía no existe la pantalla ni el endpoint para crear una plantilla personal y encargar con
-// ella (F25.P3.T10, con decisiones pendientes). Lo que este frente deja hecho es que el modelo y
-// los LECTORES lo sostengan, así que la plantilla, su edición, la tarea y el entregable se
-// escriben aquí a mano. Su documento lo materializa `ensureDocumentForTaskItem`, la MISMA función
-// que llaman el lanzamiento y los dos caminos de encargo dentro de su transacción (crear el
-// trabajo de otra persona no tiene ruta HTTP: `ejecucion.crear` no existe). Lo demás va por HTTP.
+// Cuando se escribió no existía el endpoint para crear una plantilla personal y encargar con ella.
+// Existe desde F25.P3.T10 y lo recorre por HTTP el flow hermano, `zz_encargo_con_plantilla_propia`.
+// Éste se queda como está porque prueba otra cosa: que el modelo y los LECTORES sostienen un
+// entregable sin vínculo venga de donde venga, y para eso la plantilla, su edición, la tarea y el
+// entregable se escriben aquí a mano. Su documento lo materializa `ensureDocumentForTaskItem`, la
+// MISMA función que llaman el lanzamiento y los dos caminos de encargo dentro de su transacción.
+// Lo demás va por HTTP.
 //
 // ── Las reglas de la base, en el mismo fichero ─────────────────────────────────────────────
 // La segunda mitad provoca los rechazos contra SQL, en transacciones que se deshacen solas: la

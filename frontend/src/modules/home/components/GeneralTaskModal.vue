@@ -38,10 +38,47 @@
         <span class="deasy-form-label">{{ generalTaskForm.itemMode ? 'Etiqueta *' : 'Título *' }}</span>
         <input v-model="generalTaskForm.title" type="text" maxlength="180" :placeholder="generalTaskForm.itemMode ? 'Ej. Requerimiento docente — Prof. Pérez' : 'Ej. Memorando interno, solicitud de equipo…'" class="deasy-control" />
       </label>
+      <!-- La plantilla del encargo libre (F25.P3.T10): ninguna, un archivo que se sube ahora —de él
+           nace una plantilla propia— o una de las que la persona ya subió. Tres caminos excluyentes. -->
+      <div v-if="ofrecePlantilla" class="flex flex-col gap-2">
+        <span class="deasy-form-label">Plantilla</span>
+        <div class="deasy-section-nav-group self-start">
+          <button
+            v-for="camino in caminosDePlantilla"
+            :key="camino.key"
+            type="button"
+            class="deasy-section-nav"
+            :class="{ 'deasy-section-nav--active': generalTaskForm.plantillaModo === camino.key }"
+            :aria-pressed="generalTaskForm.plantillaModo === camino.key"
+            @click="elegirCaminoDePlantilla(camino.key)"
+          >{{ camino.label }}</button>
+        </div>
+        <PdfDropField
+          v-if="generalTaskForm.plantillaModo === 'subir'"
+          action-text="Arrastra o elige el archivo"
+          help-text="PDF, Word (.docx), Excel (.xlsx) o PowerPoint (.pptx). Queda guardada como plantilla tuya."
+          :accept="ACCEPT_DE_PLANTILLA"
+          :selected-file="generalTaskForm.plantillaArchivo"
+          input-id="general-task-plantilla-archivo"
+          @files-selected="recibirArchivoDePlantilla"
+          @clear="generalTaskForm.plantillaArchivo = null"
+        />
+        <select
+          v-else-if="generalTaskForm.plantillaModo === 'propia'"
+          v-model="generalTaskForm.plantillaEdicionId"
+          aria-label="Plantilla propia"
+          class="deasy-control deasy-control--select"
+        >
+          <option :value="null" disabled>Elige una de tus plantillas…</option>
+          <option v-for="plantilla in misPlantillas" :key="plantilla.edicion_id" :value="plantilla.edicion_id">{{ rotuloDePlantilla(plantilla) }}</option>
+        </select>
+        <span v-if="plantillaError" class="text-theme-xs font-medium text-danger">{{ plantillaError }}</span>
+        <span v-else class="text-theme-xs text-muted">{{ ayudaDePlantilla }}</span>
+      </div>
       <label v-if="!generalTaskForm.itemMode" class="flex flex-col gap-2">
-        <span class="deasy-form-label">Instrucciones *</span>
+        <span class="deasy-form-label">{{ conPlantilla ? 'Instrucciones' : 'Instrucciones *' }}</span>
         <textarea v-model="generalTaskForm.description" rows="3" maxlength="2000" placeholder="Qué documento pides y qué debe contener…" class="deasy-control deasy-control--textarea"></textarea>
-        <span class="text-theme-xs text-muted">Es lo que leerá quien reciba el encargo.</span>
+        <span class="text-theme-xs text-muted">{{ conPlantilla ? 'Opcionales: el encargo ya lleva su plantilla.' : 'Es lo que leerá quien reciba el encargo.' }}</span>
       </label>
     </section>
 
@@ -161,7 +198,7 @@
     <AppButton variant="danger-outline" data-modal-dismiss>Cancelar</AppButton>
     <AppButton v-if="conPasos && indicePaso > 0" variant="neutral-outline" @click="irAlPaso(-1)">← Anterior</AppButton>
     <AppButton v-if="conPasos && !esUltimoPaso" variant="primary-outline" @click="irAlPaso(1)">Siguiente →</AppButton>
-    <AppButton v-if="esUltimoPaso" variant="primary-outline" :disabled="generalTaskSubmitting || !generalTaskForm.title.trim() || (!generalTaskForm.itemMode && !generalTaskForm.description.trim())" @click="$emit('submit')">
+    <AppButton v-if="esUltimoPaso" variant="primary-outline" :disabled="generalTaskSubmitting || !documentoCompleto" @click="$emit('submit')">
       {{ generalTaskSubmitting
         ? 'Creando…'
         : (generalTaskForm.itemMode === 'routed'
@@ -191,6 +228,13 @@ import { computed, ref, watch } from 'vue';
 import { IconFileDescription, IconBuildingMonument, IconSend } from '@tabler/icons-vue';
 import AppPasos from '@/shared/components/layout/AppPasos.vue';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
+import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
+import {
+  ACCEPT_DE_PLANTILLA,
+  esArchivoDePlantilla,
+  rotuloDePlantilla,
+  tienePlantilla,
+} from '@/modules/home/composables/plantillaDelEncargo.js';
 
 const recipientQuery = defineModel('recipientQuery', { type: String, default: '' });
 const flowPickerMode = defineModel('flowPickerMode', { type: String, default: 'person' });
@@ -201,6 +245,8 @@ const props = defineProps({
   generalTaskModalTitle: { type: String, default: '' },
   generalTaskError: { type: String, default: '' },
   generalTaskSubmitting: { type: Boolean, default: false },
+  // Las plantillas propias que el encargo libre ofrece reutilizar: [{ edicion_id, nombre, formatos, creada_en }]
+  misPlantillas: { type: Array, default: () => [] },
   flowEntrega: { type: Array, default: () => [] },
   flowFirma: { type: Array, default: () => [] },
   flowPickerTarget: { type: [String, null], default: null },
@@ -229,12 +275,52 @@ defineEmits(['submit']);
 // hay lo dicen las mismas condiciones que antes decidían qué secciones se pintaban; ninguno se
 // bloquea, porque el orden ayuda a llenar pero no hay dato de un paso que dependa del anterior.
 const pasoActual = ref('documento');
+
+// LA PLANTILLA DEL ENCARGO LIBRE. Sólo se ofrece ahí: el entregable que se añade a una tarea de
+// otro proceso lleva la plantilla de su configuración. «Una de las mías» aparece cuando hay alguna.
+const ofrecePlantilla = computed(() => generalTaskForm.value?.mode === 'free' && !generalTaskForm.value?.itemMode);
+const conPlantilla = computed(() => ofrecePlantilla.value && tienePlantilla(generalTaskForm.value));
+const caminosDePlantilla = computed(() => [
+  { key: 'ninguna', label: 'Sin plantilla' },
+  { key: 'subir', label: 'Subir un archivo' },
+  ...(props.misPlantillas.length ? [{ key: 'propia', label: 'Una de las mías' }] : []),
+]);
+const AYUDA_DE_PLANTILLA = {
+  ninguna: 'Sin plantilla, quien reciba el encargo parte de tus instrucciones.',
+  subir: 'El archivo queda guardado como plantilla tuya, para volver a usarla.',
+  propia: 'Las que subiste en encargos anteriores.',
+};
+const ayudaDePlantilla = computed(() => AYUDA_DE_PLANTILLA[generalTaskForm.value?.plantillaModo] || AYUDA_DE_PLANTILLA.ninguna);
+const plantillaError = ref('');
+const elegirCaminoDePlantilla = (camino) => {
+  plantillaError.value = '';
+  generalTaskForm.value.plantillaModo = camino;
+};
+const recibirArchivoDePlantilla = (archivos) => {
+  const archivo = archivos?.[0] || null;
+  if (!esArchivoDePlantilla(archivo)) {
+    plantillaError.value = 'Ese archivo no sirve de plantilla: sube un PDF, Word (.docx), Excel (.xlsx) o PowerPoint (.pptx).';
+    return;
+  }
+  plantillaError.value = '';
+  generalTaskForm.value.plantillaArchivo = archivo;
+};
+
+// El paso «Documento» está completo con el título y una de dos: la plantilla o las instrucciones
+// (D-42). Con plantilla configurada (`itemMode`) basta el título. Es también lo que deja crear.
+const documentoCompleto = computed(() => {
+  const form = generalTaskForm.value || {};
+  return Boolean(
+    String(form.title || '').trim()
+    && (form.itemMode || conPlantilla.value || String(form.description || '').trim())
+  );
+});
 const pasos = computed(() => {
   const form = generalTaskForm.value || {};
   const lista = [{
     key: 'documento',
     label: 'Documento',
-    completo: Boolean(String(form.title || '').trim() && (form.itemMode || String(form.description || '').trim())),
+    completo: documentoCompleto.value,
   }];
   if (props.isSendFlowModal) {
     lista.push({ key: 'recorrido', label: 'Recorrido', completo: props.flowEntrega.length > 0 });
@@ -252,7 +338,7 @@ const irAlPaso = (delta) => {
   if (destino) pasoActual.value = destino.key;
 };
 // Abrir el modal reemplaza el formulario entero: ahí se vuelve al primer paso.
-watch(generalTaskForm, () => { pasoActual.value = 'documento'; });
+watch(generalTaskForm, () => { pasoActual.value = 'documento'; plantillaError.value = ''; });
 
 const shellRef = ref(null);
 defineExpose({ get el() { return shellRef.value?.el ?? null; } });
