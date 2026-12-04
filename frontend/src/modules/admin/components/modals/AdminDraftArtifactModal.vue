@@ -526,6 +526,7 @@ import {
   NIVELES_DE_SUBIDA,
   SIN_CARGO,
   SIN_SUBIDA,
+  SIN_UBICACION,
   resumenDeSubida,
   rotuloDeNiveles,
   stepWhoMode,
@@ -804,7 +805,7 @@ const addFillStep = () => {
     resolver_type: "task_assignee",
     cargo_id: null,
     cargo_code: "",
-    unit_scope_type: "context_exact",
+    unit_scope_type: null,
     unit_id: null,
     unit_type_id: null,
     filter_unit_type_id: null,
@@ -918,11 +919,11 @@ const relationTypeOptionsFor = (obj) => {
 
 const updateFillStepWho = (index, value) => {
   if (value === "task_assignee") {
-    patchFillStep(index, { resolver_type: "task_assignee", cargo_id: null, unit_id: null, unit_type_id: null, person_id: null, ...SIN_SUBIDA });
+    patchFillStep(index, { resolver_type: "task_assignee", ...SIN_UBICACION, person_id: null, ...SIN_SUBIDA });
     return;
   }
   if (value === "person") {
-    patchFillStep(index, { resolver_type: "specific_person", ...SIN_CARGO, ...SIN_SUBIDA });
+    patchFillStep(index, { resolver_type: "specific_person", ...SIN_UBICACION, ...SIN_SUBIDA });
     return;
   }
   if (value === "ancestor") {
@@ -1123,7 +1124,7 @@ const commitSignature = (patch) => {
 const newSignatureSigner = () => ({
   resolver_type: "task_assignee",
   cargo_id: null,
-  unit_scope_type: "context_exact",
+  unit_scope_type: null,
   unit_id: null,
   unit_type_id: null,
   filter_unit_type_id: null,
@@ -1197,11 +1198,11 @@ const updateSignatureSigner = (index, si, prop, value) => patchSignatureSigner(i
 // "Quién firma" por firmante; los handlers de escritura commitean al firmante correspondiente.
 const updateSignatureWho = (index, si, value) => {
   if (value === "task_assignee") {
-    patchSignatureSigner(index, si, { resolver_type: "task_assignee", cargo_id: null, unit_id: null, unit_type_id: null, person_id: null, ...SIN_SUBIDA });
+    patchSignatureSigner(index, si, { resolver_type: "task_assignee", ...SIN_UBICACION, person_id: null, ...SIN_SUBIDA });
     return;
   }
   if (value === "person") {
-    patchSignatureSigner(index, si, { resolver_type: "specific_person", ...SIN_CARGO, ...SIN_SUBIDA });
+    patchSignatureSigner(index, si, { resolver_type: "specific_person", ...SIN_UBICACION, ...SIN_SUBIDA });
     return;
   }
   if (value === "ancestor") {

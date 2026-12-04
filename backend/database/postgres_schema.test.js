@@ -297,6 +297,28 @@ test("participantes_declarados: los dos vocabularios quedan cerrados, y mas estr
   assert.match(sinProsa, /ck_participantes_tipo_solo_su_ambito CHECK/);
 });
 
+test("participantes_declarados: el ambito se exige con el cargo y se prohibe sin el", () => {
+  // F25.P5.T7. La columna era obligatoria y los escritores dejaban un relleno donde no significaba
+  // nada, distinto en entrega y en firma.
+  const sinProsa = bloqueRecorrido("participantes_declarados")
+    .split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
+
+  // Admite NULL y no trae valor por defecto: un defecto seria otra vez un relleno.
+  const columna = sinProsa.match(/^\s*unit_scope_type TEXT[\s\S]*?\)\),$/m)?.[0] || "";
+  assert.match(columna, /unit_scope_type TEXT NULL CONSTRAINT chk_participantes_unit_scope_type/);
+  assert.doesNotMatch(columna, /NOT NULL/);
+  assert.doesNotMatch(columna, /DEFAULT/);
+
+  // Una sola restriccion con las dos mitades. `unit_scope_type IS NOT NULL` va escrito: con el
+  // ambito vacio las cuatro ramas dan NULL y el CHECK dejaria pasar la fila.
+  assert.match(
+    sinProsa,
+    /ck_participantes_ambito CHECK \(\s+CASE WHEN resolver_type = 'cargo_in_scope'\s+THEN cargo_id IS NOT NULL AND unit_scope_type IS NOT NULL AND \(/
+  );
+  assert.match(sinProsa, /ELSE unit_scope_type IS NULL AND unit_id IS NULL\s+END\s+\),\s+CONSTRAINT ck_participantes_tipo_solo_su_ambito/);
+  assert.equal(sinProsa.match(/CONSTRAINT ck_participantes_ambito/g).length, 1);
+});
+
 test("participantes_declarados: la subida va completa, solo en su resolutor y con techo", () => {
   const create = bloqueRecorrido("participantes_declarados");
   const sinProsa = create.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");

@@ -14,20 +14,20 @@ const ctx = "prueba";
 
 test("entrega: un paso da UN participante, y el hueco es nulo", () => {
   // El constructor de entrega es una lista plana de personas y cada una es un paso; no hay varios.
+  // Y el ambito y la unidad que traiga la entrada NO se guardan: el paso no es por cargo.
   const partes = participantesDeUnPasoDeEntrega(
     { resolverType: "task_assignee", unitScopeType: "unit_exact", unitId: 8 }, ctx
   );
   assert.equal(partes.length, 1);
   assert.deepEqual(partes[0], {
     orden: 1, resolverType: "task_assignee", personaId: null, cargoId: null,
-    unitScopeType: "unit_exact", unitId: 8, unitTypeId: null,
+    unitScopeType: null, unitId: null, unitTypeId: null,
     relationTypeId: null, niveles: null, slot: null,
   });
 });
 
 test("la jefatura N niveles arriba lleva tipo de relacion y niveles, en entrega y en firma", () => {
-  // D-19: no lleva cargo, ni unidad, ni tipo de unidad. El ambito cae en el valor de relleno de
-  // cada lado, como en los otros dos resolutores que no lo miran.
+  // D-19: no lleva cargo, ni unidad, ni tipo de unidad, ni ambito.
   const [entrega] = participantesDeUnPasoDeEntrega(
     { resolverType: "ancestor_unit_head", relationTypeId: 1, niveles: 2 }, ctx
   );
@@ -36,7 +36,7 @@ test("la jefatura N niveles arriba lleva tipo de relacion y niveles, en entrega 
   assert.equal(entrega.niveles, 2);
   assert.equal(entrega.cargoId, null);
   assert.equal(entrega.unitId, null);
-  assert.equal(entrega.unitScopeType, "unit_exact");
+  assert.equal(entrega.unitScopeType, null);
 
   // Y en la otra convencion de nombres, que es la del firmante.
   const [firma] = participantesDeUnPasoDeFirma(
@@ -45,7 +45,7 @@ test("la jefatura N niveles arriba lleva tipo de relacion y niveles, en entrega 
   assert.equal(firma.resolverType, "ancestor_unit_head");
   assert.equal(firma.relationTypeId, 1);
   assert.equal(firma.niveles, 1);
-  assert.equal(firma.unitScopeType, "context_exact");
+  assert.equal(firma.unitScopeType, null);
 });
 
 test("el ambito por TIPO de unidad se acepta y lleva su tipo, en entrega y en firma", () => {
@@ -88,7 +88,11 @@ test("firma: el JSONB `signers` se convierte en N participantes, en orden", () =
   assert.equal(partes.length, 2);
   assert.deepEqual(partes.map((p) => p.orden), [1, 2]);
   assert.equal(partes[0].cargoId, 7);
+  assert.equal(partes[0].unitScopeType, "context_exact");
   assert.equal(partes[1].personaId, 42);
+  // La persona concreta no lleva ambito ni unidad, aunque la entrada los traiga.
+  assert.equal(partes[1].unitScopeType, null);
+  assert.equal(partes[1].unitId, null);
 });
 
 test("firma: CADA firmante recibe su propio hueco — es el fallo que esto cierra", () => {
@@ -122,7 +126,7 @@ test("un valor de vocabulario retirado NO se traduce en silencio: revienta y dic
   );
   assert.throws(
     () => participantesDeUnPasoDeEntrega(
-      { resolverType: "task_assignee", unitScopeType: "unit_subtree" }, "edicion 7, paso 1"
+      { resolverType: "cargo_in_scope", cargoId: 3, unitScopeType: "unit_subtree" }, "edicion 7, paso 1"
     ),
     (e) => /unit_subtree/.test(e.message)
   );
@@ -157,17 +161,37 @@ test("un origen desconocido no se cuela", async () => {
   );
 });
 
-test("el ambito por defecto REPRODUCE el de la columna vieja, que era distinto por lado", () => {
-  // `fill_flow_steps` traia DEFAULT 'unit_exact' y `signature_flow_steps` 'context_exact'. Mientras
-  // las dos formas convivan, la nueva tiene que decir lo mismo: si no, la comprobacion cruzada
-  // marcaria una diferencia que no lo es. Para `specific_person` el valor es inerte igualmente.
-  assert.equal(
-    participantesDeUnPasoDeEntrega({ type: "specific_person", person_id: 3 }, ctx)[0].unitScopeType,
-    "unit_exact"
+test("sin cargo no hay ambito: los tres resolutores lo guardan vacio, en entrega y en firma", () => {
+  // F25.P5.T7. Antes caia un relleno, `unit_exact` en entrega y `context_exact` en firma: la misma
+  // clase de participante quedaba escrita de dos formas y ninguna cambiaba a quien le tocaba.
+  const sinCargo = [
+    { type: "task_assignee" },
+    { type: "specific_person", person_id: 3 },
+    { type: "ancestor_unit_head", relation_type_id: 1, niveles: 1 },
+  ];
+  for (const paso of sinCargo) {
+    // Aunque la entrada traiga ambito, unidad o tipo de una eleccion anterior del formulario.
+    const conResto = { ...paso, unit_scope_type: "unit_exact", unit_id: 8, unit_type_id: 4 };
+    for (const entrada of [paso, conResto]) {
+      const [entrega] = participantesDeUnPasoDeEntrega(entrada, ctx);
+      const [firma] = participantesDeUnPasoDeFirma({ signers: [entrada] }, ctx);
+      for (const parte of [entrega, firma]) {
+        assert.equal(parte.unitScopeType, null, `${paso.type}: el ambito va vacio`);
+        assert.equal(parte.unitId, null, `${paso.type}: la unidad va vacia`);
+        assert.equal(parte.unitTypeId, null, `${paso.type}: el tipo de unidad va vacio`);
+      }
+    }
+  }
+});
+
+test("un paso por cargo SIN ambito se rechaza aqui, no se le adivina uno", () => {
+  assert.throws(
+    () => participantesDeUnPasoDeEntrega({ type: "cargo_in_scope", cargo_id: 3 }, "edicion 7, paso 1"),
+    (e) => /unit_scope_type/.test(e.message) && /edicion 7, paso 1/.test(e.message)
   );
-  assert.equal(
-    participantesDeUnPasoDeFirma({ signers: [{ type: "specific_person", person_id: 3 }] }, ctx)[0].unitScopeType,
-    "context_exact"
+  assert.throws(
+    () => participantesDeUnPasoDeFirma({ signers: [{ type: "cargo_in_scope", cargo_id: 3 }] }, "edicion 7, paso 2"),
+    (e) => /unit_scope_type/.test(e.message) && /firmante 1/.test(e.message)
   );
 });
 
@@ -187,7 +211,7 @@ const filaDePaso = ({ id = 1, orden = 1, participante = 10 }) => ({
   id, orden, code: null, nombre: null,
   participante_id: participante, participante_orden: 1,
   resolver_type: "task_assignee", persona_id: null, cargo_id: null,
-  unit_scope_type: "unit_exact", unit_id: null, slot: null,
+  unit_scope_type: null, unit_id: null, slot: null,
 });
 
 const conexionDeReceta = ({ delEntregable = [], deLaEdicion = [] } = {}) => {

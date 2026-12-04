@@ -13,7 +13,7 @@ flowchart LR
     REQ --> SIGS["document_signatures"]
 ```
 
-Un paso de firma soporta **múltiples firmantes**, y desde el **2026-10-08** los soporta en filas: una por firmante, en `participantes_declarados`, con su resolutor, su ámbito y su hueco. Antes era una lista libre en el JSONB `signers`, que **no validaba nadie** y que mandaba sobre las columnas que sí tenían `CHECK` — el defecto **1.19**, cerrado aquí.
+Un paso de firma soporta **múltiples firmantes**, y desde el **2026-10-08** los soporta en filas: una por firmante, en `participantes_declarados`, con su resolutor, su hueco y, si firma por cargo, su ámbito. Antes era una lista libre en el JSONB `signers`, que **no validaba nadie** y que mandaba sobre las columnas que sí tenían `CHECK` — el defecto **1.19**, cerrado aquí.
 
 **Un paso está aprobado cuando firman todos los suyos.** El quorum configurable que había (`approval_mode`: `and` · `or` · `at_least`, con `required_signers_min` y `required_signers_max`) se retiró entero: el máximo no decidía nada, `or` dejaba las solicitudes hermanas abiertas e inoperables, y el cupo sólo existía porque el conjunto de firmantes era indeterminado — que es justo lo que se quitó. El detalle, con sus medidas, en [la firma](/modelo/flujo-de-firma/).
 

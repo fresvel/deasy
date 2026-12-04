@@ -186,12 +186,8 @@ test("en la base queda completa y sola: sin cargo, sin unidad y sin tipo de unid
   for (const f of filas) {
     assert.deepEqual([f.cargo_id, f.unit_id, f.unit_type_id, f.persona_id], [null, null, null, null]);
   }
-  // El ámbito no significa nada para este resolutor: guarda el valor de relleno de cada lado, el
-  // mismo que guardan «responsable del entregable» y «persona concreta» (hasta F25.P5.T7).
-  assert.deepEqual(
-    [...new Set(filas.map((f) => `${f.accion}:${f.unit_scope_type}`))].sort(),
-    ["entrega:unit_exact", "firma:context_exact"]
-  );
+  // El ámbito no significa nada para este resolutor y va vacío, en entrega y en firma (F25.P5.T7).
+  assert.deepEqual([...new Set(filas.map((f) => f.unit_scope_type))], [null]);
 });
 
 test("lo que el editor arrastre de otra opción no llega a la base", async () => {
@@ -300,7 +296,8 @@ test("la subida va completa: sin relación o sin niveles no entra", async () => 
 
 test("la subida va sola: con cargo, con unidad o con tipo de unidad no entra", async () => {
   await rechaza(/ck_participantes_subida/, { ...SUBIDA(), cargo_id: "(SELECT min(id) FROM cargos)" });
-  await rechaza(/ck_participantes_subida/, { ...SUBIDA(), unit_id: FIXTURE.unitId });
+  // Con unidad saltan dos restricciones a la vez (la del ámbito también la prohíbe sin cargo).
+  await rechaza(/ck_participantes_(subida|ambito)/, { ...SUBIDA(), unit_id: FIXTURE.unitId });
   // Aquí saltan dos restricciones a la vez (la del tipo de unidad también lo prohíbe); vale cualquiera.
   await rechaza(/ck_participantes_(subida|tipo_solo_su_ambito)/, { ...SUBIDA(), unit_type_id: FIXTURE.unitTypeId });
 });

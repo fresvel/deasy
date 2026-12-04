@@ -324,9 +324,7 @@
 <polygon fill="#e7e2dd" stroke="transparent" points="2362.99,-669.24 2362.99,-729.24 2864.99,-729.24 2864.99,-669.24 2362.99,-669.24"/>
 <polygon fill="none" stroke="#29235c" points="2362.99,-669.24 2362.99,-729.24 2864.99,-729.24 2864.99,-669.24 2362.99,-669.24"/>
 <text text-anchor="start" x="2373.99" y="-689.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">unit_scope_type &#160;&#160;&#160;</text>
-<text text-anchor="start" x="2763.32" y="-690.44" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">text</text>
-<text text-anchor="start" x="2814.9" y="-690.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
-<text text-anchor="start" x="2823.79" y="-690.44" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
+<text text-anchor="start" x="2802.41" y="-690.44" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">text</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="2362.99,-609.24 2362.99,-669.24 2864.99,-669.24 2864.99,-609.24 2362.99,-609.24"/>
 <polygon fill="none" stroke="#29235c" points="2362.99,-609.24 2362.99,-669.24 2864.99,-669.24 2864.99,-609.24 2362.99,-609.24"/>
 <text text-anchor="start" x="2373.99" y="-629.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">unit_id &#160;&#160;&#160;</text>

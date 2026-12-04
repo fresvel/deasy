@@ -26,7 +26,7 @@
           "selection_mode": "auto_one",
           "cargo_id": null,
           "cargo_code": "",
-          "unit_scope_type": "context_exact",
+          "unit_scope_type": null,
           "unit_id": null,
           "unit_type_id": null,
           "relation_type_id": null,

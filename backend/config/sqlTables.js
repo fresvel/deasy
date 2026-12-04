@@ -1556,12 +1556,13 @@ export const SQL_TABLES = [
       },
       { name: "persona_id", label: "Persona", type: "number" },
       { name: "cargo_id", label: "Cargo", type: "number" },
+      // SIN `defaultValue` (F25.P5.T7): el alcance sólo existe con `cargo_in_scope`; en los otros
+      // resolutores va vacío y la base rechaza la fila que lo lleve (`ck_participantes_ambito`).
       {
         name: "unit_scope_type",
         label: "Alcance de unidad",
         type: "select",
-        options: ["unit_exact", "context_exact", "unit_type", "all_units"],
-        defaultValue: "context_exact"
+        options: ["unit_exact", "context_exact", "unit_type", "all_units"]
       },
       { name: "unit_id", label: "Unidad", type: "number" },
       { name: "unit_type_id", label: "Tipo de unidad", type: "number" },

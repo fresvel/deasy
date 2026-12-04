@@ -331,6 +331,8 @@ export const normalizeFillSteps = (workflow = {}, { cargoCodeMap = new Map() } =
     .filter((step) => step && typeof step === "object")
     .map((step, index) => {
       const resolverType = String(step?.resolver?.type || "task_assignee");
+      // El ambito solo existe en un paso por cargo (F25.P5.T7): en los demas va vacio, sin relleno.
+      const porCargo = resolverType === "cargo_in_scope";
       const unitScopeType = String(step?.resolver?.unit_scope_type || "unit_exact");
       const selectionMode = String(step?.resolver?.selection_mode || "auto_one");
       const rawCargoCode = String(step?.resolver?.cargo_code || "").trim().toLowerCase();
@@ -347,9 +349,11 @@ export const normalizeFillSteps = (workflow = {}, { cargoCodeMap = new Map() } =
         name: String(step?.name || "").trim() || null,
         resolverType: assertFillResolverType(resolverType),
         assignedPersonId: normalizeNumericId(step?.resolver?.person_id),
-        unitScopeType: FILL_UNIT_SCOPE_TYPES.has(unitScopeType) ? unitScopeType : "unit_exact",
-        unitId: normalizeNumericId(step?.resolver?.unit_id),
-        unitTypeId: normalizeNumericId(step?.resolver?.unit_type_id),
+        unitScopeType: porCargo
+          ? (FILL_UNIT_SCOPE_TYPES.has(unitScopeType) ? unitScopeType : "unit_exact")
+          : null,
+        unitId: porCargo ? normalizeNumericId(step?.resolver?.unit_id) : null,
+        unitTypeId: porCargo ? normalizeNumericId(step?.resolver?.unit_type_id) : null,
         relationTypeId: normalizeNumericId(step?.resolver?.relation_type_id),
         niveles: normalizeNumericId(step?.resolver?.niveles),
         cargoId: normalizeNumericId(step?.resolver?.cargo_id) || cargoCodeMap.get(normalizedCargoCode) || null,
@@ -375,12 +379,19 @@ export const normalizeSignatureSigner = (
   const unitScopeType = String(resolver?.unit_scope_type || "context_exact").trim();
   const selectionMode = String(resolver?.selection_mode || "auto_all").trim();
   const rawUnitTypeName = String(resolver?.unit_type_name || "").trim().toLowerCase();
+  const tipo = SIGNATURE_RESOLVER_TYPES.has(resolverType) ? resolverType : "cargo_in_scope";
+  // El ambito solo existe en un firmante por cargo (F25.P5.T7): en los demas va vacio, sin relleno.
+  const porCargo = tipo === "cargo_in_scope";
   return {
-    resolverType: SIGNATURE_RESOLVER_TYPES.has(resolverType) ? resolverType : "cargo_in_scope",
+    resolverType: tipo,
     assignedPersonId: normalizeNumericId(resolver?.person_id),
-    unitScopeType: SIGNATURE_UNIT_SCOPE_TYPES.has(unitScopeType) ? unitScopeType : "context_exact",
-    unitId: normalizeNumericId(resolver?.unit_id),
-    unitTypeId: normalizeNumericId(resolver?.unit_type_id) || unitTypeNameMap.get(rawUnitTypeName) || null,
+    unitScopeType: porCargo
+      ? (SIGNATURE_UNIT_SCOPE_TYPES.has(unitScopeType) ? unitScopeType : "context_exact")
+      : null,
+    unitId: porCargo ? normalizeNumericId(resolver?.unit_id) : null,
+    unitTypeId: porCargo
+      ? (normalizeNumericId(resolver?.unit_type_id) || unitTypeNameMap.get(rawUnitTypeName) || null)
+      : null,
     relationTypeId: normalizeNumericId(resolver?.relation_type_id),
     niveles: normalizeNumericId(resolver?.niveles),
     positionId: normalizeNumericId(resolver?.position_id),
@@ -420,7 +431,7 @@ export const normalizeSignatureSteps = (
         // Firmante principal (mirror del primero) en las columnas del paso: fallback runtime + integridad FK.
         resolverType: primary?.resolverType || "cargo_in_scope",
         assignedPersonId: primary?.assignedPersonId || null,
-        unitScopeType: primary?.unitScopeType || "context_exact",
+        unitScopeType: primary ? primary.unitScopeType : "context_exact",
         unitId: primary?.unitId || null,
         unitTypeId: primary?.unitTypeId || null,
         relationTypeId: primary?.relationTypeId || null,

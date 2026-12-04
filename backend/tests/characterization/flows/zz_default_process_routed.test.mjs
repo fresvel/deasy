@@ -301,6 +301,18 @@ const pasosDeEntregaSegunLoEnviado = (pasos, personIds, lado) => {
   });
 };
 
+// Una persona concreta no tiene ámbito: no busca un cargo en ningún sitio (F25.P5.T7). Antes el
+// escritor dejaba un relleno, `unit_exact` en entrega y `context_exact` en firma.
+const personaConcretaSinAmbito = (pasos, lado) => {
+  const partes = pasos.flatMap((paso) => paso.participantes);
+  assert.ok(partes.length, `${lado}: hay participantes que mirar`);
+  for (const parte of partes) {
+    assert.equal(parte.resolver_type, "specific_person", `${lado}: persona concreta`);
+    assert.equal(parte.unit_scope_type, null, `${lado}: sin ámbito`);
+    assert.equal(parte.unit_id, null, `${lado}: sin unidad`);
+  }
+};
+
 // Punto 3: el documento se gobierna por el flujo de RUNTIME, no por el del vínculo. Es la propiedad
 // que el sub-paso 7 puede romper sin que se caiga nada más, y se comprueba en las dos direcciones.
 const gobiernaElFlujoDeRuntime = (estado, flow, lado) => {
@@ -452,6 +464,7 @@ test("free · el flujo de ENTREGA cuelga del ENTREGABLE y es el que definió el 
   const pasos = await readRuntimeFillFlow(estado.freeItemId);
   cuelgaDelEntregable(pasos, { taskItemId: estado.freeItemId, linkId: estado.linkId }, "free/entrega");
   pasosDeEntregaSegunLoEnviado(pasos, FREE_ENTREGA, "free/entrega");
+  personaConcretaSinAmbito(pasos, "free/entrega");
   matchSnapshot(SUITE, "free_flujo_entrega", normalize(pasos, MASK_OPTS));
 });
 
@@ -462,6 +475,7 @@ test("free · el flujo de FIRMA cuelga del ENTREGABLE y es el que definió el us
   assert.equal(pasos.length, FREE_FIRMA.length, "free/firma: un paso por firmante enviado");
   assert.equal(Number(pasos[0].participantes[0].persona_id), ADMIN, "free/firma: firma quien se eligió");
   assert.equal(pasos[0].participantes[0].slot, "firma_1", "free/firma: y su hueco en el papel");
+  personaConcretaSinAmbito(pasos, "free/firma");
   matchSnapshot(SUITE, "free_flujo_firma", normalize(pasos, MASK_OPTS));
 });
 

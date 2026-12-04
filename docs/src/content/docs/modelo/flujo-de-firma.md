@@ -155,8 +155,13 @@ nada que proteger.
 
 ## Un paso puede pedir varias firmas
 
-Y las pide como lo que son: **una fila por firmante**, con su resolutor, su ámbito y su hueco. Un
-paso con tres firmantes son tres participantes, y el `orden` de cada uno dice en qué posición va.
+Y las pide como lo que son: **una fila por firmante**, con su resolutor y su hueco, y con su ámbito
+si firma por cargo. Un paso con tres firmantes son tres participantes, y el `orden` de cada uno dice
+en qué posición va.
+
+El ámbito (`unit_scope_type`) sólo lo lleva el firmante por cargo; en los otros tres resolutores va
+vacío, igual que en la entrega y por la misma restricción
+([`ck_participantes_ambito`](/modelo/flujo-de-entrega/#cómo-dice-un-paso-a-quién-le-toca)).
 
 Cada firmante se encuentra con uno de los cuatro resolutores del
 [recorrido](/modelo/flujo-de-entrega/#cómo-dice-un-paso-a-quién-le-toca), los mismos que en la

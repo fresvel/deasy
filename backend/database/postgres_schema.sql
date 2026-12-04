@@ -4306,16 +4306,20 @@ CREATE TABLE IF NOT EXISTS plantillas.participantes_declarados (
   -- `unit_type` VOLVIO (frente 25, F25.P5.T4). Se habia retirado con el motivo "ninguna
   -- pantalla lo produce", y era falso: el editor de pasos lo ofrecia, y al guardar el escritor lo
   -- rechazaba con un 400 porque no habia columna donde dejar el tipo. `unit_subtree` sigue fuera.
-  unit_scope_type TEXT CONSTRAINT chk_participantes_unit_scope_type
-    CHECK (unit_scope_type IN ('unit_exact', 'context_exact', 'unit_type', 'all_units')) NOT NULL DEFAULT 'context_exact',
+  --
+  -- ADMITE NULL Y NO TIENE VALOR POR DEFECTO (F25.P5.T7): el ambito solo significa algo para
+  -- `cargo_in_scope`. En los otros tres resolutores va vacio, que es como se dice «no aplica»; era
+  -- obligatoria y los escritores dejaban un relleno, distinto en entrega y en firma. Donde se exige
+  -- y donde se prohibe lo dice `ck_participantes_ambito`.
+  unit_scope_type TEXT NULL CONSTRAINT chk_participantes_unit_scope_type
+    CHECK (unit_scope_type IN ('unit_exact', 'context_exact', 'unit_type', 'all_units')),
   unit_id INT NULL,
   -- El tipo de unidad del ambito `unit_type`, y de ningun otro: lo cierra el CHECK de abajo.
   unit_type_id INT NULL,
   -- LA SUBIDA de `ancestor_unit_head`, y de ningun otro resolutor: por que relacion del organigrama
   -- se sube y cuantos escalones. Exactamente ese nivel, no la cadena: «mi jefe» es una persona.
   -- Para este resolutor `unit_scope_type` no significa nada --su unidad de partida es siempre la
-  -- del documento--, igual que para `task_assignee` y `specific_person`: guarda el valor de relleno
-  -- del escritor hasta que la columna admita NULL (F25.P5.T7).
+  -- del documento--, igual que para `task_assignee` y `specific_person`: va vacio.
   relation_type_id INT NULL,
   niveles SMALLINT NULL,
   -- EL HUECO EN EL PAPEL, y esta aqui y no en el paso por un fallo medido. Un `slot` es un sitio
@@ -4331,21 +4335,28 @@ CREATE TABLE IF NOT EXISTS plantillas.participantes_declarados (
   CONSTRAINT fk_participantes_declarados_unidad FOREIGN KEY (unit_id) REFERENCES units(id),
   CONSTRAINT fk_participantes_declarados_tipo_unidad FOREIGN KEY (unit_type_id) REFERENCES unit_types(id),
   CONSTRAINT fk_participantes_declarados_tipo_relacion FOREIGN KEY (relation_type_id) REFERENCES relation_unit_types(id),
-  -- UN PARTICIPANTE POR CARGO VA COMPLETO: lleva cargo, y cada ambito lleva SU columna y ninguna
-  -- otra. Sin esto era legal un "por cargo" sin cargo --el resolutor devolvia lista vacia y no
-  -- firmaba nadie, en silencio-- o un `unit_exact` sin unidad.
+  -- EL AMBITO VA DONDE SIGNIFICA ALGO, Y SOLO AHI (F25.P5.T7).
   --
-  -- Solo mira `cargo_in_scope` A PROPOSITO: los otros dos resolutores guardan todavia un ambito de
-  -- relleno que no significa nada para ellos (paso e de la misma tarea). Exigirles forma aqui
-  -- rechazaria todo paso de "responsable del entregable".
+  -- Un participante POR CARGO va completo: lleva cargo, lleva ambito, y cada ambito lleva SU columna
+  -- y ninguna otra. Sin esto era legal un "por cargo" sin cargo --el resolutor devolvia lista vacia
+  -- y no firmaba nadie, en silencio-- o un `unit_exact` sin unidad.
+  --
+  -- En los otros tres resolutores el ambito y la unidad van VACIOS: no buscan un cargo en ningun
+  -- sitio. Un valor ahi no cambiaba a quien le tocaba el paso, y la misma clase de participante
+  -- quedaba escrita de dos formas.
+  --
+  -- ⚠️ `unit_scope_type IS NOT NULL` VA ESCRITO Y NO SOBRA: con el ambito vacio las cuatro ramas dan
+  -- NULL, y un CHECK que da NULL deja pasar la fila.
   CONSTRAINT ck_participantes_ambito CHECK (
-    resolver_type <> 'cargo_in_scope'
-    OR (cargo_id IS NOT NULL AND (
-          (unit_scope_type = 'all_units'     AND unit_id IS NULL     AND unit_type_id IS NULL)
-       OR (unit_scope_type = 'context_exact' AND unit_id IS NULL     AND unit_type_id IS NULL)
-       OR (unit_scope_type = 'unit_exact'    AND unit_id IS NOT NULL AND unit_type_id IS NULL)
-       OR (unit_scope_type = 'unit_type'     AND unit_id IS NULL     AND unit_type_id IS NOT NULL)
-    ))
+    CASE WHEN resolver_type = 'cargo_in_scope'
+         THEN cargo_id IS NOT NULL AND unit_scope_type IS NOT NULL AND (
+                (unit_scope_type = 'all_units'     AND unit_id IS NULL     AND unit_type_id IS NULL)
+             OR (unit_scope_type = 'context_exact' AND unit_id IS NULL     AND unit_type_id IS NULL)
+             OR (unit_scope_type = 'unit_exact'    AND unit_id IS NOT NULL AND unit_type_id IS NULL)
+             OR (unit_scope_type = 'unit_type'     AND unit_id IS NULL     AND unit_type_id IS NOT NULL)
+         )
+         ELSE unit_scope_type IS NULL AND unit_id IS NULL
+    END
   ),
   -- Y el tipo de unidad no aparece en ningun otro sitio.
   CONSTRAINT ck_participantes_tipo_solo_su_ambito CHECK (

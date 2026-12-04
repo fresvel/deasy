@@ -139,8 +139,8 @@ before(async () => {
       [accion, estado.entregableId]
     );
     await query(
-      `INSERT INTO participantes_declarados (paso_id, orden, resolver_type, persona_id, unit_scope_type, slot)
-       VALUES ($1, 1, 'specific_person', $2, 'context_exact', $3)`,
+      `INSERT INTO participantes_declarados (paso_id, orden, resolver_type, persona_id, slot)
+       VALUES ($1, 1, 'specific_person', $2, $3)`,
       [paso.id, persona, slot]
     );
   }

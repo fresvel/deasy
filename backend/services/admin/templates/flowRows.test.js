@@ -64,7 +64,7 @@ const fila = (extra = {}) => ({
   id: 1, orden: 1, code: null, nombre: "Paso",
   participante_id: 10, participante_orden: 1,
   resolver_type: "task_assignee", persona_id: null, cargo_id: null,
-  unit_scope_type: "unit_exact", unit_id: null, slot: null,
+  unit_scope_type: null, unit_id: null, slot: null,
   ...extra,
 });
 
@@ -72,7 +72,7 @@ const fila = (extra = {}) => ({
 const fillStep = (extra = {}) => ({
   stepOrder: 1, code: "owner_fill", name: "Entrega del responsable",
   resolverType: "task_assignee", assignedPersonId: null,
-  unitScopeType: "unit_exact", unitId: null, cargoId: null,
+  unitScopeType: null, unitId: null, cargoId: null,
   ...extra,
 });
 
@@ -161,13 +161,11 @@ test("un error de la base SUBE: no se traduce en 'no define flujo'", async () =>
 
 // --- El lector del editor -----------------------------------------------------------------------
 
-test("un resolutor que no es por cargo vuelve SIN ambito, aunque la fila lo lleve", async () => {
-  // MEDIDO con un experimento desechable sobre la base de dev: volcar la columna tal cual mueve
-  // `unit_scope_type` en TODO paso cuyo resolutor no sea por cargo, porque el escritor guarda ahi su
-  // valor por defecto aunque el ambito NO SIGNIFIQUE NADA para ese resolutor. `buildStepResolver`
-  // solo lo emite para el cargo, y esto es su inversa.
+test("un resolutor que no es por cargo vuelve SIN ambito", async () => {
+  // La columna va vacia en todo participante que no sea por cargo (F25.P5.T7), y el lector no
+  // inventa un ambito: `buildStepResolver` solo lo emite para el cargo, y esto es su inversa.
   const cx = conexionDe({
-    recetas: { [`${EDICION}:entrega`]: [fila({ resolver_type: "task_assignee", unit_scope_type: "unit_exact", unit_id: 8 })] },
+    recetas: { [`${EDICION}:entrega`]: [fila({ resolver_type: "task_assignee" })] },
   });
   const { fill } = await readAuthoredFlowForArtifact(cx, EDICION);
   assert.deepEqual(fill.steps[0].resolver, { type: "task_assignee" });
@@ -192,7 +190,7 @@ test("la jefatura N niveles arriba vuelve con su relacion y sus niveles, y sin a
   const cx = conexionDe({
     recetas: {
       [`${EDICION}:entrega`]: [fila({
-        resolver_type: "ancestor_unit_head", relation_type_id: 1, niveles: 2, unit_scope_type: "unit_exact",
+        resolver_type: "ancestor_unit_head", relation_type_id: 1, niveles: 2,
       })],
     },
   });
@@ -256,7 +254,7 @@ test("sin id no se consulta la base, y un error de la base SUBE", async () => {
 test("versionar copia las DOS acciones a la hija, colgadas de SU edicion y fila a fila", async () => {
   const cx = conexionDe({
     recetas: {
-      [`${EDICION}:entrega`]: [fila({ resolver_type: "cargo_in_scope", cargo_id: 7, unit_id: 8 })],
+      [`${EDICION}:entrega`]: [fila({ resolver_type: "cargo_in_scope", cargo_id: 7, unit_scope_type: "unit_exact", unit_id: 8 })],
       [`${EDICION}:firma`]: [fila({ id: 5, code: "firma_1", slot: "firma_1", persona_id: 31, resolver_type: "specific_person" })],
     },
   });
@@ -274,7 +272,8 @@ test("versionar copia las DOS acciones a la hija, colgadas de SU edicion y fila 
   const partes = cx.calls.filter((c) => c.sql.startsWith("INSERT INTO participantes_declarados"));
   assert.equal(partes.length, 2);
   assert.deepEqual(partes[0].params.slice(1), [1, "cargo_in_scope", null, 7, "unit_exact", 8, null, null, null, null]);
-  assert.deepEqual(partes[1].params.slice(1), [1, "specific_person", 31, null, "unit_exact", null, null, null, null, "firma_1"]);
+  // La persona concreta se copia con el ambito vacio, como esta en el padre: la copia no rellena.
+  assert.deepEqual(partes[1].params.slice(1), [1, "specific_person", 31, null, null, null, null, null, null, "firma_1"]);
 });
 
 test("un padre SIN receta no le escribe a la hija ningun paso, solo limpia", async () => {

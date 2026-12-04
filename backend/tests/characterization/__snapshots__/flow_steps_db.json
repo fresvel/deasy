@@ -18,7 +18,7 @@
           "resolver_type": "task_assignee",
           "slot": null,
           "unit_id": null,
-          "unit_scope_type": "unit_exact"
+          "unit_scope_type": null
         }
       ],
       "process_definition_id": null,
@@ -141,7 +141,7 @@
           "resolver_type": "specific_person",
           "slot": null,
           "unit_id": null,
-          "unit_scope_type": "unit_exact"
+          "unit_scope_type": null
         }
       ],
       "process_definition_id": 1,
@@ -168,7 +168,7 @@
           "resolver_type": "specific_person",
           "slot": "firma_1",
           "unit_id": null,
-          "unit_scope_type": "context_exact"
+          "unit_scope_type": null
         }
       ],
       "process_definition_id": 1,
@@ -195,7 +195,7 @@
           "resolver_type": "task_assignee",
           "slot": null,
           "unit_id": null,
-          "unit_scope_type": "unit_exact"
+          "unit_scope_type": null
         }
       ],
       "process_definition_id": null,
@@ -245,7 +245,7 @@
           "resolver_type": "task_assignee",
           "slot": null,
           "unit_id": null,
-          "unit_scope_type": "unit_exact"
+          "unit_scope_type": null
         }
       ],
       "process_definition_id": null,

@@ -79,9 +79,8 @@ test("relectura · POST draft con los dos flujos -> 200", async () => {
   assert.ok(estado.cargoId, "depende del paso anterior");
 
   // Los cuatro pasos de entrega cubren lo que el mapeo puede equivocar: un resolutor SIN ámbito
-  // (`task_assignee`, cuyo `unit_scope_type` la base guarda con el valor por defecto del
-  // normalizador y el contrato NO debe mostrar), uno por cargo con unidad fija, y uno por cargo en
-  // contexto y NO obligatorio. El cuarto es el ambito por TIPO de unidad.
+  // (`task_assignee`, cuyo `unit_scope_type` va vacío en la base y en el contrato), uno por cargo
+  // con unidad fija, y uno por cargo en contexto y NO obligatorio. El cuarto es el ambito por TIPO de unidad.
   estado.fill = {
     required: true,
     steps: [
@@ -188,8 +187,8 @@ const pasoEsperado = (step, { defaults = {}, comoFirmante = false } = {}) => ({
   selection_mode: SELECTION_MODE_POR_DEFECTO[comoFirmante ? "firmante" : "paso"],
   cargo_id: step.cargo_id ?? null,
   cargo_code: "",
-  // Un resolutor que no es por cargo no tiene ámbito: el contrato devuelve el neutro.
-  unit_scope_type: step.resolver_type === "cargo_in_scope" ? step.unit_scope_type : "context_exact",
+  // Un resolutor que no es por cargo no tiene ámbito: el contrato lo devuelve vacío (F25.P5.T7).
+  unit_scope_type: step.resolver_type === "cargo_in_scope" ? step.unit_scope_type : null,
   unit_id: step.resolver_type === "cargo_in_scope" ? (step.unit_id ?? null) : null,
   unit_type_id: step.resolver_type === "cargo_in_scope" ? (step.unit_type_id ?? null) : null,
   // Las dos claves de la jefatura superior (F25.P5.T5): viajan siempre, vacías en los otros tres

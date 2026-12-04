@@ -81,10 +81,26 @@ El ámbito lo dice `unit_scope_type`, también cerrado por `CHECK`, y son **cuat
 unidad escrita en el participante—, `context_exact` —la del propio documento—, `unit_type` —todas
 las unidades de un tipo: «los directores de Escuela»— y `all_units`, que no acota.
 
-Un participante por cargo va **completo**, y lo impone la base (`ck_participantes_ambito`): lleva
-cargo, y cada ámbito lleva su columna y ninguna otra —`unit_exact` la unidad, `unit_type` el tipo en
-`unit_type_id`, los otros dos nada—. Un «por cargo» sin cargo, que antes se guardaba y no convocaba
-a nadie, ahora se rechaza.
+**El ámbito sólo existe en un participante por cargo.** Dice dónde se busca el cargo, y los otros
+tres resolutores no buscan un cargo en ningún sitio: en ellos `unit_scope_type` y `unit_id` van
+vacíos. Lo impone la base con una sola restricción, `ck_participantes_ambito`, que tiene dos mitades:
+
+| El participante es | `unit_scope_type` | Lo demás |
+|---|---|---|
+| `cargo_in_scope` | obligatorio | lleva cargo, y cada ámbito lleva su columna y ninguna otra: `unit_exact` la unidad, `unit_type` el tipo en `unit_type_id`, `context_exact` y `all_units` nada |
+| `task_assignee`, `specific_person` o `ancestor_unit_head` | vacío | `unit_id` vacío también |
+
+Un «por cargo» sin cargo o sin ámbito se rechaza: antes el primero se guardaba y no convocaba a
+nadie. Y un ámbito en un paso que no es por cargo se rechaza igual. La columna no tiene valor por
+defecto.
+
+:::note[Antes guardaba un relleno]
+`unit_scope_type` era obligatoria, así que los dos escritores dejaban un valor en todo paso que no
+fuera por cargo: `unit_exact` en la entrega y `context_exact` en la firma, herencia de dos tablas que
+ya no existen. La misma clase de participante quedaba escrita de dos formas, ninguna cambiaba a quién
+le tocaba el paso, y ese relleno era lo que impedía exigir la forma completa. Desde F25.P5.T7 «no
+aplica» se dice dejando la columna vacía.
+:::
 
 ### La jefatura de arriba no lleva cargo ni ámbito
 
@@ -115,8 +131,8 @@ otros tres resolutores las dos columnas vayan vacías. `ck_participantes_niveles
 un nivel exacto y acotado la consulta sube N pasos y para, haya lo que haya en el organigrama.
 
 Para este resolutor `unit_scope_type` **no significa nada**, como tampoco para `task_assignee` ni
-para `specific_person`: la columna es obligatoria, así que los tres guardan el valor de relleno del
-escritor (`unit_exact` en la entrega, `context_exact` en la firma) y nadie lo lee.
+para `specific_person`: en los tres va vacío, y `ck_participantes_ambito` rechaza la fila que lo
+lleve.
 
 :::note[De seis resolutores a tres, de seis ámbitos a cuatro, y el criterio que los mató]
 
@@ -214,8 +230,8 @@ erDiagram
     text resolver_type "CHECK: 4 valores"
     int persona_id FK
     int cargo_id FK
-    text unit_scope_type "CHECK: 4 valores"
-    int unit_id FK
+    text unit_scope_type "CHECK: 4 valores; solo con cargo, vacio en los demas"
+    int unit_id FK "solo en el ambito unit_exact"
     int unit_type_id FK "solo en el ambito unit_type"
     int relation_type_id FK "solo en la jefatura de arriba"
     smallint niveles "solo en la jefatura de arriba; de 1 a 10"

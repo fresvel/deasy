@@ -114,7 +114,9 @@ export default class TemplateArtifactService {
         selection_mode: s?.resolver?.selection_mode || "auto_one",
         cargo_id: s?.resolver?.cargo_id || null,
         cargo_code: s?.resolver?.cargo_code || "",
-        unit_scope_type: s?.resolver?.unit_scope_type || "context_exact",
+        // Sólo un paso por cargo tiene ámbito: en los demás va vacío (F25.P5.T7).
+        unit_scope_type: s?.resolver?.unit_scope_type
+          || (s?.resolver?.type === "cargo_in_scope" ? "context_exact" : null),
         unit_id: s?.resolver?.unit_id || null,
         unit_type_id: s?.resolver?.unit_type_id || null,
         relation_type_id: s?.resolver?.relation_type_id || null,
@@ -140,7 +142,8 @@ export default class TemplateArtifactService {
       selection_mode: resolver?.selection_mode || "auto_all",
       cargo_id: resolver?.cargo_id || null,
       cargo_code: resolver?.cargo_code || "",
-      unit_scope_type: resolver?.unit_scope_type || "context_exact",
+      unit_scope_type: resolver?.unit_scope_type
+        || ((resolver?.type || "cargo_in_scope") === "cargo_in_scope" ? "context_exact" : null),
       unit_id: resolver?.unit_id || null,
       unit_type_id: resolver?.unit_type_id || null,
       relation_type_id: resolver?.relation_type_id || null,

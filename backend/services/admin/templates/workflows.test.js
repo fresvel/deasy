@@ -146,6 +146,37 @@ test("normalizeFillSteps sigue aceptando los tres que quedan", () => {
   );
 });
 
+test("los normalizadores dejan el ámbito vacío en todo lo que no es por cargo", () => {
+  // F25.P5.T7. Antes caía un relleno —`unit_exact` en entrega, `context_exact` en firma— y la base
+  // lo guardaba. Aunque el formulario traiga ámbito, unidad o tipo de una elección anterior.
+  const resto = { unit_scope_type: "unit_exact", unit_id: 8, unit_type_id: 4 };
+  const sinCargo = [
+    { type: "task_assignee", ...resto },
+    { type: "specific_person", person_id: 7, ...resto },
+    { type: "ancestor_unit_head", relation_type_id: 1, niveles: 2, ...resto },
+  ];
+  const entrega = normalizeFillSteps({ steps: sinCargo.map((resolver, i) => ({ order: i + 1, resolver })) });
+  const firma = sinCargo.map((resolver) => normalizeSignatureSigner(resolver));
+  for (const parte of [...entrega, ...firma]) {
+    assert.equal(parte.unitScopeType, null, `${parte.resolverType}: sin ámbito`);
+    assert.equal(parte.unitId, null, `${parte.resolverType}: sin unidad`);
+    assert.equal(parte.unitTypeId, null, `${parte.resolverType}: sin tipo de unidad`);
+  }
+  // Y el paso de firma, que copia a su firmante principal, tampoco lo rellena.
+  const [paso] = normalizeSignatureSteps({ steps: [{ order: 1, signers: [{ type: "task_assignee" }] }] });
+  assert.equal(paso.unitScopeType, null);
+
+  // Por cargo, el ámbito se conserva con su columna.
+  const [porCargo] = normalizeFillSteps({
+    steps: [{ order: 1, resolver: { type: "cargo_in_scope", cargo_id: 4, unit_scope_type: "unit_exact", unit_id: 8 } }],
+  });
+  assert.equal(porCargo.unitScopeType, "unit_exact");
+  assert.equal(porCargo.unitId, 8);
+  const firmante = normalizeSignatureSigner({ type: "cargo_in_scope", cargo_id: 4, unit_scope_type: "unit_type", unit_type_id: 3 });
+  assert.equal(firmante.unitScopeType, "unit_type");
+  assert.equal(firmante.unitTypeId, 3);
+});
+
 test("buildStepResolver para persona específica solo lleva person_id", () => {
   const r = buildStepResolver({ resolver_type: "specific_person", person_id: "7" });
   assert.deepEqual(r, { type: "specific_person", selection_mode: "auto_one", person_id: 7 });

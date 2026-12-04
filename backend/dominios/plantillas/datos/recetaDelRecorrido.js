@@ -40,38 +40,49 @@ const exigeVocabulario = (valor, permitidos, campo, contexto) => {
 
 const numero = (valor) => (valor === 0 || valor ? Number(valor) || null : null);
 
+// EL AMBITO Y SU UNIDAD SOLO EXISTEN PARA `cargo_in_scope` (F25.P5.T7). En los otros tres resolutores
+// van vacios aunque la entrada los traiga: no buscan un cargo en ningun sitio, y la base rechaza la
+// fila que los lleve (`ck_participantes_ambito`). Antes se guardaba un relleno --`unit_exact` en
+// entrega y `context_exact` en firma, herencia de dos tablas que ya no existen--, y la misma clase
+// de participante quedaba escrita de dos formas.
+//
+// Para el cargo NO HAY VALOR POR DEFECTO: quien alimenta este convertidor declara el ambito, y si
+// no llega se rechaza aqui, con el nombre del sitio, en vez de adivinar uno.
+const ambitoDelCargo = (resolverType, fuente, contexto) => {
+  if (resolverType !== "cargo_in_scope") {
+    return { unitScopeType: null, unitId: null, unitTypeId: null };
+  }
+  return {
+    unitScopeType: exigeVocabulario(
+      fuente.unitScopeType ?? fuente.unit_scope_type, AMBITOS, "unit_scope_type", contexto
+    ),
+    unitId: numero(fuente.unitId ?? fuente.unit_id),
+    unitTypeId: numero(fuente.unitTypeId ?? fuente.unit_type_id),
+  };
+};
+
 // Un paso de ENTREGA lleva su resolutor en las propias columnas: un participante.
 //
 // ⚠️ SE ACEPTAN LAS DOS CONVENCIONES DE NOMBRE, y no es laxitud: los dos escritores de receta usan
 // distinta. El editor de plantillas entrega `camelCase` --sale de `normalizeFillSteps`-- y el
 // constructor de runtime `snake_case`, porque viene tal cual del cuerpo de la peticion. Normalizar
 // aqui evita una tercera forma intermedia que no seria de nadie.
-export const participantesDeUnPasoDeEntrega = (step, contexto) => [{
-  orden: 1,
-  resolverType: exigeVocabulario(
+export const participantesDeUnPasoDeEntrega = (step, contexto) => {
+  const resolverType = exigeVocabulario(
     step.resolverType ?? step.type, RESOLUTORES, "resolver_type", contexto
-  ),
-  personaId: numero(step.assignedPersonId ?? step.person_id),
-  cargoId: numero(step.cargoId ?? step.cargo_id),
-  // ⚠️ EL DEFECTO ES `unit_exact` Y EN FIRMA ES `context_exact`, y no es un descuido: son los dos
-  // valores que traian por defecto las columnas viejas (`fill_flow_steps` y `signature_flow_steps`
-  // los declaran distintos). Mientras las dos formas convivan, la nueva tiene que REPRODUCIR la
-  // vieja; si aqui se unificara, la comprobacion cruzada marcaria una diferencia que no lo es.
-  //
-  // Para `specific_person` el ambito es INERTE --el resolutor devuelve la persona sin mirarlo--,
-  // asi que el valor no cambia a quien le toca. Unificarlo es una limpieza posterior, no de este
-  // paso: aqui lo que se demuestra es que la forma nueva representa lo mismo.
-  unitScopeType: exigeVocabulario(
-    step.unitScopeType ?? step.unit_scope_type ?? "unit_exact", AMBITOS, "unit_scope_type", contexto
-  ),
-  unitId: numero(step.unitId ?? step.unit_id),
-  unitTypeId: numero(step.unitTypeId ?? step.unit_type_id),
-  // La subida de `ancestor_unit_head` (D-19): por que relacion y cuantos niveles. Para ese
-  // resolutor el ambito de arriba es tan inerte como para `specific_person`.
-  relationTypeId: numero(step.relationTypeId ?? step.relation_type_id),
-  niveles: numero(step.niveles),
-  slot: null,
-}];
+  );
+  return [{
+    orden: 1,
+    resolverType,
+    personaId: numero(step.assignedPersonId ?? step.person_id),
+    cargoId: numero(step.cargoId ?? step.cargo_id),
+    ...ambitoDelCargo(resolverType, step, contexto),
+    // La subida de `ancestor_unit_head` (D-19): por que relacion y cuantos niveles.
+    relationTypeId: numero(step.relationTypeId ?? step.relation_type_id),
+    niveles: numero(step.niveles),
+    slot: null,
+  }];
+};
 
 // Un paso de FIRMA lleva N en el JSONB. Si no trae lista --pasos legados-- se lee como UNO con las
 // columnas del propio paso, que es donde `normalizeSignatureSteps` deja al firmante principal.
@@ -89,26 +100,25 @@ export const participantesDeUnPasoDeFirma = (step, contexto) => {
       requiredCargoId: step.requiredCargoId,
     }];
 
-  return lista.map((firmante, i) => ({
-    orden: i + 1,
-    resolverType: exigeVocabulario(
-      firmante.resolverType ?? firmante.type, RESOLUTORES, "resolver_type", `${contexto}, firmante ${i + 1}`
-    ),
-    personaId: numero(firmante.assignedPersonId ?? firmante.person_id),
-    cargoId: numero(firmante.requiredCargoId ?? firmante.cargo_id),
-    unitScopeType: exigeVocabulario(
-      firmante.unitScopeType ?? firmante.unit_scope_type ?? "context_exact",
-      AMBITOS, "unit_scope_type", `${contexto}, firmante ${i + 1}`
-    ),
-    unitId: numero(firmante.unitId ?? firmante.unit_id),
-    unitTypeId: numero(firmante.unitTypeId ?? firmante.unit_type_id),
-    relationTypeId: numero(firmante.relationTypeId ?? firmante.relation_type_id),
-    niveles: numero(firmante.niveles),
-    // UN HUECO POR FIRMANTE. El paso traia uno solo, asi que el primero conserva el del paso y los
-    // demas se derivan de el: sin esto, N-1 firmantes no tendrian marca en el PDF. Que no se repita
-    // dentro del documento lo impone `trg_participantes_slot_unico`.
-    slot: step.slot ? (i === 0 ? String(step.slot) : `${step.slot}_${i + 1}`) : null,
-  }));
+  return lista.map((firmante, i) => {
+    const deDonde = `${contexto}, firmante ${i + 1}`;
+    const resolverType = exigeVocabulario(
+      firmante.resolverType ?? firmante.type, RESOLUTORES, "resolver_type", deDonde
+    );
+    return {
+      orden: i + 1,
+      resolverType,
+      personaId: numero(firmante.assignedPersonId ?? firmante.person_id),
+      cargoId: numero(firmante.requiredCargoId ?? firmante.cargo_id),
+      ...ambitoDelCargo(resolverType, firmante, deDonde),
+      relationTypeId: numero(firmante.relationTypeId ?? firmante.relation_type_id),
+      niveles: numero(firmante.niveles),
+      // UN HUECO POR FIRMANTE. El paso traia uno solo, asi que el primero conserva el del paso y los
+      // demas se derivan de el: sin esto, N-1 firmantes no tendrian marca en el PDF. Que no se repita
+      // dentro del documento lo impone `trg_participantes_slot_unico`.
+      slot: step.slot ? (i === 0 ? String(step.slot) : `${step.slot}_${i + 1}`) : null,
+    };
+  });
 };
 
 const ORIGENES = { edicion: "edicion_id", entregable: "task_item_id" };
@@ -146,7 +156,7 @@ export const reemplazarReceta = async (connection, { origen, origenId, accion, p
            unit_type_id, relation_type_id, niveles, slot
          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [pasoId, parte.orden, parte.resolverType, parte.personaId, parte.cargoId,
-         parte.unitScopeType, parte.unitId, parte.unitTypeId ?? null,
+         parte.unitScopeType ?? null, parte.unitId ?? null, parte.unitTypeId ?? null,
          parte.relationTypeId ?? null, parte.niveles ?? null, parte.slot]
       );
     }
@@ -193,7 +203,8 @@ const agrupar = (filas) => {
       resolverType: f.resolver_type,
       personaId: f.persona_id ?? null,
       cargoId: f.cargo_id ?? null,
-      unitScopeType: f.unit_scope_type,
+      // Vacio en todo participante que no sea por cargo.
+      unitScopeType: f.unit_scope_type ?? null,
       unitId: f.unit_id ?? null,
       unitTypeId: f.unit_type_id ?? null,
       relationTypeId: f.relation_type_id ?? null,

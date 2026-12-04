@@ -75,7 +75,7 @@
           "resolver_type": "specific_person",
           "slot": null,
           "unit_id": null,
-          "unit_scope_type": "unit_exact"
+          "unit_scope_type": null
         }
       ],
       "task_item_id": "<normalized>"
@@ -98,7 +98,7 @@
           "resolver_type": "specific_person",
           "slot": "firma_1",
           "unit_id": null,
-          "unit_scope_type": "context_exact"
+          "unit_scope_type": null
         },
         {
           "cargo_id": null,
@@ -108,7 +108,7 @@
           "resolver_type": "specific_person",
           "slot": "firma_1_2",
           "unit_id": null,
-          "unit_scope_type": "context_exact"
+          "unit_scope_type": null
         }
       ],
       "task_item_id": "<normalized>"
@@ -129,7 +129,7 @@
           "resolver_type": "specific_person",
           "slot": "firma_2",
           "unit_id": null,
-          "unit_scope_type": "context_exact"
+          "unit_scope_type": null
         }
       ],
       "task_item_id": "<normalized>"
@@ -234,7 +234,7 @@
           "resolver_type": "specific_person",
           "slot": null,
           "unit_id": null,
-          "unit_scope_type": "unit_exact"
+          "unit_scope_type": null
         }
       ],
       "task_item_id": "<normalized>"
@@ -255,7 +255,7 @@
           "resolver_type": "specific_person",
           "slot": null,
           "unit_id": null,
-          "unit_scope_type": "unit_exact"
+          "unit_scope_type": null
         }
       ],
       "task_item_id": "<normalized>"
@@ -278,7 +278,7 @@
           "resolver_type": "specific_person",
           "slot": "firma_1",
           "unit_id": null,
-          "unit_scope_type": "context_exact"
+          "unit_scope_type": null
         }
       ],
       "task_item_id": "<normalized>"

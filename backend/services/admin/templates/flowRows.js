@@ -98,11 +98,9 @@ export const hasFillStepsForArtifact = async (connection, artifactId) => {
 // campo a campo del contrato HTTP se sostiene por construcción en vez de por promesa. Esta función
 // es, literalmente, la INVERSA de `buildStepResolver` + `normalizeFillSteps`/`normalizeSignatureSteps`.
 //
-// ⚠️ EL ÁMBITO SE EMITE SÓLO PARA `cargo_in_scope`, y eso hay que conservarlo. Está medido con un
-// experimento desechable sobre la base de dev: volcar la columna tal cual mueve `unit_scope_type` en
-// TODO paso cuyo resolutor no sea por cargo, porque el escritor guarda ahí su valor por defecto
-// aunque el ámbito **no signifique nada** para ese resolutor. `buildStepResolver` sólo lo emite para
-// el cargo; emitirlo igual aquí devuelve el contrato exacto que el formulario recibe hoy.
+// EL ÁMBITO SE EMITE SÓLO PARA `cargo_in_scope`, igual que en `buildStepResolver`. En los demás
+// resolutores la columna va vacía (F25.P5.T7, `ck_participantes_ambito`), así que no hay nada que
+// emitir; antes guardaba un relleno y esta rama era lo que evitaba devolverlo al formulario.
 const resolverDeParticipante = (participante = {}) => {
   const type = String(participante.resolverType || "").trim() || "task_assignee";
   const resolver = { type };

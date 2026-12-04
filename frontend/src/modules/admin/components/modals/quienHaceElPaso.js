@@ -33,10 +33,14 @@ export const relacionPreelegida = (relaciones = []) => {
 // la subida con cargo, unidad o tipo de unidad, y la que deje relación o niveles en otro resolutor.
 export const SIN_SUBIDA = Object.freeze({ relation_type_id: null, niveles: null });
 export const SIN_CARGO = Object.freeze({ cargo_id: null, unit_id: null, unit_type_id: null, filter_unit_type_id: null });
+// La ubicación («misma unidad», «una unidad», «un tipo de unidad») sólo existe en «Por cargo». Las
+// otras tres opciones la dejan vacía junto con el cargo: en la base el ámbito de un paso que no es
+// por cargo va vacío, y un valor ahí la base lo rechaza.
+export const SIN_UBICACION = Object.freeze({ unit_scope_type: null, ...SIN_CARGO });
 
 export const subidaInicial = (relaciones = []) => ({
   resolver_type: "ancestor_unit_head",
-  ...SIN_CARGO,
+  ...SIN_UBICACION,
   person_id: null,
   relation_type_id: relacionPreelegida(relaciones),
   niveles: 1
