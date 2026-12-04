@@ -169,10 +169,11 @@
 
             <template v-else-if="showAdvancedFilters && isTemplateArtifactsTable">
               <div class="md:col-span-6 lg:col-span-3">
-                <AdminSelectField :model-value="templateArtifactInlineFilters.is_active" select-class="deasy-control" @update:model-value="updateTemplateArtifactFilter('is_active', $event)" @change="$emit('fetch-rows')">
+                <AdminSelectField :model-value="templateArtifactInlineFilters.lifecycle_state" select-class="deasy-control" @update:model-value="updateTemplateArtifactFilter('lifecycle_state', $event)" @change="$emit('fetch-rows')">
                   <option value="">Estado</option>
-                  <option value="1">Activas</option>
-                  <option value="0">Inactivas</option>
+                  <option value="draft">Borrador</option>
+                  <option value="published">Publicada</option>
+                  <option value="retired">Retirada</option>
                 </AdminSelectField>
               </div>
             </template>

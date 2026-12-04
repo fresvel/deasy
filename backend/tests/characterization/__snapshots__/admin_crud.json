@@ -309,7 +309,6 @@
       "display_name",
       "generador_id",
       "id",
-      "is_active",
       "lifecycle_state",
       "owner_person_id",
       "owner_process_id",

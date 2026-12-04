@@ -442,12 +442,12 @@ describe("la clasificación — no tiene eje bueno/malo, y su paleta lo respeta"
  * Resultado: 11 de 32 columnas invisibles, y dos gemelas («Obligatorio» de llenado y de firma)
  * pintadas de distinto color en producción. Aquí quedan las 32 con su eje, sacadas del esquema
  * con un barrido tolerante, para que la próxima ausencia se vea en rojo y no en pantalla. */
-describe("los 31 booleanos del esquema, cada uno con su eje", () => {
+describe("los booleanos del esquema, cada uno con su eje", () => {
   const HABILITACION = [
     "unit_types.is_active", "relation_unit_types.is_active", "units.is_active",
     "processes.is_active", "process_target_rules.is_active",
     "term_types.is_active", "terms.is_active", "process_definition_period_types.is_active",
-    "generadores_de_documento.is_active", "ediciones.is_active", "persons.is_active",
+    "generadores_de_documento.is_active", "persons.is_active",
     "roles.is_active", "cargos.is_active", "unit_positions.is_active",
     "signature_statuses.is_active",
     "role_assignments.is_current", "role_assignments.current_flag",
@@ -470,15 +470,17 @@ describe("los 31 booleanos del esquema, cada uno con su eje", () => {
   // (P9). La bandera decía si una serie seguía ofreciéndose; la línea no la necesita, porque lo que
   // dice si una obligación sigue en pie es su VIGENCIA (`effective_to`), que es un hecho con fecha
   // y no un interruptor.
-  it("son 24 y ni una más: 19 de habilitación y 5 de rasgo", () => {
-    expect(HABILITACION).toHaveLength(19);
+  // Y SON 23 desde F25.P9.T40: `ediciones.is_active` («Almacenamiento listo») se retiró porque no
+  // decía nada que no dijera `lifecycle_state`, y donde se apartaba mentía.
+  it("son 23 y ni una más: 18 de habilitación y 5 de rasgo", () => {
+    expect(HABILITACION).toHaveLength(18);
     expect(RASGO).toHaveLength(5);
-    expect(new Set([...HABILITACION, ...RASGO]).size).toBe(24);
+    expect(new Set([...HABILITACION, ...RASGO]).size).toBe(23);
   });
 
   const parte = (ruta) => [ruta.slice(0, ruta.lastIndexOf(".")), ruta.slice(ruta.lastIndexOf(".") + 1)];
 
-  it("las 19 de habilitación avisan cuando están apagadas", () => {
+  it("las 18 de habilitación avisan cuando están apagadas", () => {
     for (const ruta of HABILITACION) {
       const [t, c] = parte(ruta);
       expect(tonoDeBooleano(t, c, 1)).toBe(TONOS.SUCCESS);

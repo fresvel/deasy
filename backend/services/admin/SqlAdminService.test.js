@@ -25,30 +25,30 @@ const gate = (row) => service.ensureDefinitionHasArtifactsForActivation(1, conne
 
 test("sin ninguna plantilla vinculada, no se puede activar", async () => {
   await assert.rejects(
-    gate({ total: 0, active_total: 0, draft_total: 0, draft_names: null }),
+    gate({ total: 0, published_total: 0, draft_total: 0, draft_names: null }),
     /al menos un paquete \(plantilla\) vinculado/
   );
 });
 
-test("con plantillas vinculadas pero ninguna activa, no se puede activar", async () => {
+test("con plantillas vinculadas pero todas retiradas, no se puede activar", async () => {
   await assert.rejects(
-    gate({ total: 2, active_total: 0, draft_total: 0, draft_names: null }),
-    /al menos una plantilla vinculada y activa/
+    gate({ total: 2, published_total: 0, draft_total: 0, draft_names: null }),
+    /al menos una plantilla vinculada y publicada/
   );
 });
 
-// El defecto 1.12: esta fila —dos vinculadas, las dos con almacenamiento listo, una todavía en
-// borrador— es EXACTAMENTE la que el gate viejo dejaba pasar, porque solo miraba `is_active`.
+// El defecto 1.12: esta fila —dos vinculadas, una todavía en borrador— es EXACTAMENTE la que el gate
+// viejo dejaba pasar, porque solo miraba `is_active` (retirada en F25.P9.T40).
 test("con un entregable en borrador vinculado, la activacion se RECHAZA (1.12)", async () => {
   await assert.rejects(
-    gate({ total: 2, active_total: 2, draft_total: 1, draft_names: "Informe de evento" }),
+    gate({ total: 2, published_total: 2, draft_total: 1, draft_names: "Informe de evento" }),
     /1 entregable\(s\) sin publicar \(Informe de evento\)/
   );
 });
 
 test("el mensaje del rechazo nombra TODOS los borradores que quedan", async () => {
   await assert.rejects(
-    gate({ total: 3, active_total: 3, draft_total: 2, draft_names: "Acta, Informe" }),
+    gate({ total: 3, published_total: 3, draft_total: 2, draft_names: "Acta, Informe" }),
     /2 entregable\(s\) sin publicar \(Acta, Informe\)/
   );
 });
@@ -57,7 +57,7 @@ test("el mensaje del rechazo nombra TODOS los borradores que quedan", async () =
 // seguir siendo legible, sin un "()" vacío colgando.
 test("sin nombres resolubles, el mensaje no arrastra un parentesis vacio", async () => {
   await assert.rejects(
-    gate({ total: 1, active_total: 1, draft_total: 1, draft_names: null }),
+    gate({ total: 1, published_total: 1, draft_total: 1, draft_names: null }),
     (error) => {
       assert.match(error.message, /1 entregable\(s\) sin publicar\. Publicalos/);
       assert.doesNotMatch(error.message, /\(\)/);
@@ -66,8 +66,8 @@ test("sin nombres resolubles, el mensaje no arrastra un parentesis vacio", async
   );
 });
 
-test("con todo publicado y activo, el gate deja pasar", async () => {
-  await assert.doesNotReject(gate({ total: 2, active_total: 2, draft_total: 0, draft_names: null }));
+test("con todo publicado, el gate deja pasar", async () => {
+  await assert.doesNotReject(gate({ total: 2, published_total: 2, draft_total: 0, draft_names: null }));
 });
 
 // EL ORDEN DE LOS TRES GUARDS ES CONTRATO: el de borradores se añadió el ÚLTIMO justo para no mover
@@ -75,15 +75,17 @@ test("con todo publicado y activo, el gate deja pasar", async () => {
 // con el mensaje MÁS ANTIGUO.
 test("el orden de los guards no cambia: sin vinculos gana el mensaje de siempre", async () => {
   await assert.rejects(
-    gate({ total: 0, active_total: 0, draft_total: 0, draft_names: null }),
+    gate({ total: 0, published_total: 0, draft_total: 0, draft_names: null }),
     /al menos un paquete \(plantilla\) vinculado/
   );
 });
 
-test("el orden de los guards no cambia: 'ninguna activa' gana sobre 'hay borradores'", async () => {
+// Sin `is_active` (F25.P9.T40), «ninguna publicada» sólo salta si tampoco hay borradores —todas
+// retiradas—. Con borradores, el mensaje útil es el que los nombra.
+test("con sólo borradores vinculados, el mensaje nombra los borradores", async () => {
   await assert.rejects(
-    gate({ total: 2, active_total: 0, draft_total: 2, draft_names: "Acta, Informe" }),
-    /al menos una plantilla vinculada y activa/
+    gate({ total: 2, published_total: 0, draft_total: 2, draft_names: "Acta, Informe" }),
+    /2 entregable\(s\) sin publicar \(Acta, Informe\)/
   );
 });
 

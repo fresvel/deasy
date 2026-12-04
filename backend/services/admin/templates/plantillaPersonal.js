@@ -139,8 +139,8 @@ export const registrarPlantillaPersonal = async (connection, { subida, ownerPers
   const [edicion] = await connection.query(
     `INSERT INTO ediciones (
        catalogo_documental_id, storage_version, lifecycle_state,
-       base_object_prefix, available_formats, content_hash, is_active
-     ) VALUES (?, ?, 'published', ?, ?, ?, 1)`,
+       base_object_prefix, available_formats, content_hash
+     ) VALUES (?, ?, 'published', ?, ?, ?)`,
     [
       catalogo.insertId,
       subida.storageVersion,
@@ -171,7 +171,6 @@ export const listarPlantillasPersonales = async (connection, { ownerPersonId, pr
        AND cd.owner_person_id = ?
        AND cd.owner_process_id = ?
        AND ed.lifecycle_state = 'published'
-       AND ed.is_active = 1
      ORDER BY cd.created_at DESC, ed.id DESC`,
     [ownerPersonId, processId]
   );
@@ -193,7 +192,6 @@ export const buscarPlantillaPersonalUsable = async (connection, { edicionId, own
        AND cd.owner_person_id = ?
        AND cd.owner_process_id = ?
        AND ed.lifecycle_state = 'published'
-       AND ed.is_active = 1
      LIMIT 1`,
     [edicionId, ownerPersonId, processId]
   );
@@ -221,7 +219,7 @@ const ESTADO_VIGENTE = "vigente";
 const NO_ES_TUYA = "La plantilla no existe o no es tuya.";
 
 const estadoDe = (fila) => (
-  fila.lifecycle_state === "published" && Number(fila.is_active) === 1 ? ESTADO_VIGENTE : ESTADO_RETIRADA
+  fila.lifecycle_state === "published" ? ESTADO_VIGENTE : ESTADO_RETIRADA
 );
 
 // Dónde está el archivo es cosa de la descarga, no de lo que se le devuelve a la pantalla.
@@ -253,7 +251,7 @@ export const listarMisPlantillas = async (connection, { ownerPersonId }) => {
 export const buscarMiPlantilla = async (connection, { edicionId, ownerPersonId }) => {
   const [filas] = await connection.query(
     `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.available_formats,
-            cd.created_at AS creada_en, ed.lifecycle_state, ed.is_active
+            cd.created_at AS creada_en, ed.lifecycle_state
      FROM catalogo_documental cd
      INNER JOIN ediciones ed ON ed.catalogo_documental_id = cd.id
      WHERE ed.id = ?

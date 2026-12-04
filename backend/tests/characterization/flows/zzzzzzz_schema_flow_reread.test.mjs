@@ -37,7 +37,7 @@ const SUITE = "schema_flow_reread";
 const DRAFT_PATH = "/admin/sql/ediciones/draft";
 
 const AUTHORED_NAME = "zzzzzzz char relectura de flujo";
-const AUTHORED_CODE = "draft_zzzzzzz-char-relectura-de-flujo";
+const AUTHORED_CODE = "zzzzzzz-char-relectura-de-flujo";
 
 // PDF mínimo pero válido en estructura (el mismo que usan los otros dos flows que autoran).
 const REFERENCE_PDF = {

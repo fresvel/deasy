@@ -113,15 +113,16 @@
             </option>
           </AdminSelectField>
         </AdminFieldGroup>
-        <AdminFieldGroup label="Activo" label-class="text-body" group-class="md:col-span-3">
+        <AdminFieldGroup label="Estado" label-class="text-body" group-class="md:col-span-3">
           <AdminSelectField
-            :model-value="fkFilters.is_active"
-            @update:model-value="updateFilter('is_active', $event)"
+            :model-value="fkFilters.lifecycle_state"
+            @update:model-value="updateFilter('lifecycle_state', $event)"
             @change="$emit('template-artifact-filter-change')"
           >
             <option value="">Todos</option>
-            <option value="1">Si</option>
-            <option value="0">No</option>
+            <option value="draft">Borrador</option>
+            <option value="published">Publicada</option>
+            <option value="retired">Retirada</option>
           </AdminSelectField>
         </AdminFieldGroup>
         <div class="md:col-span-1 md:flex md:items-end md:justify-end">

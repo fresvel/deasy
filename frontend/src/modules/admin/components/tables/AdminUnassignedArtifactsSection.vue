@@ -21,10 +21,11 @@
           <div class="deasy-filter-shell deasy-filter-shell--embedded">
             <div class="deasy-filter-grid deasy-filter-grid--admin">
               <div class="md:col-span-4 lg:col-span-3">
-                <AdminSelectField :model-value="filters.is_active" select-class="deasy-control" :disabled="loading" @update:model-value="updateFilter('is_active', $event)" @change="$emit('load')">
-                  <option value="">Activo</option>
-                  <option value="1">Si</option>
-                  <option value="0">No</option>
+                <AdminSelectField :model-value="filters.lifecycle_state" select-class="deasy-control" :disabled="loading" @update:model-value="updateFilter('lifecycle_state', $event)" @change="$emit('load')">
+                  <option value="">Estado</option>
+                  <option value="draft">Borrador</option>
+                  <option value="published">Publicada</option>
+                  <option value="retired">Retirada</option>
                 </AdminSelectField>
               </div>
               <div class="md:col-span-4 lg:col-span-2 lg:col-start-11 lg:justify-self-end">
@@ -50,9 +51,6 @@
                   </template>
                   <span v-else>—</span>
                 </div>
-              </template>
-              <template v-else-if="field.name === 'is_active'">
-                {{ Number(row.is_active) === 1 ? "Si" : "No" }}
               </template>
               <template v-else>
                 {{ row[field.name] ?? "—" }}

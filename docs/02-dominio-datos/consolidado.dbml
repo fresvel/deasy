@@ -607,7 +607,6 @@ Table "ediciones" {
   "content_hash" varchar(64)
   "parent_version_id" int4
   "publicada_flag" int2 [note: "columna generada (STORED)"]
-  "is_active" int2 [not null, default: 1]
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {

@@ -639,7 +639,7 @@ const props = defineProps({
   guidedConfigId: { type: [String, Number], default: null }
 });
 
-const emit = defineEmits(["update:form", "file-change", "drop", "close", "submit", "change-active", "new-version", "create-process", "publish", "retire", "finish-guided"]);
+const emit = defineEmits(["update:form", "file-change", "drop", "close", "submit", "new-version", "create-process", "publish", "retire", "finish-guided"]);
 
 // Ciclo de vida de la versión: gobierna el strip (publicar/retirar) y el badge.
 const lifecycleState = computed(() => String(props.draftArtifactForm.lifecycle_state || "published"));

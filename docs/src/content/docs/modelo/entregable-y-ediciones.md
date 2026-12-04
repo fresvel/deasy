@@ -62,6 +62,7 @@ entregable**. Publicar una edición retira automáticamente la anterior.
 | `lifecycle_state` cerrado | `CHECK` con los tres valores, y **nace en `draft`** por defecto |
 | la versión no se repite | `uq_ediciones_storage (catalogo_documental_id, storage_version)` |
 | la versión **tiene forma de semver** | `CHECK` de tres segmentos: `1.0.0` sí, `1.0` y `v2` no |
+| **no hay «activa»** aparte del estado | `ediciones.is_active` («Almacenamiento listo») se retiró en F25.P9.T40: repetía `lifecycle_state` y donde se apartaba mentía. Activar una configuración pide una edición **publicada** |
 | una edición **no cambia de formato** | `trg_ediciones_formato_inmutable`: `catalogo_documental_id` se fija al crearla (F25.P9.T30) |
 
 El `draft` por defecto es el que falla cerrado: un `INSERT` despistado deja una fila que el control
@@ -263,7 +264,6 @@ erDiagram
     varchar content_hash "huella del paquete"
     int parent_version_id FK "edicion de la que desciende"
     int publicada_flag "generada: 1 si publicada, NULL si no"
-    smallint is_active
     timestamp created_at
   }
   generadores_de_documento {

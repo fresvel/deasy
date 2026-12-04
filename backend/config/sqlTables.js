@@ -990,7 +990,6 @@ export const SQL_TABLES = [
       { name: "available_formats", label: "Formatos disponibles (JSON)", type: "textarea", required: true },
       { name: "content_hash", label: "Hash", type: "text" },
       { name: "parent_version_id", label: "Versión origen", type: "number", readOnly: true },
-      { name: "is_active", label: "Almacenamiento listo", type: "boolean", defaultValue: 1, readOnly: true },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
     searchFields: ["template_code", "display_name", "storage_version"]

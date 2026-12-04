@@ -594,8 +594,9 @@ export const etiquetaBooleano = (valor) => (esVerdadero(valor) ? "Sí" : "No");
  * informativo. */
 export const tonoRasgo = (valor) => (esVerdadero(valor) ? TONOS.INFO : TONOS.NEUTRAL);
 
-/* Las NUEVE excepciones, nombradas una a una. Las otras 23 —«Activo» ×16, «Actual» ×2, «Marca
-   actual» ×2 y «Almacenamiento listo»— son habilitacion y van con `tonoActividad`.
+/* Las NUEVE excepciones, nombradas una a una. Las otras 22 —«Activo» ×16, «Actual» ×2 y «Marca
+   actual» ×2— son habilitacion y van con `tonoActividad`. («Almacenamiento listo» se fue con
+   `ediciones.is_active`, F25.P9.T40.)
  *
  * ⚠️ ESTA LISTA DECIA TRES Y SON NUEVE, y el motivo esta escrito porque vuelve a pasar: el censo
  * que la produjo exigia el orden `name, label, type` dentro del literal de campo, y

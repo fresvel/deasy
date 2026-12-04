@@ -32,7 +32,7 @@ import { FIXTURE } from "../config.mjs";
 
 const DRAFT_PATH = "/admin/sql/ediciones/draft";
 const NOMBRE = "zz char ambito del participante";
-const CODIGO = "draft_zz-char-ambito-del-participante";
+const CODIGO = "zz-char-ambito-del-participante";
 
 const { usuarioPersonId: USUARIO, unitId: UNIT_ID } = FIXTURE;
 

@@ -124,7 +124,7 @@ export function useAdminShellHelpers({
       ...fkFiltersRef.value,
       template_code: "",
       storage_version: "",
-      is_active: ""
+      lifecycle_state: ""
     };
     await fetchFkRowsRef();
   };

@@ -130,7 +130,6 @@ export const API_ROUTES = {
   ADMIN_SQL_TEMPLATE_ARTIFACT_DRAFT_UPDATE: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/draft/${artifactId}`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_DOWNLOAD: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/download`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_SCHEMA: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/schema`,
-  ADMIN_SQL_TEMPLATE_ARTIFACT_ACTIVE: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/active`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_VERSION: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/version`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_PUBLISH: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/publish`,
   ADMIN_SQL_EDICION_ALCANCE_DE_PUBLICAR: (edicionId) => `${API_PREFIX}/admin/sql/ediciones/${edicionId}/alcance-de-publicar`,

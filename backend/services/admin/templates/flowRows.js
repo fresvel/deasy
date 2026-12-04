@@ -69,8 +69,8 @@ export const replaceAuthoredFlowForArtifact = async (
 
 // --- Lectura: ¿esta plantilla define recorrido de ENTREGA? ---------------------------------------
 //
-// La usan los CUATRO gates de publicación (`templateArtifact.setTemplateArtifactActive` y
-// `.publishTemplateArtifact`; `templateLifecycle.publishDraftTemplatesForDefinition` y
+// La usan los TRES gates de publicación (`templateArtifact.publishTemplateArtifact`; el cuarto,
+// `setTemplateArtifactActive`, se fue con `ediciones.is_active` en F25.P9.T40; `templateLifecycle.publishDraftTemplatesForDefinition` y
 // `.finishTemplateUpdate`). Hasta el sub-paso 4 del §0.8 los cuatro leían el `meta.yaml` del almacén
 // envueltos en un `catch {}` mudo que traducía CUALQUIER fallo —el almacén caído, objeto ausente, YAML
 // ilegible— a «esta plantilla no define flujo de entrega», y bloqueaba la publicación por una razón

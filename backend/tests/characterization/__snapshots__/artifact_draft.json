@@ -11,19 +11,18 @@
       "__notice": "La plantilla de documento fue cargada correctamente en el almacén y registrada en el sistema.",
       "available_formats": {
         "pdf": {
-          "entry_object_key": "System/draft_zzz-char-draft/1.0.0/template/pdf/"
+          "entry_object_key": "System/zzz-char-draft/1.0.0/template/pdf/"
         }
       },
-      "base_object_prefix": "System/draft_zzz-char-draft/1.0.0/",
+      "base_object_prefix": "System/zzz-char-draft/1.0.0/",
       "content_hash": "a6b95375bea10502bd2ed0254a7b1d1a6d12f39bea45b6c9d062c9e5a8a467d3",
       "description": null,
       "display_name": "zzz char draft",
       "generador_id": null,
       "id": "<normalized>",
-      "is_active": 1,
       "owner_person_id": null,
       "storage_version": "1.0.0",
-      "template_code": "draft_zzz-char-draft",
+      "template_code": "zzz-char-draft",
       "template_scope": "official"
     }
   },
@@ -40,19 +39,18 @@
       "__notice": "La plantilla de documento fue actualizada y cargada correctamente en el almacén.",
       "available_formats": {
         "pdf": {
-          "entry_object_key": "System/draft_zzz-char-draft/1.0.0/template/pdf/"
+          "entry_object_key": "System/zzz-char-draft/1.0.0/template/pdf/"
         }
       },
-      "base_object_prefix": "System/draft_zzz-char-draft/1.0.0/",
+      "base_object_prefix": "System/zzz-char-draft/1.0.0/",
       "content_hash": "a6b95375bea10502bd2ed0254a7b1d1a6d12f39bea45b6c9d062c9e5a8a467d3",
       "description": "editado por el characterization test",
       "display_name": "zzz char draft",
       "generador_id": null,
       "id": "<normalized>",
-      "is_active": 1,
       "owner_person_id": null,
       "storage_version": "1.0.0",
-      "template_code": "draft_zzz-char-draft",
+      "template_code": "zzz-char-draft",
       "template_scope": "official"
     }
   },
@@ -95,7 +93,7 @@
   "reintento_tras_fallo": {
     "status": 200,
     "deliverable_owner": {
-      "code": "draft_zzz-char-huerfano",
+      "code": "zzz-char-huerfano",
       "template_scope": "official",
       "tiene_vinculo": "1"
     }
@@ -106,19 +104,18 @@
       "__notice": "La plantilla de documento fue cargada correctamente en el almacén y registrada en el sistema.",
       "available_formats": {
         "pdf": {
-          "entry_object_key": "System/draft_zzz-char-routed/1.0.0/template/pdf/"
+          "entry_object_key": "System/zzz-char-routed/1.0.0/template/pdf/"
         }
       },
-      "base_object_prefix": "System/draft_zzz-char-routed/1.0.0/",
+      "base_object_prefix": "System/zzz-char-routed/1.0.0/",
       "content_hash": "a6b95375bea10502bd2ed0254a7b1d1a6d12f39bea45b6c9d062c9e5a8a467d3",
       "description": null,
       "display_name": "zzz char routed",
       "generador_id": null,
       "id": "<normalized>",
-      "is_active": 1,
       "owner_person_id": null,
       "storage_version": "1.0.0",
-      "template_code": "draft_zzz-char-routed",
+      "template_code": "zzz-char-routed",
       "template_scope": "official"
     }
   }

@@ -45,7 +45,7 @@ const SUITE = "artifact_draft";
 
 const DRAFT_PATH = "/admin/sql/ediciones/draft";
 
-// `templateCode` es determinista: `draft_<slugify(display_name)>`. Cada caso que escribe usa un
+// `templateCode` es determinista: `<slugify(display_name)>` (sin `draft_` desde F25.P9.T19). Cada caso que escribe usa un
 // nombre propio para que el defecto del huérfano no contamine el camino feliz (que reusaría la
 // fila `catalogo_documental` por `code`).
 const NAMES = {
@@ -54,9 +54,9 @@ const NAMES = {
   orphan: "zzz char huerfano",
 };
 const CODES = {
-  happy: "draft_zzz-char-draft",
-  routed: "draft_zzz-char-routed",
-  orphan: "draft_zzz-char-huerfano",
+  happy: "zzz-char-draft",
+  routed: "zzz-char-routed",
+  orphan: "zzz-char-huerfano",
 };
 
 // PDF mínimo pero válido en estructura. Bytes fijos → `content_hash` estable.

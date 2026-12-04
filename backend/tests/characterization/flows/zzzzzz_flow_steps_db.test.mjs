@@ -105,9 +105,9 @@ const SUITE = "flow_steps_db";
 
 const DRAFT_PATH = "/admin/sql/ediciones/draft";
 
-// El borrador que este flow autora. `code` es determinista: `draft_<slugify(display_name)>`.
+// El borrador que este flow autora. `code` es determinista: `<slugify(display_name)>` (sin `draft_` desde F25.P9.T19).
 const AUTHORED_NAME = "zzzzzz char flujo en base";
-const AUTHORED_CODE = "draft_zzzzzz-char-flujo-en-base";
+const AUTHORED_CODE = "zzzzzz-char-flujo-en-base";
 
 // Ids estructurales fuera, ids de negocio dentro. Ver la cabecera.
 const MASK_OPTS = {

@@ -71,7 +71,7 @@ test("registrar escribe el catálogo personal con dueño y proceso, y la edició
   assert.equal(conexion.consultas.length, 2);
   assert.match(conexion.consultas[0].texto, /^INSERT INTO catalogo_documental .* VALUES \(\?, \?, 'ad_hoc', \?, \?\)$/);
   assert.deepEqual(conexion.consultas[0].params, ["personal_3_formato_ab12cd34", "Formato", 3, 1]);
-  assert.match(conexion.consultas[1].texto, /^INSERT INTO ediciones .* VALUES \(\?, \?, 'published', \?, \?, \?, 1\)$/);
+  assert.match(conexion.consultas[1].texto, /^INSERT INTO ediciones .* VALUES \(\?, \?, 'published', \?, \?, \?\)$/);
   assert.deepEqual(conexion.consultas[1].params, [
     40,
     "1.0.0",
@@ -92,7 +92,7 @@ test("la lista filtra por dueño y proceso y devuelve sólo lo que hace falta pa
   assert.deepEqual(plantillas, [{ edicion_id: 41, nombre: "Formato", formatos: ["docx"], creada_en: creada }]);
   assert.deepEqual(conexion.consultas[0].params, [3, 1]);
   assert.match(conexion.consultas[0].texto, /cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \? AND cd\.owner_process_id = \?/);
-  assert.match(conexion.consultas[0].texto, /ed\.lifecycle_state = 'published' AND ed\.is_active = 1/);
+  assert.match(conexion.consultas[0].texto, /ed\.lifecycle_state = 'published' ORDER/);
 });
 
 test("una plantilla ajena, de otro proceso o retirada no es usable", async () => {
@@ -105,7 +105,7 @@ test("una plantilla ajena, de otro proceso o retirada no es usable", async () =>
   assert.deepEqual(conexion.consultas[0].params, [41, 2, 1]);
   assert.match(
     conexion.consultas[0].texto,
-    /WHERE ed\.id = \? AND cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \? AND cd\.owner_process_id = \? AND ed\.lifecycle_state = 'published' AND ed\.is_active = 1/
+    /WHERE ed\.id = \? AND cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \? AND cd\.owner_process_id = \? AND ed\.lifecycle_state = 'published' LIMIT/
   );
 });
 
@@ -134,7 +134,6 @@ const filaDeEdicion = (extra = {}) => ({
   available_formats: FORMATOS,
   creada_en: new Date("2026-12-04T10:00:00Z"),
   lifecycle_state: "published",
-  is_active: 1,
   ...extra,
 });
 
@@ -152,12 +151,13 @@ test("«mis plantillas» trae todas las propias, con su estado, su proceso y cu�
   ]);
   assert.deepEqual(conexion.consultas[0].params, [3]);
   assert.match(conexion.consultas[0].texto, /cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \?/);
-  assert.doesNotMatch(conexion.consultas[0].texto, /WHERE.*lifecycle_state = 'published' AND ed\.is_active = 1 ORDER/, "no filtra por estado");
+  assert.doesNotMatch(conexion.consultas[0].texto, /WHERE.*lifecycle_state = 'published' ORDER/, "no filtra por estado");
   assert.doesNotMatch(conexion.consultas[0].texto, /owner_process_id = \?/, "ni por proceso");
 });
 
-test("una edición publicada pero apagada cuenta como retirada", async () => {
-  const conexion = conexionQueRegistra([[[filaDeEdicion({ is_active: 0 })]]]);
+// Lo dice el estado y nada más: la bandera `is_active` que podía contradecirlo se retiró (F25.P9.T40).
+test("una edición retirada cuenta como retirada", async () => {
+  const conexion = conexionQueRegistra([[[filaDeEdicion({ lifecycle_state: "retired" })]]]);
   const plantilla = await buscarMiPlantilla(conexion, { edicionId: 41, ownerPersonId: 3 });
   assert.equal(plantilla.estado, "retirada");
 });

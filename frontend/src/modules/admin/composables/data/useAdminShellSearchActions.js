@@ -38,7 +38,7 @@ export function useAdminShellSearchActions({
 
   const clearTemplateArtifactInlineFilters = async () => {
     templateArtifactInlineFilters.value = {
-      is_active: ""
+      lifecycle_state: ""
     };
     await fetchRows();
   };

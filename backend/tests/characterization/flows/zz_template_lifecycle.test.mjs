@@ -35,10 +35,10 @@ import { FIXTURE } from "../config.mjs";
 const SUITE = "template_lifecycle";
 
 // Segundo entregable que se cuela en el borrador de configuración durante el update guiado (1.12).
-// El `code` es determinista: `draft_<slugify(display_name)>`.
+// El `code` es determinista: `<slugify(display_name)>` (sin `draft_` desde F25.P9.T19).
 const COLADO = {
   name: "zz char colado",
-  code: "draft_zz-char-colado",
+  code: "zz-char-colado",
 };
 
 // PDF mínimo pero válido en estructura (mismos bytes que `zzz_artifact_draft`, para que el
@@ -121,7 +121,7 @@ test("GET /admin/sql/process_definitions/:id/activation-diff -> diff del borrado
 //
 // El update guiado versiona UNA plantilla, pero nada impide añadir otro entregable al borrador de
 // configuración mientras dura la edición. Ese entregable nace en `draft` y el `finish` no lo mira:
-// publica solo la suya, y el gate de activación comprueba `is_active`, no `lifecycle_state`.
+// publica solo la suya, y el gate de activación comprueba que haya una publicada (antes, `is_active`; F25.P9.T40).
 test("POST draft vinculado al borrador de configuración -> segundo entregable en borrador", async () => {
   const token = await tokenFor("admin");
   assert.ok(guided.configDraftId, "depende del paso anterior");

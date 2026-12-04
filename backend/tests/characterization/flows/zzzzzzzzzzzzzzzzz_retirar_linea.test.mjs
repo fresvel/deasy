@@ -29,8 +29,8 @@ const LIMPIEZA = `
 `;
 const ESCENARIO = `
   INSERT INTO catalogo_documental (id, code, display_name) VALUES (9410, 'retirar-linea-informe', 'Informe de prueba');
-  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats, is_active)
-  VALUES (9411, 9410, '1.0.0', 'published', 'pruebas/retirar-linea/1.0.0/', '{}', 1);
+  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats)
+  VALUES (9411, 9410, '1.0.0', 'published', 'pruebas/retirar-linea/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
   VALUES (9401, ${PROCESO}, 'Retirar línea · prueba', 'jerarquica', DATE '2020-01-01');
   INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES

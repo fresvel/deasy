@@ -35,10 +35,10 @@ const ESCENARIO = `
   INSERT INTO catalogo_documental (id, code, display_name) VALUES
     (9310, 'dos-versiones-informe', 'Informe de prueba'),
     (9320, 'dos-versiones-acta', 'Acta de prueba');
-  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats, is_active) VALUES
-    (9311, 9310, '1.0.0', 'published', 'pruebas/dos-versiones/1.0.0/', '{}', 1),
-    (9312, 9310, '2.0.0', 'draft',     'pruebas/dos-versiones/2.0.0/', '{}', 1),
-    (9321, 9320, '1.0.0', 'published', 'pruebas/dos-versiones-acta/1.0.0/', '{}', 1);
+  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats) VALUES
+    (9311, 9310, '1.0.0', 'published', 'pruebas/dos-versiones/1.0.0/', '{}'),
+    (9312, 9310, '2.0.0', 'draft',     'pruebas/dos-versiones/2.0.0/', '{}'),
+    (9321, 9320, '1.0.0', 'published', 'pruebas/dos-versiones-acta/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from) VALUES
     (9301, ${PROCESO}, 'Dos versiones · A', 'jerarquica', DATE '2020-01-01'),
     (9302, ${PROCESO}, 'Dos versiones · B', 'colegiado',  DATE '2020-01-01');

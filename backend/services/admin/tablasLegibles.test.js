@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 
-import { tablasLegibles } from "./tablasLegibles.js";
+import { tablasLegibles, veLoDeOtros } from "./tablasLegibles.js";
 
 const TABLAS = [{ table: "persons" }, { table: "documentos_identidad" }, { table: "tabla_sin_recurso" }];
 const conPermisos = (permisos) => (_access, recurso, accion) => permisos.includes(`${recurso}.${accion}`);
@@ -25,5 +25,10 @@ describe("tablasLegibles", () => {
 
   it("una tabla sin recurso no sale ni a quien lo puede todo", () => {
     assert.deepEqual(tablasLegibles(TABLAS, null, () => true).map((t) => t.table), ["persons", "documentos_identidad"]);
+  });
+
+  it("las plantillas personales de otros las ve sólo quien lee lo de todos (F25.P9.T35)", () => {
+    assert.equal(veLoDeOtros(null, conPermisos(["ejecucion.leer"])), true);
+    assert.equal(veLoDeOtros(null, conPermisos(["plantillas.leer", "plantillas.editar"])), false);
   });
 });

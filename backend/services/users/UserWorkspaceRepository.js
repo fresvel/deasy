@@ -313,7 +313,6 @@ export const getDefinitionTemplates = async (pool, definitionId) => {
        pdt.sort_order,
        tar.id AS edicion_id,
        tar_dl.display_name AS template_artifact_name,
-       tar.is_active AS template_artifact_active,
        COUNT(DISTINCT pd.edicion_id) AS signature_flow_count
      FROM vinculos pdt
      INNER JOIN ediciones tar ON tar.id = pdt.edicion_id
@@ -332,8 +331,7 @@ export const getDefinitionTemplates = async (pool, definitionId) => {
        pdt.id,
        pdt.sort_order,
        tar.id,
-       tar_dl.display_name,
-       tar.is_active
+       tar_dl.display_name
      ORDER BY pdt.sort_order ASC, pdt.id ASC`,
     [definitionId]
   );
@@ -365,13 +363,12 @@ export const getUserOwnedTemplateArtifacts = async (pool, userId) => {
        ta.id,
        d.display_name,
        d.description,
-       ta.is_active,
        ta.available_formats,
        ta.created_at
      FROM ediciones ta
      INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
      WHERE d.owner_person_id = ?
-       AND ta.is_active = 1
+       AND ta.lifecycle_state = 'published'
      ORDER BY ta.created_at DESC, ta.id DESC
      LIMIT 12`,
     [userId]

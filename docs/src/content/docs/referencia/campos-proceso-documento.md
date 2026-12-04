@@ -255,7 +255,6 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `content_hash` | varchar(64) | no | — | — |
 | `parent_version_id` | int | no | `ediciones.id` · impide borrar | — |
 | `publicada_flag` | smallint | no | — | — |
-| `is_active` | smallint | sí | — | — |
 | `created_at` | timestamp | sí | — | — |
 
 ### `generadores_de_documento`
@@ -515,4 +514,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 310 columnas · 80 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 309 columnas · 80 referencias.** Leídas del catálogo de PostgreSQL.

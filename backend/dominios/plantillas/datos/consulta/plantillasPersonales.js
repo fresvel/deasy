@@ -20,7 +20,6 @@ export const leerPlantillasPersonalesDe = async (connection, { ownerPersonId }) 
             ed.available_formats,
             cd.created_at AS creada_en,
             ed.lifecycle_state,
-            ed.is_active,
             pr.id AS proceso_id,
             pr.name AS proceso,
             (SELECT COUNT(*) FROM task_items ti WHERE ti.edicion_id = ed.id) AS entregables
@@ -29,7 +28,7 @@ export const leerPlantillasPersonalesDe = async (connection, { ownerPersonId }) 
      INNER JOIN processes pr ON pr.id = cd.owner_process_id
      WHERE cd.template_scope = 'ad_hoc'
        AND cd.owner_person_id = ?
-     ORDER BY (ed.lifecycle_state = 'published' AND ed.is_active = 1) DESC, cd.created_at DESC, ed.id DESC`,
+     ORDER BY (ed.lifecycle_state = 'published') DESC, cd.created_at DESC, ed.id DESC`,
     [ownerPersonId]
   );
   return filas || [];

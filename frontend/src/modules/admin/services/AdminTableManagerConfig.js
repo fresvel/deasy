@@ -90,7 +90,7 @@ export const unassignedTemplateArtifactTableFields = [
   { name: "available_formats", label: "Formatos" },
   { name: "template_code", label: "Codigo" },
   { name: "storage_version", label: "Version" },
-  { name: "is_active", label: "Activo" }
+  { name: "lifecycle_state", label: "Estado" }
 ];
 
 // Y AQUI `processDefinitionActivationRuleTableFields`, la del panel de activacion: llego a pintar

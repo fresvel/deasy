@@ -67,7 +67,7 @@
 <g id="ediciones" class="node">
 <title>ediciones</title>
 <g id="a_ediciones"><a xlink:title="ediciones&#10;Las EDICIONES de un entregable, versionadas. Cuelgan de `catalogo_documental`, que es quien porta la identidad.">
-<ellipse fill="none" stroke="black" stroke-width="0" cx="1215.45" cy="-759.24" rx="388.82" ry="554.24"/>
+<ellipse fill="none" stroke="black" stroke-width="0" cx="1215.45" cy="-789.24" rx="388.82" ry="511.89"/>
 <polygon fill="#1d71b8" stroke="transparent" points="942.45,-1089.24 942.45,-1149.24 1488.45,-1149.24 1488.45,-1089.24 942.45,-1089.24"/>
 <polygon fill="none" stroke="#29235c" points="942.45,-1089.24 942.45,-1149.24 1488.45,-1149.24 1488.45,-1089.24 942.45,-1089.24"/>
 <text text-anchor="start" x="1085.63" y="-1110.44" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#ffffff"> &#160;&#160;&#160;&#160;&#160;&#160;ediciones &#160;&#160;&#160;&#160;&#160;&#160;</text>
@@ -126,17 +126,11 @@
 <text text-anchor="start" x="1425.88" y="-510.44" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">int2</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="942.45,-429.24 942.45,-489.24 1488.45,-489.24 1488.45,-429.24 942.45,-429.24"/>
 <polygon fill="none" stroke="#29235c" points="942.45,-429.24 942.45,-489.24 1488.45,-489.24 1488.45,-429.24 942.45,-429.24"/>
-<text text-anchor="start" x="953.45" y="-449.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">is_active &#160;&#160;&#160;</text>
-<text text-anchor="start" x="1386.79" y="-450.44" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">int2</text>
+<text text-anchor="start" x="953.45" y="-449.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">created_at &#160;&#160;&#160;</text>
+<text text-anchor="start" x="1290.8" y="-450.44" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
 <text text-anchor="start" x="1438.36" y="-450.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
 <text text-anchor="start" x="1447.26" y="-450.44" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
-<polygon fill="#e7e2dd" stroke="transparent" points="942.45,-369.24 942.45,-429.24 1488.45,-429.24 1488.45,-369.24 942.45,-369.24"/>
-<polygon fill="none" stroke="#29235c" points="942.45,-369.24 942.45,-429.24 1488.45,-429.24 1488.45,-369.24 942.45,-369.24"/>
-<text text-anchor="start" x="953.45" y="-389.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">created_at &#160;&#160;&#160;</text>
-<text text-anchor="start" x="1290.8" y="-390.44" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
-<text text-anchor="start" x="1438.36" y="-390.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
-<text text-anchor="start" x="1447.26" y="-390.44" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
-<polygon fill="none" stroke="#29235c" stroke-width="2" points="941.45,-368.24 941.45,-1150.24 1489.45,-1150.24 1489.45,-368.24 941.45,-368.24"/>
+<polygon fill="none" stroke="#29235c" stroke-width="2" points="941.45,-428.24 941.45,-1150.24 1489.45,-1150.24 1489.45,-428.24 941.45,-428.24"/>
 </a>
 </g>
 </g>
@@ -153,8 +147,8 @@
 <!-- ediciones&#45;&gt;ediciones -->
 <g id="edge6" class="edge">
 <title>ediciones:e&#45;&gt;ediciones:w</title>
-<path fill="none" stroke="#29235c" stroke-width="3" d="M1488.45,-1059.24C1666.95,-1250.03 1666.95,-1331.61 1215.45,-1331.61 769.69,-1331.61 764.03,-784.2 935.74,-586.68"/>
-<polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="938.36,-589.01 942.45,-579.24 933.16,-584.32 938.36,-589.01"/>
+<path fill="none" stroke="#29235c" stroke-width="3" d="M1488.45,-1059.24C1666.95,-1235.89 1666.95,-1319.18 1215.45,-1319.18 769.91,-1319.18 764.03,-770.64 935.49,-586.43"/>
+<polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="938.01,-588.86 942.45,-579.24 932.98,-583.98 938.01,-588.86"/>
 <text text-anchor="middle" x="936.23" y="-550.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">*</text>
 <text text-anchor="middle" x="1479.56" y="-1068.84" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">1</text>
 </g>

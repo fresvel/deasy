@@ -37,9 +37,9 @@ import {
 
 const DRAFT_PATH = "/admin/sql/ediciones/draft";
 const NOMBRE = "zz char jefatura superior";
-const CODIGO = "draft_zz-char-jefatura-superior";
+const CODIGO = "zz-char-jefatura-superior";
 const NOMBRE_RECHAZADA = "zz char jefatura rechazada";
-const CODIGO_RECHAZADA = "draft_zz-char-jefatura-rechazada";
+const CODIGO_RECHAZADA = "zz-char-jefatura-rechazada";
 
 const REFERENCE_PDF = {
   filename: "referencia.pdf",

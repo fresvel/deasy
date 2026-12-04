@@ -65,7 +65,7 @@ const encargoConPropia = (edicionId, titulo) => ({
 const filaDe = async (edicionId) => {
   const [fila] = await query(
     `SELECT cd.code, cd.display_name, cd.template_scope, cd.owner_person_id, cd.owner_process_id,
-            ed.lifecycle_state, ed.is_active, ed.base_object_prefix
+            ed.lifecycle_state, ed.base_object_prefix
        FROM ediciones ed
        INNER JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
       WHERE ed.id = $1`,

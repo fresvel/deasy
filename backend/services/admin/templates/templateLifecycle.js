@@ -134,7 +134,6 @@ export default class TemplateLifecycleService {
   // Al activar una configuración, publica sus plantillas en BORRADOR (las creadas nacen draft y se publican de
   // forma controlada al activar la config: "activa la config + publica la plantilla"). Para cada borrador: exige
   // readiness (≥1 paso de entrega), retira la publicada previa del mismo template_code y la marca published.
-  // No toca is_active (storage-ready): si la subida al almacén no terminó, el chequeo de artefactos activos avisará.
   async publishDraftTemplatesForDefinition(definitionId, connection = this.pool) {
     const normalizedDefinitionId = Number(definitionId);
     if (!normalizedDefinitionId) return 0;
@@ -523,8 +522,8 @@ export default class TemplateLifecycleService {
       const [taIns] = await connection.query(
         `INSERT INTO ediciones
            (storage_version, lifecycle_state, base_object_prefix, available_formats, generador_id,
-            content_hash, catalogo_documental_id, is_active)
-         VALUES ('1.0.0', 'published', ?, ?, ?, ?, ?, 1)`,
+            content_hash, catalogo_documental_id)
+         VALUES ('1.0.0', 'published', ?, ?, ?, ?, ?)`,
         [
           newPrefix, JSON.stringify(remappedFormats || {}),
           // El generador se hereda del origen: el fork cambia de LINEA, no de productor.
@@ -720,11 +719,11 @@ export default class TemplateLifecycleService {
       // destinatarios.
       await this._ensureDefinitionHasActivePeriodTypesForActivation(cfgId, connection);
 
-      // Publicar plantilla PRIMERO (deja is_active=1) para que pase el check de artefactos activos.
+      // Publicar plantilla PRIMERO para que pase el check de plantillas publicadas.
       // Una sola publicada por ENTREGABLE: retira las demás publicadas del mismo deliverable.
       await this._retirePriorPublishedSiblings(connection, tplId);
       await connection.query(
-        "UPDATE ediciones SET lifecycle_state = 'published', is_active = 1 WHERE id = ?",
+        "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?",
         [tplId]
       );
 
@@ -735,9 +734,7 @@ export default class TemplateLifecycleService {
       // colaba dentro de una config ACTIVA todavía en `draft`.
       //
       // Va DESPUÉS del UPDATE de arriba y no lo pisa: la consulta filtra por `lifecycle_state = 'draft'`
-      // y `tplId` ya está publicada, así que la dependencia del comentario anterior (publicar la suya
-      // primero para que pase el check de artefactos ACTIVOS) queda intacta —
-      // `publishDraftTemplatesForDefinition` no toca `is_active`.
+      // y `tplId` ya está publicada.
       //
       // Lee el almacén dentro de la transacción abierta (readiness del meta.yaml). Es lo mismo que ya hace
       // el camino del CRUD desde `beforeUpdateTx`, y es el precio de que publicar y activar sean
@@ -968,8 +965,7 @@ export default class TemplateLifecycleService {
        SET base_object_prefix = ?,
            available_formats = ?,
            generador_id = ?,
-           content_hash = ?,
-           is_active = 1
+           content_hash = ?
        WHERE id = ?`,
       [
         almacenamiento.baseObjectPrefix,
@@ -1040,9 +1036,8 @@ export default class TemplateLifecycleService {
         available_formats,
         generador_id,
         content_hash,
-        catalogo_documental_id,
-        is_active
-      ) VALUES (?, 'draft', ?, ?, ?, ?, ?, 1)`,
+        catalogo_documental_id
+      ) VALUES (?, 'draft', ?, ?, ?, ?, ?)`,
       [
         almacenamiento.storageVersion,
         almacenamiento.baseObjectPrefix,
@@ -1287,6 +1282,15 @@ export default class TemplateLifecycleService {
     return { contentHash, hasCustomWorkflows, authoringWarnings, workflowsDocument };
   }
 
+  // El primer código que no usa ningún formato: `base`, `base-2`, `base-3`…
+  async _codigoLibre(base) {
+    for (let i = 1; ; i += 1) {
+      const candidato = i === 1 ? base : `${base}-${i}`;
+      const [filas] = await this.pool.query("SELECT 1 FROM catalogo_documental WHERE code = ? LIMIT 1", [candidato]);
+      if (!filas.length) return candidato;
+    }
+  }
+
   async saveTemplateArtifactDraft(artifactId, data = {}, files = {}, actor = {}) {
     this.ensurePool();
 
@@ -1305,7 +1309,15 @@ export default class TemplateLifecycleService {
     const templateScope = "official";
     const ownerPersonId = null;
     const baseSlug = slugify(displayName) || "artifact";
-    const templateCode = String(existingArtifact?.template_code || `draft_${baseSlug}`).slice(0, 180);
+    // EL CÓDIGO NACE SIN `draft_` (F25.P9.T19, respuesta del dueño del 2026-12-04). Era
+    // `draft_<nombre>` y se quedaba así para siempre, también en el prefijo del almacén
+    // (`System/draft_…/1.0.0/`) de la edición ya publicada: el código es la identidad del formato y
+    // no se renombra. Y tenía un segundo defecto: dos plantillas creadas con el mismo nombre daban el
+    // mismo código, y la segunda entraba en silencio como versión nueva del formato de la primera.
+    // Ahora una plantilla NUEVA busca un código libre (`-2`, `-3`…), como la bifurcación de línea.
+    const templateCode = existingArtifact?.template_code
+      ? String(existingArtifact.template_code)
+      : await this._codigoLibre(baseSlug.slice(0, 170));
     const storageVersion = existingArtifact?.storage_version || await this._getNextStorageVersionForTemplateCode(templateCode);
     const bucket = ALMACEN_TEMPLATES_BUCKET;
     const defaultBaseObjectPrefix = `${ALMACEN_TEMPLATES_PREFIX}/${templateCode}/${storageVersion}/`;
@@ -1394,7 +1406,6 @@ export default class TemplateLifecycleService {
         base_object_prefix: baseObjectPrefix,
         available_formats: availableFormats,
         content_hash: contentHash,
-        is_active: 1,
         __warning: combinedWarning || undefined,
         __notice: isEdit
           ? "La plantilla de documento fue actualizada y cargada correctamente en el almacén."

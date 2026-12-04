@@ -71,7 +71,7 @@ export default class TemplateArtifactService {
     const code = String(templateCode || "").trim();
     if (!code) return [];
     const [rows] = await this.pool.query(
-      `SELECT ta.id, d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state, ta.is_active,
+      `SELECT ta.id, d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state,
               ta.parent_version_id, d.template_scope, ta.created_at
          FROM ediciones ta
          INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
@@ -194,34 +194,9 @@ export default class TemplateArtifactService {
   }
 
 
-  // Activa/desactiva una plantilla. is_active es el único estado del ciclo de vida (Activo/Inactivo).
-  // Al activar se exige que la plantilla tenga al menos un paso de flujo de entrega EN LA BASE
-  // (regla: una plantilla de proceso no se usa sin flujo de entrega). La firma puede ser ad-hoc.
-  // Sub-paso 4 del §0.8: antes se contaba sobre el `meta.yaml` del almacén — ver `hasFillStepsForArtifact`.
-  async setTemplateArtifactActive(artifactId, active) {
-    this.ensurePool();
-    const nextActive = active ? 1 : 0;
-    const artifact = await this._getByKeys("ediciones", { id: Number(artifactId) });
-    if (!artifact) {
-      throw new Error("El artifact seleccionado no existe.");
-    }
-    const current = Number(artifact.is_active) === 1 ? 1 : 0;
-    if (current === nextActive) {
-      return { artifact_id: Number(artifactId), is_active: nextActive, changed: false };
-    }
-    if (nextActive === 1 && !(await this.isArtifactRoutedOnly(Number(artifactId)))) {
-      if (!(await hasFillStepsForArtifact(this.pool, artifact.id))) {
-        throw new Error("No se puede activar: la plantilla debe definir al menos un paso de flujo de entrega.");
-      }
-    }
-
-    await this.pool.query(
-      "UPDATE ediciones SET is_active = ? WHERE id = ?",
-      [nextActive, Number(artifactId)]
-    );
-
-    return { artifact_id: Number(artifactId), is_active: nextActive, previous_is_active: current, changed: true };
-  }
+  // AQUI ESTABA `setTemplateArtifactActive`, el `PATCH /ediciones/:id/active`, y se fue con la columna
+  // `ediciones.is_active` (F25.P9.T40, respuesta del dueño a T34): ninguna pantalla lo llamaba y la
+  // columna no decía nada que no dijera `lifecycle_state`.
 
 
   // F5 — "una sola publicada por ENTREGABLE": retira las demás versiones publicadas del mismo catalogo_documental_id
@@ -234,7 +209,7 @@ export default class TemplateArtifactService {
     const delivId = rows?.[0]?.catalogo_documental_id || null;
     if (delivId) {
       await connection.query(
-        `UPDATE ediciones SET lifecycle_state = 'retired', is_active = 0
+        `UPDATE ediciones SET lifecycle_state = 'retired'
           WHERE catalogo_documental_id = ? AND id <> ? AND lifecycle_state = 'published'`,
         [delivId, Number(artifactId)]
       );
@@ -244,7 +219,7 @@ export default class TemplateArtifactService {
 
   // Máquina de estados de la VERSIÓN de plantilla (Fase 0). publicar: draft|retired → published, exige al menos
   // un paso de flujo de entrega (readiness) y retira la versión publicada previa del MISMO ENTREGABLE
-  // (una sola publicada por entregable). La nueva queda usable (is_active=1). Atómico.
+  // (una sola publicada por entregable). Atómico.
   async publishTemplateArtifact(artifactId) {
     this.ensurePool();
     const id = Number(artifactId);
@@ -268,7 +243,7 @@ export default class TemplateArtifactService {
       // Una sola publicada por ENTREGABLE: retira las otras publicadas del mismo deliverable.
       await this.retirePriorPublishedSiblings(connection, id);
       await connection.query(
-        "UPDATE ediciones SET lifecycle_state = 'published', is_active = 1 WHERE id = ?",
+        "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?",
         [id]
       );
       arrastradas = await this._arrastrarLineas(connection);
@@ -282,7 +257,6 @@ export default class TemplateArtifactService {
     return {
       artifact_id: id,
       lifecycle_state: "published",
-      is_active: 1,
       changed: true,
       lineas_arrastradas: arrastradas,
       __notice: `Plantilla ${artifact.template_code} v${artifact.storage_version} publicada.${avisoDeArrastre(arrastradas)}`,
@@ -303,7 +277,7 @@ export default class TemplateArtifactService {
       return { artifact_id: id, lifecycle_state: "retired", changed: false };
     }
     await this.pool.query(
-      "UPDATE ediciones SET lifecycle_state = 'retired', is_active = 0 WHERE id = ?",
+      "UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = ?",
       [id]
     );
     return { artifact_id: id, lifecycle_state: "retired", changed: true };
@@ -343,8 +317,8 @@ export default class TemplateArtifactService {
     return { artifact_id: id, generador_id: nuevo };
   }
 
-  // Crea una nueva versión (storage_version semver) clonando un artifact existente. Nace inactiva
-  // (is_active=0): el gestor la activa cuando esté lista. El nivel de cambio (patch/minor/major) lo elige
+  // Crea una nueva versión (storage_version semver) clonando un artifact existente. Nace en
+  // borrador: se publica cuando esté lista. El nivel de cambio (patch/minor/major) lo elige
   // quien crea la versión.
   //
   // CLONAR ES COPIAR BYTES **Y FILAS** (sub-paso 6 del §0.8). Los objetos del almacén se copian en
@@ -416,8 +390,8 @@ export default class TemplateArtifactService {
       const [result] = await connection.query(
         `INSERT INTO ediciones (
           storage_version, lifecycle_state, base_object_prefix,
-          available_formats, generador_id, content_hash, parent_version_id, catalogo_documental_id, is_active
-        ) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, 0)`,
+          available_formats, generador_id, content_hash, parent_version_id, catalogo_documental_id
+        ) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?)`,
         [
           nextStorageVersion,
           newPrefix,
@@ -456,7 +430,6 @@ export default class TemplateArtifactService {
       template_scope: artifact.template_scope || "official",
       lifecycle_state: "draft",
       parent_version_id: Number(artifactId),
-      is_active: 0,
       __notice: `Nueva versión ${nextStorageVersion} creada (en borrador). Publícala cuando esté lista.`,
     };
   }

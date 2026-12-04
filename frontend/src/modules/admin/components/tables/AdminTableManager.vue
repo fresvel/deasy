@@ -816,7 +816,6 @@
           @drop="handleDraftArtifactDrop"
           @close="fkActiveTab = 'select'"
           @submit="handleDraftArtifactSubmit"
-          @change-active="handleArtifactActiveChange"
           @publish="handleArtifactPublish"
           @retire="handleArtifactRetire"
           @finish-guided="finishGuidedTemplateUpdate"
@@ -1067,7 +1066,6 @@
       @drop="handleDraftArtifactDrop"
       @close="handleDraftArtifactClose"
       @submit="handleDraftArtifactSubmit"
-      @change-active="handleArtifactActiveChange"
       @publish="handleArtifactPublish"
       @retire="handleArtifactRetire"
       @finish-guided="finishGuidedTemplateUpdate"
@@ -1253,7 +1251,7 @@ const processTargetRuleInlineFilters = ref({
   definition_status: ""
 });
 const templateArtifactInlineFilters = ref({
-  is_active: ""
+  lifecycle_state: ""
 });
 const processDefinitionProcessOptions = ref([]);
 const processDefinitionLineaOptions = ref([]);
@@ -1349,7 +1347,6 @@ const draftArtifactForm = ref({
   display_name: "",
   description: "",
   storage_version: "",
-  is_active: 1,
   process_definition_id: "",
   fill_workflow: { required: true, steps: [] },
   signature_workflow: { required: true, steps: [] }
@@ -1432,7 +1429,7 @@ const vacantPositionLoading = ref(false);
 const vacantPositionError = ref("");
 const unassignedTemplateArtifactSearch = ref("");
 const unassignedTemplateArtifactFilters = ref({
-  is_active: ""
+  lifecycle_state: ""
 });
 const unassignedTemplateArtifactRows = ref([]);
 const unassignedTemplateArtifactLoading = ref(false);
@@ -1674,7 +1671,7 @@ const fkListExtraFields = computed(() => {
   if (fkTable.value.table === "ediciones") {
     return fkTable.value.fields
       .filter((field) =>
-        ["template_code", "storage_version", "available_formats", "is_active"].includes(field.name)
+        ["template_code", "storage_version", "available_formats", "lifecycle_state"].includes(field.name)
       )
       .map((field) => formatTemplateArtifactFieldLabel(field));
   }
@@ -1731,7 +1728,7 @@ const hasFkProcessDefinitionFilters = computed(() =>
 const hasFkTemplateArtifactFilters = computed(() =>
   Boolean(
     (fkFilters.value.process_id ?? "") !== ""
-    || fkFilters.value.is_active !== ""
+    || (fkFilters.value.lifecycle_state ?? "") !== ""
   )
 );
 
@@ -1866,7 +1863,7 @@ const hasProcessTargetRuleInlineFilters = computed(() =>
 );
 const hasTemplateArtifactInlineFilters = computed(() =>
   Boolean(
-    templateArtifactInlineFilters.value.is_active
+    templateArtifactInlineFilters.value.lifecycle_state
   )
 );
 const hasVacantPositionFilters = computed(() =>
@@ -1881,7 +1878,7 @@ const hasVacantPositionFilters = computed(() =>
 const hasUnassignedTemplateArtifactFilters = computed(() =>
   Boolean(
     unassignedTemplateArtifactSearch.value.trim()
-    || unassignedTemplateArtifactFilters.value.is_active
+    || unassignedTemplateArtifactFilters.value.lifecycle_state
   )
 );
 const table = computed(() => props.table);
@@ -2388,7 +2385,7 @@ const clearFkTemplateArtifactFilters = async () => {
   fkFilters.value = {
     ...fkFilters.value,
     process_id: "",
-    is_active: ""
+    lifecycle_state: ""
   };
   await fetchFkRows();
 };
@@ -2480,23 +2477,6 @@ const {
   resolveModalElement
 });
 
-const handleArtifactActiveChange = async (nextActive) => {
-  const id = draftArtifactEditId.value;
-  if (!id) return;
-  try {
-    const { data } = await adminSqlService.setTemplateArtifactActive(id, nextActive ? 1 : 0);
-    draftArtifactForm.value = { ...draftArtifactForm.value, is_active: data?.is_active };
-    await fetchRows();
-    showFeedbackToast({
-      kind: "success",
-      title: data?.is_active ? "Plantilla activada" : "Plantilla desactivada",
-      message: data?.is_active ? "La plantilla quedó activa y disponible." : "La plantilla quedó inactiva."
-    });
-  } catch (err) {
-    showFeedbackToast({ kind: "error", title: "No se pudo cambiar el estado", message: err?.response?.data?.message || "Error al actualizar el estado." });
-  }
-};
-
 // PUBLICAR PASA SIEMPRE POR LA ADVERTENCIA (frente 25, D-28). Los dos botones que publican desde el
 // editor —«Publicar» y el cierre de la actualización guiada— sólo la abren; lo que publica es
 // `confirmarPublicacion`, cuando la persona ya vio a qué líneas alcanza.
@@ -2525,8 +2505,7 @@ const publicarEdicion = async (id) => {
     const { data } = await adminSqlService.publishTemplateArtifact(id);
     draftArtifactForm.value = {
       ...draftArtifactForm.value,
-      lifecycle_state: data?.lifecycle_state || "published",
-      is_active: data?.is_active ?? draftArtifactForm.value.is_active
+      lifecycle_state: data?.lifecycle_state || "published"
     };
     await fetchRows();
     showFeedbackToast({ kind: "success", title: "Plantilla publicada", message: data?.__notice || "La plantilla quedó publicada (inmutable)." });
@@ -2540,7 +2519,7 @@ const handleArtifactRetire = async () => {
   if (!id) return;
   try {
     const { data } = await adminSqlService.retireTemplateArtifact(id);
-    draftArtifactForm.value = { ...draftArtifactForm.value, lifecycle_state: data?.lifecycle_state || "retired", is_active: 0 };
+    draftArtifactForm.value = { ...draftArtifactForm.value, lifecycle_state: data?.lifecycle_state || "retired" };
     await fetchRows();
     showFeedbackToast({ kind: "success", title: "Plantilla retirada", message: "La plantilla quedó retirada (se conserva para auditoría)." });
   } catch (err) {

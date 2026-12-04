@@ -19,7 +19,7 @@
   },
   "colado_creado": {
     "status": 200,
-    "template_code": "draft_zz-char-colado"
+    "template_code": "zz-char-colado"
   },
   "defecto_borrador_colado_en_activacion": {
     "config_status": "active",

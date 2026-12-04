@@ -20,7 +20,6 @@ import {
   createTemplateArtifactDraft,
   updateTemplateArtifactDraft,
   getTemplateArtifactSchema,
-  setTemplateArtifactActive,
   createTemplateArtifactVersion,
   publishTemplateArtifact,
   retireTemplateArtifact,
@@ -97,7 +96,6 @@ router.get("/meta", requirePerfilDeGestion, getSqlMeta);
 router.get("/stats/operation", requirePerfilDeGestion, getOperationStats);
 router.get("/ediciones/:id/download", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), downloadTemplateArtifactArchive);
 router.get("/ediciones/:id/schema", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateArtifactSchema);
-router.patch("/ediciones/:id/active", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), setTemplateArtifactActive);
 router.post("/ediciones/:id/version", requireSqlAdminPermission({ resource: "plantillas", action: "crear" }), createTemplateArtifactVersion);
 router.get("/ediciones/:id/alcance-de-publicar", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getAlcanceDePublicar);
 router.patch("/ediciones/:id/publish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), publishTemplateArtifact);

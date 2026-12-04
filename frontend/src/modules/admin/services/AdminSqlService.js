@@ -175,10 +175,6 @@ export class AdminSqlService {
     return this.httpClient.get(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_SCHEMA(artifactId));
   }
 
-  setTemplateArtifactActive(artifactId, isActive) {
-    return this.httpClient.patch(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_ACTIVE(artifactId), { is_active: isActive });
-  }
-
   createTemplateArtifactVersion(artifactId, bumpLevel = "minor") {
     return this.httpClient.post(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_VERSION(artifactId), { bump_level: bumpLevel });
   }

@@ -3461,7 +3461,10 @@ CREATE TABLE IF NOT EXISTS plantillas.ediciones (
   -- Vale 1 SOLO si esta publicada; NULL en `draft` y en `retired`. La sostiene
   -- `uq_ediciones_una_publicada`, al final de este bloque, y el porque esta ahi.
   publicada_flag SMALLINT GENERATED ALWAYS AS (CASE WHEN lifecycle_state = 'published' THEN 1 ELSE NULL END) STORED,
-  is_active SMALLINT NOT NULL DEFAULT 1,
+  -- AQUI ESTABA `is_active` («Almacenamiento listo»), y se retiro con F25.P9.T40 (respuesta del dueño
+  -- a T34, 2026-12-04). Medido en T25: no decia nada que no dijera `lifecycle_state`, y donde se
+  -- apartaba mentia —versionar la dejaba en 0 con los archivos ya copiados; retirar una personal, en 1—.
+  -- Lo unico que decidia con ella era la puerta de activacion, que ahora pide una edicion publicada.
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT ck_ediciones_no_viene_de_si_misma CHECK (id IS DISTINCT FROM parent_version_id),
   CONSTRAINT fk_ediciones_parent FOREIGN KEY (parent_version_id) REFERENCES ediciones(id),

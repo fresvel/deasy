@@ -13,7 +13,7 @@
     }
   },
   "schema_flujo_autorado": {
-    "template_code": "draft_zzzzzzz-char-relectura-de-flujo",
+    "template_code": "zzzzzzz-char-relectura-de-flujo",
     "display_name": "zzzzzzz char relectura de flujo",
     "fill_workflow": {
       "required": true,

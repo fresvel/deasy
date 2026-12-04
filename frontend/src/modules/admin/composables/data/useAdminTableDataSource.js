@@ -184,11 +184,11 @@ export function useAdminTableDataSource({
         limit: 500
       };
       if (
-        unassignedTemplateArtifactFilters.value.is_active !== ""
-        && unassignedTemplateArtifactFilters.value.is_active !== null
-        && unassignedTemplateArtifactFilters.value.is_active !== undefined
+        unassignedTemplateArtifactFilters.value.lifecycle_state !== ""
+        && unassignedTemplateArtifactFilters.value.lifecycle_state !== null
+        && unassignedTemplateArtifactFilters.value.lifecycle_state !== undefined
       ) {
-        artifactParams.filter_is_active = unassignedTemplateArtifactFilters.value.is_active;
+        artifactParams.filter_lifecycle_state = unassignedTemplateArtifactFilters.value.lifecycle_state;
       }
 
       const [artifactResponse, linkedResponse] = await Promise.all([

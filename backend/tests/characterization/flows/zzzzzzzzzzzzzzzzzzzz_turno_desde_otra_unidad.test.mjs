@@ -35,7 +35,7 @@ import { ensureDocumentForTaskItem } from "../../../services/admin/generation/do
 
 const DRAFT_PATH = "/admin/sql/ediciones/draft";
 const NOMBRE = "zz char turno desde otra unidad";
-const CODIGO = "draft_zz-char-turno-desde-otra-unidad";
+const CODIGO = "zz-char-turno-desde-otra-unidad";
 
 const PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
 const REFERENCE_PDF = { filename: "referencia.pdf", contentType: "application/pdf", content: PDF };

@@ -803,8 +803,8 @@ export const ensureDefaultProcess = async (connection) => {
     const [r] = await connection.query(
       `INSERT INTO ediciones
         (catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix,
-         available_formats, generador_id, is_active)
-       VALUES (?, '1.0.0', 'published', ?, '{}', NULL, 1)`,
+         available_formats, generador_id)
+       VALUES (?, '1.0.0', 'published', ?, '{}', NULL)`,
       [
         deliverableId,
         DEFAULT_TEMPLATE_PREFIX,

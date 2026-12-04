@@ -289,7 +289,7 @@ export default class SqlAdminService {
     }
   }
 
-  async list(tableName, { q, limit, offset, orderBy, order, filters = {} } = {}) {
+  async list(tableName, { q, limit, offset, orderBy, order, filters = {}, conPlantillasPersonales = true } = {}) {
     this.ensurePool();
     const config = getConfig(tableName);
     const physicalFields = config.fields.filter((field) => !field.virtual).map((field) => field.name);
@@ -454,6 +454,11 @@ export default class SqlAdminService {
         TA_DELIV_COLS[field] ? `${TA_DELIV_COLS[field]} AS ${field}` : `ediciones.${field}`
       );
       selectClause = `SELECT ${selectFields.join(", ")}`;
+      // LAS PERSONALES, SOLO A QUIEN VE LO DE OTROS (F25.P9.T35). El controlador lo decide por
+      // permiso (`veLoDeOtros`); quien llama sin decirlo —el propio servicio, los tests— las ve.
+      if (!conPlantillasPersonales) {
+        conditions.push(`d.template_scope = 'official'`);
+      }
       // Filtro "por proceso al que pertenece": plantillas vinculadas a ese proceso vía vinculos.
       const processFilter = normalizedFilters.process_id;
       delete normalizedFilters.process_id;
@@ -527,7 +532,7 @@ export default class SqlAdminService {
     // para no romper a los ~muchos llamadores. Funciona antes y después del drop de columnas (lee de `d`).
     if (tableName === "ediciones" && keys?.id !== undefined) {
       const [rows] = await this.pool.query(
-        `SELECT ta.id, ta.storage_version, ta.lifecycle_state, ta.is_active, ta.base_object_prefix,
+        `SELECT ta.id, ta.storage_version, ta.lifecycle_state, ta.base_object_prefix,
                 ta.available_formats, ta.generador_id, ta.content_hash,
                 ta.parent_version_id, ta.catalogo_documental_id, ta.created_at,
                 d.code AS template_code, d.display_name, d.description, d.template_scope,
@@ -566,7 +571,6 @@ export default class SqlAdminService {
   getTemplateArtifact(...args) { return this.templateArtifact.getTemplateArtifact(...args); }
   getTemplateVersions(...args) { return this.templateArtifact.getTemplateVersions(...args); }
   getTemplateArtifactSchema(...args) { return this.templateArtifact.getTemplateArtifactSchema(...args); }
-  setTemplateArtifactActive(...args) { return this.templateArtifact.setTemplateArtifactActive(...args); }
   retirePriorPublishedSiblings(...args) { return this.templateArtifact.retirePriorPublishedSiblings(...args); }
   publishTemplateArtifact(...args) { return this.templateArtifact.publishTemplateArtifact(...args); }
   retireTemplateArtifact(...args) { return this.templateArtifact.retireTemplateArtifact(...args); }
@@ -688,7 +692,7 @@ export default class SqlAdminService {
     const [rows] = await connection.query(
       `SELECT
          COUNT(*) AS total,
-         SUM(CASE WHEN ta.is_active = 1 THEN 1 ELSE 0 END) AS active_total,
+         SUM(CASE WHEN ta.lifecycle_state = 'published' THEN 1 ELSE 0 END) AS published_total,
          SUM(CASE WHEN ta.lifecycle_state = 'draft' THEN 1 ELSE 0 END) AS draft_total,
          STRING_AGG(
            CASE WHEN ta.lifecycle_state = 'draft' THEN COALESCE(d.display_name, d.code) END,
@@ -702,16 +706,18 @@ export default class SqlAdminService {
     );
 
     const total = Number(rows?.[0]?.total || 0);
-    const activeTotal = Number(rows?.[0]?.active_total || 0);
+    const publishedTotal = Number(rows?.[0]?.published_total || 0);
     const draftTotal = Number(rows?.[0]?.draft_total || 0);
     if (total < 1) {
       throw new Error(
         "No se puede activar una configuracion si no tiene al menos un paquete (plantilla) vinculado."
       );
     }
-    if (activeTotal < 1) {
+    // Contaba `ediciones.is_active`, que no decía nada propio y mentía: rechazaba una edición
+    // publicada sin re-guardar (F25.P9.T25). Lo que la regla quería decir es «publicada» (T40).
+    if (publishedTotal < 1 && draftTotal < 1) {
       throw new Error(
-        "No se puede activar: la configuracion debe tener al menos una plantilla vinculada y activa."
+        "No se puede activar: la configuracion debe tener al menos una plantilla vinculada y publicada."
       );
     }
     if (draftTotal > 0) {

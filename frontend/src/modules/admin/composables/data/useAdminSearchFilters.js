@@ -213,7 +213,7 @@ export function useAdminSearchFilters({
   const clearUnassignedTemplateArtifactFilters = async () => {
     unassignedTemplateArtifactSearch.value = "";
     unassignedTemplateArtifactFilters.value = {
-      is_active: ""
+      lifecycle_state: ""
     };
     await loadUnassignedTemplateArtifacts();
   };

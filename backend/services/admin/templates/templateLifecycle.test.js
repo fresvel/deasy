@@ -6,14 +6,14 @@
 // fija el ORDEN de las operaciones dentro de la transacción, que es la parte frágil:
 //
 //   1. retirar hermanas publicadas de la plantilla versionada
-//   2. publicarla (deja is_active = 1)          <- el gate de artefactos ACTIVOS depende de esto
+//   2. publicarla                                <- el gate de plantillas PUBLICADAS depende de esto
 //   3. publicar el RESTO de borradores de la config
 //   4. el gate
 //   5. retirar la config activa anterior y activar esta
 //
-// El paso 3 va DESPUÉS del 2 a propósito: `publishDraftTemplatesForDefinition` filtra por
-// `lifecycle_state = 'draft'` y no toca `is_active`, así que si se adelantara publicaría la
-// plantilla versionada sin dejarla activa y el gate del paso 4 la rechazaría.
+// El paso 3 va DESPUÉS del 2: `publishDraftTemplatesForDefinition` filtra por
+// `lifecycle_state = 'draft'`, y la versionada ya está publicada. (Hasta F25.P9.T40 el orden
+// importaba además por `is_active`, que el paso 3 no tocaba; la columna se retiró.)
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -61,10 +61,6 @@ const buildService = ({ draftRows = [], fillSteps = 1, fallaElConteo = false } =
       if (sql.includes("ta.lifecycle_state = 'draft'")) {
         events.push("select:borradores-de-la-config");
         return [draftRows];
-      }
-      if (sql.includes("lifecycle_state = 'published', is_active = 1")) {
-        events.push(`publica-y-activa:${params[0]}`);
-        return [{}];
       }
       if (sql.includes("SET lifecycle_state = 'published'")) {
         events.push(`publica:${params[0]}`);
@@ -125,7 +121,7 @@ test("sin mas borradores en la config, finish publica la plantilla y activa la c
     // retiro. El orden de los demas sigue siendo contrato.
     "gate:periodos",
     `retira-hermanas:${TPL_ID}`,
-    `publica-y-activa:${TPL_ID}`,
+    `publica:${TPL_ID}`,
     "select:borradores-de-la-config",
     "gate:entregables",
     "retira-config-anterior",
@@ -147,8 +143,8 @@ test("un borrador colado en la config se publica antes del gate (1.12)", async (
   const gate = events.indexOf("gate:entregables");
   assert.notEqual(publicado, -1, "el borrador colado debe publicarse");
   assert.ok(publicado < gate, "debe publicarse ANTES del gate de entregables");
-  assert.ok(events.indexOf(`publica-y-activa:${TPL_ID}`) < publicado,
-    "la plantilla versionada se publica PRIMERO: el gate de activos depende de su is_active");
+  assert.ok(events.indexOf(`publica:${TPL_ID}`) < publicado,
+    "la plantilla versionada se publica PRIMERO");
   assert.ok(events.includes(`retira-hermanas:${COLADO_ID}`),
     "publicar el colado retira las publicadas previas de su mismo entregable");
 });
@@ -161,8 +157,7 @@ test("la plantilla ya publicada no se re-publica en la segunda pasada", async ()
   });
   await finish(service);
 
-  assert.equal(events.filter((e) => e === `publica-y-activa:${TPL_ID}`).length, 1);
-  assert.ok(!events.includes(`publica:${TPL_ID}`), "no debe publicarse dos veces por dos vias distintas");
+  assert.equal(events.filter((e) => e === `publica:${TPL_ID}`).length, 1, "no debe publicarse dos veces");
 });
 
 // `routed` no autora flujo (se define al enviar), así que se publica sin exigirle paso de entrega.
@@ -451,4 +446,14 @@ test("una plantilla personal no se copia a una configuracion", async () => {
     /Una plantilla personal no se puede llevar a una configuración/
   );
   assert.equal(sentencias.length, 1, "se rechaza antes de leer la configuracion o tocar el almacen");
+});
+
+// F25.P9.T19: el código nace sin `draft_`, y una plantilla nueva no se cuela en un formato que ya
+// existe con su nombre: busca el primer código libre.
+test("el código de una plantilla nueva es el primero libre: base, base-2, base-3…", async () => {
+  const ocupados = new Set(["informe", "informe-2"]);
+  const pool = { query: async (_sql, [codigo]) => [ocupados.has(codigo) ? [{ 1: 1 }] : []] };
+  const service = new TemplateLifecycleService(pool, {});
+  assert.equal(await service._codigoLibre("informe"), "informe-3");
+  assert.equal(await service._codigoLibre("acta"), "acta");
 });

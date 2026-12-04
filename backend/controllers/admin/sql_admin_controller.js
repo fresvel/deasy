@@ -1,7 +1,7 @@
 import SqlAdminService from "../../services/admin/SqlAdminService.js";
 import SqlAdminConBitacora from "../../services/admin/SqlAdminConBitacora.js";
 import CorreccionesDeEstructura from "../../services/estructura/CorreccionesDeEstructura.js";
-import { tablasLegibles } from "../../services/admin/tablasLegibles.js";
+import { tablasLegibles, veLoDeOtros } from "../../services/admin/tablasLegibles.js";
 import { parseAvailableFormats } from "../../services/admin/templates/artifacts.js";
 import { getPostgresPool } from "../../config/postgres.js";
 import {
@@ -122,15 +122,6 @@ export const updateTemplateArtifactDraft = async (req, res) => {
 export const getTemplateArtifactSchema = async (req, res) => {
   try {
     const result = await service().getTemplateArtifactSchema(req.params.id);
-    res.json(result);
-  } catch (error) {
-    res.status(error.statusCode || 400).json({ message: error.message });
-  }
-};
-
-export const setTemplateArtifactActive = async (req, res) => {
-  try {
-    const result = await service().setTemplateArtifactActive(req.params.id, req.body?.is_active);
     res.json(result);
   } catch (error) {
     res.status(error.statusCode || 400).json({ message: error.message });
@@ -494,7 +485,9 @@ export const listSqlRows = async (req, res) => {
       offset: req.query.offset,
       orderBy: req.query.orderBy,
       order: req.query.order,
-      filters
+      filters,
+      // Las plantillas personales de cada persona sólo las lista quien ve lo de otros (F25.P9.T35).
+      conPlantillasPersonales: veLoDeOtros(req.auth?.access)
     }, contextoDeAcceso(req));
     res.json(rows);
   } catch (error) {
