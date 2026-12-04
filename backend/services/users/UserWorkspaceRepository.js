@@ -24,6 +24,7 @@ import {
   accessSubqueryForTaskItem,
 } from "../documents/DeliverableAccessService.js";
 import { hasDownloadableTemplateFile } from "../admin/templates/artifacts.js";
+import { unidadQueConvocaSql } from "./unidadQueConvoca.js";
 
 export const getActiveUserPositions = async (pool, userId) => {
   const [rows] = await pool.query(
@@ -379,9 +380,47 @@ export const getUserOwnedTemplateArtifacts = async (pool, userId) => {
 };
 
 export const getUserAccessibleTasksForDefinition = async (pool, userId, definitionId, scopeUnitId = null) => {
-  const unitFilter = scopeUnitId
-    ? `AND t.scope_unit_id = ${Number(scopeUnitId)}`
+  // «LAS TAREAS DE ESTA UNIDAD» SON DOS COSAS, y hasta el 2026-12-04 aqui solo estaba la primera:
+  //   · las tareas que SON de la unidad, y
+  //   · las tareas de otra unidad en las que a esta persona se la convoca DESDE esa unidad: la
+  //     jefatura de una unidad superior, o un paso «por cargo · en una unidad concreta» que rutea a
+  //     otra oficina. El menu ya colgaba el proceso de esa unidad; el panel lo devolvia vacio.
+  // La unidad del turno se deduce con la MISMA expresion que el menu (`unidadQueConvoca.js`).
+  //
+  // ⚠️ ESTO NO AMPLIA LO QUE SE VE. La rama nueva exige un turno PROPIO en la tarea, y eso ya es
+  // una de las ramas de participacion de abajo: con unidad se sigue devolviendo un subconjunto de
+  // lo que se devuelve sin ella. Y que entregables de la tarea viajan lo decide despues
+  // `getTaskItemsForTaskIds`, por participacion en CADA entregable.
+  // Una unidad que no es un entero positivo es «sin unidad», como ya la trataba el controlador.
+  const unidad = Number(scopeUnitId);
+  const conUnidad = Number.isInteger(unidad) && unidad > 0;
+  const unitFilter = conUnidad
+    ? `AND (
+         t.scope_unit_id = ?
+         OR EXISTS (
+           SELECT 1
+           FROM turnos tu_conv
+           INNER JOIN participantes_declarados pd_conv ON pd_conv.id = tu_conv.participante_id
+           INNER JOIN recorridos r_conv ON r_conv.id = tu_conv.recorrido_id
+           INNER JOIN document_versions dv_conv ON dv_conv.id = r_conv.document_version_id
+           INNER JOIN task_items ti_conv ON ti_conv.id = dv_conv.task_item_id
+           LEFT JOIN (
+             SELECT person_id, MIN(position_id) AS position_id, COUNT(*) AS total_positions
+             FROM position_assignments
+             WHERE is_current = 1
+             GROUP BY person_id
+           ) ctx_conv ON ctx_conv.person_id = tu_conv.persona_id
+           LEFT JOIN unit_positions pos_conv
+             ON pos_conv.id = ctx_conv.position_id
+            AND ctx_conv.total_positions = 1
+           LEFT JOIN unit_positions ipos_conv ON ipos_conv.id = ti_conv.responsible_position_id
+           WHERE ti_conv.task_id = t.id
+             AND tu_conv.persona_id = ?
+             AND ${unidadQueConvocaSql({ participante: "pd_conv", puestoUnico: "pos_conv", puestoDelEntregable: "ipos_conv", tarea: "t" })} = ?
+         )
+       )`
     : "";
+  const unitParams = conUnidad ? [unidad, userId, unidad] : [];
 
   const [rows] = await pool.query(
     `SELECT
@@ -458,7 +497,7 @@ export const getUserAccessibleTasksForDefinition = async (pool, userId, definiti
      ORDER BY t.start_date DESC, t.id DESC`,
     // Siete `userId`: uno por cada rama de participacion. Eran ocho hasta que el «Para:» dejo de
     // ser una de ellas (2026-08-23).
-    [definitionId, userId, userId, userId, userId, userId, userId, userId]
+    [definitionId, ...unitParams, userId, userId, userId, userId, userId, userId, userId]
   );
   return rows;
 };

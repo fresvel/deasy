@@ -134,6 +134,33 @@ Para este resolutor `unit_scope_type` **no significa nada**, como tampoco para `
 para `specific_person`: en los tres va vacío, y `ck_participantes_ambito` rechaza la fila que lo
 lleve.
 
+### Dónde lo ve quien es convocado desde otra unidad
+
+Un paso puede caerle a alguien que no es de la unidad de la tarea: la jefatura de una unidad superior
+recibe el entregable de una Carrera, y un «por cargo» con `unit_exact` lo manda a otra oficina. Esa
+persona lo encuentra en «Mis procesos» **bajo su propia unidad**, no bajo la de la tarea.
+
+La unidad desde la que se convoca un turno se deduce, de lo más firme a lo más laxo: la unidad que el
+paso declara (`participantes_declarados.unit_id`), la del puesto del convocado si hoy ocupa uno
+solo, la del puesto responsable del entregable y, al final, la de la tarea (`tasks.scope_unit_id`).
+El menú cuelga el proceso de esa unidad, y el panel, cuando la pantalla le pide una unidad, devuelve
+las tareas que **son** de ella y las de otra unidad en las que la persona tiene un turno convocado
+desde ella. Las dos consultas componen la misma expresión (`services/users/unidadQueConvoca.js`).
+
+- **No amplía lo que se ve.** Pedir el panel con una unidad devuelve siempre un subconjunto de lo
+  que devuelve sin ella, y de cada tarea sólo viajan los entregables en los que la persona
+  participa. La jefatura convocada para un entregable de la tarea no recibe los demás.
+- **Varios puestos y un paso sin unidad.** El turno no guarda desde qué puesto se convocó a la
+  persona. Quien ocupa varios puestos y es convocado como jefatura superior ve el proceso colgado
+  como si fuera de la unidad del entregable, y sólo si ahí tiene un puesto con ese cargo.
+
+:::note[Antes el panel venía vacío]
+El panel filtraba por la unidad de la tarea y el menú colgaba por la del convocado. Coinciden
+mientras el convocado es de la unidad del entregable; cuando no, el proceso aparecía en el menú con
+cero entregables y el turno no se podía responder desde «Mis procesos». Pasaba con los dos
+resolutores que convocan fuera, no sólo con `ancestor_unit_head`.
+:::
+
 :::note[De seis resolutores a tres, de seis ámbitos a cuatro, y el criterio que los mató]
 
 El criterio es del dueño y sigue vigente: **lo que la web no autora, no existe**.
