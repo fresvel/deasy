@@ -218,7 +218,16 @@
            con `LINEA_W` de ProcessGraphView. */
         width: 230px;
         background: var(--color-white);
+        /* IGUAL DE ALTA QUE EL PROCESO (dueño, 2026-12-04). Una línea que no acota nada —«cualquier
+           cargo · todas las unidades»— no escribe su segunda fila y el nodo se quedaba en 60 px
+           junto a los 89 del proceso. El alto es el de `.graph-node--proceso`, que va con `NODE_H`
+           de ProcessGraphView; el hueco que sobra queda entre el texto y el pie, que se va abajo. */
+        display: flex;
+        flex-direction: column;
+        min-height: 89px;
     }
+
+    .graph-node--linea > .graph-node__pie { margin-top: auto; }
 
     /* Plantilla: el mismo color de marca, más claro. En un punto de 8 px la luminosidad
        distingue mejor que el matiz, y así no se añade un tono nuevo a la gama. */
