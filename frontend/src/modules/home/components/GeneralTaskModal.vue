@@ -70,7 +70,7 @@
           class="deasy-control deasy-control--select"
         >
           <option :value="null" disabled>Elige una de tus plantillas…</option>
-          <option v-for="plantilla in misPlantillas" :key="plantilla.edicion_id" :value="plantilla.edicion_id">{{ rotuloDePlantilla(plantilla) }}</option>
+          <option v-for="plantilla in misPlantillas" :key="plantilla.edicion_id" :value="plantilla.edicion_id">{{ rotulosDeMisPlantillas.get(plantilla.edicion_id) }}</option>
         </select>
         <span v-if="plantillaError" class="text-theme-xs font-medium text-danger">{{ plantillaError }}</span>
         <span v-else class="text-theme-xs text-muted">{{ ayudaDePlantilla }}</span>
@@ -232,7 +232,7 @@ import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import {
   ACCEPT_DE_PLANTILLA,
   esArchivoDePlantilla,
-  rotuloDePlantilla,
+  rotulosDePlantillas,
   tienePlantilla,
 } from '@/modules/home/composables/plantillaDelEncargo.js';
 
@@ -279,6 +279,7 @@ const pasoActual = ref('documento');
 // LA PLANTILLA DEL ENCARGO LIBRE. Sólo se ofrece ahí: el entregable que se añade a una tarea de
 // otro proceso lleva la plantilla de su configuración. «Una de las mías» aparece cuando hay alguna.
 const ofrecePlantilla = computed(() => generalTaskForm.value?.mode === 'free' && !generalTaskForm.value?.itemMode);
+const rotulosDeMisPlantillas = computed(() => rotulosDePlantillas(props.misPlantillas));
 const conPlantilla = computed(() => ofrecePlantilla.value && tienePlantilla(generalTaskForm.value));
 const caminosDePlantilla = computed(() => [
   { key: 'ninguna', label: 'Sin plantilla' },

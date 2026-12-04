@@ -166,5 +166,5 @@ para que el arranque siembre el rol.
 ## 7 · La documentación, en el mismo commit
 
 Un rol nuevo cambia lo que el sitio describe: añade su fila a la tabla de roles de
-[Permisos](/complemento/permisos/) y recuenta permisos y concesiones. Hoy son **23 recursos, 67
-permisos y 80 concesiones**: 52 del Administrador, 15 del Usuario y 13 de Procesos.
+[Permisos](/complemento/permisos/) y recuenta permisos y concesiones. Hoy son **24 recursos, 71
+permisos y 84 concesiones**: 56 del Administrador, 15 del Usuario y 13 de Procesos.

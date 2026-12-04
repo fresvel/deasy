@@ -135,6 +135,7 @@ export const API_ROUTES = {
   ADMIN_SQL_TEMPLATE_ARTIFACT_PUBLISH: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/publish`,
   ADMIN_SQL_EDICION_ALCANCE_DE_PUBLICAR: (edicionId) => `${API_PREFIX}/admin/sql/ediciones/${edicionId}/alcance-de-publicar`,
   ADMIN_SQL_TEMPLATE_ARTIFACT_RETIRE: (artifactId) => `${API_PREFIX}/admin/sql/ediciones/${artifactId}/retire`,
+  ADMIN_SQL_EDICION_GENERADOR: (edicionId) => `${API_PREFIX}/admin/sql/ediciones/${edicionId}/generador`,
   ADMIN_SQL_TEMPLATE_VERSIONS: (code) => `${API_PREFIX}/admin/sql/ediciones/versions?code=${encodeURIComponent(code)}`,
   ADMIN_SQL_TEMPLATE_USE_IN_CONFIG: () => `${API_PREFIX}/admin/sql/ediciones/use-in-config`,
   ADMIN_SQL_CONFIG_ACTIVATION_DIFF: (definitionId) => `${API_PREFIX}/admin/sql/process_definitions/${definitionId}/activation-diff`,

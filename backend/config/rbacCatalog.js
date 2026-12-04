@@ -66,7 +66,14 @@ export const RESOURCE_CATALOG = [
   { code: "procesos", ambito: "configuracion", acciones: CRUD, name: "Procesos", description: "Procesos, lineas, configuraciones, vigencias y relaciones." },
   // Tuvo una accion mas, `codigo` (editar las fuentes LaTeX de una plantilla), hasta el
   // 2026-12-03: se fue con el editor de codigo (F25.P7.T12).
-  { code: "plantillas", ambito: "configuracion", acciones: CRUD, name: "Plantillas", description: "Generadores, ediciones, vinculos y los pasos y participantes declarados." },
+  { code: "plantillas", ambito: "configuracion", acciones: CRUD, name: "Plantillas", description: "Ediciones, vinculos y los pasos y participantes declarados." },
+  // LOS GENERADORES SON DEL ADMINISTRADOR (D-41, F25.P9.T12). Un generador es un servicio que produce
+  // el documento, y lo asigna quien administra el sistema; quien configura procesos sube su plantilla
+  // y no lo ve. Iba dentro de `plantillas`, que el rol Procesos tiene entero, y por eso le salian la
+  // pestaña «Generadores» y la columna «Generador». Es un recurso de configuracion que la matriz no
+  // le concede a Procesos: lo tiene solo el administrador. Respuesta del dueño (2026-12-04): «Si, es
+  // solo del admin».
+  { code: "generadores", ambito: "configuracion", acciones: CRUD, name: "Generadores de documento", description: "Los servicios que producen un documento y a que plantilla se asigna cada uno." },
   { code: "lanzamientos", ambito: "configuracion", acciones: ["leer", "crear"], name: "Lanzamientos", description: "Lanzar procesos y generar sus tareas en un periodo." },
   // Supervision de lo de TODOS. Sin `reconciliar`: la ruta se retiro (decision 4 de F33.P1.T6).
   { code: "ejecucion", ambito: "configuracion", acciones: ["leer", "editar"], name: "Ejecucion", description: "Tareas, entregables, turnos, versiones y firmas de todas las personas." },
@@ -220,8 +227,9 @@ export const TABLE_RESOURCE_MAP = {
   process_vigencias: "procesos",
   process_relations: "procesos",
   process_equivalencias: "procesos",
-  // plantillas (5)
-  generadores_de_documento: "plantillas",
+  // generadores (1): solo el administrador (F25.P9.T12)
+  generadores_de_documento: "generadores",
+  // plantillas (4)
   ediciones: "plantillas",
   vinculos: "plantillas",
   pasos_declarados: "plantillas",

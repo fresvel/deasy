@@ -331,6 +331,12 @@
                   >
                     <font-awesome-icon icon="code-branch" />
                   </AdminButton>
+                  <AppBotonImagen
+                    v-if="puedeAsignarGenerador && row?.lifecycle_state !== 'retired'"
+                    :imagen="ilustracionDeTabla('generadores_de_documento')"
+                    label="Asignar generador"
+                    @click="$emit('asignar-generador', row)"
+                  />
                 </template>
               </AdminTableActions>
             </template>
@@ -353,6 +359,12 @@ import {
 import AdminInputField from "@/modules/admin/components/forms/AdminInputField.vue";
 import AdminSelectField from "@/modules/admin/components/forms/AdminSelectField.vue";
 import AdminTableActions from "@/modules/admin/components/tables/AdminTableActions.vue";
+import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
+import { ilustracionDeTabla } from "@/shared/components/ilustraciones/index.js";
+import { puede } from "@/core/utils/accessControl.js";
+
+/* Asignar el generador es del administrador, no de quien edita la plantilla (D-41, F25.P9.T12). */
+const puedeAsignarGenerador = puede("generadores", "editar");
 
 const props = defineProps({
   /* El nombre de la tabla, para la fila superior de la barra. */
@@ -408,6 +420,7 @@ const emit = defineEmits([
   "open-record-viewer",
   "open-edit",
   "version-template",
+  "asignar-generador",
   "open-delete",
   "start-process-definition-versioning",
   "open-process-definition-activation-for-row",

@@ -3,7 +3,9 @@ import {
   ACCEPT_DE_PLANTILLA,
   esArchivoDePlantilla,
   plantillaVacia,
+  edicionesConNombreRepetido,
   rotuloDePlantilla,
+  rotulosDePlantillas,
   tienePlantilla,
 } from './plantillaDelEncargo.js';
 
@@ -40,5 +42,23 @@ describe('la plantilla de un encargo libre', () => {
       .toMatch(/^Formato de informe · Word · 4 dic 2026$/);
     expect(rotuloDePlantilla({ nombre: 'Acta', formatos: [], creada_en: null })).toBe('Acta');
     expect(rotuloDePlantilla({ nombre: 'Hoja', formatos: ['xlsx', 'otro'] })).toBe('Hoja · Excel, otro');
+  });
+});
+
+describe('dos plantillas del mismo nombre (F25.P9.T31)', () => {
+  const acta = (edicion_id, creada_en) => ({ edicion_id, nombre: 'Acta', formatos: ['pdf'], creada_en });
+  it('llevan la hora, y las demás no cambian', () => {
+    const rotulos = rotulosDePlantillas([acta(1, '2026-12-04T15:05:00Z'), acta(2, '2026-12-04T17:40:00Z'), { edicion_id: 3, nombre: 'Informe', formatos: ['docx'], creada_en: '2026-12-04T15:05:00Z' }]);
+    expect(rotulos.get(1)).not.toBe(rotulos.get(2));
+    expect(rotulos.get(1)).toMatch(/:/);
+    expect(rotulos.get(3)).toBe(rotuloDePlantilla({ nombre: 'Informe', formatos: ['docx'], creada_en: '2026-12-04T15:05:00Z' }));
+  });
+  it('subidas en el mismo minuto se distinguen por un ordinal', () => {
+    const rotulos = rotulosDePlantillas([acta(1, '2026-12-04T15:05:01Z'), acta(2, '2026-12-04T15:05:02Z')]);
+    expect(rotulos.get(1)).toMatch(/n\.º 1$/);
+    expect(rotulos.get(2)).toMatch(/n\.º 2$/);
+  });
+  it('el nombre se compara sin mayúsculas', () => {
+    expect([...edicionesConNombreRepetido([{ edicion_id: 1, nombre: 'Acta' }, { edicion_id: 2, nombre: 'acta ' }])]).toEqual([1, 2]);
   });
 });

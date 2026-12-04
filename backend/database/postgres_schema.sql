@@ -3414,6 +3414,11 @@ CREATE TABLE IF NOT EXISTS plantillas.catalogo_documental (
 -- lista «Semilla» como campo de `ediciones` y `SqlAdminService` la traia por JOIN desde
 -- aqui. La columna solo hace honesta una fachada que ya existia.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_catalogo_documental_code ON catalogo_documental (code);
+-- Las plantillas de una persona se leen por su dueño («Mis plantillas», «Una de las mías») y las de un
+-- proceso por el suyo; sin indice, cada lectura recorria la tabla entera (F25.P9.T32). Parciales:
+-- solo las personales llevan dueño, las institucionales los tienen a NULL por el CHECK de arriba.
+CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_person ON catalogo_documental (owner_person_id) WHERE owner_person_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_process ON catalogo_documental (owner_process_id) WHERE owner_process_id IS NOT NULL;
 
 
 -- ediciones = una EDICIÓN/versión de un entregable. La identidad (código, nombre, descripción),
@@ -4953,6 +4958,15 @@ CREATE OR REPLACE TRIGGER trg_ediciones_linaje_inmutable
 BEFORE UPDATE OF parent_version_id ON ediciones
 FOR EACH ROW WHEN (OLD.parent_version_id IS DISTINCT FROM NEW.parent_version_id)
 EXECUTE FUNCTION rechazar_cambio_de_linaje('parent_version_id');
+
+-- UNA EDICION NO CAMBIA DE FORMATO (F25.P9.T30). Es una version de UN formato, y de ahi sale si es
+-- institucional o personal y de quien es. Medido el 2026-12-04 (F25.P9.T24): nada lo impedia, y un
+-- `UPDATE ediciones SET catalogo_documental_id` dejaba un borrador institucional colgado del formato
+-- de una plantilla personal. Ningun escritor lo cambia: se fija al crearla.
+CREATE OR REPLACE TRIGGER trg_ediciones_formato_inmutable
+BEFORE UPDATE OF catalogo_documental_id ON ediciones
+FOR EACH ROW WHEN (OLD.catalogo_documental_id IS DISTINCT FROM NEW.catalogo_documental_id)
+EXECUTE FUNCTION rechazar_cambio_de_linaje('catalogo_documental_id');
 
 CREATE OR REPLACE TRIGGER trg_process_runs_linaje_inmutable
 BEFORE UPDATE OF source_run_id ON process_runs

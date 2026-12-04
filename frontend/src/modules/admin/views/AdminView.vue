@@ -208,7 +208,7 @@ const CATEGORIA_UI = {
   Personas:   { label: "Personas", icon: "user", description: "Personas y sus documentos, correos, teléfonos, direcciones y autoidentificación." },
   VocabularioPersona: { label: "Datos personales", icon: "user", description: "Género, estado civil, autoidentificación étnica, discapacidad y parentesco." },
   Procesos:   { label: "Procesos", icon: "check-double", description: "Procesos y sus configuraciones versionadas." },
-  Plantillas: { label: "Entregables", icon: "file", description: "Generadores, plantillas, su vínculo con cada configuración y los pasos declarados de su recorrido." },
+  Plantillas: { label: "Entregables", icon: "file", description: "Plantillas, su vínculo con cada configuración y los pasos declarados de su recorrido. El administrador ve además los generadores." },
   Tareas:     { label: "Tareas", icon: "square-check", description: "Corridas, tareas y los entregables instanciados." },
   Documentos: { label: "Documentos", icon: "file", description: "Rondas del documento, sus correcciones y sus firmas." },
   // ⚠️ AQUI HABIA UNA ENTRADA `Entrega` Y SOBRABA, mientras la que hacia falta no estaba. La categoria

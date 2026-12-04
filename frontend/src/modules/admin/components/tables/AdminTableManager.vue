@@ -8,6 +8,12 @@
       @close="hideFeedbackToast"
     />
 
+    <AsignarGeneradorModal
+      :open="Boolean(edicionParaGenerador)"
+      :edicion="edicionParaGenerador"
+      @close="edicionParaGenerador = null"
+      @asignado="edicionParaGenerador = null; fetchRows()"
+    />
     <ProcessLaunchModal
       ref="processLaunchModal"
       @notify="showFeedbackToast"
@@ -215,6 +221,7 @@
       @open-record-viewer="handleOpenRecordViewer($event, table)"
       @open-edit="openEdit"
       @version-template="openTemplateVersionDialog"
+      @asignar-generador="edicionParaGenerador = $event"
       @open-delete="openDelete"
       @start-process-definition-versioning="startProcessDefinitionVersioning"
       @open-process-definition-activation-for-row="openProcessDefinitionActivationForRow"
@@ -1150,6 +1157,7 @@ import AdminDeleteConfirmModal from "@/modules/admin/components/modals/AdminDele
 import AdminDraftArtifactModal from "@/modules/admin/components/modals/AdminDraftArtifactModal.vue";
 import AdminTemplateVersionDialog from "@/modules/admin/components/modals/AdminTemplateVersionDialog.vue";
 import ProcessLaunchModal from "@/modules/admin/components/modals/ProcessLaunchModal.vue";
+import AsignarGeneradorModal from "@/modules/admin/components/modals/AsignarGeneradorModal.vue";
 import ProcessDefinitionLaunchModal from "@/modules/admin/components/modals/ProcessDefinitionLaunchModal.vue";
 import AdminEditorModal from "@/modules/admin/components/modals/AdminEditorModal.vue";
 import AdminMainTableSection from "@/modules/admin/components/tables/AdminMainTableSection.vue";
@@ -1729,6 +1737,8 @@ const hasFkTemplateArtifactFilters = computed(() =>
 
 const isProcessDefinitionFilterTable = computed(() => props.table?.table === "process_definition_versions");
 const isTemplateArtifactsTable = computed(() => props.table?.table === "ediciones");
+// La plantilla a la que el administrador le asigna generador (F25.P9.T12); `null` = modal cerrado.
+const edicionParaGenerador = ref(null);
 const isPersonTable = computed(() => props.table?.table === "persons");
 const isUnitsTable = computed(() => props.table?.table === "units");
 // El modo grafo lo activa la pestaña hermana "Organigrama" (prop forceGraph).

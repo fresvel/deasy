@@ -11,6 +11,7 @@ import {
 import {
   parseAvailableFormats,
 } from "./artifacts.js";
+import { badRequest, conflict, notFound } from "../../../errors/HttpError.js";
 import { copyAuthoredFlowToArtifact, hasFillStepsForArtifact, readAuthoredFlowForArtifact } from "./flowRows.js";
 import { bumpSemanticVersion } from "../kernel/versioning.js";
 import {
@@ -308,6 +309,39 @@ export default class TemplateArtifactService {
     return { artifact_id: id, lifecycle_state: "retired", changed: true };
   }
 
+  // ASIGNAR EL GENERADOR (D-41, F25.P9.T12). Una plantilla subida nace sin generador; el generador
+  // aparece cuando existe un servicio que produce el documento y el administrador se lo asigna.
+  // `null` lo quita. No cambia el contenido de la edición —quién produce el PDF no es lo que la
+  // edición dice—, así que vale en borrador y publicada; una retirada ya no produce nada.
+  async asignarGenerador(artifactId, generadorId) {
+    this.ensurePool();
+    const id = Number(artifactId);
+    const artifact = await this._getByKeys("ediciones", { id });
+    if (!artifact) {
+      throw notFound("La plantilla seleccionada no existe.");
+    }
+    if (String(artifact.lifecycle_state || "") === "retired") {
+      throw conflict("La plantilla está retirada: ya no produce documentos y no se le asigna generador.");
+    }
+    const nuevo = generadorId === null || generadorId === undefined || generadorId === "" ? null : Number(generadorId);
+    if (nuevo !== null) {
+      if (!Number.isInteger(nuevo) || nuevo <= 0) {
+        throw badRequest("Generador inválido.");
+      }
+      const [filas] = await this.pool.query(
+        `SELECT is_active FROM generadores_de_documento WHERE id = ? LIMIT 1`,
+        [nuevo]
+      );
+      if (!filas?.length) {
+        throw notFound("El generador seleccionado no existe.");
+      }
+      if (!Number(filas[0].is_active)) {
+        throw conflict("El generador seleccionado está inactivo.");
+      }
+    }
+    await this.pool.query(`UPDATE ediciones SET generador_id = ? WHERE id = ?`, [nuevo, id]);
+    return { artifact_id: id, generador_id: nuevo };
+  }
 
   // Crea una nueva versión (storage_version semver) clonando un artifact existente. Nace inactiva
   // (is_active=0): el gestor la activa cuando esté lista. El nivel de cambio (patch/minor/major) lo elige

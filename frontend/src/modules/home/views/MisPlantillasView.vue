@@ -41,7 +41,7 @@
             <component :is="ilustracionDe(imagenDePlantilla(plantilla))" class="deasy-fila-imagen__imagen" aria-hidden="true" />
             <div class="deasy-fila-imagen__texto">
               <span class="deasy-fila-imagen__nombre" :title="plantilla.nombre">{{ plantilla.nombre }}</span>
-              <span class="deasy-fila-imagen__detalle" :title="detalleDePlantilla(plantilla)">{{ detalleDePlantilla(plantilla) }}</span>
+              <span class="deasy-fila-imagen__detalle" :title="detalleDePlantilla(plantilla, { conHora: repetidas.has(plantilla.edicion_id) })">{{ detalleDePlantilla(plantilla, { conHora: repetidas.has(plantilla.edicion_id) }) }}</span>
             </div>
             <div class="deasy-fila-imagen__acciones">
               <AppBotonImagen :imagen="ilustracionDe('descargar')" label="Descargar" :disabled="ocupada === plantilla.edicion_id" @click="descargar(plantilla)" />
@@ -64,7 +64,7 @@
               <component :is="ilustracionDe(imagenDePlantilla(plantilla))" class="deasy-fila-imagen__imagen" aria-hidden="true" />
               <div class="deasy-fila-imagen__texto">
                 <span class="deasy-fila-imagen__nombre" :title="plantilla.nombre">{{ plantilla.nombre }}</span>
-                <span class="deasy-fila-imagen__detalle" :title="detalleDePlantilla(plantilla)">{{ detalleDePlantilla(plantilla) }}</span>
+                <span class="deasy-fila-imagen__detalle" :title="detalleDePlantilla(plantilla, { conHora: repetidas.has(plantilla.edicion_id) })">{{ detalleDePlantilla(plantilla, { conHora: repetidas.has(plantilla.edicion_id) }) }}</span>
               </div>
               <div class="deasy-fila-imagen__acciones">
                 <AppBotonImagen :imagen="ilustracionDe('descargar')" label="Descargar" :disabled="ocupada === plantilla.edicion_id" @click="descargar(plantilla)" />
@@ -159,6 +159,7 @@ import { guardarBlob } from "@/shared/utils/descarga.js";
 import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService";
 import { useMisPlantillas } from "@/modules/home/composables/useMisPlantillas.js";
+import { edicionesConNombreRepetido } from "@/modules/home/composables/plantillaDelEncargo.js";
 import {
   LARGO_DEL_NOMBRE,
   avisoDeRetiro,
@@ -175,6 +176,8 @@ const { plantillas, grupos, cargando, error, aviso, ocupada, cargar, descargar, 
   userId: currentUserId,
   guardar: guardarBlob
 });
+// Las del mismo nombre llevan la hora en su detalle (F25.P9.T31).
+const repetidas = computed(() => edicionesConNombreRepetido(plantillas.value));
 
 const porRenombrar = ref(null);
 const nombreNuevo = ref("");

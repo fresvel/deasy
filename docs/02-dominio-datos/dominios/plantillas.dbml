@@ -26,6 +26,11 @@ Table "catalogo_documental" {
   "owner_process_id" int4 [note: '''El proceso al que pertenece una plantilla PERSONAL, junto a su dueño (`owner_person_id`). Solo la lleva la personal, que no puede tener vinculo; una institucional la tiene vacia y su proceso lo dicen sus vinculos. Lo impone el CHECK de la tabla. No es la columna del mismo nombre que se retiro en el frente 23: aquella la llevaban todas y repetia al vinculo.''']
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
+  Indexes {
+    owner_person_id [type: btree, name: "idx_catalogo_documental_owner_person"]
+    owner_process_id [type: btree, name: "idx_catalogo_documental_owner_process"]
+  }
+
   Note: '''El ENTREGABLE como identidad estable (el \'libro\'). Sus versiones son `ediciones` (las \'ediciones\'): la identidad vive aquí y sólo aquí.'''
 }
 

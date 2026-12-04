@@ -192,6 +192,11 @@ export class AdminSqlService {
     return this.httpClient.patch(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_PUBLISH(artifactId));
   }
 
+  // Sólo el administrador (`generadores.editar`). `null` quita el generador (D-41, F25.P9.T12).
+  asignarGenerador(edicionId, generadorId) {
+    return this.httpClient.patch(API_ROUTES.ADMIN_SQL_EDICION_GENERADOR(edicionId), { generador_id: generadorId });
+  }
+
   retireTemplateArtifact(artifactId) {
     return this.httpClient.patch(API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_RETIRE(artifactId));
   }

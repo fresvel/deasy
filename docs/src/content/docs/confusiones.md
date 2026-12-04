@@ -12,7 +12,7 @@ Esta lista ahorra horas. Son incoherencias reales del repositorio, verificadas.
 
 3.  **`amqplib` esta en `package.json` pero no se importa en ningun sitio.** Es una dependencia muerta: la integración real con RabbitMQ es por su API HTTP de gestion.
 
-4.  **`sqlTables.js` declara campos de `ediciones` que ya no son columnas de esa tabla** (`template_code`, `display_name`, `description`, `template_scope`, `owner_person_id`, `owner_process_id`). **No es un bug**: `SqlAdminService` los rutea por JOIN a `catalogo_documental`, exponiendolos con los mismos nombres (`d.code AS template_code`). Es una fachada deliberada. Ojo: **`generador_id` ya NO es parte de esa fachada** — estaba en la lista hasta el frente 23 y hoy es columna física de `ediciones`, que era el sitio al que la fachada apuntaba.
+4.  **`sqlTables.js` declara campos de `ediciones` que ya no son columnas de esa tabla** (`template_code`, `display_name`, `description`, `template_scope`, `owner_person_id`, `owner_process_id`). **No es un bug**: `SqlAdminService` los rutea por JOIN a `catalogo_documental`, exponiendolos con los mismos nombres (`d.code AS template_code`). Es una fachada deliberada. **Pero sólo para leer**: `update()` escribe en `ediciones`, y editarlos devolvía el error crudo de PostgreSQL (medido el 2026-12-04, F25.P9.T24). Desde F25.P9.T29 los seis son de sólo lectura en esa fachada; se editan por el modal de la plantilla y por renombrar la personal. Ojo: **`generador_id` ya NO es parte de esa fachada** — estaba en la lista hasta el frente 23 y hoy es columna física de `ediciones`, que era el sitio al que la fachada apuntaba.
 
 5.  **“Entregable” significa dos cosas** según el contexto: `task_items` (la instancia) y `catalogo_documental` (la identidad de la plantilla).
 

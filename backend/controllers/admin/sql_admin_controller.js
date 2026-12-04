@@ -164,6 +164,16 @@ export const retireTemplateArtifact = async (req, res) => {
   }
 };
 
+// `generador_id: null` lo quita. El permiso (`generadores.editar`) lo pone el router.
+export const asignarGeneradorDePlantilla = async (req, res) => {
+  try {
+    const result = await service().asignarGenerador(req.params.id, req.body?.generador_id ?? null);
+    res.json(result);
+  } catch (error) {
+    res.status(error.statusCode || 400).json({ message: error.message });
+  }
+};
+
 export const getTemplateVersions = async (req, res) => {
   try {
     const result = await service().getTemplateVersions(req.query?.code);

@@ -570,6 +570,7 @@ export default class SqlAdminService {
   retirePriorPublishedSiblings(...args) { return this.templateArtifact.retirePriorPublishedSiblings(...args); }
   publishTemplateArtifact(...args) { return this.templateArtifact.publishTemplateArtifact(...args); }
   retireTemplateArtifact(...args) { return this.templateArtifact.retireTemplateArtifact(...args); }
+  asignarGenerador(...args) { return this.templateArtifact.asignarGenerador(...args); }
   createTemplateArtifactVersion(...args) { return this.templateArtifact.createTemplateArtifactVersion(...args); }
   getNextStorageVersionForTemplateCode(...args) { return this.templateArtifact.getNextStorageVersionForTemplateCode(...args); }
 

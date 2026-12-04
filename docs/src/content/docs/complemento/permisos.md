@@ -41,7 +41,7 @@ instalada, cómo se asigna y qué pruebas cambian— está en la guía
 created_at · updated_at`, idénticos—, y `permissions` los cruza. **Ya no es el producto cartesiano:
 cada recurso declara sólo sus acciones**, y la siembra crea sólo esos permisos.
 
-Medido en la base sembrada el 2026-12-03: **23 recursos, 10 acciones, 67 permisos**. Las acciones son
+Medido en la base sembrada el 2026-12-04: **24 recursos, 10 acciones, 71 permisos**. Las acciones son
 `leer` · `crear` · `editar` · `borrar` · `firmar` · `pedir` · `escribir` · `vincular` ·
 `redactar` · `publicar`. Los recursos son de dos clases:
 
@@ -56,12 +56,13 @@ Medido en la base sembrada el 2026-12-03: **23 recursos, 10 acciones, 67 permiso
 | `firmas` | leer, firmar, pedir | Firmar, validar, el lote, el centro de firmas, el recorrido y los certificados propios |
 | `chat` | leer, escribir | Las conversaciones en las que se participa |
 
-**La configuración, por área** (17). Cada área será un rol propio (D-23).
+**La configuración, por área** (18). Cada área será un rol propio (D-23).
 
 | Recurso | Acciones | Tablas del editor de `/admin` |
 |---|---|---|
 | `procesos` | leer, crear, editar, borrar | 7: procesos, líneas, configuraciones, vigencias, relaciones, equivalencias |
-| `plantillas` | leer, crear, editar, borrar | 5: generadores, ediciones, vínculos, pasos y participantes declarados |
+| `plantillas` | leer, crear, editar, borrar | 4: ediciones, vínculos, pasos y participantes declarados |
+| `generadores` | leer, crear, editar, borrar | `generadores_de_documento`, la columna `ediciones.generador_id` y asignarlo a una plantilla. Sólo el Administrador (D-41, F25.P9.T12) |
 | `lanzamientos` | leer, crear | `process_runs`; lanzar y generar tareas |
 | `ejecucion` | leer, editar | 8: lo de **todos**: tareas, entregables, tenencias, recorridos, turnos, versiones, subidas y firmas |
 | `estructura` | leer, crear, editar, borrar | 11: unidades, tipos, relaciones, vigencias, equivalencias y actos |
@@ -90,7 +91,7 @@ fuentes LaTeX de una plantilla, hasta el 2026-12-03: se retiró con el editor de
 :::
 
 **Ya no hay comodín.** La acción `manage` desapareció con el catálogo viejo. `RbacService` reconoce
-al administrador por el **código** de su rol (`isAdmin`) y le da los **52 permisos que el catálogo
+al administrador por el **código** de su rol (`isAdmin`) y le da los **56 permisos que el catálogo
 declara** para los recursos de configuración, aunque alguien se los quite al rol en la base; **ni uno
 más**: una acción que su recurso no declara —`ejecucion.crear`, `ejecucion.borrar`,
 `datos_sensibles.crear`— no la tiene nadie, tampoco él (F33.P4.T4; hasta entonces `isAdmin` valía por
@@ -122,11 +123,11 @@ de `/admin` lo enseña de sólo lectura. Hasta el 2026-12-01 `/setup` contaba ad
 texto `AdminSistema`.
 
 `role_permissions` es la tabla-join, con `uq_role_permissions (role_id, permission_id)`. En la base
-sembrada son **80 filas** repartidas en 3 roles (medido el 2026-12-03, tras F33.P2.T7):
+sembrada son **84 filas** repartidas en 3 roles (medido el 2026-12-04, con `generadores` aparte):
 
 | Código | Nombre | Permisos | Qué tiene |
 |---|---|:--:|---|
-| `administrador` | Administrador | **52** | Toda la configuración (los 17 recursos con todas sus acciones) y nada de lo propio |
+| `administrador` | Administrador | **56** | Toda la configuración (los 18 recursos con todas sus acciones) y nada de lo propio |
 | `usuario` | Usuario | 15 | Sólo lo propio: `mi_cuenta`, `mi_dossier`, `mis_tareas`, `mis_documentos`, `firmas`, `chat` |
 | `procesos` | Procesos | 13 | `procesos` y `plantillas`, `lanzamientos`, y `leer` de `estructura`, `puestos` y `calendario` |
 

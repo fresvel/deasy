@@ -71,12 +71,12 @@ describe("el catalogo de D-24 y D-25", () => {
   });
 
   it("23 recursos: 6 propios y 17 de configuracion", () => {
-    assert.equal(RESOURCE_CATALOG.length, 23);
+    assert.equal(RESOURCE_CATALOG.length, 24);
     assert.deepEqual(
       RESOURCE_CATALOG.filter((r) => r.ambito === "propio").map((r) => r.code),
       ["mi_cuenta", "mi_dossier", "mis_tareas", "mis_documentos", "firmas", "chat"]
     );
-    assert.equal(RESOURCE_CATALOG.filter((r) => r.ambito === "configuracion").length, 17);
+    assert.equal(RESOURCE_CATALOG.filter((r) => r.ambito === "configuracion").length, 18);
   });
 
   it("cada recurso declara SOLO sus acciones, y todas existen: 67 permisos, no recursos × acciones", () => {
@@ -84,8 +84,14 @@ describe("el catalogo de D-24 y D-25", () => {
       assert.ok(recurso.acciones.length > 0, recurso.code);
       for (const accion of recurso.acciones) assert.ok(TODAS.includes(accion), `${recurso.code}.${accion}`);
     }
-    assert.equal(PERMISSION_CATALOG.length, 67);
-    assert.equal(new Set(PERMISSION_CATALOG.map((p) => p.code)).size, 67);
+    assert.equal(PERMISSION_CATALOG.length, 71);
+    assert.equal(new Set(PERMISSION_CATALOG.map((p) => p.code)).size, 71);
+  });
+
+  it("los generadores son solo del administrador (D-41, F25.P9.T12)", () => {
+    assert.equal(TABLE_RESOURCE_MAP.generadores_de_documento, "generadores");
+    assert.equal(RESOURCE_CATALOG.find((r) => r.code === "generadores").ambito, "configuracion");
+    assert.equal(ROLE_PERMISSION_MATRIX.procesos.generadores, undefined, "el rol Procesos no los tiene");
   });
 
   it("ejecucion no tiene reconciliar (decision 4) y plantillas ya no tiene codigo (F25.P7.T12)", () => {
@@ -102,9 +108,9 @@ describe("el catalogo de D-24 y D-25", () => {
     }
   });
 
-  it("Administrador toda la configuracion (52); Usuario solo lo propio (15); Procesos lo de D-25 (13)", () => {
+  it("Administrador toda la configuracion (56, con generadores); Usuario solo lo propio (15); Procesos lo de D-25 (13)", () => {
     const cuantas = (rol) => Object.values(ROLE_PERMISSION_MATRIX[rol]).flat().length;
-    assert.equal(cuantas("administrador"), 52);
+    assert.equal(cuantas("administrador"), 56);
     assert.equal(cuantas("usuario"), 15);
     assert.equal(cuantas("procesos"), 13);
     assert.deepEqual(

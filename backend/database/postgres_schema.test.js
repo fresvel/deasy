@@ -1152,3 +1152,16 @@ test("ninguna consulta del backend une un entregable con `vinculos` por su cuent
     "la edicion y el modo de un entregable salen de la vista `plantilla_del_entregable`"
   );
 });
+
+// F25.P9.T30 y T32: medidos en F25.P9.T24.
+test("una edicion no cambia de formato: el disparador vigila catalogo_documental_id", () => {
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_ediciones_formato_inmutable\s+BEFORE UPDATE OF catalogo_documental_id ON ediciones\s+FOR EACH ROW WHEN \(OLD\.catalogo_documental_id IS DISTINCT FROM NEW\.catalogo_documental_id\)/
+  );
+});
+
+test("las plantillas personales se leen por su dueño con indice", () => {
+  assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_person ON catalogo_documental \(owner_person_id\)/);
+  assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_process ON catalogo_documental \(owner_process_id\)/);
+});

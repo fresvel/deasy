@@ -14,6 +14,7 @@ import {
 } from "../dominios/organizacion/index.js";
 import {
   getSqlMeta,
+  asignarGeneradorDePlantilla,
   getOperationStats,
   downloadTemplateArtifactArchive,
   createTemplateArtifactDraft,
@@ -101,6 +102,8 @@ router.post("/ediciones/:id/version", requireSqlAdminPermission({ resource: "pla
 router.get("/ediciones/:id/alcance-de-publicar", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getAlcanceDePublicar);
 router.patch("/ediciones/:id/publish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), publishTemplateArtifact);
 router.patch("/ediciones/:id/retire", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), retireTemplateArtifact);
+// Asignar el generador es del administrador, no de quien edita la plantilla (D-41, F25.P9.T12).
+router.patch("/ediciones/:id/generador", requireSqlAdminPermission({ resource: "generadores", action: "editar" }), asignarGeneradorDePlantilla);
 router.get("/ediciones/versions", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateVersions);
 router.post("/ediciones/use-in-config", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), useTemplateVersionInConfig);
 router.post("/ediciones/guided-update", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), startGuidedTemplateUpdate);

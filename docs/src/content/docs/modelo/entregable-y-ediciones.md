@@ -62,6 +62,7 @@ entregable**. Publicar una edición retira automáticamente la anterior.
 | `lifecycle_state` cerrado | `CHECK` con los tres valores, y **nace en `draft`** por defecto |
 | la versión no se repite | `uq_ediciones_storage (catalogo_documental_id, storage_version)` |
 | la versión **tiene forma de semver** | `CHECK` de tres segmentos: `1.0.0` sí, `1.0` y `v2` no |
+| una edición **no cambia de formato** | `trg_ediciones_formato_inmutable`: `catalogo_documental_id` se fija al crearla (F25.P9.T30) |
 
 El `draft` por defecto es el que falla cerrado: un `INSERT` despistado deja una fila que el control
 de activación **rechaza**, en vez de una plantilla publicada que nunca pasó por él.
@@ -189,7 +190,9 @@ El catálogo `generadores_de_documento` dice **quién produce** un documento, y 
 en `generador_id`. **Una plantilla nace sin generador**: nadie le produce el documento, la persona
 trabaja el archivo y sube el resultado. El generador aparece el día que existe un servicio que
 ofrece la página web para producirlo: el administrador lo registra en el catálogo y lo asigna a la
-edición.
+edición, con «Asignar generador» en la fila de la plantilla (`PATCH /ediciones/:id/generador`).
+Las dos cosas son del recurso `generadores`, que sólo tiene el Administrador: quien configura
+procesos no ve ni la pestaña «Generadores» ni la columna «Generador» (F25.P9.T12).
 
 **El catálogo nace vacío.** El arranque no registra ningún generador ni sube nada al almacén.
 

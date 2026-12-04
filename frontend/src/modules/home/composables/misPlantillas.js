@@ -30,11 +30,12 @@ export const usoDePlantilla = (plantilla) => {
   return cuantos === 1 ? 'La usa 1 entregable' : `La usan ${cuantos} entregables`;
 };
 
-/** La segunda línea de la fila: formato · proceso · fecha · uso. */
-export const detalleDePlantilla = (plantilla) => [
+/** La segunda línea de la fila: formato · proceso · fecha · uso. Con `conHora`, la fecha lleva la
+    hora: dos plantillas del mismo nombre se distinguen por ella (F25.P9.T31). */
+export const detalleDePlantilla = (plantilla, { conHora = false } = {}) => [
   formatoDePlantilla(plantilla),
   plantilla?.proceso,
-  formatearFecha(plantilla?.creada_en, 'diaMesAnio', { vacio: '' }),
+  formatearFecha(plantilla?.creada_en, conHora ? 'diaMesAnioHora' : 'diaMesAnio', { vacio: '' }),
   usoDePlantilla(plantilla),
 ].filter(Boolean).join(' · ');
 
