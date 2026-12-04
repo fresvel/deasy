@@ -52,8 +52,18 @@ export const acotacionDeLaLinea = (linea) => {
   return partes.join(" · ");
 };
 
-// Una línea con fecha de fin ya no obliga a nadie: la obligación pasó a su sucesora o se acabó.
-export const lineaRetirada = (linea) => Boolean(linea?.effective_to);
+// Una línea cuya fecha de fin YA LLEGÓ no obliga a nadie: la obligación pasó a su sucesora o se
+// acabó. Una con fin FUTURO sigue rigiendo hasta ese día. Hasta el 2026-12-04 bastaba con tener
+// fecha de fin, y una línea que terminaba el 20 salía «Retirada» el 4. El día de fin cuenta como
+// retirada: al retirar hoy, la línea deja de repartir hoy.
+const hoyLocal = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+export const lineaRetirada = (linea, hoy = hoyLocal()) => {
+  const fin = String(linea?.effective_to || "").slice(0, 10);
+  return Boolean(fin) && fin <= hoy;
+};
 
 // EL ESTADO DE LA LÍNEA, CON LAS MISMAS PALABRAS QUE EL PROCESO (dueño, 2026-12-04). Un proceso es
 // borrador, vigente o suprimido, y su color sale de `tonoVigencia`; la línea usa ese diccionario y
