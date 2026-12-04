@@ -189,31 +189,20 @@ test("no vuelve `template_seeds`: la tabla sigue, con otro nombre y otro signifi
   assert.doesNotMatch(SIN_COMENTARIOS, /template_seeds/);
 });
 
-test("`generadores_de_documento` es el catalogo, y su `tipo` es un CHECK y no texto libre", () => {
-  // Era `template_seeds.seed_type VARCHAR(40)`. El catalogo nuevo no admite un tipo inventado.
+test("`generadores_de_documento` no lleva tipo ni rutas de paquete: un generador es un servicio", () => {
+  // Tuvo `tipo` (latex | servicio), `source_path` y `preview_path` hasta el 2026-12-03: se fueron
+  // con la semilla LaTeX. Queda `destino`, que es a quien se le pide el documento, y es opcional.
   const create = SCHEMA.slice(
     SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS generadores_de_documento")
   ).split(");")[0];
   assert.ok(create.includes("generadores_de_documento"), "la tabla debe existir");
-  const tipos = create.match(/tipo IN \(([^)]+)\)/);
-  assert.ok(tipos, "tipo debe llevar su CHECK");
-  assert.deepEqual(
-    tipos[1].split(",").map((v) => v.trim().replace(/'/g, "")),
-    ["latex", "servicio"]
-  );
-});
-
-test("`source_path` y `destino` son las dos mitades excluyentes, y las dos son NULL", () => {
-  // Un generador `latex` trae paquete y no llama a nadie; uno `servicio`, al contrario. Ninguna de
-  // las dos puede ser obligatoria sin romper la otra mitad del catalogo.
-  const create = SCHEMA.slice(
-    SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS generadores_de_documento")
-  ).split(");")[0];
-  for (const columna of ["source_path", "destino"]) {
-    const linea = create.split("\n").find((l) => l.trim().startsWith(columna));
-    assert.ok(linea, `${columna} debe existir`);
-    assert.doesNotMatch(linea, /NOT NULL/);
+  const columnas = create.split("\n").map((l) => l.trim().split(/\s+/)[0]);
+  for (const retirada of ["tipo", "source_path", "preview_path"]) {
+    assert.ok(!columnas.includes(retirada), `${retirada} no debe volver`);
   }
+  const destino = create.split("\n").find((l) => l.trim().startsWith("destino"));
+  assert.ok(destino, "destino debe existir");
+  assert.doesNotMatch(destino, /NOT NULL/);
 });
 
 test("quien produce el PDF lo declara la EDICION, y apunta al catalogo", () => {

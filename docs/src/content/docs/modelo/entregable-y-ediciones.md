@@ -154,15 +154,12 @@ trabaja el archivo y sube el resultado. El generador aparece el día que existe 
 ofrece la página web para producirlo: el administrador lo registra en el catálogo y lo asigna a la
 edición.
 
-**El catálogo nace vacío.** El arranque no registra ningún generador ni sube nada al almacén. Su
-`tipo` tiene `CHECK` con dos valores:
+**El catálogo nace vacío.** El arranque no registra ningún generador ni sube nada al almacén.
 
-- **`servicio`** — un servicio programado que devuelve el PDF, al que se llama por su `destino`
-  (nombre de cola o URL de endpoint). Es el valor por defecto y el que llevará un generador que el
-  administrador registre.
-- **`latex`** — el valor sigue en el `CHECK`, con su columna `source_path` para el prefijo de un
-  paquete en el almacén. Ninguna fila lo usa: el arranque dejó de registrar el generador LaTeX el
-  2026-12-03.
+**Un generador es siempre un servicio**: un servicio programado que devuelve el documento, al que
+se llama por su `destino` (nombre de cola o URL de endpoint). La tabla no lleva columna de tipo.
+La tuvo, con dos valores, junto a dos rutas del paquete LaTeX; las tres se retiraron el 2026-12-03
+con la semilla, porque una columna que toma el mismo valor en todas las filas no dice nada.
 
 Una edición puede además no tener archivos. La plantilla del «Proceso por defecto», «Documento
 libre», es una edición publicada con `generador_id` vacío,
@@ -233,10 +230,7 @@ erDiagram
     varchar code
     varchar nombre
     varchar description
-    text tipo "latex, servicio -- con CHECK"
-    varchar destino "cola o endpoint -- nulo si es latex"
-    varchar source_path "paquete de partida -- nulo si es servicio"
-    varchar preview_path "vista previa"
+    varchar destino "cola o endpoint del servicio"
     smallint is_active
     timestamp created_at
   }

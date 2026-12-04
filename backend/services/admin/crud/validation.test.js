@@ -404,28 +404,12 @@ test("unit_relations solo compara padre e hija cuando llegan las dos", () => {
   assert.doesNotThrow(() => validateTableRules("unit_relations", {}));
 });
 
-test("generadores_de_documento exige la IDENTIDAD siempre, y el paquete solo al tipo latex", () => {
-  // La regla vieja (`seedCodeAndSourcePath`) exigia codigo + ruta fuente a todo el catalogo, porque
-  // todo el catalogo era una semilla con paquete. Un generador `servicio` no tiene paquete: tiene
-  // `destino`. Asi que la ruta fuente se exige por TIPO, y la identidad sigue siendo obligatoria.
+test("generadores_de_documento exige su IDENTIDAD, y nada mas", () => {
   throwsWith(() => validateTableRules("generadores_de_documento", {}), "codigo y el nombre");
   throwsWith(() => validateTableRules("generadores_de_documento", { code: "x" }), "codigo y el nombre");
   throwsWith(() => validateTableRules("generadores_de_documento", { nombre: "N" }), "codigo y el nombre");
-  // Sin `tipo` se asume `latex`, que es lo que hoy hay en el catalogo: la ruta fuente se sigue exigiendo.
-  throwsWith(
-    () => validateTableRules("generadores_de_documento", { code: "x", nombre: "N" }),
-    "ruta fuente"
-  );
-  throwsWith(
-    () => validateTableRules("generadores_de_documento", { code: "x", nombre: "N", tipo: "latex" }),
-    "ruta fuente"
-  );
-  // Un servicio NO necesita paquete.
   assert.doesNotThrow(
-    () => validateTableRules("generadores_de_documento", { code: "x", nombre: "N", tipo: "servicio" })
-  );
-  assert.doesNotThrow(
-    () => validateTableRules("generadores_de_documento", { code: "x", nombre: "N", source_path: "y" })
+    () => validateTableRules("generadores_de_documento", { code: "x", nombre: "N" })
   );
 });
 

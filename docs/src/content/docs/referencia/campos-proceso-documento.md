@@ -265,10 +265,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `code` | varchar(180) | sí | — | — |
 | `nombre` | varchar(180) | sí | — | — |
 | `description` | varchar(255) | no | — | — |
-| `tipo` | text | sí | — | `latex` · `servicio` |
 | `destino` | varchar(255) | no | — | — |
-| `source_path` | varchar(255) | no | — | — |
-| `preview_path` | varchar(255) | no | — | — |
 | `is_active` | smallint | sí | — | — |
 | `created_at` | timestamp | sí | — | — |
 
@@ -325,6 +322,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `vinculo_id` | int | sí | `vinculos.id` · impide borrar | — |
 | `origin_kind` | text | sí | — | `process_defined` · `user_added` |
 | `title` | varchar(180) | no | — | — |
+| `instructions` | text | no | — | — |
 | `sort_order` | int | sí | — | — |
 | `created_by_person_id` | int | no | `persons.id` · impide borrar | — |
 | `source_task_item_id` | int | no | `task_items.id` · impide borrar | — |
@@ -513,4 +511,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 308 columnas · 77 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 306 columnas · 77 referencias.** Leídas del catálogo de PostgreSQL.

@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 393 columnas · 106 claves ajenas · 10 diagramas.**
+**43 tablas · 390 columnas · 106 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -359,7 +359,7 @@ erDiagram
 
 ## Lo que se declara (2 de 2)
 
-**6 tablas** · 47 columnas · 8 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, que salen como caja vacía.
+**6 tablas** · 44 columnas · 8 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -408,10 +408,7 @@ erDiagram
     varchar code UK
     varchar nombre
     varchar description
-    text tipo
     varchar destino
-    varchar source_path
-    varchar preview_path
     smallint is_active
     timestamp created_at
   }

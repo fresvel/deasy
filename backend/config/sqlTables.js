@@ -931,23 +931,12 @@ export const SQL_TABLES = [
       { name: "code", label: "Codigo", type: "text", required: true },
       { name: "nombre", label: "Nombre", type: "text", required: true },
       { name: "description", label: "Descripcion", type: "textarea" },
-      {
-        name: "tipo",
-        label: "Tipo",
-        type: "select",
-        options: ["latex", "servicio"],
-        defaultValue: "servicio"
-      },
-      // Las dos mitades excluyentes del catalogo: `source_path` es del paquete latex, `destino` del
-      // servicio. Ninguna es `required`, porque exigirla rompe la otra mitad; lo que si se exige, y
-      // por tipo, lo comprueba `generadorIdentityAndSource` (`crud/validation.js`).
+      // Un generador es siempre un servicio: `destino` es a quien se le pide el documento.
       { name: "destino", label: "Destino (cola o endpoint)", type: "text" },
-      { name: "source_path", label: "Ruta fuente", type: "text" },
-      { name: "preview_path", label: "Ruta preview", type: "text" },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
-    searchFields: ["code", "nombre", "tipo", "destino"]
+    searchFields: ["code", "nombre", "destino"]
   },
   {
     table: "ediciones",

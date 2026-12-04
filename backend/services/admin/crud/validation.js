@@ -195,20 +195,12 @@ const documentVersionNumberAndStatus = (candidate) => {
   }
 };
 
-// EL CATALOGO DE GENERADORES (frente 23, F3.1). Era `seedCodeAndSourcePath`, y exigia `seed_code` +
-// `source_path` porque TODO generador era una semilla con su paquete en el almacén.
-//
-// Ya no: un generador de tipo `servicio` no tiene paquete, tiene `destino` (cola o endpoint). Asi que
-// lo obligatorio pasa a ser el par IDENTIDAD —`code` + `nombre`— y la ruta fuente se exige SOLO al
-// tipo que la usa. Es la misma regla de antes aplicada a la mitad del catalogo a la que sigue
-// aplicando, no una relajacion: un generador latex sin `source_path` no puede crear una plantilla,
-// y por eso se sigue rechazando.
-const generadorIdentityAndSource = (candidate) => {
+// EL CATALOGO DE GENERADORES. Lo obligatorio es su IDENTIDAD, `code` + `nombre`. Hasta el
+// 2026-12-03 exigia ademas la ruta fuente a los de tipo latex; el tipo y la ruta se fueron con la
+// semilla, y un generador es siempre un servicio.
+const generadorIdentity = (candidate) => {
   if (!candidate.code || !candidate.nombre) {
     throw new Error("Debes registrar el codigo y el nombre del generador.");
-  }
-  if (String(candidate.tipo || "latex") === "latex" && !candidate.source_path) {
-    throw new Error("Un generador de tipo latex necesita la ruta fuente de su paquete.");
   }
 };
 
@@ -318,7 +310,7 @@ const TABLE_RULES = {
     documentVersionNumberAndStatus,
   ],
   generadores_de_documento: [
-    generadorIdentityAndSource,
+    generadorIdentity,
   ],
   ediciones: [
     requires(["base_object_prefix", "Debes registrar el prefijo base del artifact."]),

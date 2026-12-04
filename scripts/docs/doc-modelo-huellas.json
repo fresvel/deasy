@@ -501,7 +501,7 @@
     ]
   },
   "generadores_de_documento": {
-    "huella": "82d7b52a4bef2c3c",
+    "huella": "1423e1d6164e507e",
     "paginas": [
       "datos/index.md",
       "datos/modos-y-plantillas.md",
@@ -1029,11 +1029,13 @@
       "modelo/disparo.md",
       "modelo/documento.md",
       "modelo/entregable-concreto.md",
+      "modelo/entregable-y-ediciones.md",
       "modelo/flujo-de-entrega.md",
       "modelo/lo-que-no-cierra.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md",
+      "modelo/siembra.md",
       "modelo/tenencias-y-relevo.md",
       "modelo/vinculo.md",
       "modelo/vocabularios-de-estado.md",

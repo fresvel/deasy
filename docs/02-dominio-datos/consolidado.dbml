@@ -666,10 +666,7 @@ Table "generadores_de_documento" {
   "code" varchar(180) [unique, not null]
   "nombre" varchar(180) [not null]
   "description" varchar(255)
-  "tipo" text [not null, check: `tipo = ANY (ARRAY['latex'::text, 'servicio'::text])`, default: 'servicio']
   "destino" varchar(255) [note: '''A quien se le pide el PDF: nombre de cola o URL de endpoint. NULL para `latex`, que no llama a nadie. Es texto libre y no dos columnas a proposito: hoy no hay ni un consumidor, y partirla antes de saber como se invoca seria inventar la forma del contrato por adelantado.''']
-  "source_path" varchar(255)
-  "preview_path" varchar(255)
   "is_active" int2 [not null, default: 1]
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
