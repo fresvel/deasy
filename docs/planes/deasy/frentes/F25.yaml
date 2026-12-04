@@ -24,3 +24,6 @@ fases:
   P7:
     titulo: 'El generador: quién produce el PDF'
     etapa: cambio
+  P8:
+    titulo: Retirar una línea
+    etapa: cambio
