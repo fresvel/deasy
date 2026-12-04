@@ -60,21 +60,23 @@ tipo. Las cifras, con su alcance dicho, porque mezclarlos es fácil:
 | | |
 |---|---|
 | Tablas de la cadena, las que dibuja el [mapa completo](/modelo/mapa-completo/) | **43** |
-| Columnas de esas 43 | **387** |
-| Claves foráneas **entre** esas 43 | **99** |
-| Claves foráneas **declaradas en** esas 43 | **104** |
+| Columnas de esas 43 | **394** |
+| Claves foráneas **entre** esas 43 | **103** |
+| Claves foráneas **declaradas en** esas 43 | **109** |
 | Tablas del esquema entero (con chat, empleo y dossier) | **98** |
-| Claves foráneas del esquema entero | **185** |
-| Restricciones `CHECK` del esquema entero | **91** |
+| Claves foráneas del esquema entero | **190** |
+| Restricciones `CHECK` del esquema entero | **109** |
 
 Las dos cifras de claves foráneas no son la misma, y la diferencia explica una pregunta que sale
-sola: **cinco** de las declaradas apuntan **fuera del mapa** —cuatro de `persons` (a `paises` dos
-veces, a `cantones` y a `estados_civiles`) y `unit_relations` a `relation_unit_types`—. Por eso la referencia generada de
+sola: **seis** de las declaradas apuntan **fuera del mapa** —cuatro de `persons` (a `paises` dos
+veces, a `cantones` y a `estados_civiles`), y `unit_relations` y `participantes_declarados` a
+`relation_unit_types`, esta última por la jefatura de arriba—. Por eso la referencia generada de
 [Campos de la cadena](/referencia/campos-proceso-documento/) cuenta una tabla más que el mapa: sin
 `relation_unit_types` las suyas quedarían colgando.
 
-Las siete cifras se volvieron a medir en el catálogo el **2026-11-24**: la tabla llevaba caducada
-desde que entraron las vidas y el acto, y decía 90 tablas y 36 `CHECK`.
+Las siete cifras se volvieron a medir en el catálogo el **2026-12-04**, sobre una base recién
+sembrada; la medida anterior, del 2026-11-24, decía 387 columnas, 104 claves declaradas y 91
+`CHECK`.
 
 De las que apuntan fuera eran **tres** hasta el 2026-10-09: la tercera era `fill_flow_steps.relation_type_id`, una columna
 huérfana cuyo único lector era un ámbito retirado, y se fue con su tabla.

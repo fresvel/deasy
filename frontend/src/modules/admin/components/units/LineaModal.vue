@@ -389,7 +389,7 @@ const prepararSiguiente = () => {
       definition_version: detalle.value.siguiente_version,
       // La nota dice qué cambió en ESTA versión: nace vacía, no copiada de la anterior.
       description: "",
-      effective_from: new Date().toISOString().slice(0, 10),
+      // Sin fecha: la pone la base al nacer y la vuelve a poner al activar (F25.P9.T21).
       ...(base ? { source_process_definition_id: base.id } : {})
     }),
     "No se pudo preparar la versión siguiente."

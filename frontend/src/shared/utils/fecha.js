@@ -64,6 +64,16 @@ export const formatearDiaDeCalendario = (valor) => {
 };
 
 /**
+ * ¿Es uno de los extremos del periodo «Permanente»? Ese periodo ancla lo que no tiene ciclo —las
+ * tareas sueltas, los memorandos— y va de 1900-01-01 a 9999-12-31: no son fechas, son «siempre», y
+ * una tarjeta no debe enseñar «31 dic 9999» como plazo (F25.P9.T27).
+ */
+export const esFechaCentinela = (valor) => {
+  const dia = String(valor || "").slice(0, 10);
+  return dia === "1900-01-01" || dia === "9999-12-31";
+};
+
+/**
  * La cadena ISO recortada al minuto, sin traducir ni cambiar de zona: «2026-03-15 03:05». Es lo
  * que ensenan las observaciones de un entregable, tal como las guarda la base.
  */

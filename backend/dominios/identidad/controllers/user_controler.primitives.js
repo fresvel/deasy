@@ -162,14 +162,10 @@ export const buildFillStepDisplayLabel = (step) => {
     return step.assigned_person_name;
   }
   switch (resolverType) {
-    case "document_owner":
-      return "Propietario del documento";
     case "task_assignee":
       return "Responsable de la tarea";
     case "specific_person":
       return "Persona específica";
-    case "position":
-      return step.position_title || "Puesto definido";
     case "cargo_in_scope":
       if (step.cargo_name && step.unit_name) {
         return `${step.cargo_name} · ${step.unit_name}`;
@@ -185,8 +181,8 @@ export const buildFillStepDisplayLabel = (step) => {
       if (niveles === 1) return "Jefatura de la unidad superior";
       return niveles > 1 ? `Jefatura ${niveles} niveles arriba` : "Jefatura de una unidad superior";
     }
-    case "manual_pick":
-      return "Selección manual";
+    // `document_owner`, `position` y `manual_pick` se retiraron del catálogo: si apareciera uno,
+    // «Responsable no resuelto» es la señal correcta (F25.P9.T27).
     default:
       return "Responsable no resuelto";
   }

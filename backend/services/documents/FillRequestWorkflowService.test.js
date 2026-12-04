@@ -106,6 +106,25 @@ test("una acción desconocida no cuela por el hueco del objeto de acciones permi
   );
 });
 
+// F25.P9.T1: el turno de un paso posterior existe desde que se abre el recorrido.
+for (const action of ["approve", "return", "reject"]) {
+  test(`${action} sobre un paso al que el recorrido aún no ha llegado es un 409`, () => {
+    assert.throws(
+      () => assertFillActionAllowed({
+        action, currentStatus: PENDING, assignedPersonId: 9, currentUserId: 9, isManual: false,
+        stepOrder: 2, pasoActual: 1,
+      }),
+      (error) => error.statusCode === 409 && /aún no ha llegado al paso 2/.test(error.message),
+    );
+  });
+}
+
+test("en el paso actual se responde, y start no mira el paso", () => {
+  const base = { currentStatus: PENDING, assignedPersonId: 9, currentUserId: 9, isManual: false };
+  assert.doesNotThrow(() => assertFillActionAllowed({ ...base, action: "approve", stepOrder: 2, pasoActual: 2 }));
+  assert.doesNotThrow(() => assertFillActionAllowed({ ...base, action: "start", stepOrder: 2, pasoActual: 1 }));
+});
+
 // --- reactivatePreviousFillStepIfNeeded: la rama que la fixture NO alcanza ----------------------
 
 const fakeConnection = (handler) => {

@@ -1,4 +1,8 @@
 import { canPreviewInline } from "@/shared/utils/filePath.js";
+import { esFechaCentinela } from "@/shared/utils/fecha.js";
+
+// Los extremos del periodo «Permanente» no son un plazo: salen como «sin fecha» (F25.P9.T27).
+const fechaReal = (valor) => (valor && !esFechaCentinela(valor) ? valor : null);
 
 /**
  * Normaliza el payload de un entregable a una forma estable.
@@ -64,7 +68,7 @@ export const buildDeliverableSubject = (payload = {}, fallbacks = {}) => {
     documentStatus: payload?.document_status || payload?.documentStatus || documentPayload?.document_status || documentPayload?.documentStatus || '',
     pendingFillCount: payload?.pending_fill_count || payload?.pendingFillCount || documentPayload?.pending_fill_count || documentPayload?.pendingFillCount || 0,
     pendingSignatureCount: payload?.pending_signature_count || payload?.pendingSignatureCount || documentPayload?.pending_signature_count || documentPayload?.pendingSignatureCount || 0,
-    itemStartDate:
+    itemStartDate: fechaReal(
       payload?.item_start_date
       || payload?.itemStartDate
       || documentPayload?.item_start_date
@@ -73,8 +77,9 @@ export const buildDeliverableSubject = (payload = {}, fallbacks = {}) => {
       || payload?.startDate
       || documentPayload?.start_date
       || documentPayload?.startDate
-      || null,
-    itemEndDate:
+      || null
+    ),
+    itemEndDate: fechaReal(
       payload?.item_end_date
       || payload?.itemEndDate
       || documentPayload?.item_end_date
@@ -83,15 +88,16 @@ export const buildDeliverableSubject = (payload = {}, fallbacks = {}) => {
       || payload?.endDate
       || documentPayload?.end_date
       || documentPayload?.endDate
-      || null,
+      || null
+    ),
     userStartedAt:
       payload?.user_started_at
       || payload?.userStartedAt
       || documentPayload?.user_started_at
       || documentPayload?.userStartedAt
       || null,
-    taskStartDate: payload?.task_start_date || payload?.taskStartDate || documentPayload?.task_start_date || documentPayload?.taskStartDate || null,
-    taskEndDate: payload?.task_end_date || payload?.taskEndDate || documentPayload?.task_end_date || documentPayload?.taskEndDate || null,
+    taskStartDate: fechaReal(payload?.task_start_date || payload?.taskStartDate || documentPayload?.task_start_date || documentPayload?.taskStartDate || null),
+    taskEndDate: fechaReal(payload?.task_end_date || payload?.taskEndDate || documentPayload?.task_end_date || documentPayload?.taskEndDate || null),
     periodLabel: payload?.period_label || payload?.periodLabel || '',
     unitLabel:
       payload?.unit_label

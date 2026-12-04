@@ -393,7 +393,7 @@ const NODE_W = 240;
 const NODE_H = 89;
 // El ancho es el de `.graph-node--linea` en graph.css.
 const LINEA_W = 230;
-const LINEA_H = 103;
+const LINEA_H = 89;
 const TEMPLATE_W = 170;
 const TEMPLATE_H = 58;
 const EDGE_COLOR = "var(--color-edge-proceso)";

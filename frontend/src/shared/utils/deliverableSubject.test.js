@@ -121,4 +121,11 @@ describe("buildDeliverableSubject", () => {
       expect(s.pendingSignatureCount).toBe(0);
     });
   });
+
+  it("no da como plazo los extremos del periodo Permanente (F25.P9.T27)", () => {
+    const subject = buildDeliverableSubject({ item_start_date: "1900-01-01", item_end_date: "9999-12-31", task_end_date: "2026-12-20" });
+    expect(subject.itemStartDate).toBeNull();
+    expect(subject.itemEndDate).toBeNull();
+    expect(subject.taskEndDate).toBe("2026-12-20");
+  });
 });

@@ -729,7 +729,9 @@ export const SQL_TABLES = [
         options: ["draft", "active", "retired"],
         defaultValue: "draft"
       },
-      { name: "effective_from", label: "Vigencia desde", type: "date", required: true },
+      // Sin `required`: al nacer la pone la base si no llega (`trg_fechas_de_la_version`), y al activar
+      // la vuelve a poner. Quien prepara un borrador no manda fecha (F25.P9.T21).
+      { name: "effective_from", label: "Vigencia desde", type: "date" },
       { name: "effective_to", label: "Vigencia hasta", type: "date" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],

@@ -303,8 +303,8 @@ export default class ProcessDefinitionVersionService {
         .join("; ");
       const [insertado] = await connection.query(
         `INSERT INTO process_definition_versions
-           (linea_id, definition_version, description, status, effective_from)
-         VALUES (?, ?, ?, 'draft', CURDATE())`,
+           (linea_id, definition_version, description, status)
+         VALUES (?, ?, ?, 'draft')`,
         [vigente.linea_id, version, nota.slice(0, 255)]
       );
       const nuevaId = Number(insertado.insertId);

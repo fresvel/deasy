@@ -45,6 +45,9 @@
                 <div class="flex flex-col">
                   <span class="text-sm font-semibold text-body">{{ def.name }}</span>
                   <span class="text-xs" :class="statusClass(def)">{{ statusLabel(def) }}</span>
+                  <span v-if="def.proceso_rige === false" class="text-xs font-medium text-warning">
+                    {{ AVISO_PROCESO_SIN_VIGOR }}
+                  </span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <AppButton
@@ -92,6 +95,7 @@ import { computed, ref, useId } from "vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
+import { AVISO_PROCESO_SIN_VIGOR } from "@/modules/admin/composables/processes/useEstadoDelProceso.js";
 
 
 // Enlaza cada <label for> con su control. useId() da un prefijo distinto por

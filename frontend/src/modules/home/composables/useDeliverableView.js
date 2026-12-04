@@ -28,6 +28,11 @@ import { tonoFlujo, tonoAcceso } from '@/shared/utils/estadoTono.js';
 // panel/contexto activos, y hacerla pura habría exigido cambiar su firma en los 53 call sites
 // (con el riesgo de olvidar uno). En vez de eso el composable RECIBE esos refs (patrón admin) y
 // devuelve las funciones con su firma INTACTA: ningún call site se toca.
+/* LOS RESOLUTORES CUYO PASO ES UNA REVISIÓN («Aprobar») y no un envío («Enviar»). La lista estaba
+   escrita dos veces —aquí y en `HomeView.vue`— y las dos conservaban `position`, retirado del
+   catálogo (F25.P9.T27). `task_assignee` no está: quien responde de la tarea envía, no revisa. */
+export const RESOLUTORES_DE_REVISION = Object.freeze(['cargo_in_scope', 'specific_person', 'ancestor_unit_head']);
+
 export function useDeliverableView({
   currentUserId,
   selectedProcessContext,
@@ -287,7 +292,7 @@ export function useDeliverableView({
 
   const isReviewFillRequestForPayload = (payload) => {
     const resolver = String(getCurrentFillWorkflowRequest(payload)?.resolver_type || '').trim().toLowerCase();
-    return ['cargo_in_scope', 'position', 'specific_person', 'ancestor_unit_head'].includes(resolver);
+    return RESOLUTORES_DE_REVISION.includes(resolver);
   };
 
   const canApproveFillRequestForPayload = (payload) => {
@@ -785,7 +790,8 @@ export function useDeliverableView({
     const subject = getDeliverableSubject(payload);
     const startDate = subject.itemStartDate || subject.taskStartDate || null;
     const endDate = subject.itemEndDate || subject.taskEndDate || null;
-    if (!startDate && !endDate) return 'Fechas no resueltas';
+    if (!startDate && !endDate) return 'Sin fecha límite';
+    if (!startDate) return `Hasta el ${formatDate(endDate)}`;
     return `${formatDate(startDate)}${endDate ? ` - ${formatDate(endDate)}` : ''}`;
   };
 

@@ -121,7 +121,20 @@ export function useProcessWizard() {
       }));
       unitTypeOptions.value = toRows(unitTypeRes.data).map((r) => ({ id: r.id, name: r.name || `Tipo ${r.id}` }));
       cargoOptions.value = toRows(cargoRes.data).map((r) => ({ id: r.id, name: r.name || `Cargo ${r.id}` }));
-      unitOptions.value = toRows(unitRes.data).map((r) => ({ id: r.id, name: r.name || `Unidad ${r.id}` }));
+      // DOS UNIDADES PUEDEN LLAMARSE IGUAL —la carrera y la jefatura «Tecnologías de la Información»—
+      // y el nombre solo no las distingue. A las homónimas, y sólo a ellas, se les añaden sus
+      // siglas (F25.P9.T18).
+      const unidades = toRows(unitRes.data);
+      const veces = new Map();
+      for (const r of unidades) {
+        const clave = String(r.name || "").trim().toLowerCase();
+        veces.set(clave, (veces.get(clave) || 0) + 1);
+      }
+      unitOptions.value = unidades.map((r) => {
+        const nombre = r.name || `Unidad ${r.id}`;
+        const repetido = veces.get(String(r.name || "").trim().toLowerCase()) > 1;
+        return { id: r.id, name: repetido ? `${nombre} · ${r.slug || `#${r.id}`}` : nombre };
+      });
       const unitTypeNames = new Map(unitTypeOptions.value.map((row) => [Number(row.id), row.name]));
       const unitNames = new Map(unitOptions.value.map((row) => [Number(row.id), row.name]));
       const cargoNames = new Map(cargoOptions.value.map((row) => [Number(row.id), row.name]));
@@ -514,7 +527,6 @@ export function useProcessWizard() {
         wizardError.value = "Ya existe una configuración con esa versión para la línea seleccionada.";
         return null;
       }
-      const today = new Date().toISOString().slice(0, 10);
       // SIN `process_id` (frente 25, P22): la columna era una copia de `lineas.process_id`, así que
       // el asistente enviaba un dato que la línea ya dice. Desde `P23` tampoco lo pide el
       // formulario, así que no hay ninguna pareja (proceso, línea) que pueda contradecirse.
@@ -523,7 +535,7 @@ export function useProcessWizard() {
         definition_version: definitionVersion,
         description: form.description ? String(form.description) : null,
         status: "draft",
-        effective_from: today,
+        // Sin fecha: la pone la base (F25.P9.T21).
         source_process_definition_id: form.source_process_definition_id ? Number(form.source_process_definition_id) : null,
       });
       const created = definitionRes?.data || {};

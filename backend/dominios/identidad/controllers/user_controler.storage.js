@@ -1,15 +1,12 @@
 // Acceso a almacenamiento de user_controler.js: resolución de objetos en el almacén,
-// recolección de recursos de plantilla y empaquetado ZIP.
+// y recolección de recursos de plantilla. (El empaquetado ZIP es de `utils/templateArchive.js`.)
 // Extraído en la Fase 3 (God Object #2). Ver docs/docs-md-antiguos/refactor-2026-07/auditoria-refactor-user-controler-2026-07.md
 //
 // Aquí viven las constantes de bucket porque `resolveStoredDocumentObject` depende de
 // ellas (por eso NO pudo ir a .primitives.js). Los handlers de la raíz las reimportan
 // desde aquí para que la definición siga siendo única.
 import path from "node:path";
-import fs from "fs-extra";
-import { spawn } from "node:child_process";
-import { pipeline } from "node:stream/promises";
-import { almacenClient, getAlmacenObjectStream } from "../../../services/storage/almacen_service.js";
+import { almacenClient } from "../../../services/storage/almacen_service.js";
 
 export const ALMACEN_DOCUMENTS_BUCKET = process.env.ALMACEN_DOCUMENTS_BUCKET || "deasy-documents";
 export const ALMACEN_DOCUMENTS_PREFIX = String(process.env.ALMACEN_DOCUMENTS_PREFIX || "Unidades").replace(/^\/+|\/+$/g, "");
@@ -84,32 +81,3 @@ export const collectDeliverableTemplateResources = async (availableFormats) => {
   }
   return resources;
 };
-
-export const writeAlmacenObjectToFile = async (bucket, objectName, destinationPath) => {
-  const stream = await getAlmacenObjectStream(bucket, objectName);
-  await fs.ensureDir(path.dirname(destinationPath));
-  await pipeline(stream, fs.createWriteStream(destinationPath));
-};
-
-// Ruta ABSOLUTA a proposito (S4036): con `npm run start` -el CMD de la imagen de produccion- npm
-// antepone `node_modules/.bin` al PATH, y ese directorio pertenece al mismo uid que corre el
-// backend, asi que el PATH del proceso NO son solo directorios no escribibles. En la imagen del
-// backend (node:25, base Debian) el paquete `zip` instala el binario en /usr/bin.
-const ZIP_BINARY = "/usr/bin/zip";
-
-export const createZipArchive = async (cwd, outputPath) =>
-  new Promise((resolve, reject) => {
-    const zipProcess = spawn(ZIP_BINARY, ["-rq", outputPath, "."], { cwd, stdio: ["ignore", "ignore", "pipe"] });
-    let stderr = "";
-    zipProcess.stderr.on("data", (chunk) => {
-      stderr += String(chunk || "");
-    });
-    zipProcess.on("error", reject);
-    zipProcess.on("close", (code) => {
-      if (code === 0) {
-        resolve(true);
-        return;
-      }
-      reject(new Error(stderr.trim() || "No se pudo generar el ZIP de la plantilla."));
-    });
-  });

@@ -373,7 +373,11 @@ export const getTermLaunchStatus = async (termId) => {
       // El `INNER JOIN lineas` entra con el nombre derivado (frente 25, P23): esta consulta no
       // tenia la linea porque leia la copia. Es INNER y no LEFT a proposito --`linea_id` es NOT
       // NULL-- asi que no cambia ni una fila.
-      `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.definition_version) AS name
+      // "proceso_rige": una version activa de un proceso que no esta en vigor se puede lanzar, y
+      // quien recibe no ve sus tarjetas hasta que el proceso rige. Quien lanza lo ve antes
+      // (F25.P9.T9).
+      `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.definition_version) AS name,
+              proceso_rige(lin.process_id) AS proceso_rige
        FROM process_definition_versions pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN process_definition_period_types pdp
@@ -381,7 +385,7 @@ export const getTermLaunchStatus = async (termId) => {
         AND pdp.is_active = 1
         AND pdp.term_type_id = ?
        WHERE pdv.status = 'active'
-       GROUP BY pdv.id, lin.nombre, pdv.definition_version
+       GROUP BY pdv.id, lin.nombre, pdv.definition_version, lin.process_id
        ORDER BY lin.nombre ASC, pdv.definition_version ASC`,
       [term.term_type_id]
     );
@@ -403,6 +407,7 @@ export const getTermLaunchStatus = async (termId) => {
       return {
         definition_id: d.id,
         name: d.name,
+        proceso_rige: Boolean(d.proceso_rige),
         launched: runCount > 0,
         relaunched: runCount > 1,
         run_count: runCount,

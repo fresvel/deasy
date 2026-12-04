@@ -92,6 +92,7 @@
           "definition_id": "<normalized>",
           "launched": false,
           "name": "Proceso por defecto · 1.0.0",
+          "proceso_rige": true,
           "relaunched": false,
           "run_count": 0
         }
@@ -112,6 +113,7 @@
           "definition_id": "<normalized>",
           "launched": true,
           "name": "Proceso por defecto · 1.0.0",
+          "proceso_rige": true,
           "relaunched": false,
           "run_count": 1
         }

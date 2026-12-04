@@ -3,6 +3,7 @@ import {
   transitionDocumentVersionState,
 } from "./DocumentStateService.js";
 import { addDocumentObservation } from "./DocumentObservationService.js";
+import { UNIDAD_DE_PARTIDA_SQL } from "./unidadDePartida.js";
 import { getPostgresPool } from "../../config/postgres.js";
 import {
   ESTADO_RECORRIDO,
@@ -78,7 +79,7 @@ const getDocumentVersionSignatureContext = async (connection, documentVersionId)
        ti.responsible_position_id AS task_item_responsible_position_id,
        t.process_definition_id,
        ti.created_by_person_id AS item_created_by_person_id,
-       COALESCE(up_item.unit_id, t.scope_unit_id) AS scope_unit_id
+       ${UNIDAD_DE_PARTIDA_SQL} AS scope_unit_id
      FROM document_versions dv
      LEFT JOIN task_items ti ON ti.id = dv.task_item_id
      LEFT JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id

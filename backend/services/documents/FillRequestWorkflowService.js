@@ -10,6 +10,7 @@
 // `tests/characterization/flows/zzzz_sign_workflow.test.mjs`:
 //   pool caído (500) -> actor inválido (500) -> id inválido (400) -> no existe (404) ->
 //   no es tuya (403) -> sin responsable resoluble (409) -> transición ilegal (409) ->
+//   (approve, return, reject) el recorrido aún no ha llegado a ese paso (409) ->
 //   (solo approve) falta el PDF en working (409).
 //
 // Los errores de NEGOCIO llevan `statusCode` (ver `errors/HttpError.js`); los que no lo llevan son
@@ -52,6 +53,7 @@ export const getFillRequestContext = async (connection, turnoId) => {
        t.estado AS status,
        t.manual AS is_manual,
        r.id AS recorrido_id,
+       r.paso_actual,
        r.document_version_id,
        p.orden AS step_order,
        p.id AS paso_id,
@@ -92,6 +94,34 @@ export const reactivatePreviousFillStepIfNeeded = async (connection, context) =>
   return previousStepOrder;
 };
 
+// ¿ESTE ENTREGABLE SE FIRMA AL TERMINAR LA ENTREGA? Una sola pregunta para los dos sitios que la
+// hacen: el guard del último paso de entrega y el aviso al subir (F25.P9.T4).
+const desembocaEnFirma = async (connection, { taskItemId, edicionId }) => {
+  const receta = await resolverReceta(connection, { accion: "firma", taskItemId, edicionId });
+  return receta.pasos.length > 0;
+};
+
+// EL AVISO AL SUBIR. El guard de abajo rechaza al aprobar el ÚLTIMO paso de entrega si el archivo
+// no es un PDF, y con dos pasos eso le llegaba a quien revisa, no a quien subió el Word: 409 al
+// aprobar, con el remedio en manos de otro. No se rechaza la subida —un Word es legítimo mientras
+// el documento se trabaja— pero quien lo sube lo sabe en ese momento. Devuelve el texto o `null`.
+export const avisoDeFormatoParaLaFirma = async (connection, { taskItemId, filePath }) => {
+  if (!taskItemId || String(filePath || "").trim().toLowerCase().endsWith(".pdf")) {
+    return null;
+  }
+  const [filas] = await connection.query(
+    `SELECT pde.edicion_id FROM plantilla_del_entregable pde WHERE pde.task_item_id = ? LIMIT 1`,
+    [Number(taskItemId)]
+  );
+  const firma = await desembocaEnFirma(connection, {
+    taskItemId: Number(taskItemId),
+    edicionId: filas?.[0]?.edicion_id || null,
+  });
+  return firma
+    ? "Este entregable se firma al terminar la entrega y la firma exige un PDF: antes de enviarlo a firma hay que subirlo en PDF."
+    : null;
+};
+
 export const requiresSignaturePdfForFinalFillApproval = async (connection, context) => {
   if (!context?.edicion_id || !context?.recorrido_id) {
     return false;
@@ -118,12 +148,7 @@ export const requiresSignaturePdfForFinalFillApproval = async (connection, conte
   // Y DESDE EL PASO 3b DE LA FASE 4 no lleva su propia copia del escalón: aquí había un `COALESCE`
   // de dos subconsultas que repetía la prioridad entera. Hoy la resuelve `resolverReceta`, la misma
   // que usa el resto, y lo que queda es contar.
-  const receta = await resolverReceta(connection, {
-    accion: "firma",
-    taskItemId: context.task_item_id,
-    edicionId: context.edicion_id,
-  });
-  if (!receta.pasos.length) {
+  if (!(await desembocaEnFirma(connection, { taskItemId: context.task_item_id, edicionId: context.edicion_id }))) {
     return false;
   }
 
@@ -164,7 +189,13 @@ const ALLOWED_STATUSES_BY_ACTION = new Map([
   ["cancel", new Set([ESTADO_RECORRIDO.PENDIENTE, ESTADO_RECORRIDO.EN_PROGRESO])],
 ]);
 
-export const assertFillActionAllowed = ({ action, currentStatus, assignedPersonId, currentUserId, isManual }) => {
+// Las acciones que RESPONDEN el paso. `start` y `cancel` quedan fuera a propósito: no deciden nada
+// sobre el documento.
+const ACCIONES_QUE_RESPONDEN = new Set(["approve", "return", "reject"]);
+
+export const assertFillActionAllowed = ({
+  action, currentStatus, assignedPersonId, currentUserId, isManual, stepOrder = null, pasoActual = null,
+}) => {
   const normalizedStatus = String(currentStatus || "").trim().toLowerCase();
 
   if (assignedPersonId && Number(assignedPersonId) !== Number(currentUserId)) {
@@ -182,6 +213,15 @@ export const assertFillActionAllowed = ({ action, currentStatus, assignedPersonI
 
   if (!ALLOWED_STATUSES_BY_ACTION.get(action)?.has(normalizedStatus)) {
     throw conflict(`La solicitud no puede pasar de ${currentStatus} usando la acción ${action}.`);
+  }
+
+  // EL TURNO EXISTE ANTES DE QUE LE TOQUE: al abrir el recorrido se materializan los turnos de
+  // todos los pasos, así que «es tuyo y está pendiente» no dice que el recorrido haya llegado a él.
+  // Medido el 2026-12-04 (F25.P5.T10): la jefatura aprobó su paso 2 con el paso 1 pendiente y
+  // recibió 200; la pantalla no lo ofrecía, la API sí. Es la misma pregunta que contesta
+  // `turnoAbiertoDelUsuarioEnPasoActual` para la firma (F25.P9.T1).
+  if (ACCIONES_QUE_RESPONDEN.has(action) && Number(pasoActual) > 0 && Number(stepOrder) > Number(pasoActual)) {
+    throw conflict(`El recorrido de entrega está en el paso ${Number(pasoActual)} y aún no ha llegado al paso ${Number(stepOrder)}.`);
   }
 };
 
@@ -215,6 +255,8 @@ export const updateFillRequestStatus = async (
       assignedPersonId: context.assigned_person_id,
       currentUserId: user.id,
       isManual: Boolean(context.is_manual),
+      stepOrder: context.step_order,
+      pasoActual: context.paso_actual,
     });
 
     if (action === "approve") {

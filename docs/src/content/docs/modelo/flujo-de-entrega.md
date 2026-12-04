@@ -200,7 +200,10 @@ autoraba la web. `unit_subtree` sigue fuera.
 ## Cuando el documento echa a andar
 
 Al ponerse en marcha, la receta se convierte en un **recorrido** (`recorridos`) pegado a la ronda
-concreta, que lleva su estado y por qué paso va en `paso_actual`. Un índice único sobre
+concreta, que lleva su estado y por qué paso va en `paso_actual`. Los turnos de **todos** los pasos
+se crean al ponerse en marcha, así que tener un turno no es que te toque: aprobar, devolver o
+rechazar un paso al que el recorrido aún no ha llegado lo rechaza el servidor con un 409, igual que
+firmar fuera de turno. Un índice único sobre
 `(document_version_id, accion)` garantiza **un solo recorrido de cada acción por ronda**.
 
 Cada participante del paso genera uno o varios **turnos** (`turnos`) dirigidos a una persona. Y un

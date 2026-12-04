@@ -708,7 +708,11 @@ watch(isRouted, () => {
 
 const isGeneralComplete = computed(() => {
   const hasName = Boolean(String(props.draftArtifactForm.display_name || "").trim());
-  const hasProcess = !requireProcessLink.value || Boolean(props.draftArtifactForm.process_definition_id);
+  // El destino sólo se exige donde se PIDE: al editar o con el proceso por contexto el campo no se
+  // pinta, y exigirlo dejaba «General» sin ✓ para siempre (F25.P9.T27). Misma condición que el v-if.
+  const seEligeDestino = !hasPreselectedProcess.value && !props.draftArtifactEditId;
+  const hasProcess = !seEligeDestino || !requireProcessLink.value
+    || Boolean(props.draftArtifactForm.process_definition_id);
   return hasName && hasProcess;
 });
 // Al crear se exige al menos un documento de referencia (pdf/docx/xlsx/pptx): la plantilla nace sin generador (D-41).
@@ -737,7 +741,7 @@ const submitBlockReason = computed(() => {
   if (canSubmit.value) return "";
   const missing = [];
   if (!String(props.draftArtifactForm.display_name || "").trim()) missing.push("nombre");
-  if (requireProcessLink.value && !props.draftArtifactForm.process_definition_id) missing.push("proceso destino");
+  if (requireProcessLink.value && !hasPreselectedProcess.value && !props.draftArtifactForm.process_definition_id) missing.push("proceso destino");
   if (!isFormatosComplete.value) missing.push("documento de referencia");
   if (!isRouted.value && !isEntregaComplete.value) missing.push("al menos un paso de entrega en el recorrido");
   return missing.length ? `Faltan: ${missing.join(", ")}.` : "";
@@ -1109,15 +1113,19 @@ watch([fillSteps, mismaUnidadDisponible], ensureResolvableCargosLoaded, { immedi
 // lo acuña el convertidor de la receta, uno por FIRMANTE.
 const signatureSteps = computed(() => props.draftArtifactForm.signature_workflow?.steps || []);
 watch(signatureSteps, ensureResolvableCargosLoaded);
+/* `required` SE DERIVA DE LOS PASOS, no se conserva. Una plantilla sin pasos de firma llega del
+   servidor con `required: false`; aquí se escribía `required: true` ANTES de esparcir lo que había,
+   así que el `false` del servidor ganaba, el primer paso añadido viajaba con `required: false` y
+   `buildWorkflowsDocument` descartaba el lado entero: no se guardaba y no avisaba (F25.P9.T10). */
 const commitSignature = (patch) => {
+  const siguiente = {
+    steps: signatureSteps.value,
+    ...props.draftArtifactForm.signature_workflow,
+    ...patch,
+  };
   emit("update:form", {
     ...props.draftArtifactForm,
-    signature_workflow: {
-      required: true,
-      steps: signatureSteps.value,
-      ...props.draftArtifactForm.signature_workflow,
-      ...patch,
-    },
+    signature_workflow: { ...siguiente, required: (siguiente.steps || []).length > 0 },
   });
 };
 // Firmante por defecto (resolutor inicial = responsable del entregable).

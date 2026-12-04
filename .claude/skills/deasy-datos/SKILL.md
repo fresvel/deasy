@@ -180,15 +180,21 @@ Los tres modos están hechos. El editor de flujo en runtime es `useFlowBuilder.j
 El **«Proceso por defecto»** es un routed para tareas ad-hoc que no pertenecen a ningún proceso
 (cualquier usuario, en cualquier momento). No es «memorandums».
 
-- **Resolvedores de paso:** `fill_flow_steps.resolver_type` y `signature_flow_steps.resolver_type`
-  admiten sólo `task_assignee` («Responsable del entregable»), `cargo_in_scope` («Por cargo») y
-  `specific_person`. Una plantilla *official* autora los dos primeros; *ad_hoc* añade el tercero.
-- **Ámbitos:** `unit_scope_type` admite `unit_exact`, `unit_subtree`, `unit_type`, `all_units` y
-  `context_exact`.
-- **No borres los `case` de `document_owner` del camino de ejecución.** El `CHECK` cubre la columna
-  `resolver_type`, pero el JSONB `signature_flow_steps.signers` no lo valida nadie y manda sobre
-  ella: un paso legado puede traer ese valor, y sin el `case` no firmaría nadie, en silencio. Es el
-  defecto 1.19, con su plan de cierre (filtrar y migrar, en ese orden).
+- **Resolutores de paso:** `plantillas.participantes_declarados.resolver_type` admite cuatro, y es
+  el mismo para entrega y firma: `task_assignee` («Responsable del entregable»), `cargo_in_scope`
+  («Por cargo»), `ancestor_unit_head` (la jefatura N niveles arriba, D-19; sólo institucional) y
+  `specific_person` (sólo plantilla personal y recorrido al encargar). Las tablas
+  `fill_flow_steps`/`signature_flow_steps` y su JSONB `signers` ya no existen: los pasos y
+  participantes son filas con `CHECK`, así que `document_owner`, `position` y `manual_pick` no
+  pueden llegar y no tienen `case` (F25.P9.T27).
+- **Ámbitos:** dos columnas con el mismo nombre y valores distintos. En `lineas.unit_scope_type`
+  (a quién reparte el proceso): `all_units`, `unit_type` y `unit_exact`. En
+  `participantes_declarados.unit_scope_type` (dónde se busca el cargo): `unit_exact`,
+  `context_exact` (la unidad del documento), `unit_type` y `all_units`; admite NULL y sólo
+  significa algo con `cargo_in_scope`. `unit_subtree` no existe en ninguna de las dos.
+- **La unidad de partida** de un recorrido —desde dónde se resuelven `context_exact` y
+  `ancestor_unit_head`— es `COALESCE(ti.target_unit_id, up_item.unit_id, t.scope_unit_id)`, escrita
+  una vez en `services/documents/unidadDePartida.js` para entrega y firma (F25.P9.T11).
 - Criterio: lo que la web no autora, no existe.
 
 ## El entregable: qué se debe, quién lo debe, qué se produjo

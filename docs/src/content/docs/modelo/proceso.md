@@ -43,9 +43,10 @@ responde a una pregunta distinta:
 - **La línea** (`lineas`) — **de quién es la obligación y dónde vive**, los dos ejes juntos. Es la
   identidad de la configuración.
 - **La vigencia** (`effective_from`, obligatoria, y `effective_to`, opcional) — desde cuándo rige y
-  hasta cuándo. Es historia y la escribe la base, no una persona: al activar una versión pone el día
-  de la activación (o el inicio de su línea, si la línea empieza después) y al retirarla, el día del
-  retiro. Lo hace el disparador `trg_fechas_de_la_version`.
+  hasta cuándo. Es historia y la escribe la base, no una persona: al crear un borrador sin fecha
+  pone la de ese día (o el inicio de su línea, si la línea empieza después), al activarlo la vuelve
+  a poner con el día de la activación y al retirarlo pone el día del retiro. Lo hace el disparador
+  `trg_fechas_de_la_version`; ni el asistente ni el modal de la línea mandan fecha.
 - **La nota** (`description`) — qué cambió en esta versión. Nace vacía: no se copia de la anterior.
 
 Junto a ellas va `definition_version`, la etiqueta de versión de las reglas (`1.0.0` en la que siembra
@@ -260,7 +261,10 @@ Las tres primeras son `CHECK`; como la fecha, el origen y el acto están en la m
 necesita un disparador.
 
 Lo que la persona ve en el menú son sólo los procesos **vigentes**. Un borrador se puede configurar
-igual: el asistente lo ofrece, porque un proceso se arma antes de ponerlo en vigor.
+igual: el asistente lo ofrece, porque un proceso se arma antes de ponerlo en vigor. Pero si se activa
+y se lanza la versión de un proceso que no rige, los entregables se emiten y nadie los ve en su menú
+hasta que el proceso se pone en vigor: por eso el modal de activar y el de lanzar lo avisan, sin
+impedirlo —preparar lo que empezará a regir más adelante es legítimo—.
 
 :::note[Por qué una tabla y no dos fechas en el proceso]
 El primer intento, unas horas antes, guardaba las dos fechas en la fila del proceso. Admitía una sola

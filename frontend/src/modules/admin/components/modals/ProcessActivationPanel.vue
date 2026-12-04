@@ -15,13 +15,16 @@
     </template>
     <template v-else>
       <div class="flex flex-col gap-3">
+        <AppAlert v-if="estadoDelProceso && estadoDelProceso !== 'vigente'" variant="warning">
+          {{ AVISO_PROCESO_SIN_VIGOR }}
+        </AppAlert>
         <div class="flex items-center justify-between gap-2">
           <span class="deasy-overline">Requisitos para activar</span>
-          <AppTag :variant="tonoCobertura(coberturaEstado(completedRequirements, 3))" outlined>
-            {{ completedRequirements }}/3
+          <AppTag :variant="tonoCobertura(coberturaEstado(completedRequirements, requirements.length))" outlined>
+            {{ completedRequirements }}/{{ requirements.length }}
           </AppTag>
         </div>
-        <div class="grid gap-2 sm:grid-cols-3">
+        <div class="grid gap-2 sm:grid-cols-2">
           <AppAlert
             v-for="req in requirements"
             :key="req.key"
@@ -49,7 +52,7 @@
         <div v-if="view === 'definition'" class="mt-3">
           <div class="grid gap-2 text-sm text-body md:grid-cols-2">
             <div><strong>Proceso:</strong> {{ formatCell(selectedRow?.process_id, { name: 'process_id' }, selectedRow || {}) }}</div>
-            <div><strong>Línea:</strong> {{ formatCell(selectedRow?.series_id, { name: 'series_id' }, selectedRow || {}) }}</div>
+            <div><strong>Línea:</strong> {{ formatCell(selectedRow?.linea_id, { name: 'linea_id' }, selectedRow || {}) }}</div>
             <div><strong>Version:</strong> {{ selectedRow?.definition_version || "—" }}</div>
             <div class="md:col-span-2"><strong>Nombre:</strong> {{ selectedRow?.name || "—" }}</div>
             <div class="md:col-span-2"><strong>Descripcion:</strong> {{ selectedRow?.description || "—" }}</div>
@@ -130,6 +133,7 @@ import { IconCalendar, IconPackage, IconSettings } from "@tabler/icons-vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
+import { AVISO_PROCESO_SIN_VIGOR, useEstadoDelProceso } from "@/modules/admin/composables/processes/useEstadoDelProceso.js";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import { tonoCobertura, coberturaEstado } from "@/shared/utils/estadoTono.js";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
@@ -152,6 +156,7 @@ const props = defineProps({
 defineEmits(["update:view", "view-row"]);
 
 const status = computed(() => String(props.selectedRow?.status || "").toLowerCase());
+const { estado: estadoDelProceso } = useEstadoDelProceso(computed(() => props.selectedRow?.process_id || null));
 // DOS REQUISITOS, Y ERAN TRES (frente 25, P26): «Regla de alcance» exigía una fila en una tabla que
 // ya no existe —y que contaba filas, no destinatarios—. El alcance viene con la obligación.
 const requirements = computed(() => [

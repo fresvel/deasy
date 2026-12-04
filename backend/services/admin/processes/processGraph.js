@@ -484,7 +484,7 @@ export default class ProcessGraphService {
   // RETIRAR UNA LINEA: deja de obligar desde un dia, en UNA operacion.
   //
   // A mano no se podia: poner la fecha de fin a la linea lo rechaza la base mientras alguna version
-  // suya siga sin fin («…configuracion(es) que quedarian fuera de esa vigencia»), y cerrar una
+  // suya siga sin fin («…version(es) que quedarian fuera de esa vigencia»), y cerrar una
   // version vigente no lo permite el CRUD. EL ORDEN ES EL UNICO QUE PASA LOS DISPARADORES:
   //   1. se descarta el borrador (decision del dueño, 2026-12-04) — sus vinculos y tipos de periodo
   //      se van en cascada;

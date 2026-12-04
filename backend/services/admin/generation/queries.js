@@ -5,6 +5,7 @@
 // Todas reciben `connection` explícitamente: no abren conexiones ni tocan el pool. Eso
 // las hace trasladables tal cual a un repositorio si algún día se separa la capa.
 import { applyRecipientPolicy } from "./primitives.js";
+import { UNIDAD_DE_PARTIDA_SQL } from "../../documents/unidadDePartida.js";
 
 
 export const getTermById = async (connection, termId) => {
@@ -183,7 +184,7 @@ export const getDocumentVersionFillContext = async (connection, documentVersionI
        ti.assigned_person_id AS task_item_assigned_person_id,
        ti.responsible_position_id AS task_item_responsible_position_id,
        ti.created_by_person_id AS item_created_by_person_id,
-       COALESCE(ti.target_unit_id, up_item.unit_id, t.scope_unit_id) AS scope_unit_id
+       ${UNIDAD_DE_PARTIDA_SQL} AS scope_unit_id
      -- "scope_unit_type_id" y sus tres JOIN a "units" salieron en el paso 3b de la fase 4 del
      -- frente 24. No vuelven con el ambito "unit_type" (frente 25): ese ambito usa el tipo ESCRITO
      -- en el participante, no el de la unidad del documento.

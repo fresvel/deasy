@@ -1,7 +1,5 @@
 import path from "node:path";
-import os from "node:os";
 import fs from "fs-extra";
-import { randomUUID } from "node:crypto";
 import TokenService from "../services/TokenService.js";
 import { hayCorreoConfigurado, explicacion as explicacionDelCorreo } from "../../../services/mail/configuracionDeCorreo.js";
 import UserRepository from "../services/UserRepository.js";
@@ -50,10 +48,11 @@ import {
   getAlmacenObjectStream,
   removeAlmacenObject
 } from "../../../services/storage/almacen_service.js";
+import { avisoDeFormatoParaLaFirma } from "../../../services/documents/FillRequestWorkflowService.js";
+import { sendResourcesAsZip } from "../../../utils/templateArchive.js";
 import { transitionDocumentVersionState } from "../../../services/documents/DocumentStateService.js";
 import { parseAvailableFormats } from "../../../services/admin/templates/artifacts.js";
 import {
-  sanitizeStorageSegment,
   buildCanonicalDocumentVersionBasePath,
   buildWorkingObjectPathForUpload,
   buildAttachmentObjectPath,
@@ -68,9 +67,7 @@ import {
   ALMACEN_DOCUMENTS_PREFIX,
   ALMACEN_TEMPLATES_BUCKET,
   resolveStoredDocumentObject,
-  collectDeliverableTemplateResources,
-  writeAlmacenObjectToFile,
-  createZipArchive
+  collectDeliverableTemplateResources
 } from "./user_controler.storage.js";
 import {
   getUserDocumentCenterRows,
@@ -746,9 +743,14 @@ export const uploadDeliverablePdf = async (req, res) => {
       uploadedByPersonId: authenticatedUserId,
       currentStatus: target.document_version_status,
     });
+    const aviso = await avisoDeFormatoParaLaFirma(pool, {
+      taskItemId: target.task_item_id,
+      filePath: relativeObjectPath,
+    });
 
     return res.json({
       message: "El archivo del entregable se cargó correctamente.",
+      aviso,
       task_item_id: Number(target.task_item_id),
       document_id: Number(target.document_id),
       document_version_id: Number(target.document_version_id),
@@ -799,29 +801,11 @@ export const downloadDeliverableTemplate = async (req, res) => {
       });
     }
 
-    const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "deliverable-template-"));
-    const zipPath = path.join(
-      os.tmpdir(),
-      `${sanitizeStorageSegment(target.template_artifact_name || "plantilla", "plantilla")}-${randomUUID()}.zip`
-    );
-    const downloadFileName = `${sanitizeStorageSegment(target.template_artifact_name || "plantilla", "plantilla")}.zip`;
-
-    try {
-      for (const resource of resources) {
-        const destinationPath = path.join(workspace, resource.archiveName);
-        await writeAlmacenObjectToFile(ALMACEN_TEMPLATES_BUCKET, resource.objectName, destinationPath);
-      }
-      await createZipArchive(workspace, zipPath);
-      res.setHeader("Content-Type", "application/zip");
-      return res.download(zipPath, downloadFileName, async () => {
-        await fs.remove(zipPath).catch(() => {});
-        await fs.remove(workspace).catch(() => {});
-      });
-    } catch (zipError) {
-      await fs.remove(zipPath).catch(() => {});
-      await fs.remove(workspace).catch(() => {});
-      throw zipError;
-    }
+    return await sendResourcesAsZip(res, {
+      bucket: ALMACEN_TEMPLATES_BUCKET,
+      resources,
+      fileBaseName: target.template_artifact_name || "plantilla",
+    });
   } catch (error) {
     console.error("Error al descargar la plantilla del entregable:", error);
     return res.status(404).json({

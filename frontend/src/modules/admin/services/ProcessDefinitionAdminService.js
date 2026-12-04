@@ -36,6 +36,35 @@ export class ProcessDefinitionAdminService {
     };
   }
 
+  // ESTOS DOS SE BORRARON POR ARRASTRE con `buildRulePayload` (P26, ec6ae96c): iban en el mismo
+  // bloque que el de la regla retirada y el gestor los seguía llamando, así que «Agregar periodo»,
+  // «Seleccionar existente» y «Modo de emisión» reventaban con «is not a function» sin petición ni
+  // mensaje (F25.P9.T7 y T8). Sus tablas no cambiaron.
+  buildTriggerPayload(definitionId, form) {
+    return {
+      process_definition_id: Number(definitionId),
+      term_type_id: form.term_type_id ? Number(form.term_type_id) : null,
+      is_active: Number(form.is_active) === 1 ? 1 : 0
+    };
+  }
+
+  buildArtifactPayload(definitionId, form) {
+    const payload = {
+      process_definition_id: Number(definitionId),
+      edicion_id: Number(form.edicion_id)
+    };
+    // El orden se asigna automáticamente al crear; en edición se conserva el existente si llega en el form.
+    const sortOrder = Number(form.sort_order);
+    if (Number.isFinite(sortOrder) && sortOrder > 0) {
+      payload.sort_order = sortOrder;
+    }
+    // Modo de emisión del entregable (single/replicated/routed); default lo pone el backend.
+    if (form.item_mode && ["single", "replicated", "routed"].includes(String(form.item_mode))) {
+      payload.item_mode = String(form.item_mode);
+    }
+    return payload;
+  }
+
   listTriggers(processDefinitionId) {
     return this.sqlService.list("process_definition_period_types", {
       filter_process_definition_id: processDefinitionId,
@@ -91,6 +120,15 @@ export class ProcessDefinitionAdminService {
       filter_process_definition_id: processDefinitionId,
       limit: 1
     });
+  }
+
+  // El estado del proceso es DERIVADO de sus vidas (`process_vigencias`): borrador, programado,
+  // vigente o suprimido. Devuelve `null` si no se pudo leer.
+  async estadoDelProceso(processId) {
+    if (!processId) return null;
+    const { data } = await this.sqlService.list("processes", { filter_id: Number(processId), limit: 1 });
+    const fila = (Array.isArray(data) ? data : data?.rows || data?.data || [])[0];
+    return fila?.estado || null;
   }
 
   async evaluateChecklist(processDefinitionId) {

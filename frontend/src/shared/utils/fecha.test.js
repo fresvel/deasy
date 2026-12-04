@@ -3,7 +3,7 @@
 process.env.TZ = "America/Guayaquil";
 
 import { describe, expect, test } from "vitest";
-import { FORMATOS_FECHA, formatearDiaDeCalendario, formatearFecha, isoHastaElMinuto } from "./fecha.js";
+import { FORMATOS_FECHA, esFechaCentinela, formatearDiaDeCalendario, formatearFecha, isoHastaElMinuto } from "./fecha.js";
 
 // Intl separa la hora de «p. m.» con un espacio fino de no separacion; se compara con espacios normales.
 const plano = (texto) => texto.replace(/\s+/gu, " ");
@@ -70,5 +70,14 @@ describe("isoHastaElMinuto", () => {
   });
   test("vacio da cadena vacia", () => {
     expect(isoHastaElMinuto(null)).toBe("");
+  });
+});
+
+describe("esFechaCentinela · los extremos del periodo Permanente (F25.P9.T27)", () => {
+  test("reconoce 1900-01-01 y 9999-12-31, con o sin hora", () => {
+    expect(esFechaCentinela("9999-12-31")).toBe(true);
+    expect(esFechaCentinela("1900-01-01T05:00:00.000Z")).toBe(true);
+    expect(esFechaCentinela("2026-12-31")).toBe(false);
+    expect(esFechaCentinela(null)).toBe(false);
   });
 });

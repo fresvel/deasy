@@ -5909,7 +5909,7 @@ BEGIN
    WHERE ta.catalogo_documental_id = NEW.id;
 
   IF vinculos_vivos > 0 THEN
-    RAISE EXCEPTION 'El formato "%" esta vinculado a % configuracion(es) y no puede pasar a personal. Desvinculalo primero.', NEW.code, vinculos_vivos;
+    RAISE EXCEPTION 'El formato "%" esta vinculado a % version(es) de linea y no puede pasar a personal. Desvinculalo primero.', NEW.code, vinculos_vivos;
   END IF;
 
   RETURN NEW;
@@ -6120,11 +6120,11 @@ BEGIN
   END IF;
 
   IF NEW.effective_from < linea_desde THEN
-    RAISE EXCEPTION 'La configuracion no puede regir antes que su linea "%", que empieza el %.', linea_nombre, linea_desde;
+    RAISE EXCEPTION 'La version no puede regir antes que su linea "%", que empieza el %.', linea_nombre, linea_desde;
   END IF;
 
   IF linea_hasta IS NOT NULL AND (NEW.effective_to IS NULL OR NEW.effective_to > linea_hasta) THEN
-    RAISE EXCEPTION 'La configuracion no puede regir despues que su linea "%", que termina el %.', linea_nombre, linea_hasta;
+    RAISE EXCEPTION 'La version no puede regir despues que su linea "%", que termina el %.', linea_nombre, linea_hasta;
   END IF;
 
   RETURN NEW;
@@ -6157,7 +6157,7 @@ BEGIN
               AND (pdv.effective_to IS NULL OR pdv.effective_to > NEW.effective_to)));
 
   IF normas_fuera > 0 THEN
-    RAISE EXCEPTION 'La linea "%" tiene % configuracion(es) que quedarian fuera de esa vigencia. Ajustalas primero.', NEW.nombre, normas_fuera;
+    RAISE EXCEPTION 'La linea "%" tiene % version(es) que quedarian fuera de esa vigencia. Ajustalas primero.', NEW.nombre, normas_fuera;
   END IF;
 
   RETURN NEW;
@@ -6404,6 +6404,10 @@ EXECUTE FUNCTION trg_activa_solo_ediciones_publicadas_fn();
 -- Se escribian a mano y se quedaban con el dia en que se preparo el borrador: un borrador de octubre
 -- activado en diciembre decia que regia desde octubre.
 --
+--   al nacer    -> si no trae `effective_from`, es ese dia (o el inicio de su linea, si empieza
+--                  despues). Quien prepara un borrador no manda fecha: el modal de la linea mandaba
+--                  «hoy», y en una linea que empieza mañana eso lo rechaza el disparador de abajo
+--                  (F25.P9.T21). La columna sigue NOT NULL: la comprobacion corre despues de este.
 --   al activar  -> `effective_from` es ese dia (o el inicio de su linea, si la linea empieza despues)
 --   al retirar  -> `effective_to` es ese dia, si no tenia ya uno
 --
@@ -6416,6 +6420,13 @@ AS $$
 DECLARE
   inicio_de_la_linea date;
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.effective_from IS NULL THEN
+      SELECT lin.effective_from INTO inicio_de_la_linea FROM lineas lin WHERE lin.id = NEW.linea_id;
+      NEW.effective_from := GREATEST(CURRENT_DATE, COALESCE(inicio_de_la_linea, CURRENT_DATE));
+    END IF;
+    RETURN NEW;
+  END IF;
   IF NEW.status = 'active' AND OLD.status <> 'active' THEN
     SELECT lin.effective_from INTO inicio_de_la_linea FROM lineas lin WHERE lin.id = NEW.linea_id;
     NEW.effective_from := GREATEST(CURRENT_DATE, COALESCE(inicio_de_la_linea, CURRENT_DATE));
@@ -6428,5 +6439,5 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE OR REPLACE TRIGGER trg_fechas_de_la_version
-BEFORE UPDATE OF status ON process_definition_versions
+BEFORE INSERT OR UPDATE OF status ON process_definition_versions
 FOR EACH ROW EXECUTE FUNCTION trg_fechas_de_la_version_fn();

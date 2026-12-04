@@ -837,7 +837,7 @@
     >
       <div class="flex flex-col gap-4">
         <AppAlert
-          :variant="{ error: 'danger', success: 'success' }[deliverableOperationState.type] || 'info'"
+          :variant="{ error: 'danger', success: 'success', warning: 'warning' }[deliverableOperationState.type] || 'info'"
           class="text-sm font-semibold"
         >
           {{ deliverableOperationState.message }}
@@ -1038,7 +1038,7 @@ import DeliverableAttachmentsTab from '@/modules/home/components/DeliverableAtta
 import DeliverableHistoryTab from '@/modules/home/components/DeliverableHistoryTab.vue';
 import DeliverableFillTab from '@/modules/home/components/DeliverableFillTab.vue';
 import DeliverableSignatureTab from '@/modules/home/components/DeliverableSignatureTab.vue';
-import { useDeliverableView } from '@/modules/home/composables/useDeliverableView.js';
+import { RESOLUTORES_DE_REVISION, useDeliverableView } from '@/modules/home/composables/useDeliverableView.js';
 import { useDeliverableFilePreview } from '@/modules/home/composables/useDeliverableFilePreview.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import {
@@ -1089,6 +1089,11 @@ const menuCargos = ref([]);
 const selectedGroupId = ref(null);
 const processMultiSelectRef = ref(null);
 const selectedProcessContext = ref(null);
+
+/* El artículo va con el nombre de la acción: «La envío del entregable…» salía de anteponer «La» a
+   cualquier nombre (F25.P9.T3). Los tres masculinos son los que hay; el resto son femeninos. */
+const ACCIONES_EN_MASCULINO = new Set(['inicio', 'envío', 'rechazo']);
+const conArticulo = (nombre) => `${ACCIONES_EN_MASCULINO.has(nombre) ? 'El' : 'La'} ${nombre}`;
 // selectedProcessKey / selectedProcessPanel(s) / processPanelLoading / processPanelError /
 // processActionMessage / activeProcessUnitTab los POSEE useProcessPanels (ver más abajo).
 const taskFiltersModal = ref(null);
@@ -1786,6 +1791,14 @@ const selectConsolidatedCargo = async (cargo) => {
 
 const toggleConsolidatedProcess = async (processId) => {
   const id = String(processId);
+  const todos = consolidatedCargoProcesses.value.map((p) => String(p.process_definition_id || p.id));
+  // CON TODOS MARCADOS, pulsar uno lo deja SOLO: es lo que se busca al abrir el filtro, y antes
+  // desmarcaba ese y dejaba los demás (F25.P9.T27). Desde ahí, cada pulsación suma o quita.
+  if (todos.length > 1 && selectedConsolidatedProcessIds.value.length === todos.length) {
+    selectedConsolidatedProcessIds.value = [id];
+    await loadSelectedProcessPanels();
+    return;
+  }
   const current = new Set(selectedConsolidatedProcessIds.value);
   if (current.has(id)) current.delete(id);
   else current.add(id);
@@ -2746,7 +2759,7 @@ const shouldShowOpenWorkspacePrimary = (payload) => Boolean(
 
 const isReviewFillStep = computed(() => {
   const resolver = String(fillWorkflowState.value.request?.resolver_type || '').trim().toLowerCase();
-  return ['cargo_in_scope', 'position', 'specific_person', 'ancestor_unit_head'].includes(resolver);
+  return RESOLUTORES_DE_REVISION.includes(resolver);
 });
 const fillApproveActionLabel = computed(() => (isReviewFillStep.value ? 'Aprobar' : 'Enviar'));
 
@@ -2958,9 +2971,7 @@ const startDeliverableFlow = async (payload) => {
     await processPanelService.startFillRequest(requestId, {
       note: 'Inicio del recorrido desde el panel del entregable.'
     });
-    if (selectedProcessContext.value) {
-      await refreshActiveProcessPanel();
-    }
+    await refreshActiveProcessPanel();
     openDeliverableOperationModal({
       title: 'Entregable iniciado',
       type: 'success',
@@ -3039,14 +3050,12 @@ const submitFillWorkflowAction = async (action) => {
     openDeliverableOperationModal({
       title: 'Recorrido de entrega actualizado',
       type: 'success',
-      message: `La ${actionLabels[action] || 'acción'} del entregable ${subject.title} se completó correctamente.`,
+      message: `${conArticulo(actionLabels[action] || 'acción')} del entregable ${subject.title} se completó correctamente.`,
       detail: 'El panel se actualizará con el nuevo estado.'
     });
     setProcessActionInfo(`El recorrido de entrega de ${subject.title} se actualizó correctamente.`, 'success');
     closeDeliverableWorkspaceModal();
-    if (selectedProcessContext.value) {
-      await refreshActiveProcessPanel();
-    }
+    await refreshActiveProcessPanel();
   } catch (error) {
     const message = error?.response?.data?.error || error?.response?.data?.message || error?.message || 'No se pudo actualizar el recorrido de entrega.';
     fillWorkflowState.value.error = message;
@@ -3104,14 +3113,12 @@ const submitDeliverableCardFillAction = async (payload, action = 'approve') => {
     openDeliverableOperationModal({
       title: 'Recorrido de entrega actualizado',
       type: 'success',
-      message: `La ${actionLabels[action] || 'acción'} del entregable ${subject.title} se completó correctamente.`,
+      message: `${conArticulo(actionLabels[action] || 'acción')} del entregable ${subject.title} se completó correctamente.`,
       detail: 'El panel se actualizará con el nuevo estado.'
     });
     setProcessActionInfo(`El recorrido de entrega de ${subject.title} se actualizó correctamente.`, 'success');
     hideDeliverablePreview();
-    if (selectedProcessContext.value) {
-      await refreshActiveProcessPanel();
-    }
+    await refreshActiveProcessPanel();
   } catch (error) {
     const message = error?.response?.data?.error || error?.response?.data?.message || error?.message || 'No se pudo actualizar el recorrido de entrega.';
     openDeliverableOperationModal({
@@ -3191,15 +3198,14 @@ const uploadSelectedDeliverableFile = async (file) => {
       documentId: Number(target.documentId || 0) || null,
     });
     setProcessActionInfo(`El archivo del entregable ${target.title || target.template_artifact_name || `#${taskItemId}`} se cargó correctamente.`, 'success');
+    // `aviso`: el archivo se aceptó, pero la firma de este entregable exigirá un PDF (F25.P9.T4).
     openDeliverableOperationModal({
       title: 'Archivo cargado',
-      type: 'success',
-      message: 'El archivo del entregable se cargó correctamente.',
+      type: uploadResult?.aviso ? 'warning' : 'success',
+      message: uploadResult?.aviso || 'El archivo del entregable se cargó correctamente.',
       detail: `Ruta de trabajo: ${uploadResult?.working_file_path || file.name}`
     });
-    if (selectedProcessContext.value) {
-      await refreshActiveProcessPanel();
-    }
+    await refreshActiveProcessPanel();
   } catch (error) {
     openDeliverableOperationModal({
       title: 'Error al cargar archivo',
@@ -3321,9 +3327,7 @@ const handleEmbeddedWorkflowSigned = async (payload = {}) => {
 
   documentSignModalInstance?.hide();
 
-  if (selectedProcessContext.value || selectedProcessPanels.value.length) {
-    await refreshActiveProcessPanel();
-  }
+  await refreshActiveProcessPanel();
 
   if (documentVersionId && currentSignatureFlowDocumentVersionId && documentVersionId === currentSignatureFlowDocumentVersionId) {
     const refreshed = await loadSignatureFlowState(signatureFlowState.value.subject);
@@ -3472,9 +3476,7 @@ const submitDeliverableReset = async () => {
     documentSignModalInstance?.hide();
     resetSignatureFlowState();
 
-    if (selectedProcessContext.value) {
-      await refreshActiveProcessPanel();
-    }
+    await refreshActiveProcessPanel();
 
     openDeliverableOperationModal({
       title: 'Recorrido rehecho',

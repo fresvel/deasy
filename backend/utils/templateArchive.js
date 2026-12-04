@@ -102,11 +102,27 @@ export const createZipArchive = async (cwd, outputPath) =>
   });
 
 // Materializa los recursos a un tmpdir, arma el ZIP y lo envía con res.download (limpia los temporales).
+// EL NOMBRE QUE VE QUIEN DESCARGA no es un segmento de almacén: conserva tildes, eñes y espacios, y
+// sólo pierde lo que un sistema de ficheros no admite. «Guía de práctica» bajaba como
+// `Gu_a_de_pr_ctica.zip` porque se nombraba con el saneador del almacén (F25.P9.T15). El temporal
+// del servidor sí sigue saneado. `res.download` emite `filename*=UTF-8''…`, que es lo que lee
+// `nombreDeContentDisposition` en el frontend.
+export const nombreDeDescarga = (value, fallback = "archivos") => {
+  const limpio = String(value ?? "")
+    .normalize("NFC")
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 120);
+  return limpio || fallback;
+};
+
 export const sendResourcesAsZip = async (res, { bucket = TEMPLATES_BUCKET, resources, fileBaseName = "archivos" }) => {
   const safeBase = sanitizeStorageSegment(fileBaseName, "archivos");
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "template-archive-"));
   const zipPath = path.join(os.tmpdir(), `${safeBase}-${randomUUID()}.zip`);
-  const downloadFileName = `${safeBase}.zip`;
+  const downloadFileName = `${nombreDeDescarga(fileBaseName)}.zip`;
   try {
     for (const resource of resources) {
       const destinationPath = path.join(workspace, resource.archiveName);

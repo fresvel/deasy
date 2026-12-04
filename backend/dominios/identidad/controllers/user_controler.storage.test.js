@@ -2,9 +2,9 @@
 //
 // Solo se prueba `resolveStoredDocumentObject`: es la única con lógica de ramas real
 // (normalizar la ruta y decidir si ya viene prefijada o hay que prefijarla). El resto
-// —listAlmacenObjects, writeAlmacenObjectToFile, createZipArchive— son envoltorios de IO
-// (stream del almacén, spawn de `zip`) sin ramas que merezcan un doble; se ejercen de
-// extremo a extremo en los characterization tests de descarga de entregables.
+// —listAlmacenObjects— es un envoltorio de IO sin ramas que merezcan un doble. Bajar el objeto y
+// empaquetar el zip ya no viven aquí: los hace `sendResourcesAsZip` (`utils/templateArchive.js`),
+// el mismo para la descarga de /admin y la del entregable (F25.P9.T15).
 //
 // Deuda anotada: `collectDeliverableTemplateResources` SÍ tiene lógica de filtrado
 // (formatos excluidos, ficheros ocultos, nombres relativos) pero llama a
