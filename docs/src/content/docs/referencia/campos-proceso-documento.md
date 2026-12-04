@@ -453,6 +453,8 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `unit_scope_type` | text | sí | — | `unit_exact` · `context_exact` · `unit_type` · `all_units` |
 | `unit_id` | int | no | `units.id` · impide borrar | — |
 | `unit_type_id` | int | no | `unit_types.id` · impide borrar | `cargo_in_scope` · `unit_type` |
+| `relation_type_id` | int | no | `relation_unit_types.id` · impide borrar | — |
+| `niveles` | smallint | no | — | — |
 | `slot` | varchar(80) | no | — | — |
 | `created_at` | timestamp | sí | — | — |
 
@@ -513,4 +515,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 308 columnas · 79 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 310 columnas · 80 referencias.** Leídas del catálogo de PostgreSQL.

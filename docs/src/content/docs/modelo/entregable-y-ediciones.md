@@ -148,11 +148,12 @@ con el formato de la institución o con el suyo; un formato privado nunca detrá
 institucional.
 
 El ámbito no es decorativo tampoco para el flujo: **decide qué resolutores puede usar el que se
-autora sobre sus ediciones**. En `official` solo se admiten `task_assignee` («el responsable del entregable») y
-`cargo_in_scope` («por cargo»); `ad_hoc` añade `specific_person`, o sea nombrar a una persona
-concreta. La lista vive en `WEB_FILL_RESOLVER_TYPES_BY_SCOPE`
+autora sobre sus ediciones**. En `official` se admiten `task_assignee` («el responsable del entregable»),
+`cargo_in_scope` («por cargo») y `ancestor_unit_head` («la jefatura de una unidad superior»); `ad_hoc`
+admite los dos primeros y `specific_person`, o sea nombrar a una persona concreta, pero no la
+jefatura superior. La lista vive en `WEB_FILL_RESOLVER_TYPES_BY_SCOPE`
 (`backend/services/admin/templates/workflows.js`), y por debajo el `CHECK` de
-`participantes_declarados.resolver_type` admite exactamente esos tres valores y ninguno más.
+`participantes_declarados.resolver_type` admite exactamente esos cuatro valores y ninguno más.
 
 ## Los campos: qué le van a pedir a quien lo rellene
 

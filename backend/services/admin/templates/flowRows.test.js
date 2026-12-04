@@ -187,6 +187,19 @@ test("un paso por cargo vuelve con su cargo, su ambito y su unidad", async () =>
   });
 });
 
+test("la jefatura N niveles arriba vuelve con su relacion y sus niveles, y sin ambito", async () => {
+  // Sin esto el autor guarda «la jefatura dos niveles arriba», reabre y ve el valor por defecto.
+  const cx = conexionDe({
+    recetas: {
+      [`${EDICION}:entrega`]: [fila({
+        resolver_type: "ancestor_unit_head", relation_type_id: 1, niveles: 2, unit_scope_type: "unit_exact",
+      })],
+    },
+  });
+  const { fill } = await readAuthoredFlowForArtifact(cx, EDICION);
+  assert.deepEqual(fill.steps[0].resolver, { type: "ancestor_unit_head", relation_type_id: 1, niveles: 2 });
+});
+
 test("un paso de firma con TRES firmantes vuelve con tres resolutores, y el hueco del primero", async () => {
   // Es lo que sustituye al JSONB `signers`: tres filas en vez de un array sin validar. Y el `slot`
   // del documento es el del PRIMER firmante, que por construccion es el que tenia el paso.
@@ -260,8 +273,8 @@ test("versionar copia las DOS acciones a la hija, colgadas de SU edicion y fila 
   // una copia no puede perder ninguna--; hoy se leen filas y se escriben filas.
   const partes = cx.calls.filter((c) => c.sql.startsWith("INSERT INTO participantes_declarados"));
   assert.equal(partes.length, 2);
-  assert.deepEqual(partes[0].params.slice(1), [1, "cargo_in_scope", null, 7, "unit_exact", 8, null, null]);
-  assert.deepEqual(partes[1].params.slice(1), [1, "specific_person", 31, null, "unit_exact", null, null, "firma_1"]);
+  assert.deepEqual(partes[0].params.slice(1), [1, "cargo_in_scope", null, 7, "unit_exact", 8, null, null, null, null]);
+  assert.deepEqual(partes[1].params.slice(1), [1, "specific_person", 31, null, "unit_exact", null, null, null, null, "firma_1"]);
 });
 
 test("un padre SIN receta no le escribe a la hija ningun paso, solo limpia", async () => {

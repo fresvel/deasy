@@ -65,16 +65,19 @@ export default class TaskAssignmentService {
   // mismo sub-paso (decisión 1: lo que la web no autora, no existe), así que la consulta a
   // `unit_positions` se va con él: era la única que lo consumía.
   async getWorkflowReferenceIdSets(connection = this.pool) {
-    const [persons, units, unitTypes] = await Promise.all([
+    const [persons, units, unitTypes, relationTypes] = await Promise.all([
       connection.query("SELECT id FROM persons WHERE is_active = 1"),
       connection.query("SELECT id FROM units WHERE unidad_rige(id)"),
-      connection.query("SELECT id FROM unit_types WHERE is_active = 1")
+      connection.query("SELECT id FROM unit_types WHERE is_active = 1"),
+      // Para el resolutor de la jefatura superior (D-19): por que relacion del organigrama se sube.
+      connection.query("SELECT id FROM relation_unit_types WHERE is_active = 1")
     ]);
     const toSet = (result) => new Set((result?.[0] || []).map((row) => Number(row.id)));
     return {
       personIds: toSet(persons),
       unitIds: toSet(units),
-      unitTypeIds: toSet(unitTypes)
+      unitTypeIds: toSet(unitTypes),
+      relationTypeIds: toSet(relationTypes)
     };
   }
 

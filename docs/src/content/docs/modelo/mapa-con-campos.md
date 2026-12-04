@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 392 columnas · 108 claves ajenas · 10 diagramas.**
+**43 tablas · 394 columnas · 109 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -628,7 +628,7 @@ erDiagram
 
 ## El recorrido del documento
 
-**4 tablas** · 37 columnas · 11 claves ajenas propias. Apunta a `cargos`, `document_versions`, `ediciones`, `persons`, `task_items`, `unit_types`, `units`, que salen como caja vacía.
+**4 tablas** · 39 columnas · 12 claves ajenas propias. Apunta a `cargos`, `document_versions`, `ediciones`, `persons`, `relation_unit_types`, `task_items`, `unit_types`, `units`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -653,6 +653,8 @@ erDiagram
     text unit_scope_type
     int unit_id FK
     int unit_type_id FK
+    int relation_type_id FK
+    smallint niveles
     varchar slot
     timestamp created_at
   }
@@ -681,6 +683,7 @@ erDiagram
   cargos |o--o{ participantes_declarados : "cargo_id"
   pasos_declarados ||--o{ participantes_declarados : "paso_id"
   persons |o--o{ participantes_declarados : "persona_id"
+  relation_unit_types |o--o{ participantes_declarados : "relation_type_id"
   unit_types |o--o{ participantes_declarados : "unit_type_id"
   units |o--o{ participantes_declarados : "unit_id"
   ediciones |o--o{ pasos_declarados : "edicion_id"

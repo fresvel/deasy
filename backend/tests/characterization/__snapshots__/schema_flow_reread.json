@@ -29,6 +29,8 @@
           "unit_scope_type": "context_exact",
           "unit_id": null,
           "unit_type_id": null,
+          "relation_type_id": null,
+          "niveles": null,
           "person_id": null,
           "position_id": null,
           "field_refs": [],
@@ -45,6 +47,8 @@
           "unit_scope_type": "unit_exact",
           "unit_id": 8,
           "unit_type_id": null,
+          "relation_type_id": null,
+          "niveles": null,
           "person_id": null,
           "position_id": null,
           "field_refs": [],
@@ -61,6 +65,8 @@
           "unit_scope_type": "context_exact",
           "unit_id": null,
           "unit_type_id": null,
+          "relation_type_id": null,
+          "niveles": null,
           "person_id": null,
           "position_id": null,
           "field_refs": [],
@@ -77,6 +83,8 @@
           "unit_scope_type": "unit_type",
           "unit_id": null,
           "unit_type_id": 7,
+          "relation_type_id": null,
+          "niveles": null,
           "person_id": null,
           "position_id": null,
           "field_refs": [],
@@ -103,6 +111,8 @@
               "unit_scope_type": "unit_exact",
               "unit_id": 8,
               "unit_type_id": null,
+              "relation_type_id": null,
+              "niveles": null,
               "person_id": null,
               "position_id": null
             }
@@ -124,6 +134,8 @@
               "unit_scope_type": "unit_exact",
               "unit_id": 8,
               "unit_type_id": null,
+              "relation_type_id": null,
+              "niveles": null,
               "person_id": null,
               "position_id": null
             },
@@ -135,6 +147,8 @@
               "unit_scope_type": "context_exact",
               "unit_id": null,
               "unit_type_id": null,
+              "relation_type_id": null,
+              "niveles": null,
               "person_id": null,
               "position_id": null
             },
@@ -146,6 +160,8 @@
               "unit_scope_type": "unit_type",
               "unit_id": null,
               "unit_type_id": 7,
+              "relation_type_id": null,
+              "niveles": null,
               "person_id": null,
               "position_id": null
             }

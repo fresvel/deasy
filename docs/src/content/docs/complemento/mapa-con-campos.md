@@ -786,8 +786,8 @@ erDiagram
 ```
 
 <details>
-<summary>Llegan 2 claves ajenas desde otros diagramas</summary>
+<summary>Llegan 3 claves ajenas desde otros diagramas</summary>
 
-`role_assignment_relation_types.relation_type_id` → `relation_unit_types` · `unit_relations.relation_type_id` → `relation_unit_types`
+`participantes_declarados.relation_type_id` → `relation_unit_types` · `role_assignment_relation_types.relation_type_id` → `relation_unit_types` · `unit_relations.relation_type_id` → `relation_unit_types`
 
 </details>

@@ -20,8 +20,32 @@ test("entrega: un paso da UN participante, y el hueco es nulo", () => {
   assert.equal(partes.length, 1);
   assert.deepEqual(partes[0], {
     orden: 1, resolverType: "task_assignee", personaId: null, cargoId: null,
-    unitScopeType: "unit_exact", unitId: 8, unitTypeId: null, slot: null,
+    unitScopeType: "unit_exact", unitId: 8, unitTypeId: null,
+    relationTypeId: null, niveles: null, slot: null,
   });
+});
+
+test("la jefatura N niveles arriba lleva tipo de relacion y niveles, en entrega y en firma", () => {
+  // D-19: no lleva cargo, ni unidad, ni tipo de unidad. El ambito cae en el valor de relleno de
+  // cada lado, como en los otros dos resolutores que no lo miran.
+  const [entrega] = participantesDeUnPasoDeEntrega(
+    { resolverType: "ancestor_unit_head", relationTypeId: 1, niveles: 2 }, ctx
+  );
+  assert.equal(entrega.resolverType, "ancestor_unit_head");
+  assert.equal(entrega.relationTypeId, 1);
+  assert.equal(entrega.niveles, 2);
+  assert.equal(entrega.cargoId, null);
+  assert.equal(entrega.unitId, null);
+  assert.equal(entrega.unitScopeType, "unit_exact");
+
+  // Y en la otra convencion de nombres, que es la del firmante.
+  const [firma] = participantesDeUnPasoDeFirma(
+    { signers: [{ type: "ancestor_unit_head", relation_type_id: 1, niveles: 1 }] }, ctx
+  );
+  assert.equal(firma.resolverType, "ancestor_unit_head");
+  assert.equal(firma.relationTypeId, 1);
+  assert.equal(firma.niveles, 1);
+  assert.equal(firma.unitScopeType, "context_exact");
 });
 
 test("el ambito por TIPO de unidad se acepta y lleva su tipo, en entrega y en firma", () => {

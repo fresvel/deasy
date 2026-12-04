@@ -24,7 +24,7 @@
 // este convertidor --el editor de plantillas y el constructor de runtime-- normalizan su entrada,
 // pero esa entrada viene de un FORMULARIO. Un valor retirado que llegue por ahi tiene que morir con
 // un mensaje que diga cual y de donde, no con una violacion de CHECK.
-const RESOLUTORES = new Set(["task_assignee", "specific_person", "cargo_in_scope"]);
+const RESOLUTORES = new Set(["task_assignee", "specific_person", "cargo_in_scope", "ancestor_unit_head"]);
 const AMBITOS = new Set(["unit_exact", "context_exact", "unit_type", "all_units"]);
 
 const exigeVocabulario = (valor, permitidos, campo, contexto) => {
@@ -66,6 +66,10 @@ export const participantesDeUnPasoDeEntrega = (step, contexto) => [{
   ),
   unitId: numero(step.unitId ?? step.unit_id),
   unitTypeId: numero(step.unitTypeId ?? step.unit_type_id),
+  // La subida de `ancestor_unit_head` (D-19): por que relacion y cuantos niveles. Para ese
+  // resolutor el ambito de arriba es tan inerte como para `specific_person`.
+  relationTypeId: numero(step.relationTypeId ?? step.relation_type_id),
+  niveles: numero(step.niveles),
   slot: null,
 }];
 
@@ -80,6 +84,8 @@ export const participantesDeUnPasoDeFirma = (step, contexto) => {
       unitScopeType: step.unitScopeType,
       unitId: step.unitId,
       unitTypeId: step.unitTypeId,
+      relationTypeId: step.relationTypeId,
+      niveles: step.niveles,
       requiredCargoId: step.requiredCargoId,
     }];
 
@@ -96,6 +102,8 @@ export const participantesDeUnPasoDeFirma = (step, contexto) => {
     ),
     unitId: numero(firmante.unitId ?? firmante.unit_id),
     unitTypeId: numero(firmante.unitTypeId ?? firmante.unit_type_id),
+    relationTypeId: numero(firmante.relationTypeId ?? firmante.relation_type_id),
+    niveles: numero(firmante.niveles),
     // UN HUECO POR FIRMANTE. El paso traia uno solo, asi que el primero conserva el del paso y los
     // demas se derivan de el: sin esto, N-1 firmantes no tendrian marca en el PDF. Que no se repita
     // dentro del documento lo impone `trg_participantes_slot_unico`.
@@ -135,10 +143,11 @@ export const reemplazarReceta = async (connection, { origen, origenId, accion, p
       await connection.query(
         `INSERT INTO participantes_declarados (
            paso_id, orden, resolver_type, persona_id, cargo_id, unit_scope_type, unit_id,
-           unit_type_id, slot
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           unit_type_id, relation_type_id, niveles, slot
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [pasoId, parte.orden, parte.resolverType, parte.personaId, parte.cargoId,
-         parte.unitScopeType, parte.unitId, parte.unitTypeId ?? null, parte.slot]
+         parte.unitScopeType, parte.unitId, parte.unitTypeId ?? null,
+         parte.relationTypeId ?? null, parte.niveles ?? null, parte.slot]
       );
     }
   }
@@ -161,7 +170,7 @@ const SELECT_PASOS = `
   SELECT p.id, p.orden, p.code, p.nombre,
          pa.id AS participante_id, pa.orden AS participante_orden,
          pa.resolver_type, pa.persona_id, pa.cargo_id, pa.unit_scope_type, pa.unit_id,
-         pa.unit_type_id, pa.slot
+         pa.unit_type_id, pa.relation_type_id, pa.niveles, pa.slot
     FROM pasos_declarados p
     INNER JOIN participantes_declarados pa ON pa.paso_id = p.id`;
 
@@ -187,6 +196,8 @@ const agrupar = (filas) => {
       unitScopeType: f.unit_scope_type,
       unitId: f.unit_id ?? null,
       unitTypeId: f.unit_type_id ?? null,
+      relationTypeId: f.relation_type_id ?? null,
+      niveles: f.niveles ?? null,
       slot: f.slot ?? null,
     });
   }

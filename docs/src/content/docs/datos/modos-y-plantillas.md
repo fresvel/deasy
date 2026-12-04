@@ -22,7 +22,7 @@ El modo de un entregable no se lee de `vinculos` directamente: lo da la vista `p
 
 :::note[Resolutores de flujo autorables]
 
-Solo `task_assignee` (“Responsable del entregable”) y `cargo_in_scope` (“Por cargo”) en plantillas *official*; `specific_person` se anade en *ad_hoc*. `document_owner`, `position` y `manual_pick` están **retirados**: ya no son una deprecación blanda de la autoría web, sino que **salieron del `CHECK`** de `participantes_declarados.resolver_type`, que hoy solo admite esos tres valores.
+`task_assignee` (“Responsable del entregable”), `cargo_in_scope` (“Por cargo”) y `ancestor_unit_head` (“La jefatura de una unidad superior”, N niveles arriba de la unidad del documento) en plantillas *official*; en *ad_hoc*, los dos primeros y `specific_person`. `document_owner`, `position` y `manual_pick` están **retirados**: ya no son una deprecación blanda de la autoría web, sino que **salieron del `CHECK`** de `participantes_declarados.resolver_type`, que hoy solo admite esos cuatro valores.
 
 Y desde el 2026-10-09 **no hay por dónde colarlos**: sobrevivieron un año en el código porque el lado de la firma guardaba sus firmantes en un JSONB que ningún `CHECK` cubría, y al pasarlos a filas el valor retirado no se puede ni insertar.
 

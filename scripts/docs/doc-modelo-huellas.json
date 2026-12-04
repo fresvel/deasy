@@ -614,8 +614,9 @@
     ]
   },
   "participantes_declarados": {
-    "huella": "fa9db3bb5626d99d",
+    "huella": "8a6f39a60b012f98",
     "paginas": [
+      "complemento/mapa-con-campos.md",
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/modos-y-plantillas.md",
@@ -902,6 +903,7 @@
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
       "datos/firmas-y-dominios.md",
+      "modelo/flujo-de-entrega.md",
       "modelo/index.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -1184,6 +1186,7 @@
       "modelo/disparo.md",
       "modelo/entregable-concreto.md",
       "modelo/entregable-y-ediciones.md",
+      "modelo/flujo-de-entrega.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md",

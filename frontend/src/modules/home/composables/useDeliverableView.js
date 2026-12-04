@@ -192,9 +192,10 @@ export function useDeliverableView({
     const fillResolverType = String(currentFillRequest?.resolver_type || currentFillRequest?.resolverType || '').trim().toLowerCase();
 
     if (fillAssignedPersonId > 0 && fillAssignedPersonId === currentUser) {
-      // Eran cinco valores y son los TRES del vocabulario: `position` y `manual_pick` salieron del
-      // CHECK hace meses, y desde el 2026-10-09 no hay por donde colarlos.
-      if (['cargo_in_scope', 'specific_person', 'task_assignee'].includes(fillResolverType)) {
+      // Eran cinco valores y son los CUATRO del vocabulario: `position` y `manual_pick` salieron del
+      // CHECK hace meses, y desde el 2026-10-09 no hay por donde colarlos. El cuarto es la jefatura
+      // de la unidad N niveles arriba (D-19).
+      if (['cargo_in_scope', 'specific_person', 'task_assignee', 'ancestor_unit_head'].includes(fillResolverType)) {
         return 'Derivado';
       }
       return 'Directo';
@@ -286,7 +287,7 @@ export function useDeliverableView({
 
   const isReviewFillRequestForPayload = (payload) => {
     const resolver = String(getCurrentFillWorkflowRequest(payload)?.resolver_type || '').trim().toLowerCase();
-    return ['cargo_in_scope', 'position', 'specific_person'].includes(resolver);
+    return ['cargo_in_scope', 'position', 'specific_person', 'ancestor_unit_head'].includes(resolver);
   };
 
   const canApproveFillRequestForPayload = (payload) => {

@@ -234,7 +234,7 @@ ronda concreta** de un documento concreto.
 | Tabla | Qué guarda |
 |---|---|
 | `pasos_declarados` | Un paso del recorrido, de **entrega o de firma** según su `accion`, con su origen: la edición que lo autora o el entregable que lo definió al enviar |
-| `participantes_declarados` | **Cómo se decide quién hace cada paso**: el responsable del entregable, una persona concreta, o quien ocupe cierto cargo en cierto ámbito. Un paso de entrega tiene uno; uno de firma puede tener varios, cada uno con su hueco en el papel |
+| `participantes_declarados` | **Cómo se decide quién hace cada paso**: el responsable del entregable, una persona concreta, quien ocupe cierto cargo en cierto ámbito, o la jefatura de la unidad que está N niveles arriba de la del documento. Un paso de entrega tiene uno; uno de firma puede tener varios, cada uno con su hueco en el papel |
 
 **La ejecución** — la ronda en marcha:
 

@@ -116,6 +116,12 @@ const resolverDeParticipante = (participante = {}) => {
   if (type === "specific_person" && participante.personaId) {
     resolver.person_id = Number(participante.personaId);
   }
+  // La subida (D-19): sin esto el autor declara «la jefatura dos niveles arriba», guarda, reabre y
+  // ve el valor por defecto. La declaracion se perderia en silencio al siguiente guardado.
+  if (type === "ancestor_unit_head") {
+    if (participante.relationTypeId) resolver.relation_type_id = Number(participante.relationTypeId);
+    if (participante.niveles) resolver.niveles = Number(participante.niveles);
+  }
   return resolver;
 };
 
@@ -216,6 +222,8 @@ export const copyAuthoredFlowToArtifact = async (
           unitScopeType: parte.unitScopeType,
           unitId: parte.unitId,
           unitTypeId: parte.unitTypeId,
+          relationTypeId: parte.relationTypeId,
+          niveles: parte.niveles,
           slot: parte.slot,
         })),
       })),

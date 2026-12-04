@@ -170,3 +170,64 @@ test("los tres ámbitos RETIRADOS no producen filtro de unidad", async () => {
     assert.deepEqual(params, [CARGO], `${retirado}: solo el cargo`);
   }
 });
+
+// --- La jefatura de la unidad N niveles arriba (D-19, F25.P5.T5) --------------------------------
+
+const subidaDe = async (participante, contexto = CONTEXTO) => {
+  const llamadas = [];
+  const conexion = {
+    async query(sql, params) {
+      llamadas.push({ sql, params });
+      return [[{ person_id: 14 }]];
+    },
+  };
+  const personas = await resolverParticipante(
+    conexion, { resolverType: "ancestor_unit_head", ...participante }, contexto
+  );
+  return { personas, llamadas };
+};
+
+test("la jefatura superior sube desde la unidad del documento, por una relacion y a un nivel exacto", async () => {
+  const { personas, llamadas } = await subidaDe({ relationTypeId: 1, niveles: 2 });
+  assert.deepEqual(personas, [14]);
+  assert.equal(llamadas.length, 1);
+  const { sql, params } = llamadas[0];
+  // unidad del documento, relacion (ancla y paso recursivo), tope de la subida, nivel pedido.
+  assert.deepEqual(params, [CONTEXTO.scope_unit_id, 1, 1, 2, 2]);
+  // El arbol VIGENTE y el puesto que rige: el organigrama tiene historia.
+  assert.match(sql, /FROM unit_arbol_vigente ur/);
+  assert.doesNotMatch(sql, /unit_relations/);
+  assert.match(sql, /puesto_rige\(up\.id\)/);
+  assert.match(sql, /up\.is_unit_head = 1/);
+  // Exactamente el nivel N: una persona, no la cadena.
+  assert.match(sql, /WHERE a\.nivel = \?/);
+  assert.match(sql, /WHERE a\.nivel < \?/);
+  // Regla del frente 26: UNION, y CYCLE porque arrastra el nivel.
+  assert.doesNotMatch(sql, /UNION ALL/);
+  assert.match(sql, /CYCLE unit_id SET en_ciclo USING camino/);
+  assert.match(sql, /NOT a\.en_ciclo/);
+});
+
+test("la jefatura superior sin unidad, sin relacion o sin niveles NO consulta: devuelve vacio", async () => {
+  const conexion = { async query() { throw new Error("no debe consultar"); } };
+  const casos = [
+    [{ relationTypeId: 1, niveles: 1 }, { ...CONTEXTO, scope_unit_id: null }],
+    [{ relationTypeId: null, niveles: 1 }, CONTEXTO],
+    [{ relationTypeId: 1, niveles: null }, CONTEXTO],
+    [{ relationTypeId: 1, niveles: 0 }, CONTEXTO],
+  ];
+  for (const [participante, contexto] of casos) {
+    assert.deepEqual(
+      await resolverParticipante(conexion, { resolverType: "ancestor_unit_head", ...participante }, contexto),
+      []
+    );
+  }
+});
+
+test("la jefatura superior no mira cargo ni ambito aunque la fila los trajera", async () => {
+  const { llamadas } = await subidaDe({
+    relationTypeId: 1, niveles: 1, cargoId: 7, unitId: 8, unitScopeType: "unit_exact",
+  });
+  assert.deepEqual(llamadas[0].params, [CONTEXTO.scope_unit_id, 1, 1, 1, 1]);
+  assert.doesNotMatch(llamadas[0].sql, /cargo_id/);
+});

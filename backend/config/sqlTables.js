@@ -1551,7 +1551,7 @@ export const SQL_TABLES = [
         name: "resolver_type",
         label: "Resolucion",
         type: "select",
-        options: ["task_assignee", "specific_person", "cargo_in_scope"],
+        options: ["task_assignee", "specific_person", "cargo_in_scope", "ancestor_unit_head"],
         defaultValue: "task_assignee"
       },
       { name: "persona_id", label: "Persona", type: "number" },
@@ -1565,6 +1565,8 @@ export const SQL_TABLES = [
       },
       { name: "unit_id", label: "Unidad", type: "number" },
       { name: "unit_type_id", label: "Tipo de unidad", type: "number" },
+      { name: "relation_type_id", label: "Tipo de relacion", type: "number" },
+      { name: "niveles", label: "Niveles hacia arriba", type: "number" },
       { name: "slot", label: "Hueco de firma", type: "text" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],

@@ -250,6 +250,7 @@
                 <select :id="fieldId(`fill-who-mode-${index}`)" :value="stepWhoMode(step)" class="deasy-control deasy-control--select" @change="updateFillStepWho(index, $event.target.value)">
                   <option value="task_assignee">Responsable del entregable</option>
                   <option value="scope">Por cargo</option>
+                  <option v-if="!isAdHoc" value="ancestor">La jefatura de una unidad superior</option>
                   <option v-if="isAdHoc" value="person">Persona concreta</option>
                 </select>
               </div>
@@ -292,6 +293,24 @@
                 <select :id="fieldId(`fill-cargo-id-${index}`)" :value="step.cargo_id || ''" :disabled="!fillStepCargoReady(step)" class="deasy-control deasy-control--select" @change="updateFillStep(index, 'cargo_id', Number($event.target.value) || null)">
                   <option value="">{{ fillStepCargoPlaceholder(step) }}</option>
                   <option v-for="c in fillStepCargoOptions(step)" :key="c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+              </div>
+            </div>
+            <!-- "La jefatura de una unidad superior" (D-19): sin cargo ni ubicación. Sube desde la unidad del
+                 entregable por una relación del organigrama, exactamente ese número de niveles. -->
+            <div v-else-if="stepWhoMode(step) === 'ancestor'" class="mt-2 grid grid-cols-12 gap-2">
+              <div class="col-span-6">
+                <label :for="fieldId(`fill-relation-type-id-${index}`)" class="deasy-form-label">Se sube por la relación</label>
+                <select :id="fieldId(`fill-relation-type-id-${index}`)" :value="step.relation_type_id || ''" class="deasy-control deasy-control--select" @change="updateFillStep(index, 'relation_type_id', Number($event.target.value) || null)">
+                  <option value="">— Selecciona relación —</option>
+                  <option v-for="r in relationTypeOptionsFor(step)" :key="r.id" :value="r.id">{{ r.name }}</option>
+                </select>
+              </div>
+              <div class="col-span-6">
+                <label :for="fieldId(`fill-niveles-${index}`)" class="deasy-form-label">Niveles hacia arriba</label>
+                <select :id="fieldId(`fill-niveles-${index}`)" :value="step.niveles || ''" class="deasy-control deasy-control--select" @change="updateFillStep(index, 'niveles', Number($event.target.value) || null)">
+                  <option value="">— Selecciona niveles —</option>
+                  <option v-for="n in NIVELES_DE_SUBIDA" :key="n" :value="n">{{ rotuloDeNiveles(n) }}</option>
                 </select>
               </div>
             </div>
@@ -387,6 +406,7 @@
                   <select :id="fieldId(`signer-who-mode-${index}-${si}`)" :value="stepWhoMode(signer)" class="deasy-control deasy-control--select" @change="updateSignatureWho(index, si, $event.target.value)">
                     <option value="task_assignee">Responsable del entregable</option>
                     <option value="scope">Por cargo</option>
+                    <option v-if="!isAdHoc" value="ancestor">La jefatura de una unidad superior</option>
                     <option v-if="isAdHoc" value="person">Persona concreta</option>
                   </select>
                 </div>
@@ -431,6 +451,22 @@
                   <select :id="fieldId(`signer-cargo-id-${index}-${si}`)" :value="signer.cargo_id || ''" :disabled="!fillStepCargoReady(signer)" class="deasy-control deasy-control--select" @change="updateSignatureSigner(index, si, 'cargo_id', Number($event.target.value) || null)">
                     <option value="">{{ fillStepCargoPlaceholder(signer) }}</option>
                     <option v-for="c in fillStepCargoOptions(signer)" :key="c.id" :value="c.id">{{ c.name }}</option>
+                  </select>
+                </div>
+              </div>
+              <div v-else-if="stepWhoMode(signer) === 'ancestor'" class="mt-2 grid grid-cols-12 gap-2">
+                <div class="col-span-6">
+                  <label :for="fieldId(`signer-relation-type-id-${index}-${si}`)" class="deasy-form-label">Se sube por la relación</label>
+                  <select :id="fieldId(`signer-relation-type-id-${index}-${si}`)" :value="signer.relation_type_id || ''" class="deasy-control deasy-control--select" @change="updateSignatureSigner(index, si, 'relation_type_id', Number($event.target.value) || null)">
+                    <option value="">— Selecciona relación —</option>
+                    <option v-for="r in relationTypeOptionsFor(signer)" :key="r.id" :value="r.id">{{ r.name }}</option>
+                  </select>
+                </div>
+                <div class="col-span-6">
+                  <label :for="fieldId(`signer-niveles-${index}-${si}`)" class="deasy-form-label">Niveles hacia arriba</label>
+                  <select :id="fieldId(`signer-niveles-${index}-${si}`)" :value="signer.niveles || ''" class="deasy-control deasy-control--select" @change="updateSignatureSigner(index, si, 'niveles', Number($event.target.value) || null)">
+                    <option value="">— Selecciona niveles —</option>
+                    <option v-for="n in NIVELES_DE_SUBIDA" :key="n" :value="n">{{ rotuloDeNiveles(n) }}</option>
                   </select>
                 </div>
               </div>
@@ -486,6 +522,15 @@ import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
 import AppBuscadorDePersona from "@/shared/components/forms/AppBuscadorDePersona.vue";
 import ProfileSubsectionTabs from "@/modules/perfil/components/ProfileSubsectionTabs.vue";
 import AppInfoTip from "@/shared/components/widgets/AppInfoTip.vue";
+import {
+  NIVELES_DE_SUBIDA,
+  SIN_CARGO,
+  SIN_SUBIDA,
+  resumenDeSubida,
+  rotuloDeNiveles,
+  stepWhoMode,
+  subidaInicial
+} from "./quienHaceElPaso.js";
 
 
 // Enlaza cada <label for> con su control. useId() da un prefijo distinto por
@@ -533,6 +578,17 @@ onMounted(loadProcessDefinitionOptions);
 const cargoOptions = ref([]);
 const unitOptions = ref([]);
 const unitTypeOptions = ref([]);
+// Por qué relación del organigrama sube «La jefatura de una unidad superior» (D-19). Va en su propia
+// petición: si fallara, no debe llevarse por delante los otros tres catálogos.
+const relationTypeOptions = ref([]);
+const loadRelationTypes = async () => {
+  try {
+    const { data } = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("relation_unit_types"), { params: { filter_is_active: 1, orderBy: "name", order: "asc", limit: 100 } });
+    relationTypeOptions.value = toRows(data).map((r) => ({ id: r.id, name: r.name || r.code || `Relación ${r.id}`, hereda: Number(r.is_inheritance_allowed) === 1 }));
+  } catch {
+    relationTypeOptions.value = [];
+  }
+};
 // Las personas NO se cargan: se buscan (`AppBuscadorDePersona`, F33.P2.T5). Esto es sólo la memoria
 // de los nombres ya elegidos, para los resúmenes de cada paso.
 const personOptions = ref([]);
@@ -542,6 +598,7 @@ const loadWorkflowCatalogs = async () => {
   if (workflowCatalogsLoaded.value) {
     return;
   }
+  loadRelationTypes();
   try {
     const [cargoRes, unitRes, unitTypeRes] = await Promise.all([
       axios.get(API_ROUTES.ADMIN_SQL_TABLE("cargos"), { params: { filter_is_active: 1, orderBy: "name", order: "asc", limit: 500 } }),
@@ -748,6 +805,8 @@ const addFillStep = () => {
     unit_id: null,
     unit_type_id: null,
     filter_unit_type_id: null,
+    relation_type_id: null,
+    niveles: null,
     person_id: null,
     position_id: null,
     // `field_refs` SE QUEDA, y es el unico de los cinco que no se va: no tiene columna --nunca la tuvo--
@@ -807,6 +866,7 @@ const whoSummary = (obj) => {
   const who = stepWhoMode(obj);
   if (who === "task_assignee") return "Responsable del entregable";
   if (who === "person") return personName(obj?.person_id) ? `Persona: ${personName(obj?.person_id)}` : "Persona concreta";
+  if (who === "ancestor") return resumenDeSubida(obj);
   const cargo = cargoName(obj?.cargo_id);
   return `${cargo ? `Cargo: ${cargo}` : "Por cargo"} · ${scopeSummary(obj)}`;
 };
@@ -842,21 +902,28 @@ const onStepDrop = (kind, index) => {
   }
 };
 // "Quién hace el paso": 'task_assignee' (responsable del entregable) | 'scope' (cargo por ubicación) |
+// 'ancestor' (la jefatura de la unidad N niveles arriba, SOLO en plantillas institucionales) |
 // 'person' (persona concreta, SOLO en plantillas de usuario/ad-hoc). El conjunto de opciones lo gatea el
 // tipo de plantilla (template_scope), tanto en front como en back.
-const stepWhoMode = (step) => {
-  const type = String(step?.resolver_type || "task_assignee");
-  if (type === "task_assignee") return "task_assignee";
-  if (type === "specific_person") return "person";
-  return "scope";
+// Una relación ya guardada que dejó de estar activa se sigue viendo: si no, el campo saldría vacío
+// en silencio. El guardado la valida en el servidor.
+const relationTypeOptionsFor = (obj) => {
+  const id = Number(obj?.relation_type_id) || null;
+  if (!id || relationTypeOptions.value.some((r) => Number(r.id) === id)) return relationTypeOptions.value;
+  return [...relationTypeOptions.value, { id, name: `Relación ${id} (inactiva)` }];
 };
+
 const updateFillStepWho = (index, value) => {
   if (value === "task_assignee") {
-    patchFillStep(index, { resolver_type: "task_assignee", cargo_id: null, unit_id: null, unit_type_id: null, person_id: null });
+    patchFillStep(index, { resolver_type: "task_assignee", cargo_id: null, unit_id: null, unit_type_id: null, person_id: null, ...SIN_SUBIDA });
     return;
   }
   if (value === "person") {
-    patchFillStep(index, { resolver_type: "specific_person", cargo_id: null, unit_id: null, unit_type_id: null, filter_unit_type_id: null });
+    patchFillStep(index, { resolver_type: "specific_person", ...SIN_CARGO, ...SIN_SUBIDA });
+    return;
+  }
+  if (value === "ancestor") {
+    patchFillStep(index, subidaInicial(relationTypeOptions.value));
     return;
   }
   const scopeType = processHasRules.value ? "context_exact" : "unit_exact";
@@ -868,7 +935,8 @@ const updateFillStepWho = (index, value) => {
     unit_id: null,
     unit_type_id: null,
     filter_unit_type_id: null,
-    person_id: null
+    person_id: null,
+    ...SIN_SUBIDA
   });
   if (scopeType === "context_exact") loadResolvableCargos({});
 };
@@ -1047,6 +1115,8 @@ const newSignatureSigner = () => ({
   unit_id: null,
   unit_type_id: null,
   filter_unit_type_id: null,
+  relation_type_id: null,
+  niveles: null,
   person_id: null
 });
 // Firmantes del paso (lista). Back-compat: si un paso llega sin lista, se trata como vacío (se podrá añadir).
@@ -1115,15 +1185,19 @@ const updateSignatureSigner = (index, si, prop, value) => patchSignatureSigner(i
 // "Quién firma" por firmante; los handlers de escritura commitean al firmante correspondiente.
 const updateSignatureWho = (index, si, value) => {
   if (value === "task_assignee") {
-    patchSignatureSigner(index, si, { resolver_type: "task_assignee", cargo_id: null, unit_id: null, unit_type_id: null, person_id: null });
+    patchSignatureSigner(index, si, { resolver_type: "task_assignee", cargo_id: null, unit_id: null, unit_type_id: null, person_id: null, ...SIN_SUBIDA });
     return;
   }
   if (value === "person") {
-    patchSignatureSigner(index, si, { resolver_type: "specific_person", cargo_id: null, unit_id: null, unit_type_id: null, filter_unit_type_id: null });
+    patchSignatureSigner(index, si, { resolver_type: "specific_person", ...SIN_CARGO, ...SIN_SUBIDA });
+    return;
+  }
+  if (value === "ancestor") {
+    patchSignatureSigner(index, si, subidaInicial(relationTypeOptions.value));
     return;
   }
   const scopeType = processHasRules.value ? "context_exact" : "unit_exact";
-  patchSignatureSigner(index, si, { resolver_type: "cargo_in_scope", unit_scope_type: scopeType, cargo_id: null, unit_id: null, unit_type_id: null, filter_unit_type_id: null, person_id: null });
+  patchSignatureSigner(index, si, { resolver_type: "cargo_in_scope", unit_scope_type: scopeType, ...SIN_CARGO, person_id: null, ...SIN_SUBIDA });
   if (scopeType === "context_exact") loadResolvableCargos({});
 };
 const updateSignatureUbicacion = (index, si, value) => {

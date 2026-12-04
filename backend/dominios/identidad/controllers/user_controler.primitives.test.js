@@ -206,6 +206,18 @@ test("buildFillStepDisplayLabel: nombre asignado gana; si no, traduce el resolve
   assert.equal(buildFillStepDisplayLabel({ resolver_type: "desconocido" }), "Responsable no resuelto");
 });
 
+test("buildFillStepDisplayLabel: la jefatura superior tiene su rotulo, no «Responsable no resuelto»", () => {
+  // D-19. Se lee mientras el turno esta aparcado (unidad sin jefatura, o vacante).
+  assert.equal(buildFillStepDisplayLabel({ resolver_type: "ancestor_unit_head", niveles: 1 }), "Jefatura de la unidad superior");
+  assert.equal(buildFillStepDisplayLabel({ resolver_type: "ancestor_unit_head", niveles: 3 }), "Jefatura 3 niveles arriba");
+  assert.equal(buildFillStepDisplayLabel({ resolver_type: "ancestor_unit_head" }), "Jefatura de una unidad superior");
+  // Con persona resuelta manda su nombre, como en todos.
+  assert.equal(
+    buildFillStepDisplayLabel({ resolver_type: "ancestor_unit_head", niveles: 1, assigned_person_name: "Ana" }),
+    "Ana"
+  );
+});
+
 test("estaAbiertoElTurno normaliza, y vale para los DOS lados", () => {
   // Una sola funcion desde la fase 3 del frente 24: eran dos, una por idioma.
   assert.equal(estaAbiertoElTurno(" Pendiente "), true);

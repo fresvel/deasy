@@ -1,5 +1,5 @@
 // QUIEN HACE EL PASO: traduce un PARTICIPANTE declarado --cargo en tal ambito, responsable del
-// entregable, persona concreta-- a personas de carne y hueso. Si esto se equivoca, el trabajo le
+// entregable, persona concreta, jefatura de la unidad N niveles arriba-- a personas de carne y hueso. Si esto se equivoca, el trabajo le
 // llega a quien no toca.
 //
 // ── UNA SOLA FUNCION PARA LOS DOS LADOS (frente 24, fase 4, paso 3) ─────────────────────────────
@@ -86,7 +86,60 @@ export const resolverPersonasPorCargo = async (connection, participante, context
   return rows.map((row) => Number(row.person_id)).filter(Boolean);
 };
 
-// EL RESOLUTOR. Tres formas de nombrar a alguien, cerradas por CHECK en la base.
+// LA JEFATURA DE LA UNIDAD N NIVELES ARRIBA (D-19, F25.P5.T5): «el director de mi escuela», sin
+// nombrar el cargo ni la escuela. Parte de la unidad del documento y sube por UN tipo de relacion.
+//
+//   · EXACTAMENTE el nivel N, no la cadena: «mi jefe» es una persona.
+//   · El arbol es el VIGENTE (`unit_arbol_vigente`) y el puesto tiene que regir (`puesto_rige`): el
+//     organigrama tiene historia, y una arista terminada o un puesto suprimido no cuentan.
+//   · Un padre por nivel lo garantiza `ex_unit_relations_sin_solape` (un hijo no tiene dos padres
+//     el mismo dia por la misma relacion) y una jefatura por unidad, `uq_unit_head`.
+//   · `UNION` y no `UNION ALL`, con `CYCLE` porque arrastra el nivel (regla del frente 26), y ademas
+//     acotada: sube como mucho N pasos, y N tiene techo en la base.
+//
+// SIN NADIE DEVUELVE LISTA VACIA, igual que el cargo que no encuentra ocupante: no hay unidad en el
+// documento, no hay N niveles por encima, la unidad de arriba no tiene jefatura o esta vacante. Quien
+// llama (`resolverPasoCompleto`) deja entonces el turno aparcado; aqui no se sube «hasta encontrar».
+export const resolverJefaturaSuperior = async (connection, participante, context = null) => {
+  const unidad = Number(context?.scope_unit_id) || null;
+  const relacion = Number(participante?.relationTypeId) || null;
+  const niveles = Number(participante?.niveles) || null;
+  if (!unidad || !relacion || !niveles || niveles < 1) {
+    return [];
+  }
+  const [rows] = await connection.query(
+    `WITH RECURSIVE arriba AS (
+       SELECT ur.parent_unit_id AS unit_id, 1 AS nivel
+         FROM unit_arbol_vigente ur
+        WHERE ur.child_unit_id = ?
+          AND ur.relation_type_id = ?
+       UNION
+       SELECT ur.parent_unit_id AS unit_id, a.nivel + 1 AS nivel
+         FROM arriba a
+         INNER JOIN unit_arbol_vigente ur
+           ON ur.child_unit_id = a.unit_id
+          AND ur.relation_type_id = ?
+        WHERE a.nivel < ?
+     ) CYCLE unit_id SET en_ciclo USING camino
+     SELECT DISTINCT pa.person_id
+       FROM arriba a
+       INNER JOIN unit_positions up
+         ON up.unit_id = a.unit_id
+        AND up.is_unit_head = 1
+       INNER JOIN position_assignments pa
+         ON pa.position_id = up.id
+        AND pa.is_current = 1
+      WHERE a.nivel = ?
+        AND NOT a.en_ciclo
+        AND puesto_rige(up.id)
+        AND pa.person_id IS NOT NULL
+      ORDER BY pa.person_id ASC`,
+    [unidad, relacion, relacion, niveles, niveles]
+  );
+  return rows.map((row) => Number(row.person_id)).filter(Boolean);
+};
+
+// EL RESOLUTOR. Cuatro formas de nombrar a alguien, cerradas por CHECK en la base.
 export const resolverParticipante = async (connection, participante, context) => {
   if (!participante || !context) {
     return [];
@@ -104,6 +157,8 @@ export const resolverParticipante = async (connection, participante, context) =>
     }
     case "cargo_in_scope":
       return resolverPersonasPorCargo(connection, participante, context);
+    case "ancestor_unit_head":
+      return resolverJefaturaSuperior(connection, participante, context);
     default:
       return [];
   }

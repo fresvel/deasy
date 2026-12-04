@@ -32,16 +32,25 @@ import {
 // ⚠️ EL ORDEN DE ESTA RETIRADA IMPORTA y por eso llega la última: mientras hubiera un productor,
 // quitar un tipo del catálogo NO habría fallado, habría DEGRADADO el paso en silencio (ver el
 // fallback de `normalizeFillSteps`, ahora convertido en error).
+//
+// EL CUARTO, `ancestor_unit_head` (D-19, F25.P5.T5): la jefatura de la unidad N niveles arriba de la
+// del documento. Entra porque la web lo autora —y sólo en plantilla institucional: ver el catálogo
+// por tipo de plantilla de abajo—. No lleva cargo ni ámbito: lleva tipo de relación y niveles.
 export const FILL_RESOLVER_TYPES = new Set([
   "task_assignee",
   "specific_person",
-  "cargo_in_scope"
+  "cargo_in_scope",
+  "ancestor_unit_head"
 ]);
 
 export const WEB_FILL_RESOLVER_TYPES_BY_SCOPE = {
-  official: new Set(["task_assignee", "cargo_in_scope"]),
+  official: new Set(["task_assignee", "cargo_in_scope", "ancestor_unit_head"]),
   ad_hoc: new Set(["task_assignee", "cargo_in_scope", "specific_person"])
 };
+
+// El techo de la subida. Es el mismo número que `ck_participantes_niveles` en el esquema: aquí da el
+// mensaje, allí la garantía.
+export const NIVELES_DE_SUBIDA_MAX = 10;
 
 export const WEB_FILL_UNIT_SCOPE_TYPES_BY_SCOPE = {
   official: new Set(["context_exact", "unit_exact", "unit_type"]),
@@ -79,11 +88,12 @@ export const WEB_FILL_SELECTION_MODES = new Set(["auto_one", "auto_all"]);
 
 export const SIGNATURE_SELECTION_MODES = new Set(["auto_one", "auto_all", "manual"]);
 
-// Espejo de `FILL_RESOLVER_TYPES`: los mismos tres retirados, por el mismo motivo.
+// Espejo de `FILL_RESOLVER_TYPES`: los mismos tres retirados, por el mismo motivo, y el mismo cuarto.
 export const SIGNATURE_RESOLVER_TYPES = new Set([
   "task_assignee",
   "specific_person",
-  "cargo_in_scope"
+  "cargo_in_scope",
+  "ancestor_unit_head"
 ]);
 
 // Espejo de `FILL_UNIT_SCOPE_TYPES`, y `unit_subtree` salió de los dos a la vez: eran la misma lista
@@ -167,6 +177,12 @@ export const buildStepResolver = (step) => {
   }
   if (step?.resolver_type === "specific_person" && step?.person_id) {
     resolver.person_id = Number(step.person_id);
+  }
+  // La jefatura N niveles arriba: sólo sus dos campos. No emite cargo, unidad ni ámbito aunque el
+  // formulario los traiga de una elección anterior: la base rechaza la fila que los mezcle.
+  if (step?.resolver_type === "ancestor_unit_head") {
+    if (step?.relation_type_id) resolver.relation_type_id = Number(step.relation_type_id);
+    if (step?.niveles) resolver.niveles = Number(step.niveles);
   }
   return resolver;
 };
@@ -335,6 +351,7 @@ export const normalizeFillSteps = (workflow = {}, { cargoCodeMap = new Map() } =
         unitId: normalizeNumericId(step?.resolver?.unit_id),
         unitTypeId: normalizeNumericId(step?.resolver?.unit_type_id),
         relationTypeId: normalizeNumericId(step?.resolver?.relation_type_id),
+        niveles: normalizeNumericId(step?.resolver?.niveles),
         cargoId: normalizeNumericId(step?.resolver?.cargo_id) || cargoCodeMap.get(normalizedCargoCode) || null,
         positionId: normalizeNumericId(step?.resolver?.position_id),
         selectionMode: FILL_SELECTION_MODES.has(selectionMode) ? selectionMode : "manual",
@@ -364,6 +381,8 @@ export const normalizeSignatureSigner = (
     unitScopeType: SIGNATURE_UNIT_SCOPE_TYPES.has(unitScopeType) ? unitScopeType : "context_exact",
     unitId: normalizeNumericId(resolver?.unit_id),
     unitTypeId: normalizeNumericId(resolver?.unit_type_id) || unitTypeNameMap.get(rawUnitTypeName) || null,
+    relationTypeId: normalizeNumericId(resolver?.relation_type_id),
+    niveles: normalizeNumericId(resolver?.niveles),
     positionId: normalizeNumericId(resolver?.position_id),
     requiredCargoId: normalizeNumericId(resolver?.cargo_id) || cargoCodeMap.get(normalizedCargoCode) || null,
     selectionMode: SIGNATURE_SELECTION_MODES.has(selectionMode) ? selectionMode : "auto_all"
@@ -404,6 +423,8 @@ export const normalizeSignatureSteps = (
         unitScopeType: primary?.unitScopeType || "context_exact",
         unitId: primary?.unitId || null,
         unitTypeId: primary?.unitTypeId || null,
+        relationTypeId: primary?.relationTypeId || null,
+        niveles: primary?.niveles || null,
         positionId: primary?.positionId || null,
         requiredCargoId: primary?.requiredCargoId || null,
         selectionMode: primary?.selectionMode || "auto_all",
@@ -473,6 +494,7 @@ const normalizeAuthoringContext = ({
   personIds: asSet(referenceIds?.personIds),
   unitIds: asSet(referenceIds?.unitIds),
   unitTypeIds: asSet(referenceIds?.unitTypeIds),
+  relationTypeIds: asSet(referenceIds?.relationTypeIds),
   // Ámbito resoluble del proceso vinculado (reglas objetivo). Si no se pasó, no se aplican estas reglas.
   scopeHasRules: processScope && typeof processScope === "object" ? Boolean(processScope.has_rules) : null,
   // Cargos resolubles (con titular vigente) por ubicación: ctx = unión del alcance del proceso (para
@@ -510,6 +532,7 @@ const readStepResolver = (step) => {
     unit_id: step?.unit_id ?? nested.unit_id,
     unit_type_id: step?.unit_type_id ?? nested.unit_type_id,
     relation_type_id: step?.relation_type_id ?? nested.relation_type_id,
+    niveles: step?.niveles ?? nested.niveles,
     selection_mode: step?.selection_mode ?? nested.selection_mode,
   };
 };
@@ -560,6 +583,21 @@ const checkCargoScope = (collector, context, resolver, label, resolvedCargoId) =
   }
 };
 
+// La jefatura N niveles arriba (D-19): por qué relación se sube y cuántos niveles. Las dos cosas van
+// siempre; sin ellas la base rechazaría la fila con una violación de restricción en vez de un mensaje.
+const checkSubida = (collector, context, resolver, label) => {
+  const relationTypeId = normalizeNumericId(resolver?.relation_type_id);
+  if (!relationTypeId) {
+    collector.error(`${label}: "La jefatura de una unidad superior" requiere seleccionar el tipo de relación por el que se sube.`);
+  } else if (context.relationTypeIds.size && !context.relationTypeIds.has(relationTypeId)) {
+    collector.error(`${label}: el tipo de relación seleccionado (${relationTypeId}) no existe o está inactivo.`);
+  }
+  const niveles = Number(resolver?.niveles);
+  if (!Number.isInteger(niveles) || niveles < 1 || niveles > NIVELES_DE_SUBIDA_MAX) {
+    collector.error(`${label}: los niveles hacia arriba deben ser un entero entre 1 y ${NIVELES_DE_SUBIDA_MAX}.`);
+  }
+};
+
 // Valida existencia contra la DB solo si el set correspondiente está poblado (si no se pudo cargar,
 // no se inventan falsos negativos; las FKs siguen siendo el último backstop al materializar).
 const checkResolverRefs = (collector, context, resolver, type, label, fallbackCargoCode = "") => {
@@ -578,6 +616,9 @@ const checkResolverRefs = (collector, context, resolver, type, label, fallbackCa
     }
     checkCargoScope(collector, context, resolver, label, resolvedCargoId);
   }
+  if (type === "ancestor_unit_head") {
+    checkSubida(collector, context, resolver, label);
+  }
 };
 
 const collectFillStepIssues = (collector, context, fillSteps) => {
@@ -593,7 +634,7 @@ const collectFillStepIssues = (collector, context, fillSteps) => {
     if (!allowedResolverTypes.has(type)) {
       const allowed = isAdHocScope
         ? '"Responsable del entregable", "Por cargo" o "Persona concreta"'
-        : '"Responsable del entregable" o "Por cargo"';
+        : '"Responsable del entregable", "Por cargo" o "La jefatura de una unidad superior"';
       collector.error(`${label}: responsable no permitido para este tipo de plantilla. Usa ${allowed}.`);
       return;
     }

@@ -65,7 +65,7 @@ Un paso no nombra a una persona: nombra **una forma de encontrarla**, y la resue
 Eso lo declara cada **participante** (`participantes_declarados`), y un paso tiene de uno a N: la
 entrega pide a una, la firma puede pedir a varias.
 
-`resolver_type` está cerrado por `CHECK` y admite exactamente tres valores:
+`resolver_type` está cerrado por `CHECK` y admite exactamente cuatro valores:
 
 - **`task_assignee`** — el responsable del entregable, quien tenga el turno abierto en ese instante.
   Es el que sobrevive a los relevos.
@@ -73,6 +73,9 @@ entrega pide a una, la firma puede pedir a varias.
   esto».
 - **`specific_person`** — una persona concreta. La base lo admite, pero el formulario sólo lo ofrece
   en plantillas de ámbito personal (*ad hoc*), no en las oficiales.
+- **`ancestor_unit_head`** — la jefatura de la unidad que está **N niveles arriba** de la del
+  documento: «quien dirige mi Escuela», dicho sin nombrar ni el cargo ni la Escuela. Sólo se ofrece
+  en plantillas institucionales, y no al definir el recorrido en el momento de encargar.
 
 El ámbito lo dice `unit_scope_type`, también cerrado por `CHECK`, y son **cuatro**: `unit_exact` —la
 unidad escrita en el participante—, `context_exact` —la del propio documento—, `unit_type` —todas
@@ -82,6 +85,38 @@ Un participante por cargo va **completo**, y lo impone la base (`ck_participante
 cargo, y cada ámbito lleva su columna y ninguna otra —`unit_exact` la unidad, `unit_type` el tipo en
 `unit_type_id`, los otros dos nada—. Un «por cargo» sin cargo, que antes se guardaba y no convocaba
 a nadie, ahora se rechaza.
+
+### La jefatura de arriba no lleva cargo ni ámbito
+
+`ancestor_unit_head` no dice dónde buscar un cargo: dice **cuánto subir**. Lleva dos columnas
+propias y ninguna de las del cargo:
+
+| Columna | Qué dice |
+|---|---|
+| `relation_type_id` | por qué relación del organigrama se sube (`relation_unit_types`): la orgánica, la de «es órgano de» o la que la institución tenga |
+| `niveles` | cuántos escalones, de 1 a 10 |
+
+Se parte de la unidad del documento —la misma que usa `context_exact`— y se sube por el **árbol
+vigente** (`unit_arbol_vigente`) exactamente ese número de niveles. El paso llega a quien ocupa hoy
+el puesto marcado como jefatura de esa unidad (`unit_positions.is_unit_head`), si el puesto rige.
+
+- **Exactamente el nivel N, no la cadena.** Con dos niveles firma la jefatura de dos unidades más
+  arriba, no ésa y la de en medio. «Mi jefe» es una persona.
+- **No se sube «hasta encontrar».** Si N niveles arriba no hay unidad, si esa unidad no tiene ningún
+  puesto marcado como jefatura o si la jefatura está vacante, el paso no convoca a nadie: su turno
+  queda **aparcado**, sin persona, igual que el de un cargo sin ocupante. Se ocupa solo la próxima
+  vez que el recorrido se asegura y ya hay a quién llamar.
+- **Sólo sube.** No hay forma de declarar «las unidades de abajo»: el informe de una Escuela vería
+  cambiar sus firmantes cada vez que se creara una carrera.
+
+Dos restricciones lo cierran en la base. `ck_participantes_subida` exige que la subida vaya
+**completa y sola** —relación y niveles, sin cargo, sin unidad y sin tipo de unidad— y que en los
+otros tres resolutores las dos columnas vayan vacías. `ck_participantes_niveles` pone el techo: con
+un nivel exacto y acotado la consulta sube N pasos y para, haya lo que haya en el organigrama.
+
+Para este resolutor `unit_scope_type` **no significa nada**, como tampoco para `task_assignee` ni
+para `specific_person`: la columna es obligatoria, así que los tres guardan el valor de relleno del
+escritor (`unit_exact` en la entrega, `context_exact` en la firma) y nadie lo lee.
 
 :::note[De seis resolutores a tres, de seis ámbitos a cuatro, y el criterio que los mató]
 
@@ -96,6 +131,10 @@ y borrar sus ramas habría dejado el paso **sin firmante y en silencio**. Era el
 Con los participantes **en filas**, el valor retirado no se puede ni insertar, y las ramas se fueron.
 Con ellos cayeron `unit_subtree` y `unit_type`, y `relation_type_id`, `position_id` y
 `unit_type_id`, cuyos únicos lectores eran esas ramas.
+
+**El cuarto resolutor llegó después, y por el camino contrario.** `ancestor_unit_head` no es uno de
+los retirados que vuelve: entró cuando la pantalla empezó a autorarlo, con sus dos columnas
+(`relation_type_id` vuelve con él, ahora con lector) y sus dos restricciones.
 
 **`unit_type` volvió, y su retirada fue un error de medición.** Se fue con el motivo «ninguna
 pantalla lo produce», y era falso: el editor de pasos ofrecía «En un tipo de unidad…» en plantillas
@@ -150,6 +189,7 @@ erDiagram
   task_items ||--o{ pasos_declarados : "receta definida al enviar"
   pasos_declarados ||--o{ participantes_declarados : "1..N participantes"
   cargos ||--o{ participantes_declarados : "por cargo en ambito"
+  relation_unit_types ||--o{ participantes_declarados : "por esta relacion se sube"
   units ||--o{ participantes_declarados : "en esta unidad"
   persons ||--o{ participantes_declarados : "persona concreta"
   document_versions ||--o{ recorridos : "para esta ronda"
@@ -171,12 +211,14 @@ erDiagram
     int id PK "QUIEN HACE EL PASO"
     int paso_id FK
     int orden "su posicion dentro del paso"
-    text resolver_type "CHECK: 3 valores"
+    text resolver_type "CHECK: 4 valores"
     int persona_id FK
     int cargo_id FK
     text unit_scope_type "CHECK: 4 valores"
     int unit_id FK
     int unit_type_id FK "solo en el ambito unit_type"
+    int relation_type_id FK "solo en la jefatura de arriba"
+    smallint niveles "solo en la jefatura de arriba; de 1 a 10"
     varchar slot "el hueco de firma; nulo en entrega"
     timestamp created_at
   }

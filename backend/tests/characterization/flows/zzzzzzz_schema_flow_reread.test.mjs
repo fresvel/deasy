@@ -192,6 +192,10 @@ const pasoEsperado = (step, { defaults = {}, comoFirmante = false } = {}) => ({
   unit_scope_type: step.resolver_type === "cargo_in_scope" ? step.unit_scope_type : "context_exact",
   unit_id: step.resolver_type === "cargo_in_scope" ? (step.unit_id ?? null) : null,
   unit_type_id: step.resolver_type === "cargo_in_scope" ? (step.unit_type_id ?? null) : null,
+  // Las dos claves de la jefatura superior (F25.P5.T5): viajan siempre, vacías en los otros tres
+  // resolutores. Su ida y vuelta con valor se mide en `jefatura_superior`.
+  relation_type_id: null,
+  niveles: null,
   person_id: null,
   position_id: null,
   ...defaults,

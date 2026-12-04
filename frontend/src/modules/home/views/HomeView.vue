@@ -2746,7 +2746,7 @@ const shouldShowOpenWorkspacePrimary = (payload) => Boolean(
 
 const isReviewFillStep = computed(() => {
   const resolver = String(fillWorkflowState.value.request?.resolver_type || '').trim().toLowerCase();
-  return ['cargo_in_scope', 'position', 'specific_person'].includes(resolver);
+  return ['cargo_in_scope', 'position', 'specific_person', 'ancestor_unit_head'].includes(resolver);
 });
 const fillApproveActionLabel = computed(() => (isReviewFillStep.value ? 'Aprobar' : 'Enviar'));
 

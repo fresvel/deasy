@@ -403,7 +403,7 @@ test("collectAuthoredWorkflowIssues: el tipo de responsable depende del ámbito 
   // `specific_person` solo existe en plantillas ad_hoc.
   const oficial = collect({ fillWorkflow: { steps }, templateScope: "official" });
   assert.match(oficial.errors[0], /responsable no permitido/);
-  assert.match(oficial.errors[0], /"Responsable del entregable" o "Por cargo"/);
+  assert.match(oficial.errors[0], /"Responsable del entregable", "Por cargo" o "La jefatura de una unidad superior"/);
 
   const adHoc = collect({
     fillWorkflow: { steps },
@@ -544,4 +544,75 @@ test("collectAuthoredWorkflowIssues: acepta el responsable anidado además del p
     referenceIds: { personIds: new Set([1]) },
   });
   assert.match(anidado.errors[0], /la persona seleccionada \(99\) no existe/);
+});
+
+// --- La jefatura de la unidad N niveles arriba (D-19, F25.P5.T5) --------------------------------
+
+test("buildStepResolver para la jefatura superior lleva relacion y niveles, y nada mas", () => {
+  // El formulario puede traer restos de una eleccion anterior (cargo, unidad, tipo): no se emiten,
+  // porque la base rechaza la fila que los mezcle con la subida.
+  const r = buildStepResolver({
+    resolver_type: "ancestor_unit_head", relation_type_id: "1", niveles: "2",
+    cargo_id: 7, unit_id: 8, unit_type_id: 4, unit_scope_type: "unit_exact", person_id: 3,
+  });
+  assert.deepEqual(r, { type: "ancestor_unit_head", selection_mode: "auto_one", relation_type_id: 1, niveles: 2 });
+  // Y al reves: otro resolutor no arrastra los campos de la subida.
+  const cargo = buildStepResolver({ resolver_type: "cargo_in_scope", cargo_id: 7, relation_type_id: 1, niveles: 2 });
+  assert.equal(Object.hasOwn(cargo, "relation_type_id"), false);
+  assert.equal(Object.hasOwn(cargo, "niveles"), false);
+});
+
+test("la jefatura superior pasa del formulario a la fila normalizada, en entrega y en firma", () => {
+  const paso = { order: 1, resolver_type: "ancestor_unit_head", relation_type_id: 1, niveles: 2 };
+  const doc = buildWorkflowsDocument({
+    fillWorkflow: { steps: [paso] },
+    signatureWorkflow: { required: true, steps: [{ order: 1, signers: [{ ...paso, niveles: 1 }] }] },
+  });
+  const [entrega] = normalizeFillSteps(doc.workflows.fill);
+  assert.equal(entrega.resolverType, "ancestor_unit_head");
+  assert.equal(entrega.relationTypeId, 1);
+  assert.equal(entrega.niveles, 2);
+  assert.equal(entrega.cargoId, null);
+
+  const [firma] = normalizeSignatureSteps(doc.workflows.signatures);
+  assert.equal(firma.signers.length, 1, "un firmante sin cargo no se descarta si no es por cargo");
+  assert.equal(firma.signers[0].resolverType, "ancestor_unit_head");
+  assert.equal(firma.signers[0].relationTypeId, 1);
+  assert.equal(firma.signers[0].niveles, 1);
+});
+
+test("collectAuthoredWorkflowIssues: la jefatura superior es de plantilla institucional, y va completa", () => {
+  const referenceIds = { relationTypeIds: new Set([1]) };
+  const paso = (extra = {}) => fillStep({ resolver_type: "ancestor_unit_head", relation_type_id: 1, niveles: 1, ...extra });
+
+  // Legal en institucional, en entrega y como firmante.
+  assert.deepEqual(collect({ fillWorkflow: { steps: [paso()] }, referenceIds }).errors, []);
+  assert.deepEqual(
+    collect({ signatureWorkflow: { steps: [{ order: 1, signers: [paso({ niveles: 10 })] }] }, referenceIds }).errors,
+    []
+  );
+
+  // No en la personal: ni en entrega ni en firma.
+  const personal = collect({ fillWorkflow: { steps: [paso()] }, templateScope: "ad_hoc", referenceIds });
+  assert.match(personal.errors[0], /responsable no permitido/);
+  const personalFirma = collect({
+    signatureWorkflow: { steps: [{ order: 1, signers: [paso()] }] }, templateScope: "ad_hoc", referenceIds,
+  });
+  assert.match(personalFirma.errors[0], /firmante no permitido/);
+
+  // Sin tipo de relacion, o con uno que no existe.
+  assert.match(
+    collect({ fillWorkflow: { steps: [paso({ relation_type_id: null })] }, referenceIds }).errors[0],
+    /requiere seleccionar el tipo de relación/
+  );
+  assert.match(
+    collect({ fillWorkflow: { steps: [paso({ relation_type_id: 99 })] }, referenceIds }).errors[0],
+    /tipo de relación seleccionado \(99\) no existe/
+  );
+
+  // Niveles fuera de rango: 0, 11, sin valor y no entero.
+  for (const niveles of [0, 11, null, 1.5, "abc"]) {
+    const { errors } = collect({ fillWorkflow: { steps: [paso({ niveles })] }, referenceIds });
+    assert.match(errors[0], /entero entre 1 y 10/, `niveles=${niveles}`);
+  }
 });

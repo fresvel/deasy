@@ -99,6 +99,7 @@ class AdminPresentationService {
     resolver_type: {
       task_assignee: "Responsable del entregable",
       cargo_in_scope: "Por cargo",
+      ancestor_unit_head: "Jefatura de una unidad superior",
       specific_person: "Persona concreta"
     },
     /* Aqui habia dos diccionarios mas, `selection_mode` y `approval_mode`. Se fueron con sus columnas

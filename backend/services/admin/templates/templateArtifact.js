@@ -117,6 +117,8 @@ export default class TemplateArtifactService {
         unit_scope_type: s?.resolver?.unit_scope_type || "context_exact",
         unit_id: s?.resolver?.unit_id || null,
         unit_type_id: s?.resolver?.unit_type_id || null,
+        relation_type_id: s?.resolver?.relation_type_id || null,
+        niveles: s?.resolver?.niveles || null,
         person_id: s?.resolver?.person_id || null,
         position_id: s?.resolver?.position_id || null,
         // SIEMPRE `[]`, y se CONSERVA (§0.6, cierre del censo de fósiles). El flujo llega de la base
@@ -141,6 +143,8 @@ export default class TemplateArtifactService {
       unit_scope_type: resolver?.unit_scope_type || "context_exact",
       unit_id: resolver?.unit_id || null,
       unit_type_id: resolver?.unit_type_id || null,
+      relation_type_id: resolver?.relation_type_id || null,
+      niveles: resolver?.niveles || null,
       person_id: resolver?.person_id || null,
       position_id: resolver?.position_id || null,
     });

@@ -986,6 +986,7 @@ export const getFillWorkflowStepsForDocumentVersions = async (pool, documentVers
        pd.id AS fill_flow_step_id,
        pd.orden AS step_order,
        pr.resolver_type,
+       pr.niveles,
        tu.id AS turno_id,
        tu.persona_id AS assigned_person_id,
        tu.manual AS is_manual,

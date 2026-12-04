@@ -178,6 +178,13 @@ export const buildFillStepDisplayLabel = (step) => {
         return `${step.cargo_name} · ${step.unit_type_name}`;
       }
       return step.cargo_name || "Cargo según alcance";
+    case "ancestor_unit_head": {
+      // La jefatura de la unidad N niveles arriba (D-19). Se lee mientras el turno no tiene persona:
+      // con persona, arriba ya salio su nombre.
+      const niveles = Number(step.niveles) || 0;
+      if (niveles === 1) return "Jefatura de la unidad superior";
+      return niveles > 1 ? `Jefatura ${niveles} niveles arriba` : "Jefatura de una unidad superior";
+    }
     case "manual_pick":
       return "Selección manual";
     default:

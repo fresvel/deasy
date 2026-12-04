@@ -158,6 +158,11 @@ nada que proteger.
 Y las pide como lo que son: **una fila por firmante**, con su resolutor, su ámbito y su hueco. Un
 paso con tres firmantes son tres participantes, y el `orden` de cada uno dice en qué posición va.
 
+Cada firmante se encuentra con uno de los cuatro resolutores del
+[recorrido](/modelo/flujo-de-entrega/#cómo-dice-un-paso-a-quién-le-toca), los mismos que en la
+entrega. Entre ellos, la jefatura de la unidad N niveles arriba de la del documento: «firma quien
+dirige mi Escuela», declarado una vez para todas las carreras.
+
 **Un paso está aprobado cuando firman todos los suyos.** No hay modo que elegir.
 
 :::caution[Hubo un «cupo», y se retiró entero]

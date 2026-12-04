@@ -278,8 +278,9 @@ test("pasos_declarados: la unicidad que NO existia, una por origen", () => {
 
 test("participantes_declarados: los dos vocabularios quedan cerrados, y mas estrechos", () => {
   const create = bloqueRecorrido("participantes_declarados");
-  // Tres resolutores: los seis retirados ya no pueden colarse por un JSONB sin CHECK.
-  assert.match(create, /resolver_type IN \('task_assignee', 'specific_person', 'cargo_in_scope'\)/);
+  // Cuatro resolutores: los seis retirados ya no pueden colarse por un JSONB sin CHECK, y el cuarto
+  // es la jefatura de la unidad N niveles arriba (D-19, F25.P5.T5).
+  assert.match(create, /resolver_type IN \('task_assignee', 'specific_person', 'cargo_in_scope', 'ancestor_unit_head'\)/);
   // CUATRO ambitos. `unit_type` volvio en el frente 25: la pantalla lo ofrecia y no habia columna.
   assert.match(create, /unit_scope_type IN \('unit_exact', 'context_exact', 'unit_type', 'all_units'\)/);
 
@@ -294,6 +295,20 @@ test("participantes_declarados: los dos vocabularios quedan cerrados, y mas estr
   assert.match(sinProsa, /ck_participantes_ambito CHECK/);
   assert.match(sinProsa, /unit_scope_type = 'unit_type'\s+AND unit_id IS NULL\s+AND unit_type_id IS NOT NULL/);
   assert.match(sinProsa, /ck_participantes_tipo_solo_su_ambito CHECK/);
+});
+
+test("participantes_declarados: la subida va completa, solo en su resolutor y con techo", () => {
+  const create = bloqueRecorrido("participantes_declarados");
+  const sinProsa = create.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
+  assert.match(sinProsa, /^\s*relation_type_id INT NULL,/m);
+  assert.match(sinProsa, /^\s*niveles SMALLINT NULL,/m);
+  assert.match(sinProsa, /FOREIGN KEY \(relation_type_id\) REFERENCES relation_unit_types\(id\)/);
+  // Completa y sin cargo, unidad ni tipo; fuera de su resolutor, las dos columnas vacias.
+  assert.match(
+    sinProsa,
+    /ck_participantes_subida CHECK \(\s+CASE WHEN resolver_type = 'ancestor_unit_head'\s+THEN relation_type_id IS NOT NULL AND niveles IS NOT NULL\s+AND cargo_id IS NULL AND unit_id IS NULL AND unit_type_id IS NULL\s+ELSE relation_type_id IS NULL AND niveles IS NULL\s+END/
+  );
+  assert.match(sinProsa, /ck_participantes_niveles CHECK \(niveles IS NULL OR niveles BETWEEN 1 AND 10\)/);
 });
 
 test("participantes_declarados: el hueco de firma vive aqui, no en el paso", () => {

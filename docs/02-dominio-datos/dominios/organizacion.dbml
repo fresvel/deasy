@@ -386,6 +386,7 @@ Ref "fk_units_unit_type":"unit_types"."id" <? "units"."unit_type_id"
 //   unit_types -> lineas   [procesos]
 //   units -> lineas   [procesos]
 //   paises -> parentescos   [identidad]
+//   relation_unit_types -> participantes_declarados   [plantillas]
 //   unit_types -> participantes_declarados   [plantillas]
 //   units -> participantes_declarados   [plantillas]
 //   cantones -> persons   [identidad]
