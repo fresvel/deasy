@@ -3,7 +3,8 @@ import test from "node:test";
 import {
   GENERIC_CATALOG,
   seedGenericCatalog,
-  telefonoDeEjemplo
+  telefonoDeEjemplo,
+  correoDeEjemplo
 } from "./genericCatalog.js";
 
 class FakeConnection {
@@ -83,4 +84,14 @@ test("el telefono de un usuario de ejemplo es un movil unico por cedula", () => 
   const numeros = GENERIC_CATALOG.example_users.map((u) => telefonoDeEjemplo(u.cedula));
   assert.equal(new Set(numeros).size, numeros.length);
   for (const numero of numeros) assert.match(numero, /^9\d{8}$/);
+});
+
+test("el correo de un usuario de ejemplo se puede recordar y no se repite", () => {
+  const correos = GENERIC_CATALOG.example_users.map(correoDeEjemplo);
+  assert.equal(new Set(correos).size, correos.length);
+  assert.ok(correos.includes("docente1@domain.com"));
+  assert.ok(correos.includes("docente16@domain.com"));
+  assert.ok(correos.includes("coordinador.e055@domain.com"));
+  assert.ok(correos.includes("director.salud-y-bienestar@domain.com"));
+  for (const correo of correos) assert.match(correo, /^[a-z0-9.-]+@domain\.com$/);
 });

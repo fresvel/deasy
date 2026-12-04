@@ -25,6 +25,15 @@ const docenteSlots = (unitSlug, positionType, count) =>
 // asi: si dev no ejercita la misma regla que produccion, la regla no esta probada.
 //
 // La provincia 17 es Pichincha y el tercer digito, menor que 6, marca persona natural.
+// EL CORREO DE UN USUARIO DE EJEMPLO SE PUEDE RECORDAR, porque es por donde se entra. Hasta el
+// 2026-12-04 era `<cedula>@demo.deasy.local`, que obligaba a buscar la cedula antes de cada prueba.
+// Ahora: `docente1@domain.com` … `docente16@domain.com`, y para el resto el cargo y su unidad
+// (`coordinador.e055@domain.com`, `director.dde@domain.com`). El dominio es el de las tres cuentas
+// de referencia.
+const DOMINIO_DE_EJEMPLO = "domain.com";
+export const correoDeEjemplo = (u) =>
+  String(u.email || `${u.cargo_code}.${u.unit_slug}@${DOMINIO_DE_EJEMPLO}`).toLowerCase();
+
 const cedulaDemo = (secuencia) => {
   const base = "17" + String(secuencia).padStart(7, "0");
   let suma = 0;
@@ -40,9 +49,12 @@ const cedulaDemo = (secuencia) => {
 };
 
 // Genera N usuarios Docente de ejemplo para una unidad (cédulas correlativas desde baseCedula, uno por slot).
-const docenteUsers = (unitSlug, count, baseCedula) =>
+// Los docentes se numeran de corrido entre carreras (`primerNumero`), para que su correo sea
+// `docente1@…`, `docente2@…` sin tener que recordar la unidad.
+const docenteUsers = (unitSlug, count, baseCedula, primerNumero) =>
   Array.from({ length: count }, (_, i) => ({
     cedula: cedulaDemo(baseCedula + i),
+    email: `docente${primerNumero + i}@${DOMINIO_DE_EJEMPLO}`,
     first_name: "Docente",
     last_name: `${unitSlug}${i > 0 ? ` ${i + 1}` : ""}`,
     unit_slug: unitSlug,
@@ -160,8 +172,8 @@ export const GENERIC_CATALOG = {
     { cedula: cedulaDemo(22), first_name: "Asistente", last_name: "E055", unit_slug: "E055", cargo_code: "ASISTENTE", slot_no: 1 },
     { cedula: cedulaDemo(23), first_name: "Coordinador", last_name: "E140", unit_slug: "E140", cargo_code: "COORDINADOR", slot_no: 1 },
     { cedula: cedulaDemo(24), first_name: "Asistente", last_name: "E140", unit_slug: "E140", cargo_code: "ASISTENTE", slot_no: 1 },
-    ...docenteUsers("E055", 8, 25),
-    ...docenteUsers("E140", 8, 33)
+    ...docenteUsers("E055", 8, 25, 1),
+    ...docenteUsers("E140", 8, 33, 9)
   ]
 };
 
@@ -355,7 +367,7 @@ const seedExampleUsers = async (connection, roleIds = new Map()) => {
 
     // Persona (idempotente por cédula/email).
     const cedula = String(u.cedula);
-    const email = u.email || `${cedula}@demo.deasy.local`;
+    const email = correoDeEjemplo(u);
     // El correo ya no es columna de `persons`: la busqueda idempotente mira la cedula O la tabla
     // `emails`, y el alta crea las dos filas.
     // Ni el documento ni el correo son columnas de `persons`: la busqueda idempotente mira las dos

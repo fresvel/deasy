@@ -58,7 +58,7 @@ const ruta = (name, extra = {}) => ({ name, query: {}, hash: "", params: {}, ...
 const mapa = (user, route = ruta("home")) =>
   Object.fromEntries(gruposDeNavegacion({ route, user, tablas: TABLAS }).map((g) => [g.title, g.items.map((i) => i.label)]));
 
-const MI_ESPACIO = ["Mis procesos", "Firmas", "Centro documental", "Mis plantillas"];
+const MI_ESPACIO = ["Mis procesos", "Firmas", "Centro documental"];
 const MI_PERFIL = ["Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación"];
 
 describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
@@ -148,7 +148,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
     expect(activas(ruta("home", { query: { section: "processes" } }))).toEqual(["Mis procesos"]);
     expect(activas(ruta("home-documents"))).toEqual(["Centro documental"]);
     expect(activas(ruta("home-signatures"))).toEqual(["Firmas"]);
-    expect(activas(ruta("home-templates"))).toEqual(["Mis plantillas"]);
+    // «Mis plantillas» no tiene entrada en el aside: se llega por su tarjeta de la portada.
+    expect(activas(ruta("home-templates"))).toEqual([]);
     expect(activas(ruta("home-signatures", { hash: "#signature-launcher-multi" }))).toEqual(["Firmas"]);
     expect(activas(ruta("perfil"))).toEqual([]);
     expect(activas(ruta("perfil-investigacion"))).toEqual(["Investigación"]);

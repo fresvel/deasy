@@ -882,7 +882,7 @@
         },
         {
           "cedula": "1700000100",
-          "email": "1700000100@demo.deasy.local",
+          "email": "asistente.cae@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente CAE",
           "id": "<normalized>",
@@ -890,7 +890,7 @@
         },
         {
           "cedula": "1700000043",
-          "email": "1700000043@demo.deasy.local",
+          "email": "asistente.dde@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente DDE",
           "id": "<normalized>",
@@ -898,7 +898,7 @@
         },
         {
           "cedula": "1700000167",
-          "email": "1700000167@demo.deasy.local",
+          "email": "asistente.derecho-educacion-y-sociedad@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente derecho-educacion-y-sociedad",
           "id": "<normalized>",
@@ -906,7 +906,7 @@
         },
         {
           "cedula": "1700000068",
-          "email": "1700000068@demo.deasy.local",
+          "email": "asistente.divi@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente DIVI",
           "id": "<normalized>",
@@ -914,7 +914,7 @@
         },
         {
           "cedula": "1700000225",
-          "email": "1700000225@demo.deasy.local",
+          "email": "asistente.e055@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente E055",
           "id": "<normalized>",
@@ -922,7 +922,7 @@
         },
         {
           "cedula": "1700000241",
-          "email": "1700000241@demo.deasy.local",
+          "email": "asistente.e140@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente E140",
           "id": "<normalized>",
@@ -930,7 +930,7 @@
         },
         {
           "cedula": "1700000126",
-          "email": "1700000126@demo.deasy.local",
+          "email": "asistente.ehic@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente EHIC",
           "id": "<normalized>",
@@ -938,7 +938,7 @@
         },
         {
           "cedula": "1700000183",
-          "email": "1700000183@demo.deasy.local",
+          "email": "asistente.formacion-tecnica-y-tecnologica@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente formacion-tecnica-y-tecnologica",
           "id": "<normalized>",
@@ -946,7 +946,7 @@
         },
         {
           "cedula": "1700000209",
-          "email": "1700000209@demo.deasy.local",
+          "email": "asistente.negocios-y-empresas@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente negocios-y-empresas",
           "id": "<normalized>",
@@ -954,7 +954,7 @@
         },
         {
           "cedula": "1700000027",
-          "email": "1700000027@demo.deasy.local",
+          "email": "asistente.prec@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente PREC",
           "id": "<normalized>",
@@ -962,7 +962,7 @@
         },
         {
           "cedula": "1700000142",
-          "email": "1700000142@demo.deasy.local",
+          "email": "asistente.salud-y-bienestar@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente salud-y-bienestar",
           "id": "<normalized>",
@@ -970,7 +970,7 @@
         },
         {
           "cedula": "1700000084",
-          "email": "1700000084@demo.deasy.local",
+          "email": "asistente.tthh@domain.com",
           "first_name": "Asistente",
           "full_name": "Asistente TTHH",
           "id": "<normalized>",
@@ -978,7 +978,7 @@
         },
         {
           "cedula": "1700000092",
-          "email": "1700000092@demo.deasy.local",
+          "email": "coordinador.cae@domain.com",
           "first_name": "Coordinador",
           "full_name": "Coordinador CAE",
           "id": "<normalized>",
@@ -986,7 +986,7 @@
         },
         {
           "cedula": "1700000217",
-          "email": "1700000217@demo.deasy.local",
+          "email": "coordinador.e055@domain.com",
           "first_name": "Coordinador",
           "full_name": "Coordinador E055",
           "id": "<normalized>",
@@ -994,7 +994,7 @@
         },
         {
           "cedula": "1700000233",
-          "email": "1700000233@demo.deasy.local",
+          "email": "coordinador.e140@domain.com",
           "first_name": "Coordinador",
           "full_name": "Coordinador E140",
           "id": "<normalized>",
@@ -1002,7 +1002,7 @@
         },
         {
           "cedula": "1700000035",
-          "email": "1700000035@demo.deasy.local",
+          "email": "director.dde@domain.com",
           "first_name": "Director",
           "full_name": "Director DDE",
           "id": "<normalized>",
@@ -1010,7 +1010,7 @@
         },
         {
           "cedula": "1700000159",
-          "email": "1700000159@demo.deasy.local",
+          "email": "director.derecho-educacion-y-sociedad@domain.com",
           "first_name": "Director",
           "full_name": "Director derecho-educacion-y-sociedad",
           "id": "<normalized>",
@@ -1018,7 +1018,7 @@
         },
         {
           "cedula": "1700000050",
-          "email": "1700000050@demo.deasy.local",
+          "email": "director.divi@domain.com",
           "first_name": "Director",
           "full_name": "Director DIVI",
           "id": "<normalized>",
@@ -1026,7 +1026,7 @@
         },
         {
           "cedula": "1700000118",
-          "email": "1700000118@demo.deasy.local",
+          "email": "director.ehic@domain.com",
           "first_name": "Director",
           "full_name": "Director EHIC",
           "id": "<normalized>",
@@ -1034,7 +1034,7 @@
         },
         {
           "cedula": "1700000175",
-          "email": "1700000175@demo.deasy.local",
+          "email": "director.formacion-tecnica-y-tecnologica@domain.com",
           "first_name": "Director",
           "full_name": "Director formacion-tecnica-y-tecnologica",
           "id": "<normalized>",
@@ -1042,7 +1042,7 @@
         },
         {
           "cedula": "1700000191",
-          "email": "1700000191@demo.deasy.local",
+          "email": "director.negocios-y-empresas@domain.com",
           "first_name": "Director",
           "full_name": "Director negocios-y-empresas",
           "id": "<normalized>",
@@ -1050,7 +1050,7 @@
         },
         {
           "cedula": "1700000134",
-          "email": "1700000134@demo.deasy.local",
+          "email": "director.salud-y-bienestar@domain.com",
           "first_name": "Director",
           "full_name": "Director salud-y-bienestar",
           "id": "<normalized>",
@@ -1058,7 +1058,7 @@
         },
         {
           "cedula": "1700000258",
-          "email": "1700000258@demo.deasy.local",
+          "email": "docente1@domain.com",
           "first_name": "Docente",
           "full_name": "Docente E055",
           "id": "<normalized>",
@@ -1066,7 +1066,7 @@
         },
         {
           "cedula": "1700000266",
-          "email": "1700000266@demo.deasy.local",
+          "email": "docente2@domain.com",
           "first_name": "Docente",
           "full_name": "Docente E055 2",
           "id": "<normalized>",

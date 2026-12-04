@@ -55,7 +55,7 @@ const notStarted = (rows) => rows.filter((r) => !r.user_started_at);
 // no cambia: sólo cambia quién llama. Y quien llama tiene que ENCABEZAR una unidad que contenga el
 // entregable (`assertSupervisesTaskItem`); ninguno de los tres usuarios de referencia encabeza
 // nada, así que se entra como el jefe de la fixture que lo cubre, con el correo que el seed de
-// demostración compone (`<cedula>@demo.deasy.local`, contraseña `Demo1234!`).
+// demostración compone (cargo y unidad, `coordinador.e055@domain.com`; contraseña `Demo1234!`).
 const tokensDeJefe = new Map();
 const jefeDe = async (taskItemId) => {
   const [fila] = await query(
