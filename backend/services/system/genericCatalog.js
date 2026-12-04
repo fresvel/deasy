@@ -27,12 +27,31 @@ const docenteSlots = (unitSlug, positionType, count) =>
 // La provincia 17 es Pichincha y el tercer digito, menor que 6, marca persona natural.
 // EL CORREO DE UN USUARIO DE EJEMPLO SE PUEDE RECORDAR, porque es por donde se entra. Hasta el
 // 2026-12-04 era `<cedula>@demo.deasy.local`, que obligaba a buscar la cedula antes de cada prueba.
-// Ahora: `docente1@domain.com` … `docente16@domain.com`, y para el resto el cargo y su unidad
-// (`coordinador.e055@domain.com`, `director.dde@domain.com`). El dominio es el de las tres cuentas
-// de referencia.
+// Ahora: `docente1@domain.com` … `docente16@domain.com`, y para el resto el cargo y las SIGLAS de
+// su unidad (`coordinador.ti@domain.com`, `director.dde@domain.com`, `director.sb@domain.com`). El
+// dominio es el de las tres cuentas de referencia.
+//
+// Las siglas: si el slug de la unidad ya lo es (PREC, DDE, EHIC) se usa tal cual; si es un codigo
+// (E055) o un nombre largo (salud-y-bienestar), las iniciales de su nombre sin las palabras vacias:
+// «Tecnologías de la Información» -> ti. Un codigo de carrera no lo recuerda nadie.
 const DOMINIO_DE_EJEMPLO = "domain.com";
-export const correoDeEjemplo = (u) =>
-  String(u.email || `${u.cargo_code}.${u.unit_slug}@${DOMINIO_DE_EJEMPLO}`).toLowerCase();
+const PALABRAS_VACIAS = new Set(["de", "del", "la", "las", "el", "los", "y", "e", "en"]);
+const sinTildes = (texto) => String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+export const siglasDeUnidad = (unidad) => {
+  const slug = String(unidad?.slug ?? "");
+  if (/^[A-Za-z]+$/.test(slug)) return slug.toLowerCase();
+  return sinTildes(unidad?.name ?? slug)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((palabra) => palabra && !PALABRAS_VACIAS.has(palabra))
+    .map((palabra) => palabra[0])
+    .join("");
+};
+export const correoDeEjemplo = (u) => {
+  if (u.email) return String(u.email).toLowerCase();
+  const unidad = GENERIC_CATALOG.example_units.find((x) => x.slug === u.unit_slug) ?? { slug: u.unit_slug };
+  return `${u.cargo_code}.${siglasDeUnidad(unidad)}@${DOMINIO_DE_EJEMPLO}`.toLowerCase();
+};
 
 const cedulaDemo = (secuencia) => {
   const base = "17" + String(secuencia).padStart(7, "0");

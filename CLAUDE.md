@@ -35,6 +35,16 @@ Los usuarios de referencia los crea el bootstrap (`/setup` → «usar datos de e
 | gestor (también tiene rol de usuario) | `gestor@domain.com` | `Demo1234!` | `0927654327` | `!-FIRMAdemo2-!` |
 | usuario | `usuario@domain.com` | `Demo1234!` | `1122334459` | `!-FIRMAdemo3-!` |
 
+**Las personas del organigrama de ejemplo también entran** (40, una por puesto, con el rol de usuario y contraseña `Demo1234!`). De las tres de arriba sólo el usuario ocupa un cargo, así que para probar algo entre dos personas con cargo se usan éstas:
+
+| Quién | Correo |
+|---|---|
+| Docentes de Tecnologías de la Información (E055), del 1 al 8 | `docente1@domain.com` … `docente8@domain.com` |
+| Docentes de Sistemas de Información (E140), del 9 al 16 | `docente9@domain.com` … `docente16@domain.com` |
+| El resto: cargo y siglas de su unidad | `coordinador.ti@domain.com`, `asistente.si@domain.com`, `director.dde@domain.com`, `director.sb@domain.com`, `jefe.tthh@domain.com`, `prorrector.prec@domain.com` |
+
+Las siglas son el slug de la unidad si ya lo es (PREC, DDE, DIVI, TTHH, CAE, EHIC) y, si no, las iniciales de su nombre: `ti`, `si`, `sb` (Salud y Bienestar), `des`, `ftt`, `ne`. La regla está en `correoDeEjemplo` de `backend/services/system/genericCatalog.js`.
+
 - Los marcadores de firma de prueba son fijos y están en dos sitios que van juntos:
   `SystemBootstrapView.vue` y `tests/characterization/setup/bootstrap_system.mjs`.
 - El JWT cambia en cada login y caduca a las 2 h.

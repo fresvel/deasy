@@ -91,7 +91,12 @@ test("el correo de un usuario de ejemplo se puede recordar y no se repite", () =
   assert.equal(new Set(correos).size, correos.length);
   assert.ok(correos.includes("docente1@domain.com"));
   assert.ok(correos.includes("docente16@domain.com"));
-  assert.ok(correos.includes("coordinador.e055@domain.com"));
-  assert.ok(correos.includes("director.salud-y-bienestar@domain.com"));
+  assert.ok(correos.includes("coordinador.ti@domain.com"));
+  assert.ok(correos.includes("director.sb@domain.com"));
   for (const correo of correos) assert.match(correo, /^[a-z0-9.-]+@domain\.com$/);
+  assert.ok(correos.includes("coordinador.si@domain.com"));
+  assert.ok(correos.includes("director.des@domain.com"));
+  assert.ok(correos.includes("director.ftt@domain.com"));
+  assert.ok(correos.includes("director.ne@domain.com"));
+  assert.ok(correos.includes("director.ehic@domain.com"));
 });
