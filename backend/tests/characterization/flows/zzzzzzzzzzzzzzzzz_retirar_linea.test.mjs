@@ -1,0 +1,124 @@
+// Retirar una línea en una sola operación (frente 25, fase 8 — F25.P8.T2).
+//
+// QUÉ FIJA. A mano no se podía: poner la fecha de fin a la línea lo rechaza la base mientras una
+// versión suya siga sin fin, y el CRUD no deja cerrar una versión vigente. `POST
+// /admin/sql/lineas/:id/retirar` hace los tres pasos en el único orden que pasa los disparadores:
+// descarta el borrador, retira la versión que rige y pone la fecha de fin a la línea.
+//
+//   línea 9401   v1.0.0 vigente (desde 2020-01-01)  -> edición 9411
+//                v1.1.0 borrador                    -> edición 9411
+//
+// Va el último (un `z` más que nadie): borra una versión y mueve fechas. Monta lo suyo por SQL y lo
+// limpia al terminar, como `dos_versiones`.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { get, post } from "../lib/http.mjs";
+import { tokenFor } from "../lib/auth.mjs";
+import { waitForReady } from "../lib/readiness.mjs";
+import { query, closeDb } from "../lib/db.mjs";
+import { matchSnapshot } from "../lib/snapshot.mjs";
+
+const SUITE = "retirar_linea";
+const PROCESO = "(SELECT id FROM processes ORDER BY id LIMIT 1)";
+const PERMANENTE = "(SELECT id FROM term_types WHERE code = 'PERM')";
+const LIMPIEZA = `
+  DELETE FROM process_definition_versions WHERE linea_id = 9401;
+  DELETE FROM lineas WHERE id = 9401;
+  DELETE FROM ediciones WHERE catalogo_documental_id = 9410;
+  DELETE FROM catalogo_documental WHERE id = 9410;
+`;
+const ESCENARIO = `
+  INSERT INTO catalogo_documental (id, code, display_name) VALUES (9410, 'retirar-linea-informe', 'Informe de prueba');
+  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats, is_active)
+  VALUES (9411, 9410, '1.0.0', 'published', 'pruebas/retirar-linea/1.0.0/', '{}', 1);
+  INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
+  VALUES (9401, ${PROCESO}, 'Retirar línea · prueba', 'jerarquica', DATE '2020-01-01');
+  INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES
+    (9431, 9401, '1.0.0', 'draft', DATE '2020-01-01'),
+    (9432, 9401, '1.1.0', 'draft', DATE '2020-01-01');
+  INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+  SELECT id, ${PERMANENTE} FROM process_definition_versions WHERE id IN (9431, 9432);
+  INSERT INTO vinculos (id, process_definition_id, edicion_id, item_mode) VALUES
+    (9441, 9431, 9411, 'routed'),
+    (9442, 9432, 9411, 'routed');
+  UPDATE process_definition_versions SET status = 'active' WHERE id = 9431;
+`;
+
+let hoy = "";
+const filas = query;
+
+before(async () => {
+  await waitForReady();
+  await query(LIMPIEZA);
+  await query(ESCENARIO);
+  hoy = (await query("SELECT CURRENT_DATE::text AS hoy"))[0].hoy;
+});
+after(async () => {
+  await query(LIMPIEZA);
+  await closeDb();
+});
+
+test("a mano no se puede: la base rechaza la fecha de fin mientras haya versiones sin cerrar", async () => {
+  await assert.rejects(
+    () => query("UPDATE lineas SET effective_to = CURRENT_DATE WHERE id = 9401"),
+    /2 configuracion\(es\) que quedarian fuera de esa vigencia/
+  );
+});
+
+test("el detalle de la línea dice entre qué días puede dejar de obligar", async () => {
+  const token = await tokenFor("admin");
+  const res = await get("/admin/sql/lineas/9401/detail", { token });
+  assert.equal(res.status, 200);
+  // La versión vigente se activó hoy, así que el primer día posible es hoy y el último también.
+  assert.deepEqual(res.body?.retiro, { minimo: hoy, maximo: hoy });
+});
+
+test("una fecha futura se rechaza: al retirar, la línea deja de repartir hoy", async () => {
+  const token = await tokenFor("admin");
+  const res = await post("/admin/sql/lineas/9401/retirar", { token, body: { hasta: "2999-01-01" } });
+  matchSnapshot(SUITE, "fecha_futura", { status: res.status, body: res.body });
+  assert.equal(res.status, 409);
+});
+
+test("una fecha anterior a la versión que rige se rechaza, y sin fecha también", async () => {
+  const token = await tokenFor("admin");
+  const antes = await post("/admin/sql/lineas/9401/retirar", { token, body: { hasta: "2020-06-01" } });
+  assert.equal(antes.status, 409);
+  assert.match(antes.body?.message || "", /no puede dejar de obligar antes del/);
+  const sinFecha = await post("/admin/sql/lineas/9401/retirar", { token, body: {} });
+  matchSnapshot(SUITE, "sin_fecha", { status: sinFecha.status, body: sinFecha.body });
+  assert.equal(sinFecha.status, 409);
+});
+
+test("quien no puede editar procesos no retira una línea", async () => {
+  const token = await tokenFor("usuario");
+  const res = await post("/admin/sql/lineas/9401/retirar", { token, body: { hasta: hoy } });
+  assert.equal(res.status, 403);
+});
+
+test("retirar hoy: descarta el borrador, retira la vigente y cierra la línea, de una vez", async () => {
+  const token = await tokenFor("admin");
+  const res = await post("/admin/sql/lineas/9401/retirar", { token, body: { hasta: hoy } });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const { effective_to: _fecha, ...contrato } = res.body ?? {};
+  matchSnapshot(SUITE, "retirada", { status: res.status, body: contrato });
+  assert.equal(res.body?.effective_to, hoy);
+
+  const linea = await filas("SELECT effective_to::text AS hasta FROM lineas WHERE id = 9401");
+  assert.equal(linea[0].hasta, hoy);
+  const versiones = await filas(
+    "SELECT id, status, effective_to::text AS hasta FROM process_definition_versions WHERE linea_id = 9401 ORDER BY id"
+  );
+  assert.deepEqual(versiones.map((v) => ({ ...v, id: Number(v.id) })), [{ id: 9431, status: "retired", hasta: hoy }]);
+  const vinculos = await filas("SELECT id FROM vinculos WHERE id IN (9441, 9442) ORDER BY id");
+  assert.deepEqual(vinculos.map((v) => Number(v.id)), [9441], "el vínculo del borrador se va con él; el de la retirada queda");
+});
+
+test("una línea retirada no se retira otra vez, y su detalle ya no ofrece ventana", async () => {
+  const token = await tokenFor("admin");
+  const res = await post("/admin/sql/lineas/9401/retirar", { token, body: { hasta: hoy } });
+  matchSnapshot(SUITE, "ya_retirada", { status: res.status, body: res.body });
+  assert.equal(res.status, 409);
+  const detalle = await get("/admin/sql/lineas/9401/detail", { token });
+  assert.equal(detalle.body?.retiro, null);
+});

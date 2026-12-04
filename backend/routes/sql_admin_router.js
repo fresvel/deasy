@@ -46,6 +46,7 @@ import {
   getProcessGraph,
   getProcessDetail,
   getLineaDetail,
+  retirarLinea,
   createProcessWithParent,
   setProcessParent,
   addUnitPosition,
@@ -135,6 +136,9 @@ router.post("/processes/with-parent", requireSqlAdminPermission({ table: "proces
 router.get("/processes/:id/detail", requireSqlAdminPermission({ table: "processes", action: "leer" }), getProcessDetail);
 // La linea abierta en el mapa de procesos: ella, sus versiones y lo que cada una entrega.
 router.get("/lineas/:id/detail", requireSqlAdminPermission({ table: "lineas", action: "leer" }), getLineaDetail);
+// Retirar la linea entera en una operacion: descarta su borrador, cierra la version que rige y
+// le pone fecha de fin. Es `procesos.editar`, lo mismo que hoy cubre editar su vigencia.
+router.post("/lineas/:id/retirar", requireSqlAdminPermission({ table: "lineas", action: "editar" }), retirarLinea);
 router.patch("/processes/:id/parent", requireSqlAdminPermission({ table: "processes", action: "editar" }), setProcessParent);
 router.get("/units/graph", requireSqlAdminPermission({ resource: "estructura", action: "leer" }), getUnitGraph);
 router.post("/units/with-parent", requireSqlAdminPermission({ resource: "estructura", action: "crear" }), createUnitWithParent);

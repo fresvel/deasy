@@ -70,3 +70,33 @@ export const repartirPorVersion = (versiones = [], hijas = {}) =>
     }
     return completa;
   });
+
+// RETIRAR UNA LINEA: desde que dia puede dejar de obligar, y por que no antes.
+//
+// La base no deja recortar una linea por debajo de sus versiones (`trg_linea_no_recorta_sus_normas`),
+// y cuenta TODAS, las retiradas incluidas. Asi que el ultimo dia en que obliga no puede ser anterior
+// a: su propio inicio, el inicio de la version que rige, ni el fin de ninguna version ya retirada.
+// Tampoco puede ser futuro: al retirar, la version vigente pasa a retirada EN EL ACTO y deja de
+// generar trabajo hoy, asi que una fecha de manana diria que obliga unos dias en los que ya no
+// reparte nada. Las fechas son `YYYY-MM-DD`, que se ordenan como texto.
+export const ventanaDeRetiro = (linea, versiones = [], hoy) => {
+  const candidatas = [String(linea?.effective_from || "").slice(0, 10)];
+  for (const version of versiones) {
+    if (version.status === "active") candidatas.push(String(version.effective_from || "").slice(0, 10));
+    if (version.status === "retired") candidatas.push(String(version.effective_to || "").slice(0, 10));
+  }
+  const minimo = candidatas.filter(Boolean).sort().at(-1) || hoy;
+  return { minimo, maximo: hoy };
+};
+
+// Por que una fecha no vale, o `null` si vale. La frase es la que lee quien retira.
+export const motivoDeNoRetirar = (linea, versiones, hasta, hoy) => {
+  if (!linea) return "La línea no existe.";
+  if (linea.effective_to) return "La línea ya está retirada.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(hasta || ""))) return "Indica el último día en que la línea obliga.";
+  const { minimo, maximo } = ventanaDeRetiro(linea, versiones, hoy);
+  if (minimo > maximo) return "Esta línea tiene versiones con fechas futuras y no se puede retirar todavía.";
+  if (hasta < minimo) return `La línea no puede dejar de obligar antes del ${minimo}: hay una versión suya que rige o rigió hasta ese día.`;
+  if (hasta > maximo) return "La fecha no puede ser futura: al retirar, la línea deja de repartir trabajo hoy.";
+  return null;
+};

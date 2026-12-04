@@ -13,6 +13,14 @@ import { TONOS, tonoActividad, tonoCicloVida } from "@/shared/utils/estadoTono.j
 export const fechaDelDia = (valor) =>
   (valor ? formatearFecha(`${String(valor).slice(0, 10)}T12:00:00`, "diaMesAnio", { vacio: "—" }) : "—");
 
+// Si un día vale como último día de una línea que se retira. La ventana (`minimo`, `maximo`) la da
+// el servidor; las fechas son `YYYY-MM-DD`, que se ordenan como texto.
+export const fechaDeRetiroValida = (hasta, retiro) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(String(hasta || ""))
+  && Boolean(retiro?.minimo && retiro?.maximo)
+  && hasta >= retiro.minimo
+  && hasta <= retiro.maximo;
+
 // «TODAS» PUEDE ACOTARSE POR NATURALEZA (frente 28): sólo las unidades jerárquicas, sólo los órganos
 // colegiados, o sin acotar. Sin acotar se dice entero, para que se sepa que alcanza a los órganos.
 export const rotuloDeTodas = (naturaleza) =>

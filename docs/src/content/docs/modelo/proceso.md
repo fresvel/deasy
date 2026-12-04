@@ -163,9 +163,21 @@ la versión siguiente», piensa «quiero cambiar lo que entrega esta línea», y
 
 | Parte | Qué dice | Qué se puede hacer |
 |---|---|---|
-| **Cabecera** | Quién debe y dónde, desde cuándo obliga, a quién sucede y quién la sucede, y el número de la versión que rige | Renombrarla, con el lápiz. El quién y el dónde no se cambian: si la obligación pasa a otras manos, otra línea la sucede |
+| **Cabecera** | Quién debe y dónde, desde cuándo obliga, a quién sucede y quién la sucede, y el número de la versión que rige | **Renombrarla** y **Retirar línea**. El quién y el dónde no se cambian: si la obligación pasa a otras manos, se retira y otra línea la sucede |
 | **Qué entrega** | Los vínculos de la versión vigente, con la edición y el modo de cada uno, y en qué tipos de periodo corre | **Lanzar**, y **Cambiar lo que entrega** |
 | **Historial** (segunda pestaña) | Las versiones retiradas, cada una con lo que entregaba | Sólo se leen |
+
+**Retirar línea** abre otro modal encima, en tres pasos: qué pasa, desde cuándo y confirmar. Hace
+en una sola operación lo que a mano no se podía, y en el único orden que la base admite:
+
+1. descarta la versión en preparación, si la hay, con sus vínculos;
+2. retira la versión que rige, con la fecha elegida;
+3. pone esa fecha de fin a la línea.
+
+La fecha es el **último día en que la línea obliga**. No puede ser anterior al inicio de la línea,
+al de la versión que rige ni al fin de una versión ya retirada, y no puede ser futura: al retirar,
+la versión vigente deja de repartir trabajo ese mismo día. Programar una derogación a futuro no se
+ofrece todavía. Lo ya lanzado no se toca, y una línea retirada no vuelve a regir.
 
 «Cambiar lo que entrega» vuelve editable esa misma vista sobre el borrador —que se prepara como copia
 de la vigente si no existía— y una franja dice que lo que rige no cambia hasta activar. Ahí se agregan

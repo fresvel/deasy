@@ -13,7 +13,7 @@ import { conTransaccion } from "../../../config/postgres.js";
 import { planDeMovimiento } from "../../estructura/planDeMovimiento.js";
 import { conSusSucesores } from "../../estructura/sucesores.js";
 import { conSusActosSinDocumento, listarActosDelNodo } from "../../../dominios/organizacion/index.js";
-import { conSusVersiones, repartirPorVersion, siguienteVersion } from "./versionesDeLaLinea.js";
+import { conSusVersiones, motivoDeNoRetirar, repartirPorVersion, siguienteVersion, ventanaDeRetiro } from "./versionesDeLaLinea.js";
 
 export default class ProcessGraphService {
   constructor(pool, { getByKeys } = {}) {
@@ -404,7 +404,8 @@ export default class ProcessGraphService {
               lin.unit_scope_type, lin.unit_type_id, sut.name AS unit_type_name,
               lin.unit_id, su.name AS unit_name, lin.unit_naturaleza,
               lin.linea_anterior_id, ant.nombre AS linea_anterior_nombre, pant.name AS linea_anterior_proceso,
-              lin.effective_from::text AS effective_from, lin.effective_to::text AS effective_to
+              lin.effective_from::text AS effective_from, lin.effective_to::text AS effective_to,
+              CURRENT_DATE::text AS hoy
          FROM lineas lin
          INNER JOIN processes p ON p.id = lin.process_id
          LEFT JOIN cargos sc ON sc.id = lin.cargo_id
@@ -416,10 +417,11 @@ export default class ProcessGraphService {
         LIMIT 1`,
       [id]
     );
-    const linea = lineaRows?.[0];
-    if (!linea) {
+    if (!lineaRows?.[0]) {
       throw new Error("La línea no existe.");
     }
+    // `hoy` lo dice la base, que es quien aplica las reglas de fechas; no es un dato de la linea.
+    const { hoy, ...linea } = lineaRows[0];
     // Las que la suceden: varias es una obligacion que se partio.
     const [sucesoras] = await this.pool.query(
       `SELECT suc.id, suc.nombre, suc.process_id, ps.name AS process_name,
@@ -472,7 +474,78 @@ export default class ProcessGraphService {
       sucesoras,
       versiones: repartirPorVersion(versiones, { vinculos, tipos_de_periodo: tiposDeLaLinea }),
       tipos_de_periodo: tiposDePeriodo,
-      siguiente_version: siguienteVersion(versiones)
+      siguiente_version: siguienteVersion(versiones),
+      // Entre que dias puede dejar de obligar, para el modal de «Retirar línea». Sin ventana si ya
+      // esta retirada.
+      retiro: linea.effective_to ? null : ventanaDeRetiro(linea, versiones, hoy)
     };
+  }
+
+  // RETIRAR UNA LINEA: deja de obligar desde un dia, en UNA operacion.
+  //
+  // A mano no se podia: poner la fecha de fin a la linea lo rechaza la base mientras alguna version
+  // suya siga sin fin («…configuracion(es) que quedarian fuera de esa vigencia»), y cerrar una
+  // version vigente no lo permite el CRUD. EL ORDEN ES EL UNICO QUE PASA LOS DISPARADORES:
+  //   1. se descarta el borrador (decision del dueño, 2026-12-04) — sus vinculos y tipos de periodo
+  //      se van en cascada;
+  //   2. se retira la version que rige, con la fecha elegida — la linea aun no tiene fin, asi que
+  //      `trg_norma_dentro_de_su_obligacion` no tiene contra que medirla;
+  //   3. se pone la fecha de fin a la linea — ya no queda ninguna version que la sobrepase.
+  // Al reves falla siempre. Lo ya lanzado no se toca: sigue con su version, que es historia.
+  async retirarLinea(lineaId, { hasta } = {}) {
+    this.ensurePool();
+    const id = Number(lineaId);
+    if (!id) {
+      throw new Error("Línea inválida.");
+    }
+    return conTransaccion(async (conexion) => {
+      const [lineas] = await conexion.query(
+        `SELECT lin.id, lin.nombre, lin.effective_from::text AS effective_from, lin.effective_to::text AS effective_to,
+                CURRENT_DATE::text AS hoy
+           FROM lineas lin
+          WHERE lin.id = ?
+            FOR UPDATE OF lin`,
+        [id]
+      );
+      const linea = lineas[0] ?? null;
+      const [versiones] = await conexion.query(
+        `SELECT pdv.id, pdv.definition_version, pdv.status,
+                pdv.effective_from::text AS effective_from, pdv.effective_to::text AS effective_to
+           FROM process_definition_versions pdv
+          WHERE pdv.linea_id = ?`,
+        [id]
+      );
+      const motivo = motivoDeNoRetirar(linea, versiones, hasta, linea?.hoy);
+      if (motivo) {
+        const error = new Error(motivo);
+        error.statusCode = linea ? 409 : 404;
+        throw error;
+      }
+      const borradores = versiones.filter((version) => version.status === "draft");
+      const vigentes = versiones.filter((version) => version.status === "active");
+      if (borradores.length) {
+        await conexion.query(
+          `DELETE FROM process_definition_versions WHERE linea_id = ? AND status = 'draft'`,
+          [id]
+        );
+      }
+      if (vigentes.length) {
+        await conexion.query(
+          `UPDATE process_definition_versions SET status = 'retired', effective_to = ?
+            WHERE linea_id = ? AND status = 'active'`,
+          [hasta, id]
+        );
+      }
+      await conexion.query(`UPDATE lineas SET effective_to = ? WHERE id = ?`, [hasta, id]);
+      return {
+        id,
+        nombre: linea.nombre,
+        effective_to: hasta,
+        borradores_descartados: borradores.map((version) => version.definition_version),
+        versiones_retiradas: vigentes.map((version) => version.definition_version)
+      };
+    }, this.pool).catch((error) => {
+      throw translateConstraintError(error, "lineas") || error;
+    });
   }
 }

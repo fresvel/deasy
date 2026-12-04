@@ -1,0 +1,33 @@
+{
+  "fecha_futura": {
+    "status": 409,
+    "body": {
+      "message": "La fecha no puede ser futura: al retirar, la línea deja de repartir trabajo hoy."
+    }
+  },
+  "retirada": {
+    "status": 200,
+    "body": {
+      "id": 9401,
+      "nombre": "Retirar línea · prueba",
+      "borradores_descartados": [
+        "1.1.0"
+      ],
+      "versiones_retiradas": [
+        "1.0.0"
+      ]
+    }
+  },
+  "sin_fecha": {
+    "status": 409,
+    "body": {
+      "message": "Indica el último día en que la línea obliga."
+    }
+  },
+  "ya_retirada": {
+    "status": 409,
+    "body": {
+      "message": "La línea ya está retirada."
+    }
+  }
+}

@@ -39,6 +39,12 @@ export class AdminSqlService {
     return this.httpClient.get(API_ROUTES.ADMIN_SQL_LINEA_DETAIL(lineaId));
   }
 
+  /* Retirar la línea en una operación: descarta su borrador, cierra la versión que rige y le pone
+     fecha de fin. `hasta` es el último día en que obliga. */
+  retirarLinea(lineaId, hasta) {
+    return this.httpClient.post(API_ROUTES.ADMIN_SQL_LINEA_RETIRAR(lineaId), { hasta });
+  }
+
   createProcessWithParent(payload) {
     return this.httpClient.post(API_ROUTES.ADMIN_SQL_PROCESSES_WITH_PARENT, payload);
   }

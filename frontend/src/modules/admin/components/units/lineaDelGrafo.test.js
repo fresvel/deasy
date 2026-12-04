@@ -14,7 +14,8 @@ import {
   rotuloDelModo,
   pasosParaActivar,
   sePuedeActivar,
-  repartirVersiones
+  repartirVersiones,
+  fechaDeRetiroValida
 } from "./lineaDelGrafo.js";
 
 describe("quién debe y dónde", () => {
@@ -162,5 +163,20 @@ describe("detalleDelEntregable", () => {
 
   it("calla el modo cuando se elige al lado", () => {
     expect(detalleDelEntregable({ storage_version: "1.0.0", item_mode: "routed", lifecycle_state: "published" }, { conModo: false })).toBe("Edición 1.0.0");
+  });
+});
+
+describe("fechaDeRetiroValida", () => {
+  const retiro = { minimo: "2026-03-01", maximo: "2026-06-01" };
+  it("vale dentro de la ventana, con los dos extremos incluidos", () => {
+    expect(fechaDeRetiroValida("2026-03-01", retiro)).toBe(true);
+    expect(fechaDeRetiroValida("2026-06-01", retiro)).toBe(true);
+    expect(fechaDeRetiroValida("2026-04-15", retiro)).toBe(true);
+  });
+  it("no vale fuera, ni vacía, ni sin ventana", () => {
+    expect(fechaDeRetiroValida("2026-02-28", retiro)).toBe(false);
+    expect(fechaDeRetiroValida("2026-06-02", retiro)).toBe(false);
+    expect(fechaDeRetiroValida("", retiro)).toBe(false);
+    expect(fechaDeRetiroValida("2026-04-15", null)).toBe(false);
   });
 });

@@ -113,6 +113,7 @@ export const API_ROUTES = {
   ADMIN_SQL_PROCESSES_WITH_PARENT: `${API_PREFIX}/admin/sql/processes/with-parent`,
   ADMIN_SQL_PROCESS_DETAIL: (processId) => `${API_PREFIX}/admin/sql/processes/${processId}/detail`,
   ADMIN_SQL_LINEA_DETAIL: (lineaId) => `${API_PREFIX}/admin/sql/lineas/${lineaId}/detail`,
+  ADMIN_SQL_LINEA_RETIRAR: (lineaId) => `${API_PREFIX}/admin/sql/lineas/${lineaId}/retirar`,
   ADMIN_SQL_PROCESS_PARENT: (processId) => `${API_PREFIX}/admin/sql/processes/${processId}/parent`,
   ADMIN_SQL_UNIT_PROCESSES: (unitId) => `${API_PREFIX}/admin/sql/units/${unitId}/processes`,
   ADMIN_SQL_UNIT_POSITIONS_SUPRIMIR: (unitId) => `${API_PREFIX}/admin/sql/units/${unitId}/positions/suprimir`,

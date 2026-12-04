@@ -26,25 +26,7 @@
     <AppAlert v-if="generalTaskError">{{ generalTaskError }}</AppAlert>
 
     <!-- Los pasos, en secuencia. Con un solo paso (la réplica: sólo «Documento») no se pinta. -->
-    <div v-if="conPasos" class="deasy-card flex items-stretch gap-2 overflow-x-auto p-2">
-      <button
-        v-for="(paso, index) in pasos"
-        :key="paso.key"
-        type="button"
-        class="deasy-stepper__step group"
-        :class="{ 'deasy-stepper__step--active': paso.key === pasoActual, 'deasy-stepper__step--complete': paso.completo }"
-        @click="pasoActual = paso.key"
-      >
-        <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--round" :class="clasesPaso(paso)">
-          <IconCheck v-if="paso.completo" class="h-4 w-4" />
-          <template v-else>{{ index + 1 }}</template>
-        </span>
-        <span class="flex flex-col">
-          <span class="text-sm font-bold leading-tight">{{ paso.label }}</span>
-          <span class="deasy-stepper__hint">{{ paso.completo ? 'Completo' : 'Pendiente' }}</span>
-        </span>
-      </button>
-    </div>
+    <AppPasos v-if="conPasos" v-model="pasoActual" :pasos="pasos" />
 
     <!-- Documento -->
     <section v-show="pasoActual === 'documento'" class="deasy-card flex flex-col gap-3 p-4">
@@ -206,7 +188,8 @@ import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppTag from '@/shared/components/data/AppTag.vue';
 import { computed, ref, watch } from 'vue';
-import { IconCheck, IconFileDescription, IconBuildingMonument, IconSend } from '@tabler/icons-vue';
+import { IconFileDescription, IconBuildingMonument, IconSend } from '@tabler/icons-vue';
+import AppPasos from '@/shared/components/layout/AppPasos.vue';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
 const recipientQuery = defineModel('recipientQuery', { type: String, default: '' });
@@ -242,7 +225,7 @@ defineEmits(['submit']);
 // El show/hide del modal lo gobierna useGeneralTask (en HomeView) via el `.el` del
 // AppModalShell. Se expone aqui para que el padre, con ref en <GeneralTaskModal>, lo alcance.
 // LOS PASOS, EN SECUENCIA (pedido del dueño el 2026-12-03): Documento → Recorrido → Destino y
-// plazo, con el mismo indicador numerado del asistente de procesos (`deasy-stepper`). Qué pasos
+// plazo, con el indicador numerado compartido (`AppPasos`). Qué pasos
 // hay lo dicen las mismas condiciones que antes decidían qué secciones se pintaban; ninguno se
 // bloquea, porque el orden ayuda a llenar pero no hay dato de un paso que dependa del anterior.
 const pasoActual = ref('documento');
@@ -267,11 +250,6 @@ const esUltimoPaso = computed(() => indicePaso.value === pasos.value.length - 1)
 const irAlPaso = (delta) => {
   const destino = pasos.value[indicePaso.value + delta];
   if (destino) pasoActual.value = destino.key;
-};
-// Sale un NOMBRE DE TONO, no un color: el mismo criterio que `AdminProcessWizardShell`.
-const clasesPaso = (paso) => {
-  if (paso.completo) return 'deasy-icon-box--success deasy-icon-box--solid';
-  return paso.key === pasoActual.value ? 'deasy-icon-box--primary deasy-icon-box--solid' : 'deasy-icon-box--neutral';
 };
 // Abrir el modal reemplaza el formulario entero: ahí se vuelve al primer paso.
 watch(generalTaskForm, () => { pasoActual.value = 'documento'; });

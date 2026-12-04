@@ -46,6 +46,7 @@
           <AppTag v-if="retirada" variant="neutral" outlined>Retirada</AppTag>
           <AppTag v-else-if="partes.vigente && modo === 'ver'" variant="success" outlined :title="`Versión ${partes.vigente.definition_version}, la que rige`">v{{ partes.vigente.definition_version }}</AppTag>
           <button v-if="editable" type="button" class="deasy-inline-action deasy-inline-action--primary" @click="renombrar">Renombrar</button>
+          <button v-if="editable && !retirada && detalle.retiro" type="button" class="deasy-inline-action deasy-inline-action--danger" :disabled="ocupado" @click="abrirRetiro">Retirar línea</button>
         </template>
       </div>
 
@@ -220,6 +221,19 @@
       <AppButton variant="primary-outline" :disabled="ocupado" @click="activar">{{ ocupado ? "Activando…" : "Activar" }}</AppButton>
     </template>
   </AppModalShell>
+
+  <!-- Retirar la línea: otro modal encima, en pasos. -->
+  <LineaRetirarModal
+    v-if="retirando && linea && detalle.retiro"
+    :linea="linea"
+    :vigente="partes.vigente"
+    :borrador="partes.borrador"
+    :retiro="detalle.retiro"
+    :ocupado="ocupado"
+    :error="errorDelRetiro"
+    @close="retirando = false"
+    @retirar="retirarLinea"
+  />
 </template>
 
 <script setup>
@@ -235,6 +249,7 @@ import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
 import AdminLookupField from "@/modules/admin/components/forms/AdminLookupField.vue";
 import LineaVersionResumen from "./LineaVersionResumen.vue";
+import LineaRetirarModal from "./LineaRetirarModal.vue";
 import AdminConfigActivationDiff from "@/modules/admin/components/modals/AdminConfigActivationDiff.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import {
@@ -274,6 +289,8 @@ const error = ref("");
 const nombre = ref("");
 const descripcion = ref("");
 const confirmando = ref(false);
+const retirando = ref(false);
+const errorDelRetiro = ref("");
 
 const linea = computed(() => detalle.value.linea);
 const partes = computed(() => repartirVersiones(detalle.value.versiones));
@@ -323,6 +340,25 @@ const escribir = async (accion, porDefecto) => {
   } finally {
     ocupado.value = false;
   }
+};
+
+// RETIRAR LA LÍNEA. El rechazo se dice en el modal de encima, que es el que está a la vista; el
+// de la línea queda detrás y su aviso no se vería.
+const abrirRetiro = () => {
+  errorDelRetiro.value = "";
+  retirando.value = true;
+};
+const retirarLinea = async (hasta) => {
+  errorDelRetiro.value = "";
+  const hecho = await escribir(() => adminSqlService.retirarLinea(props.lineaId, hasta), "No se pudo retirar la línea.");
+  if (!hecho) {
+    errorDelRetiro.value = error.value;
+    error.value = "";
+    return;
+  }
+  retirando.value = false;
+  modo.value = "ver";
+  emit("notify", { kind: "success", title: "Línea retirada", message: `«${linea.value?.nombre}» obliga hasta el ${fecha(hasta)}.` });
 };
 
 const renombrar = async () => {

@@ -5,7 +5,9 @@ import {
   siguienteVersion,
   resumirVersiones,
   conSusVersiones,
-  repartirPorVersion
+  repartirPorVersion,
+  ventanaDeRetiro,
+  motivoDeNoRetirar
 } from "./versionesDeLaLinea.js";
 
 const V = (id, definition_version, status, linea_id = 1) => ({ id, definition_version, status, linea_id });
@@ -65,4 +67,34 @@ test("los formatos y los tipos de periodo se reparten a su versión", () => {
   assert.deepEqual(versiones[0].tipos_de_periodo.map((x) => x.id), [5]);
   assert.deepEqual(versiones[1].vinculos.map((x) => x.id), [1]);
   assert.deepEqual(versiones[1].tipos_de_periodo, []);
+});
+
+// --- Retirar una línea: desde qué día puede dejar de obligar ----------------------------------
+
+const LINEA = { id: 1, effective_from: "2026-01-10", effective_to: null };
+const CON_FECHAS = (status, desde, hasta = null) => ({ status, effective_from: desde, effective_to: hasta });
+
+test("el primer día posible es el más tardío entre el inicio de la línea, el de la vigente y el fin de las retiradas", () => {
+  const versiones = [
+    CON_FECHAS("retired", "2026-01-10", "2026-03-01"),
+    CON_FECHAS("active", "2026-03-01"),
+    CON_FECHAS("draft", "2026-05-20"),
+  ];
+  assert.deepEqual(ventanaDeRetiro(LINEA, versiones, "2026-06-01"), { minimo: "2026-03-01", maximo: "2026-06-01" });
+  // El borrador no cuenta: se descarta al retirar.
+  assert.deepEqual(ventanaDeRetiro(LINEA, [CON_FECHAS("draft", "2026-05-20")], "2026-06-01"), { minimo: "2026-01-10", maximo: "2026-06-01" });
+});
+
+test("una fecha dentro de la ventana vale; fuera, se dice por qué", () => {
+  const versiones = [CON_FECHAS("active", "2026-03-01")];
+  assert.equal(motivoDeNoRetirar(LINEA, versiones, "2026-06-01", "2026-06-01"), null);
+  assert.equal(motivoDeNoRetirar(LINEA, versiones, "2026-03-01", "2026-06-01"), null);
+  assert.match(motivoDeNoRetirar(LINEA, versiones, "2026-02-28", "2026-06-01"), /antes del 2026-03-01/);
+  assert.match(motivoDeNoRetirar(LINEA, versiones, "2026-06-02", "2026-06-01"), /no puede ser futura/);
+  assert.match(motivoDeNoRetirar(LINEA, versiones, "", "2026-06-01"), /último día/);
+});
+
+test("una línea ya retirada o inexistente no se retira", () => {
+  assert.match(motivoDeNoRetirar({ ...LINEA, effective_to: "2026-04-01" }, [], "2026-06-01", "2026-06-01"), /ya está retirada/);
+  assert.match(motivoDeNoRetirar(null, [], "2026-06-01", "2026-06-01"), /no existe/);
 });

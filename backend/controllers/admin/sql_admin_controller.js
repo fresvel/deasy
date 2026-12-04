@@ -323,6 +323,15 @@ export const getLineaDetail = async (req, res) => {
   }
 };
 
+export const retirarLinea = async (req, res) => {
+  try {
+    const result = await service().retirarLinea(req.params.id, { hasta: req.body?.hasta });
+    res.json(result);
+  } catch (error) {
+    res.status(error.statusCode || 400).json({ message: error.message });
+  }
+};
+
 export const createProcessWithParent = async (req, res) => {
   try {
     const result = await service().createProcessWithParent(req.body || {});
