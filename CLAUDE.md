@@ -39,11 +39,11 @@ Los usuarios de referencia los crea el bootstrap (`/setup` → «usar datos de e
 
 | Quién | Correo |
 |---|---|
-| Docentes de Tecnologías de la Información (E055), del 1 al 8 | `docente1@domain.com` … `docente8@domain.com` |
-| Docentes de Sistemas de Información (E140), del 9 al 16 | `docente9@domain.com` … `docente16@domain.com` |
+| Docentes de Tecnologías de la Información, puestos 1 a 8 | `docente.ti01@domain.com` … `docente.ti08@domain.com` |
+| Docentes de Sistemas de Información, puestos 1 a 8 | `docente.si01@domain.com` … `docente.si08@domain.com` |
 | El resto: cargo y siglas de su unidad | `coordinador.ti@domain.com`, `asistente.si@domain.com`, `director.dde@domain.com`, `director.sb@domain.com`, `jefe.tthh@domain.com`, `prorrector.prec@domain.com` |
 
-Las siglas son el slug de la unidad si ya lo es (PREC, DDE, DIVI, TTHH, CAE, EHIC) y, si no, las iniciales de su nombre: `ti`, `si`, `sb` (Salud y Bienestar), `des`, `ftt`, `ne`. La regla está en `correoDeEjemplo` de `backend/services/system/genericCatalog.js`.
+Las siglas son el slug de la unidad si ya lo es (PREC, DDE, DIVI, TTHH, CAE, EHIC) y, si no, las iniciales de su nombre: `ti`, `si`, `sb` (Salud y Bienestar), `des`, `ftt`, `ne`. El número de puesto, con dos cifras, sólo va cuando el cargo tiene varios puestos en la unidad. La regla está en `correoDeEjemplo` de `backend/services/system/genericCatalog.js`.
 
 - Los marcadores de firma de prueba son fijos y están en dos sitios que van juntos:
   `SystemBootstrapView.vue` y `tests/characterization/setup/bootstrap_system.mjs`.

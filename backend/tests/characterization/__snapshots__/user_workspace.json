@@ -1058,7 +1058,7 @@
         },
         {
           "cedula": "1700000258",
-          "email": "docente1@domain.com",
+          "email": "docente.ti01@domain.com",
           "first_name": "Docente",
           "full_name": "Docente E055",
           "id": "<normalized>",
@@ -1066,7 +1066,7 @@
         },
         {
           "cedula": "1700000266",
-          "email": "docente2@domain.com",
+          "email": "docente.ti02@domain.com",
           "first_name": "Docente",
           "full_name": "Docente E055 2",
           "id": "<normalized>",

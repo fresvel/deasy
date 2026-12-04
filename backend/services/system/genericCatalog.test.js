@@ -89,8 +89,8 @@ test("el telefono de un usuario de ejemplo es un movil unico por cedula", () => 
 test("el correo de un usuario de ejemplo se puede recordar y no se repite", () => {
   const correos = GENERIC_CATALOG.example_users.map(correoDeEjemplo);
   assert.equal(new Set(correos).size, correos.length);
-  assert.ok(correos.includes("docente1@domain.com"));
-  assert.ok(correos.includes("docente16@domain.com"));
+  assert.ok(correos.includes("docente.ti01@domain.com"));
+  assert.ok(correos.includes("docente.si08@domain.com"));
   assert.ok(correos.includes("coordinador.ti@domain.com"));
   assert.ok(correos.includes("director.sb@domain.com"));
   for (const correo of correos) assert.match(correo, /^[a-z0-9.-]+@domain\.com$/);

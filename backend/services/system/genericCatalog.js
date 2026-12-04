@@ -27,9 +27,10 @@ const docenteSlots = (unitSlug, positionType, count) =>
 // La provincia 17 es Pichincha y el tercer digito, menor que 6, marca persona natural.
 // EL CORREO DE UN USUARIO DE EJEMPLO SE PUEDE RECORDAR, porque es por donde se entra. Hasta el
 // 2026-12-04 era `<cedula>@demo.deasy.local`, que obligaba a buscar la cedula antes de cada prueba.
-// Ahora: `docente1@domain.com` … `docente16@domain.com`, y para el resto el cargo y las SIGLAS de
-// su unidad (`coordinador.ti@domain.com`, `director.dde@domain.com`, `director.sb@domain.com`). El
-// dominio es el de las tres cuentas de referencia.
+// Ahora es el cargo y las SIGLAS de su unidad (`coordinador.ti@domain.com`, `director.dde@domain.com`,
+// `director.sb@domain.com`), y cuando el cargo tiene varios puestos en la unidad, su numero de
+// puesto con dos cifras (`docente.ti01@domain.com` … `docente.ti08@domain.com`). El dominio es el de
+// las tres cuentas de referencia.
 //
 // Las siglas: si el slug de la unidad ya lo es (PREC, DDE, EHIC) se usa tal cual; si es un codigo
 // (E055) o un nombre largo (salud-y-bienestar), las iniciales de su nombre sin las palabras vacias:
@@ -50,7 +51,11 @@ export const siglasDeUnidad = (unidad) => {
 export const correoDeEjemplo = (u) => {
   if (u.email) return String(u.email).toLowerCase();
   const unidad = GENERIC_CATALOG.example_units.find((x) => x.slug === u.unit_slug) ?? { slug: u.unit_slug };
-  return `${u.cargo_code}.${siglasDeUnidad(unidad)}@${DOMINIO_DE_EJEMPLO}`.toLowerCase();
+  const delMismoCargo = GENERIC_CATALOG.example_users.filter(
+    (x) => x.unit_slug === u.unit_slug && x.cargo_code === u.cargo_code
+  ).length;
+  const puesto = delMismoCargo > 1 ? String(Number(u.slot_no) || 1).padStart(2, "0") : "";
+  return `${u.cargo_code}.${siglasDeUnidad(unidad)}${puesto}@${DOMINIO_DE_EJEMPLO}`.toLowerCase();
 };
 
 const cedulaDemo = (secuencia) => {
@@ -68,12 +73,9 @@ const cedulaDemo = (secuencia) => {
 };
 
 // Genera N usuarios Docente de ejemplo para una unidad (cédulas correlativas desde baseCedula, uno por slot).
-// Los docentes se numeran de corrido entre carreras (`primerNumero`), para que su correo sea
-// `docente1@…`, `docente2@…` sin tener que recordar la unidad.
-const docenteUsers = (unitSlug, count, baseCedula, primerNumero) =>
+const docenteUsers = (unitSlug, count, baseCedula) =>
   Array.from({ length: count }, (_, i) => ({
     cedula: cedulaDemo(baseCedula + i),
-    email: `docente${primerNumero + i}@${DOMINIO_DE_EJEMPLO}`,
     first_name: "Docente",
     last_name: `${unitSlug}${i > 0 ? ` ${i + 1}` : ""}`,
     unit_slug: unitSlug,
@@ -191,8 +193,8 @@ export const GENERIC_CATALOG = {
     { cedula: cedulaDemo(22), first_name: "Asistente", last_name: "E055", unit_slug: "E055", cargo_code: "ASISTENTE", slot_no: 1 },
     { cedula: cedulaDemo(23), first_name: "Coordinador", last_name: "E140", unit_slug: "E140", cargo_code: "COORDINADOR", slot_no: 1 },
     { cedula: cedulaDemo(24), first_name: "Asistente", last_name: "E140", unit_slug: "E140", cargo_code: "ASISTENTE", slot_no: 1 },
-    ...docenteUsers("E055", 8, 25, 1),
-    ...docenteUsers("E140", 8, 33, 9)
+    ...docenteUsers("E055", 8, 25),
+    ...docenteUsers("E140", 8, 33)
   ]
 };
 

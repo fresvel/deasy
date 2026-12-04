@@ -51,10 +51,10 @@ esta página es pública**. Un aviso que sí conviene tener a mano:
 - El **gestor y el admin tienen además rol de usuario**.
 - **Las personas del organigrama de ejemplo también entran.** Los datos de ejemplo crean una persona
   por puesto, con el rol de usuario, su correo y un teléfono con un canal ya verificado, que es lo
-  que el registro exige para dejar pasar. El correo se puede recordar: los docentes son
-  `docente1@domain.com` a `docente16@domain.com` (del 1 al 8 en la primera carrera, del 9 al 16 en
-  la segunda) y el resto lleva su cargo y las siglas de su unidad, como `coordinador.ti@domain.com`
-  o `director.sb@domain.com` (Salud y Bienestar). Sirven para probar algo entre dos personas con cargo; de
+  que el registro exige para dejar pasar. El correo se puede recordar: el cargo y las
+  siglas de su unidad, como `coordinador.ti@domain.com` o `director.sb@domain.com` (Salud y
+  Bienestar); cuando el cargo tiene varios puestos en la unidad lleva además el número de puesto,
+  como `docente.ti01@domain.com` a `docente.ti08@domain.com`. Sirven para probar algo entre dos personas con cargo; de
   las tres de referencia, sólo el usuario ocupa uno. Hasta el 2026-12-04 no tenían teléfono y se
   quedaban en «Confirma tu teléfono» sin salida.
 
