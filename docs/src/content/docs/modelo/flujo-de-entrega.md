@@ -93,7 +93,7 @@ propias y ninguna de las del cargo:
 
 | Columna | Qué dice |
 |---|---|
-| `relation_type_id` | por qué relación del organigrama se sube (`relation_unit_types`): la orgánica, la de «es órgano de» o la que la institución tenga |
+| `relation_type_id` | por qué relación del organigrama se sube (`relation_unit_types`). Sólo se ofrecen y se aceptan las relaciones **de herencia** (`is_inheritance_allowed`), que son las que hacen jerarquía: hoy, la orgánica. «Es órgano de» no lo es, y por ella un órgano colegiado subiría a la jefatura de la unidad de la que es órgano |
 | `niveles` | cuántos escalones, de 1 a 10 |
 
 Se parte de la unidad del documento —la misma que usa `context_exact`— y se sube por el **árbol

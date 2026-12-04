@@ -217,7 +217,7 @@ test("lo que el editor arrastre de otra opción no llega a la base", async () =>
 
 const RECHAZOS_AL_GUARDAR = [
   ["sin tipo de relación", { relation_type_id: null }, /requiere seleccionar el tipo de relación/],
-  ["con un tipo de relación que no existe", { relation_type_id: 999999 }, /no existe o está inactivo/],
+  ["con un tipo de relación que no existe", { relation_type_id: 999999 }, /no existe, está inactivo o no es de herencia/],
   ["con cero niveles", { niveles: 0 }, /entero entre 1 y 10/],
   ["con once niveles", { niveles: 11 }, /entero entre 1 y 10/],
   ["sin niveles", { niveles: null }, /entero entre 1 y 10/],
@@ -241,6 +241,21 @@ for (const [caso, extra, patron] of RECHAZOS_AL_GUARDAR) {
     assert.equal(restos.length, 0, "un guardado rechazado no deja plantilla");
   });
 }
+
+// Sólo se sube por una relación de herencia (dueño, 2026-12-04). «Es órgano de» existe y está
+// activa, pero no hace jerarquía: por ella un órgano subiría a la jefatura de su unidad.
+test("guardar la jefatura superior por una relación que no es de herencia se rechaza", async () => {
+  const [organo] = await query(
+    "SELECT id FROM relation_unit_types WHERE is_active = 1 AND is_inheritance_allowed = 0 ORDER BY id LIMIT 1"
+  );
+  assert.ok(organo, "la fixture trae una relación activa que no es de herencia");
+  const paso = { order: 1, name: "Rechazado", ...subida(1, { relation_type_id: Number(organo.id) }) };
+  const res = await guardar(NOMBRE_RECHAZADA, { required: true, steps: [paso] });
+  assert.equal(res.status, 422, JSON.stringify(res.body));
+  assert.match(JSON.stringify(res.body), /no es de herencia/);
+  const restos = await query("SELECT 1 FROM catalogo_documental WHERE code = $1", [CODIGO_RECHAZADA]);
+  assert.equal(restos.length, 0, "un guardado rechazado no deja plantilla");
+});
 
 // ── 2. Las dos restricciones, contra la base ───────────────────────────────────────────────────
 

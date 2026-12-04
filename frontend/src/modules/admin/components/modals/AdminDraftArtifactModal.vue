@@ -580,11 +580,14 @@ const unitOptions = ref([]);
 const unitTypeOptions = ref([]);
 // Por qué relación del organigrama sube «La jefatura de una unidad superior» (D-19). Va en su propia
 // petición: si fallara, no debe llevarse por delante los otros tres catálogos.
+// SÓLO LAS DE HERENCIA (dueño, 2026-12-04): son las que hacen jerarquía. El servidor rechaza las demás.
 const relationTypeOptions = ref([]);
 const loadRelationTypes = async () => {
   try {
     const { data } = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("relation_unit_types"), { params: { filter_is_active: 1, orderBy: "name", order: "asc", limit: 100 } });
-    relationTypeOptions.value = toRows(data).map((r) => ({ id: r.id, name: r.name || r.code || `Relación ${r.id}`, hereda: Number(r.is_inheritance_allowed) === 1 }));
+    relationTypeOptions.value = toRows(data)
+      .map((r) => ({ id: r.id, name: r.name || r.code || `Relación ${r.id}`, hereda: Number(r.is_inheritance_allowed) === 1 }))
+      .filter((r) => r.hereda);
   } catch {
     relationTypeOptions.value = [];
   }
@@ -905,12 +908,12 @@ const onStepDrop = (kind, index) => {
 // 'ancestor' (la jefatura de la unidad N niveles arriba, SOLO en plantillas institucionales) |
 // 'person' (persona concreta, SOLO en plantillas de usuario/ad-hoc). El conjunto de opciones lo gatea el
 // tipo de plantilla (template_scope), tanto en front como en back.
-// Una relación ya guardada que dejó de estar activa se sigue viendo: si no, el campo saldría vacío
-// en silencio. El guardado la valida en el servidor.
+// Una relación ya guardada que dejó de estar activa o de ser de herencia se sigue viendo: si no, el
+// campo saldría vacío en silencio. El guardado la valida en el servidor.
 const relationTypeOptionsFor = (obj) => {
   const id = Number(obj?.relation_type_id) || null;
   if (!id || relationTypeOptions.value.some((r) => Number(r.id) === id)) return relationTypeOptions.value;
-  return [...relationTypeOptions.value, { id, name: `Relación ${id} (inactiva)` }];
+  return [...relationTypeOptions.value, { id, name: `Relación ${id} (no disponible)` }];
 };
 
 const updateFillStepWho = (index, value) => {

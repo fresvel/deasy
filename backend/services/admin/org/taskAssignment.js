@@ -70,7 +70,10 @@ export default class TaskAssignmentService {
       connection.query("SELECT id FROM units WHERE unidad_rige(id)"),
       connection.query("SELECT id FROM unit_types WHERE is_active = 1"),
       // Para el resolutor de la jefatura superior (D-19): por que relacion del organigrama se sube.
-      connection.query("SELECT id FROM relation_unit_types WHERE is_active = 1")
+      // SOLO las de herencia (dueño, 2026-12-04): la jefatura de arriba se busca por la relacion que
+      // hace jerarquia. «Es organo de» no lo es: por ella un organo colegiado subiria a la jefatura
+      // de la unidad de la que es organo.
+      connection.query("SELECT id FROM relation_unit_types WHERE is_active = 1 AND is_inheritance_allowed = 1")
     ]);
     const toSet = (result) => new Set((result?.[0] || []).map((row) => Number(row.id)));
     return {

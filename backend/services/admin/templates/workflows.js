@@ -590,7 +590,7 @@ const checkSubida = (collector, context, resolver, label) => {
   if (!relationTypeId) {
     collector.error(`${label}: "La jefatura de una unidad superior" requiere seleccionar el tipo de relación por el que se sube.`);
   } else if (context.relationTypeIds.size && !context.relationTypeIds.has(relationTypeId)) {
-    collector.error(`${label}: el tipo de relación seleccionado (${relationTypeId}) no existe o está inactivo.`);
+    collector.error(`${label}: el tipo de relación seleccionado (${relationTypeId}) no existe, está inactivo o no es de herencia.`);
   }
   const niveles = Number(resolver?.niveles);
   if (!Number.isInteger(niveles) || niveles < 1 || niveles > NIVELES_DE_SUBIDA_MAX) {
