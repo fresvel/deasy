@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   GENERIC_CATALOG,
-  seedGenericCatalog
+  seedGenericCatalog,
+  telefonoDeEjemplo
 } from "./genericCatalog.js";
 
 class FakeConnection {
@@ -75,4 +76,11 @@ test("con true siembra el catálogo completo, que es lo que piden los datos de e
     cargos: GENERIC_CATALOG.cargos.length,
     term_types: GENERIC_CATALOG.term_types.length
   });
+});
+
+test("el telefono de un usuario de ejemplo es un movil unico por cedula", () => {
+  assert.equal(telefonoDeEjemplo("1700000258"), "900000258");
+  const numeros = GENERIC_CATALOG.example_users.map((u) => telefonoDeEjemplo(u.cedula));
+  assert.equal(new Set(numeros).size, numeros.length);
+  for (const numero of numeros) assert.match(numero, /^9\d{8}$/);
 });

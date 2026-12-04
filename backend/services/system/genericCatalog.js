@@ -4,6 +4,7 @@
 // wizard de bootstrap y se siembran de forma idempotente.
 import bcrypt from "bcrypt";
 import { BASE_ROLE_CODE } from "../../config/rbacCatalog.js";
+import { TelefonoService } from "../../dominios/identidad/index.js";
 
 // Genera N puestos de Docente (slots 1..N) para una unidad, todos del mismo tipo (real|simbolico).
 const docenteSlots = (unitSlug, positionType, count) =>
@@ -306,6 +307,23 @@ const seedExamplePositions = async (connection) => {
 // (disparador sobre position_assignments, con `cargo_role_map`, hoy vacío). Idempotente: omite puestos ya
 // ocupados; reutiliza la persona por cédula/email. Requiere unidades+puestos de ejemplo sembrados antes.
 const DEMO_USER_PASSWORD = "Demo1234!";
+
+// El telefono de un usuario de ejemplo: un movil que sale de su cedula (9 + sus ocho ultimas cifras),
+// asi que es unico y el mismo en cada siembra. El pais es el de la institucion, como en el documento.
+export const telefonoDeEjemplo = (cedula) => `9${String(cedula).replace(/\D/g, "").slice(-8).padStart(8, "0")}`;
+
+const guardarTelefonoDeEjemplo = async (connection, personId, cedula) => {
+  const [inst] = await connection.query(
+    "SELECT pais_id FROM instituciones WHERE is_active = 1 ORDER BY id ASC LIMIT 1"
+  );
+  const telefonos = new TelefonoService(connection);
+  const telefonoId = await telefonos.guardarPrincipal(
+    personId,
+    { tipo: "personal", numero: telefonoDeEjemplo(cedula), pais_id: inst?.[0]?.pais_id ?? null, canales: ["whatsapp"] },
+    connection
+  );
+  await telefonos.marcarCanalVerificado(telefonoId, "whatsapp", connection);
+};
 const seedExampleUsers = async (connection, roleIds = new Map()) => {
   const users = GENERIC_CATALOG.example_users || [];
   if (!users.length) return 0;
@@ -380,6 +398,12 @@ const seedExampleUsers = async (connection, roleIds = new Map()) => {
           LIMIT 1`,
         [personId, cedula]
       );
+      // Y SU TELEFONO, CON UN CANAL YA VERIFICADO. Sin el la cuenta existia pero no podia entrar:
+      // el registro exige correo y telefono verificados, asi que la persona se quedaba en
+      // «Confirma tu telefono» sin salida, y de las personas del organigrama no servia ninguna
+      // para probar nada entre dos (medido el 2026-12-04: 40 de 40). Es lo mismo que el arranque
+      // hace con el administrador: da el numero por bueno.
+      await guardarTelefonoDeEjemplo(connection, personId, cedula);
     }
 
     // Ocupación del puesto.
