@@ -1,12 +1,10 @@
 // AlmacenStorageService — plomeria de almacenamiento (el almacén + fs + zip) extraida de SqlAdminService.js
 // (God #1) por Extract Class (cut #1). Son funciones a NIVEL DE MODULO (no metodos de clase con estado),
 // asi que el patron es "modulo hermano": mover funciones + re-importar donde se usan. El cliente el almacén es
-// un singleton privado de este modulo. Todas reciben el bucket por parametro (agnosticas del dominio);
-// buildProtectedManifest recibe el prefijo editable por parametro para no depender de una const de dominio.
+// un singleton privado de este modulo. Todas reciben el bucket por parametro (agnosticas del dominio).
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { spawn } from "node:child_process";
 import { clienteAlmacen } from "../../storage/clienteAlmacen.js";
 
 
@@ -46,45 +44,6 @@ const hashDirectory = (dirPath) => {
   return files.length ? hash.digest("hex") : null;
 };
 
-// Manifiesto de integridad del contrato: hash sha256 de cada archivo PROTEGIDO (todo menos el subárbol
-// editable de contenido). Se publica como manifest.json en la raíz del artifact (fuera de los prefijos de
-// available_formats, por lo que NO entra en la descarga de formatos) y es la fuente de verdad para verificar
-// la re-subida del admin en la Fase 3.
-const buildProtectedManifest = (dirPath, editableSubpath) => {
-  const relFiles = walkFiles(dirPath)
-    .map((filePath) => path.relative(dirPath, filePath).replaceAll("\\", "/"))
-    .filter((rel) => !path.basename(rel).startsWith(".") && rel !== "manifest.json")
-    .sort((a, b) => a.localeCompare(b));
-  const protectedHashes = {};
-  for (const rel of relFiles) {
-    if (rel.startsWith(editableSubpath)) {
-      continue; // contenido editable: no se fija hash
-    }
-    protectedHashes[rel] = crypto.createHash("sha256").update(fs.readFileSync(path.join(dirPath, rel))).digest("hex");
-  }
-  return {
-    manifest_version: 1,
-    generated_at: new Date().toISOString(),
-    editable_prefixes: [editableSubpath],
-    protected: protectedHashes
-  };
-};
-
-// Ruta ABSOLUTA a proposito (S4036): con `npm run start` -el CMD de la imagen de produccion- npm
-// antepone `node_modules/.bin` al PATH, y ese directorio pertenece al mismo uid que corre el
-// backend, asi que el PATH del proceso NO son solo directorios no escribibles. En la imagen del
-// backend (node:25, base Debian) `unzip` vive en /usr/bin.
-const UNZIP_BINARY = "/usr/bin/unzip";
-
-// Descomprime un ZIP a un directorio destino (usa el binario unzip).
-const unzipToDirectory = (zipPath, destDir) => new Promise((resolve, reject) => {
-  const proc = spawn(UNZIP_BINARY, ["-o", "-qq", zipPath, "-d", destDir], { stdio: ["ignore", "ignore", "pipe"] });
-  let stderr = "";
-  proc.stderr.on("data", (chunk) => { stderr += String(chunk || ""); });
-  proc.on("error", reject);
-  proc.on("close", (code) => (code === 0 ? resolve(true) : reject(new Error(stderr.trim() || "No se pudo descomprimir el ZIP."))));
-});
-
 const getAlmacenClient = () => clienteAlmacen();
 
 const listAlmacenObjects = (bucket, prefix, recursive = true) => new Promise((resolve, reject) => {
@@ -115,12 +74,6 @@ const streamToBuffer = (stream) => new Promise((resolve, reject) => {
   stream.on("error", reject);
   stream.on("end", () => resolve(Buffer.concat(chunks)));
 });
-
-const readAlmacenObjectAsText = async (bucket, objectName) => {
-  const dataStream = await getAlmacenObjectStream(bucket, objectName);
-  const buffer = await streamToBuffer(dataStream);
-  return buffer.toString("utf8");
-};
 
 const copyAlmacenObjectToFile = async (bucket, objectName, targetFile) => {
   const dataStream = await getAlmacenObjectStream(bucket, objectName);
@@ -253,5 +206,5 @@ const uploadDirectoryToAlmacen = async (bucket, objectPrefix, sourceDir) => {
 };
 
 export {
-  walkFiles, hasVisibleFiles, hashDirectory, buildProtectedManifest, unzipToDirectory, listAlmacenObjects, getAlmacenObjectStream, streamToBuffer, readAlmacenObjectAsText, copyAlmacenObjectToFile, downloadAlmacenPrefixToDirectory, putAlmacenObjectFromText, copyAlmacenObjectBinary, removeAlmacenPrefix, uploadDirectoryToAlmacen
+  walkFiles, hasVisibleFiles, hashDirectory, listAlmacenObjects, getAlmacenObjectStream, streamToBuffer, copyAlmacenObjectToFile, downloadAlmacenPrefixToDirectory, putAlmacenObjectFromText, copyAlmacenObjectBinary, removeAlmacenPrefix, uploadDirectoryToAlmacen
 };

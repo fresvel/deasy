@@ -48,9 +48,8 @@ instrucciones en la tarjeta y en el detalle del entregable, y no se le ofrece la
 plantilla.
 
 - La API rechaza con 400 un encargo sin vínculo y sin descripción.
-- El panel ofrece la descarga de la plantilla sólo si la edición tiene un formato que no sea
-  fuente (`latex`, `jinja2`) y con sitio en el almacén. Es la misma regla con la que la descarga
-  arma su paquete.
+- El panel ofrece la descarga de la plantilla sólo si la edición tiene algún formato con sitio en
+  el almacén. Es la misma regla con la que la descarga arma su paquete.
 - `title` es sólo la etiqueta. Hasta el 2026-12-03 el encargo libre guardaba ahí «título, dos
   saltos de línea y descripción», en una columna de 180 caracteres.
 

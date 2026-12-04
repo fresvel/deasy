@@ -9,7 +9,6 @@ import path from "node:path";
 import fs from "fs-extra";
 import { spawn } from "node:child_process";
 import { pipeline } from "node:stream/promises";
-import { TEMPLATE_DOWNLOAD_EXCLUDED_FORMATS } from "../../../services/admin/templates/artifacts.js";
 import { almacenClient, getAlmacenObjectStream } from "../../../services/storage/almacen_service.js";
 
 export const ALMACEN_DOCUMENTS_BUCKET = process.env.ALMACEN_DOCUMENTS_BUCKET || "deasy-documents";
@@ -57,7 +56,7 @@ export const collectDeliverableTemplateResources = async (availableFormats) => {
       continue;
     }
     const normalizedFormat = String(format || "").trim().toLowerCase();
-    if (!normalizedFormat || TEMPLATE_DOWNLOAD_EXCLUDED_FORMATS.has(normalizedFormat)) {
+    if (!normalizedFormat) {
       continue;
     }
     const entryPrefix = String(formatEntry?.entry_object_key || "").trim().replace(/^\/+/, "");

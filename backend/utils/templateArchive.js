@@ -34,9 +34,8 @@ export const listAlmacenObjects = (bucket, prefix, recursive = true) =>
   });
 
 // Construye la lista de recursos descargables desde el JSON available_formats. Cada formato apunta a un
-// prefijo (entry_object_key) cuyos objetos se incluyen con su ruta relativa. `excludeFormats` permite omitir
-// formatos (p.ej. el flujo de entregables excluye latex/jinja2; el admin no excluye nada).
-export const collectFormatResources = async (availableFormats, { bucket = TEMPLATES_BUCKET, excludeFormats = new Set() } = {}) => {
+// prefijo (entry_object_key) cuyos objetos se incluyen con su ruta relativa.
+export const collectFormatResources = async (availableFormats, { bucket = TEMPLATES_BUCKET } = {}) => {
   const resources = [];
   // available_formats es plano: { <format>: { entry_object_key } }.
   for (const [format, formatEntry] of Object.entries(availableFormats || {})) {
@@ -44,7 +43,7 @@ export const collectFormatResources = async (availableFormats, { bucket = TEMPLA
       continue;
     }
     const normalizedFormat = String(format || "").trim().toLowerCase();
-    if (!normalizedFormat || excludeFormats.has(normalizedFormat)) {
+    if (!normalizedFormat) {
       continue;
     }
     const entryPrefix = String(formatEntry?.entry_object_key || "").trim().replace(/^\/+/, "");
@@ -68,33 +67,6 @@ export const collectFormatResources = async (availableFormats, { bucket = TEMPLA
         objectName: cleanObjectName,
         archiveName: relativeName.replaceAll("\\", "/")
       });
-    }
-  }
-  return resources;
-};
-
-// Lista los objetos bajo uno o varios prefijos y los devuelve como recursos con ruta relativa al prefijo.
-export const collectPrefixResources = async (prefixes, { bucket = TEMPLATES_BUCKET } = {}) => {
-  const resources = [];
-  const list = Array.isArray(prefixes) ? prefixes : [prefixes];
-  for (const rawPrefix of list) {
-    const prefix = String(rawPrefix || "").trim().replace(/^\/+/, "");
-    if (!prefix) {
-      continue;
-    }
-    const objectNames = await listAlmacenObjects(bucket, prefix, true);
-    for (const objectName of objectNames) {
-      const cleanObjectName = String(objectName || "").trim();
-      if (!cleanObjectName || cleanObjectName.endsWith("/")) {
-        continue;
-      }
-      const relativeName = cleanObjectName.startsWith(prefix)
-        ? cleanObjectName.slice(prefix.length).replace(/^\/+/, "")
-        : path.basename(cleanObjectName);
-      if (!relativeName) {
-        continue;
-      }
-      resources.push({ objectName: cleanObjectName, archiveName: relativeName.replaceAll("\\", "/") });
     }
   }
   return resources;
@@ -139,10 +111,6 @@ export const sendResourcesAsZip = async (res, { bucket = TEMPLATES_BUCKET, resou
     for (const resource of resources) {
       const destinationPath = path.join(workspace, resource.archiveName);
       await writeAlmacenObjectToFile(bucket, resource.objectName, destinationPath);
-      // Los scripts .sh deben quedar ejecutables en el ZIP (zip preserva el modo unix).
-      if (destinationPath.endsWith(".sh")) {
-        await fs.chmod(destinationPath, 0o755).catch(() => {});
-      }
     }
     await createZipArchive(workspace, zipPath);
     res.setHeader("Content-Type", "application/zip");

@@ -230,41 +230,29 @@ class AdminPresentationService {
     return parsed;
   }
 
-  // El rol se deriva del formato (ya no se almacena el eje "mode"): jinja2 = contrato, latex = render,
-  // el resto = documento de referencia. Espejo de FORMAT_ROLE del backend.
-  formatRole(format) {
-    return { jinja2: "contract", latex: "render" }[String(format || "").toLowerCase()] || "reference";
-  }
-
   getAvailableFormatSections(value) {
     const parsed = this.normalizeAvailableFormats(value);
     if (!parsed) {
       return [];
     }
-    const roleLabels = { contract: "Contrato", reference: "Referencia", render: "Render" };
-    const roleOrder = ["contract", "reference", "render"];
-    // available_formats es plano: { <format>: { entry_object_key } }. Se agrupa por rol derivado.
-    const groups = {};
+    // available_formats es plano: { <format>: { entry_object_key } }. Todos los formatos son
+    // documentos de referencia; hasta el 2026-12-03 se agrupaban ademas en «Contrato» (jinja2) y
+    // «Render» (latex), que se fueron con la semilla.
+    const entries = [];
     for (const [format, meta] of Object.entries(parsed)) {
       if (!format || !meta || typeof meta !== "object" || Array.isArray(meta)) {
         continue;
       }
-      const role = this.formatRole(format);
-      (groups[role] = groups[role] || []).push({
+      entries.push({
         format,
         formatLabel: this.prettifyFormatName(format),
         entryObjectKey: meta.entry_object_key || meta.entryObjectKey || ""
       });
     }
-    return roleOrder
-      .filter((role) => groups[role]?.length)
-      .map((role) => ({
-        // `mode` se conserva por compatibilidad con componentes que lo usan como clave/estilo: ahora es el rol.
-        mode: role,
-        role,
-        label: roleLabels[role] || role,
-        entries: groups[role]
-      }));
+    // Una sola seccion. `mode` y `role` se conservan porque los componentes los usan como clave.
+    return entries.length
+      ? [{ mode: "reference", role: "reference", label: "Referencia", entries }]
+      : [];
   }
 
   /* [2026-08-20 · F8] AQUI ESTABA `getAvailableFormatBadgeStyle`, Y CON EL DOS AYUDANTES:

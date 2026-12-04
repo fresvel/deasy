@@ -1343,7 +1343,6 @@ const draftArtifactForm = ref({
   storage_version: "",
   is_active: 1,
   process_definition_id: "",
-  schema_fields: [],
   fill_workflow: { required: true, steps: [] },
   signature_workflow: { required: true, steps: [] }
 });

@@ -870,7 +870,6 @@
     "topLevelKeys": [
       "artifact_id",
       "display_name",
-      "fields",
       "fill_workflow",
       "signature_workflow",
       "template_code"

@@ -39,9 +39,7 @@ import { randomUUID } from "node:crypto";
 import {
   hasVisibleFiles,
   hashDirectory,
-  buildProtectedManifest,
   listAlmacenObjects,
-  streamToBuffer,
   copyAlmacenObjectToFile,
   downloadAlmacenPrefixToDirectory,
   copyAlmacenObjectBinary,
@@ -62,11 +60,7 @@ import {
 } from "./workflows.js";
 import { replaceAuthoredFlowForArtifact, copyAuthoredFlowToArtifact, hasFillStepsForArtifact } from "./flowRows.js";
 import { parseAvailableFormats } from "./artifacts.js";
-import {
-  ALMACEN_TEMPLATES_BUCKET,
-  CONTRACT_FORMAT,
-  EDITABLE_CONTENT_SUBPATH,
-} from "../kernel/constants.js";
+import { ALMACEN_TEMPLATES_BUCKET } from "../kernel/constants.js";
 
 // Staging efimero de los borradores: se arma, se sube al almacén y se borra dentro de la
 // misma peticion. Va al temporal del sistema, como el resto de subidas (certificados,
@@ -81,115 +75,9 @@ const TEMPLATE_USERS_PREFIX = (
   || process.env.ALMACEN_TEMPLATES_DRAFT_PREFIX
   || "Users"
 ).replace(/^\/+|\/+$/g, "");
-// Componentes UI permitidos para los campos del schema editados desde la web.
-const SCHEMA_FIELD_COMPONENTS = new Set([
-  "text", "richtext", "textarea", "number", "switch", "date", "date_expression", "select", "hidden"
-]);
-
-const slugifyFieldKey = (value, fallback = "campo") => {
-  const base = String(value || "")
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return base || fallback;
-};
-
-// El `type` de JSON Schema es funcion PURA del componente de UI, y no tiene otro productor: se
-// deriva aqui, al escribir el fichero, y no se guarda en ninguna parte.
-const jsonTypeForComponent = (component) => (
-  component === "switch" ? "boolean"
-    : component === "number" ? "number"
-      : "string"
-);
-
-// PASO 1 — la lista NORMALIZADA de campos, EN EL ORDEN QUE MANDO EL FORMULARIO.
-//
-// Nacio para alimentar A LA VEZ el `schema.json` del almacén y las filas de
-// `template_artifact_fields`; con la tabla retirada (frente 23, F4.1) le queda UN solo consumidor,
-// el paso 2, y sigue haciendo falta porque es quien valida los slugs y el catalogo de componentes.
-//
-// ⚠️ EL ORDEN AUTORADO SE PIERDE EN EL PASO 2, y ya no hay donde conservarlo. El paso 2 vuelca esto
-// en un objeto `properties`, y ahi JS itera primero las claves de indice de array y ademas las
-// ordena numericamente entre si. Medido con un experimento desechable: la entrada
-// `anio_lectivo, 2025, responsable, 10` —el slug deja pasar los enteros— sale del objeto como
-// `10, 2025, anio_lectivo, responsable`. No se arregla aqui a proposito: arreglarlo moveria el
-// `content_hash` de todos los paquetes con un campo de clave entera. `field_order`, la columna que
-// guardaba el orden bueno, se fue con la tabla — y era el ultimo sitio donde existia.
-//
-// Cada `rawField` del formulario: { key, title, field_code, component, group, required }.
-export const normalizeSchemaFieldList = (fields = []) => {
-  const lista = [];
-  const seen = new Set();
-  (Array.isArray(fields) ? fields : []).forEach((rawField, index) => {
-    const dataKey = slugifyFieldKey(rawField?.key || rawField?.title, `campo_${index + 1}`);
-    // Descarte silencioso del slug repetido: es el comportamiento de siempre (el segundo se pisaba
-    // en `properties`). Lo respaldaba `uq_template_artifact_fields_key`; retirada la tabla, este
-    // descarte vuelve a ser el unico que lo impide.
-    if (seen.has(dataKey)) return;
-    seen.add(dataKey);
-    const component = SCHEMA_FIELD_COMPONENTS.has(String(rawField?.component || "").trim())
-      ? String(rawField.component).trim()
-      : "text";
-    const group = slugifyFieldKey(rawField?.group || "general", "general");
-    lista.push({
-      order: lista.length + 1,
-      dataKey,
-      title: String(rawField?.title || dataKey).slice(0, 180),
-      fieldCode: String(rawField?.field_code || `${group}.${dataKey}`).trim(),
-      component,
-      group,
-      required: Boolean(rawField?.required),
-    });
-  });
-  return lista;
-};
-
-// PASO 2 — el JSON Schema con extensiones x-deasy-*, BYTE A BYTE COMO SIEMPRE.
-//
-// El recorrido es el mismo (la lista en su orden) y las claves se asignan en el mismo orden, asi que
-// el objeto resultante —y por tanto el `JSON.stringify` y el `content_hash` del paquete— es
-// identico al que producia la version de una sola pieza. Esa igualdad es el contrato del S6: nada
-// observable cambia.
-export const buildSchemaJsonFromFieldList = (lista = []) => {
-  const properties = {};
-  const required = [];
-  lista.forEach((campo) => {
-    properties[campo.dataKey] = {
-      type: jsonTypeForComponent(campo.component),
-      title: campo.title,
-      "x-deasy-field-code": campo.fieldCode,
-      "x-deasy-data-key": campo.dataKey,
-      "x-deasy-ui": { component: campo.component, group: campo.group },
-    };
-    if (campo.required) required.push(campo.dataKey);
-  });
-  return {
-    type: "object",
-    properties,
-    required,
-    additionalProperties: true,
-  };
-};
-
 // Layout aplanado por formato (sin eje "modes" ni "mode" ni "src"): template/<format>/...
 const buildArtifactFormatDir = (baseDir, format) =>
   path.join(baseDir, "template", format);
-
-// El payload de datos del paquete (copia de `defaults.yaml` de la semilla).
-export const PACKAGE_DATA_FILE_NAME = "data.yaml";
-
-// `data.yaml` va DOS VECES a proposito, igual que en el bootstrap
-// (`SystemBootstrapService.js:367-368`), y la copia de dentro NO es redundante: es la UNICA que
-// viaja al usuario. `GET /ediciones/:id/source` zipea solo `template/jinja2/` con rutas
-// relativas a ese prefijo, y `make.sh` busca `data.yaml`/`defaults.yaml` relativos a su propio
-// directorio, que en el ZIP es la raiz. Con solo la copia de la raiz del paquete, el render con
-// `StrictUndefined` reventaba antes de llegar a LaTeX — medido:
-// «Fallo al renderizar ./Contenido/Referencias.tex.j2: 'bibliography_style' is undefined».
-export const buildPackageDataFileTargets = (draftDir) => [
-  path.join(draftDir, PACKAGE_DATA_FILE_NAME),
-  path.join(buildArtifactFormatDir(draftDir, CONTRACT_FORMAT), PACKAGE_DATA_FILE_NAME),
-];
 
 const setAvailableFormatEntry = (availableFormats, format, baseObjectPrefix) => {
   availableFormats[format] = {
@@ -208,15 +96,13 @@ const setAvailableFormatEntry = (availableFormats, format, baseObjectPrefix) => 
 // congelado ese nombre roto desde entonces.
 export const esClaveDeFichero = (objectKey) => /\.[a-z0-9]+$/i.test(String(objectKey || ""));
 
-// EL PAQUETE YA NO LLEVA `meta.yaml` (sub-paso 8 del §0.8). Aqui se exigia su presencia y ademas
-// cuatro regex sobre su contenido (`workflows:`, `fill:`, `signatures:`, `dependencies:`). Retirado
-// el fichero entero, lo que queda es la ESTRUCTURA del paquete —schema.json, template/ y una salida
-// por formato declarado—, que es lo que el ZIP y el manifiesto necesitan de verdad.
+// LA ESTRUCTURA DEL PAQUETE: la carpeta `template/` y una salida por formato declarado. Hasta el
+// 2026-12-03 se exigia ademas un `schema.json` de campos; se fue con la pestaña «Campos»
+// (F25.P7.T16), que era quien lo escribia y lo releia.
 const validatePackagedArtifactDraft = (draftDir, availableFormats) => {
-  const schemaPath = path.join(draftDir, "schema.json");
   const templateDir = path.join(draftDir, "template");
-  if (!fs.existsSync(schemaPath) || !fs.existsSync(templateDir)) {
-    throw new Error("El artifact no cumple la estructura base requerida (schema.json y template/).");
+  if (!fs.existsSync(templateDir)) {
+    throw new Error("El artifact no cumple la estructura base requerida (template/).");
   }
   for (const format of Object.keys(availableFormats || {})) {
     const dirPath = buildArtifactFormatDir(draftDir, format);
@@ -1037,7 +923,7 @@ export default class TemplateLifecycleService {
   // Deja en `draftDir` TODOS los formatos que va a tener el borrador y devuelve el mapa
   // `available_formats` que se persiste. Tres fuentes, en este orden:
   //
-  //   1. los formatos que ya tenia la edicion (incluido el contrato jinja2 de las anteriores a D-41),
+  //   1. los formatos que ya tenia la edicion,
   //   2. los ficheros que suba el usuario, que ganan sobre lo anterior.
   //
   // Ya no hay una tercera: la semilla del generador dejo de copiarse aqui (D-41).
@@ -1051,48 +937,8 @@ export default class TemplateLifecycleService {
   } = {}) {
     const availableFormats = {};
 
-    const preserveExistingFormat = async (format) => {
-      const existingEntry = existingAvailableFormats?.[format];
-      if (!existingEntry?.entry_object_key) {
-        return false;
-      }
-      const targetDir = buildArtifactFormatDir(draftDir, format);
-      const existingObjectKey = String(existingEntry.entry_object_key);
-      if (esClaveDeFichero(existingObjectKey)) {
-        const fileName = path.basename(existingObjectKey);
-        await copyAlmacenObjectToFile(bucket, existingObjectKey, path.join(targetDir, fileName));
-      } else {
-        await downloadAlmacenPrefixToDirectory(bucket, existingObjectKey, targetDir);
-      }
-      setAvailableFormatEntry(availableFormats, format, baseObjectPrefix);
-      return true;
-    };
-
-    const hasContract = await preserveExistingFormat(CONTRACT_FORMAT);
-    await preserveExistingFormat("latex");
-    // El `data.yaml` que ya tenia el paquete, a las MISMAS dos rutas en que lo dejo la semilla:
-    // la raiz no la baja nadie (`preserveExistingFormat` solo trae prefijos de formato), y la copia
-    // de dentro del contrato falta en los paquetes anteriores a este arreglo, asi que reescribir
-    // las dos desde el original repara de paso lo ya publicado.
-    //
-    // Sin esto, editar un borrador sin cambiar de semilla dejaba `data.yaml` fuera del `draftDir`
-    // — y como el manifiesto se recalcula SOBRE el `draftDir`, el objeto sobrevivia en el almacén pero
-    // desaparecia de `manifest.json`. Manifiesto y bucket derivaban en la PRIMERA edicion (medido:
-    // la clave `data.yaml` desaparecia de `protected`).
-    //
-    // Solo si el paquete conserva contrato jinja2: sin renderizador el payload no significa nada, y
-    // escribirlo crearia un `template/jinja2/` fantasma —no declarado en `available_formats`, luego
-    // no descargable— que ademas entraria en `protected` del manifiesto.
-    if (hasContract) {
-      try {
-        for (const target of buildPackageDataFileTargets(draftDir)) {
-          await copyAlmacenObjectToFile(bucket, `${baseObjectPrefix}${PACKAGE_DATA_FILE_NAME}`, target);
-        }
-      } catch {
-        // Un paquete de semilla no-latex puede no tener `data.yaml`: no es un error.
-      }
-    }
-
+    // Aqui se conservaban ademas los formatos `jinja2` y `latex` de la edicion y su `data.yaml`.
+    // Se fueron con la semilla (F25.P7.T16): una plantilla solo tiene los archivos que se suben.
     const fileFieldMap = {
       pdf: "pdf",
       docx: "docx",
@@ -1491,38 +1337,12 @@ export default class TemplateLifecycleService {
     };
   }
 
-  // Escribe en `draftDir` los DOS ficheros que acompanan al contenido —schema.json y manifest.json—,
-  // valida el paquete y calcula su hash. Todo en disco: NO toca base de datos ni el almacén, asi que si
-  // lanza no hay nada que compensar. (Eran tres hasta el sub-paso 8 del §0.8: el `meta.yaml` ya no
-  // se emite.)
-  //
-  // EL ORDEN IMPORTA y es la razon de que esto sea un solo metodo: el manifiesto se escribe DESPUES
-  // del content_hash (para no alterarlo) pero ANTES del upload (para que viaje con el paquete).
+  // Valida el paquete que ya esta en `draftDir` y calcula su hash. Todo en disco: NO toca base de
+  // datos ni el almacén, asi que si lanza no hay nada que compensar. Hasta el 2026-12-03 escribia
+  // ademas dos ficheros junto al contenido: el `schema.json` de campos y un `manifest.json` de
+  // archivos protegidos, que nadie leia. Se fueron con la pestaña «Campos» y el editor de codigo.
   async _writeDraftPackage({ draftDir, data, availableFormats, identidad, existingArtifactId }) {
     const { templateScope } = identidad;
-
-    // Campos definidos desde la web (editor de schema). Si no llegan o vienen rotos, se conserva {}.
-    let schemaFields = data.schema_fields;
-    if (typeof schemaFields === "string") {
-      try { schemaFields = JSON.parse(schemaFields); } catch { schemaFields = null; }
-    }
-    // AQUI HABIA ESCRITURA DOBLE: de esta lista salian el `schema.json` del paquete y las filas de
-    // `template_artifact_fields`. Con la tabla retirada (frente 23, F4.1) queda UN solo destino, y
-    // la normalizacion de un solo normalizador deja de ser una precaucion contra la divergencia para
-    // ser simplemente lo que valida la entrada del formulario.
-    //
-    // El `schema.json` se SIGUE EMITIENDO: es lo que viaja dentro del paquete del almacén, entra en el
-    // `content_hash`, lo exige `validatePackagedArtifactDraft` y es lo unico que relee
-    // `getTemplateArtifactSchema` para el editor de `/admin`.
-    const schemaFieldList = normalizeSchemaFieldList(schemaFields);
-    const schemaJson = schemaFieldList.length
-      ? buildSchemaJsonFromFieldList(schemaFieldList)
-      : null;
-    fs.writeFileSync(
-      path.join(draftDir, "schema.json"),
-      schemaJson ? `${JSON.stringify(schemaJson, null, 2)}\n` : "{}\n",
-      "utf8"
-    );
 
     // Flujos definidos desde el editor web (fill/signatures). Si no llegan, se usa el contrato vacío.
     const fillWorkflow = parseWorkflowPayload(data.fill_workflow);
@@ -1557,11 +1377,6 @@ export default class TemplateLifecycleService {
     validatePackagedArtifactDraft(draftDir, availableFormats);
 
     const contentHash = hashDirectory(draftDir);
-    fs.writeFileSync(
-      path.join(draftDir, "manifest.json"),
-      `${JSON.stringify(buildProtectedManifest(draftDir, EDITABLE_CONTENT_SUBPATH), null, 2)}\n`,
-      "utf8"
-    );
 
     return { contentHash, hasCustomWorkflows, authoringWarnings, workflowsDocument };
   }

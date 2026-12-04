@@ -182,92 +182,14 @@ test("una plantilla ya publicada no vuelve a pasar por el readiness", async () =
   assert.deepEqual(events, []);
 });
 
-// --- Lectura del schema.json (§0.4 S2) ---------------------------------------------------------
-//
-// POR QUÉ AQUÍ Y NO EN CHAR. Medido con un experimento desechable antes de tocar nada: anulando el
-// lector para que devolviera siempre `{}`, `test:char:run` dio **281/281 en verde**. No es que
-// faltara un caso: la caracterización es ciega a esto **por construcción**, porque el único test que
-// llega al endpoint (`zzzzzzz_schema_flow_reread.test.mjs:217`) descarta `fields` del golden a
-// propósito — ese golden observa el flujo, no los campos.
-//
-// Lo que fijan estos tres: los campos salen de `schema.json`, y un fallo al leerlo SUBE. El defecto
-// que cierran no era de lectura sino de ESCRITURA: con el `catch {}` el editor cargaba sin campos y
-// el siguiente guardado dejaba `schema.json` en `"{}\n"`, borrando la configuración en silencio.
+// --- La lectura del recorrido ya no trae campos (F25.P7.T16) ------------------------------------
 
-const SCHEMA_JSON = JSON.stringify({
-  properties: {
-    titulo: {
-      title: "Titulo del informe",
-      "x-deasy-data-key": "titulo",
-      "x-deasy-field-code": "TIT",
-      "x-deasy-ui": { component: "text", group: "cabecera" },
-    },
-  },
-  required: ["titulo"],
-});
-
-// Doble mínimo para el camino del schema: `getByKeys` da el artifact y el pool solo tiene que
-// responder a la lectura del flujo, que aquí no es el objeto de la prueba.
-const buildSchemaService = ({ readObjectAsText, availableFormats = { docx: { entry_object_key: "System/tpl_x/1.0.0/docx/" } } }) => new TemplateArtifactService(
-  { query: async () => [[]] },
-  {
-    getByKeys: async () => ({
-      id: ART_ID,
-      // Sin `schema_object_key` (frente 23, F4.2): la clave del `schema.json` se DERIVA del prefijo.
-      base_object_prefix: "System/tpl_x/1.0.0/",
-      available_formats: availableFormats,
-      template_code: "tpl_x",
-      display_name: "Plantilla X",
-    }),
-    readObjectAsText,
-  },
-);
-
-test("una edicion SIN archivos devuelve cero campos sin leer el almacén (documento libre, D-42)", async () => {
-  // Lo decide la fila, no un objeto que falta: por eso el lector ni se llama, y un fallo del
-  // almacén en una edicion que SI declara archivos sigue subiendo (el caso de mas abajo).
-  let leido = false;
-  const service = buildSchemaService({
-    availableFormats: {},
-    readObjectAsText: async () => { leido = true; throw new Error("NoSuchKey"); },
-  });
-  const resultado = await service.getTemplateArtifactSchema(ART_ID);
-  assert.deepEqual(resultado.fields, []);
-  assert.equal(leido, false);
-});
-
-test("los campos del editor salen del schema.json del almacén", async () => {
-  const service = buildSchemaService({ readObjectAsText: async () => SCHEMA_JSON });
-  const resultado = await service.getTemplateArtifactSchema(ART_ID);
-
-  assert.deepEqual(resultado.fields, [{
-    key: "titulo",
-    title: "Titulo del informe",
-    field_code: "TIT",
-    component: "text",
-    group: "cabecera",
-    required: true,
-  }]);
-});
-
-test("si el almacén falla al leer el schema, el error SUBE en vez de devolver cero campos", async () => {
-  // Este es el defecto: `{}` no es «esta plantilla no tiene campos», es lo que el editor carga y lo
-  // que el siguiente guardado escribe.
-  const service = buildSchemaService({
-    readObjectAsText: async () => { throw new Error("el almacén no responde: connect ECONNREFUSED"); },
-  });
-
-  await assert.rejects(
-    () => service.getTemplateArtifactSchema(ART_ID),
-    /el almacén no responde/,
+test("la lectura de una edicion devuelve su recorrido y ningun `fields`", async () => {
+  const service = new TemplateArtifactService(
+    { query: async () => [[]] },
+    { getByKeys: async () => ({ id: ART_ID, base_object_prefix: "System/tpl_x/1.0.0/", template_code: "tpl_x", display_name: "Plantilla X" }) },
   );
-});
-
-test("un schema.json corrupto se rechaza nombrando el objeto, no se traga como vacio", async () => {
-  const service = buildSchemaService({ readObjectAsText: async () => "{esto no es json" });
-
-  await assert.rejects(
-    () => service.getTemplateArtifactSchema(ART_ID),
-    /esquema de campos de la plantilla esta corrupto.*schema\.json/s,
-  );
+  const resultado = await service.getTemplateArtifactSchema(ART_ID);
+  assert.equal("fields" in resultado, false);
+  assert.deepEqual(resultado.fill_workflow?.steps ?? [], []);
 });

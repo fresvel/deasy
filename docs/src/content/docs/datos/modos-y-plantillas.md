@@ -67,7 +67,7 @@ La **propiedad** se expresa por el prefijo dentro del almacén, en `base_object_
 
 `office` (Word/Excel/PDF subido por quien configura el proceso) ⟶ un **servicio** que ofrece la página web para producir el documento, cuando el caso es estable y recurrente
 
-El paso intermedio que había —`jinja2`, un contrato LaTeX curado por el administrador dentro de cada plantilla— se retiró el 2026-12-03: nadie lo leía. Las ediciones anteriores lo conservan.
+El paso intermedio que había —`jinja2`, un contrato LaTeX curado por el administrador dentro de cada plantilla— se retiró el 2026-12-03: nadie lo leía. Una plantilla sólo tiene los archivos que se suben.
 
 :::note[El paquete LaTeX está reservado]
 

@@ -180,56 +180,6 @@
       </div>
     </div>
 
-    <!-- Pestaña: Campos del formulario (schema.json) -->
-    <div v-show="activeTab === 'campos'" class="mt-4">
-      <div class="flex items-center justify-between gap-3">
-        <div class="inline-flex items-center gap-2">
-          <h4 class="deasy-title deasy-title--section">Campos del formulario</h4>
-          <AppInfoTip>Definen los datos que el usuario llenará en el entregable (schema.json).</AppInfoTip>
-        </div>
-        <AdminButton variant="primary-outline" @click="addSchemaField">+ Añadir campo</AdminButton>
-      </div>
-      <AppEmpty class="mt-3" v-if="!schemaFields.length">
-        Aún no hay campos. Añade al menos uno para generar el formulario del entregable.
-      </AppEmpty>
-      <div v-else class="mt-3 flex flex-col gap-2">
-        <div v-for="(field, index) in schemaFields" :key="index" class="deasy-card grid grid-cols-12 items-end gap-2 px-3 py-2.5">
-          <div class="col-span-3">
-            <label :for="fieldId(`field-key-${index}`)" class="deasy-form-label">Clave</label>
-            <input :id="fieldId(`field-key-${index}`)" :value="field.key" placeholder="ej. semestre" class="deasy-control" @input="updateSchemaField(index, 'key', $event.target.value)" />
-          </div>
-          <div class="col-span-3">
-            <label :for="fieldId(`field-title-${index}`)" class="deasy-form-label">Etiqueta</label>
-            <input :id="fieldId(`field-title-${index}`)" :value="field.title" placeholder="ej. Semestre" class="deasy-control" @input="updateSchemaField(index, 'title', $event.target.value)" />
-          </div>
-          <div class="col-span-2">
-            <label :for="fieldId(`field-component-${index}`)" class="deasy-form-label">Componente</label>
-            <select :id="fieldId(`field-component-${index}`)" :value="field.component" class="deasy-control deasy-control--select" @change="updateSchemaField(index, 'component', $event.target.value)">
-              <option value="text">Texto</option>
-              <option value="textarea">Área de texto</option>
-              <option value="richtext">Texto enriquecido</option>
-              <option value="number">Número</option>
-              <option value="switch">Interruptor</option>
-              <option value="date">Fecha</option>
-              <option value="select">Selección</option>
-              <option value="hidden">Oculto</option>
-            </select>
-          </div>
-          <div class="col-span-2">
-            <label :for="fieldId(`field-group-${index}`)" class="deasy-form-label">Grupo</label>
-            <input :id="fieldId(`field-group-${index}`)" :value="field.group" placeholder="general" class="deasy-control" @input="updateSchemaField(index, 'group', $event.target.value)" />
-          </div>
-          <div class="col-span-1 flex flex-col items-center justify-center gap-2 pb-1.5">
-            <span class="deasy-overline">Req.</span>
-            <SToggle :model-value="!!field.required" @change="(value) => updateSchemaField(index, 'required', value)" />
-          </div>
-          <div class="col-span-1 flex items-center justify-end pb-1">
-            <AppDeleteButton label="Eliminar campo" @click="removeSchemaField(index)" />
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- Pestaña: Flujo de ENTREGA -->
     <div v-show="activeTab === 'entrega'" class="mt-4">
       <div class="flex items-center justify-between gap-3">
@@ -527,7 +477,6 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import axios from "@/core/services/httpClient";
 import { API_ROUTES } from "@/core/config/apiConfig";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
-import SToggle from "@/shared/components/forms/SToggle.vue";
 import AdminFieldGroup from "@/modules/admin/components/forms/AdminFieldGroup.vue";
 import AdminInputField from "@/modules/admin/components/forms/AdminInputField.vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
@@ -683,8 +632,8 @@ watch(() => props.newProcessDefinitionId, async (id) => {
 });
 
 // ── Pestañas ──
-// Flujo guiado: datos generales → documento de referencia → entrega → firmas → campos del documento (schema).
-const TAB_KEYS = ["general", "formatos", "entrega", "firmas", "campos"];
+// Flujo guiado: datos generales → documento de referencia → entrega → firmas.
+const TAB_KEYS = ["general", "formatos", "entrega", "firmas"];
 // 'routed' NO autora flujo (se define al enviar) → se ocultan las pestañas de entrega y firmas.
 const isRouted = computed(() => String(props.draftArtifactForm.item_mode || "single") === "routed");
 const visibleTabKeys = computed(() =>
@@ -709,12 +658,11 @@ const isFormatosComplete = computed(() => {
   if (hasUploadedDoc) return true;
   return Boolean(props.draftArtifactEditId);
 });
-const isCamposComplete = computed(() => schemaFields.value.length > 0);
 const isEntregaComplete = computed(() => fillSteps.value.length > 0);
 const isFirmasComplete = computed(() => signatureSteps.value.length > 0);
 
 // Requisitos para crear: proceso destino + documento de referencia + >=1 paso de entrega.
-// (Campos y firmas son opcionales). En edición no se bloquea el guardado.
+// (Las firmas son opcionales). En edición no se bloquea el guardado.
 const canSubmit = computed(() => {
   if (props.draftArtifactEditId) return true;
   // routed no autora flujo de entrega: no se exige ≥1 paso (se define al enviar).
@@ -737,11 +685,10 @@ const submitBlockReason = computed(() => {
 const tabState = {
   general: isGeneralComplete,
   formatos: isFormatosComplete,
-  campos: isCamposComplete,
   entrega: isEntregaComplete,
   firmas: isFirmasComplete,
 };
-const TAB_LABELS = { general: "General", formatos: "Formatos", entrega: "Entrega", firmas: "Firmas", campos: "Campos (documento)" };
+const TAB_LABELS = { general: "General", formatos: "Formatos", entrega: "Entrega", firmas: "Firmas" };
 const tabDescriptors = computed(() => visibleTabKeys.value.map((key) => ({
   key,
   label: `${TAB_LABELS[key]}${tabState[key].value ? " ✓" : ""}`,
@@ -780,20 +727,6 @@ const confirmNewVersion = () => {
 
 const updateField = (fieldName, value) => {
   emit("update:form", { ...props.draftArtifactForm, [fieldName]: value });
-};
-
-const schemaFields = computed(() => Array.isArray(props.draftArtifactForm.schema_fields) ? props.draftArtifactForm.schema_fields : []);
-const commitSchemaFields = (next) => {
-  emit("update:form", { ...props.draftArtifactForm, schema_fields: next });
-};
-const addSchemaField = () => {
-  commitSchemaFields([...schemaFields.value, { key: "", title: "", component: "text", group: "general", required: false }]);
-};
-const updateSchemaField = (index, prop, value) => {
-  commitSchemaFields(schemaFields.value.map((f, i) => (i === index ? { ...f, [prop]: value } : f)));
-};
-const removeSchemaField = (index) => {
-  commitSchemaFields(schemaFields.value.filter((_, i) => i !== index));
 };
 
 // ── Flujo de entrega ──

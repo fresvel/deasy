@@ -34,7 +34,6 @@ export function useAdminDraftArtifactFlow({
       description: "",
       process_definition_id: "",
       template_scope: "official",
-      schema_fields: [],
       fill_workflow: { required: true, steps: [] },
       signature_workflow: { required: true, steps: [] }
     };
@@ -85,7 +84,6 @@ export function useAdminDraftArtifactFlow({
         lifecycle_state: row.lifecycle_state ? String(row.lifecycle_state) : "published",
         // El tipo no se cambia al editar: define el almacenamiento y las opciones de autoría. Se muestra como tag.
         template_scope: row.template_scope === "ad_hoc" ? "ad_hoc" : "official",
-        schema_fields: []
       };
       draftArtifactExistingFiles.value = {
         pdf: getFileNameFromObjectKey(availableFormats?.pdf?.entry_object_key),
@@ -93,17 +91,16 @@ export function useAdminDraftArtifactFlow({
         xlsx: getFileNameFromObjectKey(availableFormats?.xlsx?.entry_object_key),
         pptx: getFileNameFromObjectKey(availableFormats?.pptx?.entry_object_key)
       };
-      // Carga los campos y flujos actuales (desde el almacén) para edición.
+      // Carga el recorrido actual de entrega y firma para edición.
       try {
         const { data: schemaData } = await adminSqlService.getTemplateArtifactSchema(row.id);
         draftArtifactForm.value = {
           ...draftArtifactForm.value,
-          schema_fields: Array.isArray(schemaData?.fields) ? schemaData.fields : [],
           fill_workflow: schemaData?.fill_workflow || { required: true, steps: [] },
           signature_workflow: schemaData?.signature_workflow || { required: true, steps: [] }
         };
       } catch {
-        // Si falla la lectura, se continúa con campos/flujos vacíos.
+        // Si falla la lectura, se continúa con el recorrido vacío.
       }
     } else if (cloneFrom) {
       // Crear A PARTIR DE otra plantilla: modo creación (editId vacío) con datos del origen precargados.
@@ -113,7 +110,6 @@ export function useAdminDraftArtifactFlow({
         description: cloneFrom.description ? String(cloneFrom.description) : "",
         process_definition_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
         template_scope: "official",
-        schema_fields: [],
         fill_workflow: { required: true, steps: [] },
         signature_workflow: { required: true, steps: [] }
       };
@@ -121,12 +117,11 @@ export function useAdminDraftArtifactFlow({
         const { data: schemaData } = await adminSqlService.getTemplateArtifactSchema(cloneFrom.id);
         draftArtifactForm.value = {
           ...draftArtifactForm.value,
-          schema_fields: Array.isArray(schemaData?.fields) ? schemaData.fields : [],
           fill_workflow: schemaData?.fill_workflow || { required: true, steps: [] },
           signature_workflow: schemaData?.signature_workflow || { required: true, steps: [] }
         };
       } catch {
-        // Si falla la lectura del esquema de origen, se continúa con campos/flujos vacíos.
+        // Si falla la lectura del esquema de origen, se continúa con el recorrido vacío.
       }
     } else {
       draftArtifactForm.value = {
@@ -137,7 +132,6 @@ export function useAdminDraftArtifactFlow({
         process_definition_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
         // En admin solo se CREAN plantillas oficiales (de proceso). Las ad_hoc nacen en runtime del usuario.
         template_scope: "official",
-        schema_fields: [],
         fill_workflow: { required: true, steps: [] },
         signature_workflow: { required: true, steps: [] }
       };
@@ -191,9 +185,6 @@ export function useAdminDraftArtifactFlow({
       form.append("display_name", draftArtifactForm.value.display_name || "");
       form.append("description", draftArtifactForm.value.description || "");
       form.append("template_scope", draftArtifactForm.value.template_scope || "official");
-      if (Array.isArray(draftArtifactForm.value.schema_fields) && draftArtifactForm.value.schema_fields.length) {
-        form.append("schema_fields", JSON.stringify(draftArtifactForm.value.schema_fields));
-      }
       if (draftArtifactForm.value.fill_workflow?.steps?.length) {
         form.append("fill_workflow", JSON.stringify(draftArtifactForm.value.fill_workflow));
       }

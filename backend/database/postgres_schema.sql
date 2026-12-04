@@ -3501,11 +3501,10 @@ CREATE INDEX IF NOT EXISTS idx_ediciones_catalogo ON ediciones (catalogo_documen
 -- que es exactamente lo que no pagaba nada aqui). Quien lo necesite, lo disena entonces, con un
 -- consumidor delante: un esquema declarado por un servicio sin nadie que lo pinte vuelve a ser esto.
 --
--- EL `schema.json` DEL ALMACÉN NO SE HA IDO. Sigue siendo el fichero que el editor de `/admin` lee y
--- escribe (`getTemplateArtifactSchema` / `buildSchemaJsonFromFields`). Lo que se fue es su REFLEJO en
--- la base, y el puntero `ediciones.schema_object_key` (F4.2), que era
--- `base_object_prefix` + `schema.json` — una copia derivable, y por tanto una tercera forma de decir
--- lo mismo. Hoy la clave se deriva al leer.
+-- EL `schema.json` DEL ALMACÉN SE FUE DESPUES, el 2026-12-03 (F25.P7.T16), con la pestaña «Campos»
+-- del modal de plantilla: era el fichero que ese editor escribia y releia, y nada mas lo leia.
+-- Antes se habia ido su reflejo en la base y el puntero `ediciones.schema_object_key` (F4.2).
+-- Hoy una edicion no declara campos: tiene los archivos que se suben, y nada mas.
 
 
 CREATE TABLE IF NOT EXISTS procesos.vinculos (

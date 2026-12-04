@@ -94,13 +94,6 @@ test("hasDownloadableTemplateFile: un Word con su prefijo en el almacén es pape
   assert.equal(hasDownloadableTemplateFile('{"docx":{"entry_object_key":"Plantillas/x/docx/"}}'), true);
 });
 
-test("hasDownloadableTemplateFile: sólo fuentes (latex, jinja2) no es papel", () => {
-  assert.equal(
-    hasDownloadableTemplateFile({ latex: { entry_object_key: "a/" }, JINJA2: { entry_object_key: "b/" } }),
-    false
-  );
-});
-
 test("hasDownloadableTemplateFile: sin formatos, sin prefijo o con basura no es papel", () => {
   assert.equal(hasDownloadableTemplateFile(null), false);
   assert.equal(hasDownloadableTemplateFile({}), false);

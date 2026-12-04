@@ -95,41 +95,16 @@ export const parseAvailableFormats = (value) => {
   }
 };
 
-// --- La clave del `schema.json`, DERIVADA (frente 23, F4.2) ---------------------------------------
-//
-// AQUI ESTABA UNA COLUMNA. `ediciones.schema_object_key` guardaba esta misma cadena, y sus
-// DOS productores la escribian igual: `${baseObjectPrefix}schema.json`, uno en
-// `_buildDraftStorage` y el otro en el `INSERT` del bootstrap. O sea que la columna era una copia
-// derivable de `base_object_prefix` mas una constante — la misma forma de duplicacion que el frente
-// 23 retira en el resto del modelo, solo que dentro de la misma fila.
-//
-// SE DERIVA Y NO SE GUARDA porque no hay ningun caso en que las dos puedan discrepar legitimamente:
-// el fichero vive DENTRO del prefijo del artifact por construccion, y la copia de version lo
-// arrastra con el prefijo entero. Si algun dia un artifact necesitara apuntar a un esquema fuera de
-// su prefijo, eso no es esta columna de vuelta: es otro dato, con otro nombre y un lector que lo
-// justifique.
-//
-// NORMALIZA LA BARRA FINAL, que es lo unico que esta funcion decide: los prefijos de la base se
-// guardan con ella, pero `_buildDraftStorage` la compone y un prefijo sin barra daria
-// `...1.0.0schema.json`. Antes esa normalizacion estaba repetida en cada sitio que tocaba el prefijo.
-export const schemaObjectKeyForPrefix = (baseObjectPrefix) => {
-  const prefijo = String(baseObjectPrefix || "").replace(/\/?$/, "/");
-  return `${prefijo}schema.json`;
-};
-
-// latex y jinja2 son las fuentes de la plantilla: no se entregan a quien llena el documento.
-export const TEMPLATE_DOWNLOAD_EXCLUDED_FORMATS = new Set(["latex", "jinja2"]);
-
 /**
  * Si la edicion trae un papel que el usuario pueda bajar. Es la misma regla con la que la
- * descarga arma su paquete (collectDeliverableTemplateResources): un formato que no sea fuente y
- * que tenga dónde estar en el almacen. Una plantilla sin papel es el «documento libre» del
+ * descarga arma su paquete (collectDeliverableTemplateResources): un formato que tenga dónde
+ * estar en el almacen. Hasta el 2026-12-03 excluia `latex` y `jinja2`, las fuentes de la semilla. Una plantilla sin papel es el «documento libre» del
  * Proceso por defecto (D-42): el panel no ofrece su descarga y enseña las instrucciones.
  */
 export const hasDownloadableTemplateFile = (availableFormats) =>
   Object.entries(parseAvailableFormats(availableFormats)).some(([format, entry]) => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
     const normalized = String(format || "").trim().toLowerCase();
-    if (!normalized || TEMPLATE_DOWNLOAD_EXCLUDED_FORMATS.has(normalized)) return false;
+    if (!normalized) return false;
     return Boolean(String(entry.entry_object_key || "").trim().replace(/^\/+/, ""));
   });

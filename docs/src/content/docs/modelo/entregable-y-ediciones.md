@@ -125,7 +125,13 @@ concreta. La lista vive en `WEB_FILL_RESOLVER_TYPES_BY_SCOPE`
 
 ## Los campos: qué le van a pedir a quien lo rellene
 
-Los campos de una edición viven en **un fichero**, no en una tabla: el `schema.json` del paquete del almacén, dentro de `base_object_prefix`. Lo escribe el editor de `/admin` y lo relee el mismo editor.
+Una edición no declara campos. Quien recibe el entregable trabaja el archivo de referencia y sube
+el resultado; no hay un formulario web que rellenar.
+
+Hasta el 2026-12-03 el modal de plantilla tenía una pestaña «Campos» que escribía la lista en un
+fichero del paquete. Nada la leía fuera del propio editor, y se retiró con la semilla LaTeX
+(F25.P7.T16). Con ella se fueron el manifiesto de archivos protegidos del paquete y el trato
+aparte de los formatos fuente.
 
 :::caution[Aquí había una tabla, y se retiró]
 
@@ -137,8 +143,7 @@ emitiera el Jinja2 con los tokens de firma ya colocados, uniendo `field_code` co
 Se retiró en el frente 23 porque **ese generador no se construyó**, y la tabla se quedó sin ningún
 consumidor: su único lector en todo el sistema era el código que copiaba sus filas a la versión
 siguiente. Existía para copiarse a sí misma. Con ella se fue `ediciones.schema_object_key`,
-que era `base_object_prefix` + `schema.json` — un valor derivable, y por tanto una tercera forma de
-decir lo mismo. Hoy esa clave se deriva al leer.
+el puntero al fichero de campos del paquete.
 
 **El día que un generador tenga que decirle a la web qué preguntar, ese contrato hará falta** — pero
 será otro diseño, no esta tabla de vuelta: colgará del **generador** (uno por servicio, estable) y
@@ -187,8 +192,7 @@ recibe el entregable es el Word, PDF, Excel o PowerPoint de referencia, y el ser
 LaTeX.
 
 Hoy el guardado ignora cualquier generador que llegue: al crear queda vacío y al editar se conserva
-el que la edición tuviera. El modal de plantilla ya no pregunta por él. Las ediciones anteriores
-conservan su generador y su contrato `jinja2`. Con el paquete se retiraron las rutas de `/admin`
+el que la edición tuviera. El modal de plantilla ya no pregunta por él. Con el paquete se retiraron las rutas de `/admin`
 que sincronizaban el catálogo con el almacén y que servían la vista previa y la descarga de un
 generador, y el botón «Sincronizar generadores». El paquete queda en
 `reservado/editor-informes/informe-general/`, fuera de lo que el sistema ejecuta.

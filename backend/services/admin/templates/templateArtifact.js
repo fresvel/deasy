@@ -7,12 +7,9 @@
 import {
   copyAlmacenObjectBinary,
   listAlmacenObjects,
-  putAlmacenObjectFromText,
-  readAlmacenObjectAsText,
 } from "../kernel/storage.js";
 import {
   parseAvailableFormats,
-  schemaObjectKeyForPrefix
 } from "./artifacts.js";
 import { copyAuthoredFlowToArtifact, hasFillStepsForArtifact, readAuthoredFlowForArtifact } from "./flowRows.js";
 import { bumpSemanticVersion } from "../kernel/versioning.js";
@@ -33,16 +30,11 @@ export const avisoDeArrastre = (arrastradas = []) => {
 };
 
 export default class TemplateArtifactService {
-  // `readObjectAsText` se inyecta con el mismo patrón que `getByKeys` (que ya estaba) y por el mismo
-  // motivo: sin punto de inyección, la lectura del almacén no tiene red unitaria — y el defecto que
-  // cierra el §0.4 S2 vive justo ahí. Por defecto es la función real, así que el único llamador de
-  // producción (`SqlAdminService.js:164`) no cambia.
-  constructor(pool, { getByKeys, readObjectAsText = readAlmacenObjectAsText, arrastrarLineas = async () => [] } = {}) {
+  constructor(pool, { getByKeys, arrastrarLineas = async () => [] } = {}) {
     // Publicar una edicion arrastra a las lineas que usaban la anterior (frente 25, D-28).
     this._arrastrarLineas = arrastrarLineas;
     this.pool = pool;
     this._getByKeys = getByKeys;
-    this._readObjectAsText = readObjectAsText;
   }
 
   ensurePool() {
@@ -90,60 +82,15 @@ export default class TemplateArtifactService {
   }
 
 
-  // Lee el schema.json de un artifact desde el almacén y lo devuelve como lista de campos
-  // editables en la web (formato inverso de buildSchemaJsonFromFields).
+  // El recorrido de entrega y de firma de una edicion, en el formato que edita la web. La ruta se
+  // sigue llamando `/schema` por lo que devolvia ademas hasta el 2026-12-03: la lista de campos
+  // del `schema.json` del paquete, que se fue con la pestaña «Campos» (F25.P7.T16).
   async getTemplateArtifactSchema(artifactId) {
     this.ensurePool();
     const artifact = await this._getByKeys("ediciones", { id: Number(artifactId) });
     if (!artifact) {
       throw new Error("El artifact seleccionado no existe.");
     }
-    const bucket = ALMACEN_TEMPLATES_BUCKET;
-    // Los campos del formulario se leen de `schema.json` en el almacén, y un fallo SUBE.
-    //
-    // Aquí vivía un `catch {}` que devolvía `{}` ante cualquier fallo del almacén. Es el MISMO borrado
-    // silencioso que el sub-paso 5 del §0.8 quitó del lector de flujo, unas líneas más abajo y en
-    // este mismo fichero: un «vacío» inventado no es un aviso cosmético, es lo que el editor carga
-    // **y lo que el siguiente guardado escribe** — o sea, `schema.json` reducido a `"{}\n"` y todos
-    // los campos configurados perdidos, sin que nadie viera un error.
-    //
-    // Medido antes de tocarlo (experimento desechable, §0.4 S2): con el lector anulado y devolviendo
-    // `{}` siempre, `test:char:run` da **281/281 en verde**. La caracterización es ciega a esto **por
-    // construcción**: el único caso que llega al endpoint descarta `fields` del golden a propósito
-    // (`zzzzzzz_schema_flow_reread.test.mjs:217`). Por eso la red que cubre esta línea es unitaria.
-    //
-    // El JSON mal formado se trata igual que el fallo de red, y a propósito: `schema.json` lo escribe
-    // el propio backend, así que un JSON roto es corrupción del paquete, no una entrada del usuario.
-    // La clave se DERIVA del prefijo (frente 23, F4.2): `schema_object_key` era una columna que
-    // guardaba exactamente esto. Ver `schemaObjectKeyForPrefix` en `artifacts.js`.
-    //
-    // UNA EDICION SIN ARCHIVOS no tiene `schema.json` que leer, y no es un fallo: es el documento
-    // libre del Proceso por defecto (D-42). Lo dice la fila (`available_formats` vacio), no un
-    // objeto que falta: asi el «vacio» no tapa un error del almacen, que sigue subiendo.
-    const sinArchivos = !Object.keys(parseAvailableFormats(artifact.available_formats)).length;
-    const schemaObjectKey = schemaObjectKeyForPrefix(artifact.base_object_prefix);
-    const schemaText = sinArchivos ? "{}" : await this._readObjectAsText(bucket, schemaObjectKey);
-    let schema;
-    try {
-      schema = JSON.parse(schemaText || "{}");
-    } catch (error) {
-      const failure = new Error(
-        `El esquema de campos de la plantilla esta corrupto y no se pudo leer (${schemaObjectKey}).`
-      );
-      failure.cause = error;
-      throw failure;
-    }
-    const properties = schema?.properties || {};
-    const requiredSet = new Set(Array.isArray(schema?.required) ? schema.required : []);
-    const fields = Object.entries(properties).map(([key, def]) => ({
-      key: def?.["x-deasy-data-key"] || key,
-      title: def?.title || key,
-      field_code: def?.["x-deasy-field-code"] || "",
-      component: def?.["x-deasy-ui"]?.component || "text",
-      group: def?.["x-deasy-ui"]?.group || "general",
-      required: requiredSet.has(def?.["x-deasy-data-key"] || key),
-    }));
-
     // Lee los workflows (fill/signatures) DE LA BASE en formato editable por la web.
     //
     // Sub-paso 5 del §0.8: antes se reconstruían desde el `meta.yaml` del almacén, envueltos en un
@@ -220,7 +167,6 @@ export default class TemplateArtifactService {
       artifact_id: Number(artifactId),
       template_code: artifact.template_code,
       display_name: artifact.display_name,
-      fields,
       fill_workflow: fillWorkflow,
       signature_workflow: signatureWorkflow,
     };

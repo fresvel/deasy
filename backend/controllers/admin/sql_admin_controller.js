@@ -10,7 +10,6 @@ import {
 import {
   TEMPLATES_BUCKET,
   collectFormatResources,
-  collectPrefixResources,
   sendResourcesAsZip
 } from "../../utils/templateArchive.js";
 
@@ -68,8 +67,7 @@ const buildArtifactDraftActor = (req) => {
   };
 };
 
-// Descarga un ZIP con todos los archivos de los formatos de un paquete de plantilla (incluye latex/jinja2:
-// el admin gestiona el contrato, a diferencia del flujo de entregables que los excluye).
+// Descarga un ZIP con todos los archivos de los formatos de un paquete de plantilla.
 export const downloadTemplateArtifactArchive = async (req, res) => {
   const id = Number(req.params?.id);
   if (!id || Number.isNaN(id)) {
