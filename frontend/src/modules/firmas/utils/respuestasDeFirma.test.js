@@ -36,8 +36,20 @@ describe("fallaAlIniciarLote", () => {
 });
 
 describe("mensajeDeError", () => {
-  it("traduce el fallo de validación del certificado", () => {
-    expect(mensajeDeError({ error: "The signer's certificate could not be validated" }, "x")).toMatch(/no validados/);
+  it("traduce el certificado que no se pudo validar, por su code y no por el texto", () => {
+    expect(mensajeDeError({ error: "The X.509 certificate provided is self-signed", code: "CERTIFICADO_NO_VALIDADO" }, "x"))
+      .toMatch(/no validados/);
+    expect(mensajeDeError({ response: { data: { code: "CERTIFICADO_NO_VALIDADO" } } }, "x")).toMatch(/no validados/);
+  });
+
+  it("la contraseña equivocada se dice con el mensaje del servidor", () => {
+    expect(mensajeDeError({ error: "La contraseña del certificado no es correcta.", code: "CERTIFICADO_CLAVE_INCORRECTA" }, "x"))
+      .toBe("La contraseña del certificado no es correcta.");
+  });
+
+  it("un texto en inglés sin code ya no se traduce", () => {
+    expect(mensajeDeError({ error: "The signer's certificate could not be validated" }, "x"))
+      .toBe("The signer's certificate could not be validated");
   });
 
   it("cae al mensaje por defecto", () => {

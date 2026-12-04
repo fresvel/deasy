@@ -276,6 +276,8 @@ export const startBatchSigningLoop = ({ job, files, context, batchDocumentFields
             relativePath: documentRelativePath,
             status: "error",
             error: error.message || "No se pudo firmar el documento.",
+            // El `code` del rechazo del certificado; no el `.code` de un error de PostgreSQL o de Node.
+            ...(error?.statusCode && error?.code ? { code: error.code } : {}),
             turnoId: documentContextConfig.turnoId || null,
             documentVersionId: documentContextConfig.documentVersionId || null,
           };

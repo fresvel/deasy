@@ -1354,6 +1354,7 @@ const fieldId = (name) => `${uid}-${name}`;
             error: data?.error || '',
             details: data?.details || '',
             message: data?.message || `Error del servidor (${response.status})`,
+            code: data?.code || '',
             status: response.status
           };
         }

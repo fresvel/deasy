@@ -22,6 +22,12 @@
         "modelo/siembra.md"
       ]
     },
+    "codigo_de_rechazo": {
+      "motivo": "SIGNER (2026-12-04) · NO ES TABLA NI COLUMNA: es la funcion de `signer/app.py` que da el `code` de un rechazo del certificado. La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "signer.md"
+      ]
+    },
     "academic_terms": {
       "motivo": "RBAC · uno de los 13 RECURSOS de permisos, no una tabla (ver complemento/permisos.md).",
       "paginas": [

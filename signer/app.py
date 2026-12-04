@@ -32,6 +32,7 @@ from pyhanko.sign.timestamps import HTTPTimeStamper
 from pyhanko.sign.validation import validate_pdf_signature
 from pyhanko.stamp import TextStampStyle
 from pyhanko_certvalidator import ValidationContext
+from pyhanko_certvalidator.errors import PathError, ValidationError as ErrorDeValidacionDeCadena
 
 from find_marker import find_all_marker_coordinates, find_marker_coordinates
 
@@ -296,19 +297,63 @@ def resolve_coordinate_list(data: dict[str, Any], pdf_path: Path) -> list[dict[s
     return results
 
 
+class CertificadoRechazado(ValueError):
+    """El certificado de quien firma, o su contraseña, no sirven para firmar.
+
+    No es un fallo del servicio: es de lo que trae la persona, y ella puede corregirlo. Por eso
+    lleva un `code` estable, que viaja en la respuesta y que el backend traduce a un 4xx en vez del
+    500 que daba a cualquier error del firmador. Es `ValueError` para no cambiar a quien ya lo
+    capturaba como tal.
+
+    Los codigos, y el backend los conoce por nombre en `services/infrastructure/rabbit_signer.js`:
+      CERTIFICADO_CLAVE_INCORRECTA  la contraseña no abre el PKCS#12 (o no es un PKCS#12)
+      CERTIFICADO_INVALIDO          el PKCS#12 no trae clave privada y certificado
+      CERTIFICADO_NO_VIGENTE        expirado, o todavia no valido
+      CERTIFICADO_NO_VALIDADO       su cadena no llega a ninguna raiz de `trust/`
+    """
+
+    def __init__(self, mensaje: str, code: str):
+        super().__init__(mensaje)
+        self.code = code
+
+
+def codigo_de_rechazo(error: Exception) -> str | None:
+    """El `code` de un error que es del certificado, o None si es un fallo del servicio.
+
+    pyhanko valida la cadena ANTES de firmar y lanza sus propios errores (`InvalidCertificateError`
+    para un autofirmado, `PathBuildingError` si no encuentra raiz, `ExpiredError`, `RevokedError`...),
+    todos bajo `ValidationError` o `PathError`. Se reconocen por tipo, no por su texto en ingles.
+    """
+    if isinstance(error, CertificadoRechazado):
+        return error.code
+    if isinstance(error, (ErrorDeValidacionDeCadena, PathError)):
+        return "CERTIFICADO_NO_VALIDADO"
+    return None
+
+
 def load_certificate_info(cert_path: Path, cert_password: str) -> dict[str, Any]:
-    key, cert, additional = pkcs12.load_key_and_certificates(
-        cert_path.read_bytes(),
-        cert_password.encode("utf-8"),
-    )
+    try:
+        key, cert, additional = pkcs12.load_key_and_certificates(
+            cert_path.read_bytes(),
+            cert_password.encode("utf-8"),
+        )
+    except ValueError as error:
+        # `cryptography` da el mismo error para las dos cosas ("Invalid password or PKCS12 data"):
+        # no hay forma de saber cual fue, asi que el mensaje nombra las dos.
+        raise CertificadoRechazado(
+            "La contraseña del certificado no es correcta, o el archivo no es un certificado PKCS#12 válido.",
+            "CERTIFICADO_CLAVE_INCORRECTA",
+        ) from error
     if key is None or cert is None:
-        raise ValueError("El archivo PKCS#12 no contiene clave privada y certificado válidos.")
+        raise CertificadoRechazado(
+            "El archivo PKCS#12 no contiene clave privada y certificado válidos.", "CERTIFICADO_INVALIDO"
+        )
 
     now = datetime.now(timezone.utc)
     if cert.not_valid_before_utc > now:
-        raise ValueError("El certificado todavía no es válido.")
+        raise CertificadoRechazado("El certificado todavía no es válido.", "CERTIFICADO_NO_VIGENTE")
     if cert.not_valid_after_utc < now:
-        raise ValueError("El certificado está expirado.")
+        raise CertificadoRechazado("El certificado está expirado.", "CERTIFICADO_NO_VIGENTE")
 
     return {
         "subject": cert.subject.rfc4514_string(),
@@ -1117,7 +1162,10 @@ def validate_signed_pdf_with_policy(signed_pdf: Path, data: dict[str, Any]) -> d
             "warningAccepted": True,
         }
 
-    raise ValueError(validation_info.get("details") or "The signer's certificate could not be validated")
+    raise CertificadoRechazado(
+        validation_info.get("details") or "No se pudo validar la cadena del certificado del firmante.",
+        "CERTIFICADO_NO_VALIDADO",
+    )
 
 
 def normalize_signature_entry(index: int, embedded_signature: Any, validation_context: ValidationContext | None) -> dict[str, Any]:
@@ -1428,11 +1476,17 @@ def process_job(data: dict[str, Any]) -> dict[str, Any]:
                 "tsaUrl": signing_info.get("tsaUrl"),
             }
         except Exception as exc:
-            logger.exception("[%s] Error firmando", job_id)
+            code = codigo_de_rechazo(exc)
+            if code:
+                # Lo trae la persona y lo puede corregir: no merece una traza.
+                logger.warning("[%s] Certificado rechazado (%s): %s", job_id, code, exc)
+            else:
+                logger.exception("[%s] Error firmando", job_id)
             return {
                 "status": "error",
                 "message": str(exc),
                 "jobId": job_id,
+                **({"code": code} if code else {}),
             }
 
 

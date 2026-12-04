@@ -99,7 +99,8 @@ Reglas:
    cliente no ayuda a quien lo lee y expone interioridades.
 3. **`ok` y `success` sobran.** El código HTTP ya dice si falló. Dos fuentes de verdad para lo mismo es
    como acabaron `--deasy-*` y `--brand-*` en el CSS (ver `frontend.md` §3.4).
-4. **`code` sólo si un cliente necesita ramificar** — y hoy **ninguno lo necesita**. Ver §4.1.
+4. **`code` sólo si un cliente necesita ramificar**. El primero que lo necesita es la firma, desde el
+   2026-12-04 (`CERTIFICADO_*`, ver §4.1).
 5. **Nada de claves ad-hoc en la raíz.** `requires_document_selection`, `context`, `use`, `details`… si
    hacen falta datos, van bajo una clave `data`, no sueltas junto a `message`.
 
@@ -127,8 +128,13 @@ cualquier reescritura del mensaje. El único bien puesto del backend es
   `error?.code || "UPLOAD_REJECTED"`: para multer da `LIMIT_FILE_SIZE`… (correcto), pero si el error
   viniera de `fs` colaría un `ENOENT` y de `pg` un SQLSTATE. Es una fuga, no un catálogo.
 
-**No hay catálogo.** `grep -rniE "ERROR_CODES|errorCodes"` sobre `backend/` da **cero**. Y **`HttpError` no
-tiene campo `code`**, así que las excepciones de negocio **no pueden producirlo** sin tocar la clase.
+**No hay catálogo.** `grep -rniE "ERROR_CODES|errorCodes"` sobre `backend/` da **cero**. Desde el
+**2026-12-04** `HttpError` acepta un `code` opcional como tercer argumento, y su primer uso son los cuatro
+rechazos del certificado de firma (`CERTIFICADO_CLAVE_INCORRECTA`, `CERTIFICADO_INVALIDO`,
+`CERTIFICADO_NO_VIGENTE`, `CERTIFICADO_NO_VALIDADO`). Los emite `services/infrastructure/rabbit_signer.js`
+con un 422, y `respuestasDeFirma.js` ramifica por `CERTIFICADO_NO_VALIDADO` en lugar de comparar el texto
+en inglés que comparaba antes. El controller sólo copia `code` cuando el error trae también `statusCode`,
+para no filtrar el `.code` de `pg` o de `fs`.
 
 **Por qué no se retira del contrato, habiéndose medido que no lo lee nadie** (cero lectores en
 `frontend/src`, `signer/` y `scripts/`: la única coincidencia de `data?.code` es `edge.data?.code` de

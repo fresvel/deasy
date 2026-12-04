@@ -18,7 +18,7 @@ Servicio que firma documentos PDF usando pyhanko, el almacén y canvas para el e
 bash scripts/docker-env.sh dev exec -T signer sh -lc 'cd /app && python -m unittest discover -s tests -t . -v'
 ```
 
-224 casos con `unittest` de la biblioteca estándar (la imagen no trae `pytest`). Ninguno abre red
+271 casos con `unittest` de la biblioteca estándar (la imagen no trae `pytest`). Ninguno abre red
 ni toca el almacén o RabbitMQ reales.
 
 ## Endpoints

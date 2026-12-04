@@ -198,6 +198,7 @@ class PoliticaDeValidacionPosteriorALaFirma(unittest.TestCase):
             with self.assertRaises(ValueError) as contexto:
                 app.validate_signed_pdf_with_policy(Path("/tmp/a.pdf"), {})
         self.assertEqual(str(contexto.exception), "cadena no confiable")
+        self.assertEqual(app.codigo_de_rechazo(contexto.exception), "CERTIFICADO_NO_VALIDADO")
 
     def test_validacion_fallida_con_permiso_se_degrada_a_aviso(self):
         informe = {"performed": True, "bottomLine": False, "details": "cadena no confiable"}
@@ -313,6 +314,27 @@ class ContratoDeRespuestaDelJobDeFirma(unittest.TestCase):
         self.assertEqual(resultado["message"], "firma rota")
         self.assertIn("jobId", resultado)
         self.subir.assert_not_called()
+
+    def test_un_fallo_del_servicio_no_lleva_code(self):
+        with mock.patch.object(app, "sign_pdf_document", side_effect=RuntimeError("firma rota")):
+            resultado = app.process_job(dict(self.payload))
+        self.assertNotIn("code", resultado)
+
+    def test_un_certificado_rechazado_viaja_con_su_code(self):
+        rechazo = app.CertificadoRechazado("La contraseña del certificado no es correcta.", "CERTIFICADO_CLAVE_INCORRECTA")
+        with mock.patch.object(app, "sign_pdf_document", side_effect=rechazo):
+            resultado = app.process_job(dict(self.payload))
+        self.assertEqual(resultado["status"], "error")
+        self.assertEqual(resultado["code"], "CERTIFICADO_CLAVE_INCORRECTA")
+        self.assertEqual(resultado["message"], "La contraseña del certificado no es correcta.")
+        self.subir.assert_not_called()
+
+    def test_la_cadena_que_pyhanko_no_valida_es_certificado_no_validado(self):
+        from pyhanko_certvalidator.errors import InvalidCertificateError
+        with mock.patch.object(app, "sign_pdf_document",
+                               side_effect=InvalidCertificateError("The X.509 certificate provided is self-signed")):
+            resultado = app.process_job(dict(self.payload))
+        self.assertEqual(resultado["code"], "CERTIFICADO_NO_VALIDADO")
 
     def test_sin_tsa_el_documento_no_queda_marcado_como_sellado(self):
         with mock.patch.object(app, "sign_pdf_document",

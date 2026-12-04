@@ -16,10 +16,11 @@
 //   throw new HttpError("Periodo no encontrado.", 404);
 //   throw notFound("Periodo no encontrado.");
 //
-// QUÉ APORTA ESTA CLASE, Y QUÉ NO. Aporta `statusCode`, que el controller lee como
-// `error.statusCode ?? 500` para dejar de responder 500 a una regla de negocio. NO aporta
-// `code`: esta clase no tiene ese campo, así que ninguna de sus cuatro fábricas puede
-// rellenarlo. Si alguna vez hace falta un código estable, hay que añadírselo aquí primero.
+// QUÉ APORTA ESTA CLASE. Aporta `statusCode`, que el controller lee como
+// `error.statusCode ?? 500` para dejar de responder 500 a una regla de negocio. Y, desde el
+// 2026-12-04, un `code` OPCIONAL: el identificador estable del contrato (§4.1) para cuando un
+// cliente necesita ramificar sin parsear texto. El primero que lo usa es el rechazo del certificado
+// de firma (`services/infrastructure/rabbit_signer.js`). Las cuatro fábricas no lo rellenan.
 //
 // LA FORMA DE LA RESPUESTA NO SE DECIDE AQUÍ. La fija
 // `docs/planes/referencia/contrato-errores-api.md` §4, que es el único sitio que manda.
@@ -32,10 +33,11 @@
 // Un error SIN statusCode sigue siendo un 500 — y eso está bien: significa que es un fallo
 // de verdad, no una regla de negocio.
 export default class HttpError extends Error {
-  constructor(message, statusCode = 400) {
+  constructor(message, statusCode = 400, code = undefined) {
     super(message);
     this.name = "HttpError";
     this.statusCode = statusCode;
+    if (code) this.code = code;
   }
 }
 

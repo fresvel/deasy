@@ -96,10 +96,32 @@ class CargaDelCertificadoDelFirmante(unittest.TestCase):
             app.load_certificate_info(ruta, CONTRASENA)
         self.assertIn("no contiene clave privada", str(contexto.exception))
 
-    def test_contrasena_incorrecta_revienta(self):
+    def test_contrasena_incorrecta_es_un_rechazo_del_certificado(self):
         ruta = escribir_p12(self.raiz, certificado())
-        with self.assertRaises(Exception):
+        with self.assertRaises(app.CertificadoRechazado) as contexto:
             app.load_certificate_info(ruta, "contraseña equivocada")
+        self.assertEqual(contexto.exception.code, "CERTIFICADO_CLAVE_INCORRECTA")
+        self.assertIn("contraseña", str(contexto.exception))
+
+    def test_un_fichero_que_no_es_pkcs12_da_el_mismo_rechazo(self):
+        ruta = self.raiz / "cert.p12"
+        ruta.write_bytes(b"esto no es un p12")
+        with self.assertRaises(app.CertificadoRechazado) as contexto:
+            app.load_certificate_info(ruta, CONTRASENA)
+        self.assertEqual(contexto.exception.code, "CERTIFICADO_CLAVE_INCORRECTA")
+
+    def test_cada_rechazo_de_vigencia_o_contenido_lleva_su_code(self):
+        casos = [
+            (certificado(desde_dias=-400, hasta_dias=-30), True, "CERTIFICADO_NO_VIGENTE"),
+            (certificado(desde_dias=10, hasta_dias=400), True, "CERTIFICADO_NO_VIGENTE"),
+            (certificado(), False, "CERTIFICADO_INVALIDO"),
+        ]
+        for cert, con_clave, code in casos:
+            with self.subTest(code=code):
+                ruta = escribir_p12(self.raiz, cert, con_clave=con_clave)
+                with self.assertRaises(app.CertificadoRechazado) as contexto:
+                    app.load_certificate_info(ruta, CONTRASENA)
+                self.assertEqual(contexto.exception.code, code)
 
 
 class CargaDeCertificadosDeConfianza(unittest.TestCase):

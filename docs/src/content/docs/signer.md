@@ -88,6 +88,24 @@ Una *ancla de confianza* (trust anchor) es un certificado que decides creer sin 
 
 :::
 
+## Cuando el que falla es el certificado, no el servicio
+
+Si la contraseña no abre el `.p12` o el certificado no sirve, el fallo es de quien firma y lo puede
+corregir. Hasta el 2026-12-04 la API lo respondía como **500**, con el texto de la biblioteca en inglés
+(«Invalid password or PKCS12 data»). Ahora el firmador marca esos rechazos con un `code` estable
+(`CertificadoRechazado` y `codigo_de_rechazo` en `app.py`), y el backend los devuelve como **422** con ese
+`code` (`services/infrastructure/rabbit_signer.js`):
+
+| `code` | Cuándo |
+|:--|:--|
+| `CERTIFICADO_CLAVE_INCORRECTA` | La contraseña no abre el PKCS#12, o el archivo no es un PKCS#12. `cryptography` no distingue los dos casos. |
+| `CERTIFICADO_INVALIDO` | El PKCS#12 no trae clave privada y certificado. |
+| `CERTIFICADO_NO_VIGENTE` | Expirado, o todavía no válido. |
+| `CERTIFICADO_NO_VALIDADO` | La cadena no llega a ninguna raíz de `trust/`, por ejemplo un autofirmado sin «Permitir certificados no validados». |
+
+En la firma en lote, cada documento rechazado guarda el mismo `code` junto a su `error`. La pantalla
+decide su aviso por el `code`, nunca por el texto. Cualquier otro error del firmador sigue siendo un 500.
+
 ## Los OIDs ecuatorianos: 500 líneas de `app.py`
 
 Casi un tercio del fichero esta dedicado a **extraer la cédula y el nombre del firmante** de los certificados, porque **cada emisor ecuatoriano usa OIDs propietarios distintos**:

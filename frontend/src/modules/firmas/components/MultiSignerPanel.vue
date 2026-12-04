@@ -295,6 +295,7 @@ import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import MultiSignerBatchStatusPanel from "@/modules/firmas/components/MultiSignerBatchStatusPanel.vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
+import { mensajeDeError } from "@/modules/firmas/utils/respuestasDeFirma.js";
 const props = defineProps({
   batchJob: {
     type: Object,
@@ -956,7 +957,7 @@ watch(
               : result.status === "error"
                 ? "Proceso fallido"
                 : "Sin procesar",
-        error: result.error || ""
+        error: result.error ? mensajeDeError(result, "") : ""
       };
     });
   },

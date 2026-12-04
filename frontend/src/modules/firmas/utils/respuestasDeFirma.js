@@ -7,7 +7,17 @@ export const cabecerasDeAutorizacion = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+/* EL AVISO DEL CERTIFICADO SE DECIDE POR `code`, NO POR EL TEXTO. Hasta el 2026-12-04 aquí se
+   comparaba el mensaje con «The signer's certificate could not be validated», que el firmador sólo
+   daba en uno de sus caminos: un certificado autofirmado salía como «…is self-signed» y la persona
+   no recibía la pista. El firmador marca ahora el rechazo con `CERTIFICADO_NO_VALIDADO`
+   (`signer/app.py`, `codigo_de_rechazo`) y el backend lo devuelve como 422 con ese `code`. */
+const codigoDe = (error) => error?.response?.data?.code || error?.code || "";
+
 export const mensajeDeError = (error, porDefecto) => {
+  if (codigoDe(error) === "CERTIFICADO_NO_VALIDADO") {
+    return 'No se pudo validar el certificado del firmante. Para este entorno de pruebas, habilita "Permitir certificados no validados".';
+  }
   const candidatos = [
     error?.response?.data?.error,
     error?.response?.data?.details,
@@ -18,9 +28,6 @@ export const mensajeDeError = (error, porDefecto) => {
     typeof error === "string" ? error : ""
   ];
   const resuelto = candidatos.map((valor) => String(valor || "").trim()).find(Boolean);
-  if (resuelto === "The signer's certificate could not be validated") {
-    return 'No se pudo validar el certificado del firmante. Para este entorno de pruebas, habilita "Permitir certificados no validados".';
-  }
   return resuelto || porDefecto;
 };
 

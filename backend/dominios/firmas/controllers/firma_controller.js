@@ -102,6 +102,10 @@ export const requestSign = async (req, res) => {
       error: error.message || "No se pudo firmar el documento.",
       details: error?.details || error?.cause?.message || null,
       error_name: error?.name || null,
+      // Solo los rechazos del certificado lo traen (`rabbit_signer.js`): el frontend ramifica por el.
+      // Con `statusCode` delante, porque un error de PostgreSQL o de Node tambien tiene `.code`
+      // (`23505`, `ENOENT`) y eso no es del contrato.
+      ...(error?.statusCode && error?.code ? { code: error.code } : {}),
     });
   } finally {
     // Incondicional: aqui el fichero NO sobrevive a la respuesta --la firma de a uno es sincrona--
