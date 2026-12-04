@@ -27,3 +27,6 @@ fases:
   P8:
     titulo: Retirar una línea
     etapa: cambio
+  P9:
+    titulo: Lo que las verificaciones destaparon y quedó sin tocar
+    etapa: cambio
