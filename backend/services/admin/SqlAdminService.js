@@ -576,15 +576,15 @@ export default class SqlAdminService {
   async getTaskItem(taskItemId, connection = this.pool) {
     this.ensurePool();
     const [rows] = await connection.query(
-      // `edicion_id` sale del VINCULO, no de una columna del entregable (frente 23, F2.1
-      // — 2026-10-04). Se proyecta con el mismo nombre a proposito: sus dos lectores —el hook de
-      // `document_versions` y `ensureDocumentForTaskItem`— preguntan «con que version de plantilla
-      // se trabaja», y esa pregunta la contesta el vinculo. Lo que desaparecio es la COPIA.
+      // `edicion_id` sale de la vista `plantilla_del_entregable`: por el vinculo, o directa si la
+      // plantilla es personal (D-40, 2026-12-04). Sus dos lectores —el hook de `document_versions`
+      // y `ensureDocumentForTaskItem`— preguntan «con que version de plantilla se trabaja», y esa
+      // pregunta se contesta en un solo sitio.
       `SELECT ti.id, ti.task_id, ti.vinculo_id,
               pdt.edicion_id,
               ti.start_date, ti.end_date, ti.user_started_at
        FROM task_items ti
-       LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+       LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
        WHERE ti.id = ?
        LIMIT 1`,
       [taskItemId]

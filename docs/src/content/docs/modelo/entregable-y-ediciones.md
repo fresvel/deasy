@@ -126,6 +126,11 @@ el servidor no lo escribe.
 `owner_process_id` apunta al **proceso** y no a una versión de configuración, porque la pertenencia
 de una plantilla personal sobrevive a las versiones.
 
+Un entregable concreto llega a una plantilla personal **sin vínculo**, apuntando a su edición, y la
+base exige que la tarea sea de ese mismo proceso. Una plantilla personal que ya tiene entregables no
+cambia de proceso ni deja de ser personal. Está en
+[el entregable concreto](/modelo/entregable-concreto/#cómo-llega-un-entregable-a-su-plantilla).
+
 **Y desde el 2026-10-11 el ámbito decide algo más: un entregable personal NO puede estar vinculado a
 una configuración de proceso.** Lo impiden dos disparadores —uno en `vinculos` y otro aquí, para que
 no se rodee cambiando el ámbito después de vincular—, y está contado en

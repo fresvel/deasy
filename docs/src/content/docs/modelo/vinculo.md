@@ -193,8 +193,10 @@ en el borrador de trabajo de esa línea, que se prepara si no existe.
 
 ## Qué cuelga del vínculo aguas abajo
 
-El vínculo no desaparece al dispararse el proceso: cada entregable concreto guarda de qué vínculo
-nació (`task_items.vinculo_id`), y esa referencia forma parte de su identidad.
+El vínculo no desaparece al dispararse el proceso: cada entregable concreto de plantilla
+institucional guarda de qué vínculo nació (`task_items.vinculo_id`), y esa referencia forma parte de
+su identidad. El entregable de plantilla **personal** es el único que no tiene vínculo: apunta a su
+edición directamente, y la vista `plantilla_del_entregable` resuelve los dos casos.
 El detalle está en [El entregable concreto](/modelo/entregable-concreto/).
 
 ```mermaid

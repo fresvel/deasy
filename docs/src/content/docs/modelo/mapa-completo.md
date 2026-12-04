@@ -69,6 +69,7 @@ flowchart TB
     RUN --> T["tasks"]
     T --> TI["task_items"]
     PDT --> TI
+    TA --> TI
     UP --> TI
     TI --> TEN["task_item_tenures"]
     TI --> DV["document_versions"]
@@ -106,8 +107,8 @@ flowchart TB
 grupo es una descripción, y el trabajo aparece en un momento concreto —el disparo, que produce la
 corrida— y queda anclado a la versión de la declaración vigente entonces.
 
-**El cuello de botella es `task_items`.** Casi todo pasa por ahí: recibe el vínculo y el puesto que lo
-produce, cuelga de él la sucesión de turnos, cuelgan las rondas y cuelgan las observaciones. Y desde el
+**El cuello de botella es `task_items`.** Casi todo pasa por ahí: recibe el vínculo —o, si la
+plantilla es personal, la edición directamente— y el puesto que lo produce, cuelga de él la sucesión de turnos, cuelgan las rondas y cuelgan las observaciones. Y desde el
 2026-08-23 **no hay nada entre el entregable y sus rondas**: la tabla `documents` que había en medio no
 tenía ni una columna propia y desapareció.
 

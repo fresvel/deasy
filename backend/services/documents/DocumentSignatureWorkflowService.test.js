@@ -180,7 +180,7 @@ const conexionDeAptitud = ({ pasos, personas = [] }) => ({
         document_version_status: "Listo para firma",
         working_file_path: "Unidades/x/e.pdf",
         task_item_id: 300,
-        vinculo_id: 10,
+        edicion_id: 10,
         task_item_assigned_person_id: 22,
         scope_unit_id: 44,
       }]];

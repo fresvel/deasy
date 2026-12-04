@@ -25,7 +25,11 @@ export const ensureSignatureFlowForDocumentVersion = async (connection, document
 };
 export const ensureFillFlowForDocumentVersion = async (connection, documentVersionId) => {
   const context = await getDocumentVersionFillContext(connection, documentVersionId);
-  if (!context?.vinculo_id) {
+  // Sin plantilla no hay recorrido que abrir. La edicion la resuelve la vista
+  // "plantilla_del_entregable": por el vinculo, o directa si la plantilla es personal (D-40).
+  // Hasta el 2026-12-04 se preguntaba por el vinculo, y un entregable de plantilla personal se
+  // habria quedado sin recorrido de entrega ni de firma, sin error.
+  if (!context?.edicion_id) {
     return null;
   }
 
@@ -34,7 +38,7 @@ export const ensureFillFlowForDocumentVersion = async (connection, documentVersi
   const receta = await resolverReceta(connection, {
     accion: "entrega",
     taskItemId: context.task_item_id,
-    vinculoId: context.vinculo_id,
+    edicionId: context.edicion_id,
   });
 
   const abierto = await buscarRecorrido(connection, documentVersionId, "entrega");
@@ -239,7 +243,7 @@ export const ensureDocumentForTaskItem = async (connection, taskItem) => {
     const [artifactRows] = await connection.query(
       `SELECT pdt.edicion_id
          FROM task_items ti
-         INNER JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+         INNER JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
         WHERE ti.id = ?
         LIMIT 1`,
       [taskItem.id]

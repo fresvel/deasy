@@ -55,6 +55,7 @@
         "context": {
           "document_version_id": "<normalized>",
           "document_version_status": "Pendiente de llenado",
+          "edicion_id": "<normalized>",
           "item_created_by_person_id": "<normalized>",
           "process_definition_id": "<normalized>",
           "scope_unit_id": "<normalized>",
@@ -177,6 +178,7 @@
       "created_at",
       "created_by_person_id",
       "document_status",
+      "edicion_id",
       "end_date",
       "id",
       "origin_kind",

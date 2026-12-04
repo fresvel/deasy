@@ -146,8 +146,6 @@ export const reemplazarReceta = async (connection, { origen, origenId, accion, p
   return pasos.length;
 };
 
-import { leerRecetaPorVinculo } from "./consulta/recetaPorVinculo.js";
-
 // ── LECTURA ──────────────────────────────────────────────────────────────────────────────────────
 //
 // DOS ESCALONES, Y YA NO HAY CABECERA QUE BUSCAR. Antes se resolvia en dos consultas: primero la
@@ -155,7 +153,7 @@ import { leerRecetaPorVinculo } from "./consulta/recetaPorVinculo.js";
 // se lee de una:
 //
 //   1. la del ENTREGABLE  -> lo que el usuario definio al enviar (modo `routed`)
-//   2. la de la EDICION   -> lo autorado, que el vinculo alcanza por su edicion
+//   2. la de la EDICION   -> lo autorado sobre la plantilla del entregable
 //
 // El orden es por PRIORIDAD, no por "que columna esta rellena": si el entregable tiene receta
 // propia, manda, y la de la edicion ni se mira.
@@ -218,21 +216,22 @@ export const leerRecetaDeEdicion = async (connection, edicionId, accion) => {
 // LA RESOLUCION, en una funcion y para los dos lados. Sustituye a las dos de ~50 lineas que eran
 // 44 identicas entre si, una en `generation/queries.js` y otra en `DocumentSignatureWorkflowService`.
 //
-// `vinculoId` puede venir nulo --un entregable de usuario no nace de un vinculo-- y entonces solo
-// hay primer escalon.
-export const resolverReceta = async (connection, { accion, taskItemId, vinculoId }) => {
+// RECIBE LA EDICION, NO EL VINCULO (frente 25, D-40 — 2026-12-04). Quien llama la trae ya resuelta
+// de la vista `plantilla_del_entregable`, que sabe llegar a ella por el vinculo o directamente
+// (plantilla personal). Recibia `vinculoId` y el segundo escalon buscaba la edicion del vinculo en
+// una consulta que cruzaba a `procesos`: un entregable de plantilla personal, que no tiene vinculo,
+// se quedaba sin la receta autorada. Con la edicion en la mano el segundo escalon no cruza nada.
+export const resolverReceta = async (connection, { accion, taskItemId, edicionId }) => {
   if (taskItemId) {
     const propia = await leerRecetaDeEntregable(connection, taskItemId, accion);
     if (propia.length) {
       return { origen: "entregable", pasos: propia };
     }
   }
-  if (!vinculoId) {
+  if (!edicionId) {
     return { origen: null, pasos: [] };
   }
-  // El segundo escalon CRUZA a `procesos` --hay que saber que edicion enlaza el vinculo--, asi que
-  // su consulta vive en `datos/consulta/`. Es la regla E del mapa de tablas.
-  const pasos = agrupar(await leerRecetaPorVinculo(connection, vinculoId, accion, SELECT_PASOS));
+  const pasos = await leerRecetaDeEdicion(connection, edicionId, accion);
   return { origen: pasos.length ? "edicion" : null, pasos };
 };
 

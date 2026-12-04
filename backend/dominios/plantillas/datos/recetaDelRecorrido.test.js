@@ -157,7 +157,7 @@ test("el ambito por defecto REPRODUCE el de la columna vieja, que era distinto p
    origen filtra-- en vez de devolver respuestas pregrabadas: asi, cambiar la consulta tira el test. */
 
 const ENTREGABLE = 300;
-const VINCULO = 7;
+const EDICION = 7;
 
 const filaDePaso = ({ id = 1, orden = 1, participante = 10 }) => ({
   id, orden, code: null, nombre: null,
@@ -173,7 +173,7 @@ const conexionDeReceta = ({ delEntregable = [], deLaEdicion = [] } = {}) => {
     async query(sql, params = []) {
       consultas.push({ sql: sql.replace(/\s+/g, " ").trim(), params });
       if (/p\.task_item_id = \?/.test(sql)) return [delEntregable];
-      if (/SELECT edicion_id FROM vinculos/.test(sql)) return [deLaEdicion];
+      if (/p\.edicion_id = \?/.test(sql)) return [deLaEdicion];
       throw new Error(`consulta no reconocida: ${sql}`);
     },
   };
@@ -181,31 +181,31 @@ const conexionDeReceta = ({ delEntregable = [], deLaEdicion = [] } = {}) => {
 
 test("resolverReceta: con receta del ENTREGABLE gana esa, y no se pregunta nada mas", async () => {
   const cx = conexionDeReceta({ delEntregable: [filaDePaso({ id: 1 })], deLaEdicion: [filaDePaso({ id: 9 })] });
-  const r = await resolverReceta(cx, { accion: "entrega", taskItemId: ENTREGABLE, vinculoId: VINCULO });
+  const r = await resolverReceta(cx, { accion: "entrega", taskItemId: ENTREGABLE, edicionId: EDICION });
   assert.equal(r.origen, "entregable");
   assert.deepEqual(r.pasos.map((p) => p.id), [1]);
   assert.equal(cx.consultas.length, 1, "una consulta: el segundo escalon ni se pregunta");
 });
 
-test("resolverReceta: sin receta del entregable gana la de la EDICION que el vinculo enlaza", async () => {
+test("resolverReceta: sin receta del entregable gana la de su EDICION", async () => {
   const cx = conexionDeReceta({ deLaEdicion: [filaDePaso({ id: 9 })] });
-  const r = await resolverReceta(cx, { accion: "firma", taskItemId: ENTREGABLE, vinculoId: VINCULO });
+  const r = await resolverReceta(cx, { accion: "firma", taskItemId: ENTREGABLE, edicionId: EDICION });
   assert.equal(r.origen, "edicion");
   assert.deepEqual(r.pasos.map((p) => p.id), [9]);
   assert.equal(cx.consultas.length, 2, "dos escalones, dos consultas: ni una mas");
 });
 
-test("resolverReceta: sin vinculo solo hay primer escalon", async () => {
-  // Un entregable de usuario no nace de un vinculo: no hay edicion a la que subir.
+test("resolverReceta: sin edicion solo hay primer escalon", async () => {
+  // Quien llama no encontro plantilla para el entregable: no hay edicion a la que subir.
   const cx = conexionDeReceta({});
-  const r = await resolverReceta(cx, { accion: "entrega", taskItemId: ENTREGABLE, vinculoId: null });
+  const r = await resolverReceta(cx, { accion: "entrega", taskItemId: ENTREGABLE, edicionId: null });
   assert.deepEqual(r, { origen: null, pasos: [] });
   assert.equal(cx.consultas.length, 1);
 });
 
 test("resolverReceta: sin receta en ninguno de los dos escalones, no hay origen", async () => {
   const cx = conexionDeReceta({});
-  const r = await resolverReceta(cx, { accion: "firma", taskItemId: ENTREGABLE, vinculoId: VINCULO });
+  const r = await resolverReceta(cx, { accion: "firma", taskItemId: ENTREGABLE, edicionId: EDICION });
   assert.deepEqual(r, { origen: null, pasos: [] });
 });
 
@@ -216,8 +216,19 @@ test("las filas planas se agrupan en pasos con SUS participantes, conservando lo
     { ...filaDePaso({ id: 5, orden: 1, participante: 51 }), participante_orden: 2 },
     { ...filaDePaso({ id: 6, orden: 2, participante: 60 }), participante_orden: 1 },
   ] });
-  const r = await resolverReceta(cx, { accion: "firma", taskItemId: ENTREGABLE, vinculoId: VINCULO });
+  const r = await resolverReceta(cx, { accion: "firma", taskItemId: ENTREGABLE, edicionId: EDICION });
   assert.equal(r.pasos.length, 2, "dos pasos, no tres filas");
   assert.deepEqual(r.pasos[0].participantes.map((p) => p.orden), [1, 2]);
   assert.equal(r.pasos[1].participantes.length, 1);
+});
+
+test("resolverReceta: el segundo escalon pregunta por la EDICION recibida, sin pasar por el vinculo", async () => {
+  // D-40: un entregable de plantilla personal no tiene vinculo. La edicion llega ya resuelta de la
+  // vista `plantilla_del_entregable`, asi que aqui no puede quedar ni una lectura de `vinculos`.
+  const cx = conexionDeReceta({ deLaEdicion: [filaDePaso({ id: 9 })] });
+  await resolverReceta(cx, { accion: "firma", taskItemId: ENTREGABLE, edicionId: EDICION });
+  assert.deepEqual(cx.consultas[1].params, [EDICION, "firma"]);
+  for (const { sql } of cx.consultas) {
+    assert.doesNotMatch(sql, /vinculos/);
+  }
 });

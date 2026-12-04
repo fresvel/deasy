@@ -155,7 +155,7 @@ test("si el paso anterior no tiene turnos, no se reactiva nada y no se escribe",
 // --- requiresSignaturePdfForFinalFillApproval ---------------------------------------------------
 
 const contextoFinal = (overrides = {}) => ({
-  vinculo_id: 10,
+  edicion_id: 10,
   recorrido_id: 3,
   step_order: 2,
   working_file_path: "Unidades/x/entregable.docx",
@@ -180,9 +180,9 @@ const conPasosYFirmas = (maxStepOrder, totalFirmas) => fakeConnection((sql) => {
   throw new Error(`consulta inesperada: ${sql.slice(0, 40)}`);
 });
 
-test("sin plantilla de proceso o sin flujo de entrega no se exige PDF", async () => {
+test("sin plantilla o sin flujo de entrega no se exige PDF", async () => {
   const connection = fakeConnection(() => { throw new Error("no debería consultar"); });
-  assert.equal(await requiresSignaturePdfForFinalFillApproval(connection, contextoFinal({ vinculo_id: null })), false);
+  assert.equal(await requiresSignaturePdfForFinalFillApproval(connection, contextoFinal({ edicion_id: null })), false);
   assert.equal(await requiresSignaturePdfForFinalFillApproval(connection, contextoFinal({ recorrido_id: null })), false);
 });
 
@@ -297,7 +297,7 @@ const contextoDe = (overrides = {}) => ({
   working_file_path: "Unidades/x/e.pdf",
   task_item_id: 55,
   user_started_at: null,
-  vinculo_id: null,
+  edicion_id: null,
   fill_flow_template_id: null,
   ...overrides,
 });
@@ -375,7 +375,7 @@ test("aprobar el último paso sin PDF en working es 409, no 500, y deshace la tr
     if (sql.includes("MAX(p.orden)")) return [[{ max_step_order: 2 }]];
     if (sql.includes("FROM turnos t")) {
       return [[contextoDe({
-        vinculo_id: 10,
+        edicion_id: 10,
         recorrido_id: 3,
         step_order: 2,
         working_file_path: "Unidades/x/e.docx",

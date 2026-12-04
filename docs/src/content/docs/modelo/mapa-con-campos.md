@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 391 columnas · 107 claves ajenas · 10 diagramas.**
+**43 tablas · 392 columnas · 108 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -433,9 +433,9 @@ erDiagram
 ```
 
 <details>
-<summary>Llegan 4 claves ajenas desde otros diagramas</summary>
+<summary>Llegan 5 claves ajenas desde otros diagramas</summary>
 
-`document_versions.edicion_id` → `ediciones` · `pasos_declarados.edicion_id` → `ediciones` · `task_items.vinculo_id` → `vinculos` · `terms.term_type_id` → `term_types`
+`document_versions.edicion_id` → `ediciones` · `pasos_declarados.edicion_id` → `ediciones` · `task_items.edicion_id` → `ediciones` · `task_items.vinculo_id` → `vinculos` · `terms.term_type_id` → `term_types`
 
 </details>
 
@@ -499,7 +499,7 @@ erDiagram
 
 ## Lo que ocurre (2 de 3)
 
-**3 tablas** · 46 columnas · 14 claves ajenas propias. Apunta a `ediciones`, `persons`, `tasks`, `unit_positions`, `units`, `vinculos`, que salen como caja vacía.
+**3 tablas** · 47 columnas · 15 claves ajenas propias. Apunta a `ediciones`, `persons`, `tasks`, `unit_positions`, `units`, `vinculos`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -508,6 +508,7 @@ erDiagram
     int id PK
     int task_id FK
     int vinculo_id FK
+    int edicion_id FK
     text origin_kind
     varchar title
     text instructions
@@ -563,12 +564,13 @@ erDiagram
   unit_positions |o--o{ task_item_tenures : "position_id"
   persons |o--o{ task_items : "assigned_person_id"
   persons |o--o{ task_items : "created_by_person_id"
+  ediciones |o--o{ task_items : "edicion_id"
   units |o--o{ task_items : "origin_unit_id"
   unit_positions ||--o{ task_items : "responsible_position_id"
   task_items |o--o{ task_items : "source_task_item_id"
   units |o--o{ task_items : "target_unit_id"
   tasks ||--o{ task_items : "task_id"
-  vinculos ||--o{ task_items : "vinculo_id"
+  vinculos |o--o{ task_items : "vinculo_id"
   persons |o--o{ task_item_tenures : "performed_by_person_id"
 ```
 

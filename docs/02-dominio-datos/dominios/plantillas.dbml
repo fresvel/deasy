@@ -118,5 +118,6 @@ Ref "fk_pasos_declarados_edicion":"ediciones"."id" ?<? "pasos_declarados"."edici
 //   unit_types -> participantes_declarados   [organizacion]
 //   units -> participantes_declarados   [organizacion]
 //   task_items -> pasos_declarados   [tareas]
+//   ediciones -> task_items   [tareas]
 //   participantes_declarados -> turnos   [tareas]
 //   ediciones -> vinculos   [procesos]

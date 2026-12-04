@@ -489,6 +489,7 @@
       "created_at",
       "created_by_person_id",
       "document_status",
+      "edicion_id",
       "end_date",
       "id",
       "origin_kind",

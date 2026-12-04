@@ -1253,7 +1253,8 @@ Table "task_item_tenures" {
 Table "task_items" {
   "id" int4 [pk, not null, increment]
   "task_id" int4 [not null]
-  "vinculo_id" int4 [not null]
+  "vinculo_id" int4 [note: '''Como llega el entregable a una plantilla INSTITUCIONAL: por el vinculo de su configuracion. Vacia solo si la plantilla es personal, y entonces va rellena `edicion_id`: exactamente una de las dos. Para saber la edicion o el modo no se lee esta columna: se lee la vista `plantilla_del_entregable`.''']
+  "edicion_id" int4 [note: '''Como llega el entregable a una plantilla PERSONAL: directo a su edicion, porque una personal no tiene vinculo. No es la columna del mismo nombre que se retiro el 2026-10-04: aquella la llevaban todas las filas y repetia al vinculo; esta existe solo cuando no hay vinculo. La base exige que la plantilla sea personal y del mismo proceso que la tarea.''']
   "origin_kind" text [not null, check: `origin_kind = ANY (ARRAY['process_defined'::text, 'user_added'::text])`, default: 'process_defined']
   "title" varchar(180)
   "instructions" text
@@ -1277,6 +1278,7 @@ Table "task_items" {
     created_by_person_id [type: btree, name: "idx_task_items_created_by"]
     (start_date, end_date) [type: btree, name: "idx_task_items_dates"]
     vinculo_id [type: btree, name: "idx_task_items_definition_template"]
+    edicion_id [type: btree, name: "idx_task_items_edicion"]
     origin_kind [type: btree, name: "idx_task_items_origin"]
     source_task_item_id [type: btree, name: "idx_task_items_source"]
     target_unit_id [type: btree, name: "idx_task_items_target_unit"]
@@ -1716,12 +1718,13 @@ Ref "fk_task_item_tenures_person":"persons"."id" ?<? "task_item_tenures"."person
 Ref "fk_task_item_tenures_position":"unit_positions"."id" ?<? "task_item_tenures"."position_id"
 Ref "fk_task_items_assigned_person":"persons"."id" ?<? "task_items"."assigned_person_id"
 Ref "fk_task_items_created_by":"persons"."id" ?<? "task_items"."created_by_person_id"
+Ref "fk_task_items_edicion":"ediciones"."id" ?<? "task_items"."edicion_id"
 Ref "fk_task_items_origin_unit":"units"."id" ?<? "task_items"."origin_unit_id"
 Ref "fk_task_items_responsible_position":"unit_positions"."id" <? "task_items"."responsible_position_id"
 Ref "fk_task_items_source":"task_items"."id" ?<? "task_items"."source_task_item_id"
 Ref "fk_task_items_target_unit":"units"."id" ?<? "task_items"."target_unit_id"
 Ref "fk_task_items_task":"tasks"."id" <? "task_items"."task_id" [delete: restrict]
-Ref "fk_task_items_vinculo":"vinculos"."id" <? "task_items"."vinculo_id"
+Ref "fk_task_items_vinculo":"vinculos"."id" ?<? "task_items"."vinculo_id"
 Ref "fk_tasks_process_definition":"process_definition_versions"."id" <? "tasks"."process_definition_id"
 Ref "fk_tasks_process_run":"process_runs"."id" ?<? "tasks"."process_run_id"
 Ref "fk_tasks_scope_unit":"units"."id" <? "tasks"."scope_unit_id"

@@ -18,6 +18,8 @@ Las replicas son `task_items` con `origin_kind=’user_added’` enlazadas por `
 
 El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es un `routed` comodin para tareas ad-hoc que no pertenecen a ningun proceso (por ejemplo, “haz el informe de este evento”). El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar: lo que se pide viaja como instrucciones del entregable (`task_items.instructions`), obligatorias cuando el encargo no lleva archivo.
 
+El modo de un entregable no se lee de `vinculos` directamente: lo da la vista `plantilla_del_entregable`, junto con su edición. Un entregable de plantilla **personal** no tiene vínculo —apunta a su edición en `task_items.edicion_id`— y su modo es siempre `routed`: quien encarga define entrega y firma al enviar. El detalle está en [el entregable concreto](/modelo/entregable-concreto/#cómo-llega-un-entregable-a-su-plantilla).
+
 :::note[Resolutores de flujo autorables]
 
 Solo `task_assignee` (“Responsable del entregable”) y `cargo_in_scope` (“Por cargo”) en plantillas *official*; `specific_person` se anade en *ad_hoc*. `document_owner`, `position` y `manual_pick` están **retirados**: ya no son una deprecación blanda de la autoría web, sino que **salieron del `CHECK`** de `participantes_declarados.resolver_type`, que hoy solo admite esos tres valores.

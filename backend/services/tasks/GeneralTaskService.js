@@ -319,7 +319,7 @@ const loadDerivedTaskItemRow = async (connection, taskItemId) => {
        ti.responsible_position_id,
        COALESCE(ti.title, tar_dl.display_name) AS template_artifact_name
      FROM task_items ti
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
  LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      WHERE ti.id = ?
@@ -470,7 +470,7 @@ const loadFreeTaskItemRow = async (connection, freeItemId) => {
     `SELECT ti.id, ti.task_id, pdt.edicion_id, ti.assigned_person_id, ti.target_unit_id,
             ti.responsible_position_id
      FROM task_items ti
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      WHERE ti.id = ? LIMIT 1`,
     [freeItemId]
   );

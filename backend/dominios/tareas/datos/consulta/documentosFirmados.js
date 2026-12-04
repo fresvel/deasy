@@ -24,8 +24,8 @@ export const buscarDocumentosFirmados = async (ejecutor, texto = "") => {
        JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
        JOIN lineas lin ON lin.id = pdv.linea_id
        JOIN processes p ON p.id = lin.process_id
-       JOIN vinculos vin ON vin.id = ti.vinculo_id
-       JOIN ediciones ed ON ed.id = vin.edicion_id
+       JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id
+       JOIN ediciones ed ON ed.id = pde.edicion_id
        JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
       WHERE dv.status IN (?, ?, ?)
         AND NOT EXISTS (SELECT 1 FROM acto_documentos ad WHERE ad.document_version_id = dv.id)

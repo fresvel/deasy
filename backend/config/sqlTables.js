@@ -857,12 +857,15 @@ export const SQL_TABLES = [
       {
         name: "vinculo_id",
         label: "Entregable definido por proceso",
-        type: "number",
-        // OBLIGATORIO desde el 2026-10-04 (frente 23, F2.1): la columna es NOT NULL y es la UNICA
-        // fuente de «que version de plantilla». `edicion_id` estaba aqui al lado, era una
-        // copia de este vinculo, y se retiro.
-        required: true
+        type: "number"
+        // SIN `required` desde el 2026-12-04 (D-40): un entregable de plantilla personal no tiene
+        // vinculo, y con el campo obligatorio el formulario no dejaria guardarlo. Que al CREAR
+        // desde aqui haga falta el vinculo lo exige `validateTableRules`: `edicion_id` es de solo
+        // lectura, asi que por este editor solo nacen entregables de plantilla institucional.
       },
+      // La plantilla PERSONAL del entregable, cuando no llega a ella por un vinculo. Es una de las
+      // dos, nunca las dos; la resuelve la vista `plantilla_del_entregable`.
+      { name: "edicion_id", label: "Plantilla personal (edicion)", type: "number", readOnly: true },
       {
         name: "origin_kind",
         label: "Origen",

@@ -8,7 +8,9 @@ sidebar:
 
 Esta es la tabla central del sistema (`task_items`), y también la que más cambió en agosto de 2026.
 Un **entregable concreto** responde a la pregunta *«qué documento se debe»*, y su identidad son tres
-cosas juntas: **qué tarea, qué vínculo de plantilla, y qué puesto lo produce**.
+cosas juntas: **qué tarea, qué plantilla, y qué puesto lo produce**. A la plantilla llega por un
+vínculo si es de la institución, o directamente si es personal: está contado en
+[cómo llega a su plantilla](#cómo-llega-un-entregable-a-su-plantilla).
 
 Esa tercera pata —el puesto responsable— es obligatoria (`responsible_position_id INT NOT NULL`) y es
 el ancla de todo lo demás. Es lo durable: un puesto sobrevive a quien lo ocupa, y es el punto por el
@@ -38,6 +40,10 @@ Un entregable nace de una de dos formas, y lo dice `origin_kind`, que tiene `CHE
   modo `routed`. Guarda quién lo añadió (`created_by_person_id`) y, si es una copia, de cuál desciende
   (`source_task_item_id`). Ese enlace **no cambia una vez escrito** —lo impone la base, y en `/admin`
   es de sólo lectura—, y un entregable no desciende de sí mismo.
+
+Sólo un entregable `user_added` puede usar una plantilla personal. Lo que nace de un disparo es una
+obligación de la institución y lleva la plantilla de la institución; lo impone un `CHECK`
+(`ck_task_items_plantilla_personal_solo_en_encargo`).
 
 ### El encargo sin archivo lleva instrucciones
 
@@ -169,27 +175,66 @@ conserva**. Hasta esa fecha se quedaban todos: medido, 3 de 3, y nada los limpia
 
 Lo que esto **no** cubre es un borrado hecho por SQL directo, que no pasa por la aplicación.
 
-:::note[Qué edición de plantilla se usa: aquí no se guarda]
+## Cómo llega un entregable a su plantilla
 
-`task_items` tuvo una columna `edicion_id` hasta el 2026-10-04. Era una **copia** de
-`vinculos.edicion_id`, o sea del vínculo que la columna de al lado ya
-apunta: coincidían siempre porque solo existía una versión de cada plantilla, y nada obligaba a que
-siguieran coincidiendo. Se retiró, y `vinculo_id` pasó a ser **obligatoria**.
+Por una de dos vías, y **nunca por las dos**:
 
-La creencia que la sostenía —«un entregable ad-hoc no tiene vínculo»— era falsa, y hubo que
-corregirla cuatro veces: las tareas ad-hoc cuelgan del **Proceso por defecto**
-(`GENERAL_PROCESS_SLUG = "default"`), y sus dos caminos de alta toman el vínculo de la configuración
-activa de ese proceso. Solo dos ficheros del backend insertan en esta tabla, y los dos lo ponen.
+| Vía | Columna | Cuándo | De dónde salen la edición y el modo |
+|---|---|---|---|
+| Por su **vínculo** | `vinculo_id` | La plantilla es de la institución: todo lo que nace de un disparo, y el encargo que usa la plantilla institucional | Del vínculo de la configuración |
+| **Directamente** | `edicion_id` | La plantilla es **personal**: no tiene vínculo ni puede tenerlo | La edición es la referida; el modo es siempre `routed` |
 
-Quien necesite la edición la alcanza por el vínculo, con el `JOIN` que casi todos sus lectores ya
-hacían para llegar al nombre del entregable.
+Un `CHECK` exige exactamente una de las dos columnas (`ck_task_items_vinculo_o_edicion`). Un
+encargo sin archivo sigue yendo por la primera vía: apunta al vínculo de la plantilla genérica del
+«Proceso por defecto».
+
+**Nadie lee esas dos columnas para saber la plantilla.** La pregunta «qué edición y qué modo tiene
+este entregable» se contesta en un solo sitio, la vista `plantilla_del_entregable`, que da una fila
+por entregable con `task_item_id`, `vinculo_id`, `edicion_id` e `item_mode`. Por ella pasan el
+panel, las bandejas de enviados y recibidos, la descarga de la plantilla, la apertura del recorrido
+de entrega y la del de firma. Una consulta que una `task_items` con `vinculos` por su cuenta deja
+fuera, sin error, a los entregables de plantilla personal; una prueba de
+`backend/database/postgres_schema.test.js` recorre el backend y falla si aparece una.
+
+Sobre la vía directa la base impone dos cosas más, con el disparador
+`trg_task_items_plantilla_personal`:
+
+- la edición referida es de una plantilla **personal**. Una institucional se usa por su vínculo,
+  que es donde viven su modo de emisión y la regla de que un formato no cruza de proceso;
+- el **proceso de la tarea coincide con el de la plantilla**
+  (`catalogo_documental.owner_process_id`). Un encargo libre cuelga del «Proceso por defecto», y
+  entonces la plantilla tiene que ser de ese proceso.
+
+Y por el otro lado, `trg_plantilla_personal_en_uso`: una plantilla personal que ya tiene
+entregables no cambia de proceso ni deja de ser personal. Sin él la regla se rodearía en dos pasos,
+cambiando la plantilla después de crear el entregable.
+
+Lo que la base **no** impone es que quien encarga sea el dueño de la plantilla: si otra persona
+puede reutilizarla no está decidido.
+
+:::note[Por qué vuelve una columna que se retiró]
+
+`task_items` tuvo una columna `edicion_id` hasta el 2026-10-04, y ese día `vinculo_id` pasó a ser
+obligatoria. La columna de entonces era una **copia** de `vinculos.edicion_id`: la llevaban todas
+las filas, repetía lo que ya decía su vínculo y nada obligaba a que coincidieran. Y entonces era
+cierto que todo entregable tenía vínculo, los encargos incluidos, porque cuelgan del **Proceso por
+defecto** y tomaban el vínculo de su configuración activa.
+
+Desde el 2026-12-04 el vínculo significa una sola cosa —«la institución exige esta plantilla al
+lanzar»— y una plantilla personal no se exige a nadie, así que su entregable no puede tener
+vínculo. La columna vuelve como **alternativa excluyente**: existe sólo cuando no hay vínculo, y con
+exactamente una de las dos rellena nunca hay dos respuestas que comparar.
+
+Todavía no hay pantalla para crear una plantilla personal ni para encargar con ella: el modelo y
+sus lectores ya lo sostienen, y el camino de usuario llega después.
 
 :::
 
 ```mermaid
 erDiagram
   tasks ||--o{ task_items : "contiene"
-  vinculos ||--o{ task_items : "segun este vinculo"
+  vinculos ||--o{ task_items : "segun este vinculo, si la plantilla es institucional"
+  ediciones ||--o{ task_items : "directamente, si la plantilla es personal"
   unit_positions ||--o{ task_items : "lo debe este puesto"
   persons ||--o{ task_items : "cache del ocupante"
   persons ||--o{ task_items : "lo anadio"
@@ -201,7 +246,8 @@ erDiagram
   task_items {
     int id PK "QUE SE DEBE"
     int task_id FK
-    int vinculo_id FK "el vinculo del que nacio -- NOT NULL"
+    int vinculo_id FK "plantilla institucional -- o este..."
+    int edicion_id FK "...o plantilla personal: exactamente uno"
     text origin_kind "process_defined, user_added"
     varchar title "etiqueta propia de la replica"
     text instructions "lo que pide quien encarga, sin archivo"

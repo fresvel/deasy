@@ -179,7 +179,7 @@ export const getDocumentVersionFillContext = async (connection, documentVersionI
        dv.task_item_id,
        dv.status AS document_version_status,
        ti.document_status,
-       ti.vinculo_id,
+       pde.edicion_id,
        ti.assigned_person_id AS task_item_assigned_person_id,
        ti.responsible_position_id AS task_item_responsible_position_id,
        ti.created_by_person_id AS item_created_by_person_id,
@@ -189,6 +189,7 @@ export const getDocumentVersionFillContext = async (connection, documentVersionI
      -- en el participante, no el de la unidad del documento.
      FROM document_versions dv
      LEFT JOIN task_items ti ON ti.id = dv.task_item_id
+     LEFT JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id
      LEFT JOIN tasks t ON t.id = ti.task_id
      LEFT JOIN unit_positions up_item ON up_item.id = ti.responsible_position_id
      WHERE dv.id = ?
@@ -306,7 +307,7 @@ export const getTaskItemsForDocumentMaterialization = async (connection, taskId)
        ti.responsible_position_id,
        tar_dl.display_name AS template_artifact_name
      FROM task_items ti
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      WHERE ti.task_id = ?

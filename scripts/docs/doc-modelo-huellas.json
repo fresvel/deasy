@@ -143,6 +143,7 @@
       "confusiones.md",
       "datos/index.md",
       "datos/modos-y-plantillas.md",
+      "modelo/entregable-concreto.md",
       "modelo/entregable-y-ediciones.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
@@ -450,6 +451,7 @@
       "datos/index.md",
       "datos/modos-y-plantillas.md",
       "modelo/documento.md",
+      "modelo/entregable-concreto.md",
       "modelo/entregable-y-ediciones.md",
       "modelo/flujo-de-entrega.md",
       "modelo/index.md",
@@ -1017,7 +1019,7 @@
     ]
   },
   "task_items": {
-    "huella": "acd5023f0ba113d5",
+    "huella": "af9a340c6e00c7fb",
     "paginas": [
       "complemento/expediente.md",
       "confusiones.md",

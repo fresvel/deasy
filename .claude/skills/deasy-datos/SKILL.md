@@ -215,6 +215,10 @@ No existen `task_assignments`, `task_item_handovers` ni `documents`.
    persona.
 5. **El «Para:» no existe.** El destinatario se deriva del flujo de firma. Un envío sin flujo se
    rechaza.
+6. **La edición y el modo de un entregable se leen de la vista `plantilla_del_entregable`.** Un
+   entregable llega a su plantilla por `vinculo_id` (institucional) o por `edicion_id` (personal),
+   nunca por los dos. Un `JOIN vinculos … = ti.vinculo_id` deja fuera, sin error, al de plantilla
+   personal; lo vigila una prueba de `postgres_schema.test.js`.
 
 El diseño y las decisiones, en
 `docs/planes/plan_data/asignacion-y-relevo.md`.

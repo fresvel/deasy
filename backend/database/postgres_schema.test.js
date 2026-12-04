@@ -1026,3 +1026,92 @@ test("los niveles bajan por las dos relaciones, y por «organo» el hijo hereda 
   assert.match(niveles, /CASE WHEN rt\.code = 'org' THEN child\.id ELSE parent\.propietaria_unit_id END AS propietaria_unit_id/);
   assert.match(niveles, /COALESCE\(level3_unit_id, level2_unit_id, propietaria_unit_id\) AS group_unit_id/);
 });
+
+// --- FRENTE 25, D-40 · UN ENTREGABLE LLEGA A SU PLANTILLA POR EL VINCULO O DIRECTAMENTE ------------
+//
+// El frente 23 hizo `task_items.vinculo_id` NOT NULL y retiro una `edicion_id` que era copia del
+// vinculo. D-40 trae la plantilla personal, que no tiene vinculo, y la columna vuelve como
+// ALTERNATIVA: exactamente una de las dos. Lo que se pinza aqui es lo que impide que vuelva a ser
+// una copia, y que la pregunta «que edicion y que modo» siga teniendo un solo sitio.
+
+test("task_items lleva el vinculo O la edicion directa, y exactamente uno de los dos", () => {
+  const create = bloqueRecorrido("task_items");
+  assert.match(create, /^\s*vinculo_id INT NULL,$/m);
+  assert.match(create, /^\s*edicion_id INT NULL,$/m);
+  assert.match(create, /CONSTRAINT fk_task_items_edicion FOREIGN KEY \(edicion_id\) REFERENCES ediciones\(id\)/);
+  assert.match(
+    create,
+    /CONSTRAINT ck_task_items_vinculo_o_edicion CHECK \(num_nonnulls\(vinculo_id, edicion_id\) = 1\)/,
+    "con las dos rellenas la columna volveria a ser la copia que el frente 23 retiro"
+  );
+});
+
+test("lo que nace de un lanzamiento lleva vinculo: la plantilla personal solo cabe en un encargo", () => {
+  // La casilla (3) de la matriz. Y sin esto `process_definition_template_key` quedaria NULL en un
+  // `process_defined` sin vinculo, que se saldria de `uq_task_items_defined_target`.
+  assert.match(
+    bloqueRecorrido("task_items"),
+    /CONSTRAINT ck_task_items_plantilla_personal_solo_en_encargo CHECK \(edicion_id IS NULL OR origin_kind = 'user_added'\)/
+  );
+});
+
+test("la edicion y el modo de un entregable se resuelven en UNA vista", () => {
+  const vista = SCHEMA_CRUDO
+    .slice(SCHEMA_CRUDO.indexOf("CREATE OR REPLACE VIEW tareas.plantilla_del_entregable AS"))
+    .split(";")[0]
+    .replace(/\s+/g, " ");
+  assert.match(vista, /ti\.id AS task_item_id/);
+  assert.match(vista, /COALESCE\(ti\.edicion_id, v\.edicion_id\) AS edicion_id/);
+  assert.match(vista, /COALESCE\(v\.item_mode, 'routed'\) AS item_mode/);
+  // LEFT, no INNER: con INNER la vista misma haria desaparecer el entregable de plantilla personal.
+  assert.match(vista, /FROM task_items ti LEFT JOIN vinculos v ON v\.id = ti\.vinculo_id$/);
+});
+
+test("la edicion directa se vigila por los dos lados: el entregable y la plantilla", () => {
+  assert.match(
+    SIN_COMENTARIOS,
+    /CREATE OR REPLACE TRIGGER trg_task_items_plantilla_personal\s+BEFORE INSERT OR UPDATE OF edicion_id ON task_items\s+FOR EACH ROW EXECUTE FUNCTION trg_task_items_plantilla_personal_fn\(\);/
+  );
+  assert.match(
+    SIN_COMENTARIOS,
+    /CREATE OR REPLACE TRIGGER trg_plantilla_personal_en_uso\s+BEFORE UPDATE OF template_scope, owner_process_id ON catalogo_documental\s+FOR EACH ROW\s+WHEN \(OLD\.template_scope IS DISTINCT FROM NEW\.template_scope\s+OR OLD\.owner_process_id IS DISTINCT FROM NEW\.owner_process_id\)\s+EXECUTE FUNCTION trg_plantilla_personal_en_uso_fn\(\);/
+  );
+});
+
+// EL PUNTO UNICO SOLO SIRVE SI NADIE LO RODEA. Un `JOIN vinculos ... = ti.vinculo_id` escrito en
+// una consulta nueva funciona con todos los datos de hoy y deja fuera, sin error, al entregable de
+// plantilla personal. Se recorre el codigo del backend, sin tests ni comentarios.
+test("ninguna consulta del backend une un entregable con `vinculos` por su cuenta", () => {
+  const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const ficheros = [];
+  const recorrer = (dir) => {
+    for (const entrada of fs.readdirSync(dir, { withFileTypes: true })) {
+      const ruta = path.join(dir, entrada.name);
+      if (entrada.isDirectory()) {
+        if (entrada.name === "node_modules" || ruta === path.join(raiz, "tests")) continue;
+        recorrer(ruta);
+      } else if (/\.(js|mjs)$/.test(entrada.name) && !/\.test\.(js|mjs)$/.test(entrada.name)) {
+        ficheros.push(ruta);
+      }
+    }
+  };
+  recorrer(raiz);
+  assert.ok(ficheros.length > 100, "el recorrido tiene que haber encontrado el backend");
+
+  const infractores = [];
+  for (const ruta of ficheros) {
+    const codigo = fs.readFileSync(ruta, "utf8")
+      .split("\n")
+      .filter((linea) => !/^\s*(\/\/|--|\*)/.test(linea))
+      .join("\n");
+    if (/vinculos\s+\w+\s+ON\s+\w+\.id\s*=\s*\w+\.vinculo_id/.test(codigo)
+      || /\w+\.vinculo_id\s*=\s*\w+\.id\b[^\n]*\n?[^\n]*vinculos/.test(codigo)) {
+      infractores.push(path.relative(raiz, ruta));
+    }
+  }
+  assert.deepEqual(
+    infractores,
+    [],
+    "la edicion y el modo de un entregable salen de la vista `plantilla_del_entregable`"
+  );
+});

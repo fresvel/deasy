@@ -71,13 +71,17 @@ const getDocumentVersionSignatureContext = async (connection, documentVersionId)
        dv.task_item_id,
        ti.task_id,
        ti.assigned_person_id AS task_item_assigned_person_id,
+       -- La plantilla se decide por edicion_id, que sale de la vista. vinculo_id se proyecta
+       -- solo porque este contexto viaja en la respuesta de signature-flow: nadie decide con el.
        ti.vinculo_id,
+       pde.edicion_id,
        ti.responsible_position_id AS task_item_responsible_position_id,
        t.process_definition_id,
        ti.created_by_person_id AS item_created_by_person_id,
        COALESCE(up_item.unit_id, t.scope_unit_id) AS scope_unit_id
      FROM document_versions dv
      LEFT JOIN task_items ti ON ti.id = dv.task_item_id
+     LEFT JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id
      LEFT JOIN tasks t ON t.id = ti.task_id
      LEFT JOIN unit_positions up_item ON up_item.id = ti.responsible_position_id
      WHERE dv.id = ?
@@ -88,14 +92,11 @@ const getDocumentVersionSignatureContext = async (connection, documentVersionId)
 };
 
 const shouldInferSignatureFlowForContext = (context) => {
-  if (!context?.vinculo_id) {
-    return false;
-  }
-
-  // usage_role attachment/support y artifact_origin deprecados como gate: toda plantilla de proceso
-  // (siempre usage_role='primary') puede tener flujo de firma. Las adjunciones ad-hoc van por
-  // document_attachments y no llegan aquí (no crean task_items con vinculo_id).
-  return true;
+  // Lo que decide es que el entregable tenga plantilla, llegue a ella por su vinculo o directamente
+  // (plantilla personal, D-40): la edicion la resuelve la vista "plantilla_del_entregable". Hasta el
+  // 2026-12-04 se preguntaba por el vinculo, y un entregable de plantilla personal no habria tenido
+  // firma. Las adjunciones van por document_attachments y no llegan aquí: no crean entregables.
+  return Boolean(context?.edicion_id);
 };
 
 // El PASO con sus participantes, proyectado a la forma que el frontend ya consumía. Las claves
@@ -337,7 +338,7 @@ export const inspectDocumentVersionSignatureReadiness = async (connection, docum
   const receta = await resolverReceta(connection, {
     accion: "firma",
     taskItemId: context.task_item_id,
-    vinculoId: context.vinculo_id,
+    edicionId: context.edicion_id,
   });
   if (!receta.pasos.length) {
     return { ok: false, reason: "signature_template_missing", context, currentStatus };
@@ -598,7 +599,7 @@ export const getSignatureFlowSnapshot = async ({
     const receta = await resolverReceta(connection, {
       accion: "firma",
       taskItemId: context.task_item_id,
-      vinculoId: context.vinculo_id,
+      edicionId: context.edicion_id,
     });
     const resuelto = await resolverPasosDeFirma(connection, receta.pasos, context);
     // `turnos` SE QUEDA FUERA de la respuesta: es fontaneria de `ensureSignatureFlow...` --los pares

@@ -182,7 +182,8 @@ Table "task_item_tenures" {
 Table "task_items" {
   "id" int4 [pk, not null, increment]
   "task_id" int4 [not null]
-  "vinculo_id" int4 [not null]
+  "vinculo_id" int4 [note: '''Como llega el entregable a una plantilla INSTITUCIONAL: por el vinculo de su configuracion. Vacia solo si la plantilla es personal, y entonces va rellena `edicion_id`: exactamente una de las dos. Para saber la edicion o el modo no se lee esta columna: se lee la vista `plantilla_del_entregable`.''']
+  "edicion_id" int4 [note: '''Como llega el entregable a una plantilla PERSONAL: directo a su edicion, porque una personal no tiene vinculo. No es la columna del mismo nombre que se retiro el 2026-10-04: aquella la llevaban todas las filas y repetia al vinculo; esta existe solo cuando no hay vinculo. La base exige que la plantilla sea personal y del mismo proceso que la tarea.''']
   "origin_kind" text [not null, check: `origin_kind = ANY (ARRAY['process_defined'::text, 'user_added'::text])`, default: 'process_defined']
   "title" varchar(180)
   "instructions" text
@@ -206,6 +207,7 @@ Table "task_items" {
     created_by_person_id [type: btree, name: "idx_task_items_created_by"]
     (start_date, end_date) [type: btree, name: "idx_task_items_dates"]
     vinculo_id [type: btree, name: "idx_task_items_definition_template"]
+    edicion_id [type: btree, name: "idx_task_items_edicion"]
     origin_kind [type: btree, name: "idx_task_items_origin"]
     source_task_item_id [type: btree, name: "idx_task_items_source"]
     target_unit_id [type: btree, name: "idx_task_items_target_unit"]
@@ -290,6 +292,7 @@ Ref "fk_turnos_recorrido":"recorridos".("id", "accion") <? "turnos".("recorrido_
 //   unit_positions -> task_item_tenures   [organizacion]
 //   persons -> task_items   [identidad]
 //   persons -> task_items   [identidad]
+//   ediciones -> task_items   [plantillas]
 //   units -> task_items   [organizacion]
 //   unit_positions -> task_items   [organizacion]
 //   units -> task_items   [organizacion]

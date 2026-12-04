@@ -272,6 +272,15 @@ test("validateTableRules exige el vinculo venga el item de donde venga", () => {
   );
 });
 
+// D-40 (2026-12-04): un entregable llega a su plantilla por el vinculo O por la edicion directa
+// (plantilla personal). El candidato de un UPDATE es la fila entera, asi que sin esta rama editar
+// desde /admin el titulo de un entregable de plantilla personal moria pidiendo un vinculo.
+test("validateTableRules acepta un entregable de plantilla personal, que no tiene vinculo", () => {
+  assert.doesNotThrow(
+    () => validateTableRules("task_items", { task_id: 1, vinculo_id: null, edicion_id: 5, start_date: "2026-01-01" }),
+  );
+});
+
 // --- documents / document_versions: NORMALIZACIÓN IN-PLACE -------------------
 // Estas dos ramas no solo validan: MUTAN el candidato. Un refactor que las mueva
 // sin preservar la mutación rompería la escritura sin que ningún error lo delate.

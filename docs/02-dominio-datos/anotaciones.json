@@ -42,6 +42,8 @@
   },
   "columnas": {
     "vinculos.item_mode": "Los tres modos de emisión. `single`: entregable y flujo predefinidos, 1 instancia al lanzar. `replicated`: flujo predefinido, el responsable crea N réplicas etiquetadas que lo heredan. `routed`: SIN flujo predefinido — el usuario define entrega y firma al instanciar (runtime).",
+    "task_items.vinculo_id": "Como llega el entregable a una plantilla INSTITUCIONAL: por el vinculo de su configuracion. Vacia solo si la plantilla es personal, y entonces va rellena `edicion_id`: exactamente una de las dos. Para saber la edicion o el modo no se lee esta columna: se lee la vista `plantilla_del_entregable`.",
+    "task_items.edicion_id": "Como llega el entregable a una plantilla PERSONAL: directo a su edicion, porque una personal no tiene vinculo. No es la columna del mismo nombre que se retiro el 2026-10-04: aquella la llevaban todas las filas y repetia al vinculo; esta existe solo cuando no hay vinculo. La base exige que la plantilla sea personal y del mismo proceso que la tarea.",
     "task_items.responsible_position_id": "EL ANCLA del entregable: el PUESTO que responde de el. Obligatoria desde el 2026-08-23. Es lo durable —un puesto sobrevive a quien lo ocupa— y el punto por el que enganchan los cuatro caminos de relevo.",
     "task_items.assigned_person_id": "QUIEN lo lleva ahora. Es una CACHE de la tenencia vigente, con UN SOLO escritor: el trigger `trg_task_item_tenures_sync`. De solo lectura en el editor generico.",
     "task_items.document_status": "El estado del DOCUMENTO, mudado aqui desde `documents` el 2026-08-23. Se llama asi y no `status` a proposito: `task_items.status` vivio ahi y se retiro por no tener escritores.",

@@ -103,7 +103,7 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
      -- proceso seria NULL.
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      LEFT JOIN terms trm ON trm.id = t.term_id
@@ -193,7 +193,7 @@ export const getUserGlobalPendingSignatureRows = async (pool, userId) => {
      -- proceso seria NULL.
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      LEFT JOIN terms trm ON trm.id = t.term_id
@@ -492,7 +492,7 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        COALESCE(target_unit.label, target_unit.name) AS target_unit_label
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      LEFT JOIN unit_positions rp ON rp.id = ti.responsible_position_id
@@ -647,7 +647,7 @@ export const getAccessibleTaskItemForUser = async (pool, userId, definitionId, t
      -- el proceso sale de la LINEA desde P22; linea_id es NOT NULL, asi que el JOIN es INNER
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN terms trm ON trm.id = t.term_id
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      LEFT JOIN unit_positions responsible_pos ON responsible_pos.id = ti.responsible_position_id
@@ -765,7 +765,7 @@ export const getUserPendingSignaturesForDefinition = async (pool, userId, defini
      INNER JOIN document_versions dv ON dv.id = sfi.document_version_id
      INNER JOIN task_items ti ON ti.id = dv.task_item_id
      INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     INNER JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      WHERE sr.persona_id = ?
@@ -807,7 +807,7 @@ export const getSignatureWorkflowRequestsForDocumentVersions = async (pool, docu
      FROM recorridos sfi
      INNER JOIN document_versions dv ON dv.id = sfi.document_version_id
      INNER JOIN task_items ti ON ti.id = dv.task_item_id
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      INNER JOIN turnos sr ON sr.recorrido_id = sfi.id
@@ -868,7 +868,7 @@ const contextoDeLaReceta = (accion, placeholders) => `
        '${accion}' AS accion
      FROM document_versions dv
      LEFT JOIN task_items ti ON ti.id = dv.task_item_id
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      WHERE dv.id IN (${placeholders})`;
 
 // LOS PASOS DE FIRMA DECLARADOS, uno por paso. Antes salian de la cabecera activa resuelta por
@@ -932,7 +932,7 @@ export const getUserPendingFillRequestsForDefinition = async (pool, userId, defi
      INNER JOIN document_versions dv ON dv.id = r.document_version_id
      INNER JOIN task_items ti ON ti.id = dv.task_item_id
      INNER JOIN tasks t ON t.id = ti.task_id
-     LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      WHERE tu.persona_id = ?
@@ -1098,8 +1098,8 @@ export const findRoutedItemsCreatedBy = async (ejecutor, personId) => {
        pdv.id AS definition_id,
        ti.document_status
      FROM task_items ti
-     JOIN vinculos pdt
-       ON pdt.id = ti.vinculo_id AND pdt.item_mode = 'routed'
+     JOIN plantilla_del_entregable pdt
+       ON pdt.task_item_id = ti.id AND pdt.item_mode = 'routed'
      JOIN tasks t ON t.id = ti.task_id
      JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
      JOIN lineas lin ON lin.id = pdv.linea_id
@@ -1144,8 +1144,8 @@ export const findRoutedItemsReceivedBy = async (ejecutor, personId) => {
        ${FILL_EXISTS} AS needs_fill,
        ${SIGN_EXISTS} AS needs_sign
      FROM task_items ti
-     JOIN vinculos pdt
-       ON pdt.id = ti.vinculo_id AND pdt.item_mode = 'routed'
+     JOIN plantilla_del_entregable pdt
+       ON pdt.task_item_id = ti.id AND pdt.item_mode = 'routed'
      JOIN tasks t ON t.id = ti.task_id
      JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
      JOIN lineas lin ON lin.id = pdv.linea_id
@@ -1182,7 +1182,7 @@ export const findDeliverableTemplateForUser = async (ejecutor, { taskItemId, def
        tar.available_formats
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN vinculos pdt ON pdt.id = ti.vinculo_id
+     INNER JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      INNER JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      WHERE ti.id = ?

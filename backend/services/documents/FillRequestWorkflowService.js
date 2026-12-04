@@ -57,7 +57,7 @@ export const getFillRequestContext = async (connection, turnoId) => {
        p.id AS paso_id,
        dv.working_file_path,
        ti.id AS task_item_id,
-       ti.vinculo_id,
+       pde.edicion_id,
        ti.user_started_at
      FROM turnos t
      INNER JOIN recorridos r ON r.id = t.recorrido_id
@@ -65,6 +65,7 @@ export const getFillRequestContext = async (connection, turnoId) => {
      INNER JOIN pasos_declarados p ON p.id = pa.paso_id
      INNER JOIN document_versions dv ON dv.id = r.document_version_id
      LEFT JOIN task_items ti ON ti.id = dv.task_item_id
+     LEFT JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id
      WHERE t.id = ?
      LIMIT 1`,
     [turnoId]
@@ -92,7 +93,7 @@ export const reactivatePreviousFillStepIfNeeded = async (connection, context) =>
 };
 
 export const requiresSignaturePdfForFinalFillApproval = async (connection, context) => {
-  if (!context?.vinculo_id || !context?.recorrido_id) {
+  if (!context?.edicion_id || !context?.recorrido_id) {
     return false;
   }
 
@@ -120,7 +121,7 @@ export const requiresSignaturePdfForFinalFillApproval = async (connection, conte
   const receta = await resolverReceta(connection, {
     accion: "firma",
     taskItemId: context.task_item_id,
-    vinculoId: context.vinculo_id,
+    edicionId: context.edicion_id,
   });
   if (!receta.pasos.length) {
     return false;

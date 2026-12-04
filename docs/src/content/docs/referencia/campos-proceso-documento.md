@@ -320,7 +320,8 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
 | `task_id` | int | sí | `tasks.id` · impide borrar | — |
-| `vinculo_id` | int | sí | `vinculos.id` · impide borrar | — |
+| `vinculo_id` | int | no | `vinculos.id` · impide borrar | — |
+| `edicion_id` | int | no | `ediciones.id` · impide borrar | `user_added` |
 | `origin_kind` | text | sí | — | `process_defined` · `user_added` |
 | `title` | varchar(180) | no | — | — |
 | `instructions` | text | no | — | — |
@@ -512,4 +513,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 307 columnas · 78 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 308 columnas · 79 referencias.** Leídas del catálogo de PostgreSQL.

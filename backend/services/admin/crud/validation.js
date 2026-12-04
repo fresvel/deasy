@@ -89,6 +89,12 @@ const requires = (...pairs) => (candidate) => {
  * vigencias (`lineas`, `process_definition_versions`) usan `effective_from`/
  * `effective_to`; de ahí los dos parámetros opcionales.
  */
+const taskItemTienePlantilla = (candidate) => {
+  if (!candidate.vinculo_id && !candidate.edicion_id) {
+    throw new Error("Selecciona el entregable definido por proceso.");
+  }
+};
+
 const datesInOrder = (label, startField = "start_date", endField = "end_date") => (candidate) => {
   ensureDateOrder(candidate[startField], candidate[endField], label);
 };
@@ -294,9 +300,11 @@ const TABLE_RULES = {
   ],
   task_items: [
     requires(["task_id", "Selecciona una tarea."]),
-    // `edicion_id` se exigia aqui hasta el 2026-10-04: era una copia del vinculo y se
-    // retiro (frente 23, F2.1). Lo que hay que elegir es el VINCULO, que es el dato.
-    requires(["vinculo_id", "Selecciona el entregable definido por proceso."]),
+    // UNA DE LAS DOS: el vinculo (plantilla institucional) o la edicion directa (plantilla
+    // personal, D-40). Hasta el 2026-12-04 se exigia siempre el vinculo, y editar desde /admin un
+    // entregable de plantilla personal se habria rechazado con este mensaje. Al CREAR por el editor
+    // solo cabe el vinculo: `edicion_id` es de solo lectura en `sqlTables.js`.
+    taskItemTienePlantilla,
     datesInOrder("items de tarea"),
   ],
   // AQUI HABIA UNA REGLA PARA `documents`, y la tabla murio el 2026-08-23 --una cascara 1:1 sobre el

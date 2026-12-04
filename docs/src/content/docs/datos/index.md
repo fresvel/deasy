@@ -57,6 +57,9 @@ molde a documento firmado:
 
 `catalogo_documental` → `ediciones` (← `generador`) → `vinculos` → `task_items` → `document_versions` → `document_version_uploads`
 
+Un entregable de plantilla **personal** se salta el vínculo: va de `ediciones` a `task_items`
+directamente, porque una plantilla personal no se exige al lanzar.
+
 :::caution[Y “documento” tampoco es lo que parece]
 
 **La tabla `documents` ya no existe.** Se retiró el **2026-08-23**: era una cáscara 1:1 sobre
