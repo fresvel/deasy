@@ -33,21 +33,28 @@
             </template>
           </AppPageHeader>
 
-          <AppPanelesConPestana :secciones="seccionesDeRelacion">
-            <template #default="{ item }">
-              <AppNavCard
-                simple
-                :title="item.titulo"
-                :description="item.descripcion"
-                :icon="ilustracionDe(item.ilustracion)"
-                :badge="item.pendientes && !item.informativo ? String(item.pendientes) : ''"
-                :dato="item.pendientes && item.informativo ? String(item.pendientes) : ''"
-                :class-name="relacionElegida === item.clave ? 'deasy-tile-simple--elegida' : ''"
-                :aria-pressed="relacionElegida === item.clave"
-                @click="elegirRelacion(item.clave)"
-              />
-            </template>
-          </AppPanelesConPestana>
+          <!-- «Por qué te toca», en pestañas: las tres tarjetas de menú quitaban demasiado alto al
+               tablero (dueño, 2026-12-04). La cifra es lo pendiente de cada relación. -->
+          <div class="deasy-inline-tabs" role="tablist" aria-label="Por qué te toca">
+            <button
+              v-for="pestana in pestanasDeRelacion"
+              :key="pestana.clave"
+              type="button"
+              role="tab"
+              class="deasy-inline-tab"
+              :class="relacionElegida === pestana.clave ? 'deasy-inline-tab--active' : ''"
+              :aria-selected="relacionElegida === pestana.clave"
+              :title="pestana.descripcion"
+              @click="elegirRelacion(pestana.clave)"
+            >
+              <component :is="pestana.icono" class="deasy-inline-tab__icon" />
+              {{ pestana.titulo }}
+              <span
+                class="deasy-inline-tab__badge"
+                :class="relacionElegida === pestana.clave ? 'deasy-inline-tab__badge--active' : ''"
+              >{{ pestana.pendientes }}</span>
+            </button>
+          </div>
 
           <div class="deasy-filter-shell">
             <div class="deasy-filter-grid">
@@ -974,7 +981,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInbox, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -2021,19 +2028,14 @@ const tablero = computed(() => armarTablero(entregablesDelTablero.value, {
   carriles: carrilesDelTablero.value,
 }));
 
-const seccionesDeRelacion = computed(() => [{
-  key: 'relaciones',
-  titulo: 'Por qué te toca',
-  icono: IconListCheck,
-  items: RELACIONES.map((relacion) => ({
-    ...relacion,
-    key: relacion.clave,
-    pendientes: tablero.value.pendientesPorRelacion[relacion.clave] || 0,
-    // Lo pendiente de un encargo enviado lo tiene que hacer otra persona: la cifra informa (azul),
-    // no pide (ámbar). Es la distinción de §8.1 entre `dato` y `badge`.
-    informativo: relacion.clave === 'encargo_enviado',
-  })),
-}]);
+// Las pestañas llevan icono de trazo, como las de Inicio y Resumen: la lista de tareas para lo que
+// pide el cargo, la bandeja para lo que te llega y el avión de papel para lo que mandaste.
+const ICONOS_DE_RELACION = { obligacion: IconListCheck, encargo_recibido: IconInbox, encargo_enviado: IconSend };
+const pestanasDeRelacion = computed(() => RELACIONES.map((relacion) => ({
+  ...relacion,
+  icono: ICONOS_DE_RELACION[relacion.clave],
+  pendientes: tablero.value.pendientesPorRelacion[relacion.clave] || 0,
+})));
 
 const limpiarFiltrosDelTablero = () => {
   filtroUnidades.value = [];

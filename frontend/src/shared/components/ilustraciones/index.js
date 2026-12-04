@@ -11,7 +11,6 @@
 import IlusApproval from "./IlusApproval.vue";
 import IlusCheckmark from "./IlusCheckmark.vue";
 import IlusDownload from "./IlusDownload.vue";
-import IlusExport from "./IlusExport.vue";
 import IlusFluentWastebasket from "./IlusFluentWastebasket.vue";
 import IlusOk from "./IlusOk.vue";
 import IlusSettings from "./IlusSettings.vue";
@@ -45,7 +44,6 @@ import IlusHighPriority from "./IlusHighPriority.vue";
 import IlusFolder from "./IlusFolder.vue";
 import IlusGlobe from "./IlusGlobe.vue";
 import IlusGraduationCap from "./IlusGraduationCap.vue";
-import IlusImport from "./IlusImport.vue";
 import IlusInspection from "./IlusInspection.vue";
 import IlusInvite from "./IlusInvite.vue";
 import IlusKey from "./IlusKey.vue";
@@ -174,14 +172,10 @@ const POR_CLAVE = {
   "archivo-excel": IlusMaterialTable,
   "archivo-powerpoint": IlusMaterialPowerpoint,
   "archivo-certificado": IlusDataEncryption,
-  /* «MIS PROCESOS» (2026-12-04): la relación con el entregable y las columnas del tablero.
-     Obligaciones es la lista de tareas, como «grupo:tareas»: lo que el cargo pide. Los encargos son
-     la flecha que entra y la que sale, de la misma colección. Cada columna reutiliza la imagen que
-     ya dice eso en otra pantalla: iniciar es la tarea por empezar, entregar es subir, en firma es la
+  /* «MIS PROCESOS» (2026-12-04): las columnas del tablero. (La relación con el entregable iba en
+     tres tarjetas con imagen y el dueño las pasó a pestañas, que llevan icono de trazo: quitaban
+     demasiado espacio de trabajo.) Cada columna reutiliza la imagen que ya dice eso en otra pantalla: iniciar es la tarea por empezar, entregar es subir, en firma es la
      firma, en espera es el reloj de los turnos y terminado es el sello de «al día». */
-  "obligaciones": IlusTodoList,
-  "encargos-recibidos": IlusImport,
-  "encargos-enviados": IlusExport,
   "columna-start": IlusInspection,
   "columna-upload": IlusUpload,
   "columna-sign": IlusSignature,

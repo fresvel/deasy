@@ -73,18 +73,19 @@ Las ocho pantallas del espacio de trabajo (`/home`, `/home/procesos`, `/home/doc
 todos sus procesos, unidades y cargos. La pinta `HomeView`, porque las acciones de cada tarjeta
 (iniciar, subir, enviar a firma, el chat) viven allí. De arriba abajo:
 
-1. **«Por qué te toca»**, tres tarjetas de menú con su cifra de pendientes. Reparten por la relación
+1. **«Por qué te toca»**, tres pestañas (`deasy-inline-tab`, las de Inicio y Resumen) con su cifra de
+   pendientes. Fueron tarjetas de menú, y el dueño las pasó a pestañas porque quitaban demasiado alto
+   al tablero (2026-12-04). Reparten por la relación
    de la persona con el entregable, que calcula el backend en el campo `relacion` de cada entregable
    del panel (`services/users/relacionDelEntregable.js`):
 
-   | Tarjeta | `relacion` | Regla |
+   | Pestaña | `relacion` | Regla |
    |---|---|---|
    | Obligaciones | `obligacion` | `task_items.origin_kind = 'process_defined'`: lo crea el proceso para un puesto |
    | Encargos recibidos | `encargo_recibido` | `user_added` y lo creó otra persona |
    | Encargos enviados | `encargo_enviado` | `user_added` y `created_by_person_id` es la persona |
 
-   La cifra de las dos primeras pide atención (ámbar); la de los enviados sólo informa (azul),
-   porque lo pendiente lo tiene que hacer otro. `assigned_person_id` no decide nada: en un encargo es
+   `assigned_person_id` no decide nada: en un encargo es
    el del dueño, que es quien lo crea.
 2. **Filtros**: unidad y cargo, de selección múltiple e **independientes**. Los cargos son simbólicos
    y se combinan entre unidades (se puede ser Docente en dos Carreras y Coordinador en una), así que

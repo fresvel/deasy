@@ -14,9 +14,9 @@
  * servidor. Mover una tarjeta de columna haría creer que cambia algo. */
 
 export const RELACIONES = Object.freeze([
-  { clave: 'obligacion', titulo: 'Obligaciones', descripcion: 'Lo que te piden tus cargos', ilustracion: 'obligaciones' },
-  { clave: 'encargo_recibido', titulo: 'Encargos recibidos', descripcion: 'Lo que otra persona te encargó', ilustracion: 'encargos-recibidos' },
-  { clave: 'encargo_enviado', titulo: 'Encargos enviados', descripcion: 'Lo que tú encargaste, y cómo va', ilustracion: 'encargos-enviados' },
+  { clave: 'obligacion', titulo: 'Obligaciones', descripcion: 'Lo que te piden tus cargos' },
+  { clave: 'encargo_recibido', titulo: 'Encargos recibidos', descripcion: 'Lo que otra persona te encargó' },
+  { clave: 'encargo_enviado', titulo: 'Encargos enviados', descripcion: 'Lo que tú encargaste, y cómo va' },
 ]);
 
 export const COLUMNAS = Object.freeze([
