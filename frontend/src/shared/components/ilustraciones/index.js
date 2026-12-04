@@ -37,6 +37,7 @@ import IlusDocument from "./IlusDocument.vue";
 import IlusFile from "./IlusFile.vue";
 import IlusFilingCabinet from "./IlusFilingCabinet.vue";
 import IlusFlowChart from "./IlusFlowChart.vue";
+import IlusFluentPencil from "./IlusFluentPencil.vue";
 import IlusFluentWarning from "./IlusFluentWarning.vue";
 import IlusHighPriority from "./IlusHighPriority.vue";
 import IlusFolder from "./IlusFolder.vue";
@@ -108,6 +109,9 @@ const POR_CLAVE = {
   "mis-procesos": IlusWorkflow,
   "centro-de-firmas": IlusSignature,
   "centro-documental": IlusFilingCabinet,
+  /* «Mis plantillas» (/home/plantillas): las que la persona creó al encargar. La misma imagen que
+     «plantillas» en /admin, porque es la misma cosa vista por su dueño. */
+  "mis-plantillas": IlusTemplate,
   "mi-dossier": IlusBusinessContact,
   "mis-unidades": IlusOrganization,
   "formacion": IlusGraduationCap,
@@ -137,6 +141,14 @@ const POR_CLAVE = {
      («esa imagen no me gusta, está muy fea») sobre el rosa pálido no se leía. La papelera es gris,
      así que el rojo del peligro lo pone el MARCO del botón, no un fondo: sobre rosa se perdía. */
   "eliminar": IlusFluentWastebasket,
+  /* Las acciones de la fila de una plantilla propia (2026-12-04). Renombrar es el lápiz de Fluent:
+     Icons8 sólo trae `edit_image`, que es editar una foto. Retirar lleva la papelera del botón de
+     peligro, que es la única imagen para la que ese botón está afinado (20×16 px sobre `error-200`:
+     el círculo de prohibido salía ovalado y rojo sobre rosa). La que ya está retirada se marca con
+     el círculo de prohibido: sigue existiendo, pero no se ofrece. */
+  "renombrar": IlusFluentPencil,
+  "retirar": IlusFluentWastebasket,
+  "retirada": IlusCancel,
   "predeterminado": IlusOk,
   "usar-por-defecto": IlusCheckmark,
   "soltar-archivo": IlusUpload,

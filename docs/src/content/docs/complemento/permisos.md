@@ -51,7 +51,7 @@ Medido en la base sembrada el 2026-12-03: **23 recursos, 10 acciones, 67 permiso
 |---|---|---|
 | `mi_cuenta` | leer, editar | `/users/me`, el menú, la foto y el escaneo del documento propios |
 | `mi_dossier` | leer, crear, editar, borrar | El expediente propio (`/dossier/:cedula/*`) |
-| `mis_tareas` | leer, crear, editar | El panel, las tareas, los entregables (`task-items/*`) y el llenado (`/sign/fill-requests/*`) |
+| `mis_tareas` | leer, crear, editar | El panel, las tareas, los entregables (`task-items/*`), el llenado (`/sign/fill-requests/*`) y las plantillas propias (`plantillas-personales/*`: leer para verlas y descargarlas, editar para renombrarlas y retirarlas) |
 | `mis_documentos` | leer | El centro documental propio y `/sign/download` |
 | `firmas` | leer, firmar, pedir | Firmar, validar, el lote, el centro de firmas, el recorrido y los certificados propios |
 | `chat` | leer, escribir | Las conversaciones en las que se participa |
@@ -288,7 +288,7 @@ lista de permisos que manda el backend y deduce de ella **tres perfiles** (D-21)
 
 | Perfil | Función | Lo tiene quien… | Abre |
 |---|---|---|---|
-| Espacio de usuario | `tieneEspacioDeUsuario` | tiene algún permiso de lo propio (`mi_*`, `mis_*`, `firmas`, `chat`), de cualquier acción | `/home`, `/home/documentos`, `/home/firmas`, `/perfil` y sus hijas |
+| Espacio de usuario | `tieneEspacioDeUsuario` | tiene algún permiso de lo propio (`mi_*`, `mis_*`, `firmas`, `chat`), de cualquier acción | `/home`, `/home/documentos`, `/home/firmas`, `/home/plantillas`, `/perfil` y sus hijas |
 | Gestión de procesos | `gestionaProcesos` | es administrador, o puede **escribir** (cualquier acción que no sea `leer`) en `procesos`, `plantillas` o `lanzamientos` | `/procesos` |
 | Gestión del sistema | `gestionaElSistema` | es administrador, o puede escribir en algún recurso de configuración que no sea de procesos | `/admin` |
 
@@ -339,7 +339,9 @@ sólo lo pendiente (firmas, entregas, el proceso que sigue, completar el dossier
 acción, y la pestaña Resumen las estadísticas. «Entregas pendientes» abre el Centro documental con el
 filtro «Por entregar» (`/home/documentos?pendiente=entrega`). Las tarjetas de Mis procesos, Centro de
 firmas, Centro documental y Mi dossier se retiraron de la portada porque repetían el aside
-(F32.P4.T8). El panel de un proceso
+(F32.P4.T8). Junto a lo pendiente hay un panel «Accesos» con una tarjeta, «Mis plantillas», que
+abre `/home/plantillas`: las plantillas que la persona creó al encargar
+([descargar, renombrar y retirar](/modelo/entregable-concreto/#mis-plantillas-descargar-renombrar-y-retirar)). El panel de un proceso
 enseña además «Dependencias de la configuración» sólo a quien gestiona procesos o el sistema
 (F32.P4.T6). **`/perfil`** es el expediente propio y los cargos; no cambia con el perfil.
 

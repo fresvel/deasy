@@ -546,7 +546,7 @@ const resolveFreeTemplate = async (connection, { authenticatedUserId, input, def
       processId,
     });
     if (!propia) {
-      throw new Error("La plantilla elegida no es tuya o no pertenece a este proceso.");
+      throw new Error("La plantilla elegida no es tuya, está retirada o no pertenece a este proceso.");
     }
     return { vinculoId: null, edicionId: propia.edicion_id };
   }

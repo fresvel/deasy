@@ -1452,7 +1452,12 @@ export const createGeneralTask = async (req, res) => {
   // La plantilla personal del encargo (D-40, F25.P3.T10): un archivo que se sube ahora, o una propia
   // ya creada. Son dos caminos excluyentes, y sólo del encargo libre: el entregable que se añade a
   // una tarea de otro proceso lleva la plantilla de su vínculo.
-  const plantillaFile = req.file || null;
+  // El nombre del fichero llega en latin1 —así lo entrega quien parte el formulario—, y de él sale
+  // el nombre de la plantilla: sin esto «Acta de reunión» se guardaba «Acta de reuniÃ³n». Mismo
+  // arreglo que el adjunto de un acto (`acto_adjunto_controller.js`).
+  const plantillaFile = req.file
+    ? { ...req.file, originalname: Buffer.from(String(req.file.originalname || ""), "latin1").toString("utf8") }
+    : null;
   const conPlantillaPersonal = Boolean(plantillaFile || input.plantillaEdicionId);
   if (plantillaFile && input.plantillaEdicionId) {
     return res.status(400).json({ message: "Sube un archivo o elige una plantilla tuya, no las dos cosas." });

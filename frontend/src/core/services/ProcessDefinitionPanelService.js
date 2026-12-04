@@ -88,6 +88,57 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
+  // «Mis plantillas» (F25.P3.T17): todas las propias —vigentes y retiradas—, su archivo, renombrar
+  // y retirar. Todo se pide por la edición, que es lo que ya devuelve la lista del encargo.
+  async listAllPersonalTemplates(userId) {
+    if (!userId) {
+      throw new Error("Se requiere usuario.");
+    }
+    const { data } = await axios.get(
+      API_ROUTES.USERS_PLANTILLAS_PERSONALES_TODAS(userId),
+      { headers: { ...this.getAuthHeaders() } }
+    );
+    return data;
+  }
+
+  async renamePersonalTemplate(userId, edicionId, nombre) {
+    if (!userId || !edicionId) {
+      throw new Error("Se requiere usuario y plantilla.");
+    }
+    const { data } = await axios.patch(
+      API_ROUTES.USERS_PLANTILLA_PERSONAL(userId, edicionId),
+      { nombre },
+      { headers: { ...this.getAuthHeaders() } }
+    );
+    return data;
+  }
+
+  async retirePersonalTemplate(userId, edicionId) {
+    if (!userId || !edicionId) {
+      throw new Error("Se requiere usuario y plantilla.");
+    }
+    const { data } = await axios.post(
+      API_ROUTES.USERS_PLANTILLA_PERSONAL_RETIRAR(userId, edicionId),
+      {},
+      { headers: { ...this.getAuthHeaders() } }
+    );
+    return data;
+  }
+
+  async downloadPersonalTemplate(userId, edicionId) {
+    if (!userId || !edicionId) {
+      throw new Error("Se requiere usuario y plantilla.");
+    }
+    const response = await axios.get(
+      API_ROUTES.USERS_PLANTILLA_PERSONAL_ARCHIVO(userId, edicionId),
+      { headers: { ...this.getAuthHeaders() }, responseType: "blob" }
+    );
+    return {
+      blob: response.data,
+      fileName: this.extractDownloadFileName(response, "plantilla"),
+    };
+  }
+
   async listAddableDeliverables(userId, { taskId = null, definitionId = null } = {}) {
     if (!userId || (!taskId && !definitionId)) {
       throw new Error("Se requiere usuario y tarea o definición.");

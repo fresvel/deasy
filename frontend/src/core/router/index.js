@@ -10,6 +10,7 @@ import VerificacionService from "@/modules/auth/services/VerificacionService";
 import HomeView from "@/modules/home/views/HomeView.vue";
 import SignatureCenterView from "@/modules/firmas/views/SignatureCenterView.vue";
 import DocumentCenterView from "@/modules/home/views/DocumentCenterView.vue";
+import MisPlantillasView from "@/modules/home/views/MisPlantillasView.vue";
 import PerfilView from "@/modules/perfil/views/PerfilView.vue";
 import ProfileHomePanel from "@/modules/perfil/components/ProfileHomePanel.vue";
 import TitulosSection from "@/modules/perfil/components/sections/TitulosSection.vue";
@@ -35,6 +36,9 @@ const routes = [
   { path: "/home", name: "home", component: HomeView, meta: { requiresUserSpace: true } },
   { path: "/home/documentos", name: "home-documents", component: DocumentCenterView, meta: { requiresUserSpace: true } },
   { path: "/home/firmas", name: "home-signatures", component: SignatureCenterView, meta: { requiresUserSpace: true } },
+  // «Mis plantillas» (F25.P3.T17): las plantillas que la persona creó al encargar, con ruta propia
+  // como sus dos hermanas.
+  { path: "/home/plantillas", name: "home-templates", component: MisPlantillasView, meta: { requiresUserSpace: true } },
   // /perfil es un LAYOUT con rutas hijas: cada seccion del dossier tiene URL propia, asi que ya se puede
   // enlazar, recargar con F5 y volver con el boton atras. Antes eran 7 ficheros *View.vue que NO eran
   // rutas: pestanas conmutadas por un string en espanol con tilde.

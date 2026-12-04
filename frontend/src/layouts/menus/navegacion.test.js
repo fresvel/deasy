@@ -58,7 +58,7 @@ const ruta = (name, extra = {}) => ({ name, query: {}, hash: "", params: {}, ...
 const mapa = (user, route = ruta("home")) =>
   Object.fromEntries(gruposDeNavegacion({ route, user, tablas: TABLAS }).map((g) => [g.title, g.items.map((i) => i.label)]));
 
-const MI_ESPACIO = ["Mis procesos", "Firmas", "Centro documental"];
+const MI_ESPACIO = ["Mis procesos", "Firmas", "Centro documental", "Mis plantillas"];
 const MI_PERFIL = ["Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación"];
 
 describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
@@ -148,6 +148,7 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
     expect(activas(ruta("home", { query: { section: "processes" } }))).toEqual(["Mis procesos"]);
     expect(activas(ruta("home-documents"))).toEqual(["Centro documental"]);
     expect(activas(ruta("home-signatures"))).toEqual(["Firmas"]);
+    expect(activas(ruta("home-templates"))).toEqual(["Mis plantillas"]);
     expect(activas(ruta("home-signatures", { hash: "#signature-launcher-multi" }))).toEqual(["Firmas"]);
     expect(activas(ruta("perfil"))).toEqual([]);
     expect(activas(ruta("perfil-investigacion"))).toEqual(["Investigación"]);
@@ -158,8 +159,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   });
 
   it("el grupo de la pantalla en curso", () => {
-    expect(["home", "home-documents", "home-signatures", "perfil", "perfil-formacion", "process-management", "admin", "login"]
+    expect(["home", "home-documents", "home-signatures", "home-templates", "perfil", "perfil-formacion", "process-management", "admin", "login"]
       .map((name) => grupoDeLaRuta(ruta(name))))
-      .toEqual(["mi-espacio", "mi-espacio", "mi-espacio", "mi-perfil", "mi-perfil", "gestion-procesos", "gestion-sistema", ""]);
+      .toEqual(["mi-espacio", "mi-espacio", "mi-espacio", "mi-espacio", "mi-perfil", "mi-perfil", "gestion-procesos", "gestion-sistema", ""]);
   });
 });

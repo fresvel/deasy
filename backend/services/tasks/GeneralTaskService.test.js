@@ -351,7 +351,7 @@ test("una plantilla que no es de quien encarga se rechaza con mensaje propio, y 
       authenticatedUserId: 7,
       input: encargoConPlantillaPropia(),
     }),
-    /La plantilla elegida no es tuya o no pertenece a este proceso/
+    /La plantilla elegida no es tuya, está retirada o no pertenece a este proceso/
   );
   assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
 });

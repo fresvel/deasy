@@ -52,7 +52,7 @@ esta página es pública**. Un aviso que sí conviene tener a mano:
 
 :::note[La cuenta que solo administra no tiene espacio de usuario]
 
-`/home`, `/home/documentos`, `/home/firmas` y `/perfil` con todas sus hijas llevan
+`/home`, `/home/documentos`, `/home/firmas`, `/home/plantillas` y `/perfil` con todas sus hijas llevan
 `meta: { requiresUserSpace: true }`. El guard redirige a `/admin` solo a quien tiene el rol de código `administrador`
 **sin** el rol `usuario`. El admin de ejemplo lleva los dos roles, así que los tres usuarios de
 referencia entran. Sin datos de ejemplo, el bootstrap pregunta si la cuenta administradora es

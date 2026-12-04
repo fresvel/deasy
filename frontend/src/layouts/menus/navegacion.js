@@ -33,6 +33,7 @@ import {
   IconSettings,
   IconSignature,
   IconSitemap,
+  IconTemplate,
   IconUser
 } from "@tabler/icons-vue";
 import {
@@ -60,7 +61,7 @@ const GRUPOS_DE_LO_PROPIO = [
     key: "mi-espacio",
     title: "Mi espacio",
     icon: IconHome,
-    rutas: ["home", "home-documents", "home-signatures"],
+    rutas: ["home", "home-documents", "home-signatures", "home-templates"],
     perfil: tieneEspacioDeUsuario,
     entradas: [
       // SIN ENTRADA A LA PORTADA (dueño, 2026-12-01, F33.P3.T10): como en los grupos de gestión, el
@@ -74,7 +75,11 @@ const GRUPOS_DE_LO_PROPIO = [
         to: { name: "home-signatures" }, activa: (route) => esRuta(route, "home-signatures") },
       { key: "centro-documental", label: "Centro documental", icon: IconFileDescription,
         permiso: ["mis_documentos", "leer"], to: { name: "home-documents" },
-        activa: (route) => esRuta(route, "home-documents") }
+        activa: (route) => esRuta(route, "home-documents") },
+      // Las plantillas que la persona creó al encargar (F25.P3.T17). Son de sus tareas: mismo permiso
+      // que la lista que ofrece el encargo.
+      { key: "mis-plantillas", label: "Mis plantillas", icon: IconTemplate, permiso: ["mis_tareas", "leer"],
+        to: { name: "home-templates" }, activa: (route) => esRuta(route, "home-templates") }
     ]
   },
   {

@@ -29,6 +29,12 @@ import {
   listMySends,
   listMyReceived
 } from "../controllers/user_controler.js";
+import {
+  descargarPlantillaPersonal,
+  listarTodasMisPlantillas,
+  renombrarPlantillaPersonal,
+  retirarPlantillaPersonal
+} from "../controllers/plantillas_personales_controller.js";
 import { loginUser } from "../controllers/login_user.js";
 import { recuperarCorreo } from "../controllers/recuperar_correo_controller.js";
 import { pedirVerificacionDeTelefono } from "../controllers/telefono_verificacion_controller.js";
@@ -231,6 +237,38 @@ router.get(
   loadAccessContext,
   requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
   listMyPersonalTemplates
+);
+// «Mis plantillas» (F25.P3.T17): todas las propias, su archivo, renombrar y retirar. Leer es
+// `mis_tareas.leer`; renombrar y retirar, `mis_tareas.editar`, que no tiene equivalente ajeno
+// (`PERMISO_SOBRE_OTRO`): nadie las toca en nombre de su dueño. Retirar no borra nada, así que no
+// pide una acción `borrar` que el recurso no tiene.
+router.get(
+  '/:id/plantillas-personales/todas',
+  authMiddleware,
+  loadAccessContext,
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
+  listarTodasMisPlantillas
+);
+router.get(
+  '/:id/plantillas-personales/:edicionId/archivo',
+  authMiddleware,
+  loadAccessContext,
+  requireRouteUserAccess({ resource: "mis_tareas", action: "leer" }),
+  descargarPlantillaPersonal
+);
+router.patch(
+  '/:id/plantillas-personales/:edicionId',
+  authMiddleware,
+  loadAccessContext,
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
+  renombrarPlantillaPersonal
+);
+router.post(
+  '/:id/plantillas-personales/:edicionId/retirar',
+  authMiddleware,
+  loadAccessContext,
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
+  retirarPlantillaPersonal
 );
 router.get(
   '/:id/addable-catalogo_documental',

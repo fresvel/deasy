@@ -6,12 +6,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  buscarMiPlantilla,
   buscarPlantillaPersonalUsable,
   codigoDePlantillaPersonal,
   descartarPlantillaSubida,
+  listarMisPlantillas,
   listarPlantillasPersonales,
   nombreDePlantillaPersonal,
+  nombreParaRenombrar,
   registrarPlantillaPersonal,
+  renombrarMiPlantilla,
+  retirarMiPlantilla,
   subirPlantillaPersonal,
 } from "./plantillaPersonal.js";
 
@@ -118,4 +123,104 @@ test("subir rechaza un archivo que la política no admite, antes de tocar el alm
 test("descartar sin nada subido no hace nada", async () => {
   await descartarPlantillaSubida(null);
   await descartarPlantillaSubida({});
+});
+
+// ── «Mis plantillas»: listar todas, renombrar y retirar (F25.P3.T17) ─────────────────────────
+
+const FORMATOS = '{"pdf":{"entry_object_key":"x/"}}';
+const filaDeEdicion = (extra = {}) => ({
+  edicion_id: "41",
+  nombre: "Formato",
+  available_formats: FORMATOS,
+  creada_en: new Date("2026-12-04T10:00:00Z"),
+  lifecycle_state: "published",
+  is_active: 1,
+  ...extra,
+});
+
+test("«mis plantillas» trae todas las propias, con su estado, su proceso y cuántos entregables la usan", async () => {
+  const conexion = conexionQueRegistra([[[
+    filaDeEdicion({ proceso_id: "7", proceso: "Proceso por defecto", entregables: "2" }),
+    filaDeEdicion({ edicion_id: "40", nombre: "Vieja", lifecycle_state: "retired", proceso_id: "7", proceso: "Proceso por defecto", entregables: "0" }),
+  ]]]);
+
+  const plantillas = await listarMisPlantillas(conexion, { ownerPersonId: 3 });
+
+  assert.deepEqual(plantillas.map(({ creada_en: _fecha, ...resto }) => resto), [
+    { edicion_id: 41, nombre: "Formato", formatos: ["pdf"], estado: "vigente", proceso_id: 7, proceso: "Proceso por defecto", entregables: 2 },
+    { edicion_id: 40, nombre: "Vieja", formatos: ["pdf"], estado: "retirada", proceso_id: 7, proceso: "Proceso por defecto", entregables: 0 },
+  ]);
+  assert.deepEqual(conexion.consultas[0].params, [3]);
+  assert.match(conexion.consultas[0].texto, /cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \?/);
+  assert.doesNotMatch(conexion.consultas[0].texto, /WHERE.*lifecycle_state = 'published' AND ed\.is_active = 1 ORDER/, "no filtra por estado");
+  assert.doesNotMatch(conexion.consultas[0].texto, /owner_process_id = \?/, "ni por proceso");
+});
+
+test("una edición publicada pero apagada cuenta como retirada", async () => {
+  const conexion = conexionQueRegistra([[[filaDeEdicion({ is_active: 0 })]]]);
+  const plantilla = await buscarMiPlantilla(conexion, { edicionId: 41, ownerPersonId: 3 });
+  assert.equal(plantilla.estado, "retirada");
+});
+
+test("el nombre nuevo se recorta, no queda vacío y cabe en la columna", () => {
+  assert.equal(nombreParaRenombrar("  Acta   de reunión \n"), "Acta de reunión");
+  assert.equal(nombreParaRenombrar("x".repeat(180)).length, 180);
+  for (const vacio of ["", "   ", null, undefined]) {
+    assert.throws(() => nombreParaRenombrar(vacio), (error) => error.statusCode === 400 && /vacío/.test(error.message));
+  }
+  assert.throws(() => nombreParaRenombrar("x".repeat(181)), (error) => error.statusCode === 400 && /180/.test(error.message));
+});
+
+test("renombrar escribe sólo el nombre visible, y sólo en la plantilla personal de su dueño", async () => {
+  const conexion = conexionQueRegistra([[{ affectedRows: 1 }], [[filaDeEdicion({ nombre: "Acta" })]]]);
+
+  const plantilla = await renombrarMiPlantilla(conexion, { edicionId: 41, ownerPersonId: 3, nombre: " Acta " });
+
+  assert.match(
+    conexion.consultas[0].texto,
+    /^UPDATE catalogo_documental cd SET display_name = \? FROM ediciones ed WHERE ed\.catalogo_documental_id = cd\.id AND ed\.id = \? AND cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \?$/
+  );
+  assert.deepEqual(conexion.consultas[0].params, ["Acta", 41, 3]);
+  assert.equal(plantilla.nombre, "Acta");
+  assert.equal(plantilla.estado, "vigente");
+  assert.ok(!("available_formats" in plantilla), "la dirección en el almacén no sale en la respuesta");
+});
+
+test("renombrar la de otra persona es un 404, y un nombre vacío no llega a la base", async () => {
+  const ajena = conexionQueRegistra([[{ affectedRows: 0 }]]);
+  await assert.rejects(
+    renombrarMiPlantilla(ajena, { edicionId: 41, ownerPersonId: 2, nombre: "Acta" }),
+    (error) => error.statusCode === 404
+  );
+  const vacia = conexionQueRegistra();
+  await assert.rejects(
+    renombrarMiPlantilla(vacia, { edicionId: 41, ownerPersonId: 3, nombre: "  " }),
+    (error) => error.statusCode === 400
+  );
+  assert.equal(vacia.consultas.length, 0);
+});
+
+test("retirar pasa la edición a `retired`: sin columna nueva y sin borrar nada", async () => {
+  const conexion = conexionQueRegistra([[{ affectedRows: 1 }], [[filaDeEdicion({ lifecycle_state: "retired" })]]]);
+
+  const plantilla = await retirarMiPlantilla(conexion, { edicionId: 41, ownerPersonId: 3 });
+
+  assert.match(
+    conexion.consultas[0].texto,
+    /^UPDATE ediciones ed SET lifecycle_state = 'retired' FROM catalogo_documental cd WHERE cd\.id = ed\.catalogo_documental_id AND ed\.id = \? AND cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \? AND ed\.lifecycle_state = 'published'$/
+  );
+  assert.deepEqual(conexion.consultas[0].params, [41, 3]);
+  assert.equal(plantilla.estado, "retirada");
+  assert.ok(conexion.consultas.every(({ texto }) => !/DELETE/i.test(texto)));
+});
+
+test("retirar la de otra persona es un 404; retirar la ya retirada, un 409", async () => {
+  const ajena = conexionQueRegistra([[{ affectedRows: 0 }], [[]]]);
+  await assert.rejects(retirarMiPlantilla(ajena, { edicionId: 41, ownerPersonId: 2 }), (error) => error.statusCode === 404);
+
+  const repetida = conexionQueRegistra([[{ affectedRows: 0 }], [[filaDeEdicion({ lifecycle_state: "retired" })]]]);
+  await assert.rejects(
+    retirarMiPlantilla(repetida, { edicionId: 41, ownerPersonId: 3 }),
+    (error) => error.statusCode === 409 && /ya estaba retirada/.test(error.message)
+  );
 });

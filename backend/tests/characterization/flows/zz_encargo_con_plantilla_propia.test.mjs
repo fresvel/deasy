@@ -320,7 +320,7 @@ test("la plantilla de otra persona no se puede reutilizar", async () => {
     },
   });
   assert.equal(res.status, 400);
-  assert.equal(res.body?.message, "La plantilla elegida no es tuya o no pertenece a este proceso.");
+  assert.equal(res.body?.message, "La plantilla elegida no es tuya, está retirada o no pertenece a este proceso.");
   const [cuenta] = await query("SELECT COUNT(*)::int AS n FROM task_items WHERE edicion_id = $1", [estado.edicionAjenaId]);
   assert.equal(cuenta.n, 0);
 });

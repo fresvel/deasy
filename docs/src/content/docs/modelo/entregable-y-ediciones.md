@@ -131,6 +131,9 @@ su dueño y el proceso del encargo es su proceso. Nace con su edición `1.0.0` y
 borrador, y sólo su dueño la ve y la reutiliza. No se crea ni se edita en la pantalla de plantillas
 de `/admin`, que sólo guarda plantillas institucionales. Está en
 [encargar con una plantilla propia](/modelo/entregable-concreto/#encargar-con-una-plantilla-propia).
+Después su dueño la renombra o la retira —la edición pasa a `retired` y deja de ofrecerse, sin
+borrar nada— en
+[«Mis plantillas»](/modelo/entregable-concreto/#mis-plantillas-descargar-renombrar-y-retirar).
 
 Un entregable concreto llega a una plantilla personal **sin vínculo**, apuntando a su edición, y la
 base exige que la tarea sea de ese mismo proceso. Una plantilla personal que ya tiene entregables no

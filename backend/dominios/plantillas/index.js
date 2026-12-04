@@ -16,3 +16,6 @@ export {
   leerRecetaDeEntregable,
   resolverReceta
 } from "./datos/recetaDelRecorrido.js";
+
+// «Mis plantillas» (F25.P3.T17): la lectura que cruza a `procesos` y a `tareas`.
+export { leerPlantillasPersonalesDe } from "./datos/consulta/plantillasPersonales.js";

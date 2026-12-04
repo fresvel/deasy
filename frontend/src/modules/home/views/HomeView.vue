@@ -1045,7 +1045,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -1638,10 +1638,23 @@ const homeActions = computed(() => {
   return actions.slice(0, 4);
 });
 
-/* La pestaña Inicio, que es la portada: sólo lo pendiente (F32.P4.T8). El panel «Accesos» repetía
-   el aside y se retiró. */
+/* «MIS PLANTILLAS» EN LA PORTADA (dueño, 2026-12-04, F25.P3.T17). El panel «Accesos» se había
+   retirado porque sus cuatro tarjetas repetían el aside; vuelve con una sola, la que el dueño pidió
+   aquí: las plantillas propias no son un pendiente y no tenían otra puerta que el encargo. */
+const homeAccesos = [
+  {
+    key: 'templates',
+    action: 'templates',
+    title: 'Mis plantillas',
+    description: 'Las plantillas que creaste al encargar: descárgalas, cámbiales el nombre o retíralas.',
+    ilustracion: 'mis-plantillas'
+  }
+];
+
+/* La pestaña Inicio, que es la portada: lo pendiente (F32.P4.T8) y, al lado, los accesos. */
 const seccionesDeInicio = computed(() => [
-  { key: "acciones", titulo: "Acciones pendientes", icono: IconListCheck, items: homeActions.value }
+  { key: "acciones", titulo: "Acciones pendientes", icono: IconListCheck, items: homeActions.value },
+  { key: "accesos", titulo: "Accesos", icono: IconTemplate, items: homeAccesos }
 ]);
 
 /* La pestaña Resumen: las estadísticas de la cuenta. */
@@ -2198,6 +2211,10 @@ const runHomeAction = async (target) => {
   }
   if (action === 'profile') {
     navigateTo('perfil');
+    return;
+  }
+  if (action === 'templates') {
+    await router.push({ name: 'home-templates' });
   }
 };
 

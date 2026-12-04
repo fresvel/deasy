@@ -55,6 +55,7 @@ vi.mock("@/modules/auth/services/VerificacionService", () => ({
 vi.mock("@/modules/home/views/HomeView.vue", () => ({ default: stub("HomeView") }));
 vi.mock("@/modules/firmas/views/SignatureCenterView.vue", () => ({ default: stub("SignatureCenterView") }));
 vi.mock("@/modules/home/views/DocumentCenterView.vue", () => ({ default: stub("DocumentCenterView") }));
+vi.mock("@/modules/home/views/MisPlantillasView.vue", () => ({ default: stub("MisPlantillasView") }));
 vi.mock("@/modules/perfil/views/PerfilView.vue", () => ({ default: stub("PerfilView") }));
 vi.mock("@/modules/perfil/components/ProfileHomePanel.vue", () => ({ default: stub("ProfileHomePanel") }));
 vi.mock("@/modules/perfil/components/sections/TitulosSection.vue", () => ({ default: stub("TitulosSection") }));
@@ -161,6 +162,7 @@ describe("tabla de rutas", () => {
     ["/home", "home", "HomeView"],
     ["/home/documentos", "home-documents", "DocumentCenterView"],
     ["/home/firmas", "home-signatures", "SignatureCenterView"],
+    ["/home/plantillas", "home-templates", "MisPlantillasView"],
     ["/perfil", "perfil", "PerfilView"],
     ["/register", "register", "RegisterView"],
     ["/recover-password", "recover-password", "RecoverPasswordView"],
@@ -402,6 +404,7 @@ describe("guard: sin espacio de usuario no se entra en /home ni en /perfil", () 
     ["/home"],
     ["/home/documentos"],
     ["/home/firmas"],
+    ["/home/plantillas"],
     ["/perfil"],
     // Las hijas del dossier. El guard miraba una lista de NOMBRES, y estas tienen nombre propio
     // (perfil-formacion...), asi que se habrian colado. Por eso pasó a mirar `meta`, que vue-router
