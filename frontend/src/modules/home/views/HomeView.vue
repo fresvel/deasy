@@ -2842,8 +2842,16 @@ const deliverableGridListeners = {
 // plantilla, subir el archivo, firmar, observar, reiniciar) mandaban la del proceso seleccionado:
 // el servidor respondía 404 «No se encontró el entregable solicitado». Medido el 2026-12-04 con dos
 // procesos. El filtro queda sólo de respaldo, para un entregable que llegue sin la suya.
+//
+// El entregable llega en varias formas (la tarjeta, su detalle, ya normalizado): se normaliza aquí.
+// Sin eso la subida del archivo, que recibe la tarjeta cruda, seguía cayendo en el filtro.
 const definicionDelEntregable = (entregable) =>
-  Number(entregable?.processDefinitionId || selectedProcessContext.value?.process_definition_id || selectedProcessKey.value);
+  Number(
+    entregable?.processDefinitionId
+    || getDeliverableSubject(entregable || {})?.processDefinitionId
+    || selectedProcessContext.value?.process_definition_id
+    || selectedProcessKey.value
+  );
 
 const fetchDeliverableFileBlob = async (payload, kind = 'best') => {
   const subject = getDeliverableSubject(payload);

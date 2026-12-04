@@ -817,7 +817,12 @@ export default class TemplateLifecycleService {
     const [cargoCodeMap, referenceIds, processScope] = await Promise.all([
       this._getCargoCodeMap(),
       this._getWorkflowReferenceIdSets(),
-      this._getProcessTargetScope(linkedDefinitionId)
+      // SIN PROCESO NO HAY NADA QUE JUZGAR (D-29). Una plantilla que ya existe y se abre sin
+      // configuración puede declarar «en la misma unidad del entregable»: sus cargos salen de las
+      // líneas que la usen. Antes se pedía el alcance de «ningún proceso», que responde «sin
+      // reglas», y el guardado daba 422 «el proceso vinculado no tiene reglas objetivo» sin que
+      // hubiera proceso vinculado. Con `null` el validador no opina; con proceso, sigue opinando.
+      linkedDefinitionId ? this._getProcessTargetScope(linkedDefinitionId) : null
     ]);
     // Cargos resolubles por ubicación, para rechazar pasos por cargo que no tendrían titular: ctx (alcance,
     // para "misma unidad") + byUnit (cada unidad fija usada en pasos "unidad específica").
