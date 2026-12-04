@@ -2837,10 +2837,18 @@ const deliverableGridListeners = {
   chat: (item) => handleDeliverableFutureAction('process_chat', item),
 };
 
+// LA CONFIGURACIÓN DE UN ENTREGABLE ES LA SUYA, no la del filtro. Con «Todos los procesos» la
+// pantalla enseña tarjetas de varias configuraciones a la vez, y cinco acciones (descargar la
+// plantilla, subir el archivo, firmar, observar, reiniciar) mandaban la del proceso seleccionado:
+// el servidor respondía 404 «No se encontró el entregable solicitado». Medido el 2026-12-04 con dos
+// procesos. El filtro queda sólo de respaldo, para un entregable que llegue sin la suya.
+const definicionDelEntregable = (entregable) =>
+  Number(entregable?.processDefinitionId || selectedProcessContext.value?.process_definition_id || selectedProcessKey.value);
+
 const fetchDeliverableFileBlob = async (payload, kind = 'best') => {
   const subject = getDeliverableSubject(payload);
   const userId = currentUserId.value;
-  const definitionId = Number(subject.processDefinitionId || selectedProcessContext.value?.process_definition_id || selectedProcessKey.value);
+  const definitionId = definicionDelEntregable(subject);
   return processPanelService.downloadDeliverableFile(userId, definitionId, subject.itemId, kind, {
     documentId: subject.documentId || null,
   });
@@ -3114,7 +3122,7 @@ const downloadDeliverableTemplate = async (payload) => {
   const subject = getDeliverableSubject(payload);
   try {
     const userId = currentUserId.value;
-    const definitionId = Number(selectedProcessContext.value?.process_definition_id || selectedProcessKey.value);
+    const definitionId = definicionDelEntregable(subject);
     const download = await processPanelService.downloadDeliverableTemplate(userId, definitionId, subject.itemId);
     guardarBlob(download.blob, download.fileName || 'plantilla.zip');
     setProcessActionInfo(`La plantilla de ${subject.title} se descargó correctamente.`, 'success');
@@ -3169,7 +3177,7 @@ const uploadSelectedDeliverableFile = async (file) => {
       detail: `Entregable: ${target.title || target.template_artifact_name || `#${target.itemId || target.id}`}`
     });
     const userId = currentUserId.value;
-    const definitionId = Number(selectedProcessContext.value?.process_definition_id || selectedProcessKey.value);
+    const definitionId = definicionDelEntregable(target);
     const taskItemId = Number(target.itemId || target.id || 0);
     const uploadResult = await processPanelService.uploadDeliverableFile(userId, definitionId, taskItemId, file, {
       documentId: Number(target.documentId || 0) || null,
@@ -3247,7 +3255,7 @@ const openDocumentSignFlow = (payload) => {
       turnoId: pendingSignatureRequest.id,
       documentVersionId: doc.documentVersionId,
       taskItemId: doc.itemId,
-      processDefinitionId: Number(selectedProcessContext.value?.process_definition_id || selectedProcessKey.value),
+      processDefinitionId: definicionDelEntregable(doc),
       documentTitle: doc.title,
       documentVersionLabel: payload?.document_version ? `v${payload.document_version}` : `#${doc.documentVersionId}`,
       preloadPdfPath: doc.preloadPdfPath
@@ -3328,7 +3336,7 @@ const handleEmbeddedWorkflowSigned = async (payload = {}) => {
 const observationContext = (payload) => {
   const subject = getDeliverableSubject(payload);
   const userId = currentUserId.value;
-  const definitionId = Number(selectedProcessContext.value?.process_definition_id || selectedProcessKey.value);
+  const definitionId = definicionDelEntregable(subject);
   const taskItemId = Number(subject?.itemId || 0);
   return { userId, definitionId, taskItemId };
 };
@@ -3433,7 +3441,7 @@ const submitDeliverableReset = async () => {
     deliverableResetState.value.submitting = true;
     deliverableResetState.value.error = '';
     const userId = currentUserId.value;
-    const definitionId = Number(selectedProcessContext.value?.process_definition_id || selectedProcessKey.value);
+    const definitionId = definicionDelEntregable(target);
     const taskItemId = Number(target.itemId || 0);
 
     if (!userId || !definitionId || !taskItemId) {
