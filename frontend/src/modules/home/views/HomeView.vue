@@ -8,179 +8,105 @@
       <AppContextHeader :title="homeContextTitle" :subtitle="homeContextSubtitle" />
     </template>
 
-        <!-- Vista consolidada: Mis procesos — nivel 1: unidades / nivel 2: procesos -->
+        <!-- «MIS PROCESOS» (2026-12-04): un solo tablero con todo lo de la persona. Antes eran
+             pestañas de unidad, dentro pestañas de cargo y dentro un selector de procesos; con
+             cargos simbólicos que se combinan (coordinador de dos carreras y docente en las dos)
+             había que abrir seis pestañas para saber qué tocaba. Ahora la relación con el
+             entregable va en tres tarjetas, unidad y cargo son filtros independientes y el
+             tablero reparte por lo que toca hacer. La lógica está en tableroMisProcesos.js. -->
         <template v-if="showProcessesPanel">
-          <section class="flex flex-col gap-6">
-
-            <!-- Nivel 1: tabs por unidad + botón volver en la misma fila -->
-            <div class="pt-0.5 pb-1 flex items-center justify-between gap-3">
-              <div class="deasy-inline-tabs" role="tablist" aria-label="Unidades">
-                <button
-                  v-for="unit in unitsPanelData"
-                  :key="unit.id"
-                  type="button"
-                  role="tab"
-                  class="deasy-inline-tab"
-                  :class="activeConsolidatedUnitTab === unit.id ? 'deasy-inline-tab--active' : ''"
-                  :aria-selected="activeConsolidatedUnitTab === unit.id"
-                  @click="selectConsolidatedUnit(unit)"
-                >
-                  <IconBuilding class="deasy-inline-tab__icon" />
-                  {{ unit.name }}
-                </button>
-              </div>
-              <div class="flex shrink-0 items-center gap-2">
-                <AppButton
-                  variant="primary-outline"
-                  @click="openGeneralTaskModal('free')"
-                >
-                  <IconPlus class="h-4 w-4" />
-                  <span>Nueva tarea</span>
-                </AppButton>
-                <AppBackButton @click="showProcessesPanel = false; clearSelectedProcess()" />
-              </div>
-            </div>
-
-            <!-- Barra de filtros: Cargo / Año / Estado -->
-            <div class="deasy-filter-shell">
-              <div class="deasy-filter-grid">
-                <div ref="processMultiSelectRef" class="deasy-filter-field relative">
-                  <span class="sr-only">Procesos</span>
-                  <button
-                    type="button"
-                    class="deasy-control deasy-control--trigger w-full"
-                    :disabled="!consolidatedCargoProcesses.length"
-                    @click="showProcessMultiSelect = !showProcessMultiSelect"
-                  >
-                    <span class="truncate">{{ processMultiSelectLabel }}</span>
-                    <IconChevronDown class="h-4 w-4 shrink-0 transition-transform" :class="showProcessMultiSelect ? 'rotate-180' : ''" />
-                  </button>
-                  <div
-                    v-if="showProcessMultiSelect && consolidatedCargoProcesses.length"
-                    class="deasy-card absolute left-0 top-full z-(--z-capa-elemento) mt-1 w-full min-w-[16rem] p-1.5 shadow-theme-lg shadow-line/60"
-                  >
-                    <button
-                      type="button"
-                      class="deasy-option deasy-option--strong"
-                      @click="toggleAllConsolidatedProcesses"
-                    >
-                      <span class="deasy-check" :class="allConsolidatedProcessesSelected ? 'deasy-check--marcada' : ''">
-                        <IconCheck v-if="allConsolidatedProcessesSelected" class="h-3 w-3" />
-                      </span>
-                      Todos los procesos
-                    </button>
-                    <div class="my-1 h-px bg-surface"></div>
-                    <button
-                      v-for="process in consolidatedCargoProcesses"
-                      :key="process.process_definition_id || process.id"
-                      type="button"
-                      class="deasy-option"
-                      @click="toggleConsolidatedProcess(process.process_definition_id || process.id)"
-                    >
-                      <span class="deasy-check" :class="selectedConsolidatedProcessIds.includes(String(process.process_definition_id || process.id)) ? 'deasy-check--marcada' : ''">
-                        <IconCheck v-if="selectedConsolidatedProcessIds.includes(String(process.process_definition_id || process.id))" class="h-3 w-3" />
-                      </span>
-                      <span class="truncate">{{ routedMenuLabel(process) }}</span>
-                      <span v-if="process.is_routed" class="ml-auto inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-100 px-1.5 py-0.5 text-theme-xs font-bold text-primary"><IconSend class="h-2.5 w-2.5" />Envíos</span>
-                    </button>
-                  </div>
-                </div>
-                <label class="deasy-filter-field">
-                  <span class="sr-only">Año</span>
-                  <select v-model="taskListFilters.year" class="deasy-control">
-                    <option value="all">Año</option>
-                    <option v-for="option in taskFilterYears" :key="option" :value="option">{{ option }}</option>
-                  </select>
-                </label>
-                <label class="deasy-filter-field">
-                  <span class="sr-only">Estado</span>
-                  <select v-model="taskListFilters.status" class="deasy-control">
-                    <option value="all">Estado</option>
-                    <option v-for="option in taskFilterStatuses" :key="option" :value="option">{{ option }}</option>
-                  </select>
-                </label>
-              </div>
-              <div class="deasy-filter-toolbar">
-                <div class="deasy-filter-summary">
-                  Entregables visibles: <span class="font-bold text-body">{{ filteredProcessDeliverables.length }}</span>
-                </div>
-                <div class="deasy-filter-actions">
-                  <AppButton variant="neutral-outline" icon-only @click="resetTaskListFilters" title="Limpiar filtros" aria-label="Limpiar filtros"><font-awesome-icon icon="times" /></AppButton>
-                </div>
-              </div>
-            </div>
-
-            <!-- Nivel 2: tabs por cargo de la unidad seleccionada -->
-            <div v-if="consolidatedUnitCargos.length > 0" class="deasy-inline-tabs" role="tablist" aria-label="Cargos de la unidad">
-              <button
-                v-for="cargo in consolidatedUnitCargos"
-                :key="cargo.id"
-                type="button"
-                role="tab"
-                class="deasy-inline-tab"
-                :class="activeConsolidatedCargoTab === cargo.id ? 'deasy-inline-tab--active' : ''"
-                :aria-selected="activeConsolidatedCargoTab === cargo.id"
-                @click="selectConsolidatedCargo(cargo)"
-              >
-                <IconBriefcase class="deasy-inline-tab__icon" />
-                {{ cargo.name }}
-              </button>
-            </div>
-
-            <!-- Estado de carga / error -->
-            <section v-if="processPanelLoading" class="bg-blue-light-50 border border-blue-light-100 text-info rounded-2xl p-5 font-semibold text-sm animate-pulse">
-              Cargando proceso...
-            </section>
-            <AppAlert v-else-if="processPanelError">
-              {{ processPanelError }}
-            </AppAlert>
-            <AppEmpty v-else-if="!selectedProcessPanel && consolidatedCargoProcesses.length && selectedConsolidatedProcessIds.length" :icon="false">
-              Selecciona una unidad y proceso para ver sus entregables.
-            </AppEmpty>
-
-            <template v-else>
-
-              <AppAlert v-if="processActionMessage" :variant="processActionMessage.type === 'error' ? 'danger' : 'success'">
-                {{ processActionMessage.text }}
-              </AppAlert>
-
-              <!-- Tarjetas de entregables -->
-              <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <article class="deasy-card lg:col-span-12 p-5 md:p-6 flex flex-col gap-6">
-
-                  <AppEmpty v-if="!consolidatedCargoProcesses.length">
-                    No hay procesos asignados para este cargo.
-                  </AppEmpty>
-                  <AppEmpty v-else-if="!selectedConsolidatedProcessIds.length">
-                    Selecciona al menos un proceso para ver sus entregables.
-                  </AppEmpty>
-                  <AppEmpty v-else-if="!filteredProcessDeliverables.length">
-                    No hay entregables que coincidan con los filtros actuales.
-                  </AppEmpty>
-                  <div v-else class="px-2 md:px-3 xl:px-4 flex flex-col gap-6">
-                    <div class="flex items-center gap-3 px-1">
-                      <div class="h-px flex-1 bg-gray-200/90"></div>
-                      <AppButton
-                        variant="neutral-outline" icon-only
-                        :title="isProcessCollapsed ? 'Expandir todo' : 'Colapsar todo'"
-                        :aria-label="isProcessCollapsed ? 'Expandir todo' : 'Colapsar todo'"
-                        @click="toggleDeliverableProcess"
-                      ><component :is="isProcessCollapsed ? IconArrowsMaximize : IconArrowsMinimize" class="h-5 w-5" /></AppButton>
-                      <div class="h-px flex-1 bg-gray-200/90"></div>
-                    </div>
-                    <div v-for="group in deliverableGroups" :key="group.id" class="flex flex-col gap-3">
-                      <div v-if="showDeliverableGroupHeaders" class="flex items-center gap-2 px-1">
-                        <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--primary"><IconChecklist class="h-3.5 w-3.5" /></span>
-                        <h3 class="deasy-title deasy-title--section">{{ group.name }}</h3>
-                        <span class="text-xs font-semibold text-muted">{{ group.items.length }}</span>
-                      </div>
-                      <DeliverableGrid :rows="group.rows" v-bind="deliverableGridProps" v-on="deliverableGridListeners" />
-                    </div>
-                  </div>
-                </article>
-              </section>
+          <AppPageHeader
+            size="hero"
+            shell-class="mb-2"
+            overline="Mi espacio"
+            :overline-icon="IconHome2"
+            title="Mis procesos"
+            description="Todo lo que te toca, de todos tus cargos y unidades: lo que te piden tus cargos y los encargos que recibes o envías."
+          >
+            <template #media><component :is="ilustracionDe('mis-procesos')" /></template>
+            <template #actions>
+              <AppButton variant="primary-outline" @click="openGeneralTaskModal('free')">
+                <IconPlus class="h-4 w-4" />
+                <span>Nueva tarea</span>
+              </AppButton>
+              <AppBackButton @click="cerrarMisProcesos" />
             </template>
+          </AppPageHeader>
+
+          <AppPanelesConPestana :secciones="seccionesDeRelacion">
+            <template #default="{ item }">
+              <AppNavCard
+                simple
+                :title="item.titulo"
+                :description="item.descripcion"
+                :icon="ilustracionDe(item.ilustracion)"
+                :badge="item.pendientes && !item.informativo ? String(item.pendientes) : ''"
+                :dato="item.pendientes && item.informativo ? String(item.pendientes) : ''"
+                :class-name="relacionElegida === item.clave ? 'deasy-tile-simple--elegida' : ''"
+                :aria-pressed="relacionElegida === item.clave"
+                @click="elegirRelacion(item.clave)"
+              />
+            </template>
+          </AppPanelesConPestana>
+
+          <div class="deasy-filter-shell">
+            <div class="deasy-filter-grid">
+              <FiltroMultiple
+                v-model="filtroUnidades"
+                etiqueta="Unidad"
+                todas="Todas las unidades"
+                :opciones="tablero.opcionesUnidad"
+              />
+              <FiltroMultiple
+                v-model="filtroCargos"
+                etiqueta="Cargo"
+                todas="Todos los cargos"
+                :opciones="tablero.opcionesCargo"
+              />
+              <label class="deasy-filter-field">
+                <span class="sr-only">Carriles</span>
+                <select v-model="carrilesDelTablero" class="deasy-control" aria-label="Carriles">
+                  <option v-for="opcion in CARRILES" :key="opcion.clave" :value="opcion.clave">{{ opcion.titulo }}</option>
+                </select>
+              </label>
+              <label class="deasy-filter-field">
+                <span class="sr-only">Año</span>
+                <select v-model="taskListFilters.year" class="deasy-control">
+                  <option value="all">Año</option>
+                  <option v-for="option in taskFilterYears" :key="option" :value="option">{{ option }}</option>
+                </select>
+              </label>
+            </div>
+            <div class="deasy-filter-toolbar">
+              <div class="deasy-filter-summary">
+                Entregables visibles: <span class="font-bold text-body">{{ tablero.total }}</span>
+              </div>
+              <div class="deasy-filter-actions">
+                <AppButton variant="neutral-outline" icon-only @click="limpiarFiltrosDelTablero" title="Limpiar filtros" aria-label="Limpiar filtros"><font-awesome-icon icon="times" /></AppButton>
+              </div>
+            </div>
+          </div>
+
+          <section v-if="processPanelLoading" class="bg-blue-light-50 border border-blue-light-100 text-info rounded-2xl p-5 font-semibold text-sm animate-pulse">
+            Cargando tus entregables...
           </section>
+          <AppAlert v-else-if="processPanelError">
+            {{ processPanelError }}
+          </AppAlert>
+          <template v-else>
+            <AppAlert v-if="processActionMessage" :variant="processActionMessage.type === 'error' ? 'danger' : 'success'">
+              {{ processActionMessage.text }}
+            </AppAlert>
+            <AppEmpty v-if="!tablero.total" class="deasy-empty--lg" :title="mensajeDeTableroVacio" />
+            <TableroDeEntregables
+              v-else
+              :columnas="COLUMNAS"
+              :carriles="tablero.carriles"
+              :por-columna="tablero.porColumna"
+              v-bind="deliverableGridProps"
+              v-on="deliverableGridListeners"
+            />
+          </template>
         </template>
 
         <template v-else-if="!selectedProcessKey && !processPanelLoading">
@@ -1026,6 +952,9 @@ import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestan
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import DeliverableGrid from '@/modules/home/components/DeliverableGrid.vue';
+import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables.vue';
+import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
+import { armarTablero, CARRILES, COLUMNAS, RELACIONES, relacionInicial } from '@/modules/home/composables/tableroMisProcesos.js';
 import RoutedProcessPanel from '@/modules/home/components/RoutedProcessPanel.vue';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
@@ -1045,7 +974,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconCheck, IconChecklist, IconChevronDown, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -1069,10 +998,17 @@ const resolveDeliverableGridColumns = () => {
 
 const homeDashTab = ref('inicio');
 const showProcessesPanel = ref(false);
+// El tablero carga sus paneles SIN unidad (todas las de la persona): la unidad es un filtro, no el
+// alcance de la carga. Queda en `null` y así lo leen useProcessPanels y useGeneralTask.
 const activeConsolidatedUnitTab = ref(null);
-const activeConsolidatedCargoTab = ref(null);
 const selectedConsolidatedProcessIds = ref([]);
-const showProcessMultiSelect = ref(false);
+// «Mis procesos»: la tarjeta elegida, los dos filtros y los carriles (tableroMisProcesos.js).
+const relacionElegida = ref(null);
+const filtroUnidades = ref([]);
+const filtroCargos = ref([]);
+const carrilesDelTablero = ref('unidad');
+// Los procesos donde la persona ya tiene entregables, aunque el menú no los liste (con_entregables).
+const procesosConEntregables = ref([]);
 const deliverableGridColumns = ref(resolveDeliverableGridColumns());
 
 const handleResize = () => {
@@ -1087,7 +1023,6 @@ const unitGroups = ref([]);
 const consolidatedCargos = ref([]);
 const menuCargos = ref([]);
 const selectedGroupId = ref(null);
-const processMultiSelectRef = ref(null);
 const selectedProcessContext = ref(null);
 
 /* El artículo va con el nombre de la acción: «La envío del entregable…» salía de anteponer «La» a
@@ -1318,6 +1253,8 @@ const deliverableWorkspaceTitle = computed(() => {
 });
 
 const homeContextTitle = computed(() => {
+  // El tablero carga los paneles de varios procesos: el título no es el del primero que llegó.
+  if (showProcessesPanel.value) return 'Mis procesos';
   if (selectedProcessKey.value) {
     if (isRoutedProcess.value) return routedHeaderTitle.value;
     return selectedProcessPanel.value?.definition?.name || 'Proceso activo';
@@ -1326,7 +1263,7 @@ const homeContextTitle = computed(() => {
 });
 
 const homeContextSubtitle = computed(() => {
-  if (selectedProcessKey.value) return '';
+  if (showProcessesPanel.value || selectedProcessKey.value) return '';
   const label = selectedGroupLabel.value;
   return label && label !== userFullName.value ? label : '';
 });
@@ -1434,35 +1371,19 @@ const unitsPanelData = computed(() => {
   return Array.from(unitMap.values()).sort((a, b) => a.name.localeCompare(b.name));
 });
 
-// Nivel 2: todos los cargos de la unidad activa (incluye los que no tienen procesos).
-const consolidatedUnitCargos = computed(() =>
-  unitsPanelData.value.find((u) => u.id === activeConsolidatedUnitTab.value)?.cargos || []
-);
-
-// Procesos de la cargo activa (poblan el selector múltiple de procesos).
+// LOS PROCESOS QUE CARGA EL TABLERO: los de todos los cargos y unidades de la persona, más los que
+// ya tienen entregables suyos aunque el menú no los liste (`con_entregables`). Se cargan todos de una
+// vez; el filtro de unidad y el de cargo actúan después, sobre los entregables. El nombre se conserva
+// porque useProcessPanels lo lee para cargar y refrescar.
 const consolidatedCargoProcesses = computed(() => {
-  const cargo = consolidatedUnitCargos.value.find((c) => c.id === activeConsolidatedCargoTab.value);
-  return cargo?.processes || [];
-});
-
-const allConsolidatedProcessesSelected = computed(() =>
-  consolidatedCargoProcesses.value.length > 0
-  && selectedConsolidatedProcessIds.value.length === consolidatedCargoProcesses.value.length
-);
-
-const processMultiSelectLabel = computed(() => {
-  const total = consolidatedCargoProcesses.value.length;
-  const selected = selectedConsolidatedProcessIds.value.length;
-  if (!total) return 'Sin procesos';
-  if (selected === 0) return 'Selecciona procesos';
-  if (selected === total) return 'Todos los procesos';
-  if (selected === 1) {
-    const p = consolidatedCargoProcesses.value.find(
-      (proc) => String(proc.process_definition_id || proc.id) === selectedConsolidatedProcessIds.value[0]
-    );
-    return p?.name || '1 proceso';
-  }
-  return `${selected} procesos`;
+  const porDefinicion = new Map();
+  const anadir = (process) => {
+    const key = String(process?.process_definition_id || process?.id || '');
+    if (key && !porDefinicion.has(key)) porDefinicion.set(key, process);
+  };
+  unitsPanelData.value.forEach((unit) => unit.processes.forEach(anadir));
+  procesosConEntregables.value.forEach(anadir);
+  return Array.from(porDefinicion.values());
 });
 
 const homeUnitCount = computed(() => {
@@ -1555,14 +1476,14 @@ const homeStats = computed(() => [
     detail: homePlural(homeCargoCount.value, 'cargo', 'cargos'),
     ilustracion: 'mis-unidades',
     // Las unidades se recorren en «Mis procesos», cuyo primer nivel son ellas (F32.P4.T5).
-    abrir: () => scrollToProcessNav()
+    abrir: () => abrirMisProcesos()
   },
   {
     label: 'Procesos',
     value: homeProcesses.value.length,
     detail: homePrimaryProcess.value?.name || 'Sin procesos activos',
     ilustracion: 'mis-procesos',
-    abrir: () => scrollToProcessNav()
+    abrir: () => abrirMisProcesos()
   },
   {
     label: 'Documentos',
@@ -1698,12 +1619,6 @@ const selectUnitOption = (unit) => {
   }
 };
 
-const handleGroupDropdownOutsideClick = (event) => {
-  if (showProcessMultiSelect.value && processMultiSelectRef.value && !processMultiSelectRef.value.contains(event.target)) {
-    showProcessMultiSelect.value = false;
-  }
-};
-
 const resetTaskListFilters = () => {
   taskListFilters.value = {
     query: '',
@@ -1734,24 +1649,33 @@ const clearSelectedProcess = () => {
   resetTaskListFilters();
 };
 
-const navigateToHome = async () => {
-  if (route.name !== 'home') {
-    await router.push({ name: 'home' });
+// «MIS PROCESOS» TIENE RUTA PROPIA, /home/procesos (2026-12-04): la pinta esta misma vista, porque las
+// acciones de cada tarjeta (subir, firmar, el detalle) viven aquí. Si se pide desde otra ruta, se
+// navega y la vista que se monta la abre sola (`abrirSeccionPedida`).
+const abrirMisProcesos = async () => {
+  if (route.name !== 'home-processes') {
+    await router.push({ name: 'home-processes' });
+    return;
   }
+  clearSelectedProcess();
+  showProcessesPanel.value = true;
+  selectedConsolidatedProcessIds.value = consolidatedCargoProcesses.value
+    .map((p) => String(p.process_definition_id || p.id));
+  await loadSelectedProcessPanels();
+  relacionElegida.value = relacionInicial(
+    route.query.vista,
+    tablero.value.pendientesPorRelacion,
+    (clave) => entregablesDelTablero.value.some((e) => (e.item.relacion || 'obligacion') === clave),
+  );
 };
 
-const scrollToProcessNav = async () => {
-  await navigateToHome();
-  showProcessesPanel.value = true;
-  const firstUnit = unitsPanelData.value[0];
-  if (firstUnit) await selectConsolidatedUnit(firstUnit);
-};
+const cerrarMisProcesos = () => router.push({ name: 'home' });
 
 // Las secciones que se piden por `?section=<clave>`: los mismos destinos que las tarjetas del
 // dashboard. El aside ya no es de esta vista (F33.P3.T4): lo monta el shell.
 const openWorkspaceSection = (key) => {
   const destinos = {
-    processes: scrollToProcessNav,
+    processes: abrirMisProcesos,
     signatures: navigateToGlobalSignaturePage,
     documents: navigateToDocumentCenterPage,
     dossier: () => navigateTo('perfil'),
@@ -1759,61 +1683,19 @@ const openWorkspaceSection = (key) => {
   destinos[key]?.();
 };
 
-// La entrada «Mis procesos» del aside común llega aquí con `?section=processes`, y la sección se
-// abre al montar (F32.P3.T6). Se llama tras cargar el menú, porque «Mis procesos»
-// abre la primera de sus unidades. La query NO se limpia: `App.vue` pinta el <router-view> con
+// «Mis procesos» tiene ruta propia (`/home/procesos`, 2026-12-04) y se abre al montar, tras cargar
+// el menú, porque el tablero carga los procesos que el menú nombra. La query vieja
+// `?section=processes` (F32.P3.T6) pasa por `openWorkspaceSection` y empuja a esa ruta. Las demás
+// secciones siguen en la query, y NO se limpia: `App.vue` pinta el <router-view> con
 // `:key="route.fullPath"`, así que un `router.replace` a /home remonta la vista y cierra lo que se
 // acaba de abrir (medido: la portada volvía a salir sola).
 const abrirSeccionPedida = () => {
-  const seccion = route.query.section;
-  if (typeof seccion === 'string' && seccion) openWorkspaceSection(seccion);
-};
-
-const selectConsolidatedUnit = async (unit) => {
-  activeConsolidatedUnitTab.value = unit.id;
-  activeConsolidatedCargoTab.value = null;
-  selectedConsolidatedProcessIds.value = [];
-  clearSelectedProcess();
-  const cargos = unit.cargos || [];
-  // Prioriza un cargo con procesos; si ninguno tiene, abre el primero (mostrará vacío).
-  const firstCargo = cargos.find((cargo) => (cargo.processes || []).length > 0) || cargos[0];
-  if (firstCargo) await selectConsolidatedCargo(firstCargo);
-};
-
-const selectConsolidatedCargo = async (cargo) => {
-  activeConsolidatedCargoTab.value = cargo.id;
-  clearSelectedProcess();
-  // Por defecto, selecciona todos los procesos del cargo.
-  const ids = (cargo.processes || []).map((p) => String(p.process_definition_id || p.id));
-  selectedConsolidatedProcessIds.value = ids;
-  await loadSelectedProcessPanels();
-};
-
-const toggleConsolidatedProcess = async (processId) => {
-  const id = String(processId);
-  const todos = consolidatedCargoProcesses.value.map((p) => String(p.process_definition_id || p.id));
-  // CON TODOS MARCADOS, pulsar uno lo deja SOLO: es lo que se busca al abrir el filtro, y antes
-  // desmarcaba ese y dejaba los demás (F25.P9.T27). Desde ahí, cada pulsación suma o quita.
-  if (todos.length > 1 && selectedConsolidatedProcessIds.value.length === todos.length) {
-    selectedConsolidatedProcessIds.value = [id];
-    await loadSelectedProcessPanels();
+  if (route.name === 'home-processes') {
+    abrirMisProcesos();
     return;
   }
-  const current = new Set(selectedConsolidatedProcessIds.value);
-  if (current.has(id)) current.delete(id);
-  else current.add(id);
-  // Mantiene el orden original de los procesos del cargo.
-  selectedConsolidatedProcessIds.value = consolidatedCargoProcesses.value
-    .map((p) => String(p.process_definition_id || p.id))
-    .filter((pid) => current.has(pid));
-  await loadSelectedProcessPanels();
-};
-
-const toggleAllConsolidatedProcesses = async () => {
-  const allIds = consolidatedCargoProcesses.value.map((p) => String(p.process_definition_id || p.id));
-  selectedConsolidatedProcessIds.value =
-    selectedConsolidatedProcessIds.value.length === allIds.length ? [] : allIds;
-  await loadSelectedProcessPanels();
+  const seccion = route.query.section;
+  if (typeof seccion === 'string' && seccion) openWorkspaceSection(seccion);
 };
 
 const navigateToDocumentCenterPage = async () => {
@@ -2117,24 +1999,64 @@ const buildDeliverableRows = (items, keyPrefix = 'row') => {
 
 const deliverableRows = computed(() => buildDeliverableRows(filteredProcessDeliverables.value, 'deliverable-row'));
 
-// Deliverables agrupados por proceso, cada grupo con sus propias filas (multi-selección).
-const deliverableGroups = computed(() => {
-  const groups = new Map();
-  filteredProcessDeliverables.value.forEach((deliverable) => {
-    const id = String(deliverable.processDefinitionId || 'sin-proceso');
-    if (!groups.has(id)) {
-      groups.set(id, { id, name: deliverable.processName || 'Proceso', items: [] });
-    }
-    groups.get(id).items.push(deliverable);
-  });
-  return Array.from(groups.values()).map((group) => ({
-    ...group,
-    rows: buildDeliverableRows(group.items, `group-${group.id}`),
-  }));
-});
+// EL TABLERO DE «MIS PROCESOS». Toma las tareas ya filtradas por año y no quita lo terminado: tiene
+// su columna. Lo demás —relación, unidad, cargo, columnas y carriles— lo decide armarTablero.
+const entregablesDelTablero = computed(() =>
+  filteredProcessTasks.value.flatMap((task) =>
+    (task.items || []).map((item) => ({
+      key: `${task.id}-${item.id}`,
+      task,
+      item,
+      processDefinitionId: task.__processDefinitionId || null,
+      processName: task.__processName || '',
+    }))
+  )
+);
 
-// Mostrar encabezados de grupo sólo cuando hay más de un proceso seleccionado.
-const showDeliverableGroupHeaders = computed(() => deliverableGroups.value.length > 1);
+const tablero = computed(() => armarTablero(entregablesDelTablero.value, {
+  estadoDe: getDeliverableCardState,
+  relacion: relacionElegida.value || 'obligacion',
+  unidades: filtroUnidades.value,
+  cargos: filtroCargos.value,
+  carriles: carrilesDelTablero.value,
+}));
+
+const seccionesDeRelacion = computed(() => [{
+  key: 'relaciones',
+  titulo: 'Por qué te toca',
+  icono: IconListCheck,
+  items: RELACIONES.map((relacion) => ({
+    ...relacion,
+    key: relacion.clave,
+    pendientes: tablero.value.pendientesPorRelacion[relacion.clave] || 0,
+    // Lo pendiente de un encargo enviado lo tiene que hacer otra persona: la cifra informa (azul),
+    // no pide (ámbar). Es la distinción de §8.1 entre `dato` y `badge`.
+    informativo: relacion.clave === 'encargo_enviado',
+  })),
+}]);
+
+const limpiarFiltrosDelTablero = () => {
+  filtroUnidades.value = [];
+  filtroCargos.value = [];
+  taskListFilters.value = { ...taskListFilters.value, year: 'all' };
+};
+
+// Cada relación tiene sus unidades y sus cargos: un filtro heredado de otra puede dejar el tablero
+// vacío sin motivo a la vista. Al cambiar de tarjeta, los filtros vuelven a «todas».
+const elegirRelacion = (clave) => {
+  if (relacionElegida.value === clave) return;
+  relacionElegida.value = clave;
+  filtroUnidades.value = [];
+  filtroCargos.value = [];
+};
+
+const mensajeDeTableroVacio = computed(() => {
+  if (filtroUnidades.value.length || filtroCargos.value.length || taskListFilters.value.year !== 'all') {
+    return 'No hay entregables con estos filtros.';
+  }
+  const relacion = RELACIONES.find((r) => r.clave === (relacionElegida.value || 'obligacion'));
+  return `No tienes ${relacion.titulo.toLowerCase()} por ahora.`;
+});
 
 const processUnitTabs = computed(() => {
   const seen = new Set();
@@ -2411,8 +2333,6 @@ const routedCreateLabel = computed(() => {
 const routedPanelPurpose = computed(() => (isDefaultRoutedProcess.value
   ? 'Crea una tarea y endósala a la persona responsable. Lo que te asignen aparece en Recibidos y en tu Centro de firmas.'
   : `Crea un ${selectedProcessContext.value?.name || 'documento'} y endósalo a una persona. Lo recibido aparece en Recibidos y en tu Centro de firmas.`));
-// Rótulo del proceso en el aside: el default se muestra como "Tareas"; el resto conserva su nombre.
-const routedMenuLabel = (process) => (String(process?.slug || '') === 'default' ? 'Tareas' : (process?.name || ''));
 // Título de cabecera para un proceso routed (default → "Tareas").
 const routedHeaderTitle = computed(() => (isDefaultRoutedProcess.value
   ? 'Tareas'
@@ -2445,6 +2365,7 @@ const loadUserMenu = async () => {
     userUnits.value = Array.isArray(data?.units) ? data.units : [];
     unitGroups.value = Array.isArray(data?.unit_groups) ? data.unit_groups : [];
     consolidatedCargos.value = Array.isArray(data?.consolidated) ? data.consolidated : [];
+    procesosConEntregables.value = Array.isArray(data?.con_entregables) ? data.con_entregables : [];
 
     if (!unitGroups.value.length && userUnits.value.length) {
       unitGroups.value = [
@@ -2478,7 +2399,6 @@ onMounted(async () => {
   if (isClient) {
     window.addEventListener('resize', handleResize);
     window.addEventListener('dossier-updated', handleHomeDossierUpdated);
-    document.addEventListener('click', handleGroupDropdownOutsideClick);
   }
 
   if (documentSignModal.value?.el) {
@@ -2542,7 +2462,6 @@ onBeforeUnmount(() => {
   if (isClient) {
     window.removeEventListener('resize', handleResize);
     window.removeEventListener('dossier-updated', handleHomeDossierUpdated);
-    document.removeEventListener('click', handleGroupDropdownOutsideClick);
   }
 });
 

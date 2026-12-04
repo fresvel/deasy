@@ -130,9 +130,9 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   const destino = (label, user = ADMIN) =>
     gruposDeNavegacion({ route: ruta("home"), user, tablas: TABLAS }).flatMap((g) => g.items).find((i) => i.label === label)?.to;
 
-  it("Firmas abre la página de firmas; Mis procesos conserva su query; las portadas no tienen entrada", () => {
+  it("Firmas abre la página de firmas; Mis procesos tiene ruta propia; las portadas no tienen entrada", () => {
     expect(destino("Firmas")).toEqual({ name: "home-signatures" });
-    expect(destino("Mis procesos")).toEqual({ name: "home", query: { section: "processes" } });
+    expect(destino("Mis procesos")).toEqual({ name: "home-processes" });
     expect(destino("Resumen")).toBeUndefined();
     expect(destino("Inicio")).toBeUndefined();
     expect(destino("Mis cargos")).toBeUndefined();
@@ -145,7 +145,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
 
   it("activa por ruta, y por query o hash cuando aplica", () => {
     expect(activas(ruta("home"))).toEqual([]);
-    expect(activas(ruta("home", { query: { section: "processes" } }))).toEqual(["Mis procesos"]);
+    expect(activas(ruta("home-processes"))).toEqual(["Mis procesos"]);
+    expect(activas(ruta("home", { query: { section: "processes" } }))).toEqual([]);
     expect(activas(ruta("home-documents"))).toEqual(["Centro documental"]);
     expect(activas(ruta("home-signatures"))).toEqual(["Firmas"]);
     // «Mis plantillas» no tiene entrada en el aside: se llega por su tarjeta de la portada.

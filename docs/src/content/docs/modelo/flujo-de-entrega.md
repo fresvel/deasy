@@ -138,7 +138,9 @@ lleve.
 
 Un paso puede caerle a alguien que no es de la unidad de la tarea: la jefatura de una unidad superior
 recibe el entregable de una Carrera, y un «por cargo» con `unit_exact` lo manda a otra oficina. Esa
-persona lo encuentra en «Mis procesos» **bajo su propia unidad**, no bajo la de la tarea.
+persona lo encuentra en el menú **bajo su propia unidad**, no bajo la de la tarea. En el tablero de
+«Mis procesos» (`/home/procesos`) el panel se pide sin unidad, y el carril «por unidad» es el del
+puesto responsable del entregable.
 
 La unidad desde la que se convoca un turno se deduce, de lo más firme a lo más laxo: la unidad que el
 paso declara (`participantes_declarados.unit_id`), la del puesto del convocado si hoy ocupa uno

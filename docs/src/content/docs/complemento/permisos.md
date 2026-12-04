@@ -340,7 +340,8 @@ sólo lo pendiente (firmas, entregas, el proceso que sigue, completar el dossier
 acción, y la pestaña Resumen las estadísticas. «Entregas pendientes» abre el Centro documental con el
 filtro «Por entregar» (`/home/documentos?pendiente=entrega`). Las tarjetas de Mis procesos, Centro de
 firmas, Centro documental y Mi dossier se retiraron de la portada porque repetían el aside
-(F32.P4.T8). Junto a lo pendiente hay un panel «Accesos» con una tarjeta, «Mis plantillas», que
+(F32.P4.T8). «Mis procesos» es su propia página, `/home/procesos`: el tablero de todo lo de la
+persona ([cómo se reparte](/frontend/#mis-procesos-el-tablero-de-la-persona)). Junto a lo pendiente hay un panel «Accesos» con una tarjeta, «Mis plantillas», que
 abre `/home/plantillas`: las plantillas que la persona creó al encargar
 ([descargar, renombrar, retirar y restaurar](/modelo/entregable-concreto/#mis-plantillas-descargar-renombrar-retirar-y-restaurar)). El panel de un proceso
 enseña además «Dependencias de la configuración» sólo a quien gestiona procesos o el sistema

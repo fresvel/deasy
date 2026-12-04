@@ -266,7 +266,10 @@ test("la jefatura tiene turno en el entregable A y no en el B; la otra oficina, 
 const veSuTarjeta = async (persona, esperados) => {
   const menu = await get(`/users/${persona.id}/menu`, { token: await entrar(persona) });
   assert.equal(menu.status, 200);
-  const colgados = JSON.stringify(menu.body).match(new RegExp(`\\{[^{}]*"process_definition_id":${VERSION}[^{}]*\\}`, "g")) ?? [];
+  // Sólo el árbol de unidades: `con_entregables` (la lista plana que carga «Mis procesos») nombra el
+  // mismo proceso sin colgarlo de ninguna unidad, y no es lo que esta prueba mira.
+  const { con_entregables: _plana, ...arbol } = menu.body;
+  const colgados = JSON.stringify(arbol).match(new RegExp(`\\{[^{}]*"process_definition_id":${VERSION}[^{}]*\\}`, "g")) ?? [];
   assert.ok(colgados.length > 0, `${persona.correo} debe tener el proceso en su menú`);
   for (const proceso of colgados.map((texto) => JSON.parse(texto))) {
     assert.equal(proceso.unit_id, persona.unidad, "se cuelga de la unidad del puesto del convocado");

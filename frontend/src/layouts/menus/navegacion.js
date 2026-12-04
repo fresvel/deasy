@@ -52,7 +52,6 @@ import {
 import { resolveWorkspaceAdminGroupIcon, resolveWorkspaceProfileMenuIcon } from "@/shared/utils/workspaceNavIcons.js";
 
 const esRuta = (route, ...nombres) => nombres.includes(route?.name);
-const seccionDeHome = (route) => (typeof route?.query?.section === "string" ? route.query.section : "");
 
 /** Los dos grupos de lo propio. Su ruta exige el espacio de usuario (la misma puerta del router). */
 const GRUPOS_DE_LO_PROPIO = [
@@ -60,15 +59,15 @@ const GRUPOS_DE_LO_PROPIO = [
     key: "mi-espacio",
     title: "Mi espacio",
     icon: IconHome,
-    rutas: ["home", "home-documents", "home-signatures", "home-templates"],
+    rutas: ["home", "home-processes", "home-documents", "home-signatures", "home-templates"],
     perfil: tieneEspacioDeUsuario,
     entradas: [
       // SIN ENTRADA A LA PORTADA (dueño, 2026-12-01, F33.P3.T10): como en los grupos de gestión, el
       // grupo sólo lleva secciones. A /home se llega por el logo de la cabecera.
-      // «Mis procesos» vive dentro de /home: `?section=processes`, que HomeView lee al montar (F32.P3.T6).
+      // «Mis procesos» tiene ruta propia desde el 2026-12-04 (/home/procesos): antes era
+      // `?section=processes` dentro de /home (F32.P3.T6), y esa query sigue llevando allí.
       { key: "mis-procesos", label: "Mis procesos", icon: IconChecklist, permiso: ["mis_tareas", "leer"],
-        to: { name: "home", query: { section: "processes" } },
-        activa: (route) => esRuta(route, "home") && seccionDeHome(route) === "processes" },
+        to: { name: "home-processes" }, activa: (route) => esRuta(route, "home-processes") },
       // La página de firmas entera: sus tarjetas (turnos, solicitar, validar…) son su menú (F33.P3.T7).
       { key: "firmas", label: "Firmas", icon: IconSignature, permiso: ["firmas", "leer"],
         to: { name: "home-signatures" }, activa: (route) => esRuta(route, "home-signatures") },

@@ -59,13 +59,48 @@ Como el usuario esta en `localStorage` y no en un store reactivo, **los cambios 
 
 ## El armazón: `AppWorkspaceShell`
 
-Las siete pantallas del espacio de trabajo (`/home`, `/home/documentos`, `/home/firmas`, `/home/plantillas`, `/perfil`, `/admin` y `/procesos`) se pintan dentro de `layouts/workspace/AppWorkspaceShell.vue`. Desde el 2026-12-01 el shell hace él solo todo lo que no es de la pantalla: la vista le pasa la foto, el nombre y el subtítulo, y rellena la cabecera (`#header`) y el contenido.
+Las ocho pantallas del espacio de trabajo (`/home`, `/home/procesos`, `/home/documentos`, `/home/firmas`, `/home/plantillas`, `/perfil`, `/admin` y `/procesos`) se pintan dentro de `layouts/workspace/AppWorkspaceShell.vue`. Desde el 2026-12-01 el shell hace él solo todo lo que no es de la pantalla: la vista le pasa la foto, el nombre y el subtítulo, y rellena la cabecera (`#header`) y el contenido.
 
-- **El aside.** Una sola definición, `layouts/menus/navegacion.js`, con cuatro grupos estables: *Mi espacio*, *Mi perfil*, *Gestión de procesos* y *Gestión del sistema*. Firmas no es un grupo: es una entrada de *Mi espacio* (Mis procesos · Firmas · Centro documental) que abre la página de firmas, `/home/firmas`, cuyas tarjetas son su menú. «Mis plantillas» (`/home/plantillas`) no tiene entrada en el aside: se llega por su tarjeta de la portada de `/home`. Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y `/perfil` (el dossier y, debajo, los cargos) con «Mi perfil» del menú de la cuenta. *Mi perfil* lleva las seis secciones del dossier (Formación · Experiencia · Referencias · Capacitación · Certificación · Investigación). Cada entrada sale si la cuenta tiene el permiso que abre su destino (`puede` de `accessControl.js`), cada grupo si tiene el perfil que abre su ruta, y un grupo sin entradas no aparece. Los dos de gestión enseñan los grupos de tablas de su ámbito que la cuenta puede escribir (en el del sistema cuenta también la trazabilidad que lee), con la misma lista que la pantalla de gestión (`modules/admin/gruposDeGestion.js`). *Gestión del sistema* lleva los siete grupos (Institución · Procesos · Tareas · Documentos · Usuarios · Contratos · Seguridad); *Gestión de procesos* sólo sale a quien gestiona procesos **sin** administrar el sistema (F33.P3.T9). Está abierto el grupo de la pantalla en curso y los demás plegados. Ninguna vista rellena el aside: el slot `#sidebar` ya no existe.
+- **El aside.** Una sola definición, `layouts/menus/navegacion.js`, con cuatro grupos estables: *Mi espacio*, *Mi perfil*, *Gestión de procesos* y *Gestión del sistema*. Firmas no es un grupo: es una entrada de *Mi espacio* (Mis procesos · Firmas · Centro documental) que abre la página de firmas, `/home/firmas`, cuyas tarjetas son su menú. «Mis procesos» abre `/home/procesos` (antes `/home?section=processes`, que sigue llevando allí). «Mis plantillas» (`/home/plantillas`) no tiene entrada en el aside: se llega por su tarjeta de la portada de `/home`. Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y `/perfil` (el dossier y, debajo, los cargos) con «Mi perfil» del menú de la cuenta. *Mi perfil* lleva las seis secciones del dossier (Formación · Experiencia · Referencias · Capacitación · Certificación · Investigación). Cada entrada sale si la cuenta tiene el permiso que abre su destino (`puede` de `accessControl.js`), cada grupo si tiene el perfil que abre su ruta, y un grupo sin entradas no aparece. Los dos de gestión enseñan los grupos de tablas de su ámbito que la cuenta puede escribir (en el del sistema cuenta también la trazabilidad que lee), con la misma lista que la pantalla de gestión (`modules/admin/gruposDeGestion.js`). *Gestión del sistema* lleva los siete grupos (Institución · Procesos · Tareas · Documentos · Usuarios · Contratos · Seguridad); *Gestión de procesos* sólo sale a quien gestiona procesos **sin** administrar el sistema (F33.P3.T9). Está abierto el grupo de la pantalla en curso y los demás plegados. Ninguna vista rellena el aside: el slot `#sidebar` ya no existe.
 - **La barra superior no lleva menú.** Tiene el logo (enlace a `/home`), el botón que abre el aside (sólo en móvil, F33.P3.T15: en escritorio el aside se pliega con un clic fuera y se despliega al pasar el ratón), el acceso rápido a Firmas (un icono, sólo con `firmas.leer`), las notificaciones y el menú de la cuenta. Hasta el 2026-12-01 llevaba además Inicio · Procesos · Documentos · Firmas · Sistema, que repetía los destinos del aside.
 - **Las anclas.** Ninguna entrada del aside es un ancla. Al llegar con un `#`, el shell se desplaza a él: lo usan las anclas viejas de `/home/firmas` y el botón de Firmas cuando ya estás en esa página.
 - **El chat, la firma y las notificaciones.** El shell monta `WorkspaceChatLauncher` si la cuenta tiene `chat.leer`, lleva al centro de firmas desde el botón de la barra y abre la campana. Lo hacía cada vista por su lado, y dos de las seis no tenían chat.
 - **La barra lateral** es estado del shell (`useWorkspaceChrome`): en escritorio (desde 1280 px) arranca abierta, un clic fuera la pliega a la columna de iconos (88 px) y pasar el ratón o el foco la despliega encima del contenido; en móvil cerrada, la abre el botón de la cabecera y la cierran el velo o un cambio de pantalla.
+
+## «Mis procesos»: el tablero de la persona
+
+`/home/procesos` reúne en una sola pantalla todos los entregables en los que participa la persona, de
+todos sus procesos, unidades y cargos. La pinta `HomeView`, porque las acciones de cada tarjeta
+(iniciar, subir, enviar a firma, el chat) viven allí. De arriba abajo:
+
+1. **«Por qué te toca»**, tres tarjetas de menú con su cifra de pendientes. Reparten por la relación
+   de la persona con el entregable, que calcula el backend en el campo `relacion` de cada entregable
+   del panel (`services/users/relacionDelEntregable.js`):
+
+   | Tarjeta | `relacion` | Regla |
+   |---|---|---|
+   | Obligaciones | `obligacion` | `task_items.origin_kind = 'process_defined'`: lo crea el proceso para un puesto |
+   | Encargos recibidos | `encargo_recibido` | `user_added` y lo creó otra persona |
+   | Encargos enviados | `encargo_enviado` | `user_added` y `created_by_person_id` es la persona |
+
+   La cifra de las dos primeras pide atención (ámbar); la de los enviados sólo informa (azul),
+   porque lo pendiente lo tiene que hacer otro. `assigned_person_id` no decide nada: en un encargo es
+   el del dueño, que es quien lo crea.
+2. **Filtros**: unidad y cargo, de selección múltiple e **independientes**. Los cargos son simbólicos
+   y se combinan entre unidades (se puede ser Docente en dos Carreras y Coordinador en una), así que
+   ninguno de los dos cuelga del otro. Salen del puesto responsable del entregable
+   (`responsible_unit_label`, `responsible_cargo_name`). Además, el año y el modo de los carriles.
+3. **El tablero**: cinco columnas por estado de la tarjeta (`getDeliverableCardState`: Por iniciar,
+   Por entregar, En firma, En espera, Terminado) y una fila (carril) por unidad, por cargo o ninguna.
+
+Qué procesos carga el tablero es la unión de los del menú (`/users/:id/menu`, por las reglas de
+`lineas`) y de `con_entregables`, la lista que el mismo menú devuelve con los procesos donde la
+persona ya tiene un entregable. Sin la segunda, un proceso que la regla no alcanza pero que sí le
+dejó un entregable no salía en ninguna parte. El panel de cada proceso se pide sin unidad, que es el
+conjunto más amplio (ver [dónde lo ve quien es convocado desde otra unidad](/modelo/flujo-de-entrega/#dónde-lo-ve-quien-es-convocado-desde-otra-unidad)).
+
+«Continuar proceso», en la portada, sigue abriendo un solo proceso: allí están «Agregar» de los
+replicados y «Enviar» de los enrutados.
 
 ## La capa HTTP
 

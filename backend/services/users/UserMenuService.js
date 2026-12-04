@@ -17,6 +17,7 @@
 import HttpError from "../../errors/HttpError.js";
 import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
 import { unidadQueConvocaSql } from "./unidadQueConvoca.js";
+import { getUserDefinitionsWithDeliverables } from "./UserWorkspaceRepository.js";
 
 // -------------------------------------------------------------------------------------------
 // Consultas
@@ -565,8 +566,11 @@ export const buildUserMenu = async (pool, userId) => {
   await assertOrgRelationTypeExists(pool);
 
   const positions = await getUserPositions(pool, userId);
+  // Lo que el tablero de «Mis procesos» tiene que cargar además de lo que dice el menú: los
+  // procesos donde ya hay entregables de esta persona (ver getUserDefinitionsWithDeliverables).
+  const conEntregables = await getUserDefinitionsWithDeliverables(pool, userId);
   if (!positions.length) {
-    return { user_id: userId, units: [], consolidated: [] };
+    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables };
   }
 
   const indexes = seedMenuIndexes(positions);
@@ -594,5 +598,5 @@ export const buildUserMenu = async (pool, userId) => {
 
   const { units, unitGroups, consolidated } = projectMenu(indexes);
 
-  return { user_id: userId, units, unit_groups: unitGroups, consolidated };
+  return { user_id: userId, units, unit_groups: unitGroups, consolidated, con_entregables: conEntregables };
 };

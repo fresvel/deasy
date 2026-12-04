@@ -25,6 +25,7 @@ import {
 } from "../documents/DeliverableAccessService.js";
 import { hasDownloadableTemplateFile } from "../admin/templates/artifacts.js";
 import { unidadQueConvocaSql } from "./unidadQueConvoca.js";
+import { relacionDelEntregable } from "./relacionDelEntregable.js";
 
 export const getActiveUserPositions = async (pool, userId) => {
   const [rows] = await pool.query(
@@ -525,13 +526,22 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        COALESCE(NULLIF(ti.title, ''), tar_dl.display_name) AS template_artifact_name,
        rp.title AS responsible_position_title,
        pdt.item_mode AS item_mode,
-       COALESCE(target_unit.label, target_unit.name) AS target_unit_label
+       COALESCE(target_unit.label, target_unit.name) AS target_unit_label,
+       -- De donde viene, para el tablero de «Mis procesos»: quien lo creo (separa el encargo
+       -- enviado del recibido) y la unidad y el cargo del puesto responsable, que son sus
+       -- filtros y sus carriles. Un puesto es un cargo en una unidad: los dos salen de el.
+       ti.created_by_person_id,
+       rp.unit_id AS responsible_unit_id,
+       COALESCE(rp_unit.label, rp_unit.name) AS responsible_unit_label,
+       rp_cargo.name AS responsible_cargo_name
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      LEFT JOIN unit_positions rp ON rp.id = ti.responsible_position_id
+     LEFT JOIN units rp_unit ON rp_unit.id = rp.unit_id
+     LEFT JOIN cargos rp_cargo ON rp_cargo.id = rp.cargo_id
      LEFT JOIN units target_unit ON target_unit.id = ti.target_unit_id
      WHERE ti.task_id IN (${placeholders})
        -- El panel devolvía TODOS los task_items de la tarea. Como un proceso dirigido a un
@@ -555,7 +565,41 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
   return rows.map(({ available_formats: availableFormats, ...row }) => ({
     ...row,
     has_template_file: hasDownloadableTemplateFile(availableFormats),
+    relacion: relacionDelEntregable(row, userId),
   }));
+};
+
+// LAS CONFIGURACIONES EN LAS QUE LA PERSONA YA TIENE ENTREGABLES, con el mismo predicado de
+// participacion que el panel. «Mis procesos» carga el panel de cada una para armar su tablero, y
+// no puede fiarse sólo del menu: el menu contesta «que procesos alcanzan hoy a tus puestos», y un
+// entregable que ya existe se sigue trabajando aunque la regla no case (medido el 2026-12-04 en la
+// pila D: la persona 3 tenia un entregable de «Informe de Gestion Docente» y el menu no lo listaba).
+export const getUserDefinitionsWithDeliverables = async (pool, userId) => {
+  const [rows] = await pool.query(
+    `SELECT DISTINCT
+       pdv.id AS process_definition_id,
+       p.id AS process_id,
+       p.name AS name,
+       p.slug AS slug,
+       EXISTS(
+         SELECT 1 FROM vinculos vin
+         WHERE vin.process_definition_id = pdv.id AND vin.item_mode = 'routed'
+       ) AS is_routed
+     FROM task_items ti
+     INNER JOIN tasks t ON t.id = ti.task_id
+     INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+     INNER JOIN lineas lin ON lin.id = pdv.linea_id
+     INNER JOIN processes p ON p.id = lin.process_id
+     WHERE pdv.status = 'active'
+       AND EXISTS (
+         SELECT 1
+         FROM (${accessSubqueryCorrelated("ti")}) participantes
+         WHERE participantes.person_id = ?
+       )
+     ORDER BY p.name ASC, pdv.id ASC`,
+    [userId]
+  );
+  return rows.map((row) => ({ ...row, is_routed: Boolean(row.is_routed) }));
 };
 
 export const getDocumentsForTaskItemIds = async (pool, taskItemIds) => {

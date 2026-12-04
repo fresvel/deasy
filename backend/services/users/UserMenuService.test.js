@@ -6,10 +6,12 @@ import { buildUserMenu } from "./UserMenuService.js";
 // El servicio solo lee: se le puede dar un pool falso que despacha por el SQL que recibe.
 // El orden de las comprobaciones importa — la consulta operativa lleva dentro subconsultas
 // sobre `position_assignments`, así que se descarta antes que la de puestos.
-const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [], operational = [] } = {}) => ({
+const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [], operational = [], conEntregables = [] } = {}) => ({
   async query(sql) {
     if (sql.includes("relation_unit_types WHERE code = 'org'")) return [org];
     if (sql.includes("operational.source_unit_type_id")) return [operational];
+    // La de «Mis procesos» también une process_definition_versions: se reconoce antes que las reglas.
+    if (sql.includes("participantes.person_id")) return [conEntregables];
     if (sql.includes("FROM position_assignments pa")) return [positions];
     if (sql.includes("FROM unit_relations ur")) return [orgTree];
     if (sql.includes("INNER JOIN process_definition_versions pdv")) return [rules];
@@ -87,7 +89,7 @@ test("sin la relación 'org' lanza un error de configuración con statusCode 500
 
 test("sin puestos vigentes devuelve la forma corta, SIN unit_groups", async () => {
   const menu = await buildUserMenu(makePool({ positions: [] }), 7);
-  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [] });
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [] });
   assert.equal("unit_groups" in menu, false);
 });
 
@@ -226,4 +228,18 @@ test("una unidad sin grupo se agrupa consigo misma; con grupo cuelga del grupo",
   assert.equal(conGrupo.unit_groups[0].label, "FAC");
   assert.deepEqual(conGrupo.unit_groups[0].units.map((u) => u.id), [100]);
   assert.equal(conGrupo.units[0].group_id, 50);
+});
+
+test("con_entregables: los procesos donde ya hay entregables, aunque la regla no alcance al puesto", async () => {
+  const conEntregables = [{ process_definition_id: 2, process_id: 2, name: "Informe", slug: "informe", is_routed: 0 }];
+  const menu = await buildUserMenu(makePool({ positions: [position()], conEntregables }), 7);
+  assert.deepEqual(menu.con_entregables, [{ ...conEntregables[0], is_routed: false }]);
+  assert.deepEqual(menu.consolidated.flatMap((cargo) => cargo.processes), []);
+});
+
+test("con_entregables también llega a quien no tiene puesto vigente", async () => {
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default", is_routed: 1 }];
+  const menu = await buildUserMenu(makePool({ conEntregables }), 7);
+  assert.equal(menu.con_entregables.length, 1);
+  assert.equal(menu.con_entregables[0].is_routed, true);
 });

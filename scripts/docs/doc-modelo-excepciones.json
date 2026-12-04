@@ -1163,6 +1163,36 @@
       "paginas": [
         "guias/crear-un-rol.md"
       ]
+    },
+    "con_entregables": {
+      "motivo": "MIS PROCESOS (2026-12-04) · NO ES TABLA NI COLUMNA: es la clave de la respuesta de `/users/:id/menu` con los procesos donde la persona ya tiene un entregable (`UserMenuService.buildUserMenu`). La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "encargo_enviado": {
+      "motivo": "MIS PROCESOS (2026-12-04) · NO ES TABLA NI COLUMNA: es un valor del campo `relacion` que el panel de `/users/:id/process-definitions/:def/panel` calcula para cada entregable (`services/users/relacionDelEntregable.js`). La pagina lo cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "encargo_recibido": {
+      "motivo": "MIS PROCESOS (2026-12-04) · NO ES TABLA NI COLUMNA: es un valor del campo `relacion` que el panel de `/users/:id/process-definitions/:def/panel` calcula para cada entregable (`services/users/relacionDelEntregable.js`). La pagina lo cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "responsible_cargo_name": {
+      "motivo": "MIS PROCESOS (2026-12-04) · NO ES TABLA NI COLUMNA: es un alias de la respuesta del panel (`cargos.name` del puesto responsable, en `UserWorkspaceRepository.getTaskItemsForTaskIds`). La pagina lo cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "responsible_unit_label": {
+      "motivo": "MIS PROCESOS (2026-12-04) · NO ES TABLA NI COLUMNA: es un alias de la respuesta del panel (`COALESCE(units.label, units.name)` de la unidad del puesto responsable, en `UserWorkspaceRepository.getTaskItemsForTaskIds`). La pagina lo cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
     }
   },
   "tablas_sin_pagina": {}

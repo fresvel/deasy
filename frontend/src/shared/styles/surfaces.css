@@ -346,6 +346,15 @@
         transform: scale(1.1);
     }
 
+    /* LA TARJETA ELEGIDA, cuando las tarjetas hacen de pestañas (las tres de «Mis procesos»,
+       2026-12-04): el doble borde del hover, quieto. Sin la subida ni la sombra, que son del
+       movimiento del ratón; así la elegida no se confunde con la que se está señalando. */
+    .deasy-tile-simple--elegida {
+        border-color: var(--color-brand-500);
+        background: var(--color-brand-100);
+        box-shadow: 0 0 0 1px var(--color-brand-500);
+    }
+
     /* El foco de teclado es el anillo del sistema, y además el borde de marca: el anillo solo,
        al 10 %, no se distingue sobre el azul claro de la tarjeta. */
     .deasy-tile-simple:focus-visible {

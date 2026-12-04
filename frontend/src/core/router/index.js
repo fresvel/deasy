@@ -34,6 +34,9 @@ import SystemBootstrapService from "@/modules/auth/services/SystemBootstrapServi
 const routes = [
   { path: "/", name: "login", component: Login },
   { path: "/home", name: "home", component: HomeView, meta: { requiresUserSpace: true } },
+  // «Mis procesos» (2026-12-04): el tablero de todo lo de la persona, con ruta propia. Lo pinta
+  // HomeView, porque las acciones de cada entregable viven allí.
+  { path: "/home/procesos", name: "home-processes", component: HomeView, meta: { requiresUserSpace: true } },
   { path: "/home/documentos", name: "home-documents", component: DocumentCenterView, meta: { requiresUserSpace: true } },
   { path: "/home/firmas", name: "home-signatures", component: SignatureCenterView, meta: { requiresUserSpace: true } },
   // «Mis plantillas» (F25.P3.T17): las plantillas que la persona creó al encargar, con ruta propia

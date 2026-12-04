@@ -241,4 +241,63 @@
 
     .deasy-deliverable-headaction--sign:focus { --tw-ring-color: rgba(var(--step-rgb), 0.35); }
     .deasy-deliverable-headaction--idle:focus { --tw-ring-color: color-mix(in srgb, var(--color-line) 70%, transparent); }
+
+    /* ══ EL TABLERO DE «MIS PROCESOS» — 2026-12-04 ══════════════════════════════════════════════
+       Cinco columnas, una por lo que toca hacer (`getDeliverableCardState`), y carriles opcionales
+       por unidad o por cargo. Las columnas tienen un ancho mínimo: por debajo, el tablero se
+       desplaza en horizontal dentro de su caja en vez de aplastar las tarjetas. Las cabeceras de
+       columna van una sola vez, arriba, y cada carril repite sólo la rejilla. */
+    .deasy-tablero {
+        @apply w-full overflow-x-auto pb-2;
+    }
+
+    .deasy-tablero__lienzo {
+        @apply flex min-w-[80rem] flex-col gap-4;
+    }
+
+    .deasy-tablero__columnas {
+        @apply grid grid-cols-5 gap-4;
+    }
+
+    .deasy-tablero__cabecera {
+        @apply flex items-center gap-2 border-b-2 px-1 pb-2;
+        border-color: var(--color-line-strong);
+        color: var(--color-chrome);
+    }
+
+    .deasy-tablero__imagen {
+        @apply h-8 w-8 shrink-0;
+    }
+
+    .deasy-tablero__titulo {
+        @apply truncate text-sm font-semibold;
+    }
+
+    .deasy-tablero__cuenta,
+    .deasy-tablero__carril-cuenta {
+        @apply ml-auto inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-theme-xs font-semibold;
+        background: var(--color-brand-50);
+        color: var(--color-chrome);
+    }
+
+    .deasy-tablero__carril {
+        @apply flex flex-col gap-3 rounded-2xl border bg-white p-3;
+        border-color: var(--color-line);
+        box-shadow: var(--elev-1);
+    }
+
+    .deasy-tablero__carril-titulo {
+        @apply m-0 flex items-center gap-2 px-1 text-sm font-semibold;
+        color: var(--color-chrome);
+    }
+
+    .deasy-tablero__carril-cuenta {
+        @apply ml-0;
+    }
+
+    /* La celda vacía conserva su hueco: así una tarjeta cae siempre bajo su cabecera. */
+    .deasy-tablero__celda {
+        @apply flex min-h-16 min-w-0 flex-col gap-3 rounded-xl p-2;
+        background: var(--color-surface);
+    }
 }
