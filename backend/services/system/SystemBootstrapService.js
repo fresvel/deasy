@@ -3,7 +3,12 @@ import crypto from "node:crypto";
 import { getPostgresPool } from "../../config/postgres.js";
 import { seedGenericCatalog } from "./genericCatalog.js";
 import { PAISES, PROVINCIAS_EC, CANTONES_EC, PARROQUIAS_EC } from "../../dominios/organizacion/index.js";
-import { TelefonoService, EmailService, DocumentoIdentidadService } from "../../dominios/identidad/index.js";
+import {
+  TelefonoService,
+  EmailService,
+  DocumentoIdentidadService,
+  emitirCertificadosDePrueba
+} from "../../dominios/identidad/index.js";
 import DocumentosLegales from "../legal/DocumentosLegales.js";
 import { textosIniciales } from "../legal/textosIniciales.js";
 import {
@@ -1053,6 +1058,24 @@ const ensureAdminRoleAssignment = async (connection, { personId, roleId, unitId 
   );
 };
 
+// Los datos de ejemplo dejan a CADA persona creada con un certificado de prueba (`Demo1234!`), para
+// que la instalacion de demostracion pueda firmar sin fabricar un `.p12` a mano.
+//
+// Va DESPUES del commit, como el archivo legal: subir al almacen no se deshace con un rollback. Y no
+// tumba el bootstrap: la base ya quedo inicializada, y lo que falte se reemite con
+// `npm run seed:certs`. Por eso se devuelve la cuenta, no se lanza.
+const emitirCertificadosDePruebaDelBootstrap = async () => {
+  try {
+    const { emitidos, fallidos } = await emitirCertificadosDePrueba({
+      alFallar: (p, mensaje) => console.warn(`[bootstrap] certificado de prueba de la persona ${p.id}: ${mensaje}`)
+    });
+    return { emitidos: emitidos.length, fallidos: fallidos.length };
+  } catch (error) {
+    console.warn(`[bootstrap] no se emitieron los certificados de prueba: ${error?.message || error}`);
+    return { emitidos: 0, fallidos: null, error: "No se pudieron emitir los certificados de prueba." };
+  }
+};
+
 export default class SystemBootstrapService {
   constructor(pool = getPostgresPool()) {
     this.pool = pool;
@@ -1213,6 +1236,9 @@ export default class SystemBootstrapService {
       const seededCatalog = await seedGenericCatalog(connection, preconfig, roleIds);
       await connection.commit();
       await conectarArchivoLegal();
+      const certificadosDePrueba = preconfig.certificados_de_prueba === true
+        ? await emitirCertificadosDePruebaDelBootstrap()
+        : null;
 
       return {
         message: "El sistema se inicializo correctamente.",
@@ -1226,7 +1252,8 @@ export default class SystemBootstrapService {
         },
         gestor,
         usuario,
-        preconfig: seededCatalog
+        preconfig: seededCatalog,
+        certificados_de_prueba: certificadosDePrueba
       };
     } catch (error) {
       await connection.rollback().catch(() => {});

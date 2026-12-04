@@ -18,6 +18,15 @@ nada: añade el gestor, el usuario de prueba, los catálogos genéricos y el org
 demostración con sus puestos y personas; sin él se crea solo la cuenta administradora, y la pantalla pregunta si esa cuenta es también de un usuario (recibe entonces el rol Usuario además del de Administrador; el administrador de ejemplo lo lleva siempre). Todo ocurre
 dentro de **una sola transacción**: si algo falla, no queda medio sembrado.
 
+Con los datos de ejemplo, además, **cada persona creada recibe un certificado de firma de prueba**
+(`preconfig.certificados_de_prueba`): un PKCS#12 autofirmado, con la misma contraseña que las cuentas
+de ejemplo, subido a `deasy-certificates` y marcado como predeterminado. Va **después** del commit,
+porque lo que se sube al almacén no se deshace con un rollback, y no tumba el arranque si falla: la
+respuesta trae cuántos se emitieron y cuántos fallaron, y lo que falte se reemite con
+`npm run seed:certs`. Lo emite `dominios/identidad/services/certificadosDePrueba.js`. Al ser
+autofirmados no cuelgan de ninguna raíz de `signer/trust/`, así que el firmador sólo los acepta con
+«Permitir certificados no validados» activado.
+
 :::
 
 1. **Crea un proceso** llamado «Proceso por defecto» (`processes`). Es el cajón para las tareas que no

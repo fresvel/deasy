@@ -18,8 +18,9 @@
 //
 // LO QUE NO SE CUBRE, y por qué (para que el siguiente sepa dónde va a ciegas):
 //   · La firma REAL (camino feliz de `requestSign` / `batch/start`) exige un PKCS#12 en el almacén y el
-//     microservicio Python por RabbitMQ. El bootstrap NO siembra certificados (`person_certificates`
-//     está vacía), así que `buildSignContext` siempre corta en "Certificado no encontrado".
+//     microservicio Python por RabbitMQ. Desde el 2026-12-04 el bootstrap emite un certificado de
+//     prueba por persona, pero estos casos piden un `certificate_id` que no es del que firma, así que
+//     `buildSignContext` sigue cortando en "Certificado no encontrado".
 //     Consecuencia: los guards POSTERIORES a la búsqueda del certificado —`statAlmacenObject` sobre el
 //     certificado y "Modo de firma inválido"— NO tienen golden.
 //   · `validateSignedDocument` más allá del 400: subiría al spool del almacén y llamaría al firmante.

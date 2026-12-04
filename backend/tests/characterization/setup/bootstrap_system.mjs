@@ -58,6 +58,7 @@ const PRECONFIG = {
   example_units: true,
   example_positions: true,
   example_users: true,
+  certificados_de_prueba: true,
 };
 
 // La fixture asume que `unitPositionId` vive en `unitId` y tiene un cargo concreto.
@@ -134,6 +135,13 @@ async function main() {
     throw new Error(`bootstrap/initialize falló: ${res.status} ${JSON.stringify(res.body)}`);
   }
   console.log("[bootstrap] sistema inicializado:", JSON.stringify(res.body.preconfig));
+  // Cada persona sale con su certificado de prueba. El bootstrap no se cae si alguno falla (la base ya
+  // quedo inicializada), pero la fixture si: con un hueco, cualquier caso de firma mide otra cosa.
+  const certificados = res.body.certificados_de_prueba;
+  console.log("[bootstrap] certificados de prueba:", JSON.stringify(certificados));
+  if (!certificados || certificados.fallidos !== 0 || !(certificados.emitidos > 0)) {
+    throw new Error(`el bootstrap no emitio todos los certificados de prueba: ${JSON.stringify(certificados)}`);
+  }
 
   const { tokenFor } = await import("../lib/auth.mjs");
   await assertFixtureOrgMatches(await tokenFor("admin"));

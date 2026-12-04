@@ -45,6 +45,7 @@ Los usuarios de referencia los crea el bootstrap (`/setup` → «usar datos de e
 
 Las siglas son el slug de la unidad si ya lo es (PREC, DDE, DIVI, TTHH, CAE, EHIC) y, si no, las iniciales de su nombre: `ti`, `si`, `sb` (Salud y Bienestar), `des`, `ftt`, `ne`. El número de puesto, con dos cifras, sólo va cuando el cargo tiene varios puestos en la unidad. La regla está en `correoDeEjemplo` de `backend/services/system/genericCatalog.js`.
 
+- Todas esas personas (las tres y las del organigrama) salen del bootstrap con un **certificado de firma de prueba** autofirmado y predeterminado, de contraseña `Demo1234!` (`preconfig.certificados_de_prueba`, `dominios/identidad/services/certificadosDePrueba.js`). Son autofirmados, así que el firmador sólo los acepta con «Permitir certificados no validados» activado en el modal de firma. Para reemitirlos: `npm run seed:certs -- --force` en el backend.
 - Los marcadores de firma de prueba son fijos y están en dos sitios que van juntos:
   `SystemBootstrapView.vue` y `tests/characterization/setup/bootstrap_system.mjs`.
 - El JWT cambia en cada login y caduca a las 2 h.

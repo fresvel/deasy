@@ -91,6 +91,11 @@ esta página es pública**. Un aviso que sí conviene tener a mano:
 - Los tres entran al espacio de usuario (`/home`, `/perfil`). El router sólo deja fuera a la cuenta
   que únicamente administra: el rol Administrador sin el rol Usuario, que no es el caso del admin de
   ejemplo.
+- Todos, también las personas del organigrama de ejemplo, salen del bootstrap con un certificado de
+  firma de prueba (autofirmado, con la misma contraseña que su cuenta), así que pueden firmar sin
+  subir un `.p12`. Como son autofirmados, ninguna raíz de confianza los respalda: el firmador sólo
+  los acepta con «Permitir certificados no validados» activado en el modal de firma. Para
+  reemitirlos: `npm run seed:certs -- --force` dentro del backend.
 
 ## Editar esta documentación
 

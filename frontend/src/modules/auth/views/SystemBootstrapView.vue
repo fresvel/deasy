@@ -208,7 +208,8 @@ const EXAMPLE_PRECONFIG = {
   term_types: true,
   example_units: true,
   example_positions: true,
-  example_users: true
+  example_users: true,
+  certificados_de_prueba: true
 };
 
 // Lo que la pantalla anuncia que se va a crear.
@@ -220,7 +221,8 @@ const EXAMPLE_ACCOUNTS = [
 const EXAMPLE_CONTENTS = [
   { label: "Catálogos", value: "Todos los tipos de unidad, los cargos y los tipos de periodo, más la relación orgánica entre unidades." },
   { label: "Organigrama", value: "Las unidades de demostración con sus puestos (jefaturas y docentes)." },
-  { label: "Personas", value: "Una por cada puesto del organigrama, con contraseña Demo1234! y su rol de ejecución." }
+  { label: "Personas", value: "Una por cada puesto del organigrama, con contraseña Demo1234! y su rol de ejecución." },
+  { label: "Certificados de firma", value: "Uno de prueba por persona, autofirmado, con contraseña Demo1234!." }
 ];
 
 const useExampleData = ref(false);

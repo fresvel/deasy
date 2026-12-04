@@ -73,6 +73,39 @@ export default class UserCertificateRepository {
     return result.affectedRows > 0;
   }
 
+  // Las personas a las que emitir un certificado de prueba (`services/certificadosDePrueba.js`), con
+  // lo que hace falta para el sujeto del certificado. Sin `todas`, solo quien no tenga NINGUNO.
+  // `persona` acota a una, por cedula o por id.
+  async listarParaCertificadoDePrueba({ todas = false, persona = null } = {}) {
+    this.ensurePool();
+    const params = [];
+    let filtro = ``;
+    if (persona) {
+      // La cedula es varchar y el id int: se acepta cualquiera de los dos como referencia.
+      const comoId = Number(persona);
+      filtro = `WHERE d.numero = ? OR p.id = ?`;
+      params.push(String(persona), Number.isSafeInteger(comoId) && comoId <= 2147483647 ? comoId : 0);
+    }
+    const [rows] = await this.pool.query(
+      `SELECT p.id,
+              d.numero AS cedula,
+              p.first_name,
+              p.last_name,
+              e.direccion AS email,
+              COUNT(pc.id) AS certificate_count
+         FROM persons p
+         LEFT JOIN emails e ON e.person_id = p.id AND e.principal = 1 AND e.is_active = 1
+         LEFT JOIN documentos_identidad d ON d.person_id = p.id AND d.principal = 1 AND d.is_active = 1
+         LEFT JOIN person_certificates pc ON pc.person_id = p.id
+        ${filtro}
+        GROUP BY p.id, d.numero, p.first_name, p.last_name, e.direccion
+        ${todas ? `` : `HAVING COUNT(pc.id) = 0`}
+        ORDER BY p.id`,
+      params
+    );
+    return rows;
+  }
+
   async clearDefaultForPerson(personId) {
     this.ensurePool();
     await this.pool.query(
