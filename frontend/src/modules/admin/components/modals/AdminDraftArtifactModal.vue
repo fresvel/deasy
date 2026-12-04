@@ -260,7 +260,7 @@
               <div class="col-span-4">
                 <label :for="fieldId(`fill-unit-scope-type-${index}`)" class="deasy-form-label">Ubicación</label>
                 <select :id="fieldId(`fill-unit-scope-type-${index}`)" :value="step.unit_scope_type" class="deasy-control deasy-control--select" @change="updateFillStepUbicacion(index, $event.target.value)">
-                  <option value="context_exact" :disabled="!processHasRules">En la misma unidad del entregable{{ processHasRules ? "" : " — requiere reglas" }}</option>
+                  <option value="context_exact" :disabled="!mismaUnidadDisponible">En la misma unidad del entregable{{ mismaUnidadDisponible ? "" : " — requiere reglas" }}</option>
                   <option value="unit_exact">En una unidad específica…</option>
                   <option v-if="!isAdHoc" value="unit_type">En un tipo de unidad…</option>
                 </select>
@@ -418,7 +418,7 @@
                 <div class="col-span-4">
                   <label :for="fieldId(`signer-unit-scope-type-${index}-${si}`)" class="deasy-form-label">Ubicación</label>
                   <select :id="fieldId(`signer-unit-scope-type-${index}-${si}`)" :value="signer.unit_scope_type" class="deasy-control deasy-control--select" @change="updateSignatureUbicacion(index, si, $event.target.value)">
-                    <option value="context_exact" :disabled="!processHasRules">En la misma unidad del entregable{{ processHasRules ? "" : " — requiere reglas" }}</option>
+                    <option value="context_exact" :disabled="!mismaUnidadDisponible">En la misma unidad del entregable{{ mismaUnidadDisponible ? "" : " — requiere reglas" }}</option>
                     <option value="unit_exact">En una unidad específica…</option>
                     <option v-if="!isAdHoc" value="unit_type">En un tipo de unidad…</option>
                   </select>
@@ -926,7 +926,7 @@ const updateFillStepWho = (index, value) => {
     patchFillStep(index, subidaInicial(relationTypeOptions.value));
     return;
   }
-  const scopeType = processHasRules.value ? "context_exact" : "unit_exact";
+  const scopeType = mismaUnidadDisponible.value ? "context_exact" : "unit_exact";
   // Se primero la ubicación: al entrar a "por cargo" se limpia el cargo (se ofrecerá según la ubicación).
   patchFillStep(index, {
     resolver_type: "cargo_in_scope",
@@ -1019,7 +1019,7 @@ const fillStepCargoReady = (step) => {
   const scope = String(step?.unit_scope_type || "");
   if (scope === "unit_exact") return Boolean(step?.unit_id);
   if (scope === "unit_type") return Boolean(step?.unit_type_id);
-  return processHasRules.value;
+  return mismaUnidadDisponible.value;
 };
 const fillStepCargoOptions = (step) => {
   const key = fillStepCargoKey(step);
@@ -1064,7 +1064,7 @@ const ensureResolvableCargosLoaded = () => {
     const signers = Array.isArray(step?.signers) && step.signers.length ? step.signers : [step];
     for (const signer of signers) considerScopeObject(signer);
   }
-  if (needsCtx && processHasRules.value) loadResolvableCargos({});
+  if (needsCtx && mismaUnidadDisponible.value) loadResolvableCargos({});
 };
 
 // Ámbito resoluble del proceso vinculado (sus reglas objetivo): habilita los ámbitos de contexto y
@@ -1088,9 +1088,18 @@ const loadProcessScope = async (definitionId) => {
 };
 watch(() => props.draftArtifactForm.process_definition_id, (id) => { loadProcessScope(id); }, { immediate: true });
 const processHasRules = computed(() => Boolean(processScope.value?.has_rules));
+// «EN LA MISMA UNIDAD DEL ENTREGABLE» SE PUEDE ELEGIR con reglas en el proceso vinculado O, sin
+// proceso, en una plantilla que ya existe (D-29): la edición sabe en qué líneas está y el servidor
+// lista sus cargos por `edicion_id`. Hasta el 2026-12-04 las seis guardas de abajo miraban sólo
+// `processHasRules`, así que la petición de F25.P5.T15 existía y ningún camino de la pantalla la
+// disparaba: la opción salía deshabilitada («requiere reglas») y el desplegable de cargo, también.
+const mismaUnidadDisponible = computed(() =>
+  processHasRules.value
+  || (!props.draftArtifactForm.process_definition_id && Boolean(props.draftArtifactEditId))
+);
 // Precarga los cargos resolubles de los pasos por cargo (al abrir/editar o cuando llega el alcance). Va aquí
 // para que processHasRules ya esté declarado al ejecutarse de inmediato.
-watch([fillSteps, processHasRules], ensureResolvableCargosLoaded, { immediate: true });
+watch([fillSteps, mismaUnidadDisponible], ensureResolvableCargosLoaded, { immediate: true });
 
 // ── Flujo de firmas ── Mismo modelo que entrega (resolver "Quién firma"). Sin anclas: el hueco del token
 // lo acuña el convertidor de la receta, uno por FIRMANTE.
@@ -1196,7 +1205,7 @@ const updateSignatureWho = (index, si, value) => {
     patchSignatureSigner(index, si, subidaInicial(relationTypeOptions.value));
     return;
   }
-  const scopeType = processHasRules.value ? "context_exact" : "unit_exact";
+  const scopeType = mismaUnidadDisponible.value ? "context_exact" : "unit_exact";
   patchSignatureSigner(index, si, { resolver_type: "cargo_in_scope", unit_scope_type: scopeType, ...SIN_CARGO, person_id: null, ...SIN_SUBIDA });
   if (scopeType === "context_exact") loadResolvableCargos({});
 };
