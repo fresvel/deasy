@@ -39,7 +39,7 @@ import { normalize } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { cleanupDraftArtifactByCode, findDeliverableByCode, versionVigenteDeLaLinea, esBorradorDeLaLineaDe, closeDb } from "../lib/db.mjs";
-import { FIXTURE, USERS } from "../config.mjs";
+import { FIXTURE } from "../config.mjs";
 
 const SUITE = "artifact_draft";
 
@@ -87,7 +87,6 @@ let destino = String(FIXTURE.definitionId);
 
 const draftForm = (overrides = {}) => ({
   display_name: NAMES.happy,
-  owner_cedula: USERS.admin.cedula,
   process_definition_id: destino,
   fill_workflow: FILL_WORKFLOW,
   pdf_file: REFERENCE_PDF,
@@ -118,11 +117,8 @@ test("POST draft sin nombre -> contrato de error", async () => {
   matchSnapshot(SUITE, "error_sin_nombre", { status: res.status, body: normalize(res.body) });
 });
 
-test("POST draft sin cedula del propietario -> contrato de error", async () => {
-  const token = await tokenFor("admin");
-  const res = await post(DRAFT_PATH, { token, form: draftForm({ owner_cedula: "" }) });
-  matchSnapshot(SUITE, "error_sin_cedula", { status: res.status, body: normalize(res.body) });
-});
+// AQUI SE CARACTERIZABA «sin cedula del propietario -> error». Se fue el 2026-12-04 (D-40): una
+// plantilla institucional no tiene dueño, asi que /admin ya no lo manda y el servidor no lo pide.
 
 test("POST draft sin proceso destino -> contrato de error", async () => {
   const token = await tokenFor("admin");

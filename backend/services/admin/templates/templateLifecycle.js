@@ -466,14 +466,20 @@ export default class TemplateLifecycleService {
     const srcId = Number(sourceArtifactId);
     const defId = Number(definitionId);
     const [srcRows] = await this.pool.query(
-      `SELECT ta.*, d.code AS template_code, d.display_name, d.description, d.template_scope,
-              d.owner_person_id
+      `SELECT ta.*, d.code AS template_code, d.display_name, d.description, d.template_scope
          FROM ediciones ta LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
         WHERE ta.id = ? LIMIT 1`,
       [srcId]
     );
     const src = srcRows?.[0];
     if (!src) throw new Error("La versión de origen no existe.");
+    // La copia nace para colgar de una configuracion, o sea institucional: sin dueño ni proceso
+    // propio (D-40). Una plantilla personal no puede estar detras de un vinculo
+    // (`trg_vinculo_solo_formato_oficial`), y pasarla a institucional es otra decision; se dice
+    // aqui, antes de copiar nada al almacen, en vez de dejar que lo rechace la base a medias.
+    if (String(src.template_scope || "official") !== "official") {
+      throw new Error("Una plantilla personal no se puede llevar a una configuración.");
+    }
     // EL PROCESO SALE DE LA LINEA (frente 25, P22): la configuracion llevaba su copia.
     const [defRows] = await this.pool.query(
       `SELECT lin.process_id
@@ -499,9 +505,9 @@ export default class TemplateLifecycleService {
     // (frente 23, F1.2 — 2026-10-04): lo dice el vínculo que esta misma operación re-apunta.
     const [delivIns] = await this.pool.query(
       `INSERT INTO catalogo_documental
-         (code, display_name, description, template_scope, owner_person_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [code, src.display_name, src.description, src.template_scope || "official", src.owner_person_id]
+         (code, display_name, description, template_scope)
+       VALUES (?, ?, ?, 'official')`,
+      [code, src.display_name, src.description]
     );
     const newDeliverableId = Number(delivIns.insertId);
 
@@ -813,6 +819,11 @@ export default class TemplateLifecycleService {
 
   // Resuelve el propietario del borrador: su id de persona, y `ownerRef`, que es el SEGMENTO DE RUTA.
   //
+  // SOLO LA PLANTILLA PERSONAL TIENE DUEÑO (D-40, frente 25 — 2026-12-04). Una institucional no es
+  // de nadie: hasta ese dia este metodo le ponia como dueño a quien la creaba en /admin, y la base
+  // ya no lo admite (`ck_catalogo_documental_personal_con_dueno_y_proceso`). Para `official`
+  // devuelve vacio sin consultar nada.
+  //
   // ⚠️ `ownerRef` ES EL ID DE LA PERSONA desde el 2026-08-27, no su cedula. Cambio al abrir el modelo
   // a pasaportes: un documento de identidad puede cambiar -un pasaporte se renueva, un extranjero se
   // nacionaliza- y usarlo de direccion de los ficheros le pierde los borradores a su dueño. En
@@ -823,7 +834,15 @@ export default class TemplateLifecycleService {
   //
   // Precedencia: la persona pedida explicitamente gana; si no, la del artifact existente; y como
   // ultimo recurso se busca por cedula.
-  async _resolveDraftOwner({ ownerCedula = "", requestedOwnerPersonId = null, existingArtifact = null } = {}) {
+  async _resolveDraftOwner({
+    templateScope = "official",
+    ownerCedula = "",
+    requestedOwnerPersonId = null,
+    existingArtifact = null
+  } = {}) {
+    if (templateScope !== "ad_hoc") {
+      return { ownerRef: "", ownerPersonId: null };
+    }
     const cedulaBuscada = String(ownerCedula || "").trim();
     let ownerPersonId = normalizeNumericId(existingArtifact?.owner_person_id);
 
@@ -1258,7 +1277,8 @@ export default class TemplateLifecycleService {
     if (!displayName) {
       throw new Error("Ingresa el nombre del artifact borrador.");
     }
-    if (!ownerCedula && !isEdit) {
+    // El dueño solo se pide para una plantilla personal: una institucional no lo tiene (D-40).
+    if (!ownerCedula && !isEdit && String(data.template_scope || "").trim() === "ad_hoc") {
       throw new Error("No se pudo inferir la cedula del usuario actual para crear el borrador.");
     }
 
@@ -1397,7 +1417,10 @@ export default class TemplateLifecycleService {
       existingAvailableFormats
     } = await this._resolveDraftRequest(artifactId, data, files);
 
+    const requestedTemplateScope = String(data.template_scope || existingArtifact?.template_scope || "official").trim();
+    const templateScope = requestedTemplateScope === "ad_hoc" ? "ad_hoc" : "official";
     const { ownerRef, ownerPersonId } = await this._resolveDraftOwner({
+      templateScope,
       ownerCedula,
       requestedOwnerPersonId,
       existingArtifact
@@ -1406,8 +1429,6 @@ export default class TemplateLifecycleService {
     const templateCode = String(existingArtifact?.template_code || `draft_${baseSlug}`).slice(0, 180);
     const storageVersion = existingArtifact?.storage_version || await this._getNextStorageVersionForTemplateCode(templateCode);
     const bucket = ALMACEN_TEMPLATES_BUCKET;
-    const requestedTemplateScope = String(data.template_scope || existingArtifact?.template_scope || "official").trim();
-    const templateScope = requestedTemplateScope === "ad_hoc" ? "ad_hoc" : "official";
     const adHocToken = sanitizeStorageSegment(data.task_item_id || data.draft_token || randomUUID(), "draft");
     // 'official' (de proceso) vive en un repo distinto del de usuarios; 'ad_hoc' (de usuario) bajo Users/.
     const defaultBaseObjectPrefix = templateScope === "ad_hoc"

@@ -623,8 +623,12 @@
     "owner_process_id": {
       "motivo": "FRENTE 23 (F1.2, 2026-10-04) · columna RETIRADA de `catalogo_documental`. Las tres paginas la nombran para contar que murio y por que: ninguna de las 33 consultas que leen la tabla la seleccionaba, y su unico lector era el guardia `assertDeliverableBelongsToConfigLine`, que comparaba la copia con el vinculo. A que linea sirve un entregable se deriva hoy de `vinculos`.",
       "paginas": [
+        "confusiones.md",
         "datos/modos-y-plantillas.md",
-        "modelo/entregable-y-ediciones.md"
+        "modelo/entregable-y-ediciones.md",
+        "modelo/mapa-con-campos.md",
+        "modelo/vinculo.md",
+        "referencia/campos-proceso-documento.md"
       ]
     },
     "owner_variation_key": {

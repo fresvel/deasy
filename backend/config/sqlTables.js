@@ -950,6 +950,9 @@ export const SQL_TABLES = [
       // decia que este era su sitio.
       { name: "generador_id", label: "Generador", type: "number", readOnly: true },
       { name: "owner_person_id", label: "Persona propietaria", type: "number", readOnly: true },
+      // Solo lo lleva la plantilla personal, junto a su dueño (D-40): una institucional pertenece al
+      // proceso que digan sus vinculos.
+      { name: "owner_process_id", label: "Proceso de la plantilla personal", type: "number", readOnly: true },
       { name: "template_code", label: "Codigo", type: "text", required: true },
       { name: "display_name", label: "Nombre", type: "text", required: true },
       { name: "description", label: "Descripcion", type: "textarea" },

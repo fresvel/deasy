@@ -309,7 +309,8 @@ export default class SqlAdminService {
       display_name: "d.display_name",
       description: "d.description",
       template_scope: "d.template_scope",
-      owner_person_id: "d.owner_person_id"
+      owner_person_id: "d.owner_person_id",
+      owner_process_id: "d.owner_process_id"
     };
     // `template_seed_id` estaba en esa lista y ya no: desde el frente 23 (F3.2) quien produce el PDF
     // es `ediciones.generador_id`, columna FISICA de esta tabla. La fachada que lo traia por
@@ -530,7 +531,7 @@ export default class SqlAdminService {
                 ta.available_formats, ta.generador_id, ta.content_hash,
                 ta.parent_version_id, ta.catalogo_documental_id, ta.created_at,
                 d.code AS template_code, d.display_name, d.description, d.template_scope,
-                d.owner_person_id
+                d.owner_person_id, d.owner_process_id
            FROM ediciones ta
            LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
           WHERE ta.id = ? LIMIT 1`,

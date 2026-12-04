@@ -90,7 +90,9 @@ otro, porque la vigencia y el linaje son de la línea entera.
 **La simetría ya no depende de que alguien se acuerde**: tres pruebas de
 `backend/database/postgres_schema.test.js` comprueban que el formato no declare ninguna columna que
 apunte a la obligación, que la obligación no declare ninguna que apunte al papel, y que el puente
-siga uniendo versiones y no identidades.
+siga uniendo versiones y no identidades. La única columna de proceso que el formato lleva es
+`owner_process_id`, y sólo la llena el formato personal, que no tiene vínculo: en uno oficial el
+`CHECK` la obliga a estar vacía.
 
 :::
 
@@ -109,7 +111,12 @@ documento cuyo papel es de alguien, que puede cambiarlo, versionarlo o perder el
 **Son dos disparadores y hacen falta los dos**, porque con uno solo la prohibición se rodea en dos
 pasos: crear el formato como oficial, vincularlo, y después cambiarlo a personal — una escritura que
 no toca esta tabla. Así que `trg_formato_vinculado_sigue_oficial` cierra el otro lado: un formato ya
-vinculado **no puede volverse personal** sin desvincularlo primero. Uno sin vínculos sí puede.
+vinculado **no puede volverse personal** sin desvincularlo primero. Uno sin vínculos sí puede, y
+entonces tiene que recibir en la misma escritura su dueño y su proceso: un formato personal los
+lleva siempre en su propia fila (`owner_person_id` y `owner_process_id`), y uno oficial nunca.
+
+**Con eso el vínculo dice una sola cosa** desde el 2026-12-04: «la institución exige este formato al
+lanzar». Que un formato personal pertenezca a un proceso ya no pasa por aquí.
 
 **No lo cubre el disparador de arriba**, y no es un olvido suyo: ése compara el **proceso**, no de
 quién es el formato. Son dos garantías independientes sobre la misma tabla. Hasta esa fecha la combinación

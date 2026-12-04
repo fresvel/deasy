@@ -30,7 +30,7 @@ import { normalize } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { cleanupDraftArtifactByCode, closeDb } from "../lib/db.mjs";
-import { FIXTURE, USERS } from "../config.mjs";
+import { FIXTURE } from "../config.mjs";
 
 const SUITE = "template_lifecycle";
 
@@ -130,7 +130,6 @@ test("POST draft vinculado al borrador de configuración -> segundo entregable e
     token,
     form: {
       display_name: COLADO.name,
-      owner_cedula: USERS.admin.cedula,
       process_definition_id: String(guided.configDraftId),
       fill_workflow: FILL_WORKFLOW,
       pdf_file: REFERENCE_PDF,

@@ -10,7 +10,6 @@ export function useAdminDraftArtifactFlow({
   draftArtifactForm,
   draftArtifactExistingFiles,
   draftArtifactFiles,
-  currentLoggedUser,
   fetchRows,
   showFeedbackToast,
   normalizeAvailableFormats,
@@ -172,16 +171,8 @@ export function useAdminDraftArtifactFlow({
     draftArtifactError.value = "";
     const isEditingDraft = Boolean(draftArtifactEditId.value);
     try {
-      const ownerCedula = currentLoggedUser.value?.cedula ? String(currentLoggedUser.value.cedula).trim() : "";
-      const ownerPersonId = currentLoggedUser.value?.id ? String(currentLoggedUser.value.id).trim() : "";
-      if (!ownerCedula) {
-        throw new Error("No se pudo inferir la cedula del usuario logueado.");
-      }
+      // Sin dueño: desde /admin sólo se crean plantillas institucionales, que no son de nadie (D-40).
       const form = new FormData();
-      form.append("owner_cedula", ownerCedula);
-      if (ownerPersonId) {
-        form.append("owner_person_id", ownerPersonId);
-      }
       form.append("display_name", draftArtifactForm.value.display_name || "");
       form.append("description", draftArtifactForm.value.description || "");
       form.append("template_scope", draftArtifactForm.value.template_scope || "official");

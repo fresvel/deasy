@@ -312,6 +312,7 @@
       "is_active",
       "lifecycle_state",
       "owner_person_id",
+      "owner_process_id",
       "parent_version_id",
       "storage_version",
       "template_code",

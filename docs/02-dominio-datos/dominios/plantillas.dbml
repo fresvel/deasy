@@ -23,6 +23,7 @@ Table "catalogo_documental" {
   "description" varchar(255)
   "template_scope" text [not null, check: `template_scope = ANY (ARRAY['official'::text, 'ad_hoc'::text])`, default: 'official']
   "owner_person_id" int4
+  "owner_process_id" int4 [note: '''El proceso al que pertenece una plantilla PERSONAL, junto a su dueño (`owner_person_id`). Solo la lleva la personal, que no puede tener vinculo; una institucional la tiene vacia y su proceso lo dicen sus vinculos. Lo impone el CHECK de la tabla. No es la columna del mismo nombre que se retiro en el frente 23: aquella la llevaban todas y repetia al vinculo.''']
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Note: '''El ENTREGABLE como identidad estable (el \'libro\'). Sus versiones son `ediciones` (las \'ediciones\'): la identidad vive aquí y sólo aquí.'''
@@ -110,6 +111,7 @@ Ref "fk_pasos_declarados_edicion":"ediciones"."id" ?<? "pasos_declarados"."edici
 
 // ── Relaciones con otros dominios (no se dibujan aquí) ──
 //   persons -> catalogo_documental   [identidad]
+//   processes -> catalogo_documental   [procesos]
 //   ediciones -> document_versions   [tareas]
 //   cargos -> participantes_declarados   [identidad]
 //   persons -> participantes_declarados   [identidad]

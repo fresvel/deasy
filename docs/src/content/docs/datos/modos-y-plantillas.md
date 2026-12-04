@@ -34,7 +34,7 @@ El criterio que los mató, y que conviene tener presente al añadir cualquier co
 %% diagrama 09 — plantillas: el generador, el libro (catalogo_documental) y sus ediciones
 flowchart TD
     GEN["generadores_de_documento<br/>(quien produce el PDF: un servicio,<br/>destino; nace vacío)"]
-    DEL["catalogo_documental — EL LIBRO<br/>code UNIQUE, display_name, description,<br/>template_scope (official / ad_hoc), owner_person_id"]
+    DEL["catalogo_documental — EL LIBRO<br/>code UNIQUE, display_name, description,<br/>template_scope (official / ad_hoc),<br/>owner_person_id y owner_process_id (solo si es personal)"]
     ART["ediciones — LA EDICION<br/>storage_version, lifecycle_state, base_object_prefix,<br/>available_formats, generador_id, content_hash,<br/>parent_version_id (autorreferencial = linaje)"]
 
     DEL -->|"1:N"| ART
@@ -43,7 +43,7 @@ flowchart TD
 
 Con UNIQUE sobre `(catalogo_documental_id, storage_version)`. El esquema lleva comentarios explícitos: la identidad, el scope y la persona propietaria viven en `catalogo_documental`; `ediciones` guarda el estado, el almacenamiento y **quién produce el PDF** de cada versión.
 
-**El proceso propietario no vive en ninguna de las dos** desde el 2026-10-04: a qué línea sirve una edición lo dice su **vínculo** en `vinculos`. `catalogo_documental` tuvo dos columnas con ese dato copiado —`owner_process_id` y `owner_variation_key`— y se retiraron junto con el guardia que las comparaba con el vínculo, que era su único lector. Lo que la base impone hoy es que el formato **no cruce de proceso** —`trg_vinculo_formato_un_proceso`, que no se puede saltar ni el clon, ni los scripts, ni un `INSERT` a mano—. La regla llegó a decir «a una sola línea» y se retiró el 2026-10-12 porque rompía la simetría de las dos identidades; está contado en [el vínculo](/modelo/vinculo/).
+**El proceso de una plantilla institucional no vive en ninguna de las dos** desde el 2026-10-04: a qué línea sirve una edición lo dice su **vínculo** en `vinculos`. La plantilla personal es la excepción: no puede tener vínculo, así que lleva su proceso en `owner_process_id` junto a su dueño, y un `CHECK` impone que las dos columnas estén llenas en una personal y vacías en una institucional (2026-12-04). `catalogo_documental` tuvo dos columnas con ese dato copiado —`owner_process_id` y `owner_variation_key`— y se retiraron junto con el guardia que las comparaba con el vínculo, que era su único lector. Lo que la base impone hoy es que el formato **no cruce de proceso** —`trg_vinculo_formato_un_proceso`, que no se puede saltar ni el clon, ni los scripts, ni un `INSERT` a mano—. La regla llegó a decir «a una sola línea» y se retiró el 2026-10-12 porque rompía la simetría de las dos identidades; está contado en [el vínculo](/modelo/vinculo/).
 
 :::note[El catálogo de generadores nace vacío]
 

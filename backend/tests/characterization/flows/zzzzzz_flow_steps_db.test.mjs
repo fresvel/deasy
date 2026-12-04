@@ -99,7 +99,7 @@ import { normalize } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { query, cleanupDraftArtifactByCode, versionVigenteDeLaLinea, closeDb } from "../lib/db.mjs";
-import { FIXTURE, USERS } from "../config.mjs";
+import { FIXTURE } from "../config.mjs";
 
 const SUITE = "flow_steps_db";
 
@@ -396,7 +396,6 @@ test("autoría · POST draft con flujo de ENTREGA y de FIRMA -> 200", async () =
     token,
     form: {
       display_name: AUTHORED_NAME,
-      owner_cedula: USERS.admin.cedula,
       // La vigente de la línea: el servidor cuelga la plantilla de su borrador de trabajo.
       process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.definitionId)),
       fill_workflow: fillWorkflow,

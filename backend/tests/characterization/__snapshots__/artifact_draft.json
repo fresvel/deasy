@@ -21,7 +21,7 @@
       "generador_id": null,
       "id": "<normalized>",
       "is_active": 1,
-      "owner_person_id": 1,
+      "owner_person_id": null,
       "storage_version": "1.0.0",
       "template_code": "draft_zzz-char-draft",
       "template_scope": "official"
@@ -50,7 +50,7 @@
       "generador_id": null,
       "id": "<normalized>",
       "is_active": 1,
-      "owner_person_id": 1,
+      "owner_person_id": null,
       "storage_version": "1.0.0",
       "template_code": "draft_zzz-char-draft",
       "template_scope": "official"
@@ -66,12 +66,6 @@
     "status": 400,
     "body": {
       "message": "Esta plantilla está publicada (inmutable). Crea una nueva versión para editarla."
-    }
-  },
-  "error_sin_cedula": {
-    "status": 400,
-    "body": {
-      "message": "No se pudo inferir la cedula del usuario actual para crear el borrador."
     }
   },
   "error_sin_documento": {
@@ -122,7 +116,7 @@
       "generador_id": null,
       "id": "<normalized>",
       "is_active": 1,
-      "owner_person_id": 1,
+      "owner_person_id": null,
       "storage_version": "1.0.0",
       "template_code": "draft_zzz-char-routed",
       "template_scope": "official"

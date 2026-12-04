@@ -11,8 +11,8 @@ metáfora y la sostengo toda la página.
 
 Un **entregable** (`catalogo_documental`) es el *título del libro*: «Informe de Gestión Docente». Es la
 identidad de la cosa que hay que producir. No tiene formato, ni campos, ni maqueta — solo nombre
-(`code`, `display_name`, `description`) y, si es un entregable personal, quién lo creó
-(`owner_person_id`). **Quién produce su PDF no se guarda aquí**: desde el 2026-10-04 cuelga de la
+(`code`, `display_name`, `description`) y, si es un entregable personal, de quién es y a qué proceso
+pertenece (`owner_person_id` y `owner_process_id`). **Quién produce su PDF no se guarda aquí**: desde el 2026-10-04 cuelga de la
 **edición** (`ediciones.generador_id`), que puede quedar vacío.
 
 **A qué línea de proceso sirve no está escrito aquí**, y desde el 2026-10-04 tampoco en ninguna otra
@@ -22,6 +22,12 @@ configuración está enlazada, y la configuración sabe su proceso y su variaci�
 `owner_variation_key`—; ninguna de las 33 consultas que leen la tabla las seleccionaba, y su único
 lector en todo el sistema era un guardia que comprobaba que coincidieran con el vínculo. Se
 retiraron las tres cosas.
+
+**La excepción es el entregable personal, y es la única.** Como no puede tener vínculo, su proceso
+no se puede derivar de ninguno: lo lleva escrito en `owner_process_id`, que volvió el 2026-12-04 con
+otro significado. La columna retirada la llevaban todos los entregables y repetía al vínculo; ésta
+la lleva sólo el que no tiene vínculo, así que no hay nada que pueda contradecirla. Está contado
+más abajo, en [el ámbito](#el-ámbito-oficial-o-personal).
 
 Lo que la base impone hoy en lugar de ese guardia es más flojo, y a propósito: **un entregable no
 cruza de PROCESO**, con el disparador `trg_vinculo_formato_un_proceso`, explicado en
@@ -106,8 +112,19 @@ tenga al menos un paso de entrega declarado en su recorrido, y si no lo tiene la
 ## El ámbito: oficial o personal
 
 Un entregable declara en `template_scope` si es **oficial** (`official`) —de la institución— o
-**personal** (`ad_hoc`), creado por alguien para su propio uso, y entonces `owner_person_id` dice
-quién.
+**personal** (`ad_hoc`), creado por alguien para su propio uso.
+
+**Un entregable personal tiene siempre dueño y proceso; uno oficial, ninguno de los dos.** El
+personal nace perteneciendo a una persona (`owner_person_id`) y a un proceso (`owner_process_id`),
+y así se puede volver a usar en otro encargo de ese mismo proceso; un encargo que no extiende
+ningún proceso usa el «Proceso por defecto». El oficial no es de nadie, y su proceso lo dicen sus
+vínculos. Lo impone un `CHECK` de la tabla, `ck_catalogo_documental_personal_con_dueno_y_proceso`,
+desde el 2026-12-04: hasta ese día nada relacionaba las columnas, y la pantalla de plantillas de
+`/admin` guardaba como dueño de cada plantilla institucional a quien la creaba. Ya no lo envía, y
+el servidor no lo escribe.
+
+`owner_process_id` apunta al **proceso** y no a una versión de configuración, porque la pertenencia
+de una plantilla personal sobrevive a las versiones.
 
 **Y desde el 2026-10-11 el ámbito decide algo más: un entregable personal NO puede estar vinculado a
 una configuración de proceso.** Lo impiden dos disparadores —uno en `vinculos` y otro aquí, para que
@@ -203,7 +220,8 @@ generador, y el botón «Sincronizar generadores». El paquete queda en
 erDiagram
   catalogo_documental ||--o{ ediciones : "tiene ediciones"
   generadores_de_documento ||--o{ ediciones : "produce el PDF de"
-  persons ||--o{ catalogo_documental : "autor si es personal"
+  persons ||--o{ catalogo_documental : "dueño si es personal"
+  processes ||--o{ catalogo_documental : "proceso si es personal"
   ediciones ||--o{ ediciones : "desciende de"
 
   catalogo_documental {
@@ -213,6 +231,7 @@ erDiagram
     varchar description
     text template_scope "official, ad_hoc"
     int owner_person_id FK "solo si es personal"
+    int owner_process_id FK "solo si es personal"
     timestamp created_at
   }
   ediciones {

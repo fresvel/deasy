@@ -1835,21 +1835,6 @@ const allProcessDefinitionActivationRequirementsMet = computed(() =>
   processDefinitionActivationHasActiveTriggers.value
   && processDefinitionActivationHasActiveArtifacts.value
 );
-const currentLoggedUser = computed(() => {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  try {
-    const stored = localStorage.getItem("user");
-    if (!stored) {
-      return null;
-    }
-    const parsed = JSON.parse(stored);
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch {
-    return null;
-  }
-});
 const hasUnitPositionFilters = computed(() =>
   Boolean(
     unitPositionFilters.value.unit_type_id
@@ -2478,7 +2463,6 @@ const {
   draftArtifactForm,
   draftArtifactExistingFiles,
   draftArtifactFiles,
-  currentLoggedUser,
   fetchRows: (...args) => fetchRows(...args),
   showFeedbackToast,
   normalizeAvailableFormats,

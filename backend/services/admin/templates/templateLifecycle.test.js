@@ -380,3 +380,87 @@ test("un segmento con punto pero sin extensión al final NO cuenta", () => {
   // `main.tex.j2/` es un directorio aunque su nombre lleve puntos.
   assert.equal(esClaveDeFichero("System/tpl/1.0.0/template/main.tex.j2/"), false);
 });
+
+// --- EL DUEÑO ES SOLO DE LA PLANTILLA PERSONAL (D-40, frente 25 — 2026-12-04) --------------------
+//
+// La base rechaza una plantilla institucional con dueño
+// (`ck_catalogo_documental_personal_con_dueno_y_proceso`). Hasta ese dia el cliente de /admin
+// mandaba como dueño a quien la creaba y estos dos escritores lo guardaban.
+
+test("una plantilla institucional no resuelve dueño aunque la peticion lo traiga", async () => {
+  const consultas = [];
+  const service = new TemplateLifecycleService(
+    { query: async (sql) => { consultas.push(sql); return [[]]; } },
+    { getByKeys: async () => { consultas.push("getByKeys"); return { id: 1 }; } }
+  );
+
+  const dueno = await service._resolveDraftOwner({
+    templateScope: "official",
+    ownerCedula: "1234567897",
+    requestedOwnerPersonId: 1,
+    existingArtifact: { owner_person_id: 9 },
+  });
+
+  assert.deepEqual(dueno, { ownerRef: "", ownerPersonId: null });
+  assert.deepEqual(consultas, [], "para una institucional no hay nada que buscar");
+});
+
+test("una plantilla personal si resuelve a su dueño", async () => {
+  const service = new TemplateLifecycleService(
+    { query: async () => [[]] },
+    { getByKeys: async () => ({ id: 4 }) }
+  );
+
+  const dueno = await service._resolveDraftOwner({ templateScope: "ad_hoc", requestedOwnerPersonId: 4 });
+
+  assert.deepEqual(dueno, { ownerRef: "4", ownerPersonId: 4 });
+});
+
+test("la copia para una configuracion nace institucional y sin dueño", async () => {
+  const inserts = [];
+  const pool = {
+    query: async (sql, params) => {
+      const texto = String(sql).replace(/\s+/g, " ").trim();
+      if (/FROM ediciones ta LEFT JOIN catalogo_documental/i.test(texto)) {
+        return [[{ id: 3, template_code: "informe", display_name: "Informe", description: null, template_scope: "official" }]];
+      }
+      if (/^INSERT INTO catalogo_documental/i.test(texto)) {
+        inserts.push({ texto, params });
+        // Se corta aqui: lo que sigue es almacen y vinculo, que no son de esta prueba.
+        throw new Error("corte de la prueba");
+      }
+      if (/FROM process_definition_versions/i.test(texto)) return [[{ process_id: 2 }]];
+      if (/FROM processes/i.test(texto)) return [[{ slug: "titulacion" }]];
+      return [[]];
+    },
+  };
+  const service = new TemplateLifecycleService(pool, {});
+
+  await assert.rejects(service.forkDeliverableForConfig({ sourceArtifactId: 3, definitionId: 8 }), /corte de la prueba/);
+
+  assert.equal(inserts.length, 1);
+  assert.doesNotMatch(inserts[0].texto, /owner_person_id|owner_process_id/);
+  assert.match(inserts[0].texto, /VALUES \(\?, \?, \?, 'official'\)/);
+  assert.deepEqual(inserts[0].params, ["informe__titulacion", "Informe", null]);
+});
+
+test("una plantilla personal no se copia a una configuracion", async () => {
+  const sentencias = [];
+  const pool = {
+    query: async (sql) => {
+      const texto = String(sql).replace(/\s+/g, " ").trim();
+      sentencias.push(texto);
+      if (/FROM ediciones ta LEFT JOIN catalogo_documental/i.test(texto)) {
+        return [[{ id: 3, template_code: "mio", display_name: "Mio", template_scope: "ad_hoc" }]];
+      }
+      return [[]];
+    },
+  };
+  const service = new TemplateLifecycleService(pool, {});
+
+  await assert.rejects(
+    service.forkDeliverableForConfig({ sourceArtifactId: 3, definitionId: 8 }),
+    /Una plantilla personal no se puede llevar a una configuración/
+  );
+  assert.equal(sentencias.length, 1, "se rechaza antes de leer la configuracion o tocar el almacen");
+});

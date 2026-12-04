@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 390 columnas · 106 claves ajenas · 10 diagramas.**
+**43 tablas · 391 columnas · 107 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -351,15 +351,15 @@ erDiagram
 ```
 
 <details>
-<summary>Llegan 8 claves ajenas desde otros diagramas</summary>
+<summary>Llegan 9 claves ajenas desde otros diagramas</summary>
 
-`chat_conversations.process_id` → `processes` · `chat_conversations.scope_current_definition_id` → `process_definition_versions` · `chat_conversations.scope_origin_definition_id` → `process_definition_versions` · `chat_conversations.scope_process_id` → `processes` · `process_definition_period_types.process_definition_id` → `process_definition_versions` · `process_runs.process_definition_id` → `process_definition_versions` · `tasks.process_definition_id` → `process_definition_versions` · `vinculos.process_definition_id` → `process_definition_versions`
+`catalogo_documental.owner_process_id` → `processes` · `chat_conversations.process_id` → `processes` · `chat_conversations.scope_current_definition_id` → `process_definition_versions` · `chat_conversations.scope_origin_definition_id` → `process_definition_versions` · `chat_conversations.scope_process_id` → `processes` · `process_definition_period_types.process_definition_id` → `process_definition_versions` · `process_runs.process_definition_id` → `process_definition_versions` · `tasks.process_definition_id` → `process_definition_versions` · `vinculos.process_definition_id` → `process_definition_versions`
 
 </details>
 
 ## Lo que se declara (2 de 2)
 
-**6 tablas** · 44 columnas · 8 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, que salen como caja vacía.
+**6 tablas** · 45 columnas · 9 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, `processes`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -387,6 +387,7 @@ erDiagram
     varchar description
     text template_scope
     int owner_person_id FK
+    int owner_process_id FK
     timestamp created_at
   }
   ediciones {
@@ -421,6 +422,7 @@ erDiagram
     timestamp created_at
   }
   persons |o--o{ catalogo_documental : "owner_person_id"
+  processes |o--o{ catalogo_documental : "owner_process_id"
   catalogo_documental ||--o{ ediciones : "catalogo_documental_id"
   generadores_de_documento |o--o{ ediciones : "generador_id"
   ediciones |o--o{ ediciones : "parent_version_id"

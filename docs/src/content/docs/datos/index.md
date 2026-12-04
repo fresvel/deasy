@@ -38,7 +38,7 @@ fecha lo usa.
 
 | **Tabla** | **Que es** | **Se llamaba** |
 |:---|:---|:---|
-| `catalogo_documental` | El entregable como **tipo**: su identidad institucional y su codigo. *No es un archivo*, y desde el 2026-10-04 tampoco lleva escrito a que linea de proceso sirve: eso lo dice su vinculo. | `deliverables` |
+| `catalogo_documental` | El entregable como **tipo**: su identidad institucional y su codigo. *No es un archivo*, y desde el 2026-10-04 tampoco lleva escrito a que linea de proceso sirve: eso lo dice su vinculo. La plantilla personal, que no tiene vinculo, lleva en su fila su dueño y su proceso. | `deliverables` |
 | `ediciones` | Una **edicion** de ese tipo, con sus ficheros en el almacén y su ciclo de vida (`draft` / `published` / `retired`). | `template_artifacts`, que el codigo abreviaba `artifact` |
 | `vinculos` | El **vinculo** entre una configuracion de proceso y una edicion. **Aqui vive `item_mode`**: por eso la misma edicion puede emitirse de tres maneras segun a que proceso este enlazada. | `process_definition_templates` |
 | `task_items` | La **instancia con dueno**: lo que una persona concreta tiene que entregar. Es la tarjeta que el usuario ve en su Home. | — |

@@ -348,14 +348,37 @@ test("las cuatro nacen en el esquema de su dominio", () => {
 // Lo que se vigila aqui es que ninguna de las dos vuelva a apuntar a la otra: si hace falta saber
 // a que obligacion sirve un formato, se DERIVA del vinculo, que es donde esta declarado.
 
+// `owner_process_id` VUELVE CON D-40 (2026-12-04) Y NO ROMPE LA SIMETRIA, por una razon que se puede
+// comprobar: la lleva SOLO la plantilla personal, que es la que no tiene vinculo ni puede tenerlo.
+// En una institucional el CHECK la obliga a estar vacia, asi que su proceso se sigue DERIVANDO del
+// vinculo y no hay copia que vigilar. Lo que sigue prohibido es todo lo demas de la lista.
 test("la simetria: el FORMATO no apunta a la obligacion", () => {
   const create = bloqueRecorrido("catalogo_documental");
-  for (const columna of ["owner_process_id", "owner_variation_key", "linea_id", "process_id", "process_definition_id"]) {
+  for (const columna of ["owner_variation_key", "linea_id", "process_id", "process_definition_id"]) {
     assert.ok(
       !new RegExp(`\\b${columna}\\b`).test(create),
       `catalogo_documental no puede declarar ${columna}: la pertenencia se deriva del vinculo`
     );
   }
+});
+
+test("una plantilla personal tiene dueño y proceso, y una institucional ninguno de los dos", () => {
+  const create = bloqueRecorrido("catalogo_documental").replace(/\s+/g, " ");
+  assert.match(create, /owner_person_id INT NULL/);
+  assert.match(create, /owner_process_id INT NULL/);
+  assert.match(
+    create,
+    /FOREIGN KEY \(owner_process_id\) REFERENCES processes\(id\)/,
+    "el proceso de la plantilla personal apunta al PROCESO, no a una version de configuracion"
+  );
+  assert.ok(
+    create.includes(
+      "CONSTRAINT ck_catalogo_documental_personal_con_dueno_y_proceso CHECK ( "
+        + "(template_scope = 'ad_hoc' AND owner_person_id IS NOT NULL AND owner_process_id IS NOT NULL) "
+        + "OR (template_scope = 'official' AND owner_person_id IS NULL AND owner_process_id IS NULL) )"
+    ),
+    "el CHECK tiene que cubrir las dos ramas: sin la segunda, una institucional vuelve a tener dueño"
+  );
 });
 
 test("la simetria: la OBLIGACION no apunta al papel", () => {

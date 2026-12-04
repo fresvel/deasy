@@ -187,6 +187,7 @@ export const FK_TABLE_MAP = {
   // esta entrada se quedo apuntando al vacio: el editor pedia un catalogo que no existe.
   document_version_id: "document_versions",
   owner_person_id: "persons",
+  owner_process_id: "processes",
   created_by_user_id: "persons",
   person_id: "persons",
   // La bitacora de accesos sensibles: de quien es el dato y quien accedio.

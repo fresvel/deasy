@@ -31,7 +31,7 @@ import { tokenFor } from "../lib/auth.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { cleanupDraftArtifactByCode, versionVigenteDeLaLinea, closeDb } from "../lib/db.mjs";
-import { FIXTURE, USERS } from "../config.mjs";
+import { FIXTURE } from "../config.mjs";
 
 const SUITE = "schema_flow_reread";
 const DRAFT_PATH = "/admin/sql/ediciones/draft";
@@ -151,7 +151,6 @@ test("relectura · POST draft con los dos flujos -> 200", async () => {
     token,
     form: {
       display_name: AUTHORED_NAME,
-      owner_cedula: USERS.admin.cedula,
       // La vigente de la línea: el servidor cuelga la plantilla de su borrador de trabajo.
       process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.definitionId)),
       fill_workflow: JSON.stringify(estado.fill),
