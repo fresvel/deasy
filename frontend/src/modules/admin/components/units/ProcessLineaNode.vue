@@ -4,10 +4,10 @@
        el nodo dice quién debe y dónde, y lleva DENTRO su versión: la que rige y, si la hay, la que
        se prepara. Las versiones retiradas no son nodos: se consultan en el modal de la línea. -->
   <div
-    class="graph-node graph-node--linea relative rounded-2xl rounded-t-none border-l-4 px-2.5 py-2 transition-all"
+    class="graph-node graph-node--linea graph-node--franja relative rounded-2xl rounded-t-none px-2.5 py-2 transition-all"
     :class="[
-      `graph-node--estado graph-node--estado-${version.principal.tono}`,
-      retirada ? 'graph-node--inactivo' : '',
+      `graph-node--estado-${version.principal.tono}`,
+      estado === 'vigente' ? 'graph-node--activo' : 'graph-node--inactivo',
       data.highlighted ? 'graph-node--resaltado' : ''
     ]"
     :title="`${data.nombre} · ${quien} · ${donde}`"
@@ -115,7 +115,7 @@ import { computed } from "vue";
 import { Handle, Position } from "@vue-flow/core";
 import { useHoverDelNodo } from "@/modules/admin/composables/estructura/useHoverDelNodo.js";
 import { IconArrowBackUp, IconChevronRight, IconFileText, IconFocusCentered, IconPencil, IconPlus, IconSitemap } from "@tabler/icons-vue";
-import { acotacionDeLaLinea, lineaRetirada, rotuloDeDonde, rotuloDeQuien, versionDelNodo } from "./lineaDelGrafo.js";
+import { acotacionDeLaLinea, estadoDeLaLinea, lineaRetirada, rotuloDeDonde, rotuloDeQuien, versionDelNodo } from "./lineaDelGrafo.js";
 
 const props = defineProps({
   data: { type: Object, required: true }
@@ -126,7 +126,9 @@ const quien = computed(() => rotuloDeQuien(props.data));
 const donde = computed(() => rotuloDeDonde(props.data));
 const acotacion = computed(() => acotacionDeLaLinea(props.data));
 const retirada = computed(() => lineaRetirada(props.data));
-// El tono de la franja y de la versión sale de un solo sitio: verde si hay una que rige, ámbar si
-// la línea obliga y no tiene ninguna, gris si la línea ya está retirada.
+// Como el proceso: contorno firme si rige, atenuado si es borrador o está retirada.
+const estado = computed(() => estadoDeLaLinea(props.data));
+// El tono de la franja y de la versión sale de un solo sitio y es el de un proceso en ese estado:
+// verde si hay una versión que rige, ámbar si la línea está retirada, gris si aún no tiene ninguna.
 const version = computed(() => versionDelNodo(props.data));
 </script>

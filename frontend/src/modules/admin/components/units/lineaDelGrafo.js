@@ -6,7 +6,7 @@
 // puras, con su test al lado.
 
 import { formatearFecha } from "@/shared/utils/fecha.js";
-import { TONOS, tonoActividad, tonoCicloVida } from "@/shared/utils/estadoTono.js";
+import { tonoVigencia } from "@/shared/utils/estadoTono.js";
 
 // Las fechas de una línea y de sus versiones son DÍAS (AAAA-MM-DD), no instantes: leídas como
 // instante caen a medianoche UTC, que en América es el día anterior. Se anclan al mediodía.
@@ -55,18 +55,28 @@ export const acotacionDeLaLinea = (linea) => {
 // Una línea con fecha de fin ya no obliga a nadie: la obligación pasó a su sucesora o se acabó.
 export const lineaRetirada = (linea) => Boolean(linea?.effective_to);
 
+// EL ESTADO DE LA LÍNEA, CON LAS MISMAS PALABRAS QUE EL PROCESO (dueño, 2026-12-04). Un proceso es
+// borrador, vigente o suprimido, y su color sale de `tonoVigencia`; la línea usa ese diccionario y
+// no uno propio: «vigente» si tiene una versión que rige, «suprimido» si ya está retirada, y
+// «borrador» si obliga pero aún no tiene versión vigente. Hasta ese día la retirada salía en gris
+// y la que no tenía versión en ámbar: justo al revés de lo que el ámbar dice en un proceso.
+export const estadoDeLaLinea = (linea) => {
+  if (lineaRetirada(linea)) return "suprimido";
+  return linea?.vigente ? "vigente" : "borrador";
+};
+
 // LO QUE EL NODO DICE DE SUS VERSIONES, en dos piezas: la que rige y, si la hay, la que se prepara.
-// El tono sale del diccionario de estados: el de una versión activa si rige una; el de «no está
-// activo» si la línea obliga y no tiene ninguna —no reparte nada—; neutro si ya está retirada.
+// El tono es el de su estado.
 export const versionDelNodo = (linea) => {
   const vigente = linea?.vigente || null;
   const borrador = linea?.borrador || null;
-  const principal = vigente
-    ? { texto: `v${vigente.definition_version}`, detalle: "vigente", tono: tonoCicloVida("active") }
-    : lineaRetirada(linea)
-      // Una línea retirada ya no obliga: que no tenga versión vigente no es un aviso, es lo esperado.
-      ? { texto: "Retirada", detalle: "", tono: TONOS.NEUTRAL }
-      : { texto: "Sin versión vigente", detalle: "", tono: tonoActividad(false) };
+  const estado = estadoDeLaLinea(linea);
+  const tono = tonoVigencia(estado);
+  const principal = estado === "suprimido"
+    ? { texto: "Retirada", detalle: "", tono }
+    : vigente
+      ? { texto: `v${vigente.definition_version}`, detalle: "vigente", tono }
+      : { texto: "Sin versión vigente", detalle: "", tono };
   return {
     principal,
     borrador: borrador ? { texto: `v${borrador.definition_version}`, detalle: "en preparación" } : null

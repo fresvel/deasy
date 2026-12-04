@@ -43,7 +43,7 @@
               </template>
             </p>
           </div>
-          <AppTag v-if="retirada" variant="neutral" outlined>Retirada</AppTag>
+          <AppTag v-if="retirada" variant="warning" outlined>Retirada</AppTag>
           <AppTag v-else-if="partes.vigente && modo === 'ver'" variant="success" outlined :title="`Versión ${partes.vigente.definition_version}, la que rige`">v{{ partes.vigente.definition_version }}</AppTag>
           <button v-if="editable" type="button" class="deasy-inline-action deasy-inline-action--primary" @click="renombrar">Renombrar</button>
           <button v-if="editable && !retirada && detalle.retiro" type="button" class="deasy-inline-action deasy-inline-action--danger" :disabled="ocupado" @click="abrirRetiro">Retirar línea</button>

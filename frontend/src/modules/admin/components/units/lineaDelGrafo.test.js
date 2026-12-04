@@ -7,6 +7,7 @@ import {
   rotuloDeDonde,
   lineaRetirada,
   versionDelNodo,
+  estadoDeLaLinea,
   entregablesDeLaLinea,
   ordenarPorSucesion,
   aristasDeSucesion,
@@ -48,8 +49,13 @@ describe("lo que el nodo dice de sus versiones", () => {
   });
 
   it("sin vigente avisa, salvo que la línea ya esté retirada", () => {
-    expect(versionDelNodo({ vigente: null, borrador: null }).principal.tono).toBe("warning");
-    expect(versionDelNodo({ vigente: null, effective_to: "2026-06-30" }).principal).toEqual({ texto: "Retirada", detalle: "", tono: "neutral" });
+    // Los mismos tonos que un proceso: sin versión vigente es «borrador» (neutro) y retirada es
+    // «suprimido» (ámbar).
+    expect(versionDelNodo({ vigente: null, borrador: null }).principal.tono).toBe("neutral");
+    expect(versionDelNodo({ vigente: null, effective_to: "2026-06-30" }).principal).toEqual({ texto: "Retirada", detalle: "", tono: "warning" });
+    expect(estadoDeLaLinea({ vigente: { definition_version: "1.0.0" } })).toBe("vigente");
+    expect(estadoDeLaLinea({ vigente: null })).toBe("borrador");
+    expect(estadoDeLaLinea({ vigente: null, effective_to: "2026-06-30" })).toBe("suprimido");
     expect(versionDelNodo({ vigente: null }).borrador).toBe(null);
   });
 
