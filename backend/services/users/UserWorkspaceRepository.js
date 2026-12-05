@@ -569,8 +569,9 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
   }));
 };
 
-// LAS CONFIGURACIONES EN LAS QUE LA PERSONA YA TIENE ENTREGABLES, con el mismo predicado de
-// participacion que el panel. «Mis procesos» carga el panel de cada una para armar su tablero, y
+// LAS CONFIGURACIONES EN LAS QUE LA PERSONA YA TIENE ENTREGABLES, con el predicado de participacion
+// en el entregable. ⚠️ Es MAS ANCHO que el del panel, que ademas exige ver la tarea: por eso el menu
+// filtra el resultado con `getUserAccessibleTasksForDefinition` antes de anunciarlo. «Mis procesos» carga el panel de cada una para armar su tablero, y
 // no puede fiarse sólo del menu: el menu contesta «que procesos alcanzan hoy a tus puestos», y un
 // entregable que ya existe se sigue trabajando aunque la regla no case (medido el 2026-12-04 en la
 // pila D: la persona 3 tenia un entregable de «Informe de Gestion Docente» y el menu no lo listaba).

@@ -17,7 +17,7 @@
 import HttpError from "../../errors/HttpError.js";
 import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
 import { unidadQueConvocaSql } from "./unidadQueConvoca.js";
-import { getUserDefinitionsWithDeliverables } from "./UserWorkspaceRepository.js";
+import { getUserAccessibleTasksForDefinition, getUserDefinitionsWithDeliverables } from "./UserWorkspaceRepository.js";
 
 // -------------------------------------------------------------------------------------------
 // Consultas
@@ -562,16 +562,29 @@ const projectMenu = ({ unitsMap, cargoMapByUnit, groupMap, consolidatedMap }) =>
  *
  * Lanza `HttpError(500)` si falta la relación `org`.
  */
+// Lo que el tablero de «Mis procesos» carga además de lo que dice el menú: los procesos donde ya hay
+// entregables de esta persona (getUserDefinitionsWithDeliverables), quedándose sólo con los que su
+// panel abre. El panel exige un puesto vigente y una tarea que la persona pueda ver
+// (`getUserAccessibleTasksForDefinition`), y la participación en un entregable es más ancha: quien
+// recibe un encargo figura en él antes de que quien lo pide lo inicie, pero no tiene turno ni tarea
+// hasta entonces. Sin este filtro el menú anunciaba un proceso que el panel rechazaba con 404 y el
+// tablero se quedaba vacío (medido el 2026-12-04 con docente.ti01 en la pila D). Se reutiliza la
+// función del panel en vez de copiar su predicado.
+const procesosConEntregablesQueSeAbren = async (pool, userId) => {
+  const candidatos = await getUserDefinitionsWithDeliverables(pool, userId);
+  const abren = await Promise.all(candidatos.map(async (proceso) =>
+    (await getUserAccessibleTasksForDefinition(pool, userId, proceso.process_definition_id)).length > 0));
+  return candidatos.filter((_, indice) => abren[indice]);
+};
+
 export const buildUserMenu = async (pool, userId) => {
   await assertOrgRelationTypeExists(pool);
 
   const positions = await getUserPositions(pool, userId);
-  // Lo que el tablero de «Mis procesos» tiene que cargar además de lo que dice el menú: los
-  // procesos donde ya hay entregables de esta persona (ver getUserDefinitionsWithDeliverables).
-  const conEntregables = await getUserDefinitionsWithDeliverables(pool, userId);
   if (!positions.length) {
-    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables };
+    return { user_id: userId, units: [], consolidated: [], con_entregables: [] };
   }
+  const conEntregables = await procesosConEntregablesQueSeAbren(pool, userId);
 
   const indexes = seedMenuIndexes(positions);
 

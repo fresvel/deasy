@@ -96,8 +96,11 @@ todos sus procesos, unidades y cargos. La pinta `HomeView`, porque las acciones 
 
 Qué procesos carga el tablero es la unión de los del menú (`/users/:id/menu`, por las reglas de
 `lineas`) y de `con_entregables`, la lista que el mismo menú devuelve con los procesos donde la
-persona ya tiene un entregable. Sin la segunda, un proceso que la regla no alcanza pero que sí le
-dejó un entregable no salía en ninguna parte. El panel de cada proceso se pide sin unidad, que es el
+persona ya tiene un entregable y cuyo panel puede abrir (un puesto vigente y una tarea que pueda
+ver). Sin la segunda, un proceso que la regla no alcanza pero que sí le dejó un entregable no salía
+en ninguna parte. El filtro importa: quien recibe un encargo figura en él antes de que quien lo pide
+lo inicie, pero no tiene turno ni tarea hasta entonces, y su panel responde 404. Si aun así falla
+un panel, el tablero se queda con los demás. El panel de cada proceso se pide sin unidad, que es el
 conjunto más amplio (ver [dónde lo ve quien es convocado desde otra unidad](/modelo/flujo-de-entrega/#dónde-lo-ve-quien-es-convocado-desde-otra-unidad)).
 
 «Continuar proceso», en la portada, sigue abriendo un solo proceso: allí están «Agregar» de los

@@ -115,7 +115,10 @@ export function useProcessPanels({
     processActionMessage.value = null;
     const scopeUnitId = activeConsolidatedUnitTab.value ? Number(activeConsolidatedUnitTab.value) : null;
     try {
-      const results = await Promise.all(
+      // UN PANEL QUE FALLA NO TUMBA LOS DEMÁS. Con `Promise.all` bastaba un 404 —un proceso que el
+      // menú anunciaba y el panel rechazaba— para dejar vacío todo el tablero de «Mis procesos» y
+      // enseñar el error de ese proceso (2026-12-04). Sólo si fallan todos se dice.
+      const resultados = await Promise.allSettled(
         processes.map(async (process) => {
           const definitionId = Number(process?.process_definition_id || process?.id);
           if (!definitionId) return null;
@@ -126,7 +129,10 @@ export function useProcessPanels({
           return panel ? { definitionId, process, panel } : null;
         })
       );
-      selectedProcessPanels.value = results.filter(Boolean);
+      const fallidos = resultados.filter((r) => r.status === 'rejected');
+      fallidos.forEach((r) => console.error('Error al cargar un panel operativo:', r.reason));
+      if (fallidos.length && fallidos.length === resultados.length) throw fallidos[0].reason;
+      selectedProcessPanels.value = resultados.filter((r) => r.status === 'fulfilled').map((r) => r.value).filter(Boolean);
       // selectedProcessPanel apunta al primero, para compatibilidad con código existente.
       selectedProcessPanel.value = selectedProcessPanels.value[0]?.panel || null;
       selectedProcessKey.value = selectedProcessPanels.value[0]?.definitionId

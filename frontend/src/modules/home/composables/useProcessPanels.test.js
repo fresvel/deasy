@@ -227,6 +227,18 @@ describe("useProcessPanels", () => {
       expect(panels.selectedProcessPanel.value).toBeNull();
       expect(panels.processPanelError.value).toBe("No se pudieron cargar los procesos seleccionados.");
     });
+
+    it("si falla un panel de varios, se queda con los demás y no da error", async () => {
+      // El 404 de un proceso que el menú anunciaba dejaba vacío todo el tablero (2026-12-04).
+      const getPanel = vi.fn(async (_u, definitionId) => {
+        if (definitionId === 1) throw Object.assign(new Error("404"), { response: { data: { message: "sin acceso" } } });
+        return panelDe(definitionId);
+      });
+      const { panels } = montar({ getPanel });
+      await panels.loadProcessPanelsForProcesses([{ process_definition_id: 1 }, { process_definition_id: 2 }]);
+      expect(panels.selectedProcessPanels.value.map((p) => p.definitionId)).toEqual([2]);
+      expect(panels.processPanelError.value).toBe("");
+    });
   });
 
   describe("refreshActiveProcessPanel", () => {

@@ -6,8 +6,10 @@ import { buildUserMenu } from "./UserMenuService.js";
 // El servicio solo lee: se le puede dar un pool falso que despacha por el SQL que recibe.
 // El orden de las comprobaciones importa — la consulta operativa lleva dentro subconsultas
 // sobre `position_assignments`, así que se descarta antes que la de puestos.
-const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [], operational = [], conEntregables = [] } = {}) => ({
+const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [], operational = [], conEntregables = [], tareasVisibles = [{ id: 1 }] } = {}) => ({
   async query(sql) {
+    // Las tareas que el panel deja ver, la misma consulta que usa el panel.
+    if (sql.includes("INNER JOIN terms trm")) return [tareasVisibles];
     if (sql.includes("relation_unit_types WHERE code = 'org'")) return [org];
     if (sql.includes("operational.source_unit_type_id")) return [operational];
     // La de «Mis procesos» también une process_definition_versions: se reconoce antes que las reglas.
@@ -237,9 +239,15 @@ test("con_entregables: los procesos donde ya hay entregables, aunque la regla no
   assert.deepEqual(menu.consolidated.flatMap((cargo) => cargo.processes), []);
 });
 
-test("con_entregables también llega a quien no tiene puesto vigente", async () => {
+test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún no iniciado", async () => {
+  // Quien recibe un encargo figura en él antes de tener turno; el panel le contesta 404.
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default", is_routed: 1 }];
+  const menu = await buildUserMenu(makePool({ positions: [position()], conEntregables, tareasVisibles: [] }), 7);
+  assert.deepEqual(menu.con_entregables, []);
+});
+
+test("con_entregables no llega a quien no tiene puesto vigente: el panel exige uno", async () => {
   const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default", is_routed: 1 }];
   const menu = await buildUserMenu(makePool({ conEntregables }), 7);
-  assert.equal(menu.con_entregables.length, 1);
-  assert.equal(menu.con_entregables[0].is_routed, true);
+  assert.deepEqual(menu.con_entregables, []);
 });
