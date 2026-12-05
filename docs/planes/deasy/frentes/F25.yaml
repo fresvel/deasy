@@ -36,3 +36,6 @@ fases:
   P11:
     titulo: 'El detalle del entregable: lo esencial y la conducta de cada naturaleza'
     etapa: cambio
+  P12:
+    titulo: El single, de punta a punta
+    etapa: medicion
