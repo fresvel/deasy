@@ -40,7 +40,7 @@
             </button>
           </div>
 
-          <div class="deasy-filter-shell">
+          <div class="deasy-filter-shell deasy-filter-shell--fija">
             <div class="deasy-filter-grid">
               <FiltroMultiple
                 v-model="filtroUnidades"
@@ -67,20 +67,16 @@
                   <option v-for="option in taskFilterYears" :key="option" :value="option">{{ option }}</option>
                 </select>
               </label>
+              <!-- Limpiar, junto a los filtros que limpia, y las dos acciones de la página. El recuento
+                   «Entregables visibles» salió (dueño, 2026-12-04): ya lo dicen las pestañas y las
+                   columnas. -->
               <div class="deasy-filter-actions xl:col-span-2">
+                <AppButton variant="neutral-outline" icon-only @click="limpiarFiltrosDelTablero" title="Limpiar filtros" aria-label="Limpiar filtros"><font-awesome-icon icon="times" /></AppButton>
                 <AppButton variant="primary-outline" @click="openGeneralTaskModal('free')">
                   <IconPlus class="h-4 w-4" />
                   <span>Nueva tarea</span>
                 </AppButton>
                 <AppBackButton @click="cerrarMisProcesos" />
-              </div>
-            </div>
-            <div class="deasy-filter-toolbar">
-              <div class="deasy-filter-summary">
-                Entregables visibles: <span class="font-bold text-body">{{ tablero.total }}</span>
-              </div>
-              <div class="deasy-filter-actions">
-                <AppButton variant="neutral-outline" icon-only @click="limpiarFiltrosDelTablero" title="Limpiar filtros" aria-label="Limpiar filtros"><font-awesome-icon icon="times" /></AppButton>
               </div>
             </div>
           </div>

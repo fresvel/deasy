@@ -93,6 +93,13 @@
         border-color: var(--color-line);
     }
 
+    /* En una pantalla que desplaza sólo su contenido (el tablero de «Mis procesos»), los filtros no
+       se encogen: la columna de alto fijo de `.deasy-page` aplastaría primero lo que pudiera. Sin
+       margen propio: el hueco lo pone la pila de la página. */
+    .deasy-filter-shell--fija {
+        @apply mb-0 shrink-0;
+    }
+
     /* ⚠️ La variante embebida SI hereda ese `mb-4`. Se penso lo contrario —«vive dentro de otro
        bloque que ya separa»— y era falso: medido en la tabla de personas, el contenedor de
        filtros y `.deasy-table-responsive` estaban a **0.0 px**, pegados. Lo que quita

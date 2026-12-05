@@ -32,7 +32,7 @@ const reemitir = Object.fromEntries(EVENTOS.map((evento) => [evento, (payload) =
 <template>
   <div class="deasy-tablero">
     <div class="deasy-tablero__lienzo">
-      <div class="deasy-tablero__columnas" role="presentation">
+      <div class="deasy-tablero__columnas deasy-tablero__columnas--cabecera" role="presentation">
         <div v-for="columna in columnas" :key="columna.clave" class="deasy-tablero__cabecera">
           <component :is="ilustracionDe(columna.ilustracion)" class="deasy-ilus deasy-tablero__imagen" />
           <span class="deasy-tablero__titulo">{{ columna.titulo }}</span>
