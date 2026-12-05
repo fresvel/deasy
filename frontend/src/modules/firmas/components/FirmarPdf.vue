@@ -63,6 +63,9 @@
           </AppButton>
         </div>
       </div>
+      <AppAlert v-if="avisoCampoDeFirma" variant="warning" class="mt-4 text-sm font-medium">
+        {{ avisoCampoDeFirma }}
+      </AppAlert>
     </div>
 
     <div v-if="!pdfReady && isEmbeddedWorkflowMode" class="deasy-card mt-4 p-6 lg:p-8">
@@ -508,6 +511,14 @@ const fieldId = (name) => `${uid}-${name}`;
   const signedFieldsCount = ref(0);
   const workflowSignContext = ref(null);
   const workflowPdfStatus = ref({ type: 'info', message: '' });
+  // Falta el campo de firma (F25.P12.T4): se dice junto a «Firmar», antes de pedir la contraseña.
+  const avisoCampoDeFirma = ref('');
+  watch(() => fields.value.length, (n) => { if (n) avisoCampoDeFirma.value = ''; });
+  // La plantilla la usaba desde F3.3 L6b (a6c937dd) sin que nadie la declarara: el aviso salía sin
+  // tono y Vue lo advertía en cada apertura del modal de firma (F25.P12.T9). AppAlert dice «danger».
+  const tonoEstadoPdf = computed(() => (
+    { success: 'success', error: 'danger', warning: 'warning' }[workflowPdfStatus.value.type] || 'info'
+  ));
 
   let signResultModalInstance = null;
   const currentSignatureMarker = computed(() => signatureMarkerOf(currentUser.value));
@@ -1033,6 +1044,14 @@ const fieldId = (name) => `${uid}-${name}`;
 
     const submitAction = () => {
       signMode.value = 'coordinates';
+      // ANTES de pedir la contraseña (F25.P12.T4): sin campo de firma, la persona elegía certificado y
+      // escribía su contraseña para enterarse después, dentro del modal, de que faltaba el campo. Se
+      // avisa aquí, junto al PDF, como ya hace la firma por token cuando no encuentra el marcador.
+      if (!fields.value.length) {
+        avisoCampoDeFirma.value = 'Haz clic sobre el PDF para poner tu campo de firma antes de firmar.';
+        return;
+      }
+      avisoCampoDeFirma.value = '';
       openSignCertModal();
     };
 

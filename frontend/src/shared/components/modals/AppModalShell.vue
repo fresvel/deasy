@@ -56,7 +56,7 @@
 <script setup>
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from "vue";
-import { elevarSobreLoVisible, liberarAltura } from "@/shared/utils/modalController";
+import { devolverElFoco, elevarSobreLoVisible, liberarAltura, recordarElFoco } from "@/shared/utils/modalController";
 
 const props = defineProps({
   title: {
@@ -146,14 +146,17 @@ const rootElement = ref(null);
    acaba de cerrarse en el mismo ciclo todavia cuenta como visible y el nuevo sale un escalon de
    mas. Y liberar al cerrar es la otra mitad del mecanismo — sin ello cada apertura deja un peldaño
    que no vuelve a bajar. */
+// El foco sale antes que el modal: `recordarElFoco`/`devolverElFoco`, en modalController.js (F25.P12.T9).
 watch(
   () => props.open,
   async (abierto) => {
     if (!props.controlled) return;
     if (!abierto) {
+      devolverElFoco(rootElement.value);
       liberarAltura(rootElement.value);
       return;
     }
+    recordarElFoco(rootElement.value);
     await nextTick();
     elevarSobreLoVisible(rootElement.value);
   },

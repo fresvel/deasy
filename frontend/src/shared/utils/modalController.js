@@ -67,6 +67,31 @@ export const elevarSobreLoVisible = (elemento) => {
     marcarMarco(true);
 };
 
+/* EL FOCO SALE ANTES QUE EL MODAL (F25.P12.T9). Al cerrar con su botón el foco seguía dentro y la
+   raíz pasaba a `aria-hidden="true"`: Chrome bloquea ese `aria-hidden` y lo avisa («descendant
+   retained focus»), y un lector de pantalla queda en un elemento oculto. Medido en la pila C en cinco
+   modales de la tarjeta (firma, «Abrir», «Documento firmado», los avisos de iniciar y de enviar).
+   Va aquí, junto a la altura, por lo mismo que ella: las dos mitades del sistema de modales
+   (`show/hide` y `AppModalShell` con `controlled`) pasan por este par al abrir y al cerrar. */
+const focoAlAbrir = new WeakMap();
+
+export const recordarElFoco = (elemento) => {
+    if (!elemento || typeof document === 'undefined') return;
+    const activo = document.activeElement;
+    if (activo && activo !== document.body && !elemento.contains(activo)) focoAlAbrir.set(elemento, activo);
+};
+
+/* Antes de poner `aria-hidden`: devuelve el foco a quien abrió el modal o, si ya no está, lo suelta. */
+export const devolverElFoco = (elemento) => {
+    if (!elemento || typeof document === 'undefined') return;
+    const activo = document.activeElement;
+    const previo = focoAlAbrir.get(elemento);
+    focoAlAbrir.delete(elemento);
+    if (!activo || !elemento.contains(activo)) return;
+    if (previo?.isConnected && typeof previo.focus === 'function') previo.focus();
+    if (elemento.contains(document.activeElement)) activo.blur?.();
+};
+
 export const liberarAltura = (elemento) => {
     if (!elemento) return;
     elemento.style.zIndex = '';
@@ -126,6 +151,7 @@ class ModalController {
 
         this.dispatchLifecycleEvent('show.bs.modal');
         this.element.style.display = 'block';
+        recordarElFoco(this.element);
         elevarSobreLoVisible(this.element);
         this.element.removeAttribute('aria-hidden');
         this.element.setAttribute('aria-modal', 'true');
@@ -145,6 +171,7 @@ class ModalController {
         }
 
         this.dispatchLifecycleEvent('hide.bs.modal');
+        devolverElFoco(this.element);
         this.element.classList.remove('show');
         this.element.setAttribute('aria-hidden', 'true');
         this.element.removeAttribute('aria-modal');
