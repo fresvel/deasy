@@ -68,6 +68,7 @@ import IlusSearch from "./IlusSearch.vue";
 import IlusSerialTasks from "./IlusSerialTasks.vue";
 import IlusSignature from "./IlusSignature.vue";
 import IlusSms from "./IlusSms.vue";
+import IlusStart from "./IlusStart.vue";
 import IlusSurvey from "./IlusSurvey.vue";
 import IlusTemplate from "./IlusTemplate.vue";
 import IlusTimeline from "./IlusTimeline.vue";
@@ -181,6 +182,12 @@ const POR_CLAVE = {
   "columna-sign": IlusSignature,
   "columna-idle": IlusClock,
   "columna-done": IlusApproval,
+  /* LOS BOTONES DE LA TARJETA DEL ENTREGABLE (2026-12-04). Iniciar es el «play» de la colección;
+     aprobar, el visto verde de «predeterminado» (lo que ya está bien); el chat, la gente hablando
+     del botón flotante. Firmar, descargar, plantilla, ver detalle y el PDF reutilizan sus claves. */
+  "iniciar": IlusStart,
+  "aprobar": IlusOk,
+  "chat": IlusCollaboration,
 };
 
 /* En orden: gana la primera regla que case con el nombre de la tabla. */

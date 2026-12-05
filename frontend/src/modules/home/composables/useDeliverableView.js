@@ -1,10 +1,3 @@
-import {
-  IconCircleCheck,
-  IconFileDescription,
-  IconPlayerPlayFilled,
-  IconSignature,
-  IconUpload,
-} from '@tabler/icons-vue';
 // Puros: viven fuera del closure para que no haga falta inyectar este composable entero solo para saber
 // si una ruta acaba en .pdf. Se siguen devolviendo mas abajo para no tocar a los consumidores actuales.
 import { canPreviewInline, getFileExtension, getFileNameFromPath } from '@/shared/utils/filePath.js';
@@ -453,7 +446,8 @@ export function useDeliverableView({
 
   /* EN QUE ESTADO ESTA LA TARJETA — una sola cascada, y antes eran TRES.
    *
-   * `getDeliverableCardTone`, `getDeliverableStateIcon` y `getDeliverableHeaderActionTone`
+   * `getDeliverableCardTone`, `getDeliverableStateIcon` y `getDeliverableHeaderActionTone` (los dos
+   * últimos, retirados el 2026-12-04)
    * preguntaban exactamente lo mismo, en el mismo orden, cada una por su cuenta: si se puede
    * empezar, si toca firmar, si toca subir, si ya esta hecho. Tres copias de una decision de
    * negocio es como acaban discrepando —basta tocar una— y ademas `DeliverableCard` llamaba a
@@ -472,22 +466,8 @@ export function useDeliverableView({
     return 'idle';
   };
 
-  const ICONO_POR_ESTADO = {
-    start: IconPlayerPlayFilled,
-    sign: IconSignature,
-    upload: IconUpload,
-    done: IconCircleCheck,
-    idle: IconFileDescription
-  };
-
-  const getDeliverableStateIcon = (payload) => ICONO_POR_ESTADO[getDeliverableCardState(payload)];
-
-  /* Las cuatro recetas de este boton se fueron a `deasy-deliverable-headaction--{estado}`, en
-     `deliverables.css`. La de firmar es la que mas se agradece que salga de aqui: era una cadena
-     con dos `color-mix` y dos `rgba(var(--x), .1)` dentro de corchetes arbitrarios, y su propio
-     comentario documentaba que la sintaxis `rgb(var(--x)/.1)` compila pero es CSS invalido y el
-     navegador la descarta sin avisar. Ese aviso viaja con la regla, no se pierde. */
-  const getDeliverableHeaderActionTone = (payload) => `deasy-deliverable-headaction--${getDeliverableCardState(payload)}`;
+  // `getDeliverableStateIcon` y `getDeliverableHeaderActionTone` salieron el 2026-12-04 con la
+  // cabecera de la tarjeta, que era lo único que los usaba: el estado lo dicen el borde y la barra.
 
   const isDeliverableSignatureFlowCompleted = (payload) => {
     const subject = getDeliverableSubject(payload);
@@ -879,13 +859,11 @@ export function useDeliverableView({
     getDeliverableDateRangeLabel,
     getDeliverableDocumentTagVariant,
     getDeliverableDueState,
-    getDeliverableHeaderActionTone,
     getDeliverableParticipationFlags,
     getDeliverablePeriodLabel,
     getDeliverablePeriodLabelFromSubject,
     getDeliverableProcessLabel,
     getDeliverableProgress,
-    getDeliverableStateIcon,
     getDeliverableSubject,
     getDeliverableTagGroups,
     getDeliverableUnitLabel,

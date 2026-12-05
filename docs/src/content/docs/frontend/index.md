@@ -103,6 +103,12 @@ lo inicie, pero no tiene turno ni tarea hasta entonces, y su panel responde 404.
 un panel, el tablero se queda con los demás. El panel de cada proceso se pide sin unidad, que es el
 conjunto más amplio (ver [dónde lo ve quien es convocado desde otra unidad](/modelo/flujo-de-entrega/#dónde-lo-ve-quien-es-convocado-desde-otra-unidad)).
 
+Cada tarjeta (`DeliverableCard`, la misma del panel de un proceso) lleva sólo lo esencial: el
+nombre, quién la tiene ahora y para cuándo, la barra de estado en el color del estado y los
+botones, que son ilustraciones de la colección (iniciar, subir, firmar, abrir, aprobar, descargar,
+plantilla, ver PDF y chat). La unidad, el periodo, los anexos, la versión y las instrucciones están
+en el detalle, que se abre pulsando la tarjeta.
+
 «Continuar proceso», en la portada, sigue abriendo un solo proceso: allí están «Agregar» de los
 replicados y «Enviar» de los enrutados.
 

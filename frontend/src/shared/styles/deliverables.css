@@ -1,4 +1,4 @@
-/* TARJETA DE ENTREGABLE — la accion principal y su chip de icono.
+/* TARJETA DE ENTREGABLE — la accion principal y su imagen.
 
    El tono NO es decorativo: dice en que punto del flujo esta el entregable, y lo elige
    `getDeliverableCardTone` en `useDeliverableView.js` — un grep de estas clases en las
@@ -21,16 +21,11 @@
         box-shadow: 0 6px 16px rgba(var(--elev-ink-rgb), 0.04);
     }
 
-    /* [F3.1, 2026-08-15] Era la SEXTA caja de icono privada, con su propio radio arbitrario
-       (`0.85rem`, un valor que existia para caer entre `rounded-xl` y `rounded-2xl`). Ahora se
-       COMPONE del bloque: la plantilla escribe `deasy-icon-box deasy-icon-box--md` y aqui solo
-       queda lo que es de este componente — que su borde y su color los hereda del estado. */
-    .deasy-deliverable-action__chip {
-        @apply border;
-    }
-
-    .deasy-deliverable-action__label {
-        @apply flex min-w-0 flex-col;
+    /* La imagen de la accion, de la coleccion (`deasy-ilustraciones`), a 32 px: el minimo que se
+       lee. Sustituye desde el 2026-12-04 a la caja de icono de trazo (`__chip`) que heredaba el
+       color del estado; el estado lo siguen diciendo el borde y el hover. */
+    .deasy-deliverable-action__imagen {
+        @apply h-8 w-8 shrink-0;
     }
 
     /* [2026-08-20 · F11] `.deasy-deliverable-action__text` se retiro: era el gemelo EXACTO de
@@ -46,12 +41,6 @@
        la misma escala). Deriva del token, con los mismos porcentajes que el resto. */
     .deasy-deliverable-action--start {
         border-color: color-mix(in srgb, var(--color-primary) 71%, var(--color-white));
-    }
-
-    .deasy-deliverable-action--start .deasy-deliverable-action__chip {
-        border-color: color-mix(in srgb, var(--color-primary) 71%, var(--color-white));
-        background-color: color-mix(in srgb, var(--color-primary) 6%, var(--color-white));
-        color: var(--color-primary);
     }
 
     @media (hover: hover) {
@@ -76,22 +65,10 @@
         background-color: rgba(var(--step-rgb), 0.1);
     }
 
-    .deasy-deliverable-action--sign .deasy-deliverable-action__chip {
-        border-color: var(--color-success);
-        background-color: rgba(var(--step-rgb), 0.1);
-        color: var(--color-success);
-    }
-
     /* ── Tono: «abrir», el neutro ──────────────────────────────────────────────────── */
 
     .deasy-deliverable-action--open {
         @apply border-line/90;
-    }
-
-    .deasy-deliverable-action--open .deasy-deliverable-action__chip {
-        border-color: color-mix(in srgb, var(--color-info) 71%, var(--color-white));
-        background-color: color-mix(in srgb, var(--color-info) 6%, var(--color-white));
-        color: var(--color-info);
     }
 
     @media (hover: hover) {
@@ -117,18 +94,12 @@
     .deasy-deliverable-card--start {
         --tarjeta-linea: var(--color-brand-200);
         --tarjeta-linea-fuerte: var(--color-brand-300);
-        --tarjeta-cabecera-linea: var(--color-brand-100);
-        --tarjeta-cabecera-fondo: color-mix(in srgb, var(--color-brand-50) 60%, var(--color-white));
-        --tarjeta-tinta: var(--color-primary);
         --tarjeta-acento: var(--color-brand-500);
     }
 
     .deasy-deliverable-card--sign {
         --tarjeta-linea: var(--color-success-200);
         --tarjeta-linea-fuerte: var(--color-success-300);
-        --tarjeta-cabecera-linea: var(--color-success-100);
-        --tarjeta-cabecera-fondo: color-mix(in srgb, var(--color-success-50) 60%, var(--color-white));
-        --tarjeta-tinta: var(--color-success);
         --tarjeta-acento: var(--color-success-400);
     }
 
@@ -136,9 +107,6 @@
     .deasy-deliverable-card--done {
         --tarjeta-linea: var(--color-blue-light-200);
         --tarjeta-linea-fuerte: var(--color-blue-light-300);
-        --tarjeta-cabecera-linea: var(--color-blue-light-100);
-        --tarjeta-cabecera-fondo: color-mix(in srgb, var(--color-blue-light-50) 60%, var(--color-white));
-        --tarjeta-tinta: var(--color-info);
         --tarjeta-acento: var(--color-blue-light-400);
     }
 
@@ -149,98 +117,75 @@
     .deasy-deliverable-card--done {
         --tarjeta-linea: var(--color-success-200);
         --tarjeta-linea-fuerte: var(--color-success-300);
-        --tarjeta-cabecera-linea: var(--color-success-100);
-        --tarjeta-cabecera-fondo: color-mix(in srgb, var(--color-success-50) 60%, var(--color-white));
-        --tarjeta-tinta: var(--color-success);
         --tarjeta-acento: var(--color-success-400);
     }
 
     .deasy-deliverable-card--idle {
         --tarjeta-linea: var(--color-line);
         --tarjeta-linea-fuerte: var(--color-line-strong);
-        --tarjeta-cabecera-linea: var(--color-line);
-        --tarjeta-cabecera-fondo: color-mix(in srgb, var(--color-surface) 70%, var(--color-white));
-        --tarjeta-tinta: var(--color-muted);
         --tarjeta-acento: var(--color-gray-300);
     }
 
     .deasy-deliverable-card__shell { border-color: var(--tarjeta-linea); }
-    .deasy-deliverable-card__accent { background-color: var(--tarjeta-acento); }
-    .deasy-deliverable-card__label { color: var(--tarjeta-tinta); }
 
-    .deasy-deliverable-card__header {
-        border-color: var(--tarjeta-cabecera-linea);
-        background-color: var(--tarjeta-cabecera-fondo);
-        color: var(--tarjeta-tinta);
+    /* ── EL CUERPO DE LA TARJETA (2026-12-04, dueño: «más limpio, sólo lo esencial») ───────────
+       De arriba abajo: el nombre; quién la tiene y para cuándo; la barra de estado, en el color
+       del estado; y los botones, que son imágenes. Sin cabecera teñida ni franja de color arriba:
+       el estado lo dicen el borde y la barra. */
+    .deasy-entregable {
+        @apply flex cursor-pointer flex-col gap-3 p-4 transition duration-200 hover:-translate-y-0.5;
     }
 
-    .deasy-deliverable-card__chip {
-        background-color: var(--tarjeta-cabecera-fondo);
-        color: var(--tarjeta-tinta);
+    @media (hover: hover) {
+        .deasy-entregable:hover {
+            box-shadow: 0 4px 8px rgba(var(--elev-ink-rgb), 0.06), 0 16px 32px -16px rgba(var(--elev-ink-rgb), 0.18);
+        }
+    }
+
+    .deasy-entregable__titulo {
+        @apply m-0 line-clamp-2 rounded-md text-sm font-semibold leading-snug text-strong focus:outline-none;
+    }
+
+    .deasy-entregable__titulo:focus-visible {
+        box-shadow: var(--focus-ring);
+    }
+
+    .deasy-entregable__cuerpo,
+    .deasy-entregable__estado {
+        @apply flex flex-col gap-3;
+    }
+
+    .deasy-entregable__estado {
+        @apply gap-2;
+    }
+
+    .deasy-entregable__fila {
+        @apply flex min-w-0 items-center justify-between gap-3;
+    }
+
+    .deasy-entregable__quien {
+        @apply min-w-0 truncate text-theme-xs font-medium text-body;
+    }
+
+    .deasy-entregable__barra {
+        background-color: var(--tarjeta-acento);
+    }
+
+    .deasy-entregable__paso {
+        @apply shrink-0 text-theme-xs font-semibold text-muted;
+    }
+
+    .deasy-entregable__acciones {
+        @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-line pt-3;
+    }
+
+    .deasy-entregable__secundarias {
+        @apply flex items-center gap-1;
     }
 
     @media (hover: hover) {
         .deasy-deliverable-card__shell:hover { border-color: var(--tarjeta-linea-fuerte); }
     }
-
-    /* ── El boton de la cabecera de la tarjeta ──────────────────────────────────────────────
-     *
-     * ⚠️ EL BORDE LO PONE LA TINTA, NO EL RELLENO, y el aviso viene del original: la menta al
-     * 65 % daba 1.46:1 y el limite de un componente pide 3:1 (WCAG 1.4.11). El relleno no tiene
-     * minimo, asi que ahi si va la menta.
-     *
-     * 🪤 `rgba(var(--step-rgb), 0.1)` y NO `rgb(var(--step-rgb) / 0.1)`. El segundo COMPILA
-     * —Tailwind emite la regla tal cual— pero es CSS invalido: el triplete del token va separado
-     * por comas y la sintaxis heredada por comas no admite la barra del alfa. El navegador
-     * descarta la declaracion y el color cae a `currentColor` sin avisar en ningun sitio. */
-    .deasy-deliverable-headaction--sign {
-        border-color: var(--color-success);
-        color: var(--color-success);
-    }
-
-    .deasy-deliverable-headaction--upload,
-    .deasy-deliverable-headaction--done {
-        border-color: color-mix(in srgb, var(--color-blue-light-100) 95%, transparent);
-        color: var(--color-info);
-    }
-
-    .deasy-deliverable-headaction--start {
-        border-color: color-mix(in srgb, var(--color-brand-100) 95%, transparent);
-        color: var(--color-primary);
-    }
-
-    .deasy-deliverable-headaction--idle {
-        border-color: var(--color-line);
-        color: var(--color-icon);
-    }
-
-    @media (hover: hover) {
-        /* El hover OSCURECE. Mezclar hacia el 100 % de la menta daria un borde MAS claro al
-           pasar el raton, que es justo lo que la norma prohibe. */
-        .deasy-deliverable-headaction--sign:hover {
-            border-color: color-mix(in srgb, var(--color-success) 85%, var(--black));
-            background-color: rgba(var(--step-rgb), 0.1);
-        }
-
-        .deasy-deliverable-headaction--upload:hover,
-        .deasy-deliverable-headaction--done:hover {
-            border-color: var(--color-blue-light-200);
-            background-color: var(--color-blue-light-50);
-        }
-
-        .deasy-deliverable-headaction--start:hover {
-            border-color: var(--color-brand-200);
-            background-color: var(--color-brand-50);
-        }
-
-        .deasy-deliverable-headaction--idle:hover {
-            border-color: var(--color-line-strong);
-            background-color: var(--color-surface);
-        }
-    }
-
-    .deasy-deliverable-headaction--sign:focus { --tw-ring-color: rgba(var(--step-rgb), 0.35); }
-    .deasy-deliverable-headaction--idle:focus { --tw-ring-color: color-mix(in srgb, var(--color-line) 70%, transparent); }
 
     /* ══ EL TABLERO DE «MIS PROCESOS» — 2026-12-04 ══════════════════════════════════════════════
        Cinco columnas, una por lo que toca hacer (`getDeliverableCardState`), y carriles opcionales
