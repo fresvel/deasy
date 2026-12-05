@@ -1165,3 +1165,10 @@ test("las plantillas personales se leen por su dueño con indice", () => {
   assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_person ON catalogo_documental \(owner_person_id\)/);
   assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_process ON catalogo_documental \(owner_process_id\)/);
 });
+
+// F25.P10.T5 (D-47): permanente o periódico, nunca las dos, y una sola función que lo pregunta.
+test("un proceso es permanente o periódico: la función y el disparador existen", () => {
+  assert.match(SCHEMA, /CREATE OR REPLACE FUNCTION public\.proceso_es_permanente\(proceso INT\) RETURNS BOOLEAN/);
+  assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_permanente_o_periodico\s+BEFORE INSERT OR UPDATE OF term_type_id, process_definition_id ON process_definition_period_types/);
+  assert.match(SCHEMA, /no admite un tipo de periodo periodico[\s\S]{0,80}restrict_violation/);
+});

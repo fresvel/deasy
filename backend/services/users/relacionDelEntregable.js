@@ -1,14 +1,21 @@
 // POR QUÉ ESTE ENTREGABLE ES DE ESTA PERSONA — la primera división de «Mis procesos».
 //
-// La pantalla no reparte por modo de emisión (single, replicated, routed): eso es configuración de
-// la plantilla y a quien trabaja sólo le cambia qué botón ve. Reparte por la relación de la persona
-// con el entregable, que el modelo ya distingue con `task_items.origin_kind`:
+// Reparte por la relación de la persona con el entregable, y la relación sale del MODO del vínculo y
+// de quién lo creó (D-48, F25.P10.T7):
 //
-//   obligacion        lo crea el proceso para un puesto (`process_defined`): te toca por tu cargo
-//   encargo_enviado   lo creaste tú a mano (`user_added`): lo pediste, y otros lo hacen
-//   encargo_recibido  lo creó otra persona a mano y te alcanza a ti
+//   obligacion        `single` o `replicated`: lo que el proceso pide por el cargo, una vez o n veces
+//                     en el periodo. Da igual quién creó la fila: una réplica la crea a mano quien
+//                     entrega, y sigue siendo la misma obligación repetida.
+//   encargo_enviado   `routed` creado a mano (`user_added`) por esta persona: la extensión de una
+//                     tarea que envió a otra
+//   encargo_recibido  `routed` creado a mano por otra persona
 //
-// La base ya llama «encargo» a `user_added` (ck_task_items_plantilla_personal_solo_en_encargo).
+// Un `routed` que creó el proceso (`process_defined`) es una obligación: el gestor lo configuró así
+// (caso raro, D-48). Una plantilla personal llega sin vínculo y la vista la da como `routed`.
+//
+// ⚠️ HASTA F25.P10.T7 SE MIRABA SÓLO `origin_kind`, y `GeneralTaskService` graba como `user_added`
+// tanto la réplica como el envío: un replicated salía en «Encargos enviados» (medido en F25.P10.T1).
+// Lo permanente (memorandos, sesiones) no se decide aquí: no va al tablero (F25.P10.T8).
 //
 // ⚠️ NO SE MIRA `assigned_person_id`. En un encargo esa columna es la del DUEÑO, que es quien lo crea
 // (medido el 2026-12-04 en la pila D: los cuatro encargos de prueba tenían assigned = created_by), y
@@ -23,6 +30,7 @@ export const RELACIONES = Object.freeze({
 const mismoId = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b);
 
 export const relacionDelEntregable = (item, personId) => {
-  if (item?.origin_kind !== "user_added") return RELACIONES.OBLIGACION;
+  const esEncargo = item?.item_mode === "routed" && item?.origin_kind === "user_added";
+  if (!esEncargo) return RELACIONES.OBLIGACION;
   return mismoId(item.created_by_person_id, personId) ? RELACIONES.ENCARGO_ENVIADO : RELACIONES.ENCARGO_RECIBIDO;
 };

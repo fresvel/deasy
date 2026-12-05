@@ -207,6 +207,13 @@ El esquema siembra cinco tipos de periodo, y no son los que se supondrían:
 | `CUS` | Custom | Periodo operativo personalizado |
 | `PERM` | Permanente | Periodo **centinela** de todos los tiempos |
 
+**Un proceso es permanente o periódico, nunca las dos cosas** (D-47). Si alguna versión de alguna
+de sus líneas corre en `PERM`, ninguna puede correr en un tipo periódico, y al revés: lo impone el
+disparador `trg_permanente_o_periodico`, y el asistente sólo ofrece los tipos compatibles con los
+que la versión ya tiene. Lo permanente es así una propiedad del **proceso**, y se pregunta en un solo
+sitio, `proceso_es_permanente(proceso)`: de eso depende que lo suyo vaya al tablero de «Mis
+procesos» o a la página de lo permanente.
+
 :::note[Corrección respecto al borrador de este artículo]
 
 El borrador hablaba de tipos «semestral, anual, permanente» y ponía «Año 2026» como ejemplo de

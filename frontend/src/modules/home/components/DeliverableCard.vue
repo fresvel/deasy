@@ -46,6 +46,13 @@ const plazo = computed(() => h.getDeliverableDueState(item.value));
 const responsable = computed(() => h.getDeliverableCurrentResponsibility(item.value).name);
 const sujeto = computed(() => h.getDeliverableSubject(item.value));
 const iniciar = computed(() => h.shouldShowStartDeliverable(item.value));
+/* LA SERIE de un replicated (D-48, F25.P10.T7): la misma obligación repetida en el periodo, «2 de 3».
+   El servidor la cuenta sobre todas las filas de la serie (`serie_posicion`, `serie_total`). */
+const serie = computed(() => (
+  item.value.item_mode === 'replicated' && Number(item.value.serie_total) > 0
+    ? `${Number(item.value.serie_posicion)} de ${Number(item.value.serie_total)}`
+    : ''
+));
 
 /* Una acción secundaria como mucho, como antes, y el chat siempre. */
 const secundaria = computed(() => {
@@ -86,6 +93,7 @@ const onCardClick = (event) => {
       <div v-if="progreso" class="deasy-entregable__estado">
         <div class="deasy-entregable__fila">
           <span class="deasy-entregable__quien" :title="responsable">{{ responsable }}</span>
+          <AppTag v-if="serie" variant="info" class-name="shrink-0" :title="`Entrega ${serie} de la misma obligación`">{{ serie }}</AppTag>
           <AppTag :variant="plazo.variant" class-name="shrink-0">{{ plazo.value }}</AppTag>
         </div>
         <div class="deasy-entregable__fila">

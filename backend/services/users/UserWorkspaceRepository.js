@@ -533,7 +533,17 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        ti.created_by_person_id,
        rp.unit_id AS responsible_unit_id,
        COALESCE(rp_unit.label, rp_unit.name) AS responsible_unit_label,
-       rp_cargo.name AS responsible_cargo_name
+       rp_cargo.name AS responsible_cargo_name,
+       -- LA SERIE de un replicated (D-48, F25.P10.T7): la misma obligación repetida en la tarea. Serie
+       -- = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que ve la persona.
+       CASE WHEN pdt.item_mode = 'replicated' THEN (
+         SELECT COUNT(*) FROM task_items s
+          WHERE s.task_id = ti.task_id AND s.vinculo_id = ti.vinculo_id AND s.id <= ti.id
+       ) END AS serie_posicion,
+       CASE WHEN pdt.item_mode = 'replicated' THEN (
+         SELECT COUNT(*) FROM task_items s
+          WHERE s.task_id = ti.task_id AND s.vinculo_id = ti.vinculo_id
+       ) END AS serie_total
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id

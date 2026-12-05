@@ -1,4 +1,6 @@
 import { processDefinitionAdminService } from "@/modules/admin/services/ProcessDefinitionAdminService";
+import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
+import { motivoDeRechazo, naturalezaDe } from "@/modules/admin/composables/processes/naturalezaDelProceso.js";
 
 export function useProcessDefinitionManager({
   props,
@@ -181,8 +183,29 @@ export function useProcessDefinitionManager({
   // El proceso siempre corre en un tipo de periodo; ya no hay "modo de disparo" que limpiar.
   const handleDefinitionTriggerModeChange = () => {};
 
+  // LOS CÓDIGOS DE LOS TIPOS DE PERIODO, para la exclusividad de D-47: las filas de la versión traen
+  // sólo `term_type_id`. Se leen una vez.
+  let codigosDeTipo = null;
+  const codigoDeTipo = async (id) => {
+    if (!codigosDeTipo) {
+      const { data } = await adminSqlService.list("term_types", { limit: 100 });
+      const filas = Array.isArray(data) ? data : data?.rows || data?.data || [];
+      codigosDeTipo = new Map(filas.map((f) => [String(f.id), String(f.code || "")]));
+    }
+    return codigosDeTipo.get(String(id)) || "";
+  };
+  const naturalezaDeLaVersion = async () =>
+    naturalezaDe(await Promise.all((definitionTriggersRows.value || [])
+      .filter((r) => String(r.id) !== String(definitionTriggersEditId.value || ""))
+      .map((r) => codigoDeTipo(r.term_type_id))));
+
   const openDefinitionTriggerFkSearch = () => {
-    openFkSearch({ name: "term_type_id" }, (row) => {
+    openFkSearch({ name: "term_type_id" }, async (row) => {
+      const motivo = motivoDeRechazo(await naturalezaDeLaVersion(), row?.code);
+      if (motivo) {
+        definitionTriggersError.value = motivo;
+        return;
+      }
       const idValue = row.id ?? "";
       definitionTriggersForm.value = {
         ...definitionTriggersForm.value,
@@ -199,7 +222,9 @@ export function useProcessDefinitionManager({
   // headless y el mismo formateador de etiqueta que el modal.
   const definitionTriggerSuggestProvider = async (searchText) => {
     const { rows } = await resolveFkSuggestions("term_type_id", { q: searchText });
-    return (rows || []).map((row) => ({
+    // Sólo los compatibles con lo que la versión ya tiene (D-47).
+    const naturaleza = await naturalezaDeLaVersion();
+    return (rows || []).filter((row) => !motivoDeRechazo(naturaleza, row?.code)).map((row) => ({
       id: row?.id ?? "",
       label: formatFkOptionLabel("term_types", row),
       row
