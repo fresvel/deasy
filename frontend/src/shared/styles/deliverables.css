@@ -247,8 +247,12 @@
        por unidad o por cargo. Las columnas tienen un ancho mínimo: por debajo, el tablero se
        desplaza en horizontal dentro de su caja en vez de aplastar las tarjetas. Las cabeceras de
        columna van una sola vez, arriba, y cada carril repite sólo la rejilla. */
+    /* `shrink-0`: el `overflow-x-auto` lo vuelve contenedor de desplazamiento, con alto mínimo 0, y la
+       columna de alto fijo de `.deasy-page` lo aplastaba a lo que quedara de ventana, con su propia
+       barra vertical (medido el 2026-12-04: 489 px para 980 de contenido a 1920×960). Crece con su
+       contenido y desplaza la página entera, como el resto de pantallas. */
     .deasy-tablero {
-        @apply w-full overflow-x-auto pb-2;
+        @apply w-full shrink-0 overflow-x-auto pb-2;
     }
 
     .deasy-tablero__lienzo {

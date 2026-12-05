@@ -19,6 +19,15 @@
         @apply flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
     }
 
+    /* ⚠️ HIJA DIRECTA DE LA PÁGINA, LA TIRA NO SE ENCOGE (2026-12-04). `.deasy-page` es una columna
+       flex de alto fijo (`h-full`), y el `overflow-x-auto` de arriba hace de la tira un contenedor
+       de desplazamiento, cuyo alto mínimo automático es 0: con contenido alto debajo, la columna
+       la aplastaba. Medido en «Mis procesos» a 1920×960 con dos tarjetas en una columna: la tira
+       necesitaba 44 px, se quedaba en 22 y le salía su propia barra de desplazamiento. */
+    .deasy-page > .deasy-inline-tabs {
+        @apply shrink-0;
+    }
+
     /* EL MARCO DE LA TIRA (2026-11-23): la tira y, cuando no cabe, una flecha a cada lado para
        recorrerla. La tira ocupa lo que quede y es la que se desplaza; las flechas no se encogen.
        El grupo anidado NO se estira: conserva su `w-fit`, y el marco lo abraza. */

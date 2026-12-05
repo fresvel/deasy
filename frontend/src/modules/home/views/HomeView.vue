@@ -12,27 +12,11 @@
              pestañas de unidad, dentro pestañas de cargo y dentro un selector de procesos; con
              cargos simbólicos que se combinan (coordinador de dos carreras y docente en las dos)
              había que abrir seis pestañas para saber qué tocaba. Ahora la relación con el
-             entregable va en tres tarjetas, unidad y cargo son filtros independientes y el
+             entregable va en tres pestañas, unidad y cargo son filtros independientes y el
              tablero reparte por lo que toca hacer. La lógica está en tableroMisProcesos.js. -->
         <template v-if="showProcessesPanel">
-          <AppPageHeader
-            size="hero"
-            shell-class="mb-2"
-            overline="Mi espacio"
-            :overline-icon="IconHome2"
-            title="Mis procesos"
-            description="Todo lo que te toca, de todos tus cargos y unidades: lo que te piden tus cargos y los encargos que recibes o envías."
-          >
-            <template #media><component :is="ilustracionDe('mis-procesos')" /></template>
-            <template #actions>
-              <AppButton variant="primary-outline" @click="openGeneralTaskModal('free')">
-                <IconPlus class="h-4 w-4" />
-                <span>Nueva tarea</span>
-              </AppButton>
-              <AppBackButton @click="cerrarMisProcesos" />
-            </template>
-          </AppPageHeader>
-
+          <!-- SIN CABECERA DE PORTADA (dueño, 2026-12-04): el tablero es una pantalla de trabajo y el
+               título ya lo dice la barra superior. Sus dos botones van junto a los filtros. -->
           <!-- «Por qué te toca», en pestañas: las tres tarjetas de menú quitaban demasiado alto al
                tablero (dueño, 2026-12-04). La cifra es lo pendiente de cada relación. -->
           <div class="deasy-inline-tabs" role="tablist" aria-label="Por qué te toca">
@@ -83,6 +67,13 @@
                   <option v-for="option in taskFilterYears" :key="option" :value="option">{{ option }}</option>
                 </select>
               </label>
+              <div class="deasy-filter-actions xl:col-span-2">
+                <AppButton variant="primary-outline" @click="openGeneralTaskModal('free')">
+                  <IconPlus class="h-4 w-4" />
+                  <span>Nueva tarea</span>
+                </AppButton>
+                <AppBackButton @click="cerrarMisProcesos" />
+              </div>
             </div>
             <div class="deasy-filter-toolbar">
               <div class="deasy-filter-summary">
