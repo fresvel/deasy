@@ -6,7 +6,7 @@ Generado por `plan indice` el 2026-12-05. **No se edita a mano.**
 
 | Proyecto | Frentes | Tareas vivas | Hechas |
 |---|--:|--:|--:|
-| [Deasy · procesos, plantillas y documentos firmados](deasy/) | 26 | 712 | 538 |
+| [Deasy · procesos, plantillas y documentos firmados](deasy/) | 26 | 712 | 541 |
 
 ## Heredados — registrados, sin convertir
 
