@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LARGO_DEL_NOMBRE,
+  accionDeRetiro,
   avisoDeRetiro,
   detalleDePlantilla,
   errorDeNombre,
@@ -68,10 +69,13 @@ describe('mis plantillas: vigentes y retiradas', () => {
     expect(separarPorEstado()).toEqual({ vigentes: [], retiradas: [] });
   });
 
-  it('el aviso de retiro dice qué pasa con los entregables que la usan', () => {
-    expect(avisoDeRetiro({ entregables: 0 })).toBe('Ningún entregable la usa.');
-    expect(avisoDeRetiro({ entregables: 1 })).toMatch(/^El entregable que ya la usa la conserva/);
-    expect(avisoDeRetiro({ entregables: 3 })).toMatch(/^Los 3 entregables que ya la usan la conservan/);
+  // D-45 (F25.P9.T38): sin uso se borra; con uso queda retirada y se puede restaurar.
+  it('el aviso de retiro dice si se borra o queda retirada, y qué pasa con los que la usan', () => {
+    expect(avisoDeRetiro({ entregables: 0 })).toMatch(/se borrará con su archivo y no se podrá recuperar/);
+    expect(avisoDeRetiro({ entregables: 1 })).toMatch(/podrás restaurarla\. El entregable que ya la usa la conserva/);
+    expect(avisoDeRetiro({ entregables: 3 })).toMatch(/Los 3 entregables que ya la usan la conservan/);
+    expect(accionDeRetiro({ entregables: 0 })).toBe('Borrar');
+    expect(accionDeRetiro({ entregables: 2 })).toBe('Retirar');
   });
 });
 

@@ -33,7 +33,8 @@ import {
   descargarPlantillaPersonal,
   listarTodasMisPlantillas,
   renombrarPlantillaPersonal,
-  retirarPlantillaPersonal
+  retirarPlantillaPersonal,
+  restaurarPlantillaPersonal
 } from "../controllers/plantillas_personales_controller.js";
 import { loginUser } from "../controllers/login_user.js";
 import { recuperarCorreo } from "../controllers/recuperar_correo_controller.js";
@@ -268,7 +269,15 @@ router.post(
   authMiddleware,
   loadAccessContext,
   requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
-  retirarPlantillaPersonal
+  retirarPlantillaPersonal,
+  restaurarPlantillaPersonal
+);
+router.post(
+  '/:id/plantillas-personales/:edicionId/restaurar',
+  authMiddleware,
+  loadAccessContext,
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
+  restaurarPlantillaPersonal
 );
 router.get(
   '/:id/addable-catalogo_documental',

@@ -15,7 +15,8 @@ import {
   buscarMiPlantilla,
   listarMisPlantillas,
   renombrarMiPlantilla,
-  retirarMiPlantilla
+  retirarMiPlantilla,
+  restaurarMiPlantilla
 } from "../../../services/admin/templates/plantillaPersonal.js";
 import { ALMACEN_TEMPLATES_BUCKET, collectDeliverableTemplateResources } from "./user_controler.storage.js";
 
@@ -90,10 +91,24 @@ export const retirarPlantillaPersonal = async (req, res) => {
   const edicionId = edicionDeLaRuta(req, res);
   if (!edicionId) return undefined;
   try {
-    const plantilla = await retirarMiPlantilla(ctx.pool, { edicionId, ownerPersonId: ctx.ownerPersonId });
-    return res.json({ plantilla });
+    // Sin uso se borra (`{ borrada: true }`); con uso queda retirada (`{ borrada: false, plantilla }`). D-45.
+    const resultado = await retirarMiPlantilla(ctx.pool, { edicionId, ownerPersonId: ctx.ownerPersonId });
+    return res.json(resultado);
   } catch (error) {
     return responderError(res, error, "No se pudo retirar la plantilla.");
+  }
+};
+
+export const restaurarPlantillaPersonal = async (req, res) => {
+  const ctx = contexto(req, res);
+  if (!ctx) return undefined;
+  const edicionId = edicionDeLaRuta(req, res);
+  if (!edicionId) return undefined;
+  try {
+    const plantilla = await restaurarMiPlantilla(ctx.pool, { edicionId, ownerPersonId: ctx.ownerPersonId });
+    return res.json({ plantilla });
+  } catch (error) {
+    return responderError(res, error, "No se pudo restaurar la plantilla.");
   }
 };
 

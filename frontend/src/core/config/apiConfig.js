@@ -58,6 +58,7 @@ export const API_ROUTES = {
   USERS_PLANTILLA_PERSONAL: (userId, edicionId) => `${API_PREFIX}/users/${userId}/plantillas-personales/${edicionId}`,
   USERS_PLANTILLA_PERSONAL_ARCHIVO: (userId, edicionId) => `${API_PREFIX}/users/${userId}/plantillas-personales/${edicionId}/archivo`,
   USERS_PLANTILLA_PERSONAL_RETIRAR: (userId, edicionId) => `${API_PREFIX}/users/${userId}/plantillas-personales/${edicionId}/retirar`,
+  USERS_PLANTILLA_PERSONAL_RESTAURAR: (userId, edicionId) => `${API_PREFIX}/users/${userId}/plantillas-personales/${edicionId}/restaurar`,
   USERS_ADDABLE_DELIVERABLES: (userId) => `${API_PREFIX}/users/${userId}/addable-catalogo_documental`,
   USERS_TASK_RECIPIENTS: (userId) => `${API_PREFIX}/users/${userId}/task-recipients`,
   USERS_FLOW_CATALOG: (userId) => `${API_PREFIX}/users/${userId}/flow-catalog`,

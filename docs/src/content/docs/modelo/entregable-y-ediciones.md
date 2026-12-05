@@ -131,11 +131,12 @@ de una plantilla personal sobrevive a las versiones.
 **Una plantilla personal nace al encargar un trabajo**, de un archivo que sube quien encarga: él es
 su dueño y el proceso del encargo es su proceso. Nace con su edición `1.0.0` ya publicada, sin
 borrador, y sólo su dueño la ve y la reutiliza. No se crea ni se edita en la pantalla de plantillas
-de `/admin`, que sólo guarda plantillas institucionales. Está en
+de `/admin`, que sólo crea plantillas institucionales; allí la lista el administrador, no quien
+configura procesos (F25.P9.T35). Está en
 [encargar con una plantilla propia](/modelo/entregable-concreto/#encargar-con-una-plantilla-propia).
-Después su dueño la renombra o la retira —la edición pasa a `retired` y deja de ofrecerse, sin
-borrar nada— en
-[«Mis plantillas»](/modelo/entregable-concreto/#mis-plantillas-descargar-renombrar-y-retirar).
+Después su dueño la renombra, la retira —si algún entregable la usa, la edición pasa a `retired` y
+se puede restaurar; si ninguno, se borra— en
+[«Mis plantillas»](/modelo/entregable-concreto/#mis-plantillas-descargar-renombrar-retirar-y-restaurar).
 
 Un entregable concreto llega a una plantilla personal **sin vínculo**, apuntando a su edición, y la
 base exige que la tarea sea de ese mismo proceso. Una plantilla personal que ya tiene entregables no

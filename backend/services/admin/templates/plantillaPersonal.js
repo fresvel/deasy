@@ -34,8 +34,9 @@ import { slugify } from "../kernel/primitives.js";
 import { ALMACEN_TEMPLATES_BUCKET } from "../kernel/constants.js";
 import { formatoDeAdjuntoDePlantilla, parseAvailableFormats } from "./artifacts.js";
 import { TEMPLATE_DRAFT_STAGING_ROOT, materializarFormatosDeBorrador } from "./formatosDePlantilla.js";
-import { leerPlantillasPersonalesDe } from "../../../dominios/plantillas/index.js";
+import { leerPlantillasPersonalesDe, reemplazarReceta } from "../../../dominios/plantillas/index.js";
 import { badRequest, conflict, notFound } from "../../../errors/HttpError.js";
+import { conTransaccion } from "../../../config/postgres.js";
 
 // Las plantillas de una persona cuelgan de su id, no de su documento: un documento de identidad
 // puede cambiar y con él se perdería la dirección de sus archivos.
@@ -286,24 +287,66 @@ export const renombrarMiPlantilla = async (connection, { edicionId, ownerPersonI
   return sinAlmacen(await buscarMiPlantilla(connection, { edicionId, ownerPersonId }));
 };
 
-/**
- * Retira la plantilla: deja de ofrecerse y de poder usarse en un encargo nuevo. No borra nada —ni
- * filas ni el archivo del almacén—, tenga o no entregables: los que la usan la conservan.
- */
-export const retirarMiPlantilla = async (connection, { edicionId, ownerPersonId }) => {
-  const [resultado] = await connection.query(
-    `UPDATE ediciones ed
-        SET lifecycle_state = 'retired'
-       FROM catalogo_documental cd
-      WHERE cd.id = ed.catalogo_documental_id
-        AND ed.id = ?
+// LO QUE USA UNA PLANTILLA PERSONAL: los entregables que la llevan y las rondas que la citan. Es lo
+// que decide si retirarla la borra (D-45). Los pasos declarados de la propia edición no cuentan: son
+// su receta y se van con ella.
+const leerUsoDeMiPlantilla = async (connection, { edicionId, ownerPersonId }) => {
+  const [filas] = await connection.query(
+    `SELECT ed.id, ed.catalogo_documental_id, ed.lifecycle_state, ed.base_object_prefix,
+            (SELECT COUNT(*) FROM task_items ti WHERE ti.edicion_id = ed.id)
+              + (SELECT COUNT(*) FROM document_versions dv WHERE dv.edicion_id = ed.id) AS usos
+       FROM ediciones ed
+       INNER JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
+      WHERE ed.id = ?
         AND cd.template_scope = 'ad_hoc'
         AND cd.owner_person_id = ?
-        AND ed.lifecycle_state = 'published'`,
+      LIMIT 1`,
     [edicionId, ownerPersonId]
   );
-  const plantilla = await buscarMiPlantilla(connection, { edicionId, ownerPersonId });
-  if (!plantilla) throw notFound(NO_ES_TUYA);
-  if (!resultado?.affectedRows) throw conflict("La plantilla ya estaba retirada.");
-  return sinAlmacen(plantilla);
+  return filas?.[0] || null;
+};
+
+/**
+ * RETIRAR, SEGÚN EL USO (D-45, F25.P9.T38; respuesta del dueño del 2026-12-04: «Borra si nadie la
+ * usa y se puede restaurar cuando se retira»):
+ *   · si ningún entregable la usa, se BORRA: la edición, su formato, su receta y su carpeta del
+ *     almacén. Devuelve `{ borrada: true }`.
+ *   · si alguno la usa, queda RETIRADA —deja de ofrecerse al encargar; los que la usan la
+ *     conservan— y se puede restaurar. Devuelve `{ plantilla }`.
+ * Hasta T38 retirar nunca borraba y no se podía deshacer.
+ *
+ * El almacén va FUERA de la transacción, después: la base no puede deshacer un objeto borrado, así
+ * que primero se borran las filas y luego, sin poder fallar, la carpeta.
+ */
+export const retirarMiPlantilla = async (connection, { edicionId, ownerPersonId }, { borrarCarpeta = removeAlmacenPrefix } = {}) => {
+  const uso = await leerUsoDeMiPlantilla(connection, { edicionId, ownerPersonId });
+  if (!uso) throw notFound(NO_ES_TUYA);
+
+  if (Number(uso.usos) === 0) {
+    await conTransaccion(async (c) => {
+      // La receta es del dominio `plantillas`: se vacía por su puerta, no con un DELETE de aquí.
+      for (const accion of ["entrega", "firma"]) {
+        await reemplazarReceta(c, { origen: "edicion", origenId: uso.id, accion, pasos: [] });
+      }
+      await c.query(`DELETE FROM ediciones WHERE id = ?`, [uso.id]);
+      await c.query(`DELETE FROM catalogo_documental WHERE id = ?`, [uso.catalogo_documental_id]);
+    }, connection);
+    if (uso.base_object_prefix) {
+      await borrarCarpeta(ALMACEN_TEMPLATES_BUCKET, uso.base_object_prefix).catch(() => {});
+    }
+    return { borrada: true, edicion_id: Number(uso.id) };
+  }
+
+  if (uso.lifecycle_state !== "published") throw conflict("La plantilla ya estaba retirada.");
+  await connection.query(`UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = ?`, [uso.id]);
+  return { borrada: false, plantilla: sinAlmacen(await buscarMiPlantilla(connection, { edicionId, ownerPersonId })) };
+};
+
+/** Devuelve a vigente una plantilla propia retirada: vuelve a ofrecerse al encargar (D-45). */
+export const restaurarMiPlantilla = async (connection, { edicionId, ownerPersonId }) => {
+  const uso = await leerUsoDeMiPlantilla(connection, { edicionId, ownerPersonId });
+  if (!uso) throw notFound(NO_ES_TUYA);
+  if (uso.lifecycle_state !== "retired") throw conflict("La plantilla no está retirada.");
+  await connection.query(`UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?`, [uso.id]);
+  return sinAlmacen(await buscarMiPlantilla(connection, { edicionId, ownerPersonId }));
 };

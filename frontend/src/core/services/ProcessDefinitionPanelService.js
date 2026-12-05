@@ -125,6 +125,18 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
+  async restorePersonalTemplate(userId, edicionId) {
+    if (!userId || !edicionId) {
+      throw new Error("Se requiere usuario y plantilla.");
+    }
+    const { data } = await axios.post(
+      API_ROUTES.USERS_PLANTILLA_PERSONAL_RESTAURAR(userId, edicionId),
+      {},
+      { headers: { ...this.getAuthHeaders() } }
+    );
+    return data;
+  }
+
   async downloadPersonalTemplate(userId, edicionId) {
     if (!userId || !edicionId) {
       throw new Error("Se requiere usuario y plantilla.");

@@ -58,10 +58,16 @@ export const errorDeNombre = (nombre, actual = '') => {
 };
 
 /** Lo que se le avisa a quien retira, según la use alguien o no. */
+/* Lo que pasará al retirarla, dicho antes de confirmar (D-45, F25.P9.T38): sin uso se borra; con
+   uso queda retirada y se puede restaurar. */
 export const avisoDeRetiro = (plantilla) => {
   const cuantos = Number(plantilla?.entregables) || 0;
-  if (!cuantos) return 'Ningún entregable la usa.';
-  return cuantos === 1
-    ? 'El entregable que ya la usa la conserva: su descarga, su recorrido y su firma siguen igual.'
-    : `Los ${cuantos} entregables que ya la usan la conservan: su descarga, su recorrido y su firma siguen igual.`;
+  if (!cuantos) return 'Ningún entregable la usa: se borrará con su archivo y no se podrá recuperar.';
+  const quien = cuantos === 1
+    ? 'El entregable que ya la usa la conserva'
+    : `Los ${cuantos} entregables que ya la usan la conservan`;
+  return `Dejará de ofrecerse en «Una de las mías» al encargar; podrás restaurarla. ${quien}: su descarga, su recorrido y su firma siguen igual.`;
 };
+
+/** El botón del modal: «Borrar» si nadie la usa, «Retirar» si alguno la usa. */
+export const accionDeRetiro = (plantilla) => (Number(plantilla?.entregables) || 0) ? 'Retirar' : 'Borrar';

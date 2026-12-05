@@ -23,6 +23,7 @@ import IlusBusinessContact from "./IlusBusinessContact.vue";
 import IlusBusinessman from "./IlusBusinessman.vue";
 import IlusCalendar from "./IlusCalendar.vue";
 import IlusCancel from "./IlusCancel.vue";
+import IlusUndo from "./IlusUndo.vue";
 import IlusClock from "./IlusClock.vue";
 import IlusCollaboration from "./IlusCollaboration.vue";
 import IlusConferenceCall from "./IlusConferenceCall.vue";
@@ -149,6 +150,8 @@ const POR_CLAVE = {
   "renombrar": IlusFluentPencil,
   "retirar": IlusFluentWastebasket,
   "retirada": IlusCancel,
+  /* Restaurar una plantilla propia retirada (D-45, F25.P9.T38): deshacer el retiro. */
+  "restaurar": IlusUndo,
   "predeterminado": IlusOk,
   "usar-por-defecto": IlusCheckmark,
   "soltar-archivo": IlusUpload,

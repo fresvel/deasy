@@ -4,7 +4,7 @@ import { errorDeNombre, nombreLimpio, separarPorEstado } from './misPlantillas.j
 // El estado de la pantalla «Mis plantillas» (F25.P3.T17): la lista, y las tres cosas que su dueño
 // hace con cada una. El servicio y el guardado del archivo se inyectan para poder probarlo sin red.
 //
-//   servicio: { listAllPersonalTemplates, renamePersonalTemplate, retirePersonalTemplate, downloadPersonalTemplate }
+//   servicio: { listAllPersonalTemplates, renamePersonalTemplate, retirePersonalTemplate, restorePersonalTemplate, downloadPersonalTemplate }
 //   guardar:  (blob, nombre) => void
 export const useMisPlantillas = ({ servicio, userId, guardar }) => {
   const plantillas = ref([]);
@@ -62,11 +62,20 @@ export const useMisPlantillas = ({ servicio, userId, guardar }) => {
     });
   };
 
+  // Sin uso, el servidor la borra; con uso, la deja retirada (D-45). El aviso dice cuál pasó.
   const retirar = (plantilla) => conLaPlantilla(plantilla, 'No se pudo retirar la plantilla.', async () => {
-    await servicio.retirePersonalTemplate(userId.value, plantilla.edicion_id);
+    const resultado = await servicio.retirePersonalTemplate(userId.value, plantilla.edicion_id);
     await cargar();
-    aviso.value = 'Plantilla retirada: ya no se ofrece al encargar.';
+    aviso.value = resultado?.borrada
+      ? 'Plantilla borrada: ningún entregable la usaba.'
+      : 'Plantilla retirada: ya no se ofrece al encargar. Puedes restaurarla.';
   });
 
-  return { plantillas, grupos, cargando, error, aviso, ocupada, cargar, descargar, renombrar, retirar };
+  const restaurar = (plantilla) => conLaPlantilla(plantilla, 'No se pudo restaurar la plantilla.', async () => {
+    await servicio.restorePersonalTemplate(userId.value, plantilla.edicion_id);
+    await cargar();
+    aviso.value = 'Plantilla restaurada: vuelve a ofrecerse al encargar.';
+  });
+
+  return { plantillas, grupos, cargando, error, aviso, ocupada, cargar, descargar, renombrar, retirar, restaurar };
 };

@@ -57,7 +57,7 @@
         <section v-if="grupos.retiradas.length" class="flex flex-col gap-3 border-t border-line pt-4" aria-labelledby="mis-plantillas-retiradas">
           <div>
             <h3 id="mis-plantillas-retiradas" class="deasy-title deasy-title--block m-0">Retiradas</h3>
-            <p class="m-0 mt-1 text-sm text-muted">Ya no se ofrecen al encargar. Los entregables que las usaban las conservan.</p>
+            <p class="m-0 mt-1 text-sm text-muted">Ya no se ofrecen al encargar. Los entregables que las usaban las conservan, y puedes restaurarlas.</p>
           </div>
           <ul class="m-0 flex list-none flex-col gap-3 p-0" data-grupo="retiradas">
             <li v-for="plantilla in grupos.retiradas" :key="plantilla.edicion_id" class="deasy-fila-imagen">
@@ -69,6 +69,7 @@
               <div class="deasy-fila-imagen__acciones">
                 <AppBotonImagen :imagen="ilustracionDe('descargar')" label="Descargar" :disabled="ocupada === plantilla.edicion_id" @click="descargar(plantilla)" />
                 <AppBotonImagen :imagen="ilustracionDe('renombrar')" label="Renombrar" :disabled="ocupada === plantilla.edicion_id" @click="abrirRenombrar(plantilla)" />
+                <AppBotonImagen :imagen="ilustracionDe('restaurar')" label="Restaurar" :disabled="ocupada === plantilla.edicion_id" @click="restaurar(plantilla)" />
                 <span class="deasy-fila-imagen__marca" role="img" aria-label="Retirada" title="Retirada">
                   <component :is="ilustracionDe('retirada')" class="deasy-fila-imagen__marca-imagen" aria-hidden="true" />
                 </span>
@@ -107,25 +108,24 @@
       </template>
     </AppModalShell>
 
-    <!-- Retirar: se confirma, porque no hay cómo deshacerlo. -->
+    <!-- Retirar: se confirma. Sin uso, borra y no se deshace; con uso, retira y se puede restaurar (D-45). -->
     <AppModalShell
       controlled
       :open="Boolean(porRetirar)"
       labelled-by="mis-plantillas-retirar"
-      title="Retirar plantilla"
+      :title="`${accionDeRetiro(porRetirar)} plantilla`"
       :imagen="ilustracionDe('advertencia')"
       @close="cerrarRetiro"
     >
       <p class="mb-2">
-        Vas a <strong>retirar</strong> la plantilla <strong>{{ porRetirar?.nombre }}</strong>.
+        Vas a <strong>{{ accionDeRetiro(porRetirar).toLowerCase() }}</strong> la plantilla <strong>{{ porRetirar?.nombre }}</strong>.
       </p>
       <AppAlert variant="warning">
-        Dejará de ofrecerse en «Una de las mías» al encargar y no se podrá volver a activar.
         {{ avisoDeRetiro(porRetirar) }}
       </AppAlert>
       <template #footer>
         <AppButton variant="danger-outline" @click="cerrarRetiro">Cancelar</AppButton>
-        <AppButton variant="danger-outline" :disabled="Boolean(ocupada)" @click="confirmarRetiro">Retirar</AppButton>
+        <AppButton variant="danger-outline" :disabled="Boolean(ocupada)" @click="confirmarRetiro">{{ accionDeRetiro(porRetirar) }}</AppButton>
       </template>
     </AppModalShell>
   </AppWorkspaceShell>
@@ -137,8 +137,8 @@
  *
  * Las plantillas personales nacen al encargar (D-40) y hasta aquí sólo se acumulaban. Ésta es la
  * pantalla donde su dueño las ve todas —de todos sus procesos—, las descarga, les cambia el
- * nombre y retira las que no quiere que se sigan ofreciendo. Retirar no borra: los entregables
- * que ya usan la plantilla la conservan.
+ * nombre y retira las que no quiere que se sigan ofreciendo. Retirar una que nadie usa la borra;
+ * una que algún entregable usa queda retirada, y se puede restaurar (D-45).
  *
  * Ruta propia, como /home/firmas y /home/documentos, con la misma cabecera de portada.
  */
@@ -162,6 +162,7 @@ import { useMisPlantillas } from "@/modules/home/composables/useMisPlantillas.js
 import { edicionesConNombreRepetido } from "@/modules/home/composables/plantillaDelEncargo.js";
 import {
   LARGO_DEL_NOMBRE,
+  accionDeRetiro,
   avisoDeRetiro,
   detalleDePlantilla,
   errorDeNombre,
@@ -171,7 +172,7 @@ import {
 const router = useRouter();
 const { currentUserId, userPhoto, userFullName } = useCurrentUser();
 
-const { plantillas, grupos, cargando, error, aviso, ocupada, cargar, descargar, renombrar, retirar } = useMisPlantillas({
+const { plantillas, grupos, cargando, error, aviso, ocupada, cargar, descargar, renombrar, retirar, restaurar } = useMisPlantillas({
   servicio: new ProcessDefinitionPanelService(),
   userId: currentUserId,
   guardar: guardarBlob

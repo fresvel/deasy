@@ -258,7 +258,7 @@ el de leerlas; no hay permiso propio de plantillas para quien encarga.
 El entregable que se **añade a una tarea que ya existe** no admite plantilla propia: lleva la de su
 vínculo, y la API rechaza con 400 el intento.
 
-### Mis plantillas: descargar, renombrar y retirar
+### Mis plantillas: descargar, renombrar, retirar y restaurar
 
 Lo que una persona hace después con sus plantillas está en **«Mis plantillas»**, `/home/plantillas`,
 a la que se llega por la tarjeta del mismo nombre de la portada de `/home` y por la entrada de
@@ -270,16 +270,26 @@ aparte, debajo de las vigentes.
 |---|---|---|
 | **Descargar** | Nada: baja el archivo tal como se subió, con el nombre de hoy | — |
 | **Renombrar** | `catalogo_documental.display_name`: el nombre con el que se elige al encargar y el que enseñan los entregables que la usan | El `code` y la dirección del archivo en el almacén |
-| **Retirar** | `ediciones.lifecycle_state` pasa de `published` a `retired` | Ninguna fila se borra, ni el archivo del almacén |
+| **Retirar**, si algún entregable la usa | `ediciones.lifecycle_state` pasa de `published` a `retired` | Ninguna fila se borra, ni el archivo del almacén |
+| **Retirar**, si ninguno la usa | se **borra**: la receta, la edición, su formato y, después, su carpeta del almacén | — (no se recupera) |
+| **Restaurar** | una retirada vuelve a `published` | — |
 
-**Retirar usa el estado que la edición ya tenía**; no hay columna nueva. Una plantilla retirada:
+**Retirar depende del uso** (D-45, F25.P9.T38). «Uso» son los entregables (`task_items.edicion_id`)
+y las rondas (`document_versions.edicion_id`) que la citan; su propia receta no cuenta. Sin uso, se
+borra: las filas en una transacción y la carpeta del almacén después, porque la base no puede
+deshacer un objeto borrado. El modal lo dice antes de confirmar, y el botón se llama «Borrar».
+Como una plantilla personal nace al encargar, nace usada: sólo queda sin uso si se borra el
+encargo que la creó.
+
+Con uso, **retirar usa el estado que la edición ya tenía**; no hay columna nueva. Una plantilla retirada:
 
 - deja de salir en «Una de las mías», porque esa lista sólo trae ediciones publicadas;
 - no se puede usar en un encargo nuevo aunque se mande su edición: la API responde 400;
 - **sigue sirviendo a los entregables que ya la usan**. Llegan a su edición por
   `task_items.edicion_id`, y ni la descarga, ni el recorrido, ni la firma miran el estado de la
   edición;
-- no se puede volver a activar: no hay restaurar. Tampoco se borra, tenga o no entregables.
+- se puede **restaurar**: vuelve a `published` y a ofrecerse al encargar. Hasta el 2026-12-04 no se
+  podía.
 
 Ningún disparador lo impide. `trg_plantilla_personal_en_uso` sólo vigila que no cambie de proceso
 ni deje de ser personal, y `trg_edicion_en_uso_sigue_publicada` mira las configuraciones vigentes
@@ -293,10 +303,11 @@ caracteres, que es lo que mide la columna. Una retirada se puede seguir descarga
 | `GET /users/:id/plantillas-personales/todas` | Todas las propias, vigentes y retiradas: edición, nombre, formatos, fecha, `estado` (`vigente` o `retirada`), proceso y número de entregables que la usan |
 | `GET /users/:id/plantillas-personales/:edicionId/archivo` | El archivo de la plantilla |
 | `PATCH /users/:id/plantillas-personales/:edicionId` con `nombre` | Renombra |
-| `POST /users/:id/plantillas-personales/:edicionId/retirar` | Retira. Responde 409 si ya estaba retirada |
+| `POST /users/:id/plantillas-personales/:edicionId/retirar` | Sin uso, la borra y responde `{ borrada: true }`; con uso, la retira y responde `{ borrada: false, plantilla }`. 409 si ya estaba retirada |
+| `POST /users/:id/plantillas-personales/:edicionId/restaurar` | Devuelve una retirada a vigente. 409 si no estaba retirada |
 
-Leer y descargar piden el permiso de leer las tareas propias; renombrar y retirar, el de
-editarlas. **Sólo el dueño**: en la cuenta de otra persona las cuatro responden 403, también a
+Leer y descargar piden el permiso de leer las tareas propias; renombrar, retirar y restaurar, el
+de editarlas. **Sólo el dueño**: en la cuenta de otra persona las cinco responden 403, también a
 quien gestiona o administra, y desde la cuenta propia la plantilla de otro no existe (404).
 
 :::note[Por qué vuelve una columna que se retiró]

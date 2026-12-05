@@ -9,7 +9,8 @@ const montar = (servicio = {}) => {
   const completo = {
     listAllPersonalTemplates: vi.fn().mockResolvedValue({ plantillas: [VIGENTE, RETIRADA] }),
     renamePersonalTemplate: vi.fn().mockResolvedValue({}),
-    retirePersonalTemplate: vi.fn().mockResolvedValue({}),
+    retirePersonalTemplate: vi.fn().mockResolvedValue({ borrada: false }),
+    restorePersonalTemplate: vi.fn().mockResolvedValue({}),
     downloadPersonalTemplate: vi.fn().mockResolvedValue({ blob: 'BLOB', fileName: 'Acta.pdf' }),
     ...servicio,
   };
@@ -73,7 +74,20 @@ describe('useMisPlantillas', () => {
     expect(await estado.retirar(VIGENTE)).toBe(true);
     expect(servicio.retirePersonalTemplate).toHaveBeenCalledWith(3, 41);
     expect(servicio.listAllPersonalTemplates).toHaveBeenCalledTimes(1);
-    expect(estado.aviso.value).toMatch(/ya no se ofrece al encargar/);
+    expect(estado.aviso.value).toMatch(/ya no se ofrece al encargar\. Puedes restaurarla/);
+  });
+
+  it('si el servidor la borró porque nadie la usaba, el aviso lo dice (D-45)', async () => {
+    const { estado } = montar({ retirePersonalTemplate: vi.fn().mockResolvedValue({ borrada: true }) });
+    expect(await estado.retirar(RETIRADA)).toBe(true);
+    expect(estado.aviso.value).toMatch(/^Plantilla borrada/);
+  });
+
+  it('restaurar llama al servidor, recarga y avisa', async () => {
+    const { servicio, estado } = montar();
+    expect(await estado.restaurar(RETIRADA)).toBe(true);
+    expect(servicio.restorePersonalTemplate).toHaveBeenCalledWith(3, 40);
+    expect(estado.aviso.value).toMatch(/vuelve a ofrecerse al encargar/);
   });
 
   it('si retirar falla, enseña el motivo, no avisa de éxito y suelta la fila', async () => {
