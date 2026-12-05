@@ -10,7 +10,8 @@ const FILTROS_VACIOS = () => ({
   pending: "all"
 });
 
-/* «entrega»: al documento le queda algún turno de entrega sin responder. Es la misma cuenta que
+/* «entrega»: te toca entregar en ese documento: tienes un turno sin responder en el paso por el que
+   va su recorrido (F25.P9.T41; antes contaba los de todos los participantes). Es la misma cuenta que
    enseña «Entregas pendientes» en la portada, que abre el centro con este filtro (F32.P4.T8).
    ⚠️ NO HAY «firma» A PROPÓSITO: `pending_signature_count` cuenta los turnos de firma sin responder
    del documento entero, y los turnos se crean al lanzar, así que un documento todavía «En llenado»

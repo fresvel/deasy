@@ -1393,6 +1393,7 @@ const {
   getCurrentSignatureRequestsFromSubject,
   getCurrentSignatureStepOrder,
   getDeliverableCardState,
+  getDeliverableIdentidad,
   getDeliverableCurrentResponsibility,
   getDeliverableDateRangeLabel,
   getDeliverableDueState,
@@ -1783,6 +1784,8 @@ const {
   primaryRecipientFromFlow,
 });
 
+/* UN SOLO AVISO POR ACCIÓN (F25.P12.T8): iniciar, subir y enviar o aprobar daban este modal Y la
+   línea de aviso del panel con el mismo texto. El de éxito es el modal; la línea queda para errores. */
 const openDeliverableOperationModal = (payload = {}) => {
   deliverableOperationState.value = {
     title: payload.title || 'Proceso del entregable',
@@ -2003,6 +2006,7 @@ const hasDeliverablePreviewActions = computed(() =>
 
 const deliverableCardHelpers = {
   getDeliverableCardState,
+  getDeliverableIdentidad,
   isDeliverableCollapsed,
   getDeliverableUnitLabel,
   getDeliverablePeriodLabel,
@@ -2172,7 +2176,6 @@ const startDeliverableFlow = async (payload) => {
         ? 'Ahora ya puedes descargar la plantilla y subir el archivo de trabajo.'
         : 'Ahora ya puedes subir el archivo de trabajo.'
     });
-    setProcessActionInfo(`El entregable ${subject.title} quedó iniciado correctamente.`, 'success');
   } catch (error) {
     if (subject.itemId) {
       const nextSet = new Set(startedDeliverableIds.value);
@@ -2244,7 +2247,6 @@ const submitFillWorkflowAction = async (action) => {
       message: `${conArticulo(actionLabels[action] || 'acción')} del entregable ${subject.title} se completó correctamente.`,
       detail: 'El panel se actualizará con el nuevo estado.'
     });
-    setProcessActionInfo(`El recorrido de entrega de ${subject.title} se actualizó correctamente.`, 'success');
     closeDeliverableWorkspaceModal();
     await refreshActiveProcessPanel();
   } catch (error) {
@@ -2307,7 +2309,6 @@ const submitDeliverableCardFillAction = async (payload, action = 'approve') => {
       message: `${conArticulo(actionLabels[action] || 'acción')} del entregable ${subject.title} se completó correctamente.`,
       detail: 'El panel se actualizará con el nuevo estado.'
     });
-    setProcessActionInfo(`El recorrido de entrega de ${subject.title} se actualizó correctamente.`, 'success');
     hideDeliverablePreview();
     await refreshActiveProcessPanel();
   } catch (error) {
@@ -2388,13 +2389,13 @@ const uploadSelectedDeliverableFile = async (file) => {
     const uploadResult = await processPanelService.uploadDeliverableFile(userId, definitionId, taskItemId, file, {
       documentId: Number(target.documentId || 0) || null,
     });
-    setProcessActionInfo(`El archivo del entregable ${target.title || target.template_artifact_name || `#${taskItemId}`} se cargó correctamente.`, 'success');
     // `aviso`: el archivo se aceptó, pero la firma de este entregable exigirá un PDF (F25.P9.T4).
     openDeliverableOperationModal({
       title: 'Archivo cargado',
       type: uploadResult?.aviso ? 'warning' : 'success',
       message: uploadResult?.aviso || 'El archivo del entregable se cargó correctamente.',
-      detail: `Ruta de trabajo: ${uploadResult?.working_file_path || file.name}`
+      // Sin la ruta interna del almacén (F25.P12.T5): basta el nombre del archivo.
+      detail: file.name
     });
     await refreshActiveProcessPanel();
   } catch (error) {

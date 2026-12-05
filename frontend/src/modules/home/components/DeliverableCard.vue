@@ -44,6 +44,7 @@ const nombre = computed(() => item.value.template_artifact_name || `Entregable #
 const progreso = computed(() => h.getDeliverableProgress(item.value));
 const plazo = computed(() => h.getDeliverableDueState(item.value));
 const responsable = computed(() => h.getDeliverableCurrentResponsibility(item.value).name);
+const identidad = computed(() => h.getDeliverableIdentidad(item.value));
 const sujeto = computed(() => h.getDeliverableSubject(item.value));
 const iniciar = computed(() => h.shouldShowStartDeliverable(item.value));
 /* LA SERIE de un replicated (D-48, F25.P10.T7): la misma obligación repetida en el periodo, «2 de 3».
@@ -88,6 +89,7 @@ const onCardClick = (event) => {
       @keydown.enter.prevent="emit('open', deliverable)"
       @keydown.space.prevent="emit('open', deliverable)"
     >{{ nombre }}</h4>
+    <p v-if="identidad" class="deasy-entregable__identidad" :title="identidad">{{ identidad }}</p>
 
     <div v-show="!h.isDeliverableCollapsed(item)" class="deasy-entregable__cuerpo">
       <div v-if="progreso" class="deasy-entregable__estado">

@@ -62,7 +62,10 @@ test("canTransitionDocumentStatus permite el avance normal del flujo", () => {
 
 test("canTransitionDocumentStatus prohíbe saltarse la firma", () => {
   assert.equal(canTransitionDocumentStatus("Inicial", "Firmado completo"), false);
-  assert.equal(canTransitionDocumentStatus("Listo para firma", "Final"), false);
+  // «Listo para firma» -> «Final» SÍ, desde F25.P9.T45: es la salida de un entregable sin pasos de
+  // firma. Que no se salte una firma DECLARADA lo decide el servicio, que sólo la usa cuando la
+  // apertura de la firma responde `signature_template_missing`.
+  assert.equal(canTransitionDocumentStatus("Pendiente de firma", "Final"), false);
 });
 
 test("canTransitionDocumentStatus trata Archivado y Cancelado como terminales", () => {
@@ -209,4 +212,10 @@ test("y el camino de vuelta existe: de «Observado» se sale al llenado y se pue
   assert.equal(canTransitionDocumentVersionStatus("Observado", "En llenado"), true);
   assert.equal(canTransitionDocumentVersionStatus("En llenado", "Listo para firma"), true);
   assert.equal(canTransitionDocumentVersionStatus("Listo para firma", "Pendiente de firma"), true);
+});
+
+// F25.P9.T45: un entregable sin pasos de firma termina al aprobarse su entrega.
+test("de «Listo para firma» se puede ir a «Final», en el documento y en su versión", () => {
+  assert.equal(canTransitionDocumentStatus("Listo para firma", "Final"), true);
+  assert.equal(canTransitionDocumentVersionStatus("Listo para firma", "Final"), true);
 });

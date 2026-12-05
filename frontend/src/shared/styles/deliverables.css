@@ -146,6 +146,11 @@
         @apply m-0 line-clamp-2 rounded-md text-sm font-semibold leading-snug text-strong focus:outline-none;
     }
 
+    /* De qué proceso y de quién (F25.P12.T7): bajo el nombre, sin competir con él. */
+    .deasy-entregable__identidad {
+        @apply -mt-1 mb-0 truncate text-theme-xs text-muted;
+    }
+
     .deasy-entregable__titulo:focus-visible {
         box-shadow: var(--focus-ring);
     }

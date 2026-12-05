@@ -36,7 +36,8 @@ const DOCUMENT_STATUS_TRANSITIONS = Object.freeze({
   "Pendiente de llenado": ["En proceso", "Observado", "Listo para firma", "Cancelado", "Archivado"],
   "En proceso": ["Pendiente de llenado", "Observado", "Listo para firma", "Cancelado", "Archivado"],
   Observado: ["En proceso", "Pendiente de llenado", "Cancelado", "Archivado"],
-  "Listo para firma": ["Pendiente de firma", "Cancelado", "Archivado"],
+  // «Final» directo: un entregable sin pasos de firma termina al aprobarse su entrega (F25.P9.T45).
+  "Listo para firma": ["Pendiente de firma", "Final", "Cancelado", "Archivado"],
   // ⚠️ «Pendiente de firma» -> «Observado» ES LA SALIDA DE UN RECHAZO, y hasta el 2026-10-08 no
   // existia. Al rechazar una firma, la INSTANCIA pasaba a `rechazado` y el DOCUMENTO no se movia:
   // el bloque que lo transiciona solo tenia tres ramas --«Firmado completo», «Firmado parcial» y
@@ -121,7 +122,8 @@ const DOCUMENT_VERSION_STATUS_TRANSITIONS = Object.freeze({
   "En llenado": ["En revisión de llenado", "Observado", "Listo para firma", "Cancelado", "Archivado"],
   "En revisión de llenado": ["Pendiente de llenado", "En llenado", "Observado", "Listo para firma", "Cancelado", "Archivado"],
   Observado: ["En llenado", "Pendiente de llenado", "Cancelado", "Archivado"],
-  "Listo para firma": ["Pendiente de firma", "Cancelado", "Archivado"],
+  // «Final» directo: un entregable sin pasos de firma termina al aprobarse su entrega (F25.P9.T45).
+  "Listo para firma": ["Pendiente de firma", "Final", "Cancelado", "Archivado"],
   // La misma salida de rechazo que arriba, en la matriz de la RONDA, que es quien de verdad avanza.
   "Pendiente de firma": ["Firmado parcial", "Firmado completo", "Observado", "Cancelado", "Archivado"],
   "Firmado parcial": ["Pendiente de firma", "Firmado completo", "Cancelado", "Archivado"],

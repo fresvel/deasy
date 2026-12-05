@@ -433,7 +433,7 @@ export default class TemplateLifecycleService {
   // config destino, lo publica (v1.0.0) y re-apunta el enlace de esa config. Resuelve el conflicto cross-línea
   // (un linaje deja de tomar prestado el entregable de otro). Reusable también por la UI ("Crear a partir de este"
   // / arreglo del hueco cuando la pared bloquea use-in-config).
-  async forkDeliverableForConfig({ sourceArtifactId, definitionId, newCode = null } = {}) {
+  async forkDeliverableForConfig({ sourceArtifactId, definitionId, newCode = null, newDisplayName = null } = {}) {
     this.ensurePool();
     const srcId = Number(sourceArtifactId);
     const defId = Number(definitionId);
@@ -479,7 +479,9 @@ export default class TemplateLifecycleService {
       `INSERT INTO catalogo_documental
          (code, display_name, description, template_scope)
        VALUES (?, ?, ?, 'official')`,
-      [code, src.display_name, src.description]
+      // El nombre del origen salvo que se dé otro: la siembra de desarrollo forkea «Documento libre» para
+      // su informe y la tarjeta decía «Documento libre» (F25.P12.T7).
+      [code, newDisplayName || src.display_name, src.description]
     );
     const newDeliverableId = Number(delivIns.insertId);
 

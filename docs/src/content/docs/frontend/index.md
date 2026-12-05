@@ -94,6 +94,13 @@ todos sus procesos, unidades y cargos. La pinta `HomeView`, porque las acciones 
 3. **El tablero**: cinco columnas por estado de la tarjeta (`getDeliverableCardState`: Por iniciar,
    Por entregar, En firma, En espera, Terminado) y una fila (carril) por unidad, por cargo o ninguna.
 
+   **La columna la decide de quién es el turno** (F25.P9.T42 y T43): primero «Terminado» (el
+   documento en un estado de éxito, como `Final`); después lo que te toca a ti («En firma» si te toca
+   firmar, «Por iniciar» o «Por entregar» si te toca tu paso de entrega o aprobarlo); y todo lo que
+   espera el turno de otra persona va a «En espera», que es el «Aún no te toca» de D-43. Antes bastaba
+   con que existiera cualquier turno de firma para quedarse en «En firma», también al terminar.
+   Cada tarjeta dice debajo del nombre de qué proceso es y, si no es tuya, de quién (F25.P12.T7).
+
 Qué procesos carga el tablero es la unión de los del menú (`/users/:id/menu`, por las reglas de
 `lineas`) y de `con_entregables`, la lista que el mismo menú devuelve con los procesos donde la
 persona ya tiene un entregable y cuyo panel puede abrir (un puesto vigente y una tarea que pueda

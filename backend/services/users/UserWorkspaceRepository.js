@@ -113,12 +113,17 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
      LEFT JOIN units origin_unit ON origin_unit.id = ti.origin_unit_id
      LEFT JOIN unit_positions scope_position ON scope_position.id = ti.responsible_position_id
      LEFT JOIN units scope_unit ON scope_unit.id = scope_position.unit_id
+     -- LO QUE TE TOCA ENTREGAR (F25.P9.T41): tus turnos sin responder en el paso por el que va el
+     -- recorrido. Sumaba los de TODOS los participantes: con tres encargos de dos pasos, cada uno veia
+     -- 6 «Entregas pendientes» teniendo 3, y quien encargaba, sin ningun turno, tambien 6 (F25.P9.T5).
      LEFT JOIN (
        SELECT
          r.document_version_id,
-         SUM(CASE WHEN t.respondido IS NULL THEN 1 ELSE 0 END) AS pending_fill_count
+         SUM(CASE WHEN t.respondido IS NULL AND t.persona_id = ? AND p.orden = r.paso_actual THEN 1 ELSE 0 END) AS pending_fill_count
        FROM recorridos r
        LEFT JOIN turnos t ON t.recorrido_id = r.id
+       LEFT JOIN participantes_declarados pa ON pa.id = t.participante_id
+       LEFT JOIN pasos_declarados p ON p.id = pa.paso_id
        WHERE r.accion = 'entrega'
        GROUP BY r.document_version_id
      ) fill_stats ON fill_stats.document_version_id = dv.id
@@ -139,8 +144,8 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
        WHERE participantes.person_id = ?
      )
      ORDER BY sort_date DESC, p.name ASC, ti.id DESC`,
-    // Seis `userId` en uno.
-    [userId]
+    // Seis `userId` en uno, más el de «lo que te toca entregar» (fill_stats), que va antes.
+    [userId, userId]
   );
   return rows;
 };
@@ -534,6 +539,10 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        rp.unit_id AS responsible_unit_id,
        COALESCE(rp_unit.label, rp_unit.name) AS responsible_unit_label,
        rp_cargo.name AS responsible_cargo_name,
+       -- DE QUIÉN Y DE QUÉ PROCESO, para la tarjeta (F25.P12.T7): quien firma o revisa 16 informes
+       -- veía 16 tarjetas iguales, con el nombre de la plantilla y nada más.
+       NULLIF(TRIM(CONCAT_WS(' ', ap.first_name, ap.last_name)), '') AS assigned_person_name,
+       proc.name AS process_name,
        -- LA SERIE de un replicated (D-48, F25.P10.T7): la misma obligación repetida en la tarea. Serie
        -- = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que ve la persona.
        CASE WHEN pdt.item_mode = 'replicated' THEN (
@@ -553,6 +562,10 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
      LEFT JOIN units rp_unit ON rp_unit.id = rp.unit_id
      LEFT JOIN cargos rp_cargo ON rp_cargo.id = rp.cargo_id
      LEFT JOIN units target_unit ON target_unit.id = ti.target_unit_id
+     LEFT JOIN persons ap ON ap.id = ti.assigned_person_id
+     LEFT JOIN process_definition_versions t_pdv ON t_pdv.id = t.process_definition_id
+     LEFT JOIN lineas t_lin ON t_lin.id = t_pdv.linea_id
+     LEFT JOIN processes proc ON proc.id = t_lin.process_id
      WHERE ti.task_id IN (${placeholders})
        -- El panel devolvía TODOS los task_items de la tarea. Como un proceso dirigido a un
        -- cargo crea UN task_item por persona dentro de la MISMA tarea, cada responsable

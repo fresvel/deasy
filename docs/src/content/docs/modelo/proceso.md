@@ -214,6 +214,11 @@ que la versión ya tiene. Lo permanente es así una propiedad del **proceso**, y
 sitio, `proceso_es_permanente(proceso)`: de eso depende que lo suyo vaya al tablero de «Mis
 procesos» o a la página de lo permanente.
 
+**El periodo es pertenencia, no la fuente de las fechas** (D-52): dice a qué ciclo pertenece una
+tarea, y sus fechas son las de la tarea y las de cada entregable (`tasks.start_date`, `end_date`;
+`task_items.start_date`, `end_date`). Lo permanente y el encargo libre pertenecen al periodo
+Permanente y llevan las fechas de cada envío.
+
 :::note[Corrección respecto al borrador de este artículo]
 
 El borrador hablaba de tipos «semestral, anual, permanente» y ponía «Año 2026» como ejemplo de

@@ -216,6 +216,7 @@ const main = async () => {
     sourceArtifactId: SEED_ARTIFACT_ID,
     definitionId,
     newCode: "tpl_informe_gestion_docente",
+    newDisplayName: "Informe de Gestión Docente",
   });
   console.log(`  ✔ entregable #${fork.catalogo_documental_id}, artefacto #${fork.artifact_id} (${fork.base_object_prefix})`);
 

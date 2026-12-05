@@ -134,7 +134,13 @@ export const syncDocumentProgressFromFillRequest = async (connection, turnoId) =
       connection,
       Number(context.document_version_id)
     );
-    if (signatureFlowResult && !signatureFlowResult.ok) {
+    // SIN FIRMA, TERMINA AQUI (F25.P9.T45). Una plantilla sin pasos de firma dejaba el documento en
+    // «Listo para firma» para siempre: la apertura de la firma responde `signature_template_missing`
+    // y de ese estado sólo se salía a firma, cancelado o archivado. Las firmas son opcionales al
+    // autorar, así que el caso es alcanzable.
+    if (signatureFlowResult?.reason === "signature_template_missing") {
+      await transitionDocumentVersionState(connection, Number(context.document_version_id), "Final");
+    } else if (signatureFlowResult && !signatureFlowResult.ok) {
       console.info(
         `[DocumentProgressService] DocumentVersion ${context.document_version_id} cannot enter signature: ${signatureFlowResult.reason}`
       );

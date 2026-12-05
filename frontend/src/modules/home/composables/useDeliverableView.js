@@ -448,12 +448,27 @@ export function useDeliverableView({
    * devolvia `…CardTone` son ahora `deasy-deliverable-card--{estado}` en `deliverables.css`,
    * que ya tenia el patron escrito para `deasy-deliverable-action--{estado}` con los MISMOS
    * nombres. No se inventa vocabulario: se reutiliza el que el fichero ya hablaba. */
-  const getDeliverableCardState = (payload) => {
-    if (shouldShowStartDeliverable(payload)) return 'start';
-    if (shouldShowSign(payload) || hasSignatureWorkflowActivity(payload)) return 'sign';
-    if (shouldShowUploadDeliverable(payload) || hasPendingFillWorkflow(payload)) return 'upload';
+  /* LA COLUMNA LA DECIDE DE QUIÉN ES EL TURNO (F25.P9.T42 y T43, medido en F25.P12.T1).
+   *
+   * Antes: `sign` si existía CUALQUIER turno de firma y `upload` si quedaba CUALQUIER turno de
+   * entrega sin responder, sin mirar de quién, y «Terminado» se preguntaba el último. Medido con un
+   * single de punta a punta: al terminar (documento `Final`, los dos recorridos completados) la
+   * tarjeta seguía en «En firma» para el docente y para el coordinador, porque un recorrido de firma
+   * terminado conserva sus turnos; y el docente veía «En firma» cuando la firma era de otro.
+   *
+   * Ahora: terminado primero; después lo que TE toca (firmar, empezar, entregar o aprobar tu paso);
+   * y todo lo que espera el turno de otra persona, en «En espera» (D-43: «Aún no te toca»). */
+  const estaTerminado = (payload) => {
     const subject = getDeliverableSubject(payload);
-    if (tonoFlujo(subject.status || subject.documentStatus, 'neutral') === 'success') return 'done';
+    return tonoFlujo(subject.status || subject.documentStatus, 'neutral') === 'success';
+  };
+
+  const getDeliverableCardState = (payload) => {
+    if (estaTerminado(payload)) return 'done';
+    if (shouldShowSign(payload)) return 'sign';
+    const teTocaEntregar = currentUserCanOperateFillStep(payload) && hasPendingFillWorkflow(payload);
+    if (teTocaEntregar && shouldShowStartDeliverable(payload)) return 'start';
+    if (shouldShowUploadDeliverable(payload) || canApproveFillRequestForPayload(payload) || teTocaEntregar) return 'upload';
     return 'idle';
   };
 
@@ -538,7 +553,19 @@ export function useDeliverableView({
     return 'Responsable no resuelto';
   };
 
+  /* DE QUÉ PROCESO Y DE QUIÉN (F25.P12.T7): quien firma o revisa los informes de 16 docentes veía 16
+     tarjetas iguales. El dueño sólo se dice si no eres tú. */
+  const getDeliverableIdentidad = (payload) => {
+    const item = payload || {};
+    const esMio = Number(item.assigned_person_id || 0) === Number(currentUserId.value || 0);
+    return [item.process_name, esMio ? null : item.assigned_person_name].filter(Boolean).join(' · ');
+  };
+
   const getDeliverableCurrentResponsibility = (payload) => {
+    // Terminado no tiene responsable: decía «Responsable no resuelto» (F25.P12.T6).
+    if (estaTerminado(payload)) {
+      return { type: 'done', name: 'Terminado', variant: 'success' };
+    }
     if (isSignaturePhaseDocumentStatus(payload) && (shouldShowSign(payload) || hasSignatureWorkflowActivity(payload))) {
       return {
         type: 'signature',
@@ -723,6 +750,7 @@ export function useDeliverableView({
     getCurrentSignatureWorkflowRequest,
     getDeliverableAccessSource,
     getDeliverableCardState,
+    getDeliverableIdentidad,
     getDeliverableCurrentResponsibility,
     getDeliverableDateRangeLabel,
     getDeliverableDocumentTagVariant,
