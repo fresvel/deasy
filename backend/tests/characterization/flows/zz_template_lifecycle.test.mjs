@@ -89,7 +89,9 @@ test("POST /admin/sql/ediciones/use-in-config sin datos -> contrato de error", a
 test("POST /admin/sql/ediciones/guided-update -> crea borrador de plantilla Y de configuración", async () => {
   const token = await tokenFor("admin");
   const templates = await get("/admin/sql/vinculos", { token });
-  const link = templates.body?.[0];
+  // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
+  // coger el primero de la lista.
+  const link = (templates.body || []).find((v) => Number(v.process_definition_id) === Number(FIXTURE.definitionId));
   assert.ok(link, "la fixture debe traer una plantilla vinculada");
 
   const res = await post("/admin/sql/ediciones/guided-update", {
@@ -184,7 +186,9 @@ test("defecto 1.12: la configuración se activa con el segundo entregable aún e
 test("tras publicar, la configuración anterior queda retirada y la nueva activa", async () => {
   const token = await tokenFor("admin");
   const res = await get("/admin/sql/process_definition_versions", { token });
-  const byStatus = (res.body || []).reduce((acc, row) => {
+  // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
+  // coger el primero de la lista.
+  const byStatus = (res.body || []).filter((row) => Number(row.process_id) === Number(FIXTURE.processId)).reduce((acc, row) => {
     acc[row.status] = (acc[row.status] || 0) + 1;
     return acc;
   }, {});

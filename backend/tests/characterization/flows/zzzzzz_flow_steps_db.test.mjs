@@ -203,7 +203,7 @@ const PARTICIPANTE_COLUMNAS = `
 // ⚠️ EL VINCULO SE ALCANZA POR EL ENTREGABLE, no por el paso. La fase 2 del frente 24 borro
 // `vinculo_id` de la receta, asi que `pdt` entra por `task_items.vinculo_id` --el entregable si sabe
 // de que vinculo nacio--. La receta autorada sigue con `pdt` en NULL y su edicion por `edicion_id`.
-async function readReceta({ runtime, accion, deliverableCode = null }) {
+async function readReceta({ runtime, accion, deliverableCode = null, excluirCodigos = [] }) {
   const pasos = await query(
     `SELECT ${PASO_COLUMNAS}
        FROM pasos_declarados p
@@ -215,8 +215,9 @@ async function readReceta({ runtime, accion, deliverableCode = null }) {
       WHERE p.accion = $1::text
         AND p.task_item_id IS ${runtime ? "NOT NULL" : "NULL"}
         AND ($2::text IS NULL OR d.code = $2::text)
+        AND (d.code IS NULL OR NOT (d.code = ANY($3::text[])))
       ORDER BY d.code, ta.storage_version, pdt.process_definition_id, p.orden, p.id`,
-    [accion, deliverableCode],
+    [accion, deliverableCode, excluirCodigos],
   );
   const ids = pasos.map((row) => row.id);
   const participantes = ids.length
@@ -282,8 +283,13 @@ after(async () => {
 // ningún flujo: es el criterio de cierre de §0.2 y §0.3, medido aquí en filas.
 // Si alguna vuelve a llenarse, es que reapareció un productor fuera del formulario.
 
+// LA UNICA EXCEPCION CON NOMBRE (F25.P10.T11): la plantilla «Acta de reunión» de los datos de ejemplo
+// trae su receta sembrada por el bootstrap, a proposito y con resolutores vigentes. Se excluye aqui y
+// se comprueba aparte, entera: cualquier otro flujo fuera del formulario sigue saliendo en rojo.
+const RECETAS_DE_EJEMPLO = ["acta-de-reunion"];
+
 test("origen PLANTILLA · flujos de ENTREGA en la base", async () => {
-  const flows = await readFillFlows({ runtime: false });
+  const flows = await readFillFlows({ runtime: false, excluirCodigos: RECETAS_DE_EJEMPLO });
   assert.equal(flows.length, 0, "tras el sub-paso 7 ningún flujo de entrega nace fuera del formulario");
   matchSnapshot(SUITE, "plantilla_entrega", normalize(flows, MASK_OPTS));
 });
@@ -292,9 +298,17 @@ test("origen PLANTILLA · flujos de FIRMA en la base", async () => {
   // Ya salía vacío antes del sub-paso 7 (`BASE_META_YAML` declaraba `signatures: steps: []`, así que
   // el sync no creaba nada del lado de la firma). Sigue vacío por un motivo más fuerte: no queda
   // productor. Congelarlo es lo que hace visible el día en que deje de estarlo.
-  const flows = await readSignatureFlows({ runtime: false });
+  const flows = await readSignatureFlows({ runtime: false, excluirCodigos: RECETAS_DE_EJEMPLO });
   assert.equal(flows.length, 0, "tras el sub-paso 7 ningún flujo de firma nace fuera del formulario");
   matchSnapshot(SUITE, "plantilla_firma", normalize(flows, MASK_OPTS));
+});
+
+test("la receta de la plantilla de ejemplo es la sembrada, con resolutores vigentes (F25.P10.T11)", async () => {
+  const entrega = await readFillFlows({ runtime: false, deliverableCode: "acta-de-reunion" });
+  const firma = await readSignatureFlows({ runtime: false, deliverableCode: "acta-de-reunion" });
+  const resumen = (pasos) => pasos.map((p) => [p.orden, ...p.participantes.map((pa) => `${pa.resolver_type}/${pa.unit_scope_type ?? "-"}`)]);
+  assert.deepEqual(resumen(entrega), [[1, "task_assignee/-"], [2, "cargo_in_scope/context_exact"]]);
+  assert.deepEqual(resumen(firma), [[1, "task_assignee/-"]]);
 });
 
 // --- 2) Origen RUNTIME: el GRUPO DE CONTROL ------------------------------------------------------

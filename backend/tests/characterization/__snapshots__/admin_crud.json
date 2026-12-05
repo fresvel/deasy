@@ -299,7 +299,7 @@
   "list_ediciones": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 3,
     "itemKeys": [
       "available_formats",
       "base_object_prefix",
@@ -327,7 +327,7 @@
   "list_lineas": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 3,
     "itemKeys": [
       "cargo_id",
       "created_at",
@@ -395,7 +395,7 @@
   "list_process_definition_versions": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 3,
     "itemKeys": [
       "created_at",
       "definition_version",
@@ -413,7 +413,7 @@
   "list_processes": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 3,
     "itemKeys": [
       "active_definition_status",
       "active_definition_version",
@@ -507,7 +507,7 @@
   "list_tasks": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 14,
     "itemKeys": [
       "created_at",
       "description",
@@ -538,7 +538,7 @@
   "list_terms": {
     "status": 200,
     "isArray": true,
-    "count": 2,
+    "count": 3,
     "itemKeys": [
       "end_date",
       "id",
@@ -631,7 +631,7 @@
   "pertenencia_vinculo_de_otro_proceso": {
     "status": 400,
     "body": {
-      "message": "El entregable \"tpl_documento_libre\" ya se usa en otro proceso y no se puede vincular aqui. Crea o usa un entregable propio de este proceso."
+      "message": "El entregable \"memorando\" ya se usa en otro proceso y no se puede vincular aqui. Crea o usa un entregable propio de este proceso."
     }
   },
   "principal_emails_degrada_anterior": {
@@ -712,7 +712,7 @@
       "nodes",
       "templates"
     ],
-    "nodeCount": 1,
+    "nodeCount": 3,
     "edgeCount": 0,
     "nodeKeys": [
       "active_count",
@@ -904,7 +904,7 @@
       "processes",
       "unit"
     ],
-    "processCount": 1
+    "processCount": 3
   },
   "unit_relations_ciclo": {
     "status": 409,

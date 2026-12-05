@@ -1032,13 +1032,19 @@ const REMOVE_GUARD_CASES = [
   ["plantilla_de_configuracion_activa", "vinculos", 1],
   // El tercer caso era `signature_flow_templates`, la cabecera del flujo de firma. Se retiro en el
   // paso 4 de la fase 4 del frente 24 y el guard equivalente vive hoy en `pasos_declarados`.
-  ["paso_de_recorrido_de_configuracion_activa", "pasos_declarados", 1],
+  // NO ES EL ID 1: es un paso de un recorrido definido AL ENVIAR (cuelga de un entregable). Desde
+  // F25.P10.T11 el bootstrap siembra antes la receta del acta de ejemplo, que se queda con los
+  // primeros ids, y el id 1 pasó a ser un paso de una EDICIÓN publicada: otra guarda.
+  ["paso_de_recorrido_de_configuracion_activa", "pasos_declarados", async () =>
+    Number((await query("SELECT id FROM pasos_declarados WHERE task_item_id IS NOT NULL ORDER BY id LIMIT 1"))[0]?.id)],
 ];
 
 for (const [key, table, id] of REMOVE_GUARD_CASES) {
   test(`DELETE /admin/sql/${table} sobre configuración activa -> guard de borrador (${key})`, async () => {
     const token = await tokenFor("admin");
-    const res = await del(`/admin/sql/${table}`, { token, body: { keys: { id } } });
+    const clave = typeof id === "function" ? await id() : id;
+    assert.ok(clave, `el caso ${key} necesita una fila sembrada`);
+    const res = await del(`/admin/sql/${table}`, { token, body: { keys: { id: clave } } });
     matchSnapshot(SUITE, `remove_guard_${key}`, { status: res.status, body: normalize(res.body) });
   });
 }

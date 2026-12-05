@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import crypto from "node:crypto";
 import { getPostgresPool } from "../../config/postgres.js";
 import { seedGenericCatalog } from "./genericCatalog.js";
+import { sembrarProcesosDeEjemplo } from "./procesosDeEjemplo.js";
 import { PAISES, PROVINCIAS_EC, CANTONES_EC, PARROQUIAS_EC } from "../../dominios/organizacion/index.js";
 import {
   TelefonoService,
@@ -1234,6 +1235,11 @@ export default class SystemBootstrapService {
       await ensureDefaultProcess(connection);
       // Catálogos genéricos seleccionados (idempotente).
       const seededCatalog = await seedGenericCatalog(connection, preconfig, roleIds);
+      // Los dos procesos de ejemplo (F25.P10.T11): uno periódico con un replicated y el memorando,
+      // permanente. Necesitan las unidades, los puestos y las personas de ejemplo.
+      if (preconfig.example_units && preconfig.example_positions && preconfig.example_users) {
+        await sembrarProcesosDeEjemplo(connection);
+      }
       await connection.commit();
       await conectarArchivoLegal();
       const certificadosDePrueba = preconfig.certificados_de_prueba === true

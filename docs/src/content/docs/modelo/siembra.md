@@ -18,6 +18,19 @@ nada: añade el gestor, el usuario de prueba, los catálogos genéricos y el org
 demostración con sus puestos y personas; sin él se crea solo la cuenta administradora, y la pantalla pregunta si esa cuenta es también de un usuario (recibe entonces el rol Usuario además del de Administrador; el administrador de ejemplo lo lleva siempre). Todo ocurre
 dentro de **una sola transacción**: si algo falla, no queda medio sembrado.
 
+Con los datos de ejemplo se siembran además **dos procesos, uno de cada naturaleza**, y quedan
+lanzados (`services/system/procesosDeEjemplo.js`, F25.P10.T11):
+
+| Proceso | Naturaleza | Línea | Vínculo | Lanzado en |
+|---|---|---|---|---|
+| «Actas de reunión de área» | periódico (Semestre) | Docentes de la Carrera de TI | `replicated`, plantilla «Acta de reunión»: entrega en dos pasos (el docente y la coordinación de su carrera) y firma de quien redacta | «Semestre 2026-2 (ejemplo)», del 2026-09-01 al 2027-02-28 |
+| «Memorando» | permanente | cualquier cargo, todas las unidades | `routed`, plantilla «Memorando» | Permanente |
+
+Las fechas del semestre son fijas para que los goldens no cambien cada día. Ninguna de las dos
+plantillas trae archivo. Un `replicated` no crea entregables al lanzarse: la tarea queda abierta y
+el docente hace la primera entrega. `npm run seed:dev` lanza además «Informe de Gestión Docente» en
+ese mismo semestre.
+
 Con los datos de ejemplo, además, **cada persona creada recibe un certificado de firma de prueba**
 (`preconfig.certificados_de_prueba`): un PKCS#12 autofirmado, con la misma contraseña que las cuentas
 de ejemplo, subido a `deasy-certificates` y marcado como predeterminado. Va **después** del commit,

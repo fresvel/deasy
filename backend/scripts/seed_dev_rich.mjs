@@ -1,5 +1,5 @@
 // Fixture RICA de desarrollo: crea un segundo proceso, de modo `single`, dirigido al cargo
-// Docente de "Tecnologías de la Información" (unidad 8), y lo lanza en el periodo Permanente.
+// Docente de "Tecnologías de la Información" (unidad 8), y lo lanza en el semestre de ejemplo del bootstrap.
 //
 // POR QUÉ EXISTE
 // El bootstrap con datos de ejemplo deja un organigrama completo pero UN SOLO proceso: el
@@ -35,8 +35,11 @@ const UNIT_2_ID = 9;          // Sistemas de Información (2ª unidad de la pers
 const CARGO_DOCENTE = 2;      // destinatario del proceso (quien elabora)
 const UNIT_TYPE_CARRERA = 7;  // el tipo de las unidades 8 y 9 — y las dos UNICAS de su tipo
 const CARGO_COORDINADOR = 1;  // quien firma
-const TERM_TYPE_PERM = 5;     // Permanente
-const TERM_PERM = 1;
+// SEMESTRE Y NO PERMANENTE (D-47, F25.P10.T11): un informe de gestión es periódico. Lanzado en el
+// periodo Permanente, el proceso habría pasado a ser permanente y su entregable habría salido de
+// «Mis procesos». Corre en el semestre que siembran los datos de ejemplo del bootstrap.
+const TERM_TYPE_SEM = 1;      // Semestre
+const SEMESTRE_DE_EJEMPLO = "Semestre 2026-2 (ejemplo)";
 // La edición que el arranque deja publicada: de ella se forkea el entregable de la línea nueva.
 const SEED_ARTIFACT_ID = 1;   // tpl_documento_libre: la plantilla sin archivos del Proceso por defecto
 
@@ -140,6 +143,13 @@ const main = async () => {
     slug: SLUG,
     is_active: 1,
   }, token);
+  // EN VIGOR DESDE HOY. Un proceso nace en borrador, sin vida, y el menú sólo lista los que rigen:
+  // sin esta fila el proceso se lanzaba pero no salía en el menú de nadie (F25.P9.T9).
+  await create("process_vigencias", {
+    process_id: processId,
+    vigente_desde: new Date().toISOString().slice(0, 10),
+    inicio_origen: "carga_inicial",
+  }, token);
 
   // 2. LA LÍNEA: la obligación con sus dos ejes. Aquí se creaba una SERIE —un eje o el otro—, y por
   //    eso «de los Docentes» tenía que escribirse en la regla de reparto. La línea lo dice entero y
@@ -175,10 +185,10 @@ const main = async () => {
     effective_from: today,
   }, token);
 
-  // 4. Periodo en el que puede lanzarse: Permanente (para poder lanzar en el term 1).
+  // 4. Periodo en el que puede lanzarse: Semestre.
   await create("process_definition_period_types", {
     process_definition_id: definitionId,
-    term_type_id: TERM_TYPE_PERM,
+    term_type_id: TERM_TYPE_SEM,
     is_active: 1,
   }, token);
 
@@ -310,11 +320,15 @@ const main = async () => {
   //     la persona ve el proceso pero sin entregable asignado (no hay task_assignment).
   await addSecondUnit(token);
 
-  // 12. Lanzar en el periodo Permanente -> materializa tareas, task_items y flujos.
-  console.log("\nLanzando la definición en el periodo Permanente...");
+  // 12. Lanzar en el semestre de ejemplo -> materializa tareas, task_items y flujos.
+  const terms = rowsOf(await get(`/admin/sql/terms?filter_name=${encodeURIComponent(SEMESTRE_DE_EJEMPLO)}&limit=1`, { token }));
+  if (!terms.length) {
+    throw new Error(`No existe el periodo «${SEMESTRE_DE_EJEMPLO}»: lo siembran los datos de ejemplo del bootstrap.`);
+  }
+  console.log(`\nLanzando la definición en «${SEMESTRE_DE_EJEMPLO}»...`);
   const launch = await post(`/admin/process-definitions/${definitionId}/launch`, {
     token,
-    body: { term_id: TERM_PERM },
+    body: { term_id: Number(terms[0].id) },
   });
   if (launch.status >= 400) {
     throw new Error(`Lanzamiento falló -> ${launch.status}: ${JSON.stringify(launch.body)}`);

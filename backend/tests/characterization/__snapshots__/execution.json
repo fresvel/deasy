@@ -99,7 +99,7 @@
   "sql_participantes_declarados": {
     "status": 200,
     "isArray": true,
-    "count": 2,
+    "count": 5,
     "itemKeys": [
       "cargo_id",
       "created_at",
@@ -119,7 +119,7 @@
   "sql_pasos_declarados": {
     "status": 200,
     "isArray": true,
-    "count": 2,
+    "count": 5,
     "itemKeys": [
       "accion",
       "code",
@@ -199,7 +199,7 @@
   "sql_tasks": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 14,
     "itemKeys": [
       "created_at",
       "description",

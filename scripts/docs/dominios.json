@@ -56,6 +56,7 @@
     ],
     "services/system/SystemBootstrapService.js": "El bootstrap. Siembra la instalación entera: escribe 32 tablas de los 8 dominios.",
     "services/system/genericCatalog.js": "Los catálogos reutilizables del bootstrap. Su único usuario es SystemBootstrapService.js.",
+    "services/system/procesosDeEjemplo.js": "Los procesos de los datos de ejemplo del bootstrap (F25.P10.T11). Su único usuario es SystemBootstrapService.js, dentro de su transacción.",
     "services/admin/crud/tableHooks.js": "Los enganches del editor genérico de `/admin`. Su contrato ES ser genérico, y a diferencia de SqlAdminService sí nombra tablas literalmente."
   },
   "_flujos": {

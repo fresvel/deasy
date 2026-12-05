@@ -59,7 +59,10 @@ test("GET /admin/terms/:termId/launch-status (sin lanzar) -> pendiente", async (
   const token = await tokenFor("admin");
   const res = await get(`/admin/terms/${TERM_ID}/launch-status`, { token });
   assert.equal(res.status, 200);
-  assert.equal(res.body?.definitions?.[0]?.launched, false, "la definición aún no debe estar lanzada");
+  // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
+  // coger el primero de la lista.
+  const nuestra = (res.body?.definitions || []).find((d) => Number(d.definition_id) === Number(DEFINITION_ID));
+  assert.equal(nuestra?.launched, false, "la definición aún no debe estar lanzada");
   matchSnapshot(SUITE, "launch_status_antes", snapshotShape(res, OBJ_OPTS));
 });
 
@@ -131,7 +134,7 @@ test("GET /admin/terms/:termId/launch-status (tras lanzar) -> launched=true y ru
   const token = await tokenFor("admin");
   const res = await get(`/admin/terms/${TERM_ID}/launch-status`, { token });
   assert.equal(res.status, 200);
-  const def = res.body?.definitions?.[0];
+  const def = (res.body?.definitions || []).find((d) => Number(d.definition_id) === Number(DEFINITION_ID));
   assert.equal(def?.launched, true, "tras lanzar, launched debe ser true");
   assert.ok(def?.run_count >= 1, "debe haber al menos una corrida");
   matchSnapshot(SUITE, "launch_status_despues", snapshotShape(res, OBJ_OPTS));
