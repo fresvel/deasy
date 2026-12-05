@@ -3,10 +3,7 @@
 import { canPreviewInline, getFileExtension, getFileNameFromPath } from '@/shared/utils/filePath.js';
 import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
 import { formatearDiaDeCalendario as formatDate } from '@/shared/utils/fecha.js';
-import {
-  getFillRequestStatusCode,
-  isCompletedSignatureRequestStatus,
-} from '@/modules/home/views/homeView.helpers.js';
+import { getFillRequestStatusCode } from '@/modules/home/views/homeView.helpers.js';
 import { tonoFlujo, tonoAcceso } from '@/shared/utils/estadoTono.js';
 
 // VISTA del entregable: todo lo que DERIVA de un entregable para pintarlo y decidir qué se
@@ -28,7 +25,6 @@ export const RESOLUTORES_DE_REVISION = Object.freeze(['cargo_in_scope', 'specifi
 
 export function useDeliverableView({
   currentUserId,
-  selectedProcessContext,
   selectedProcessPanel,
   startedDeliverableIds,
   unitGroups,
@@ -83,7 +79,6 @@ export function useDeliverableView({
     item?.process_label
     || item?.processLabel
     || selectedProcessPanel.value?.definition?.process_name
-    || selectedProcessContext.value?.name
     || 'Proceso';
 
   const getDeliverableUnitLabel = (item) =>
@@ -94,10 +89,7 @@ export function useDeliverableView({
       || item?.originUnitId
       || item?.scope_unit_id
       || item?.scopeUnitId
-      || selectedProcessContext.value?.unit_id
     )
-    || selectedProcessContext.value?.label
-    || selectedProcessContext.value?.name
     || 'Unidad no definida';
 
   const getDeliverablePeriodLabel = (task) => {
@@ -115,7 +107,6 @@ export function useDeliverableView({
       processId:
         selectedProcessPanel.value?.definition?.chat_context?.process_id
         || selectedProcessPanel.value?.definition?.process_id,
-      scopeUnitId: selectedProcessContext.value?.unit_id,
     });
 
   const isPdfWorkingFile = (payload) => {
@@ -176,7 +167,7 @@ export function useDeliverableView({
 
   const getDeliverableAccessSource = (payload) => {
     const selectedAccessSource =
-      String(selectedProcessPanel.value?.definition?.access_source || selectedProcessContext.value?.access_source || '')
+      String(selectedProcessPanel.value?.definition?.access_source || '')
         .trim()
         .toLowerCase();
     if (selectedAccessSource === 'flow') {
@@ -469,128 +460,6 @@ export function useDeliverableView({
   // `getDeliverableStateIcon` y `getDeliverableHeaderActionTone` salieron el 2026-12-04 con la
   // cabecera de la tarjeta, que era lo único que los usaba: el estado lo dicen el borde y la barra.
 
-  const isDeliverableSignatureFlowCompleted = (payload) => {
-    const subject = getDeliverableSubject(payload);
-    const requests = Array.isArray(subject.workflow?.turnos_firma) ? subject.workflow.turnos_firma : [];
-    const steps = getSignatureStepsFromSubject(payload);
-    if (!requests.length && !steps.length) {
-      return false;
-    }
-
-    const hasPendingLikeRequests = requests.some((request) => {
-      const code = String(request?.estado || request?.status || '').trim().toLowerCase();
-      return ['pendiente', 'en_progreso'].includes(code) && !request?.responded_at;
-    });
-    if (hasPendingLikeRequests) {
-      return false;
-    }
-
-    const normalizedDocumentStatus = String(
-      subject.document_status
-      || subject.documentStatus
-      || subject.document_version_status
-      || subject.documentVersionStatus
-      || ''
-    ).trim().toLowerCase();
-
-    if (['firmado', 'firmado completo', 'completed', 'completado'].includes(normalizedDocumentStatus)) {
-      return true;
-    }
-
-    const stepOrders = [...new Set(
-      [
-        ...steps.map((step) => Number(step?.step_order || step?.stepOrder || 0)),
-        ...requests.map((request) => Number(request?.step_order || request?.stepOrder || 0))
-      ].filter((value) => value > 0)
-    )];
-
-    if (!stepOrders.length) {
-      return false;
-    }
-
-    return stepOrders.every((stepOrder) => {
-      const relatedRequests = requests.filter((request) => Number(request?.step_order || request?.stepOrder || 0) === stepOrder);
-      return relatedRequests.length > 0 && relatedRequests.every((request) =>
-        isCompletedSignatureRequestStatus(
-          request?.estado || request?.status
-        )
-      );
-    });
-  };
-
-  const getDeliverableParticipationFlags = (payload) => {
-    const currentUser = Number(currentUserId.value || 0);
-    if (!currentUser) {
-      return { current: false, future: false, past: false };
-    }
-
-    const subject = getDeliverableSubject(payload);
-    const historicalParticipation = payload?.participation || subject?.participation || {};
-    const fillRequests = Array.isArray(subject.workflow?.turnos_entrega) ? subject.workflow.turnos_entrega : [];
-    const signatureRequests = Array.isArray(subject.workflow?.turnos_firma) ? subject.workflow.turnos_firma : [];
-    const currentFillStepOrder = Number(
-      subject.workflow?.recorrido_entrega?.paso_actual
-      || subject.workflow?.paso_actual_entrega
-      || getCurrentFillWorkflowRequest(payload)?.step_order
-      || 0
-    );
-    const currentSignatureStepOrder = Number(getCurrentSignatureStepOrderFromSubject(payload) || 0);
-
-    const current = Boolean(
-      shouldShowStartDeliverable(payload)
-      || shouldShowUploadDeliverable(payload)
-      || shouldShowSign(payload)
-      || canApproveFillRequestForPayload(payload)
-      || currentUserCanOperateFillStep(payload)
-      || currentUserCanOperateSignatureStep(payload)
-    );
-
-    const futureFill = fillRequests.some((request) =>
-      Number(request?.assigned_person_id || request?.assignedPersonId || 0) === currentUser
-      && !(request?.responded_at || request?.respondedAt)
-      && Number(request?.step_order || request?.stepOrder || 0) > currentFillStepOrder
-    );
-
-    const futureSignature = signatureRequests.some((request) => {
-      const code = String(request?.estado || request?.status || '').trim().toLowerCase();
-      return Number(request?.assigned_person_id || 0) === currentUser
-        && !request?.responded_at
-        && ['pendiente', 'en_progreso'].includes(code)
-        && Number(request?.step_order || request?.stepOrder || 0) > currentSignatureStepOrder;
-    });
-
-    const pastFill = fillRequests.some((request) =>
-      Number(request?.assigned_person_id || request?.assignedPersonId || 0) === currentUser
-      && Boolean(request?.responded_at || request?.respondedAt)
-    );
-
-    const pastSignature = signatureRequests.some((request) =>
-      Number(request?.assigned_person_id || 0) === currentUser
-      && (
-        Boolean(request?.responded_at)
-        || isCompletedSignatureRequestStatus(
-          request?.estado || request?.status
-        )
-      )
-    );
-
-    return {
-      current,
-      future: futureFill || futureSignature,
-      past: pastFill
-        || pastSignature
-        || Boolean(historicalParticipation?.has_past_fill)
-        || Boolean(historicalParticipation?.has_past_signature)
-    };
-  };
-
-  const getDeliverableActionFilterState = (payload) => {
-    if (shouldShowStartDeliverable(payload)) return 'start';
-    if (shouldShowSign(payload)) return 'sign';
-    if (shouldShowUploadDeliverable(payload) || canApproveFillRequestForPayload(payload)) return 'deliver';
-    return 'other';
-  };
-
   const getDeliverableDocumentTagVariant = (subject) => {
     if (!subject?.documentId) return 'warning';
     return tonoFlujo(subject.documentStatus, 'info');
@@ -853,13 +722,11 @@ export function useDeliverableView({
     getCurrentSignatureStepOrderFromSubject,
     getCurrentSignatureWorkflowRequest,
     getDeliverableAccessSource,
-    getDeliverableActionFilterState,
     getDeliverableCardState,
     getDeliverableCurrentResponsibility,
     getDeliverableDateRangeLabel,
     getDeliverableDocumentTagVariant,
     getDeliverableDueState,
-    getDeliverableParticipationFlags,
     getDeliverablePeriodLabel,
     getDeliverablePeriodLabelFromSubject,
     getDeliverableProcessLabel,
@@ -882,12 +749,10 @@ export function useDeliverableView({
     hasFillWorkflowActivity,
     hasPendingFillWorkflow,
     hasSignatureWorkflowActivity,
-    isDeliverableSignatureFlowCompleted,
     isFillRequestActionableByCurrentUser,
     isPdfWorkingFile,
     isReviewFillRequestForPayload,
     isSignaturePhaseDocumentStatus,
-    resolveUnitNameById,
     shouldShowManageFill,
     shouldShowResetWorkflow,
     shouldShowSign,

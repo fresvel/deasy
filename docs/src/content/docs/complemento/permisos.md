@@ -336,16 +336,16 @@ Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y 
 perfil» del menú de la cuenta.
 
 **`/home`** es igual para las tres cuentas que tienen espacio de usuario: la pestaña Inicio enseña
-sólo lo pendiente (firmas, entregas, el proceso que sigue, completar el dossier), cada cosa con su
+sólo lo pendiente (firmas, entregas, completar el dossier), cada cosa con su
 acción, y la pestaña Resumen las estadísticas. «Entregas pendientes» abre el Centro documental con el
 filtro «Por entregar» (`/home/documentos?pendiente=entrega`). Las tarjetas de Mis procesos, Centro de
 firmas, Centro documental y Mi dossier se retiraron de la portada porque repetían el aside
 (F32.P4.T8). «Mis procesos» es su propia página, `/home/procesos`: el tablero de todo lo de la
 persona ([cómo se reparte](/frontend/#mis-procesos-el-tablero-de-la-persona)). Junto a lo pendiente hay un panel «Accesos» con una tarjeta, «Mis plantillas», que
 abre `/home/plantillas`: las plantillas que la persona creó al encargar
-([descargar, renombrar, retirar y restaurar](/modelo/entregable-concreto/#mis-plantillas-descargar-renombrar-retirar-y-restaurar)). El panel de un proceso
-enseña además «Dependencias de la configuración» sólo a quien gestiona procesos o el sistema
-(F32.P4.T6). **`/perfil`** es el expediente propio y los cargos; no cambia con el perfil.
+([descargar, renombrar, retirar y restaurar](/modelo/entregable-concreto/#mis-plantillas-descargar-renombrar-retirar-y-restaurar)).
+La tarjeta «Continuar proceso» y la vista de un solo proceso que abría (con sus «Dependencias de la
+configuración») se retiraron (F25.P10.T17, D-51). **`/perfil`** es el expediente propio y los cargos; no cambia con el perfil.
 
 **`/admin`** es del Administrador, que gestiona todo desde ahí (ampliación de D-26, F33.P3.T9). Lleva
 los siete grupos, y en cada sección dos columnas: **a la izquierda las tablas que edita una

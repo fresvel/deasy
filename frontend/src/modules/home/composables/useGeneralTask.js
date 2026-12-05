@@ -9,18 +9,14 @@ import { plantillaVacia, tienePlantilla } from './plantillaDelEncargo.js';
 //
 // Es el concepto MÁS entrelazado de HomeView: orquesta el flow-builder (resetFlowBuilder,
 // flowEntrega/flowFirma, primaryRecipientFromFlow), la búsqueda (clearRecipientSearch), la
-// recarga del menú/panel/inbox y el mensaje de acción. De ahí su gran superficie de inyección
-// (16 deps): consolidarlo aquí es lo que permite que el modal quede presentacional (paso 2).
+// recarga del menú y del tablero y el mensaje de acción. De ahí su gran superficie de inyección
+// (12 deps): consolidarlo aquí es lo que permite que el modal quede presentacional (paso 2).
 export function useGeneralTask({
   currentUserId,
   processPanelService,
   unitsPanelData,
   activeConsolidatedUnitTab,
-  isRoutedProcess,
-  routedCreateLabel,
   loadUserMenu,
-  loadRoutedInbox,
-  loadAddableDeliverables,
   setProcessActionInfo,
   refreshActiveProcessPanel,
   clearRecipientSearch,
@@ -103,8 +99,6 @@ export function useGeneralTask({
   });
   const generalTaskModalTitle = computed(() => {
     const f = generalTaskForm.value;
-    // En un proceso routed abierto, el título refleja el proceso ("Nuevo Memorandum" / "Nueva tarea").
-    if ((f.itemMode === 'routed' || f.mode === 'free') && isRoutedProcess.value) return routedCreateLabel.value;
     if (f.itemMode === 'routed') return 'Enviar entregable';
     if (f.itemMode === 'replicated') return 'Agregar réplica';
     if (f.mode === 'derived') return 'Agregar entregable';
@@ -180,8 +174,6 @@ export function useGeneralTask({
       generalTaskModalInstance?.hide();
       await loadUserMenu();
       await refreshActiveProcessPanel();
-      await loadAddableDeliverables();
-      await loadRoutedInbox();
       const okMsg = form.itemMode === 'routed'
         ? 'Envío creado correctamente.'
         : (form.itemMode === 'replicated' ? 'Réplica agregada correctamente.' : 'Tarea creada correctamente.');

@@ -1,5 +1,5 @@
 <script>
-// Los eventos de DeliverableCard: el tablero los reemite tal cual, como DeliverableGrid.
+// Los eventos de DeliverableCard: el tablero los reemite tal cual, con su mismo payload.
 const EVENTOS = [
   'toggle', 'open', 'start', 'upload', 'sign',
   'approve', 'download', 'template', 'preview', 'chat',

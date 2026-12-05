@@ -1,6 +1,5 @@
 <template>
   <AppWorkspaceShell
-    ref="shellRef"
     :photo="userPhoto"
     :username="userFullName"
   >
@@ -103,7 +102,7 @@
           </template>
         </template>
 
-        <template v-else-if="!selectedProcessKey && !processPanelLoading">
+        <template v-else>
 
           <!-- Dashboard normal -->
           <div class="flex flex-col gap-6">
@@ -181,262 +180,7 @@
 
           </div>
         </template>
-
-        <template v-else>
-          <section class="flex flex-col gap-6">
-
-            <!-- Tabs de unidades (arriba del header, como en admin) -->
-            <div v-if="!processPanelLoading && !processPanelError && processUnitTabs.length > 1" class="pt-0.5 pb-1">
-              <div class="deasy-inline-tabs" role="tablist" aria-label="Unidades del proceso">
-                <button
-                  v-for="tab in processUnitTabs"
-                  :key="tab.key"
-                  type="button"
-                  role="tab"
-                  class="deasy-inline-tab"
-                  :class="activeProcessUnitTab === tab.key ? 'deasy-inline-tab--active' : ''"
-                  :aria-selected="activeProcessUnitTab === tab.key"
-                  @click="activeProcessUnitTab = tab.key"
-                >
-                  <IconBuilding class="deasy-inline-tab__icon" />
-                  {{ tab.label }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Cabecera con título y botón volver -->
-            <AppPageHeader
-              :overline="isRoutedProcess ? 'Documentos' : (selectedProcessPanel?.definition?.process_name || selectedProcessContext?.name || 'Proceso')"
-              :title="isRoutedProcess ? routedHeaderTitle : (selectedProcessPanel?.definition?.name || selectedProcessContext?.name || 'Proceso')"
-            >
-              <template #actions>
-                <AppBackButton @click="clearSelectedProcess" />
-              </template>
-            </AppPageHeader>
-
-            <section v-if="processPanelLoading" class="bg-blue-light-50 border border-blue-light-100 text-info rounded-2xl p-5 font-semibold text-sm animate-pulse">
-              Cargando la configuración seleccionada...
-            </section>
-
-            <AppAlert v-else-if="processPanelError">
-              {{ processPanelError }}
-            </AppAlert>
-
-            <template v-else>
-              <AppAlert v-if="processActionMessage" :variant="processActionMessage.type === 'error' ? 'danger' : 'success'">
-                {{ processActionMessage.text }}
-              </AppAlert>
-
-              <!-- Rediseño routed: página enfocada de envíos/recibidos (reemplaza la vista genérica de tareas). -->
-              <RoutedProcessPanel
-                v-if="isRoutedProcess"
-                :purpose="routedPanelPurpose"
-                :create-label="routedCreateLabel"
-                :sends="routedSends"
-                :received="routedReceived"
-                :loading="routedInboxLoading"
-                @create="openNewSend"
-                @refresh="loadRoutedInbox"
- />
-
-              <section v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Tareas -->
-                <article class="deasy-card lg:col-span-12 p-5 md:p-6 flex flex-col gap-6">
-                  <section class="overflow-hidden rounded-2xl border border-blue-light-100 bg-linear-to-br from-blue-light-50 via-white to-surface shadow-inner shadow-blue-light-100/40">
-                    <div class="flex flex-col gap-6 px-4 py-4 md:px-5 md:py-5">
-                      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-                        <button type="button" class="deasy-picker group" @click="openTaskFiltersModal">
-                          <span class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info deasy-icon-box--outlined">
-                            <IconSearch class="h-5 w-5" />
-                          </span>
-                          <span class="flex min-w-0 flex-col">
-                            <span class="text-sm font-bold text-strong">Filtrar tareas</span>
-                          </span>
-                        </button>
-                        <button type="button" class="deasy-picker group" @click="navigateToDocumentCenterPage">
-                          <span class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info deasy-icon-box--outlined">
-                            <IconFileDescription class="h-5 w-5" />
-                          </span>
-                          <span class="flex min-w-0 flex-col">
-                            <span class="text-sm font-bold text-strong">Centro documental</span>
-                          </span>
-                        </button>
-                        <button type="button" class="deasy-picker group" @click="navigateToGlobalSignaturePage">
-                          <span class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--info deasy-icon-box--outlined">
-                            <IconSignature class="h-5 w-5" />
-                          </span>
-                          <span class="flex min-w-0 flex-col">
-                            <span class="text-sm font-bold text-strong">Firma global</span>
-                          </span>
-                        </button>
-                        <button type="button" class="deasy-picker group" @click="openGeneralTaskModal('free')">
-                          <span class="deasy-icon-box deasy-icon-box--lg deasy-icon-box--neutral deasy-icon-box--outlined">
-                            <IconPlus class="h-5 w-5" />
-                          </span>
-                          <span class="flex min-w-0 flex-col">
-                            <span class="text-sm font-bold text-strong">Nueva tarea</span>
-                          </span>
-                        </button>
-                      </div>
-                      <div class="deasy-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                        <div class="text-sm font-medium text-muted">
-                          Tareas visibles:
-                          <span class="font-bold text-body">{{ filteredProcessDeliverables.length }}</span>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                          <AppTag v-if="taskListFilters.query" variant="info">Búsqueda</AppTag>
-                          <AppTag v-if="taskListFilters.year !== 'all'" variant="neutral">{{ taskListFilters.year }}</AppTag>
-                          <AppTag v-if="taskListFilters.termType !== 'all'" variant="neutral">{{ taskListFilters.termType }}</AppTag>
-                          <AppTag v-if="taskListFilters.participation !== 'all'" variant="warning">
-                            {{ taskFilterParticipationOptions.find((option) => option.value === taskListFilters.participation)?.label || 'Participación' }}
-                          </AppTag>
-                          <AppTag v-if="taskListFilters.actionState !== 'all'" variant="success">
-                            {{ taskFilterActionOptions.find((option) => option.value === taskListFilters.actionState)?.label || 'Acción' }}
-                          </AppTag>
-                          <AppButton variant="neutral-soft" @click="resetTaskListFilters">Limpiar</AppButton>
-                        </div>
-                      </div>
-                    </div>
-                  </section>
-
-                  <!-- Routed: panel de envíos (crear/endosar). Los recibidos llegan al Centro de firmas. -->
-                  <section v-if="addableDeliverableEntries.length" class="px-2 md:px-3 xl:px-4">
-                    <div class="rounded-2xl border border-blue-light-100 bg-blue-light-50/40 p-4 flex flex-col gap-3">
-                      <div class="flex items-center gap-2">
-                        <h3 class="deasy-title deasy-title--section">Agregar entregable</h3>
-                        <IconInfoCircle class="h-4 w-4 text-muted" title="Crea réplicas con etiqueta o envíos a un destinatario, según el modo configurado en el proceso." />
-                      </div>
-                      <div class="flex flex-wrap gap-2">
-                        <AppButton
-                          v-for="entry in addableDeliverableEntries"
-                          :key="`add-${entry.task.id}-${entry.template.id}`"
-                          variant="primary-soft"
-                          @click="openAddDeliverableModal(entry.task, entry.template)"
-                        >
-                          <span class="inline-flex items-center gap-2">
-                            <IconPlus class="h-4 w-4" />
-                            {{ entry.template.item_mode === 'routed' ? 'Enviar' : 'Agregar' }}: {{ entry.template.name || 'Entregable' }}
-                          </span>
-                        </AppButton>
-                      </div>
-                    </div>
-                  </section>
-
-                  <AppEmpty class="deasy-empty--lg" v-if="!selectedProcessPanel.tasks.length">
-                    No tienes tareas activas o históricas para esta configuración.
-                  </AppEmpty>
-
-                  <AppEmpty class="deasy-empty--lg" v-else-if="!filteredProcessDeliverables.length">
-                    No hay entregables que coincidan con los filtros actuales.
-                  </AppEmpty>
-
-                  <div v-else class="px-2 md:px-3 xl:px-4 flex flex-col gap-6">
-                    <div class="flex items-center gap-3 px-1">
-                      <div class="h-px flex-1 bg-gray-200/90"></div>
-                      <AppButton
-                        variant="neutral-outline" icon-only
-                        :aria-label="isProcessCollapsed ? 'Expandir proceso' : 'Colapsar proceso'"
-                        :title="isProcessCollapsed ? 'Expandir proceso' : 'Colapsar proceso'"
-                        @click="toggleDeliverableProcess"
-                      ><component :is="isProcessCollapsed ? IconArrowsMaximize : IconArrowsMinimize" class="h-5 w-5" /></AppButton>
-                      <div class="h-px flex-1 bg-gray-200/90"></div>
-                    </div>
-                    <DeliverableGrid :rows="deliverableRows" v-bind="deliverableGridProps" v-on="deliverableGridListeners" />
-                  </div>
-                </article>
-
-                <DependenciasDeConfiguracion :dependencies="selectedProcessPanel.dependencies" />
-              </section>
-            </template>
-          </section>
-        </template>
   </AppWorkspaceShell>
-
-    <AppModalShell
-      ref="taskFiltersModal"
-      labelled-by="task-filters-modal-title"
-      title="Filtrar tareas y entregables"
-      size="lg"
-      content-class="shadow border-0"
-      body-class="pt-4"
-    >
-      <div class="deasy-filter-shell flex flex-col gap-6">
-        <label class="deasy-filter-field">
-          <span class="sr-only">Buscar</span>
-          <div class="relative">
-            <IconSearch class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input
-              v-model="taskListFilters.query"
-              type="text"
-              placeholder="Buscar entregables, periodos o unidades"
-              class="deasy-control py-3 pl-11 pr-4"
- />
-          </div>
-        </label>
-
-        <div class="deasy-filter-grid md:grid-cols-3 xl:grid-cols-3">
-          <label class="deasy-filter-field">
-            <span class="sr-only">Año</span>
-            <select v-model="taskListFilters.year" class="deasy-control">
-              <option value="all">Año</option>
-              <option v-for="option in taskFilterYears" :key="option" :value="option">{{ option }}</option>
-            </select>
-          </label>
-          <label class="deasy-filter-field">
-            <span class="sr-only">Tipo de periodo</span>
-            <select v-model="taskListFilters.termType" class="deasy-control">
-              <option value="all">Tipo de periodo</option>
-              <option v-for="option in taskFilterTermTypes" :key="option" :value="option">{{ option }}</option>
-            </select>
-          </label>
-          <label class="deasy-filter-field">
-            <span class="sr-only">Unidad</span>
-            <select v-model="taskListFilters.unit" class="deasy-control">
-              <option value="all">Unidad</option>
-              <option v-for="option in taskFilterUnits" :key="option" :value="option">{{ option }}</option>
-            </select>
-          </label>
-          <label class="deasy-filter-field">
-            <span class="sr-only">Proceso</span>
-            <select v-model="taskListFilters.process" class="deasy-control">
-              <option value="all">Proceso</option>
-              <option v-for="option in taskFilterProcesses" :key="option" :value="option">{{ option }}</option>
-            </select>
-          </label>
-          <label class="deasy-filter-field">
-            <span class="sr-only">Periodo</span>
-            <select v-model="taskListFilters.term" class="deasy-control">
-              <option value="all">Periodo</option>
-              <option v-for="option in taskFilterTerms" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
-          </label>
-          <label class="deasy-filter-field">
-            <span class="sr-only">Estado</span>
-            <select v-model="taskListFilters.status" class="deasy-control">
-              <option value="all">Estado</option>
-              <option v-for="option in taskFilterStatuses" :key="option" :value="option">{{ option }}</option>
-            </select>
-          </label>
-          <label class="deasy-filter-field">
-            <span class="sr-only">Participación</span>
-            <select v-model="taskListFilters.participation" class="deasy-control">
-              <option v-for="option in taskFilterParticipationOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
-          </label>
-          <label class="deasy-filter-field">
-            <span class="sr-only">Acción</span>
-            <select v-model="taskListFilters.actionState" class="deasy-control">
-              <option v-for="option in taskFilterActionOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
-          </label>
-        </div>
-      </div>
-      <template #footer>
-        <AppButton variant="neutral-outline" icon-only @click="resetTaskListFilters" title="Limpiar filtros" aria-label="Limpiar filtros"><font-awesome-icon icon="times" /></AppButton>
-        <AppCloseButton label="Cerrar" @click="closeTaskFiltersModal" />
-        <AppButton variant="primary-outline" @click="closeTaskFiltersModal">Aplicar</AppButton>
-      </template>
-    </AppModalShell>
 
     <AppModalShell
       ref="documentSignModal"
@@ -924,7 +668,6 @@ import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, onMounted, onBeforeUnmount, ref, nextTick, watch } from 'vue';
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
-import AppPageHeader from "@/shared/components/layout/AppPageHeader.vue";
 import { useRouter, useRoute } from 'vue-router';
 import AppWorkspaceShell from '@/layouts/workspace/AppWorkspaceShell.vue';
 import AppTag from '@/shared/components/data/AppTag.vue';
@@ -941,15 +684,12 @@ import AppModalShell from '@/shared/components/modals/AppModalShell.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
 import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
-import DependenciasDeConfiguracion from "@/modules/home/components/DependenciasDeConfiguracion.vue";
 import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
-import DeliverableGrid from '@/modules/home/components/DeliverableGrid.vue';
 import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables.vue';
 import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
 import { armarTablero, CARRILES, COLUMNAS, RELACIONES, relacionInicial } from '@/modules/home/composables/tableroMisProcesos.js';
-import RoutedProcessPanel from '@/modules/home/components/RoutedProcessPanel.vue';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
 import { useFlowBuilder } from '@/modules/home/composables/useFlowBuilder.js';
@@ -968,7 +708,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconArrowsMaximize, IconArrowsMinimize, IconBriefcase, IconBuilding, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInbox, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSearch, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInbox, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -980,15 +720,7 @@ const WORKSPACE_CHAT_CONTEXT_KEY = 'deasy_workspace_chat_context';
 const { currentUser, currentUserId, userPhoto, userFullName } = useCurrentUser();
 
 const isClient = typeof window !== 'undefined';
-// La barra lateral, las notificaciones y el chat son del shell (F32.P5.T8). Lo único que /home le pide
-// es cerrar la barra en pantalla estrecha al abrir un proceso: `shellRef.closeMenu()`.
-const shellRef = ref(null);
-const resolveDeliverableGridColumns = () => {
-  if (!isClient) return 3;
-  if (window.innerWidth >= 1280) return 3;
-  if (window.innerWidth >= 768) return 2;
-  return 1;
-};
+// La barra lateral, las notificaciones y el chat son del shell (F32.P5.T8).
 
 const homeDashTab = ref('inicio');
 const showProcessesPanel = ref(false);
@@ -1003,12 +735,6 @@ const filtroCargos = ref([]);
 const carrilesDelTablero = ref('unidad');
 // Los procesos donde la persona ya tiene entregables, aunque el menú no los liste (con_entregables).
 const procesosConEntregables = ref([]);
-const deliverableGridColumns = ref(resolveDeliverableGridColumns());
-
-const handleResize = () => {
-  if (!isClient) return;
-  deliverableGridColumns.value = resolveDeliverableGridColumns();
-};
 
 const menuLoading = ref(false);
 const menuError = ref('');
@@ -1017,15 +743,13 @@ const unitGroups = ref([]);
 const consolidatedCargos = ref([]);
 const menuCargos = ref([]);
 const selectedGroupId = ref(null);
-const selectedProcessContext = ref(null);
 
 /* El artículo va con el nombre de la acción: «La envío del entregable…» salía de anteponer «La» a
    cualquier nombre (F25.P9.T3). Los tres masculinos son los que hay; el resto son femeninos. */
 const ACCIONES_EN_MASCULINO = new Set(['inicio', 'envío', 'rechazo']);
 const conArticulo = (nombre) => `${ACCIONES_EN_MASCULINO.has(nombre) ? 'El' : 'La'} ${nombre}`;
 // selectedProcessKey / selectedProcessPanel(s) / processPanelLoading / processPanelError /
-// processActionMessage / activeProcessUnitTab los POSEE useProcessPanels (ver más abajo).
-const taskFiltersModal = ref(null);
+// processActionMessage los POSEE useProcessPanels (ver más abajo).
 const documentSignModal = ref(null);
 const deliverableUploadModal = ref(null);
 const deliverableWorkspaceModal = ref(null);
@@ -1101,7 +825,6 @@ const resolveAttachmentContext = (payload) => {
   const userId = currentUserId.value;
   const definitionId = Number(
     subject.processDefinitionId
-    || selectedProcessContext.value?.process_definition_id
     || selectedProcessKey.value
   );
   return { userId, definitionId, taskItemId: subject.itemId, documentId: subject.documentId || null };
@@ -1212,30 +935,9 @@ let deliverableWorkspaceModalInstance = null;
 let deliverableOperationModalInstance = null;
 let deliverableSignResultModalInstance = null;
 let deliverableResetModalInstance = null;
-let taskFiltersModalInstance = null;
-const taskListFilters = ref({
-  query: '',
-  year: 'all',
-  term: 'all',
-  termType: 'all',
-  unit: 'all',
-  process: 'all',
-  status: 'all',
-  participation: 'all',
-  actionState: 'all'
-});
-const taskFilterParticipationOptions = [
-  { value: 'all', label: 'Todas' },
-  { value: 'current', label: 'Actual' },
-  { value: 'future', label: 'Futura' },
-  { value: 'past', label: 'Pasada' }
-];
-const taskFilterActionOptions = [
-  { value: 'all', label: 'Todas' },
-  { value: 'start', label: 'Iniciar' },
-  { value: 'sign', label: 'Firmar' },
-  { value: 'deliver', label: 'Entregar' }
-];
+// El único filtro de la lista que queda es el año del tablero (el modal «Filtrar tareas» era de la
+// vista de un solo proceso, retirada en F25.P10.T17).
+const taskListFilters = ref({ year: 'all' });
 
 const deliverableWorkspaceSubject = computed(() => fillWorkflowState.value.subject || signatureFlowState.value.subject || null);
 // Título del modal = nombre del entregable + versión del documento (fallback al título genérico).
@@ -1249,15 +951,11 @@ const deliverableWorkspaceTitle = computed(() => {
 const homeContextTitle = computed(() => {
   // El tablero carga los paneles de varios procesos: el título no es el del primero que llegó.
   if (showProcessesPanel.value) return 'Mis procesos';
-  if (selectedProcessKey.value) {
-    if (isRoutedProcess.value) return routedHeaderTitle.value;
-    return selectedProcessPanel.value?.definition?.name || 'Proceso activo';
-  }
   return userFullName.value;
 });
 
 const homeContextSubtitle = computed(() => {
-  if (showProcessesPanel.value || selectedProcessKey.value) return '';
+  if (showProcessesPanel.value) return '';
   const label = selectedGroupLabel.value;
   return label && label !== userFullName.value ? label : '';
 });
@@ -1503,7 +1201,8 @@ const homeStats = computed(() => [
 ]);
 
 // LO PENDIENTE DE LA CUENTA (F32.P4.T2, F32.P4.T6): lo que tiene que hacer —firmar, entregar,
-// continuar un proceso, completar el dossier—, cada cosa con su acción directa. «Centro documental»
+// completar el dossier—, cada cosa con su acción directa. «Continuar proceso» abría la vista de un
+// solo proceso y se retiró con ella (F25.P10.T17, D-51). «Centro documental»
 // estaba aquí sin ser un pendiente: repetía la entrada del aside y se retiró.
 const homeActions = computed(() => {
   const actions = [];
@@ -1525,16 +1224,6 @@ const homeActions = computed(() => {
       description: `${homePendingFillCount.value} entregable(s) requieren completar informacion.`,
       ilustracion: 'tareas',
       badge: String(homePendingFillCount.value)
-    });
-  }
-  if (homePrimaryProcess.value) {
-    actions.push({
-      key: `process-${homePrimaryProcess.value.process_definition_id || homePrimaryProcess.value.id}`,
-      action: 'process',
-      payload: homePrimaryProcess.value,
-      title: 'Continuar proceso',
-      description: homePrimaryProcess.value.name || 'Proceso disponible para tu cargo.',
-      ilustracion: 'mis-procesos'
     });
   }
   if (homeDossierCompletion.value < 100) {
@@ -1607,40 +1296,10 @@ const selectUnitOption = (unit) => {
     cargos.sort((a, b) => a.name.localeCompare(b.name));
     applyMenuCargos(cargos);
   }
-  // Si hay un proceso abierto, recargarlo con el nuevo contexto de unidad
-  if (selectedProcessContext.value) {
-    loadSelectedProcessPanel(selectedProcessContext.value);
-  }
 };
 
 const resetTaskListFilters = () => {
-  taskListFilters.value = {
-    query: '',
-    year: 'all',
-    term: 'all',
-    termType: 'all',
-    unit: 'all',
-    process: 'all',
-    status: 'all',
-    participation: 'all',
-    actionState: 'all'
-  };
-};
-
-
-const openTaskFiltersModal = () => {
-  taskFiltersModalInstance = Modal.getOrCreateInstance(taskFiltersModal.value?.el);
-  taskFiltersModalInstance?.show();
-};
-
-const closeTaskFiltersModal = () => {
-  taskFiltersModalInstance?.hide();
-};
-
-const clearSelectedProcess = () => {
-  selectedProcessContext.value = null;
-  resetProcessPanelState();
-  resetTaskListFilters();
+  taskListFilters.value = { year: 'all' };
 };
 
 // «MIS PROCESOS» TIENE RUTA PROPIA, /home/procesos (2026-12-04): la pinta esta misma vista, porque las
@@ -1651,7 +1310,8 @@ const abrirMisProcesos = async () => {
     await router.push({ name: 'home-processes' });
     return;
   }
-  clearSelectedProcess();
+  resetProcessPanelState();
+  resetTaskListFilters();
   showProcessesPanel.value = true;
   selectedConsolidatedProcessIds.value = consolidatedCargoProcesses.value
     .map((p) => String(p.process_definition_id || p.id));
@@ -1702,14 +1362,12 @@ const navigateToGlobalSignaturePage = async () => {
 
 // Va ANTES de useDeliverableView porque este consume `selectedProcessPanel`, que ahora nace aquí.
 const {
-  activeProcessUnitTab,
   processActionMessage,
   processPanelError,
   processPanelLoading,
   selectedProcessKey,
   selectedProcessPanel,
   selectedProcessPanels,
-  loadSelectedProcessPanel,
   loadSelectedProcessPanels,
   refreshActiveProcessPanel,
   resetProcessPanelState,
@@ -1721,8 +1379,6 @@ const {
   processPanelService,
   resetTaskListFilters,
   selectedConsolidatedProcessIds,
-  selectedGroupId,
-  selectedProcessContext,
   showProcessesPanel,
 });
 
@@ -1736,12 +1392,10 @@ const {
   getCurrentFillWorkflowRequest,
   getCurrentSignatureRequestsFromSubject,
   getCurrentSignatureStepOrder,
-  getDeliverableActionFilterState,
   getDeliverableCardState,
   getDeliverableCurrentResponsibility,
   getDeliverableDateRangeLabel,
   getDeliverableDueState,
-  getDeliverableParticipationFlags,
   getDeliverablePeriodLabel,
   getDeliverablePeriodLabelFromSubject,
   getDeliverableProcessLabel,
@@ -1759,11 +1413,9 @@ const {
   hasFillWorkflowActivity,
   hasPendingFillWorkflow,
   hasSignatureWorkflowActivity,
-  isDeliverableSignatureFlowCompleted,
   isFillRequestActionableByCurrentUser,
   isPdfWorkingFile,
   isReviewFillRequestForPayload,
-  resolveUnitNameById,
   shouldShowManageFill,
   shouldShowResetWorkflow,
   shouldShowSign,
@@ -1775,7 +1427,6 @@ const {
   currentUser,
   currentUserId,
   deliverableWorkspaceState,
-  selectedProcessContext,
   selectedProcessPanel,
   startedDeliverableIds,
   unitGroups,
@@ -1823,173 +1474,29 @@ const taskFilterYears = computed(() => {
   return Array.from(years).sort((a, b) => Number(b) - Number(a));
 });
 
-const taskFilterTerms = computed(() => {
-  const map = new Map();
-  aggregatedProcessTasks.value.forEach((task) => {
-    const value = String(task.term_id || task.term_name || task.id);
-    const label = task.term_name || `Tarea ${task.id}`;
-    if (!map.has(value)) {
-      map.set(value, { value, label });
-    }
-  });
-  return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
-});
-
-const taskFilterTermTypes = computed(() => {
-  const types = new Set(
-    aggregatedProcessTasks.value
-      .map((task) => String(task.term_type_name || '').trim())
-      .filter(Boolean)
-  );
-  return Array.from(types).sort((a, b) => a.localeCompare(b));
-});
-
-const taskFilterUnits = computed(() => {
-  const values = new Set();
-  aggregatedProcessTasks.value.forEach((task) => {
-    const taskUnitName = resolveUnitNameById(selectedProcessContext.value?.unit_id);
-    if (taskUnitName) values.add(taskUnitName);
-    (task.items || []).forEach((item) => {
-      const itemUnitName = item.unit_label
-        || resolveUnitNameById(item.origin_unit_id || item.originUnitId || item.scope_unit_id || selectedProcessContext.value?.unit_id);
-      if (itemUnitName) values.add(itemUnitName);
-    });
-  });
-  return Array.from(values).sort((a, b) => a.localeCompare(b));
-});
-
-const taskFilterProcesses = computed(() => {
-  const names = new Set();
-  aggregatedProcessTasks.value.forEach((task) => {
-    const name = String(task.__processName || '').trim();
-    if (name) names.add(name);
-  });
-  if (!names.size) {
-    const fallback = String(
-      selectedProcessPanel.value?.definition?.process_name
-      || selectedProcessContext.value?.name
-      || ''
-    ).trim();
-    if (fallback) names.add(fallback);
-  }
-  return Array.from(names).sort((a, b) => a.localeCompare(b));
-});
-
-const taskFilterStatuses = computed(() => {
-  const statuses = new Set(
-    aggregatedProcessTasks.value
-      .map((task) => String(task.status || '').trim())
-      .filter(Boolean)
-  );
-  return Array.from(statuses).sort((a, b) => a.localeCompare(b));
-});
-
-
-const aggregatedProcessTasks = computed(() => {
-  const panels = selectedProcessPanels.value;
-  if (panels.length) {
-    return panels.flatMap(({ definitionId, process, panel }) => {
-      const processName = panel?.definition?.name || panel?.definition?.process_name || process?.name || '';
-      return (panel?.tasks || []).map((task) => ({
-        ...task,
-        __processDefinitionId: definitionId,
-        __processName: processName,
-        items: (task.items || []).map((item) => ({
-          ...item,
-          process_definition_id: item.process_definition_id || definitionId,
-        })),
-      }));
-    });
-  }
-  // Fallback: panel único (modo standalone) sin anotaciones extra.
-  return selectedProcessPanel.value?.tasks || [];
-});
-
-const filteredProcessTasks = computed(() => {
-  const query = String(taskListFilters.value.query || '').trim().toLowerCase();
-  return aggregatedProcessTasks.value.filter((task) => {
-    const taskYearSource = String(task.term_name || task.start_date || task.end_date || '');
-    const yearMatch = taskYearSource.match(/(20\d{2})/);
-    const taskYear = yearMatch?.[1] || '';
-    const matchesYear = taskListFilters.value.year === 'all' || taskYear === taskListFilters.value.year;
-    const matchesTerm = taskListFilters.value.term === 'all' || String(task.term_id || task.term_name || task.id) === taskListFilters.value.term;
-    const matchesTermType = taskListFilters.value.termType === 'all' || String(task.term_type_name || '').trim() === taskListFilters.value.termType;
-    const unitLabels = [
-      resolveUnitNameById(selectedProcessContext.value?.unit_id),
-      ...(task.items || []).map((item) => (
-        item.unit_label
-        || resolveUnitNameById(item.origin_unit_id || item.originUnitId || item.scope_unit_id || selectedProcessContext.value?.unit_id)
-      ))
-    ]
-      .filter(Boolean)
-      .map((value) => String(value).trim());
-    const matchesUnit = taskListFilters.value.unit === 'all' || unitLabels.includes(taskListFilters.value.unit);
-    const processLabel = String(task.__processName || selectedProcessPanel.value?.definition?.process_name || selectedProcessContext.value?.name || '').trim();
-    const matchesProcess = taskListFilters.value.process === 'all' || processLabel === taskListFilters.value.process;
-    const matchesStatus = taskListFilters.value.status === 'all' || String(task.status || '').trim() === taskListFilters.value.status;
-    const haystack = [
-      task.term_name,
-      task.term_type_name,
-      task.description,
-      ...(task.items || []).map((item) => item.template_artifact_name),
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
-    const matchesQuery = !query || haystack.includes(query);
-    return matchesYear && matchesTerm && matchesTermType && matchesUnit && matchesProcess && matchesStatus && matchesQuery;
-  });
-});
-
-const filteredProcessDeliverables = computed(() =>
-  filteredProcessTasks.value.flatMap((task) =>
-    (task.items || []).map((item) => ({
-      key: `${task.id}-${item.id}`,
-      task,
-      item,
-      processDefinitionId: task.__processDefinitionId || null,
-      processName: task.__processName || '',
-    }))
-  )
-    .filter((deliverable) => !isDeliverableSignatureFlowCompleted(deliverable.item))
-    .filter((deliverable) => {
-      const participation = taskListFilters.value.participation;
-      if (participation === 'all') return true;
-      return getDeliverableParticipationFlags(deliverable.item)[participation] === true;
-    })
-    .filter((deliverable) => {
-      const actionState = taskListFilters.value.actionState;
-      if (actionState === 'all') return true;
-      return getDeliverableActionFilterState(deliverable.item) === actionState;
-    })
-    .filter((deliverable) => {
-      if (activeProcessUnitTab.value === 'all') return true;
-      const unitId = deliverable.item.origin_unit_id || deliverable.item.originUnitId || deliverable.item.scope_unit_id;
-      return String(unitId) === activeProcessUnitTab.value;
-    })
+// Las tareas de todos los paneles del tablero, cada una con su configuración y el nombre de su proceso.
+const aggregatedProcessTasks = computed(() =>
+  selectedProcessPanels.value.flatMap(({ definitionId, process, panel }) => {
+    const processName = panel?.definition?.name || panel?.definition?.process_name || process?.name || '';
+    return (panel?.tasks || []).map((task) => ({
+      ...task,
+      __processDefinitionId: definitionId,
+      __processName: processName,
+      items: (task.items || []).map((item) => ({
+        ...item,
+        process_definition_id: item.process_definition_id || definitionId,
+      })),
+    }));
+  })
 );
 
-const {
-  isDeliverableCollapsed,
-  toggleDeliverableCard,
-  isProcessCollapsed,
-  toggleDeliverableProcess,
-} = useDeliverableCollapse({ filteredProcessDeliverables });
+const filteredProcessTasks = computed(() => aggregatedProcessTasks.value.filter((task) => {
+  if (taskListFilters.value.year === 'all') return true;
+  const yearMatch = String(task.term_name || task.start_date || task.end_date || '').match(/(20\d{2})/);
+  return (yearMatch?.[1] || '') === taskListFilters.value.year;
+}));
 
-const buildDeliverableRows = (items, keyPrefix = 'row') => {
-  const columns = Math.max(1, Number(deliverableGridColumns.value || 1));
-  const rows = [];
-  for (let index = 0; index < items.length; index += columns) {
-    rows.push({
-      id: `${keyPrefix}-${columns}-${Math.floor(index / columns)}`,
-      index: Math.floor(index / columns),
-      items: items.slice(index, index + columns)
-    });
-  }
-  return rows;
-};
-
-const deliverableRows = computed(() => buildDeliverableRows(filteredProcessDeliverables.value, 'deliverable-row'));
+const { isDeliverableCollapsed, toggleDeliverableCard } = useDeliverableCollapse();
 
 // EL TABLERO DE «MIS PROCESOS». Toma las tareas ya filtradas por año y no quita lo terminado: tiene
 // su columna. Lo demás —relación, unidad, cargo, columnas y carriles— lo decide armarTablero.
@@ -2044,23 +1551,6 @@ const mensajeDeTableroVacio = computed(() => {
   const relacion = RELACIONES.find((r) => r.clave === (relacionElegida.value || 'obligacion'));
   return `No tienes ${relacion.titulo.toLowerCase()} por ahora.`;
 });
-
-const processUnitTabs = computed(() => {
-  const seen = new Set();
-  const tabs = [{ key: 'all', label: 'Consolidado' }];
-  for (const task of selectedProcessPanel.value?.tasks || []) {
-    for (const item of task.items || []) {
-      const unitId = item.origin_unit_id || item.originUnitId || item.scope_unit_id || null;
-      const unitLabel = item.unit_label || item.unitLabel || resolveUnitNameById(unitId) || null;
-      if (unitId && !seen.has(unitId)) {
-        seen.add(unitId);
-        tabs.push({ key: String(unitId), label: unitLabel || String(unitId) });
-      }
-    }
-  }
-  return tabs;
-});
-
 
 const loadDocumentCenterPage = async () => {
   const userId = currentUserId.value;
@@ -2124,13 +1614,6 @@ const runHomeAction = async (target) => {
     await router.push({ name: 'home-documents', query: { pendiente: 'entrega' } });
     return;
   }
-  if (action === 'process') {
-    const process = target?.payload || homePrimaryProcess.value;
-    if (process) {
-      await handleProcessSelect(process);
-    }
-    return;
-  }
   if (action === 'profile') {
     navigateTo('perfil');
     return;
@@ -2141,190 +1624,6 @@ const runHomeAction = async (target) => {
 };
 
 const handleHomeDossierUpdated = () => loadHomeDossier();
-
-
-const handleProcessSelect = async (process) => {
-  // Desde el aside o paneles secundarios: modo standalone (cierra vista consolidada)
-  showProcessesPanel.value = false;
-  selectedProcessKey.value = process?.process_definition_id ? String(process.process_definition_id) : null;
-  selectedProcessContext.value = process || null;
-  if (window.innerWidth < 1024) {
-    shellRef.value?.closeMenu();
-  }
-  await loadSelectedProcessPanel(process);
-};
-
-// Abre el modal de alta para una plantilla configurada (replicated/routed) desde el panel de tarea.
-const openAddDeliverableModal = (task, template) => {
-  if (!task?.id || !template?.id) return;
-  openGeneralTaskModal('derived', {
-    sourceTaskId: task.id,
-    unitId: task.scope_unit_id || task.origin_unit_id || selectedProcessContext.value?.unit_id || null,
-    itemMode: String(template.item_mode || ''),
-    processDefinitionTemplateId: template.id,
-    templateName: template.name || '',
-  });
-};
-
-// Búsqueda de destinatarios (debounce simple) para modo routed.
-
-// Plantillas replicated/routed por tarea (entregables que el usuario puede crear on-demand).
-const addableDeliverablesByTask = ref({});
-const loadAddableDeliverables = async () => {
-  const userId = currentUserId.value;
-  if (!userId) {
-    addableDeliverablesByTask.value = {};
-    return;
-  }
-  const tasks = aggregatedProcessTasks.value || [];
-  const next = {};
-  for (const task of tasks) {
-    if (!task?.id) continue;
-    try {
-      const data = await processPanelService.listAddableDeliverables(userId, { taskId: task.id });
-      const list = Array.isArray(data?.catalogo_documental) ? data.catalogo_documental : [];
-      if (list.length) next[task.id] = list;
-    } catch {
-      // silencioso: una tarea que falla no rompe el resto
-    }
-  }
-  addableDeliverablesByTask.value = next;
-};
-const addableDeliverableEntries = computed(() => {
-  const map = addableDeliverablesByTask.value || {};
-  const entries = [];
-  for (const task of (filteredProcessTasks.value || [])) {
-    for (const template of (map[task.id] || [])) {
-      entries.push({ task, template });
-    }
-  }
-  return entries;
-});
-watch(
-  () => (aggregatedProcessTasks.value || []).map((task) => task.id).join(','),
-  () => { loadAddableDeliverables(); }
-);
-
-// R2/R3: detección de "proceso de envíos" (routed) POR DEFINICIÓN (aunque no tenga tarea/lanzamiento).
-// El proceso abierto puede venir del aside (selectedProcessKey) o de la vista consolidada.
-const openDefinitionIds = computed(() => {
-  const ids = new Set();
-  if (selectedProcessKey.value) {
-    const n = Number(selectedProcessKey.value);
-    if (n) ids.add(n);
-  }
-  (selectedConsolidatedProcessIds.value || []).forEach((v) => {
-    const n = Number(v);
-    if (n) ids.add(n);
-  });
-  return Array.from(ids);
-});
-const routedTemplatesByDefinition = ref({});
-const loadRoutedTemplates = async () => {
-  const userId = currentUserId.value;
-  const ids = openDefinitionIds.value;
-  if (!userId || !ids.length) {
-    routedTemplatesByDefinition.value = {};
-    return;
-  }
-  const next = { ...routedTemplatesByDefinition.value };
-  for (const defId of ids) {
-    if (next[defId]) continue;
-    try {
-      const data = await processPanelService.listAddableDeliverables(userId, { definitionId: defId });
-      const list = Array.isArray(data?.catalogo_documental) ? data.catalogo_documental : [];
-      next[defId] = list.filter((t) => String(t.item_mode) === 'routed');
-    } catch {
-      next[defId] = [];
-    }
-  }
-  routedTemplatesByDefinition.value = next;
-};
-watch(
-  () => openDefinitionIds.value.join(','),
-  () => { loadRoutedTemplates(); },
-  { immediate: true }
-);
-// El proceso abierto es "de envíos" cuando TODAS sus definiciones tienen plantilla routed.
-const isRoutedProcess = computed(() => {
-  const ids = openDefinitionIds.value;
-  if (!ids.length) return false;
-  return ids.every((id) => (routedTemplatesByDefinition.value[id] || []).length > 0);
-});
-const routedTemplatesForSelected = computed(() => {
-  const ids = openDefinitionIds.value;
-  const out = [];
-  for (const id of ids) {
-    for (const t of (routedTemplatesByDefinition.value[id] || [])) {
-      out.push({ definitionId: id, template: t });
-    }
-  }
-  return out;
-});
-// Abre el alta de un envío: usa una tarea ancla si existe (routed definido) o el flujo libre (default).
-const openNewSend = () => {
-  const anchorTask = (filteredProcessTasks.value || []).find((t) => t?.id);
-  const entry = routedTemplatesForSelected.value[0] || null;
-  if (anchorTask && entry?.template) {
-    openAddDeliverableModal(anchorTask, entry.template);
-    return;
-  }
-  openGeneralTaskModal('free');
-};
-
-// ── Rediseño routed: bandeja del proceso (envíos + recibidos) para RoutedProcessPanel ──
-const routedSends = ref([]);
-const routedReceived = ref([]);
-const routedInboxLoading = ref(false);
-const loadRoutedInbox = async () => {
-  const userId = currentUserId.value;
-  if (!userId || !isRoutedProcess.value) {
-    routedSends.value = [];
-    routedReceived.value = [];
-    return;
-  }
-  routedInboxLoading.value = true;
-  const pid = String(selectedProcessContext.value?.id || '');
-  try {
-    const [sendsData, recvData] = await Promise.all([
-      processPanelService.listMySends(userId),
-      processPanelService.listMyReceived(userId),
-    ]);
-    const allSends = Array.isArray(sendsData?.sends) ? sendsData.sends : [];
-    const allRecv = Array.isArray(recvData?.received) ? recvData.received : [];
-    // Los endpoints devuelven TODOS los routed; se filtra por el proceso abierto.
-    routedSends.value = pid ? allSends.filter((s) => String(s.process_id) === pid) : allSends;
-    routedReceived.value = pid ? allRecv.filter((r) => String(r.process_id) === pid) : allRecv;
-  } catch {
-    routedSends.value = [];
-    routedReceived.value = [];
-  } finally {
-    routedInboxLoading.value = false;
-  }
-};
-watch(
-  () => `${selectedProcessContext.value?.id || ''}:${isRoutedProcess.value}`,
-  () => { loadRoutedInbox(); },
-);
-
-// El proceso por defecto es el comodín "Tareas"; los demás routed usan su propio nombre.
-const isDefaultRoutedProcess = computed(() => String(selectedProcessContext.value?.slug || '') === 'default');
-// Etiqueta del CTA: "Nueva tarea" (default) o "Nuevo <proceso>" (Memorandum → "Nuevo Memorandum").
-const routedCreateLabel = computed(() => {
-  if (isDefaultRoutedProcess.value) return 'Nueva tarea';
-  const name = selectedProcessContext.value?.name
-    || selectedProcessPanel.value?.definition?.process_name
-    || 'documento';
-  return `Nuevo ${name}`;
-});
-const routedPanelPurpose = computed(() => (isDefaultRoutedProcess.value
-  ? 'Crea una tarea y endósala a la persona responsable. Lo que te asignen aparece en Recibidos y en tu Centro de firmas.'
-  : `Crea un ${selectedProcessContext.value?.name || 'documento'} y endósalo a una persona. Lo recibido aparece en Recibidos y en tu Centro de firmas.`));
-// Título de cabecera para un proceso routed (default → "Tareas").
-const routedHeaderTitle = computed(() => (isDefaultRoutedProcess.value
-  ? 'Tareas'
-  : (selectedProcessContext.value?.name || selectedProcessPanel.value?.definition?.name || 'Proceso')));
-
 
 const openDerivedTaskFromWorkspace = () => {
   const subject = deliverableWorkspaceSubject.value ? getDeliverableSubject(deliverableWorkspaceSubject.value) : null;
@@ -2384,7 +1683,6 @@ const loadUserMenu = async () => {
 
 onMounted(async () => {
   if (isClient) {
-    window.addEventListener('resize', handleResize);
     window.addEventListener('dossier-updated', handleHomeDossierUpdated);
   }
 
@@ -2393,9 +1691,6 @@ onMounted(async () => {
     documentSignModal.value.el.addEventListener('hidden.bs.modal', () => {
       embeddedSignerRef.value?.resetToStart?.();
     });
-  }
-  if (taskFiltersModal.value?.el) {
-    taskFiltersModalInstance = Modal.getOrCreateInstance(taskFiltersModal.value.el);
   }
   if (deliverableWorkspaceModal.value?.el) {
     deliverableWorkspaceModalInstance = Modal.getOrCreateInstance(deliverableWorkspaceModal.value.el);
@@ -2447,7 +1742,6 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   if (isClient) {
-    window.removeEventListener('resize', handleResize);
     window.removeEventListener('dossier-updated', handleHomeDossierUpdated);
   }
 });
@@ -2479,11 +1773,7 @@ const {
   processPanelService,
   unitsPanelData,
   activeConsolidatedUnitTab,
-  isRoutedProcess,
-  routedCreateLabel,
   loadUserMenu,
-  loadRoutedInbox,
-  loadAddableDeliverables,
   setProcessActionInfo,
   refreshActiveProcessPanel,
   clearRecipientSearch,
@@ -2613,7 +1903,7 @@ const openWorkspaceProcessChat = ({ processId, scopeUnitId = null, openConversat
   const detail = {
     processId: normalizedProcessId,
     scopeUnitId: Number(scopeUnitId || 0) || null,
-    title: selectedProcessPanel.value?.definition?.name || selectedProcessContext.value?.name || 'Proceso',
+    title: selectedProcessPanel.value?.definition?.name || 'Proceso',
     accessibleScopeUnitIds: Array.isArray(selectedProcessPanel.value?.definition?.chat_context?.accessible_scope_unit_ids)
       ? selectedProcessPanel.value.definition.chat_context.accessible_scope_unit_ids
       : [],
@@ -2631,13 +1921,12 @@ watch(
     selectedProcessPanel.value?.definition?.chat_context?.process_id,
     selectedProcessPanel.value?.definition?.chat_context?.accessible_scope_unit_ids,
     selectedProcessPanel.value?.definition?.name,
-    selectedProcessContext.value?.name
   ],
   () => {
     persistWorkspaceChatContext({
       processId: selectedProcessPanel.value?.definition?.chat_context?.process_id,
       scopeUnitId: resolvePreferredChatScopeUnitId(),
-      title: selectedProcessPanel.value?.definition?.name || selectedProcessContext.value?.name || 'Proceso',
+      title: selectedProcessPanel.value?.definition?.name || 'Proceso',
       accessibleScopeUnitIds: selectedProcessPanel.value?.definition?.chat_context?.accessible_scope_unit_ids || []
     });
   },
@@ -2731,9 +2020,8 @@ const deliverableCardHelpers = {
   shouldShowTemplateDownload,
 };
 
-// Lo que las dos rejillas de entregables (vista consolidada y proceso suelto) comparten: se monta
-// con `v-bind` y `v-on` para no repetir las props y los eventos en cada una. Los manejadores van en
-// flecha porque algunos se declaran más abajo.
+// Las props y los eventos de las tarjetas del tablero, montados con `v-bind` y `v-on`. Los manejadores
+// van en flecha porque algunos se declaran más abajo.
 const deliverableGridProps = computed(() => ({
   helpers: deliverableCardHelpers,
   processingFillItemId: processingFillItemId.value,
@@ -2766,7 +2054,6 @@ const definicionDelEntregable = (entregable) =>
   Number(
     entregable?.processDefinitionId
     || getDeliverableSubject(entregable || {})?.processDefinitionId
-    || selectedProcessContext.value?.process_definition_id
     || selectedProcessKey.value
   );
 

@@ -151,42 +151,6 @@ class ProcessDefinitionPanelService {
     };
   }
 
-  async listAddableDeliverables(userId, { taskId = null, definitionId = null } = {}) {
-    if (!userId || (!taskId && !definitionId)) {
-      throw new Error("Se requiere usuario y tarea o definición.");
-    }
-    const params = {};
-    if (taskId) params.task_id = taskId;
-    if (definitionId) params.definition_id = definitionId;
-    const { data } = await axios.get(
-      API_ROUTES.USERS_ADDABLE_DELIVERABLES(userId),
-      { params, headers: { ...this.getAuthHeaders() } }
-    );
-    return data;
-  }
-
-  async listMySends(userId) {
-    if (!userId) {
-      throw new Error("Se requiere usuario.");
-    }
-    const { data } = await axios.get(
-      API_ROUTES.USERS_MY_SENDS(userId),
-      { headers: { ...this.getAuthHeaders() } }
-    );
-    return data;
-  }
-
-  async listMyReceived(userId) {
-    if (!userId) {
-      throw new Error("Se requiere usuario.");
-    }
-    const { data } = await axios.get(
-      API_ROUTES.USERS_MY_RECEIVED(userId),
-      { headers: { ...this.getAuthHeaders() } }
-    );
-    return data;
-  }
-
   async searchTaskRecipients(userId, query = "") {
     if (!userId) {
       throw new Error("Se requiere usuario.");
