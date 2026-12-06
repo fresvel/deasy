@@ -1065,7 +1065,8 @@
     "process_definition_series": {
       "motivo": "FRENTE 25, P9 (2026-10-11) · MENCION HISTORICA. La tabla se retiro: la sustituye `lineas`, que lleva los DOS ejes (cargo y alcance) en vez de uno O el otro. Las dos paginas la nombran para contar POR QUE murio --el eje unico era la causa de que la variacion estuviera partida entre la serie y la regla-- y que seis mecanismos se fueron con ella. Si alguna vez se reintroduce una tabla con ese nombre, esta excepcion deja de valer y hay que quitarla.",
       "paginas": [
-        "datos/motor-de-procesos.md"
+        "datos/motor-de-procesos.md",
+        "modelo/formato-y-configuracion.md"
       ]
     },
     "source_type": {
@@ -1077,7 +1078,8 @@
     "variation_key": {
       "motivo": "FRENTE 25, P2-bis (2026-10-11) · MENCION HISTORICA. Era una COPIA del `code` de la serie, con dos indices UNICOS encima y una cascada no transaccional que la arrastraba. La pagina la nombra para contar que la identidad de una configuracion es hoy su LINEA, y que la copia ya estaba derivada en el 100 % de las filas.",
       "paginas": [
-        "modelo/proceso.md"
+        "modelo/proceso.md",
+        "modelo/formato-y-configuracion.md"
       ]
     },
     "unit_subtree": {
@@ -1090,7 +1092,8 @@
       "motivo": "FRENTE 25, P26 (2026-10-15) · MENCION HISTORICA. La tabla del reparto se retiro entera, y las dos paginas la nombran para CONTAR su final, que es lo que impide que vuelva por inercia: nacio cuando la regla ERA la declaracion, `P8` le subio los dos ejes a `lineas`, `P10` le quito las cuatro copias y `priority`, `P18-d` su vigencia y su interruptor, y `P25` el puesto exacto. Lo que quedaba era UNA columna con DOS valores que decian «quien» -- que es lo que la obligacion ya declara--, y ni siquiera se podian combinar, porque `unit_head` esta contenido en `all_matches`. La columna vive hoy en `lineas.recipient_policy`. En `modelo/reparto.md` la mencion es la que cuenta la retirada y su porque; en `datos/motor-de-procesos.md`, la que explica por que el disparador de activacion dejo de contar reglas.",
       "paginas": [
         "datos/motor-de-procesos.md",
-        "modelo/reparto.md"
+        "modelo/reparto.md",
+        "modelo/formato-y-configuracion.md"
       ]
     },
     "exact_position": {
@@ -1192,6 +1195,12 @@
       "motivo": "MIS PROCESOS (2026-12-04) · NO ES TABLA NI COLUMNA: es un alias de la respuesta del panel (`COALESCE(units.label, units.name)` de la unidad del puesto responsable, en `UserWorkspaceRepository.getTaskItemsForTaskIds`). La pagina lo cita para que se pueda buscar en el codigo.",
       "paginas": [
         "frontend/index.md"
+      ]
+    },
+    "ediciones_de_proceso": {
+      "motivo": "FRENTE 25, D-20 · NOMBRE FUTURO. Es el nombre que `process_definition_versions` recibira en F25.P6.T2, despues del frente 36. La pagina de cierre del frente lo cita para contar que el renombre espera, no porque exista ya.",
+      "paginas": [
+        "modelo/formato-y-configuracion.md"
       ]
     }
   },

@@ -121,3 +121,4 @@ gana el esquema.
 | · | [Vocabularios de estado](/modelo/vocabularios-de-estado/) | Qué estados existen y cuáles protege la base |
 | · | [Mapa completo](/modelo/mapa-completo/) | Todo junto, de un vistazo |
 | · | [Lo que no cierra](/modelo/lo-que-no-cierra/) | Las deudas conocidas del modelo |
+| · | [Formato y configuración](/modelo/formato-y-configuracion/) | Las cinco preguntas del frente 25, con lo decidido y lo descartado |
