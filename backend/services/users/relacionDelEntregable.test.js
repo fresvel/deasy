@@ -23,7 +23,7 @@ test("compara los ids aunque lleguen como texto", () => {
   assert.equal(relacionDelEntregable({ item_mode: "routed", origin_kind: "user_added", created_by_person_id: "7" }, 7), RELACIONES.ENCARGO_ENVIADO);
 });
 
-// D-48 (F25.P10.T7): single y replicated son obligación aunque la fila la cree una persona.
+// D-48 (F36.P2.T1): single y replicated son obligación aunque la fila la cree una persona.
 test("una réplica es la misma obligación repetida: obligación, aunque la creara quien entrega", () => {
   assert.equal(relacionDelEntregable({ item_mode: "replicated", origin_kind: "user_added", created_by_person_id: 7 }, 7), RELACIONES.OBLIGACION);
   assert.equal(relacionDelEntregable({ item_mode: "single", origin_kind: "user_added", created_by_person_id: 24 }, 7), RELACIONES.OBLIGACION);

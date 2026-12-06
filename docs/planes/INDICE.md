@@ -1,12 +1,12 @@
 # Índice de planes
 
-Generado por `plan indice` el 2026-12-05. **No se edita a mano.**
+Generado por `plan indice` el 2026-12-06. **No se edita a mano.**
 
 ## Gobernados por `plan`
 
 | Proyecto | Frentes | Tareas vivas | Hechas |
 |---|--:|--:|--:|
-| [Deasy · procesos, plantillas y documentos firmados](deasy/) | 26 | 713 | 543 |
+| [Deasy · procesos, plantillas y documentos firmados](deasy/) | 27 | 713 | 543 |
 
 ## Heredados — registrados, sin convertir
 
@@ -14,7 +14,7 @@ Se convierten **el día que se tocan**, no antes. Un heredado vivo más de **30 
 
 | Plan | Estado | Registrado | Nota |
 |---|---|---|---|
-| [Plan maestro — los frentes](plan-maestro-2026-08.md) | 🟡 encurso | 2026-10-23 · hace 43 d ⚠️ | sin convertir A PROPÓSITO: sus filas son FRENTES, no tareas. Los convertidos ya no se cuentan aquí (el 10 y el 11 se convirtieron el 2026-11-23); siguen viviendo dentro de él los frentes 2, 3, 5, 6, 7 y 8, que no tienen documento propio |
+| [Plan maestro — los frentes](plan-maestro-2026-08.md) | 🟡 encurso | 2026-10-23 · hace 44 d ⚠️ | sin convertir A PROPÓSITO: sus filas son FRENTES, no tareas. Los convertidos ya no se cuentan aquí (el 10 y el 11 se convirtieron el 2026-11-23); siguen viviendo dentro de él los frentes 2, 3, 5, 6, 7 y 8, que no tienen documento propio |
 | [Qué pareja (configuración, plantilla) es legal](plantilla-y-linea-de-proceso-2026-10.md) | ➡️ movida | 2026-10-23 | ➡️ CONVERTIDO: es el frente F25 del proyecto `deasy`. Aquí sólo queda el razonamiento |
 | [Frente 26 · los ciclos en los grafos del modelo](ciclos-en-los-grafos-2026-10.md) | ➡️ movida | 2026-10-23 | ➡️ CONVERTIDO: es el frente F26 del proyecto `deasy`. Aquí sólo queda el razonamiento |
 | [El mapa de módulos: una sola respuesta a «¿dónde vive esto?»](mapa-modulos-2026-10.md) | ➡️ movida | 2026-10-23 | ➡️ CONVERTIDO: es el frente F22 del proyecto `deasy`. Aquí sólo queda el razonamiento |

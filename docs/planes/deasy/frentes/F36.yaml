@@ -1,0 +1,26 @@
+id: F36
+titulo: 'Las tres naturalezas del entregable: single, replicated y routed'
+ciclo: exploratorio
+abierto: '2026-12-06'
+fases:
+  P1:
+    titulo: El single, de punta a punta
+    etapa: cambio
+  P2:
+    titulo: 'El replicated: un single que se entrega n veces'
+    etapa: cambio
+  P3:
+    titulo: Lo permanente y el routed
+    etapa: cambio
+  P4:
+    titulo: 'Encargar: pedir algo a otra persona'
+    etapa: cambio
+  P5:
+    titulo: El detalle del entregable
+    etapa: cambio
+  P6:
+    titulo: Lo que quedó de las verificaciones de F25
+    etapa: cambio
+  P7:
+    titulo: 'El cierre: el sitio y la verificación de las tres naturalezas'
+    etapa: verificacion

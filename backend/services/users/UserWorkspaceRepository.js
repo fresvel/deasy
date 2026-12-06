@@ -543,7 +543,7 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        -- veía 16 tarjetas iguales, con el nombre de la plantilla y nada más.
        NULLIF(TRIM(CONCAT_WS(' ', ap.first_name, ap.last_name)), '') AS assigned_person_name,
        proc.name AS process_name,
-       -- LA SERIE de un replicated (D-48, F25.P10.T7): la misma obligación repetida en la tarea. Serie
+       -- LA SERIE de un replicated (D-48, F36.P2.T1): la misma obligación repetida en la tarea. Serie
        -- = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que ve la persona.
        CASE WHEN pdt.item_mode = 'replicated' THEN (
          SELECT COUNT(*) FROM task_items s

@@ -3598,7 +3598,7 @@ CREATE INDEX IF NOT EXISTS idx_process_definition_period_types_term_type ON proc
 -- ¿ES PERMANENTE ESTE PROCESO? (D-47, F25.P10.T5). Un proceso admite el tipo Permanente o tipos
 -- periodicos, nunca los dos: lo permanente es una propiedad del PROCESO, y se mira en cualquier version
 -- de cualquiera de sus lineas. La unica forma de preguntarlo; la usan el disparador de abajo y, desde
--- el backend, lo que decide si algo va al tablero o a la pagina de lo permanente (F25.P10.T6, T8, T9).
+-- el backend, lo que decide si algo va al tablero o a la pagina de lo permanente (F36.P3.T2, T8, T9).
 CREATE OR REPLACE FUNCTION public.proceso_es_permanente(proceso INT) RETURNS BOOLEAN
   LANGUAGE sql STABLE
   SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public

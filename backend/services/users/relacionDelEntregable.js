@@ -1,7 +1,7 @@
 // POR QUÉ ESTE ENTREGABLE ES DE ESTA PERSONA — la primera división de «Mis procesos».
 //
 // Reparte por la relación de la persona con el entregable, y la relación sale del MODO del vínculo y
-// de quién lo creó (D-48, F25.P10.T7):
+// de quién lo creó (D-48, F36.P2.T1):
 //
 //   obligacion        `single` o `replicated`: lo que el proceso pide por el cargo, una vez o n veces
 //                     en el periodo. Da igual quién creó la fila: una réplica la crea a mano quien
@@ -13,9 +13,9 @@
 // Un `routed` que creó el proceso (`process_defined`) es una obligación: el gestor lo configuró así
 // (caso raro, D-48). Una plantilla personal llega sin vínculo y la vista la da como `routed`.
 //
-// ⚠️ HASTA F25.P10.T7 SE MIRABA SÓLO `origin_kind`, y `GeneralTaskService` graba como `user_added`
+// ⚠️ HASTA F36.P2.T1 SE MIRABA SÓLO `origin_kind`, y `GeneralTaskService` graba como `user_added`
 // tanto la réplica como el envío: un replicated salía en «Encargos enviados» (medido en F25.P10.T1).
-// Lo permanente (memorandos, sesiones) no se decide aquí: no va al tablero (F25.P10.T8).
+// Lo permanente (memorandos, sesiones) no se decide aquí: no va al tablero (F36.P3.T3).
 //
 // ⚠️ NO SE MIRA `assigned_person_id`. En un encargo esa columna es la del DUEÑO, que es quien lo crea
 // (medido el 2026-12-04 en la pila D: los cuatro encargos de prueba tenían assigned = created_by), y
