@@ -1,0 +1,12 @@
+id: F37
+titulo: 'El generador: el servicio que sustituye a la plantilla'
+ciclo: incremental
+abierto: '2026-12-06'
+fases:
+  P1:
+    titulo: 'Lo que se puede hacer ya: quién asigna, quién publica y desde cuándo
+      vale'
+    etapa: cambio
+  P2:
+    titulo: 'Cuando exista el primer servicio (F11): llenar en vez de descargar'
+    etapa: cambio
