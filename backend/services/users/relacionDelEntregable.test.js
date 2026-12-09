@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RELACIONES, destinoDelEntregable, relacionDelEntregable } from "./relacionDelEntregable.js";
+import { RELACIONES, destinoDelEntregable, esDelProcesoDeEncargos, relacionDelEntregable } from "./relacionDelEntregable.js";
 
 test("lo que crea el proceso es una obligación, lo haya creado quien lo haya creado", () => {
   assert.equal(relacionDelEntregable({ origin_kind: "process_defined", assigned_person_id: 7 }, 7), RELACIONES.OBLIGACION);
@@ -74,4 +74,14 @@ test("lo de un proceso permanente va a la bandeja de su proceso, sea su recorrid
 test("sin saber qué proceso aloja los encargos, ese proceso es un permanente más", () => {
   const libre = { process_id: HOST, proceso_permanente: true, recorrido: "libre", origin_kind: "user_added", created_by_person_id: YO };
   assert.equal(destinoDelEntregable(libre, YO).bandeja, "proceso-1");
+});
+
+// F36.P10.T6: la única definición de «encargo libre» en el servidor. Es el id del proceso que los
+// aloja; sin ese id nada es libre (el centro documental y las firmas no inventan la marca).
+test("encargo libre es lo del proceso que aloja los encargos, por su id", () => {
+  assert.equal(esDelProcesoDeEncargos(1, 1), true);
+  assert.equal(esDelProcesoDeEncargos("1", 1), true);
+  assert.equal(esDelProcesoDeEncargos(3, 1), false);
+  assert.equal(esDelProcesoDeEncargos(1, null), false);
+  assert.equal(esDelProcesoDeEncargos(null, null), false);
 });

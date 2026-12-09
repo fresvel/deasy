@@ -36,6 +36,7 @@ import { formatoDeAdjuntoDePlantilla, parseAvailableFormats } from "./artifacts.
 import { TEMPLATE_DRAFT_STAGING_ROOT, materializarFormatosDeBorrador } from "./formatosDePlantilla.js";
 import { leerPlantillasPersonalesDe, reemplazarReceta } from "../../../dominios/plantillas/index.js";
 import { badRequest, conflict, notFound } from "../../../errors/HttpError.js";
+import { esDelProcesoDeEncargos } from "../../users/relacionDelEntregable.js";
 import { conTransaccion } from "../../../config/postgres.js";
 
 // Las plantillas de una persona cuelgan de su id, no de su documento: un documento de identidad
@@ -250,7 +251,7 @@ export const listarMisPlantillas = async (connection, { ownerPersonId, procesoDe
     estado: estadoDe(fila),
     proceso_id: Number(fila.proceso_id),
     proceso: fila.proceso,
-    encargo_libre: procesoDeEncargosId !== null && Number(fila.proceso_id) === Number(procesoDeEncargosId),
+    encargo_libre: esDelProcesoDeEncargos(fila.proceso_id, procesoDeEncargosId),
     entregables: Number(fila.entregables) || 0
   }));
 };

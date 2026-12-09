@@ -8,12 +8,18 @@ async function summaryFor(row, personId, unread = null) {
   return store.mapConversation(row, participantsMap.get(String(row.id)) || [], unreadCount);
 }
 
+const ENCARGO_LIBRE = "Encargo libre";
+
 const normalizeIds = (ids) =>
   Array.from(new Set((ids || []).map((v) => Number(v)).filter((v) => Number.isFinite(v) && v > 0)));
 
 export default class ChatConversationService {
-  buildProcessThreadTitle({ processName = null, scopeUnitLabel = null } = {}) {
-    const normalizedProcessName = String(processName || "").trim();
+  // `encargoLibre`: el hilo es el del proceso que aloja los encargos libres. Su nombre no le dice
+  // nada a nadie («Proceso por defecto»), así que el título dice «Encargo libre», como la tarjeta
+  // del encargo (F36.P10.T6). El título se re-escribe cada vez que el hilo se abre, así que un hilo
+  // que ya existía se corrige solo.
+  buildProcessThreadTitle({ processName = null, scopeUnitLabel = null, encargoLibre = false } = {}) {
+    const normalizedProcessName = encargoLibre ? ENCARGO_LIBRE : String(processName || "").trim();
     const normalizedScopeUnitLabel = String(scopeUnitLabel || "").trim();
     if (normalizedProcessName && normalizedScopeUnitLabel) {
       return `${normalizedProcessName} · ${normalizedScopeUnitLabel}`;
@@ -119,6 +125,7 @@ export default class ChatConversationService {
     originDefinitionId = null,
     createdBy,
     processName = null,
+    encargoLibre = false,
     scopeUnitLabel = null,
   }) {
     const normalizedParticipantIds = normalizeIds(participantIds);
@@ -133,7 +140,7 @@ export default class ChatConversationService {
     const now = new Date();
     const id = await store.insertConversation({
       type: "process_thread",
-      title: this.buildProcessThreadTitle({ processName, scopeUnitLabel }),
+      title: this.buildProcessThreadTitle({ processName, scopeUnitLabel, encargoLibre }),
       process_id: Number(processId),
       scope_process_id: Number(processId),
       scope_unit_id: Number(scopeUnitId),
@@ -247,6 +254,7 @@ export default class ChatConversationService {
     adminIds = [],
     currentDefinitionId = null,
     processName = null,
+    encargoLibre = false,
     scopeUnitLabel = null,
   } = {}) {
     const row = await store.findConversationById(conversationId);
@@ -277,7 +285,7 @@ export default class ChatConversationService {
       })
     );
     await store.updateConversation(row.id, {
-      title: this.buildProcessThreadTitle({ processName, scopeUnitLabel }),
+      title: this.buildProcessThreadTitle({ processName, scopeUnitLabel, encargoLibre }),
       scope_current_definition_id: currentDefinitionId
         ? Number(currentDefinitionId)
         : row.scope_current_definition_id ?? null,

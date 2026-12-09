@@ -668,6 +668,7 @@ import BandejasPanel from '@/modules/home/components/BandejasPanel.vue';
 import ObligacionesMultiples from '@/modules/home/components/ObligacionesMultiples.vue';
 import DeliverableNaturaleza from '@/modules/home/components/DeliverableNaturaleza.vue';
 import { naturalezaDelEntregable } from '@/modules/home/composables/naturalezaDelEntregable.js';
+import { procesoQueSeLee } from '@/modules/home/composables/encargoLibre.js';
 import { filasDeObligaciones, obligacionesSinEntregas } from '@/modules/home/composables/obligacionesMultiples.js';
 import {
   accionesDeCrear, armarBandeja, bandejaDeClave, entregablesDeLaBandeja, LADOS, ladoInicial,
@@ -2240,7 +2241,9 @@ const handleDeliverableFutureAction = (action, payload) => {
     openWorkspaceProcessChat({
       processId: Number(subject.processId || 0),
       scopeUnitId: resolvePreferredChatScopeUnitId(payload),
-      title: payload?.process_name || payload?.processName || '',
+      // Un encargo libre dice «Encargo libre» (F36.P10.T6); el título que queda es el del hilo, que
+      // el servidor escribe con la misma marca. Éste sólo se ve mientras el hilo carga.
+      title: procesoQueSeLee(payload, payload?.process_name || payload?.processName),
       openConversation: true
     });
     return;

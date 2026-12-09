@@ -1,4 +1,5 @@
 import { formatearFecha } from '@/shared/utils/fecha.js';
+import { procesoQueSeLee } from './encargoLibre.js';
 
 // «MIS PLANTILLAS» (F25.P3.T17): lo que la pantalla tiene que decidir y que no depende de Vue.
 // Cada plantilla llega del servidor como
@@ -78,7 +79,7 @@ export const senasDePlantillas = (plantillas = []) => {
 
 /** De dónde es: «Encargo libre» si es del proceso que aloja los encargos libres —como dice la
     tarjeta del encargo (F36.P10.T2)—; si no, el nombre de su proceso. Lo decide el servidor. */
-export const origenDePlantilla = (plantilla) => (plantilla?.encargo_libre ? 'Encargo libre' : plantilla?.proceso);
+export const origenDePlantilla = (plantilla) => procesoQueSeLee(plantilla, plantilla?.proceso);
 
 /** La segunda línea de la fila: formato · origen · fecha · ordinal · uso. Las señas (la hora y el
     ordinal de las homónimas) las da `senasDePlantillas` con la lista entera. */

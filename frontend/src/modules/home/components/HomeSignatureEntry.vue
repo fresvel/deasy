@@ -105,7 +105,7 @@
                 <span class="text-xs font-medium text-muted">{{ row.document_version ? `v${row.document_version}` : "Sin versión" }}</span>
               </div>
             </template>
-            <template v-else-if="field.name === 'process'">{{ row.process_name }}</template>
+            <template v-else-if="field.name === 'process'">{{ procesoQueSeLee(row) }}</template>
             <template v-else-if="field.name === 'unit'">{{ row.unit_label || "Sin unidad" }}</template>
             <template v-else-if="field.name === 'period'">{{ row.term_name || "Sin periodo" }}</template>
             <template v-else-if="field.name === 'requested'">{{ formatDateTime(row.requested_at) }}</template>
@@ -156,6 +156,7 @@ import FirmarPdf from "@/modules/firmas/components/FirmarPdf.vue";
 import ProcessDefinitionPanelService from "@/core/services/ProcessDefinitionPanelService.js";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import { getStoredUser } from "@/core/utils/accessControl.js";
+import { procesoQueSeLee } from "@/modules/home/composables/encargoLibre.js";
 
 const processPanelService = new ProcessDefinitionPanelService();
 
@@ -194,7 +195,8 @@ const tableFields = [
 
 const yearOptions = computed(() => uniqueOptions(items.value, "term_year").sort((a, b) => Number(b) - Number(a)));
 const unitOptions = computed(() => uniqueOptions(items.value, "unit_label"));
-const processOptions = computed(() => uniqueOptions(items.value, "process_name"));
+// Un encargo libre dice «Encargo libre» (F36.P10.T6): en la columna, el filtro, la búsqueda y el lote.
+const processOptions = computed(() => uniqueOptions(items.value, (row) => procesoQueSeLee(row)));
 
 const filteredItems = computed(() => {
   const filters = tableFilters.value;
@@ -202,12 +204,12 @@ const filteredItems = computed(() => {
   return items.value.filter((item) => {
     if (filters.year !== "all" && String(item.term_year || "") !== String(filters.year)) return false;
     if (filters.unit !== "all" && String(item.unit_label || "") !== String(filters.unit)) return false;
-    if (filters.process !== "all" && String(item.process_name || "") !== String(filters.process)) return false;
+    if (filters.process !== "all" && procesoQueSeLee(item) !== String(filters.process)) return false;
     if (query) {
       const haystack = [
         item.template_artifact_name,
         item.definition_name,
-        item.process_name,
+        procesoQueSeLee(item),
         item.unit_label,
         item.term_name,
         item.step_name,
@@ -231,8 +233,9 @@ const readCurrentUser = () => {
 const currentUserId = computed(() => currentUser.value?.id || currentUser.value?._id || null);
 
 const uniqueOptions = (rows, key) => {
+  const valorDe = typeof key === "function" ? key : (row) => row?.[key];
   const values = new Set(
-    (rows || []).map((row) => String(row?.[key] || "").trim()).filter(Boolean)
+    (rows || []).map((row) => String(valorDe(row) || "").trim()).filter(Boolean)
   );
   return Array.from(values).sort((a, b) => a.localeCompare(b));
 };
@@ -347,7 +350,7 @@ const buildMultiSignerDocument = async (item) => {
       turnoId: Number(item.turno_id || 0) || null,
       documentId: Number(item.document_id || 0) || null,
       documentVersionId: Number(item.document_version_id || 0) || null,
-      processName: item.process_name || "",
+      processName: procesoQueSeLee(item),
       unitLabel: item.unit_label || "",
       termName: item.term_name || "",
       termYear: item.term_year ? String(item.term_year) : "",

@@ -143,7 +143,7 @@
                 <span class="text-xs font-medium text-muted">{{ row.document_version ? `v${row.document_version}` : 'Sin versión' }}</span>
               </div>
             </template>
-            <template v-else-if="field.name === 'process'">{{ row.process_name }}</template>
+            <template v-else-if="field.name === 'process'">{{ procesoQueSeLee(row) }}</template>
             <template v-else-if="field.name === 'unit'">{{ row.unit_label || 'Sin unidad' }}</template>
             <template v-else-if="field.name === 'period'">{{ row.term_name || 'Sin periodo' }}</template>
             <template v-else-if="field.name === 'closed'">{{ formatearFecha(row.cerrado_el, 'diaMesAnio') }}</template>
@@ -207,6 +207,7 @@ import SupervisorStuckPanel from "@/modules/home/components/SupervisorStuckPanel
 import DeliverablePreviewModal from "@/modules/home/components/DeliverablePreviewModal.vue";
 import { useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.js";
 import { useSupervision } from "@/modules/home/composables/useSupervision.js";
+import { procesoQueSeLee } from "@/modules/home/composables/encargoLibre.js";
 import DetalleDeLoCerrado from "@/modules/home/components/DetalleDeLoCerrado.vue";
 import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";

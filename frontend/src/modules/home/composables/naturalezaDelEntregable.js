@@ -22,6 +22,7 @@
  * entregas que hermanas listadas. */
 
 import { origenDelEncargo } from './bandejas.js';
+import { ENCARGO_LIBRE, esEncargoLibre } from './encargoLibre.js';
 import { COLUMNAS } from './tableroMisProcesos.js';
 
 export const NATURALEZAS = Object.freeze({ MULTIPLE: 'multiple', ENCARGO: 'encargo', PERMANENTE: 'permanente' });
@@ -107,7 +108,7 @@ export const naturalezaDelEntregable = (item, { yo = null, entregables = [], est
       filas: [{
         clave: 'origen',
         ilustracion: 'encargo',
-        nombre: item.encargo_origen === 'libre' ? 'Encargo libre' : origenDelEncargo({ item }),
+        nombre: esEncargoLibre(item) ? ENCARGO_LIBRE : origenDelEncargo({ item }),
         detalle: deYPara(item, yo),
         abrir: origen,
         etiqueta: 'Abrir la tarjeta de la que sale',

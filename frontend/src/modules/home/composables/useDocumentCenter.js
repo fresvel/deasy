@@ -1,4 +1,5 @@
 import { computed, ref } from "vue";
+import { procesoQueSeLee } from "./encargoLibre.js";
 
 /* EL CENTRO DOCUMENTAL ES EL ARCHIVO DE LO CERRADO (D-57, F36.P9.T3). El servidor manda sólo lo
    terminado y lo rechazado, cada documento con su `cierre`; lo vivo se atiende en «Mis procesos» y
@@ -18,11 +19,13 @@ const FILTROS_VACIOS = () => ({
   process: "all"
 });
 
-/** Valores distintos de una columna, sin vacios y ordenados: alimenta un desplegable de filtro. */
+/** Valores distintos de una columna, sin vacios y ordenados: alimenta un desplegable de filtro.
+    `key` es el nombre de la columna o una función que da lo que la columna enseña. */
 const opcionesDe = (items, key) => {
   const values = new Set();
+  const valorDe = typeof key === "function" ? key : (item) => item?.[key];
   (items || []).forEach((item) => {
-    const normalized = String(item?.[key] || "").trim();
+    const normalized = String(valorDe(item) || "").trim();
     if (normalized) values.add(normalized);
   });
   return Array.from(values).sort((a, b) => a.localeCompare(b));
@@ -48,7 +51,9 @@ export function useDocumentCenter({ fetchDocuments, userId }) {
   const filterYears = computed(() => opcionesDe(items.value, "term_year").sort((a, b) => Number(b) - Number(a)));
   const filterTermTypes = computed(() => opcionesDe(items.value, "term_type_name"));
   const filterUnits = computed(() => opcionesDe(items.value, "unit_label"));
-  const filterProcesses = computed(() => opcionesDe(items.value, "process_name"));
+  // El proceso como se lee: un encargo libre dice «Encargo libre» (F36.P10.T6), en la columna, en el
+  // filtro y en la búsqueda.
+  const filterProcesses = computed(() => opcionesDe(items.value, (item) => procesoQueSeLee(item)));
 
   const filtrados = computed(() => {
     const f = filters.value;
@@ -56,7 +61,7 @@ export function useDocumentCenter({ fetchDocuments, userId }) {
     return items.value.filter((item) => {
       const matchesQuery =
         !query ||
-        [item.template_artifact_name, item.definition_name, item.process_name, item.unit_label, item.term_name, item.term_type_name]
+        [item.template_artifact_name, item.definition_name, procesoQueSeLee(item), item.unit_label, item.term_name, item.term_type_name]
           .filter(Boolean)
           .join(" ")
           .toLowerCase()
@@ -64,7 +69,7 @@ export function useDocumentCenter({ fetchDocuments, userId }) {
       const matchesYear = f.year === "all" || String(item.term_year || "") === String(f.year);
       const matchesTermType = f.termType === "all" || String(item.term_type_name || "") === f.termType;
       const matchesUnit = f.unit === "all" || String(item.unit_label || "") === f.unit;
-      const matchesProcess = f.process === "all" || String(item.process_name || "") === f.process;
+      const matchesProcess = f.process === "all" || procesoQueSeLee(item) === f.process;
       return matchesQuery && matchesYear && matchesTermType && matchesUnit && matchesProcess;
     });
   });

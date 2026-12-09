@@ -66,8 +66,19 @@ export const LADOS = Object.freeze({ ENVIADO: "enviado", RECIBIDO: "recibido" })
 
 const EN_EL_TABLERO = Object.freeze({ bandeja: null, lado: null, encargo_origen: null });
 
+/**
+ * ¿Es este el proceso que aloja los encargos libres? Lo que sale de él es un encargo LIBRE; lo que
+ * cuelga de una tarea de otro proceso, no, aunque también sea un encargo. Cuál es el proceso lo
+ * dice quien llama (`getProcesoDeEncargosId`): aquí no se mira ni su nombre ni su slug.
+ *
+ * Es la ÚNICA definición de «encargo libre» en el servidor (F36.P10.T6): la usan la bandeja de
+ * abajo, «Mis plantillas», el centro documental, la lista de firmas y el título del hilo del chat.
+ * Si una pantalla tiene que distinguirlo, la marca sale de aquí, no de otra comparación.
+ */
+export const esDelProcesoDeEncargos = (processId, procesoDeEncargosId) => mismoId(processId, procesoDeEncargosId);
+
 export const destinoDelEntregable = (item, personId, { procesoDeEncargosId = null } = {}) => {
-  const alojaLosEncargos = mismoId(item?.process_id, procesoDeEncargosId);
+  const alojaLosEncargos = esDelProcesoDeEncargos(item?.process_id, procesoDeEncargosId);
   const esEncargo = item?.recorrido === "libre" && item?.origin_kind === "user_added";
   let bandeja = null;
   if (alojaLosEncargos) bandeja = BANDEJA_DE_ENCARGOS;

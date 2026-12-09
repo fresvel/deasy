@@ -1,5 +1,7 @@
 import { listProcessParticipants } from "../../../services/documents/DeliverableAccessService.js";
 import { getPostgresPool } from "../../../config/postgres.js";
+import { getProcesoDeEncargosId } from "../../../services/users/bandejasDeLaPersona.js";
+import { esDelProcesoDeEncargos } from "../../../services/users/relacionDelEntregable.js";
 import {
   etiquetasDelHilo,
   moderadoresDelHilo,
@@ -128,6 +130,9 @@ export default class ChatAuthorizationService {
       currentDefinitionId,
       originDefinitionId,
       processName: scopeRow?.process_name || null,
+      // El hilo del proceso que aloja los encargos libres se titula «Encargo libre», como la
+      // tarjeta (F36.P10.T6). Lo decide el id, por la misma función que el panel y las bandejas.
+      encargoLibre: esDelProcesoDeEncargos(normalizedProcessId, await getProcesoDeEncargosId(this.pool)),
       scopeUnitLabel: scopeRow?.scope_unit_label || null,
       taskIds,
       participantIds: Array.from(participantIds),

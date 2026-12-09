@@ -206,6 +206,7 @@ export const createOrGetProcessThread = async (req, res) => {
         adminIds: context.adminIds,
         currentDefinitionId: context.currentDefinitionId,
         processName: context.processName,
+        encargoLibre: context.encargoLibre,
         scopeUnitLabel: context.scopeUnitLabel
       });
       return res.json({
@@ -230,6 +231,7 @@ export const createOrGetProcessThread = async (req, res) => {
       originDefinitionId: context.originDefinitionId,
       createdBy: personId,
       processName: context.processName,
+      encargoLibre: context.encargoLibre,
       scopeUnitLabel: context.scopeUnitLabel
     });
 

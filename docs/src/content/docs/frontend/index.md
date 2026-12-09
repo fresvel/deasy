@@ -378,7 +378,13 @@ La tarjeta de un encargo dice su origen bajo el nombre: «Encargo libre», o el 
 la tarea de la que sale (`encargo_origen`, que manda el servidor). No dice el nombre del proceso
 que aloja los encargos libres, y tampoco lo dicen la línea de su detalle (abierto o cerrado:
 `getDeliverableProcessLabel`) ni «Mis plantillas», cuyas filas dicen «Encargo libre» por la marca
-`encargo_libre` que manda el servidor (F36.P10.T2).
+`encargo_libre` que manda el servidor (F36.P10.T2). Tampoco la columna «Proceso» del centro
+documental ni la de la lista de firmas de `/home/firmas`, con sus filtros y su búsqueda: sus filas
+llevan la misma marca `encargo_libre`. Ni el título del chat de proceso abierto desde un encargo
+libre, que el servidor escribe «Encargo libre · unidad» (F36.P10.T6). La marca sale de una sola
+función del servidor, `esDelProcesoDeEncargos`, por el id del proceso; en la pantalla la lee
+`procesoQueSeLee` (`modules/home/composables/encargoLibre.js`). Lo que sale de una tarea de otro
+proceso no es libre y sigue nombrando su proceso.
 
 **Las dos fechas.** Un encargo lleva las suyas, que no salen de ningún periodo (D-52): la **fecha
 de inicio**, que por defecto es hoy, y la **fecha de vencimiento**, que es opcional y no puede ser

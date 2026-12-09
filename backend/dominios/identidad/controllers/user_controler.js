@@ -12,6 +12,8 @@ import {
   listAttachmentsOfDocumentVersion,
   nextAttachmentOrder,
 } from "../../../services/documents/DocumentAttachmentService.js";
+import { getProcesoDeEncargosId } from "../../../services/users/bandejasDeLaPersona.js";
+import { esDelProcesoDeEncargos } from "../../../services/users/relacionDelEntregable.js";
 import { registrarObservacionDelEntregable } from "../../../services/documents/DocumentObservationService.js";
 import { rehacerFlujoDelEntregable } from "../../../flujos/rehacerDocumento.js";
 import { trazarRecorridoAlIniciar } from "../../../services/tasks/trazarRecorrido.js";
@@ -367,6 +369,9 @@ export const getUserDocumentCenter = async (req, res) => {
     }
 
     const rows = await getUserDocumentCenterRows(pool, userId);
+    // Un encargo libre se lee «Encargo libre», no con el nombre del proceso que lo aloja
+    // (F36.P10.T6). La marca la da el servidor, con el mismo dato que el panel y las bandejas.
+    const procesoDeEncargosId = rows.length ? await getProcesoDeEncargosId(pool) : null;
     const documents = rows.map((row) => {
       const preloadFilePath = row.final_file_path || row.working_file_path || null;
       const preloadPdfPath = [row.final_file_path, row.working_file_path]
@@ -380,6 +385,7 @@ export const getUserDocumentCenter = async (req, res) => {
         process_id: Number(row.process_id),
         process_name: row.process_name,
         process_slug: row.process_slug,
+        encargo_libre: esDelProcesoDeEncargos(row.process_id, procesoDeEncargosId),
         definition_name: row.definition_name,
         template_artifact_name: row.template_artifact_name || null,
         unit_id: row.unit_id ? Number(row.unit_id) : null,
@@ -434,6 +440,9 @@ export const getUserGlobalSignatureCenter = async (req, res) => {
     }
 
     const rows = await getUserGlobalPendingSignatureRows(pool, userId);
+    // Un encargo libre se lee «Encargo libre», no con el nombre del proceso que lo aloja
+    // (F36.P10.T6). La marca la da el servidor, con el mismo dato que el panel y las bandejas.
+    const procesoDeEncargosId = rows.length ? await getProcesoDeEncargosId(pool) : null;
     const signatures = rows.map((row) => {
       const preloadFilePath = row.final_file_path || row.working_file_path || null;
       const preloadPdfPath = [row.final_file_path, row.working_file_path]
@@ -448,6 +457,7 @@ export const getUserGlobalSignatureCenter = async (req, res) => {
         process_id: Number(row.process_id),
         process_name: row.process_name,
         process_slug: row.process_slug,
+        encargo_libre: esDelProcesoDeEncargos(row.process_id, procesoDeEncargosId),
         definition_name: row.definition_name,
         template_artifact_name: row.template_artifact_name || null,
         unit_id: row.unit_id ? Number(row.unit_id) : null,

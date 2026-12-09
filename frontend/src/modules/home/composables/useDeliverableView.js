@@ -2,6 +2,7 @@
 // si una ruta acaba en .pdf. Se siguen devolviendo mas abajo para no tocar a los consumidores actuales.
 import { canPreviewInline, getFileExtension, getFileNameFromPath } from '@/shared/utils/filePath.js';
 import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
+import { ENCARGO_LIBRE, esEncargoLibre } from './encargoLibre.js';
 import { formatearDiaDeCalendario as formatDate } from '@/shared/utils/fecha.js';
 import { getFillRequestStatusCode } from '@/modules/home/views/homeView.helpers.js';
 
@@ -75,7 +76,7 @@ export function useDeliverableView({
   // tablero rellena con el nombre del proceso. Qué es un encargo libre lo marca el servidor
   // (`encargo_origen`); aquí no se mira ni el nombre ni el slug del proceso.
   const getDeliverableProcessLabel = (_task = null, item = null) =>
-    (item?.encargo_origen === 'libre' ? 'Encargo libre' : '')
+    (esEncargoLibre(item) ? ENCARGO_LIBRE : '')
     || item?.process_label
     || item?.processLabel
     || item?.process_name
