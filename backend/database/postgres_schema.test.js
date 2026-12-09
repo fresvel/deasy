@@ -1071,15 +1071,18 @@ test("los niveles bajan por las dos relaciones, y por «organo» el hijo hereda 
 // ALTERNATIVA: exactamente una de las dos. Lo que se pinza aqui es lo que impide que vuelva a ser
 // una copia, y que la pregunta «que edicion y que modo» siga teniendo un solo sitio.
 
-test("task_items lleva el vinculo O la edicion directa, y exactamente uno de los dos", () => {
+test("task_items lleva el vinculo O la edicion directa, nunca los dos; y ninguno solo en el encargo sin papel", () => {
   const create = bloqueRecorrido("task_items");
   assert.match(create, /^\s*vinculo_id INT NULL,$/m);
   assert.match(create, /^\s*edicion_id INT NULL,$/m);
   assert.match(create, /CONSTRAINT fk_task_items_edicion FOREIGN KEY \(edicion_id\) REFERENCES ediciones\(id\)/);
+  // D-50 (F36.P4.T2): un encargo solo con instrucciones no apunta a ninguna plantilla. Lo que lo
+  // identifica son dos hechos de la fila --lo creo una persona y lleva instrucciones--, no un nombre.
+  const check = /CONSTRAINT ck_task_items_vinculo_o_edicion CHECK \(\s*num_nonnulls\(vinculo_id, edicion_id\) = 1\s+OR \(\s*num_nonnulls\(vinculo_id, edicion_id\) = 0\s+AND origin_kind = 'user_added'\s+AND NULLIF\(btrim\(instructions\), ''\) IS NOT NULL\s*\)\s*\),/;
   assert.match(
     create,
-    /CONSTRAINT ck_task_items_vinculo_o_edicion CHECK \(num_nonnulls\(vinculo_id, edicion_id\) = 1\)/,
-    "con las dos rellenas la columna volveria a ser la copia que el frente 23 retiro"
+    check,
+    "con las dos rellenas la columna volveria a ser la copia que el frente 23 retiro; con ninguna, solo el encargo sin papel"
   );
 });
 

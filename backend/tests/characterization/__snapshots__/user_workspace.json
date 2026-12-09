@@ -554,7 +554,7 @@
                 "responded_at": null,
                 "status": "pendiente",
                 "step_order": 1,
-                "template_artifact_name": "Documento libre"
+                "template_artifact_name": "Informe de evento (characterization seed)"
               }
             ],
             "turnos_firma": []
@@ -719,7 +719,7 @@
                       "responded_at": null,
                       "status": "pendiente",
                       "step_order": 1,
-                      "template_artifact_name": "Documento libre"
+                      "template_artifact_name": "Informe de evento (characterization seed)"
                     }
                   ],
                   "turnos_firma": []
@@ -838,7 +838,7 @@
                         "responded_at": null,
                         "status": "pendiente",
                         "step_order": 1,
-                        "template_artifact_name": "Documento libre"
+                        "template_artifact_name": "Informe de evento (characterization seed)"
                       }
                     ],
                     "turnos_firma": []
@@ -868,8 +868,8 @@
               "responsible_position_title": "Docente",
               "responsible_unit_id": "<normalized>",
               "responsible_unit_label": "Carrera de Tecnologías de la Información",
-              "serie_posicion": "1",
-              "serie_total": "1",
+              "serie_posicion": null,
+              "serie_total": null,
               "sort_order": 1,
               "start_date": "<normalized>",
               "target_unit_id": "<normalized>",
@@ -949,7 +949,7 @@
                     "responded_at": null,
                     "status": "pendiente",
                     "step_order": 1,
-                    "template_artifact_name": "Documento libre"
+                    "template_artifact_name": "Informe de evento (characterization seed)"
                   }
                 ],
                 "turnos_firma": []
@@ -979,7 +979,7 @@
           "responded_at": null,
           "status": "pendiente",
           "step_order": 1,
-          "template_artifact_name": "Documento libre"
+          "template_artifact_name": "Informe de evento (characterization seed)"
         }
       ],
       "user_packages": []

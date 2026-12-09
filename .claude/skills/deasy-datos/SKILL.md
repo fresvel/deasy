@@ -239,7 +239,10 @@ No existen `task_assignments`, `task_item_handovers` ni `documents`.
 6. **La edición, la emisión y el recorrido de un entregable se leen de la vista `plantilla_del_entregable`.** Un
    entregable llega a su plantilla por `vinculo_id` (institucional) o por `edicion_id` (personal),
    nunca por los dos. Un `JOIN vinculos … = ti.vinculo_id` deja fuera, sin error, al de plantilla
-   personal; lo vigila una prueba de `postgres_schema.test.js`.
+   personal; lo vigila una prueba de `postgres_schema.test.js`. El **encargo sólo con instrucciones**
+   no apunta a ninguna plantilla (D-50): las dos columnas van vacías, y la base lo admite sólo si la
+   fila es `user_added` y lleva `instructions`. En la vista sale con `edicion_id` NULL, emisión
+   `multiple` y recorrido `libre`: un `INNER JOIN ediciones` lo deja fuera, sin error.
 
 El diseño y las decisiones, en
 `docs/planes/plan_data/asignacion-y-relevo.md`.

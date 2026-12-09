@@ -172,8 +172,8 @@ const assertRecipientExists = async (connection, recipientPersonId) => {
 /**
  * Primera plantilla ligada de una configuración de proceso, en el orden que declara la propia
  * configuración. Devuelve la fila cruda: cada modo aplica DESPUÉS sus propias comprobaciones y
- * su propio mensaje, que no son los mismos (el legacy derivado exige que el vinculo apunte a una
- * version de plantilla; la tarea libre se conforma con que exista el vinculo).
+ * su propio mensaje. Sólo la usa ya el alta derivada sin vínculo (legacy): el encargo libre sin
+ * papel dejó de apuntar a esta plantilla (D-50, F36.P4.T2).
  */
 const getFirstProcessTemplate = async (connection, definitionId) => {
   const [rows] = await connection.query(
@@ -483,10 +483,10 @@ const insertFreeTaskItem = async (connection, {
   endDate,
 }) => {
   const [freeItemResult] = await connection.query(
-    // EXACTAMENTE UNA de las dos (`ck_task_items_vinculo_o_edicion`): el vinculo del «Documento
-    // libre» cuando el encargo no trae papel, o la edicion de la plantilla personal cuando lo trae
-    // (D-40). `edicion_id` se retiro de aqui el 2026-10-04 porque era copia de la del vinculo, y
-    // vuelve el 2026-12-04 como alternativa: nunca van las dos.
+    // El encargo libre NO LLEVA VINCULO (`ck_task_items_vinculo_o_edicion`): o la edicion de la
+    // plantilla personal, cuando trae papel (D-40), o ninguna de las dos, cuando solo trae
+    // instrucciones (D-50, F36.P4.T2). `vinculo_id` viaja siempre NULL; la columna se nombra para
+    // que la fila diga lo que es.
     `INSERT INTO task_items (
        task_id, vinculo_id, edicion_id, origin_kind, title, instructions,
        sort_order, created_by_person_id, target_unit_id,
@@ -525,8 +525,10 @@ const loadFreeTaskItemRow = async (connection, freeItemId) => {
  * A qué plantilla llega el entregable de un encargo libre. Tres casos, excluyentes:
  *   - se subió un archivo  → nace la plantilla personal, de quien encarga y de este proceso;
  *   - se eligió una propia → se comprueba que es suya y de este proceso;
- *   - ninguna de las dos   → el «Documento libre» del Proceso por defecto, por su vínculo (D-42).
- * Devuelve `{ vinculoId, edicionId }` con exactamente uno de los dos.
+ *   - ninguna de las dos   → a NINGUNA: un encargo sólo con instrucciones no apunta a ninguna
+ *     plantilla (D-50). Las instrucciones son obligatorias en ese caso (D-42): lo exige el
+ *     controller al entrar y la base al guardar.
+ * Devuelve `{ vinculoId, edicionId }`: nunca los dos, y ninguno en el encargo sin papel.
  */
 const resolveFreeTemplate = async (connection, { authenticatedUserId, input, definitionId, plantillaSubida }) => {
   if (plantillaSubida || input.plantillaEdicionId) {
@@ -550,11 +552,7 @@ const resolveFreeTemplate = async (connection, { authenticatedUserId, input, def
     return { vinculoId: null, edicionId: propia.edicion_id };
   }
 
-  const freeTpl = await getFirstProcessTemplate(connection, definitionId);
-  if (!freeTpl) {
-    throw new Error("El proceso por defecto no tiene una plantilla base.");
-  }
-  return { vinculoId: Number(freeTpl.id), edicionId: null };
+  return { vinculoId: null, edicionId: null };
 };
 
 const createFreeTask = async (connection, { authenticatedUserId, input, definitionId, plantillaSubida }) => {

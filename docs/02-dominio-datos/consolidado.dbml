@@ -1259,7 +1259,7 @@ Table "task_item_tenures" {
 Table "task_items" {
   "id" int4 [pk, not null, increment]
   "task_id" int4 [not null]
-  "vinculo_id" int4 [note: '''Como llega el entregable a una plantilla INSTITUCIONAL: por el vinculo de su configuracion. Vacia solo si la plantilla es personal, y entonces va rellena `edicion_id`: exactamente una de las dos. Para saber la edicion o el modo no se lee esta columna: se lee la vista `plantilla_del_entregable`.''']
+  "vinculo_id" int4 [note: '''Como llega el entregable a una plantilla INSTITUCIONAL: por el vinculo de su configuracion. Vacia si la plantilla es personal, y entonces va rellena `edicion_id`; y vacias las dos en el encargo solo con instrucciones, que no apunta a ninguna plantilla (D-50). Nunca van las dos. Para saber la edicion o el modo no se lee esta columna: se lee la vista `plantilla_del_entregable`.''']
   "edicion_id" int4 [note: '''Como llega el entregable a una plantilla PERSONAL: directo a su edicion, porque una personal no tiene vinculo. No es la columna del mismo nombre que se retiro el 2026-10-04: aquella la llevaban todas las filas y repetia al vinculo; esta existe solo cuando no hay vinculo. La base exige que la plantilla sea personal y del mismo proceso que la tarea.''']
   "origin_kind" text [not null, check: `origin_kind = ANY (ARRAY['process_defined'::text, 'user_added'::text])`, default: 'process_defined']
   "title" varchar(180)

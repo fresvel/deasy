@@ -865,8 +865,9 @@ export const SQL_TABLES = [
         // desde aqui haga falta el vinculo lo exige `validateTableRules`: `edicion_id` es de solo
         // lectura, asi que por este editor solo nacen entregables de plantilla institucional.
       },
-      // La plantilla PERSONAL del entregable, cuando no llega a ella por un vinculo. Es una de las
-      // dos, nunca las dos; la resuelve la vista `plantilla_del_entregable`.
+      // La plantilla PERSONAL del entregable, cuando no llega a ella por un vinculo. Nunca van las
+      // dos, y ninguna en el encargo solo con instrucciones (D-50); la resuelve la vista
+      // `plantilla_del_entregable`.
       { name: "edicion_id", label: "Plantilla personal (edicion)", type: "number", readOnly: true },
       {
         name: "origin_kind",

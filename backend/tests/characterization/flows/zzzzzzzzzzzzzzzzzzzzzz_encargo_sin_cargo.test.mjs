@@ -136,6 +136,45 @@ test("sin cargo · lo inicia, sube su archivo y lo entrega", async () => {
   assert.equal(entrega.body?.status, "completado");
 });
 
+// D-50 (F36.P4.T2): este encargo es SÓLO INSTRUCCIONES y no apunta a ninguna plantilla. Tres guardas
+// preguntaban «¿tiene plantilla?» antes de abrir el recorrido de entrega, el de firma y de exigir el
+// PDF; con la edición en NULL habrían dejado el encargo sin recorrido, sin error.
+test("sin cargo · el encargo no apunta a ninguna plantilla y aun así llega a la firma", async () => {
+  assert.ok(estado.turnoId, "depende del paso anterior");
+  const [fila] = await query(
+    `SELECT ti.vinculo_id, ti.edicion_id, pde.edicion_id AS edicion_resuelta, pde.emision, pde.recorrido
+       FROM task_items ti
+       INNER JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id
+      WHERE ti.id = $1`,
+    [estado.itemId]
+  );
+  assert.deepEqual(
+    fila,
+    { vinculo_id: null, edicion_id: null, edicion_resuelta: null, emision: "multiple", recorrido: "libre" },
+    "sin vínculo ni edición; la emisión y el recorrido son los deducidos"
+  );
+
+  const firmas = await query(
+    `SELECT tu.persona_id
+       FROM document_versions dv
+       INNER JOIN recorridos r ON r.document_version_id = dv.id AND r.accion = 'firma'
+       INNER JOIN turnos tu ON tu.recorrido_id = r.id
+      WHERE dv.task_item_id = $1`,
+    [estado.itemId]
+  );
+  assert.deepEqual(
+    firmas.map((t) => Number(t.persona_id)),
+    [estado.encargaId],
+    "🔴 entregado el archivo, el recorrido de firma no se abrió para quien se eligió al enviar"
+  );
+
+  // Quien participa y pide la plantilla recibe la razón, no «no se encontró el entregable».
+  const base = `/users/${GESTOR}/process-definitions/${estado.definitionId}/task-items/${estado.itemId}`;
+  const descarga = await get(`${base}/template-download`, { token: await tokenFor("gestor") });
+  assert.equal(descarga.status, 404);
+  assert.match(String(descarga.body?.message), /no tiene plantilla/);
+});
+
 test("sin cargo · quien no tiene relación con el encargo sigue fuera", async () => {
   assert.ok(estado.turnoId, "depende del paso anterior");
   // El admin tampoco ocupa puesto y no figura en este encargo: ni lo creó ni está en su recorrido.

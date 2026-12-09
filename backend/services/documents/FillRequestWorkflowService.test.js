@@ -174,6 +174,7 @@ test("si el paso anterior no tiene turnos, no se reactiva nada y no se escribe",
 // --- requiresSignaturePdfForFinalFillApproval ---------------------------------------------------
 
 const contextoFinal = (overrides = {}) => ({
+  task_item_id: 55,
   edicion_id: 10,
   recorrido_id: 3,
   step_order: 2,
@@ -199,9 +200,9 @@ const conPasosYFirmas = (maxStepOrder, totalFirmas) => fakeConnection((sql) => {
   throw new Error(`consulta inesperada: ${sql.slice(0, 40)}`);
 });
 
-test("sin plantilla o sin flujo de entrega no se exige PDF", async () => {
+test("sin entregable o sin flujo de entrega no se exige PDF", async () => {
   const connection = fakeConnection(() => { throw new Error("no debería consultar"); });
-  assert.equal(await requiresSignaturePdfForFinalFillApproval(connection, contextoFinal({ edicion_id: null })), false);
+  assert.equal(await requiresSignaturePdfForFinalFillApproval(connection, contextoFinal({ task_item_id: null })), false);
   assert.equal(await requiresSignaturePdfForFinalFillApproval(connection, contextoFinal({ recorrido_id: null })), false);
 });
 
@@ -215,6 +216,15 @@ test("si el proceso no tiene pasos de firma activos, no se exige PDF", async () 
 
 test("último paso + firma configurada + working que no es PDF -> se exige PDF", async () => {
   assert.equal(await requiresSignaturePdfForFinalFillApproval(conPasosYFirmas(2, 1), contextoFinal()), true);
+});
+
+// D-50 (F36.P4.T2): un encargo sólo con instrucciones no apunta a ninguna plantilla, y su firma es la
+// que se trazó al enviar. El guard preguntaba por la edición y lo habría dejado pasar con un Word.
+test("un encargo sin plantilla que desemboca en firma también exige PDF", async () => {
+  assert.equal(
+    await requiresSignaturePdfForFinalFillApproval(conPasosYFirmas(2, 1), contextoFinal({ edicion_id: null })),
+    true,
+  );
 });
 
 test("el guard mira la EXTENSIÓN, no que el objeto exista, y no distingue mayúsculas", async () => {

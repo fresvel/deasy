@@ -93,11 +93,12 @@ const getDocumentVersionSignatureContext = async (connection, documentVersionId)
 };
 
 const shouldInferSignatureFlowForContext = (context) => {
-  // Lo que decide es que el entregable tenga plantilla, llegue a ella por su vinculo o directamente
-  // (plantilla personal, D-40): la edicion la resuelve la vista "plantilla_del_entregable". Hasta el
-  // 2026-12-04 se preguntaba por el vinculo, y un entregable de plantilla personal no habria tenido
-  // firma. Las adjunciones van por document_attachments y no llegan aquí: no crean entregables.
-  return Boolean(context?.edicion_id);
+  // Lo que decide es que la version cuelgue de un ENTREGABLE, tenga o no plantilla: un encargo solo
+  // con instrucciones no apunta a ninguna (D-50, F36.P4.T2) y su firma es la que se trazo al
+  // enviar. Hasta el 2026-12-04 se preguntaba por el vinculo y hasta el 2026-12-08 por la edicion;
+  // la receta, de la plantilla o del entregable, la decide despues `resolverReceta`. Las
+  // adjunciones van por document_attachments y no llegan aquí: no crean entregables.
+  return Boolean(context?.task_item_id);
 };
 
 // El PASO con sus participantes, proyectado a la forma que el frontend ya consumía. Las claves

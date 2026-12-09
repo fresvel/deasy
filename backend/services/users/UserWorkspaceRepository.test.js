@@ -30,6 +30,17 @@ test("findDeliverableTemplateForUser devuelve el artefacto y sus formatos", asyn
   assert.equal(fila.generador_id, 2);
 });
 
+// D-50 (F36.P4.T2): el encargo sólo con instrucciones no apunta a ninguna plantilla. La fila tiene
+// que llegar —con la edición en NULL— para que la descarga diga «no tiene plantilla» y no «no existe».
+test("findDeliverableTemplateForUser no pierde el entregable sin plantilla", async () => {
+  const c = conexionFalsa([[]]);
+  await findDeliverableTemplateForUser(c, { taskItemId: 9, definitionId: 4, personId: 7 });
+  const sql = c.llamadas[0].sql;
+  assert.match(sql, /pdt\.edicion_id,/);
+  assert.match(sql, /LEFT JOIN ediciones tar ON tar\.id = pdt\.edicion_id/);
+  assert.doesNotMatch(sql, /INNER JOIN ediciones/);
+});
+
 test("findDeliverableTemplateForUser no encuentra nada y devuelve null, no undefined", async () => {
   const c = conexionFalsa([[]]);
   assert.equal(await findDeliverableTemplateForUser(c, { taskItemId: 1, definitionId: 2, personId: 3 }), null);

@@ -792,6 +792,12 @@ export const downloadDeliverableTemplate = async (req, res) => {
     if (!target) {
       return res.status(404).json({ message: "No se encontró el entregable solicitado." });
     }
+    // Un encargo sólo con instrucciones no apunta a ninguna plantilla (D-50): no hay nada que bajar.
+    if (!target.edicion_id) {
+      return res.status(404).json({
+        message: "Este encargo no tiene plantilla: lo que se pide está en sus instrucciones."
+      });
+    }
     const availableFormats = parseAvailableFormats(target.available_formats);
     const resources = await collectDeliverableTemplateResources(availableFormats);
 
@@ -1450,8 +1456,8 @@ export const createGeneralTask = async (req, res) => {
     return res.status(400).json({ message: "Una plantilla propia sólo se usa en un encargo libre." });
   }
   // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin vínculo y sin plantilla
-  // personal no hay papel: el entregable va a la genérica del Proceso por defecto, y la descripción
-  // es lo único que quien lo recibe tiene para saber qué se le pide.
+  // personal no hay papel: el entregable no apunta a ninguna plantilla (D-50), y la descripción
+  // es lo único que quien lo recibe tiene para saber qué se le pide. La base lo exige también.
   if (!input.processDefinitionTemplateId && !conPlantillaPersonal && !input.description) {
     return res.status(400).json({ message: "Describe lo que pides: es lo que leerá quien reciba el encargo." });
   }

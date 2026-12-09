@@ -3807,8 +3807,9 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   --
   -- Y POR QUE NO ES VOLVER A LA COPIA DE ENTONCES. La `edicion_id` retirada la llevaban TODAS las
   -- filas y repetia lo que ya decia su vinculo: dos fuentes para un dato, sin nada que las obligara
-  -- a coincidir. La de ahora existe SOLO cuando no hay vinculo. El CHECK de abajo exige exactamente
-  -- una de las dos, asi que nunca hay dos respuestas que comparar.
+  -- a coincidir. La de ahora existe SOLO cuando no hay vinculo. El CHECK de abajo no admite
+  -- las dos a la vez, asi que nunca hay dos respuestas que comparar; y admite NINGUNA solo en el
+  -- encargo sin papel (D-50, F36.P4.T2), que no finge una plantilla que no tiene.
   --
   -- NADIE LEE ESTAS DOS COLUMNAS PARA SABER LA PLANTILLA. La pregunta «que edicion y que modo tiene
   -- este entregable» se contesta en UN sitio, la vista `plantilla_del_entregable`, justo debajo de
@@ -3821,9 +3822,9 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   edicion_id INT NULL,
   origin_kind TEXT CHECK (origin_kind IN ('process_defined','user_added')) NOT NULL DEFAULT 'process_defined',
   title VARCHAR(180) NULL,
-  -- Lo que quien encarga pide de este entregable, en sus palabras (D-42, 2026-12-03). Solo lo
-  -- llevan los encargos sin archivo: el entregable apunta a la plantilla generica del Proceso por
-  -- defecto, que no trae papel, y esto es lo que lee quien lo recibe donde iria la descarga.
+  -- Lo que quien encarga pide de este entregable, en sus palabras (D-42, 2026-12-03). Es
+  -- obligatorio en el encargo sin papel: ese entregable no apunta a ninguna plantilla (D-50), y
+  -- esto es lo que lee quien lo recibe donde iria la descarga.
   -- Hasta ese dia el texto iba pegado al titulo («titulo + dos saltos + descripcion»), en una
   -- columna de 180 caracteres: una descripcion larga, que admite 2000, no cabia.
   instructions TEXT NULL,
@@ -3885,7 +3886,19 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   CONSTRAINT fk_task_items_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE RESTRICT,
   CONSTRAINT fk_task_items_vinculo FOREIGN KEY (vinculo_id) REFERENCES vinculos(id),
   CONSTRAINT fk_task_items_edicion FOREIGN KEY (edicion_id) REFERENCES ediciones(id),
-  CONSTRAINT ck_task_items_vinculo_o_edicion CHECK (num_nonnulls(vinculo_id, edicion_id) = 1),
+  -- UNA DE LAS DOS, O NINGUNA SI ES UN ENCARGO SIN PAPEL (D-50, F36.P4.T2). Lo que identifica al
+  -- encargo sin papel son dos hechos de la propia fila, no un nombre: lo creo una persona
+  -- (`origin_kind = 'user_added'`) y lleva escrito lo que se pide (`instructions`). Un encargo lleva
+  -- siempre un archivo o unas instrucciones (D-42): sin plantilla, las instrucciones son el papel.
+  -- Lo que nace de un lanzamiento sigue exigiendo su vinculo, y nunca van las dos.
+  CONSTRAINT ck_task_items_vinculo_o_edicion CHECK (
+    num_nonnulls(vinculo_id, edicion_id) = 1
+    OR (
+      num_nonnulls(vinculo_id, edicion_id) = 0
+      AND origin_kind = 'user_added'
+      AND NULLIF(btrim(instructions), '') IS NOT NULL
+    )
+  ),
   -- LA CASILLA (3) DE LA MATRIZ SIGUE CERRADA POR ESTE LADO. Lo que nace de un lanzamiento es una
   -- obligacion institucional y lleva la plantilla de la institucion, o sea su vinculo. Sin esto la
   -- casilla prohibida se alcanzaria sin tocar `vinculos`, y ademas un `process_defined` sin vinculo
@@ -3915,10 +3928,11 @@ CREATE INDEX IF NOT EXISTS idx_task_items_user_started ON task_items (user_start
 -- QUE EDICION, QUE EMISION Y QUE RECORRIDO TIENE UN ENTREGABLE: EL UNICO SITIO DONDE SE RESUELVE (frente 25, D-40).
 --
 -- Una fila por entregable, siempre. La edicion sale del vinculo si lo hay y, si no, de la
--- referencia directa a la plantilla personal. La emision y el recorrido son del vinculo (D-54); un
--- entregable de plantilla personal no tiene vinculo y nadie de la institucion le trazo nada, asi que
--- es el unico caso deducido: emision `multiple` y recorrido `libre` (quien encarga define entrega y
--- firma al enviar).
+-- referencia directa a la plantilla personal; el encargo sin papel no tiene ninguna de las dos y su
+-- edicion es NULL (D-50). La emision y el recorrido son del vinculo (D-54); un entregable sin
+-- vinculo --de plantilla personal o sin papel-- no tiene a nadie de la institucion que le trazara
+-- nada, asi que es el unico caso deducido: emision `multiple` y recorrido `libre` (quien encarga
+-- define entrega y firma al enviar).
 --
 -- POR QUE UNA VISTA. Medido el 2026-12-04: 17 consultas unian `task_items` con `vinculos` para
 -- sacar la edicion o el modo (entonces una sola columna) —6 con INNER JOIN, que habrian dejado de devolver el entregable de
@@ -3926,7 +3940,9 @@ CREATE INDEX IF NOT EXISTS idx_task_items_user_started ON task_items (user_start
 -- la regla escrita en cada una, la siguiente consulta la habria olvidado.
 --
 -- `vinculo_id` se proyecta para quien necesita la identidad del vinculo; es NULL en el caso
--- personal. Se une por `task_item_id`, que es la clave del entregable.
+-- personal y en el encargo sin papel. Se une por `task_item_id`, que es la clave del entregable.
+-- QUIEN LEA `edicion_id` TIENE QUE CONTAR CON NULL: un `INNER JOIN ediciones` deja fuera, sin
+-- error, al encargo sin papel.
 CREATE OR REPLACE VIEW tareas.plantilla_del_entregable AS
 SELECT ti.id AS task_item_id,
        ti.vinculo_id,

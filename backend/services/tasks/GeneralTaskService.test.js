@@ -403,6 +403,30 @@ test("una plantilla que no es de quien encarga se rechaza con mensaje propio, y 
   assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
 });
 
+// D-50 (F36.P4.T2): un encargo sólo con instrucciones no apunta a ninguna plantilla. Antes iba al
+// «Documento libre» del Proceso por defecto por su vínculo, y se leía `vinculos` para encontrarlo.
+test("sin plantilla el entregable no lleva vínculo ni edición, y lleva sus instrucciones", async () => {
+  const inserciones = [];
+  const connection = conexionDeEncargoLibre({ plantilla: null, inserciones });
+
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(connection), {
+      authenticatedUserId: 7,
+      input: parseGeneralTaskInput({
+        title: "Informe",
+        description: "Lo que se pide.",
+        unit_id: 100,
+        flow: { entrega: [{ person_id: 7 }], firma: [] },
+      }),
+    }),
+    /corte de la prueba/
+  );
+  assert.equal(inserciones.length, 1);
+  const [taskId, vinculoId, edicionId, titulo, instrucciones] = inserciones[0];
+  assert.deepEqual([taskId, vinculoId, edicionId], [80, null, null]);
+  assert.deepEqual([titulo, instrucciones], ["Informe", "Lo que se pide."]);
+});
+
 test("con una plantilla propia el entregable lleva su edición y NINGÚN vínculo", async () => {
   const inserciones = [];
   const connection = conexionDeEncargoLibre({

@@ -83,7 +83,7 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
        tt.name AS term_type_name,
        -- El año es el de la TAREA (D-52): el periodo es pertenencia, y en Permanente empieza en 1900.
        YEAR(t.start_date) AS term_year,
-       tar_dl.display_name AS template_artifact_name,
+       COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name,
        COALESCE(fill_stats.pending_fill_count, 0) AS pending_fill_count,
        COALESCE(signature_stats.pending_signature_count, 0) AS pending_signature_count,
        COALESCE(t.start_date, t.created_at) AS sort_date
@@ -180,7 +180,7 @@ export const getUserGlobalPendingSignatureRows = async (pool, userId) => {
        tt.name AS term_type_name,
        -- El año es el de la TAREA (D-52): el periodo es pertenencia, y en Permanente empieza en 1900.
        YEAR(t.start_date) AS term_year,
-       tar_dl.display_name AS template_artifact_name,
+       COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name,
        COALESCE(t.start_date, t.created_at) AS sort_date
      FROM turnos sr
      INNER JOIN recorridos sfi ON sfi.id = sr.recorrido_id AND sfi.accion = 'firma'
@@ -550,7 +550,8 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        proc.name AS process_name,
        -- LA SERIE de una emisión múltiple (D-48, D-54): la misma entrega repetida en la tarea. Serie
        -- = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que ve la persona.
-       -- Sale de la EMISIÓN y no del recorrido. La plantilla personal no tiene vínculo: sin serie.
+       -- Sale de la EMISIÓN y no del recorrido. La plantilla personal y el encargo sin papel no
+       -- tienen vínculo: sin serie.
        CASE WHEN pdt.emision = 'multiple' AND ti.vinculo_id IS NOT NULL THEN (
          SELECT COUNT(*) FROM task_items s
           WHERE s.task_id = ti.task_id AND s.vinculo_id = ti.vinculo_id AND s.id <= ti.id
@@ -736,7 +737,7 @@ export const getAccessibleTaskItemForUser = async (pool, userId, definitionId, t
        ti.start_date,
        ti.end_date,
        ti.user_started_at,
-       tar_dl.display_name AS template_artifact_name,
+       COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name,
        lin.process_id,
        trm.term_type_id,
        trm.start_date AS term_start_date,
@@ -861,7 +862,7 @@ export const getUserPendingSignaturesForDefinition = async (pool, userId, defini
        sr.respondido AS responded_at,
        sr.estado AS estado,
        sfs.orden AS step_order,
-       tar_dl.display_name AS template_artifact_name,
+       COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name,
        ti.id AS document_id,
        dv.id AS document_version_id,
        dv.version_label AS document_version
@@ -906,7 +907,7 @@ export const getSignatureWorkflowRequestsForDocumentVersions = async (pool, docu
        sr.estado AS estado,
        sfs.orden AS step_order,
        c.name AS cargo_name,
-       tar_dl.display_name AS template_artifact_name,
+       COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name,
        ti.id AS document_id,
        dv.id AS document_version_id,
        dv.version_label AS document_version,
@@ -1028,7 +1029,7 @@ export const getUserPendingFillRequestsForDefinition = async (pool, userId, defi
        -- significados. Hoy es lo que es (fase 3 del frente 24).
        tu.estado AS status,
        pd.orden AS step_order,
-       tar_dl.display_name AS template_artifact_name,
+       COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name,
        ti.id AS document_id,
        dv.id AS document_version_id,
        dv.version_label AS document_version
@@ -1288,13 +1289,16 @@ export const findDeliverableTemplateForUser = async (ejecutor, { taskItemId, def
   const [rows] = await ejecutor.query(
     `SELECT
        ti.id AS task_item_id,
+       -- NULL en el encargo solo con instrucciones (D-50): el entregable existe y la persona
+       -- participa, pero no hay plantilla que bajar. Quien llama distingue los dos 404.
+       pdt.edicion_id,
        tar.generador_id,
        tar_dl.display_name AS template_artifact_name,
        tar.available_formats
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
      INNER JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     INNER JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
      LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
      WHERE ti.id = ?
        AND t.process_definition_id = ?

@@ -48,10 +48,14 @@ obligación de la institución y lleva la plantilla de la institución; lo impon
 ### El encargo sin archivo lleva instrucciones
 
 Un encargo lleva siempre un archivo o unas instrucciones. Quien encarga sin subir un documento
-escribe lo que pide, y eso se guarda en `task_items.instructions`. El entregable apunta a la
-plantilla genérica del «Proceso por defecto», que no trae papel: quien lo recibe lee las
+escribe lo que pide, y eso se guarda en `task_items.instructions`. Ese entregable **no apunta a
+ninguna plantilla** (D-50): lo que no tiene papel no finge tenerlo. Quien lo recibe lee las
 instrucciones en la tarjeta y en el detalle del entregable, y no se le ofrece la descarga de la
-plantilla.
+plantilla; si la pide igualmente, la API responde 404 y dice que el encargo no tiene plantilla.
+
+Hasta el 2026-12-08 apuntaba a la plantilla genérica del «Proceso por defecto», el «Documento
+libre», por su vínculo: una plantilla de relleno que sólo existía para que la columna no quedara
+vacía.
 
 - La API rechaza con 400 un encargo sin vínculo, sin plantilla propia y sin descripción. Con
   plantilla propia —un archivo que se sube o una ya creada— la descripción es opcional.
@@ -178,16 +182,29 @@ Lo que esto **no** cubre es un borrado hecho por SQL directo, que no pasa por la
 
 ## Cómo llega un entregable a su plantilla
 
-Por una de dos vías, y **nunca por las dos**:
+Por una de dos vías, y **nunca por las dos**; el encargo sólo con instrucciones no va por ninguna:
 
 | Vía | Columna | Cuándo | De dónde salen la edición, la emisión y el recorrido |
 |---|---|---|---|
 | Por su **vínculo** | `vinculo_id` | La plantilla es de la institución: todo lo que nace de un disparo, y el encargo que usa la plantilla institucional | Del vínculo de la configuración |
 | **Directamente** | `edicion_id` | La plantilla es **personal**: no tiene vínculo ni puede tenerlo | La edición es la referida; la emisión es siempre `multiple` y el recorrido `libre` |
 
-Un `CHECK` exige exactamente una de las dos columnas (`ck_task_items_vinculo_o_edicion`). Un
-encargo sin archivo sigue yendo por la primera vía: apunta al vínculo de la plantilla genérica del
-«Proceso por defecto».
+Un `CHECK` (`ck_task_items_vinculo_o_edicion`) exige exactamente una de las dos columnas, con una
+sola salvedad: admite **ninguna** cuando el entregable es un **encargo sin papel**. La base lo
+reconoce por dos hechos de la propia fila, sin nombrar ningún proceso ni ninguna plantilla:
+
+- lo añadió una persona (`origin_kind = 'user_added'`), y
+- lleva escrito lo que se pide (`instructions` con texto).
+
+Lo que nace de un disparo sigue exigiendo su vínculo, y un entregable sin plantilla y sin
+instrucciones no entra. En la vista `plantilla_del_entregable` ese encargo sale con `vinculo_id` y
+`edicion_id` vacíos, emisión `multiple` y recorrido `libre`: como en la plantilla personal, nadie de
+la institución le trazó nada y el recorrido es el que se definió al enviar, que cuelga del
+entregable. Por eso quien lea `edicion_id` tiene que contar con que venga vacío: un `INNER JOIN` con
+`ediciones` deja fuera a este encargo, sin error. Abrir el recorrido de entrega, abrir el de firma y
+exigir el PDF antes de la firma preguntan por el entregable, no por la plantilla.
+
+Sin vínculo tampoco hay serie: la tarjeta de un encargo sin papel no dice «n de m».
 
 **Nadie lee esas dos columnas para saber la plantilla.** La pregunta «qué edición, qué emisión y qué recorrido tiene
 este entregable» se contesta en un solo sitio, la vista `plantilla_del_entregable`, que da una fila
@@ -221,7 +238,7 @@ caminos excluyentes:
 
 | Camino | Qué hace | A dónde llega el entregable |
 |---|---|---|
-| **Sin plantilla** | Nada: se escriben las instrucciones, que entonces son obligatorias | Al «Documento libre» del Proceso por defecto, por su vínculo |
+| **Sin plantilla** | Nada: se escriben las instrucciones, que entonces son obligatorias | A ninguna plantilla: sin vínculo y sin edición |
 | **Subir un archivo** | Crea una plantilla personal con ese archivo | A la edición de la plantilla recién creada, directamente |
 | **Una de las mías** | Reutiliza una plantilla que la persona subió en un encargo anterior | A la edición de esa plantilla, directamente |
 
@@ -320,8 +337,9 @@ defecto** y tomaban el vínculo de su configuración activa.
 
 Desde el 2026-12-04 el vínculo significa una sola cosa —«la institución exige esta plantilla al
 lanzar»— y una plantilla personal no se exige a nadie, así que su entregable no puede tener
-vínculo. La columna vuelve como **alternativa excluyente**: existe sólo cuando no hay vínculo, y con
-exactamente una de las dos rellena nunca hay dos respuestas que comparar.
+vínculo. La columna vuelve como **alternativa excluyente**: existe sólo cuando no hay vínculo, y
+como nunca van las dos rellenas no hay dos respuestas que comparar. Desde el 2026-12-08 pueden ir
+las dos vacías, en el encargo sólo con instrucciones.
 
 La plantilla personal se crea y se usa desde el encargo libre: está en
 [encargar con una plantilla propia](#encargar-con-una-plantilla-propia).

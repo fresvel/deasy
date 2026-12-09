@@ -19,7 +19,7 @@ Truco de implementación para distinguir los flujos en la base de datos: los flu
 
 Las entregas que añade una persona son `task_items` con `origin_kind=’user_added’` enlazadas por `source_task_item_id` al original.
 
-El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es un comodin de emisión `multiple` y recorrido `libre` para tareas ad-hoc que no pertenecen a ningun proceso (por ejemplo, “haz el informe de este evento”). El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar: lo que se pide viaja como instrucciones del entregable (`task_items.instructions`), obligatorias cuando el encargo no lleva archivo.
+El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es un comodin de emisión `multiple` y recorrido `libre` para tareas ad-hoc que no pertenecen a ningun proceso (por ejemplo, “haz el informe de este evento”). El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar. El encargo sólo con instrucciones ya no apunta a ella: desde el 2026-12-08 no apunta a ninguna plantilla (D-50), y lo que se pide viaja en `task_items.instructions`, obligatorias cuando el encargo no lleva archivo.
 
 La emisión y el recorrido de un entregable no se leen de `vinculos` directamente: los da la vista `plantilla_del_entregable`, junto con su edición. Un entregable de plantilla **personal** no tiene vínculo —apunta a su edición en `task_items.edicion_id`— y es siempre de emisión `multiple` y recorrido `libre`: quien encarga define entrega y firma al enviar. El detalle está en [el entregable concreto](/modelo/entregable-concreto/#cómo-llega-un-entregable-a-su-plantilla).
 

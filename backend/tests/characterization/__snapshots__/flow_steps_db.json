@@ -130,10 +130,10 @@
     {
       "accion": "entrega",
       "code": null,
-      "deliverable_code": "tpl_documento_libre",
-      "emision": "multiple",
+      "deliverable_code": null,
+      "emision": null,
       "id": "<normalized>",
-      "lifecycle_state": "retired",
+      "lifecycle_state": null,
       "nombre": null,
       "orden": 1,
       "participantes": [
@@ -148,9 +148,9 @@
           "unit_scope_type": null
         }
       ],
-      "process_definition_id": 1,
-      "recorrido": "libre",
-      "storage_version": "1.0.0",
+      "process_definition_id": null,
+      "recorrido": null,
+      "storage_version": null,
       "task_item_id": "<normalized>"
     }
   ],
@@ -158,10 +158,10 @@
     {
       "accion": "firma",
       "code": "firma_1",
-      "deliverable_code": "tpl_documento_libre",
-      "emision": "multiple",
+      "deliverable_code": null,
+      "emision": null,
       "id": "<normalized>",
-      "lifecycle_state": "retired",
+      "lifecycle_state": null,
       "nombre": "Firma 1",
       "orden": 1,
       "participantes": [
@@ -176,9 +176,9 @@
           "unit_scope_type": null
         }
       ],
-      "process_definition_id": 1,
-      "recorrido": "libre",
-      "storage_version": "1.0.0",
+      "process_definition_id": null,
+      "recorrido": null,
+      "storage_version": null,
       "task_item_id": "<normalized>"
     }
   ],

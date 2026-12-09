@@ -313,9 +313,9 @@ const esRechazoDelCheck = (error, restriccion) => {
   assert.equal(error.constraint, restriccion);
 };
 
-const otroEntregable = ({ vinculo = "NULL", edicion = "NULL", origen = "user_added" }) =>
-  `INSERT INTO task_items (task_id, vinculo_id, edicion_id, origin_kind, title, responsible_position_id, start_date)
-   SELECT task_id, ${vinculo}, ${edicion}, '${origen}', 'zz regla', responsible_position_id, start_date
+const otroEntregable = ({ vinculo = "NULL", edicion = "NULL", origen = "user_added", instrucciones = "NULL" }) =>
+  `INSERT INTO task_items (task_id, vinculo_id, edicion_id, origin_kind, title, instructions, responsible_position_id, start_date)
+   SELECT task_id, ${vinculo}, ${edicion}, '${origen}', 'zz regla', ${instrucciones}, responsible_position_id, start_date
      FROM task_items WHERE id = ${estado.entregableId};`;
 
 const UN_VINCULO = "(SELECT MIN(id) FROM vinculos)";
@@ -326,8 +326,23 @@ test("un segundo entregable con la misma plantilla personal entra", async () => 
   assert.equal(error.message, "fin_de_prueba");
 });
 
-test("un entregable sin vínculo y sin edición se rechaza", async () => {
+test("un entregable sin vínculo, sin edición y sin instrucciones se rechaza", async () => {
   esRechazoDelCheck(await errorDe(otroEntregable({})), "ck_task_items_vinculo_o_edicion");
+  esRechazoDelCheck(await errorDe(otroEntregable({ instrucciones: "'   '" })), "ck_task_items_vinculo_o_edicion");
+});
+
+// D-50 (F36.P4.T2): el encargo sólo con instrucciones no apunta a ninguna plantilla. Lo identifican
+// dos hechos de la fila: lo creó una persona y lleva escrito lo que se pide.
+test("un encargo sólo con instrucciones entra sin vínculo y sin edición", async () => {
+  const error = await errorDe(otroEntregable({ instrucciones: "'Lo que se pide.'" }));
+  assert.equal(error.message, "fin_de_prueba");
+});
+
+test("lo que nace de un lanzamiento no entra sin vínculo, aunque lleve instrucciones", async () => {
+  esRechazoDelCheck(
+    await errorDe(otroEntregable({ origen: "process_defined", instrucciones: "'Lo que se pide.'" })),
+    "ck_task_items_vinculo_o_edicion"
+  );
 });
 
 test("un entregable con vínculo Y con edición se rechaza: nunca los dos", async () => {

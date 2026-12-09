@@ -677,6 +677,11 @@ const PERMANENT_TERM_NAME = "Permanente";
 const PERMANENT_TERM_START = "1900-01-01";
 const PERMANENT_TERM_END = "9999-12-31";
 
+// EL «DOCUMENTO LIBRE» Y SU VINCULO SE QUEDAN (F36.P4.T2, D-50). El encargo solo con instrucciones
+// ya no apunta a el --no apunta a ninguna plantilla--, pero aun lo usan: el envio que elige este
+// vinculo desde una tarea del Proceso por defecto (`addable-catalogo_documental`), el alta derivada
+// sin vinculo de `GeneralTaskService` (camino heredado, lo funde F36.P4.T1) y la siembra de
+// desarrollo, que lo forkea. Se retira del bootstrap cuando nada de eso lo use.
 const DEFAULT_TEMPLATE_CODE = "tpl_documento_libre";
 const DEFAULT_TEMPLATE_DISPLAY = "Documento libre";
 // El prefijo es obligatorio en la columna y dice donde irian sus objetos; hoy no hay ninguno.

@@ -25,11 +25,12 @@ export const ensureSignatureFlowForDocumentVersion = async (connection, document
 };
 export const ensureFillFlowForDocumentVersion = async (connection, documentVersionId) => {
   const context = await getDocumentVersionFillContext(connection, documentVersionId);
-  // Sin plantilla no hay recorrido que abrir. La edicion la resuelve la vista
-  // "plantilla_del_entregable": por el vinculo, o directa si la plantilla es personal (D-40).
-  // Hasta el 2026-12-04 se preguntaba por el vinculo, y un entregable de plantilla personal se
-  // habria quedado sin recorrido de entrega ni de firma, sin error.
-  if (!context?.edicion_id) {
+  // Sin entregable no hay recorrido que abrir. NO se pregunta por la plantilla: un encargo solo con
+  // instrucciones no apunta a ninguna (D-50, F36.P4.T2) y su recorrido es el que se trazo al
+  // enviar, que cuelga del entregable. Hasta el 2026-12-04 se preguntaba por el vinculo, y hasta
+  // el 2026-12-08 por la edicion: las dos veces habria dejado sin recorrido, sin error, a un
+  // entregable legitimo. La edicion, si la hay, la resuelve la vista "plantilla_del_entregable".
+  if (!context?.task_item_id) {
     return null;
   }
 

@@ -59,8 +59,9 @@ autofirmados no cuelgan de ninguna raíz de `signer/trust/`, así que el firmado
    entregable es el *título del libro*, la edición es *una impresión concreta* de ese libro. El
    entregable se llama «Documento libre» y su edición nace sin
    generador (`generador_id` vacío), sin archivos (`available_formats` vacío) y sin objetos en el
-   almacén. Significa «documento libre, sin papel de partida»: lo que se pide viaja como
-   instrucciones del entregable (`task_items.instructions`).
+   almacén. Significa «documento libre, sin papel de partida». Desde el 2026-12-08 el encargo
+   sólo con instrucciones ya **no** apunta a ella (D-50): la usan el envío que elige ese vínculo
+   desde una tarea del Proceso por defecto y el alta heredada de un entregable sin vínculo.
 5. **Vincula la configuración con esa edición** (`vinculos`) con emisión
    `multiple` y recorrido **`libre`**: quien lo use define sobre la marcha quién entrega y quién firma. Por eso este paso
    **no siembra ningún flujo**.

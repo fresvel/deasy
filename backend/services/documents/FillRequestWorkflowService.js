@@ -123,7 +123,9 @@ export const avisoDeFormatoParaLaFirma = async (connection, { taskItemId, filePa
 };
 
 export const requiresSignaturePdfForFinalFillApproval = async (connection, context) => {
-  if (!context?.edicion_id || !context?.recorrido_id) {
+  // No se pregunta por la plantilla: un encargo solo con instrucciones no tiene (D-50) y tambien
+  // desemboca en firma. Si hay firma lo dice la receta, mas abajo.
+  if (!context?.task_item_id || !context?.recorrido_id) {
     return false;
   }
 

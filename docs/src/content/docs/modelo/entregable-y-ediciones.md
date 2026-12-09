@@ -207,7 +207,8 @@ con la semilla, porque una columna que toma el mismo valor en todas las filas no
 Una edición puede además no tener archivos. La plantilla del «Proceso por defecto», «Documento
 libre», es una edición publicada con `generador_id` vacío,
 `available_formats` vacío y ningún objeto en el almacén. Significa «documento libre, sin papel de
-partida»: el encargo sin archivo viaja con instrucciones (`task_items.instructions`), obligatorias.
+partida». El encargo sin archivo ya no apunta a ella ni a ninguna otra (D-50, 2026-12-08): viaja
+sólo con sus instrucciones (`task_items.instructions`), obligatorias.
 Una edición sin archivos se puede leer —su lista de campos sale vacía sin ir al almacén— y
 versionar, porque no hay objetos que clonar.
 

@@ -500,7 +500,18 @@ test("free · el flujo de FIRMA cuelga del ENTREGABLE y es el que definió el us
 test("free · el entregable resultante: documento, versión y solicitudes de llenado", async () => {
   assert.ok(estado.freeItemId, "depende del paso anterior");
   const resultado = await readEntregable(estado.freeItemId);
-  assert.equal(Number(resultado.task_item.edicion_id), estado.artifactId, "instancia la plantilla del vínculo");
+  // D-50 (F36.P4.T2): un encargo sólo con instrucciones NO APUNTA A NINGUNA PLANTILLA. Antes
+  // instanciaba el «Documento libre» por el vínculo del Proceso por defecto. Se comprueba sobre la
+  // fila cruda, porque el golden enmascara los ids aunque valgan null.
+  assert.equal(resultado.task_item.vinculo_id, null, "free: el encargo sin papel no lleva vínculo");
+  assert.equal(resultado.task_item.edicion_id, null, "free: ni edición");
+  assert.equal(resultado.versions[0].edicion_id, null, "free: y su versión no nace de ninguna plantilla");
+  const [fila] = await query(
+    "SELECT origin_kind, instructions FROM task_items WHERE id = $1",
+    [estado.freeItemId],
+  );
+  assert.equal(fila.origin_kind, "user_added", "free: lo creó una persona");
+  assert.equal(fila.instructions, FREE_DESCRIPTION, "free: y lo que se pide son sus instrucciones");
   // EL DOCUMENTO YA NO TIENE PROPIETARIO PROPIO, y la historia de esa columna cabe en dos pasos.
   // Primero dejó de ser el destinatario: su cascada empezaba en el «Para:», o sea que respondía del
   // documento QUIEN LO RECIBE. Y después desapareció entera (2026-08-23), porque una vez que

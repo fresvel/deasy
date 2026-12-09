@@ -89,8 +89,13 @@ const requires = (...pairs) => (candidate) => {
  * vigencias (`lineas`, `process_definition_versions`) usan `effective_from`/
  * `effective_to`; de ahí los dos parámetros opcionales.
  */
+// La misma regla que `ck_task_items_vinculo_o_edicion`: sin vínculo y sin plantilla personal sólo
+// vale el encargo sin papel, que es el que añadió una persona y lleva sus instrucciones (D-50).
+const esEncargoSinPapel = (candidate) =>
+  candidate.origin_kind === "user_added" && Boolean(String(candidate.instructions || "").trim());
+
 const taskItemTienePlantilla = (candidate) => {
-  if (!candidate.vinculo_id && !candidate.edicion_id) {
+  if (!candidate.vinculo_id && !candidate.edicion_id && !esEncargoSinPapel(candidate)) {
     throw new Error("Selecciona el entregable definido por proceso.");
   }
 };

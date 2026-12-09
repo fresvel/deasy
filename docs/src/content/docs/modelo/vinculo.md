@@ -109,9 +109,10 @@ edición puede vincularse a varias configuraciones, y **cada vínculo lleva sus 
 O sea que una misma plantilla puede usarse con una emisión en un proceso y con otra en otro sin
 necesidad de duplicarla. Es una propiedad del modelo que conviene no perder.
 
-El entregable de plantilla **personal** es el único caso deducido: no tiene vínculo y nadie de la
-institución le trazó nada, así que la vista `plantilla_del_entregable` lo da como `multiple` y
-`libre`.
+El entregable **sin vínculo** es el único caso deducido: nadie de la institución le trazó nada, así
+que la vista `plantilla_del_entregable` lo da como `multiple` y `libre`. Son dos: el de plantilla
+**personal** y el **encargo sólo con instrucciones**, que no apunta a ninguna plantilla (D-50); está
+contado en [El entregable concreto](/modelo/entregable-concreto/#cómo-llega-un-entregable-a-su-plantilla).
 
 :::
 
