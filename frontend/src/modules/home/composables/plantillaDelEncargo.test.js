@@ -3,11 +3,11 @@ import {
   ACCEPT_DE_PLANTILLA,
   esArchivoDePlantilla,
   plantillaVacia,
-  edicionesConNombreRepetido,
   rotuloDePlantilla,
   rotulosDePlantillas,
   tienePlantilla,
 } from './plantillaDelEncargo.js';
+import { senasDePlantillas } from './misPlantillas.js';
 
 describe('la plantilla de un encargo libre', () => {
   it('admite los cuatro formatos, por la extensión y sin mirar mayúsculas', () => {
@@ -60,7 +60,12 @@ describe('dos plantillas del mismo nombre (F25.P9.T31)', () => {
     expect(rotulos.get(1)).toMatch(/n\.º 1$/);
     expect(rotulos.get(2)).toMatch(/n\.º 2$/);
   });
-  it('el nombre se compara sin mayúsculas', () => {
-    expect([...edicionesConNombreRepetido([{ edicion_id: 1, nombre: 'Acta' }, { edicion_id: 2, nombre: 'acta ' }])]).toEqual([1, 2]);
+  it('el ordinal es el de «Mis plantillas»: sale de las mismas señas', () => {
+    const lista = [acta(2, '2026-12-04T15:05:02Z'), acta(1, '2026-12-04T15:05:01Z')];
+    const rotulos = rotulosDePlantillas(lista);
+    const senas = senasDePlantillas(lista);
+    for (const p of lista) {
+      expect(rotulos.get(p.edicion_id)).toBe(['Acta', senas.get(p.edicion_id).formato, senas.get(p.edicion_id).fecha, senas.get(p.edicion_id).ordinal].join(' · '));
+    }
   });
 });

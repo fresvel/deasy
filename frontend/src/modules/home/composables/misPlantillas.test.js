@@ -4,10 +4,12 @@ import {
   accionDeRetiro,
   avisoDeRetiro,
   detalleDePlantilla,
+  edicionesConNombreRepetido,
   errorDeNombre,
   formatoDePlantilla,
   imagenDePlantilla,
   nombreLimpio,
+  senasDePlantillas,
   separarPorEstado,
   usoDePlantilla,
 } from './misPlantillas.js';
@@ -91,5 +93,46 @@ describe('mis plantillas: el nombre al renombrar', () => {
     expect(errorDeNombre(' Acta ', 'Acta')).toBe('Es el nombre que ya tiene.');
     expect(errorDeNombre('x'.repeat(LARGO_DEL_NOMBRE), 'Acta')).toBe('');
     expect(errorDeNombre('Acta nueva', 'Acta')).toBe('');
+  });
+});
+
+describe('dos plantillas del mismo nombre (F25.P9.T31, F36.P6.T8)', () => {
+  const acta = (edicion_id, creada_en, extra = {}) => plantilla({ edicion_id, formatos: ['pdf'], creada_en, ...extra });
+  const detalles = (lista) => {
+    const senas = senasDePlantillas(lista);
+    return lista.map((p) => detalleDePlantilla(p, senas.get(p.edicion_id)));
+  };
+
+  it('el nombre se compara sin mayúsculas', () => {
+    expect([...edicionesConNombreRepetido([{ edicion_id: 1, nombre: 'Acta' }, { edicion_id: 2, nombre: 'acta ' }])]).toEqual([1, 2]);
+  });
+
+  it('las de distinta hora llevan la hora y ningún ordinal; las demás no cambian', () => {
+    const otra = plantilla({ edicion_id: 3, nombre: 'Informe' });
+    const [una, dos, tres] = detalles([acta(1, '2026-12-04T15:05:00Z'), acta(2, '2026-12-04T17:40:00Z'), otra]);
+    expect(una).not.toBe(dos);
+    expect(una).toMatch(/:/);
+    expect(`${una}${dos}`).not.toMatch(/n\.º/);
+    expect(tres).toBe(detalleDePlantilla(otra));
+  });
+
+  it('las del mismo minuto salían idénticas: ahora llevan un ordinal, antes del uso', () => {
+    const [una, dos] = detalles([acta(1, '2026-12-04T15:05:01Z'), acta(2, '2026-12-04T15:05:40Z')]);
+    expect(una).not.toBe(dos);
+    expect(una).toMatch(/ · n\.º 1 · La usan 2 entregables$/);
+    expect(dos).toMatch(/ · n\.º 2 · La usan 2 entregables$/);
+  });
+
+  it('el n.º 1 es la que se creó primero, venga la lista en el orden que venga', () => {
+    const ida = senasDePlantillas([acta(7, '2026-12-04T15:05:01Z'), acta(9, '2026-12-04T15:05:40Z')]);
+    const vuelta = senasDePlantillas([acta(9, '2026-12-04T15:05:40Z'), acta(7, '2026-12-04T15:05:01Z')]);
+    expect([ida.get(7).ordinal, ida.get(9).ordinal]).toEqual(['n.º 1', 'n.º 2']);
+    expect([vuelta.get(7).ordinal, vuelta.get(9).ordinal]).toEqual(['n.º 1', 'n.º 2']);
+  });
+
+  it('una vigente y una retirada del mismo minuto también se distinguen', () => {
+    const [vigente, retirada] = detalles([acta(1, '2026-12-04T15:05:01Z'), acta(2, '2026-12-04T15:05:40Z', { estado: 'retirada' })]);
+    expect(vigente).toMatch(/n\.º 1/);
+    expect(retirada).toMatch(/n\.º 2/);
   });
 });
