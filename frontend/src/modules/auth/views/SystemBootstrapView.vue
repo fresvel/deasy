@@ -187,7 +187,9 @@ const blankPerson = () => ({
 //
 // Las MISMAS tres personas y la misma preconfiguracion estan en
 // `backend/tests/characterization/setup/bootstrap_system.mjs`, para que un reseteo por esta pantalla
-// y uno por el harness dejen la base igual. Si cambias uno, cambia el otro. El digito final del
+// y uno por el harness dejen la base igual. Si cambias uno, cambia el otro. La UNICA diferencia es
+// `actividad_de_ejemplo`, que esta pantalla pide y el harness no: siembra entregas, encargos y
+// documentos cerrados que desplazarian los ids que fijan los goldens. El digito final del
 // token es el `persons.id` que le toca a cada uno.
 //
 // Las tres llevan telefono porque sin el no se entra a nada: la verificacion del telefono es
@@ -209,7 +211,8 @@ const EXAMPLE_PRECONFIG = {
   example_units: true,
   example_positions: true,
   example_users: true,
-  certificados_de_prueba: true
+  certificados_de_prueba: true,
+  actividad_de_ejemplo: true
 };
 
 // Lo que la pantalla anuncia que se va a crear.
@@ -222,7 +225,8 @@ const EXAMPLE_CONTENTS = [
   { label: "Catálogos", value: "Todos los tipos de unidad, los cargos y los tipos de periodo, más la relación orgánica entre unidades." },
   { label: "Organigrama", value: "Las unidades de demostración con sus puestos (jefaturas y docentes)." },
   { label: "Personas", value: "Una por cada puesto del organigrama, con contraseña Demo1234! y su rol de ejecución." },
-  { label: "Procesos", value: "«Requerimiento docente» e «Informe de gestión docente», periódicos, listos para lanzar en el semestre de ejemplo; y «Memorando» y «Oficio», permanentes y ya lanzados." },
+  { label: "Procesos", value: "«Requerimiento docente» e «Informe de gestión docente», periódicos, lanzados en el semestre de ejemplo; y «Memorando» y «Oficio», permanentes y ya lanzados." },
+  { label: "Actividad", value: "Entregas, encargos, un memorando, un oficio y documentos terminados y rechazados, como tras unos días de uso." },
   { label: "Certificados de firma", value: "Uno de prueba por persona, autofirmado, con contraseña Demo1234!." }
 ];
 

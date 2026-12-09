@@ -26,3 +26,8 @@
 //
 // Si mañana `tareas` necesita firmar algo, la dependencia se declara aquí y se ve.
 export { default as firmasRouter } from "./routes/index.js";
+
+// Y SE DECLARÓ EL 2026-12-09: la actividad de ejemplo del bootstrap
+// (`services/system/actividadDeEjemplo.js`) firma de verdad, con el certificado de prueba de cada
+// persona, los documentos que siembra terminados. Entra por la misma función que `POST /sign`.
+export { firmarPdf } from "./services/PdfSigningService.js";

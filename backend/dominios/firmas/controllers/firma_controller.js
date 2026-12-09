@@ -24,12 +24,11 @@ import {
   requestSignerValidationJob
 } from "../../../services/infrastructure/rabbit_signer.js";
 import {
-  assertSignContextBeforeSigning,
+  firmarPdf,
   buildSignContext,
   buildValidationSpoolPath,
   ALMACEN_SPOOL_BUCKET,
   ALMACEN_USERS_BUCKET,
-  persistSignatureWorkflowResult,
   processSinglePdfSigning,
   resolveSigningUser,
   resolveStoredDocumentObject,
@@ -85,13 +84,7 @@ export const requestSign = async (req, res) => {
       turno_id: req.body?.turno_id ?? null,
       document_version_id: req.body?.document_version_id ?? null,
     });
-    const context = await buildSignContext({ body: req.body, userId: req.user?.uid });
-    await assertSignContextBeforeSigning(context);
-    const result = await processSinglePdfSigning({
-      file: req.files.pdf[0],
-      context
-    });
-    const workflow = await persistSignatureWorkflowResult({ context, result });
+    const { result, workflow } = await firmarPdf({ body: req.body, userId: req.user?.uid, file: req.files.pdf[0] });
     return res.json({
       ...result,
       workflow: workflow || undefined,

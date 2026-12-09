@@ -349,6 +349,18 @@ export const processSinglePdfSigning = async ({ file, context }) => {
   }
 };
 
+// FIRMAR UN PDF, DE PRINCIPIO A FIN: el contexto, la comprobación del turno, el firmador y la
+// evidencia. Es lo que hace `POST /sign` (`requestSign`) y, desde el 2026-12-09, la actividad de
+// ejemplo del bootstrap, que firma de verdad los documentos que siembra terminados. Las dos llaman
+// a esto para que no haya dos órdenes de los mismos cuatro pasos.
+export const firmarPdf = async ({ body, userId, file }) => {
+  const context = await buildSignContext({ body, userId });
+  await assertSignContextBeforeSigning(context);
+  const result = await processSinglePdfSigning({ file, context });
+  const workflow = await persistSignatureWorkflowResult({ context, result });
+  return { result, workflow };
+};
+
 export const assertSignContextBeforeSigning = async (context) => {
   if (!context?.turnoId) {
     return null;

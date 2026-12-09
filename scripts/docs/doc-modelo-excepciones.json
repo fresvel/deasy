@@ -16,6 +16,12 @@
     "en el esquema, su excepcion deja de valer y hay que quitarla."
   ],
   "nombres": {
+    "actividad_de_ejemplo": {
+      "motivo": "BOOTSTRAP (2026-12-09) · NO ES TABLA NI COLUMNA: es la clave de `preconfig` en el payload de `/system/bootstrap/initialize` que pide la actividad de ejemplo (lanzamientos, entregas, encargos, documentos cerrados), y la clave homonima de su respuesta. La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "modelo/siembra.md"
+      ]
+    },
     "certificados_de_prueba": {
       "motivo": "BOOTSTRAP (2026-12-04) · NO ES TABLA NI COLUMNA: es la clave de `preconfig` en el payload de `/system/bootstrap/initialize` que pide un certificado de firma de prueba por persona. La pagina la cita para que se pueda buscar en el codigo.",
       "paginas": [

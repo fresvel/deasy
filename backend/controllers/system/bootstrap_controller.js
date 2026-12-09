@@ -36,6 +36,7 @@ export const initializeBootstrap = async (req, res) => {
       usuario: result.usuario,
       preconfig: result.preconfig,
       certificados_de_prueba: result.certificados_de_prueba,
+      actividad_de_ejemplo: result.actividad_de_ejemplo,
       ...status
     });
   } catch (error) {

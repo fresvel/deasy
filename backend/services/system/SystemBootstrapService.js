@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { getPostgresPool } from "../../config/postgres.js";
 import { seedGenericCatalog } from "./genericCatalog.js";
 import { sembrarProcesosDeEjemplo } from "./procesosDeEjemplo.js";
+import { sembrarActividadDeEjemplo } from "./actividadDeEjemplo.js";
 import { PAISES, PROVINCIAS_EC, CANTONES_EC, PARROQUIAS_EC } from "../../dominios/organizacion/index.js";
 import {
   TelefonoService,
@@ -1250,13 +1251,21 @@ export default class SystemBootstrapService {
       // Los cuatro procesos de ejemplo (F36.P2.T2), uno por caso: el requerimiento docente y el informe de
       // gestión docente, periódicos, y el memorando y el oficio, permanentes. Necesitan las unidades, los
       // puestos y las personas de ejemplo.
-      if (preconfig.example_units && preconfig.example_positions && preconfig.example_users) {
+      const conProcesosDeEjemplo = Boolean(preconfig.example_units && preconfig.example_positions && preconfig.example_users);
+      if (conProcesosDeEjemplo) {
         await sembrarProcesosDeEjemplo(connection);
       }
       await connection.commit();
       await conectarArchivoLegal();
       const certificadosDePrueba = preconfig.certificados_de_prueba === true
         ? await emitirCertificadosDePruebaDelBootstrap()
+        : null;
+      // LA ACTIVIDAD DE EJEMPLO es una capa aparte (`actividadDeEjemplo.js`): la pide `/setup` con
+      // «Usar datos de ejemplo» y el harness de caracterización NO, porque fija ids. Va después del
+      // commit y de los certificados por lo mismo que ellos: sube al almacén y firma, y eso no se
+      // deshace con un rollback. Tampoco tumba la instalación: devuelve lo que hizo y dónde paró.
+      const actividadDeEjemplo = conProcesosDeEjemplo && preconfig.actividad_de_ejemplo === true
+        ? await sembrarActividadDeEjemplo(this.pool)
         : null;
 
       return {
@@ -1272,7 +1281,8 @@ export default class SystemBootstrapService {
         gestor,
         usuario,
         preconfig: seededCatalog,
-        certificados_de_prueba: certificadosDePrueba
+        certificados_de_prueba: certificadosDePrueba,
+        actividad_de_ejemplo: actividadDeEjemplo
       };
     } catch (error) {
       await connection.rollback().catch(() => {});

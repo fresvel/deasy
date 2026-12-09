@@ -23,8 +23,8 @@ Con los datos de ejemplo se siembran además **cuatro procesos, uno por caso**, 
 
 | Proceso | Naturaleza | Líneas | Vínculo | Recorrido de la plantilla | Lanzado |
 |---|---|---|---|---|---|
-| «Requerimiento docente» | periódico (Semestre) | una por carrera, para su coordinación: «Coordinación de Tecnologías de la Información» y «Coordinación de Sistemas de Información» | emisión `multiple` y recorrido `fijo`, plantilla «Requerimiento docente» | entrega la coordinación de la carrera; revisa la dirección de la unidad de arriba (la jefatura un nivel arriba, por la relación orgánica); firman las dos, coordinación y dirección | no: se lanza a mano en el semestre de ejemplo |
-| «Informe de gestión docente» | periódico (Semestre) | una por carrera, para sus docentes: «Docentes de Tecnologías de la Información» y «Docentes de Sistemas de Información» | emisión `unica` y recorrido `fijo`, plantilla «Informe de gestión docente» | entrega el docente; revisa la coordinación de su carrera; firman los dos, docente y coordinación | no: se lanza a mano en el semestre de ejemplo |
+| «Requerimiento docente» | periódico (Semestre) | una por carrera, para su coordinación: «Coordinación de Tecnologías de la Información» y «Coordinación de Sistemas de Información» | emisión `multiple` y recorrido `fijo`, plantilla «Requerimiento docente» | entrega la coordinación de la carrera; revisa la dirección de la unidad de arriba (la jefatura un nivel arriba, por la relación orgánica); firman las dos, coordinación y dirección | no en la siembra; sí en la actividad de ejemplo, en el semestre de ejemplo |
+| «Informe de gestión docente» | periódico (Semestre) | una por carrera, para sus docentes: «Docentes de Tecnologías de la Información» y «Docentes de Sistemas de Información» | emisión `unica` y recorrido `fijo`, plantilla «Informe de gestión docente» | entrega el docente; revisa la coordinación de su carrera; firman los dos, docente y coordinación | no en la siembra; sí en la actividad de ejemplo, en el semestre de ejemplo |
 | «Memorando» | permanente | una, para cualquier cargo en todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Memorando» | lo traza quien envía, cada vez | sí, en Permanente |
 | «Oficio» | permanente | una, para cualquier cargo en todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Oficio» | lo traza quien envía, cada vez | sí, en Permanente |
 
@@ -33,15 +33,16 @@ llega a la coordinación de la carrera, que envía un requerimiento por cada doc
 contratar; al enviar no elige plantilla ni recorrido, y cada envío sale en su tarjeta como «1 de 2»,
 «2 de 2».
 
-Los dos periódicos **quedan vigentes y sin lanzar**: lanzar un proceso en un semestre es un acto de
-quien gestiona, y es lo que crea las obligaciones de ese periodo. Para eso se siembra también el
+La siembra deja los dos periódicos **vigentes y sin lanzar**: lanzar un proceso en un semestre es un
+acto de quien gestiona, y es lo que crea las obligaciones de ese periodo. Los lanza, como lo haría el
+gestor, la actividad de ejemplo de abajo. Para eso se siembra también el
 periodo «Semestre 2026-2 (ejemplo)», del 2026-09-01 al 2027-02-28, con fechas fijas para que los
 goldens no cambien cada día. Al lanzar el informe nace un entregable por docente; al lanzar el
 requerimiento no nace ninguno, porque una emisión `multiple` no crea entregables al lanzarse: la
 tarea queda abierta y la coordinación hace el primer envío. Los dos permanentes se lanzan en la
 siembra, porque lo permanente no espera a nadie.
 
-Ninguna de las cuatro plantillas trae archivo: la siembra no sube nada al almacén. `npm run seed:dev`
+Ninguna de las cuatro plantillas trae archivo: la siembra de los procesos no sube nada al almacén. `npm run seed:dev`
 sólo añade a la persona de prueba un segundo puesto de docente; el «Informe de Gestión Docente» que
 creaba ya lo trae la siembra.
 
@@ -55,6 +56,55 @@ autofirmados no cuelgan de ninguna raíz de `signer/trust/`, así que el firmado
 «Permitir certificados no validados» activado.
 
 :::
+
+## La actividad de ejemplo
+
+Con los procesos configurados y nada en marcha, «Mis procesos», «Bandejas» y el centro documental
+salían vacíos tras un reinicio. Por eso `/setup`, con «Usar datos de ejemplo», pide además
+`preconfig.actividad_de_ejemplo`, y el bootstrap siembra **lo que unos días de uso habrían dejado**
+(`services/system/actividadDeEjemplo.js`).
+
+**No escribe filas a mano.** Cada paso entra por la función que llama el endpoint de la pantalla:
+lanzar (`launchProcessDefinitionInTerm`), crear una entrega o encargar (`createGeneralTaskForUser`),
+iniciar, enviar y rechazar (`updateFillRequestStatus`), subir el archivo
+(`subirArchivoDelEntregable`) y firmar (`firmarPdf`, del dominio de firmas). Pasa por los mismos
+disparadores, transiciones de estado, bitácora de subidas y turnos que un usuario. El archivo que se
+sube es un PDF de una página que se genera en el momento (`pdfDeEjemplo.js`) con los marcadores de
+firma de quienes firman, porque el marcador de una persona del organigrama de ejemplo es su cédula.
+
+Todo en **Tecnologías de la Información** (`E055`), salvo los lanzamientos, que son en las dos carreras:
+
+| Quién | Qué | En qué estado queda | Dónde se ve |
+|---|---|---|---|
+| gestor | lanza «Informe de gestión docente» y «Requerimiento docente» en las dos carreras, en «Semestre 2026-2 (ejemplo)» | un informe por docente (16) y la tarea del requerimiento abierta en cada carrera | «Mis procesos» de cada docente y de cada coordinación |
+| coordinador.ti | requerimiento «Prof. Pérez» | por iniciar | su «Mis procesos», tira de «Requerimiento docente» |
+| coordinador.ti | requerimiento «Prof. Quiñónez» | entregado, espera la revisión de la dirección | su «Mis procesos»; el de director.ehic, con el turno de revisión |
+| coordinador.ti | requerimiento «Prof. Andrade» | en elaboración, con su archivo subido y sin enviar | su «Mis procesos» |
+| docente.ti02 | su informe de gestión | entregado, espera la revisión de coordinador.ti | «Mis procesos» de los dos |
+| docente.ti03 | su informe de gestión | **rechazado** por coordinador.ti, con nota | centro documental de los dos, pestaña de rechazados |
+| docente.ti04 | su informe de gestión | revisado, **firmado de verdad** por el docente y por coordinador.ti con sus certificados de prueba, y terminado | centro documental de los dos, pestaña de terminados |
+| coordinador.ti → docente.ti02 | encargo libre «Actualizar el sílabo de Redes de Computadoras» | recibido, sin empezar | «Bandejas» › «Encargo» de los dos |
+| coordinador.ti → docente.ti02 | encargo «Evidencias de tutorías», desde la tarjeta del informe de docente.ti02 | recibido, sin empezar | «Bandejas» › «Encargo», carril de la tarea; y el detalle del informe |
+| coordinador.ti → docente.ti05 | encargo libre «Acta de la reunión de área», sin firma | terminado | centro documental de los dos |
+| coordinador.ti → docente.ti06 | memorando «Convocatoria a la reunión de cierre de semestre» | enviado, espera a quien lo recibe | «Bandejas» › «Memorando» de los dos |
+| coordinador.ti → docente.ti07 | oficio «Solicitud de laboratorio para prácticas» | enviado, espera a quien lo recibe | «Bandejas» › «Oficio» de los dos |
+
+Tres cosas de su forma:
+
+- **Es una capa aparte, y el harness no la siembra.** El harness de caracterización usa el mismo
+  bootstrap (`tests/characterization/setup/bootstrap_system.mjs`) y fija ids; lanzar en la siembra
+  los desplazó y rompió 27 casos el 2026-12-08. El harness manda la misma preconfiguración que
+  `/setup` **menos** `actividad_de_ejemplo`, y sus pruebas crean su propia actividad.
+- **Va después del commit y de los certificados**, por lo mismo que ellos: sube al almacén y firma, y
+  eso no se deshace con un rollback. No tumba la instalación: si un paso falla se detiene, lo deja en
+  el registro y la respuesta del bootstrap trae `actividad_de_ejemplo` con lo que hizo (`hecho`), la
+  firma (`firma.firmado` y, si no, `firma.motivo`) y dónde paró (`error`).
+- **La firma necesita el firmador.** Si no responde, el informe de docente.ti04 se queda esperando
+  la firma, como le pasaría a una persona, y el centro documental sigue teniendo un terminado: el
+  acta, que no lleva firma. Nunca se marca un documento como firmado sin firmarlo.
+
+Las fechas del semestre de ejemplo son fijas: una instalación posterior al 2027-02-28 lanza en un
+semestre ya cerrado.
 
 1. **Crea un proceso** llamado «Proceso por defecto» (`processes`). Es el cajón para las tareas que no
    pertenecen a ningún proceso formal: «hazme el informe de este evento».

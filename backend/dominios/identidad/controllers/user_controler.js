@@ -15,10 +15,7 @@ import {
 import { registrarObservacionDelEntregable } from "../../../services/documents/DocumentObservationService.js";
 import { rehacerFlujoDelEntregable } from "../../../flujos/rehacerDocumento.js";
 import { trazarRecorridoAlIniciar } from "../../../services/tasks/trazarRecorrido.js";
-import {
-  nextUploadMinor,
-  registrarSubidaDelEntregable,
-} from "../../../services/documents/DeliverableUploadService.js";
+import { subirArchivoDelEntregable } from "../../../services/documents/DeliverableUploadService.js";
 import {
   findAddableDeliverables,
   findFlowCatalog,
@@ -49,13 +46,11 @@ import {
   getAlmacenObjectStream,
   removeAlmacenObject
 } from "../../../services/storage/almacen_service.js";
-import { avisoDeFormatoParaLaFirma } from "../../../services/documents/FillRequestWorkflowService.js";
 import { sendResourcesAsZip } from "../../../utils/templateArchive.js";
 import { transitionDocumentVersionState } from "../../../services/documents/DocumentStateService.js";
 import { parseAvailableFormats } from "../../../services/admin/templates/artifacts.js";
 import {
   buildCanonicalDocumentVersionBasePath,
-  buildWorkingObjectPathForUpload,
   buildAttachmentObjectPath,
   mapAttachmentRow,
   getNumericUserId,
@@ -701,70 +696,17 @@ export const uploadDeliverablePdf = async (req, res) => {
   }
 
   try {
-    const target = await getAccessibleTaskItemDocumentForUser(pool, authenticatedUserId, definitionId, taskItemId, { documentId });
-    if (!target?.document_version_id) {
-      return res.status(404).json({ message: "No se encontró un documento activo para ese entregable." });
-    }
-    if (target.requires_document_selection) {
-      return res.status(409).json({
-        message: "Debes seleccionar la instancia documental sobre la que deseas cargar el archivo.",
-        requires_document_selection: true,
-      });
-    }
-
-    // usage_role deprecado: todo entregable de proceso (siempre 'primary') admite carga manual.
-    if (!target.scope_unit_id || !target.process_id || !target.term_id || !target.term_type_id || !target.task_id || !target.document_id) {
-      return res.status(400).json({
-        message: "No se pudo determinar la ruta documental canónica para este entregable."
-      });
-    }
-
-    const originalName = String(uploadedFile.originalname || "entregable.pdf");
-    const extension = path.extname(originalName).replace(/^\./, "").toLowerCase() || "pdf";
-
-    const minor = await nextUploadMinor(pool, target.document_version_id);
-    const relativeObjectPath = buildWorkingObjectPathForUpload({
-      basePath: buildCanonicalDocumentVersionBasePath(target),
-      originalName,
-      extension,
-      minor
+    const subida = await subirArchivoDelEntregable(pool, {
+      personId: authenticatedUserId, definitionId, taskItemId, documentId, file: uploadedFile,
     });
-    const almacenObjectName = `${ALMACEN_DOCUMENTS_PREFIX}/${relativeObjectPath}`;
-
-    // Fuera de la transacción a propósito: una transacción de base de datos no deshace un objeto ya
-    // escrito en el almacén, así que abarcarla sería prometer una atomicidad que no existe.
-    await ensureBucketExists(ALMACEN_DOCUMENTS_BUCKET);
-    await uploadFileToAlmacen(ALMACEN_DOCUMENTS_BUCKET, almacenObjectName, uploadedFile.path, {
-      "Content-Type": uploadedFile.mimetype || "application/octet-stream",
-      "Original-Name": originalName
-    });
-
-    await registrarSubidaDelEntregable({
-      documentVersionId: target.document_version_id,
-      minor,
-      filePath: relativeObjectPath,
-      fileName: originalName,
-      mimeType: uploadedFile.mimetype || null,
-      sizeBytes: uploadedFile.size ?? null,
-      uploadedByPersonId: authenticatedUserId,
-      currentStatus: target.document_version_status,
-    });
-    const aviso = await avisoDeFormatoParaLaFirma(pool, {
-      taskItemId: target.task_item_id,
-      filePath: relativeObjectPath,
-    });
-
-    return res.json({
-      message: "El archivo del entregable se cargó correctamente.",
-      aviso,
-      task_item_id: Number(target.task_item_id),
-      document_id: Number(target.document_id),
-      document_version_id: Number(target.document_version_id),
-      working_file_path: relativeObjectPath,
-      file_extension: extension,
-      template_artifact_name: target.template_artifact_name || `Entregable #${target.task_item_id}`
-    });
+    return res.json({ message: "El archivo del entregable se cargó correctamente.", ...subida });
   } catch (error) {
+    if (error.requiresDocumentSelection) {
+      return res.status(409).json({ message: error.message, requires_document_selection: true });
+    }
+    if (error.deNegocio) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
     console.error("Error al subir el archivo del entregable:", error);
     return res.status(500).json({
       message: "No se pudo cargar el archivo del entregable.",

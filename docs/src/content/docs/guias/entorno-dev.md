@@ -96,6 +96,12 @@ esta página es pública**. Un aviso que sí conviene tener a mano:
   subir un `.p12`. Como son autofirmados, ninguna raíz de confianza los respalda: el firmador sólo
   los acepta con «Permitir certificados no validados» activado en el modal de firma. Para
   reemitirlos: `npm run seed:certs -- --force` dentro del backend.
+- `/setup` con datos de ejemplo deja además **actividad de ejemplo** en Tecnologías de la
+  Información: los dos procesos periódicos lanzados, requerimientos e informes en estados
+  variados, encargos, un memorando, un oficio y documentos terminados (uno firmado de verdad) y
+  rechazados. Para verla, entra como `coordinador.ti`, `docente.ti02` o `director.ehic`. Qué siembra
+  exactamente, en [La siembra](/modelo/siembra/#la-actividad-de-ejemplo). El harness de
+  caracterización no la siembra.
 
 ## Editar esta documentación
 

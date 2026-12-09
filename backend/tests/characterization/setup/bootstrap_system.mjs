@@ -50,6 +50,11 @@ const personPayload = (user, firstName, lastName, email, whatsapp = "", signatur
 
 // Todo lo opcional del bootstrap, de una vez: es lo mismo que manda `/setup` con «Usar datos de
 // ejemplo». `true` en un catálogo es «todas sus entradas».
+//
+// ⚠️ MENOS `actividad_de_ejemplo`, A PROPÓSITO. `/setup` la pide y siembra lanzamientos, entregas,
+// encargos y documentos cerrados (`services/system/actividadDeEjemplo.js`); aquí desplazaría los
+// ids que fijan la fixture y los goldens —lanzar en la semilla rompió 27 casos el 2026-12-08—. Las
+// pruebas crean su propia actividad.
 const PRECONFIG = {
   unit_types: true,
   relation_unit_types: true,
