@@ -408,6 +408,7 @@ Ref "fk_units_unit_type":"unit_types"."id" <? "units"."unit_type_id"
 //   units -> tasks   [tareas]
 //   paises -> telefonos   [identidad]
 //   paises -> tipos_discapacidad   [identidad]
+//   unit_positions -> turnos   [tareas]
 //   persons -> unit_equivalencias   [identidad]
 //   cargos -> unit_positions   [identidad]
 //   unit_positions -> vacancies   [empleo]

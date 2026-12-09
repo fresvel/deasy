@@ -175,6 +175,27 @@ test("el acceso operativo entra por cargo y se marca access_source='flow'", asyn
   assert.equal(proceso.access_source, "flow");
 });
 
+// F36.P6.T1. Quien ocupa varios puestos y es convocada desde UNO (el turno lo anota y llega como
+// `source_position_id`) ve el proceso bajo ese puesto y no bajo los demás, aunque el cargo que la
+// fila arrastra del entregable sea el de otro.
+test("con varios puestos, el proceso cuelga sólo del puesto desde el que se la convoca", async () => {
+  const menu = await buildUserMenu(
+    makePool({
+      positions: [
+        position(),
+        position({ position_id: 11, unit_id: 200, unit_name: "Escuela B", unit_label: "ESC-B", cargo_id: 21, cargo_name: "Director" }),
+      ],
+      operational: [operationalRow({ source_position_id: 11, source_cargo_id: 21, source_unit_id: 200 })],
+    }),
+    7
+  );
+  const porUnidad = Object.fromEntries(menu.units.map((u) => [u.id, u.cargos.flatMap((c) => c.processes)]));
+  assert.deepEqual(porUnidad[100], [], "no bajo el otro puesto");
+  assert.equal(porUnidad[200].length, 1);
+  assert.equal(porUnidad[200][0].process_definition_id, 800);
+  assert.equal(porUnidad[200][0].unit_id, 200);
+});
+
 test("una fila operativa sin ninguna pista de origen no engancha a nadie", async () => {
   const menu = await buildUserMenu(
     makePool({ positions: [position()], operational: [operationalRow()] }),

@@ -1616,6 +1616,7 @@ export const SQL_TABLES = [
       { name: "accion", label: "Accion", type: "select", options: ["entrega", "firma"], required: true },
       { name: "participante_id", label: "Participante", type: "number", required: true },
       { name: "persona_id", label: "Persona", type: "number" },
+      { name: "puesto_id", label: "Puesto desde el que se convoca", type: "number" },
       {
         name: "estado",
         label: "Estado",

@@ -428,6 +428,7 @@ export const ensureSignatureFlowForDocumentVersion = async (connection, document
         accion: "firma",
         participanteId: turno.participanteId,
         personaId: turno.personaId,
+        puestoId: turno.puestoId,
         manual: turno.manual,
       });
     }

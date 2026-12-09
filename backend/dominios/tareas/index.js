@@ -23,6 +23,7 @@ export { getLatestDocumentVersionForTaskItem } from "./datos/consulta/ultimaVers
 export {
   abrirRecorrido,
   abrirTurno,
+  anotarPuestoDelTurno,
   borrarTurnos,
   actualizarAvanceDelRecorrido,
   actualizarTurno,

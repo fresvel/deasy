@@ -29,12 +29,27 @@ import { resolveScopeForStep } from "./primitives.js";
 import {
   abrirTurno,
   actualizarTurno,
+  anotarPuestoDelTurno,
   borrarTurnos,
   leerTurnosDelRecorrido
 } from "../../../dominios/tareas/index.js";
 
-// Las personas que ocupan un cargo dentro de un ambito. Cuatro ambitos.
-export const resolverPersonasPorCargo = async (connection, participante, context = null) => {
+// DESDE QUE PUESTO SE CONVOCA (F36.P6.T1). Los dos resolutores que encuentran a la persona POR UN
+// PUESTO --el cargo en un ambito y la jefatura superior-- devuelven tambien ese puesto, y el turno
+// lo anota. Las consultas agrupan por persona: `puesto_id` es el puesto y `puestos` cuantos casaron.
+//
+// ⚠️ SI CASAN VARIOS NO SE ELIGE UNO. «El de id mas bajo» seria la misma arbitrariedad que se retiro
+// con `auto_one`; el turno queda sin puesto y quien lee deduce la unidad como antes.
+const convocadosDe = (rows) => rows
+  .map((row) => ({
+    personaId: Number(row.person_id),
+    puestoId: Number(row.puestos) === 1 ? Number(row.puesto_id) || null : null,
+  }))
+  .filter((convocado) => convocado.personaId);
+const soloPersonas = (convocados) => convocados.map((convocado) => convocado.personaId);
+
+// Las personas que ocupan un cargo dentro de un ambito, cada una con su puesto. Cuatro ambitos.
+export const resolverConvocadosPorCargo = async (connection, participante, context = null) => {
   if (!participante?.cargoId) {
     return [];
   }
@@ -50,7 +65,7 @@ export const resolverPersonasPorCargo = async (connection, participante, context
   );
   const params = [participante.cargoId];
   let query = `
-    SELECT DISTINCT pa.person_id
+    SELECT pa.person_id, MIN(up.id) AS puesto_id, COUNT(DISTINCT up.id) AS puestos
     FROM unit_positions up
     INNER JOIN units u ON u.id = up.unit_id
     INNER JOIN position_assignments pa
@@ -80,11 +95,13 @@ export const resolverPersonasPorCargo = async (connection, participante, context
   }
   // `all_units` no acota: cae aqui sin anadir filtro.
 
-  query += "\n    ORDER BY pa.person_id ASC";
+  query += "\n    GROUP BY pa.person_id\n    ORDER BY pa.person_id ASC";
 
   const [rows] = await connection.query(query, params);
-  return rows.map((row) => Number(row.person_id)).filter(Boolean);
+  return convocadosDe(rows);
 };
+export const resolverPersonasPorCargo = async (connection, participante, context = null) =>
+  soloPersonas(await resolverConvocadosPorCargo(connection, participante, context));
 
 // LA JEFATURA DE LA UNIDAD N NIVELES ARRIBA (D-19, F25.P5.T5): «el director de mi escuela», sin
 // nombrar el cargo ni la escuela. Parte de la unidad del documento y sube por UN tipo de relacion.
@@ -100,7 +117,7 @@ export const resolverPersonasPorCargo = async (connection, participante, context
 // SIN NADIE DEVUELVE LISTA VACIA, igual que el cargo que no encuentra ocupante: no hay unidad en el
 // documento, no hay N niveles por encima, la unidad de arriba no tiene jefatura o esta vacante. Quien
 // llama (`resolverPasoCompleto`) deja entonces el turno aparcado; aqui no se sube «hasta encontrar».
-export const resolverJefaturaSuperior = async (connection, participante, context = null) => {
+export const resolverConvocadosDeJefaturaSuperior = async (connection, participante, context = null) => {
   const unidad = Number(context?.scope_unit_id) || null;
   const relacion = Number(participante?.relationTypeId) || null;
   const niveles = Number(participante?.niveles) || null;
@@ -121,7 +138,7 @@ export const resolverJefaturaSuperior = async (connection, participante, context
           AND ur.relation_type_id = ?
         WHERE a.nivel < ?
      ) CYCLE unit_id SET en_ciclo USING camino
-     SELECT DISTINCT pa.person_id
+     SELECT pa.person_id, MIN(up.id) AS puesto_id, COUNT(DISTINCT up.id) AS puestos
        FROM arriba a
        INNER JOIN unit_positions up
          ON up.unit_id = a.unit_id
@@ -133,51 +150,61 @@ export const resolverJefaturaSuperior = async (connection, participante, context
         AND NOT a.en_ciclo
         AND puesto_rige(up.id)
         AND pa.person_id IS NOT NULL
+      GROUP BY pa.person_id
       ORDER BY pa.person_id ASC`,
     [unidad, relacion, relacion, niveles, niveles]
   );
-  return rows.map((row) => Number(row.person_id)).filter(Boolean);
+  return convocadosDe(rows);
 };
+export const resolverJefaturaSuperior = async (connection, participante, context = null) =>
+  soloPersonas(await resolverConvocadosDeJefaturaSuperior(connection, participante, context));
 
-// EL RESOLUTOR. Cuatro formas de nombrar a alguien, cerradas por CHECK en la base.
-export const resolverParticipante = async (connection, participante, context) => {
+// EL RESOLUTOR. Cuatro formas de nombrar a alguien, cerradas por CHECK en la base. Devuelve
+// CONVOCADOS: la persona y, si se la encontro por un puesto, cual. Al responsable del entregable y
+// a la persona concreta no se las encuentra por un puesto: van sin el.
+const sinPuesto = (personaId) => (personaId ? [{ personaId: Number(personaId), puestoId: null }] : []);
+
+export const resolverConvocados = async (connection, participante, context) => {
   if (!participante || !context) {
     return [];
   }
 
   switch (participante.resolverType) {
     case "specific_person":
-      return participante.personaId ? [Number(participante.personaId)] : [];
+      return sinPuesto(participante.personaId);
     case "task_assignee": {
       // La reserva era el creador de la TAREA (`tasks.created_by_user_id`), retirado el
       // 2026-08-23: estaba NULL en 12 de 13 tareas, asi que como reserva casi nunca respondia.
       // Ahora es quien ENCARGO el entregable, que es el dato equivalente y vive en la misma fila.
-      const assignee = context.task_item_assigned_person_id || context.item_created_by_person_id;
-      return assignee ? [Number(assignee)] : [];
+      return sinPuesto(context.task_item_assigned_person_id || context.item_created_by_person_id);
     }
     case "cargo_in_scope":
-      return resolverPersonasPorCargo(connection, participante, context);
+      return resolverConvocadosPorCargo(connection, participante, context);
     case "ancestor_unit_head":
-      return resolverJefaturaSuperior(connection, participante, context);
+      return resolverConvocadosDeJefaturaSuperior(connection, participante, context);
     default:
       return [];
   }
 };
+
+// Solo las personas, para quien no necesita el puesto.
+export const resolverParticipante = async (connection, participante, context) =>
+  soloPersonas(await resolverConvocados(connection, participante, context));
 
 // Todas las personas de un PASO: la union de lo que resuelve cada uno de sus participantes, sin
 // repetir. Devuelve pares (participante, persona) porque el turno apunta al participante.
 export const resolverPasoCompleto = async (connection, paso, context) => {
   const turnos = [];
   for (const participante of paso.participantes) {
-    const personas = await resolverParticipante(connection, participante, context);
-    if (!personas.length) {
+    const convocados = await resolverConvocados(connection, participante, context);
+    if (!convocados.length) {
       // Sin nadie resoluble: un turno APARCADO, sin persona y marcado manual. Es lo que permite el
       // auto-reclamo en entrega, y lo que avisa de que falta alguien en firma.
-      turnos.push({ participanteId: participante.id, personaId: null, manual: 1 });
+      turnos.push({ participanteId: participante.id, personaId: null, puestoId: null, manual: 1 });
       continue;
     }
-    for (const personaId of personas) {
-      turnos.push({ participanteId: participante.id, personaId, manual: 0 });
+    for (const { personaId, puestoId } of convocados) {
+      turnos.push({ participanteId: participante.id, personaId, puestoId, manual: 0 });
     }
   }
   return turnos;
@@ -204,27 +231,32 @@ export const repararTurnos = async (connection, { recorridoId, accion, pasos, co
       const deEste = porParticipante.get(participante.id) || [];
       const respondidos = deEste.filter((t) => t.respondido);
       const abiertos = deEste.filter((t) => !t.respondido);
-      const personas = await resolverParticipante(connection, participante, context);
+      const convocados = await resolverConvocados(connection, participante, context);
+      const personas = soloPersonas(convocados);
 
       // Lo que ya respondio se queda, y su persona no vuelve a convocarse.
       const yaConvocadas = new Set(respondidos.map((t) => Number(t.persona_id)).filter(Boolean));
-      const pendientesDeConvocar = personas.filter((p) => !yaConvocadas.has(Number(p)));
+      const pendientesDeConvocar = convocados.filter((c) => !yaConvocadas.has(c.personaId));
 
       const reutilizables = [...abiertos];
-      for (const personaId of pendientesDeConvocar) {
+      for (const { personaId, puestoId } of pendientesDeConvocar) {
         const mismo = reutilizables.find((t) => Number(t.persona_id) === Number(personaId));
         if (mismo) {
           reutilizables.splice(reutilizables.indexOf(mismo), 1);
+          // Sigue siendo suyo; solo se pone al dia el puesto desde el que se la convoca.
+          if ((Number(mismo.puesto_id) || null) !== puestoId) {
+            await anotarPuestoDelTurno(connection, mismo.id, puestoId);
+          }
           continue;
         }
         const aReutilizar = reutilizables.shift();
         if (aReutilizar) {
           await actualizarTurno(connection, aReutilizar.id, {
-            estado: "pendiente", personaId, manual: 0, respondido: null, nota: null,
+            estado: "pendiente", personaId, puestoId, manual: 0, respondido: null, nota: null,
           });
         } else {
           await abrirTurno(connection, {
-            recorridoId, accion, participanteId: participante.id, personaId, manual: 0,
+            recorridoId, accion, participanteId: participante.id, personaId, puestoId, manual: 0,
           });
         }
       }

@@ -478,6 +478,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `accion` | text | sí | `recorridos.accion` · se va con el | `entrega` · `firma` |
 | `participante_id` | int | sí | `participantes_declarados.id` · impide borrar | — |
 | `persona_id` | int | no | `persons.id` · impide borrar | — |
+| `puesto_id` | int | no | `unit_positions.id` · queda vacia | — |
 | `estado` | text | sí | — | `devuelto` · `entrega` |
 | `manual` | smallint | sí | — | — |
 | `solicitado` | timestamp | sí | — | — |
@@ -514,4 +515,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 309 columnas · 80 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 310 columnas · 81 referencias.** Leídas del catálogo de PostgreSQL.

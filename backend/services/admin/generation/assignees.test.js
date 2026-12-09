@@ -11,7 +11,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { resolverParticipante, resolverPersonasPorCargo } from "./assignees.js";
+import { repararTurnos, resolverConvocados, resolverParticipante, resolverPasoCompleto, resolverPersonasPorCargo } from "./assignees.js";
 
 // El contexto trae CEBOS para los tres tipos retirados: si alguno reviviera, resolvería a alguien
 // y el test lo cazaría por el valor devuelto, no por una excepción.
@@ -230,4 +230,91 @@ test("la jefatura superior no mira cargo ni ambito aunque la fila los trajera", 
   });
   assert.deepEqual(llamadas[0].params, [CONTEXTO.scope_unit_id, 1, 1, 1, 1]);
   assert.doesNotMatch(llamadas[0].sql, /cargo_id/);
+});
+
+// --- Desde qué puesto se convoca (F36.P6.T1) ----------------------------------------------------
+//
+// El turno anota el puesto por el que el participante encontró a la persona, y sólo si fue UNO. Es
+// lo que deja colgar el proceso del puesto correcto cuando la persona ocupa varios.
+
+const conFilas = (filas) => {
+  const llamadas = [];
+  return {
+    llamadas,
+    async query(sql, params) {
+      llamadas.push({ sql: String(sql).replace(/\s+/g, " ").trim(), params });
+      return [filas];
+    },
+  };
+};
+
+test("el cargo y la jefatura superior devuelven a la persona CON el puesto por el que se la encontró", async () => {
+  const fila = [{ person_id: 14, puesto_id: 301, puestos: 1 }];
+  assert.deepEqual(
+    await resolverConvocados(conFilas(fila), { resolverType: "cargo_in_scope", cargoId: CARGO, unitScopeType: "all_units" }, CONTEXTO),
+    [{ personaId: 14, puestoId: 301 }]
+  );
+  const jefatura = conFilas(fila);
+  assert.deepEqual(
+    await resolverConvocados(jefatura, { resolverType: "ancestor_unit_head", relationTypeId: 1, niveles: 1 }, CONTEXTO),
+    [{ personaId: 14, puestoId: 301 }]
+  );
+  // Una fila por persona: el puesto se agrega, no multiplica a la persona.
+  assert.match(jefatura.llamadas[0].sql, /SELECT pa\.person_id, MIN\(up\.id\) AS puesto_id, COUNT\(DISTINCT up\.id\) AS puestos/);
+  assert.match(jefatura.llamadas[0].sql, /GROUP BY pa\.person_id/);
+});
+
+test("si a la persona la encuentran DOS puestos no se elige uno: el turno va sin puesto", async () => {
+  const convocados = await resolverConvocados(
+    conFilas([{ person_id: 14, puesto_id: 301, puestos: 2 }]),
+    { resolverType: "cargo_in_scope", cargoId: CARGO, unitScopeType: "all_units" },
+    CONTEXTO
+  );
+  assert.deepEqual(convocados, [{ personaId: 14, puestoId: null }]);
+});
+
+test("al responsable del entregable y a la persona concreta no se las encuentra por un puesto", async () => {
+  assert.deepEqual(
+    await resolverConvocados(null, { resolverType: "task_assignee" }, CONTEXTO),
+    [{ personaId: CONTEXTO.task_item_assigned_person_id, puestoId: null }]
+  );
+  assert.deepEqual(
+    await resolverConvocados(null, { resolverType: "specific_person", personaId: 77 }, CONTEXTO),
+    [{ personaId: 77, puestoId: null }]
+  );
+});
+
+test("el paso completo lleva el puesto hasta el turno, y el aparcado va sin persona ni puesto", async () => {
+  const paso = { participantes: [{ id: 5, resolverType: "ancestor_unit_head", relationTypeId: 1, niveles: 1 }] };
+  assert.deepEqual(
+    await resolverPasoCompleto(conFilas([{ person_id: 14, puesto_id: 301, puestos: 1 }]), paso, CONTEXTO),
+    [{ participanteId: 5, personaId: 14, puestoId: 301, manual: 0 }]
+  );
+  assert.deepEqual(
+    await resolverPasoCompleto(conFilas([]), paso, CONTEXTO),
+    [{ participanteId: 5, personaId: null, puestoId: null, manual: 1 }]
+  );
+});
+
+test("la reparación pone al día el puesto de un turno que ya era de esa persona, sin reabrirlo", async () => {
+  const escrituras = [];
+  const conexion = {
+    async query(sql, params) {
+      const texto = String(sql).replace(/\s+/g, " ").trim();
+      if (texto.startsWith("SELECT t.id, t.participante_id")) {
+        // Un turno abierto antes de que la columna existiera: de la persona 14, sin puesto.
+        return [[{ id: 900, participante_id: 5, persona_id: 14, puesto_id: null, respondido: null }]];
+      }
+      if (texto.startsWith("WITH RECURSIVE arriba")) return [[{ person_id: 14, puesto_id: 301, puestos: 1 }]];
+      escrituras.push({ sql: texto, params });
+      return [{ insertId: 1 }];
+    },
+  };
+  await repararTurnos(conexion, {
+    recorridoId: 1, accion: "entrega", context: CONTEXTO,
+    pasos: [{ participantes: [{ id: 5, resolverType: "ancestor_unit_head", relationTypeId: 1, niveles: 1 }] }],
+  });
+  assert.equal(escrituras.length, 1, "sólo se anota el puesto: ni se reabre ni se borra");
+  assert.equal(escrituras[0].sql, "UPDATE turnos SET puesto_id = ? WHERE id = ?");
+  assert.deepEqual(escrituras[0].params, [301, 900]);
 });

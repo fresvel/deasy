@@ -201,6 +201,7 @@ export const FK_TABLE_MAP = {
   cargo_id: "cargos",
   signer_user_id: "persons",
   position_id: "unit_positions",
+  puesto_id: "unit_positions",
   assigned_person_id: "persons",
   vacancy_id: "vacancies",
   role_assignment_id: "role_assignments",

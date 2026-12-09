@@ -64,25 +64,43 @@ export const reabrirRecorridoRechazado = async (connection, recorridoId, estadoP
   );
 };
 
-export const abrirTurno = async (connection, { recorridoId, accion, participanteId, personaId, manual = 0 }) => {
+// `puestoId` es DESDE QUE PUESTO se convoca a la persona (F36.P6.T1): lo trae quien resuelve al
+// participante, y va nulo cuando no se la encontro por un puesto unico.
+export const abrirTurno = async (connection, { recorridoId, accion, participanteId, personaId, puestoId = null, manual = 0 }) => {
   const [res] = await connection.query(
-    `INSERT INTO turnos (recorrido_id, accion, participante_id, persona_id, estado, manual)
-     VALUES (?, ?, ?, ?, 'pendiente', ?)`,
-    [recorridoId, accion, participanteId, personaId, manual]
+    `INSERT INTO turnos (recorrido_id, accion, participante_id, persona_id, puesto_id, estado, manual)
+     VALUES (?, ?, ?, ?, ?, 'pendiente', ?)`,
+    [recorridoId, accion, participanteId, personaId, puestoId ?? null, manual]
   );
   return Number(res.insertId);
 };
 
-export const actualizarTurno = async (connection, turnoId, { estado, personaId, manual, respondido, nota }) => {
+// ⚠️ EL PUESTO SIGUE A LA PERSONA. Si la llamada trae persona, el puesto se ESCRIBE --el que venga,
+// o nulo--: conservar el de quien estaba antes seria anotar un puesto que no es del convocado. Sin
+// persona en la llamada (solo estado y fecha, como al firmar) no se toca.
+export const actualizarTurno = async (connection, turnoId, { estado, personaId, puestoId, manual, respondido, nota }) => {
   await connection.query(
     `UPDATE turnos
         SET estado = ?,
             persona_id = COALESCE(?, persona_id),
+            puesto_id = CASE WHEN ?::int = 1 THEN ?::int ELSE puesto_id END,
             manual = COALESCE(?, manual),
             respondido = ?,
             nota_respuesta = COALESCE(?, nota_respuesta)
       WHERE id = ?`,
-    [estado, personaId ?? null, manual ?? null, respondido ?? null, nota ?? null, turnoId]
+    [
+      estado, personaId ?? null, personaId ? 1 : 0, puestoId ?? null,
+      manual ?? null, respondido ?? null, nota ?? null, turnoId,
+    ]
+  );
+};
+
+// Anotar el puesto en un turno que ya es de esa persona. Lo usa la reparacion: un turno abierto
+// antes de que la columna existiera, o cuyo convocado cambio de puesto, se pone al dia sin reabrirlo.
+export const anotarPuestoDelTurno = async (connection, turnoId, puestoId) => {
+  await connection.query(
+    `UPDATE turnos SET puesto_id = ? WHERE id = ?`,
+    [puestoId ?? null, turnoId]
   );
 };
 
@@ -138,8 +156,11 @@ export const reabrirTurnos = async (connection, ids = [], { conservarNota = fals
 export const responderTurno = async (connection, turnoId, { personaId, estado, respondido, nota }) => {
   await connection.query(
     `UPDATE turnos
-        SET persona_id = ?, estado = ?, respondido = ?, nota_respuesta = ?
+        SET persona_id = ?, estado = ?, respondido = ?, nota_respuesta = ?,
+            -- quien responde puede no ser a quien se convoco (el auto-reclamo de un turno aparcado):
+            -- el puesto anotado solo vale mientras la persona sea la misma.
+            puesto_id = CASE WHEN persona_id IS NOT DISTINCT FROM ? THEN puesto_id ELSE NULL END
       WHERE id = ?`,
-    [personaId, estado, respondido, nota, turnoId]
+    [personaId, estado, respondido, nota, personaId, turnoId]
   );
 };

@@ -24,7 +24,7 @@ import {
   accessSubqueryForTaskItem,
 } from "../documents/DeliverableAccessService.js";
 import { hasDownloadableTemplateFile } from "../admin/templates/artifacts.js";
-import { unidadQueConvocaSql } from "./unidadQueConvoca.js";
+import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { relacionDelEntregable } from "./relacionDelEntregable.js";
 
 export const getActiveUserPositions = async (pool, userId) => {
@@ -417,9 +417,11 @@ export const getUserAccessibleTasksForDefinition = async (pool, userId, definiti
              ON pos_conv.id = ctx_conv.position_id
             AND ctx_conv.total_positions = 1
            LEFT JOIN unit_positions ipos_conv ON ipos_conv.id = ti_conv.responsible_position_id
+           LEFT JOIN unit_positions tpos_conv
+         ON ${puestoDelTurnoOnSql({ turno: "tu_conv", alias: "tpos_conv" })}
            WHERE ti_conv.task_id = t.id
              AND tu_conv.persona_id = ?
-             AND ${unidadQueConvocaSql({ participante: "pd_conv", puestoUnico: "pos_conv", puestoDelEntregable: "ipos_conv", tarea: "t" })} = ?
+             AND ${unidadQueConvocaSql({ puestoDelTurno: "tpos_conv", participante: "pd_conv", puestoUnico: "pos_conv", puestoDelEntregable: "ipos_conv", tarea: "t" })} = ?
          )
        )`
     : "";

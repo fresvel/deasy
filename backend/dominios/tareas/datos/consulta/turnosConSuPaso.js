@@ -11,7 +11,7 @@
 // avance como las pantallas: el estado vive en el turno y el ORDEN en el paso.
 export const leerTurnosDelRecorrido = async (connection, recorridoId) => {
   const [filas] = await connection.query(
-    `SELECT t.id, t.participante_id, t.persona_id, t.estado, t.manual,
+    `SELECT t.id, t.participante_id, t.persona_id, t.puesto_id, t.estado, t.manual,
             t.solicitado, t.notificado, t.respondido, t.nota_respuesta,
             pa.orden AS participante_orden, pa.resolver_type, pa.slot,
             p.id AS paso_id, p.orden AS paso_orden, p.code, p.nombre

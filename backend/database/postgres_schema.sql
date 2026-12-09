@@ -4481,6 +4481,14 @@ CREATE TABLE IF NOT EXISTS tareas.turnos (
   accion TEXT CONSTRAINT chk_turnos_accion CHECK (accion IN ('entrega', 'firma')) NOT NULL,
   participante_id INT NOT NULL,
   persona_id INT NULL,
+  -- DESDE QUE PUESTO SE CONVOCO A LA PERSONA (F36.P6.T1). Lo anota quien materializa el turno, y
+  -- solo cuando el participante la encuentra POR UN PUESTO y por uno solo: el cargo en un ambito
+  -- o la jefatura de una unidad superior. Nulo en lo demas --responsable del entregable, persona
+  -- concreta, turno aparcado, o la misma persona hallada por dos puestos--, y entonces la unidad
+  -- se deduce como antes (`services/users/unidadQueConvoca.js`). Es lo que deja colgar el proceso
+  -- del puesto correcto cuando la persona ocupa varios y el paso no declara unidad.
+  -- No es historia: quien lee solo lo cree si la persona SIGUE ocupando ese puesto.
+  puesto_id INT NULL,
   estado TEXT CONSTRAINT chk_turnos_estado
     CHECK (estado IN ('pendiente', 'en_progreso', 'completado', 'rechazado', 'devuelto', 'cancelado')) NOT NULL DEFAULT 'pendiente',
   -- `manual` marca un turno SIN PERSONA RESUELTA, y no es el `selection_mode = manual` que se
@@ -4494,6 +4502,7 @@ CREATE TABLE IF NOT EXISTS tareas.turnos (
   CONSTRAINT fk_turnos_recorrido FOREIGN KEY (recorrido_id, accion) REFERENCES recorridos(id, accion) ON DELETE CASCADE,
   CONSTRAINT fk_turnos_participante FOREIGN KEY (participante_id) REFERENCES participantes_declarados(id),
   CONSTRAINT fk_turnos_persona FOREIGN KEY (persona_id) REFERENCES persons(id),
+  CONSTRAINT fk_turnos_puesto FOREIGN KEY (puesto_id) REFERENCES unit_positions(id) ON DELETE SET NULL,
   CONSTRAINT ck_turnos_devuelto_solo_entrega CHECK (estado <> 'devuelto' OR accion = 'entrega')
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_turnos ON turnos (recorrido_id, participante_id, persona_id);
@@ -5141,7 +5150,8 @@ BEGIN
     -- Con los firmantes en filas bajo CHECK la duda no existe, asi que la guarda se va. Es el efecto
     -- mas concreto de cerrar ese defecto: una regla menos escrita "por si acaso".
     UPDATE turnos tu
-       SET persona_id = NEW.person_id
+       SET persona_id = NEW.person_id,
+           puesto_id = NULL
       FROM participantes_declarados pa, recorridos r, document_versions dv
      WHERE pa.id = tu.participante_id
        AND r.id = tu.recorrido_id

@@ -1416,6 +1416,7 @@ Table "turnos" {
   "accion" text [not null, check: `accion = ANY (ARRAY['entrega'::text, 'firma'::text])`, note: '''DUPLICADA DEL RECORRIDO a proposito: la clave ajena es COMPUESTA `(recorrido_id, accion)`, y eso es lo que impide que un turno diga una accion distinta de la de su recorrido. Lo necesita el CHECK de `devuelto`, que solo es legal en entrega.''']
   "participante_id" int4 [not null]
   "persona_id" int4
+  "puesto_id" int4 [note: '''DESDE QUE PUESTO SE CONVOCO A LA PERSONA. Lo anota quien materializa el turno cuando el participante la encuentra por un puesto y por uno solo (por cargo, o la jefatura de una unidad superior); nulo en lo demas. Es lo que deja colgar el proceso del puesto correcto a quien ocupa varios. Quien lee solo lo cree si la persona sigue ocupando ese puesto.''']
   "estado" text [not null, check: `estado = ANY (ARRAY['pendiente'::text, 'en_progreso'::text, 'completado'::text, 'rechazado'::text, 'devuelto'::text, 'cancelado'::text])`, default: 'pendiente']
   "manual" int2 [not null, default: 0]
   "solicitado" timestamp [not null, default: `CURRENT_TIMESTAMP`]
@@ -1744,6 +1745,7 @@ Ref "fk_terms_term_type":"term_types"."id" <? "terms"."term_type_id"
 Ref "fk_tipos_discapacidad_pais":"paises"."id" <? "tipos_discapacidad"."pais_id"
 Ref "fk_turnos_participante":"participantes_declarados"."id" <? "turnos"."participante_id"
 Ref "fk_turnos_persona":"persons"."id" ?<? "turnos"."persona_id"
+Ref "fk_turnos_puesto":"unit_positions"."id" ?<? "turnos"."puesto_id" [delete: set null]
 Ref "fk_turnos_recorrido":"recorridos".("id", "accion") <? "turnos".("recorrido_id", "accion") [delete: cascade]
 Ref "fk_tvk_canal":"canales_mensajeria"."id" ?<? "telefono_verification_keys"."canal_id"
 Ref "fk_tvk_telefono":"telefonos"."id" <? "telefono_verification_keys"."telefono_id" [delete: cascade]

@@ -8,7 +8,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { unidadQueConvocaSql } from "./unidadQueConvoca.js";
+import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { getUserOperationalProcessRows } from "./UserMenuService.js";
 import { getUserAccessibleTasksForDefinition } from "./UserWorkspaceRepository.js";
 
@@ -24,10 +24,21 @@ const conexionFalsa = () => {
 };
 const huecos = (sql) => (sql.match(/\?/g) || []).length;
 
-test("la unidad se deduce de lo más firme a lo más laxo: paso, puesto único, puesto del entregable, tarea", () => {
+test("la unidad se deduce de lo más firme a lo más laxo: puesto del turno, paso, puesto único, puesto del entregable, tarea", () => {
   assert.equal(
-    unidadQueConvocaSql({ participante: "a", puestoUnico: "b", puestoDelEntregable: "c", tarea: "d" }),
-    "COALESCE(a.unit_id, b.unit_id, c.unit_id, d.scope_unit_id)"
+    unidadQueConvocaSql({ puestoDelTurno: "z", participante: "a", puestoUnico: "b", puestoDelEntregable: "c", tarea: "d" }),
+    "COALESCE(z.unit_id, a.unit_id, b.unit_id, c.unit_id, d.scope_unit_id)"
+  );
+});
+
+// F36.P6.T1. El puesto que el turno anota sólo se cree mientras su persona lo siga ocupando: el
+// turno puede seguir abierto después de que deje el puesto, y entonces mandan los escalones de abajo.
+test("el puesto del turno sólo cuenta si la persona del turno lo ocupa hoy", () => {
+  const condicion = puestoDelTurnoOnSql({ turno: "tu", alias: "tp" }).replace(/\s+/g, " ");
+  assert.equal(
+    condicion,
+    "tp.id = tu.puesto_id AND EXISTS ( SELECT 1 FROM position_assignments tp_pa " +
+    "WHERE tp_pa.position_id = tu.puesto_id AND tp_pa.person_id = tu.persona_id AND tp_pa.is_current = 1 )"
   );
 });
 
@@ -36,11 +47,16 @@ test("el menú cuelga el proceso con esa expresión, en la rama de entrega y en 
   await getUserOperationalProcessRows(c, 14);
   const { sql } = c.llamadas[0];
   assert.ok(sql.includes(
-    "COALESCE(pr.unit_id, fill_assignee_position.unit_id, item_position.unit_id, t.scope_unit_id) AS source_unit_id"
+    "COALESCE(fill_turno_position.unit_id, pr.unit_id, fill_assignee_position.unit_id, item_position.unit_id, t.scope_unit_id) AS source_unit_id"
   ));
   assert.ok(sql.includes(
-    "COALESCE(spr.unit_id, signature_assignee_position.unit_id, item_position.unit_id, t.scope_unit_id) AS source_unit_id"
+    "COALESCE(signature_turno_position.unit_id, spr.unit_id, signature_assignee_position.unit_id, item_position.unit_id, t.scope_unit_id) AS source_unit_id"
   ));
+  // Y el puesto exacto: el que el turno anota manda sobre «el único que ocupa».
+  assert.ok(sql.includes("COALESCE(fill_turno_position.id, fill_assignee_position.id) AS source_position_id"));
+  assert.ok(sql.includes("COALESCE(signature_turno_position.id, signature_assignee_position.id) AS source_position_id"));
+  assert.ok(sql.includes("LEFT JOIN unit_positions fill_turno_position ON fill_turno_position.id = fr.puesto_id AND EXISTS"));
+  assert.ok(sql.includes("LEFT JOIN unit_positions signature_turno_position ON signature_turno_position.id = sr.puesto_id AND EXISTS"));
 });
 
 test("el panel sin unidad no filtra por unidad", async () => {
@@ -60,8 +76,9 @@ test("el panel con unidad trae las tareas de la unidad Y las de otra unidad con 
   assert.match(sql, /AND \( t\.scope_unit_id = \? OR EXISTS \( SELECT 1 FROM turnos tu_conv /);
   // La misma expresión que el menú, con los alias de esta consulta.
   assert.ok(sql.includes(
-    "COALESCE(pd_conv.unit_id, pos_conv.unit_id, ipos_conv.unit_id, t.scope_unit_id) = ?"
+    "COALESCE(tpos_conv.unit_id, pd_conv.unit_id, pos_conv.unit_id, ipos_conv.unit_id, t.scope_unit_id) = ?"
   ));
+  assert.ok(sql.includes("LEFT JOIN unit_positions tpos_conv ON tpos_conv.id = tu_conv.puesto_id AND EXISTS"));
   // El puesto del convocado sólo cuenta si hoy ocupa UNO, como en el menú.
   assert.ok(sql.includes("AND ctx_conv.total_positions = 1"));
   assert.deepEqual(params, [2, 7, 14, 7, 14, 14, 14, 14, 14, 14, 14]);

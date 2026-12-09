@@ -16,7 +16,7 @@
 
 import HttpError from "../../errors/HttpError.js";
 import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
-import { unidadQueConvocaSql } from "./unidadQueConvoca.js";
+import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { getUserAccessibleTasksForDefinition, getUserDefinitionsWithDeliverables } from "./UserWorkspaceRepository.js";
 
 // -------------------------------------------------------------------------------------------
@@ -157,11 +157,12 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
          pdv.linea_id,
          lin.nombre AS linea_nombre,
          pdv.definition_version,
-         fill_assignee_position.id AS source_position_id,
+         -- El puesto que el turno anota manda sobre el «puesto unico»: es desde donde se la convoco.
+         COALESCE(fill_turno_position.id, fill_assignee_position.id) AS source_position_id,
          -- fill_position se fue con position_id, que murio en la fase 4 del frente 24: su unico
          -- lector era el resolutor "position", que no es un valor legal.
-         COALESCE(pr.cargo_id, fill_assignee_position.cargo_id, item_position.cargo_id) AS source_cargo_id,
-         ${unidadQueConvocaSql({ participante: "pr", puestoUnico: "fill_assignee_position", puestoDelEntregable: "item_position", tarea: "t" })} AS source_unit_id,
+         COALESCE(fill_turno_position.cargo_id, pr.cargo_id, fill_assignee_position.cargo_id, item_position.cargo_id) AS source_cargo_id,
+         ${unidadQueConvocaSql({ puestoDelTurno: "fill_turno_position", participante: "pr", puestoUnico: "fill_assignee_position", puestoDelEntregable: "item_position", tarea: "t" })} AS source_unit_id,
          COALESCE(fill_unit.unit_type_id, fill_assignee_unit.unit_type_id, item_unit.unit_type_id, task_unit.unit_type_id) AS source_unit_type_id
        FROM turnos fr
        INNER JOIN recorridos dff ON dff.id = fr.recorrido_id AND dff.accion = 'entrega'
@@ -189,6 +190,8 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
        LEFT JOIN unit_positions fill_assignee_position
          ON fill_assignee_position.id = fill_assignee_ctx.position_id
         AND fill_assignee_ctx.total_positions = 1
+       LEFT JOIN unit_positions fill_turno_position
+         ON ${puestoDelTurnoOnSql({ turno: "fr", alias: "fill_turno_position" })}
        LEFT JOIN units fill_unit ON fill_unit.id = pr.unit_id
        LEFT JOIN units fill_assignee_unit ON fill_assignee_unit.id = fill_assignee_position.unit_id
        LEFT JOIN unit_positions item_position ON item_position.id = ti.responsible_position_id
@@ -219,12 +222,12 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
          pdv.linea_id,
          lin.nombre AS linea_nombre,
          pdv.definition_version,
-         signature_assignee_position.id AS source_position_id,
+         COALESCE(signature_turno_position.id, signature_assignee_position.id) AS source_position_id,
          -- signature_position se fue con position_id, que murio en la fase 4 del frente 24: su unico
          -- lector era el resolutor "position", que no es un valor legal. Mismo recorte que el lado
          -- de entrega hizo en el paso 3a, y por el mismo motivo.
-         COALESCE(spr.cargo_id, signature_assignee_position.cargo_id, item_position.cargo_id) AS source_cargo_id,
-         ${unidadQueConvocaSql({ participante: "spr", puestoUnico: "signature_assignee_position", puestoDelEntregable: "item_position", tarea: "t" })} AS source_unit_id,
+         COALESCE(signature_turno_position.cargo_id, spr.cargo_id, signature_assignee_position.cargo_id, item_position.cargo_id) AS source_cargo_id,
+         ${unidadQueConvocaSql({ puestoDelTurno: "signature_turno_position", participante: "spr", puestoUnico: "signature_assignee_position", puestoDelEntregable: "item_position", tarea: "t" })} AS source_unit_id,
          COALESCE(signature_unit.unit_type_id, signature_assignee_unit.unit_type_id, item_unit.unit_type_id, task_unit.unit_type_id) AS source_unit_type_id
        FROM turnos sr
        INNER JOIN recorridos sfi ON sfi.id = sr.recorrido_id AND sfi.accion = 'firma'
@@ -252,6 +255,8 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
        LEFT JOIN unit_positions signature_assignee_position
          ON signature_assignee_position.id = signature_assignee_ctx.position_id
         AND signature_assignee_ctx.total_positions = 1
+       LEFT JOIN unit_positions signature_turno_position
+         ON ${puestoDelTurnoOnSql({ turno: "sr", alias: "signature_turno_position" })}
        LEFT JOIN units signature_unit ON signature_unit.id = spr.unit_id
        LEFT JOIN units signature_assignee_unit ON signature_assignee_unit.id = signature_assignee_position.unit_id
        LEFT JOIN unit_positions item_position ON item_position.id = ti.responsible_position_id

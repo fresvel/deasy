@@ -142,7 +142,8 @@ persona lo encuentra en el menú **bajo su propia unidad**, no bajo la de la tar
 «Mis procesos» (`/home/procesos`) el panel se pide sin unidad, y el carril «por unidad» es el del
 puesto responsable del entregable.
 
-La unidad desde la que se convoca un turno se deduce, de lo más firme a lo más laxo: la unidad que el
+La unidad desde la que se convoca un turno se deduce, de lo más firme a lo más laxo: la del puesto
+desde el que se convocó a la persona, que el turno anota (`turnos.puesto_id`), la unidad que el
 paso declara (`participantes_declarados.unit_id`), la del puesto del convocado si hoy ocupa uno
 solo, la del puesto responsable del entregable y, al final, la de la tarea (`tasks.scope_unit_id`).
 El menú cuelga el proceso de esa unidad, y el panel, cuando la pantalla le pide una unidad, devuelve
@@ -152,9 +153,14 @@ desde ella. Las dos consultas componen la misma expresión (`services/users/unid
 - **No amplía lo que se ve.** Pedir el panel con una unidad devuelve siempre un subconjunto de lo
   que devuelve sin ella, y de cada tarea sólo viajan los entregables en los que la persona
   participa. La jefatura convocada para un entregable de la tarea no recibe los demás.
-- **Varios puestos y un paso sin unidad.** El turno no guarda desde qué puesto se convocó a la
-  persona. Quien ocupa varios puestos y es convocado como jefatura superior ve el proceso colgado
-  como si fuera de la unidad del entregable, y sólo si ahí tiene un puesto con ese cargo.
+- **Varios puestos y un paso sin unidad.** El turno anota desde qué puesto se convocó a la persona
+  (`turnos.puesto_id`), así que quien ocupa varios puestos y es convocado como jefatura superior ve
+  el proceso bajo su puesto de jefatura y no bajo los demás. Lo escribe quien materializa el turno,
+  y sólo cuando el participante encuentra a la persona por un puesto y por uno solo: «por cargo» y
+  «la jefatura de una unidad superior». Va vacío para el responsable del entregable, para la persona
+  concreta, para el turno aparcado y cuando a la misma persona la encuentran dos puestos (no se
+  elige uno); entonces rigen los escalones siguientes. El dato sólo se cree mientras la persona siga
+  ocupando ese puesto, y se borra si el turno cambia de persona.
 
 :::note[Antes el panel venía vacío]
 El panel filtraba por la unidad de la tarea y el menú colgaba por la del convocado. Coinciden
@@ -285,6 +291,7 @@ erDiagram
     text accion "CHECK: entrega, firma"
     int participante_id FK "de que declaracion salio"
     int persona_id FK
+    int puesto_id FK "desde que puesto se la convoco"
     text estado "CHECK: 6 valores"
     smallint manual
     timestamp solicitado
