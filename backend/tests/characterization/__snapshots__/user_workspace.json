@@ -621,6 +621,7 @@
             "pasos_firma": [
               {
                 "code": "firma_1",
+                "firmantes": "Administrador Principal",
                 "id": "<normalized>",
                 "name": "Firma 1",
                 "signer_count": 1,
@@ -721,6 +722,7 @@
               "attachments": [],
               "bandeja": "encargo",
               "created_by_person_id": "<normalized>",
+              "created_by_person_name": "Usuario Prueba",
               "document": {
                 "actions": {
                   "can_download_template": false,
@@ -793,6 +795,7 @@
                   "pasos_firma": [
                     {
                       "code": "firma_1",
+                      "firmantes": "Administrador Principal",
                       "id": "<normalized>",
                       "name": "Firma 1",
                       "signer_count": 1,
@@ -916,6 +919,7 @@
                     "pasos_firma": [
                       {
                         "code": "firma_1",
+                        "firmantes": "Administrador Principal",
                         "id": "<normalized>",
                         "name": "Firma 1",
                         "signer_count": 1,
@@ -995,6 +999,7 @@
               "serie_posicion": null,
               "serie_total": null,
               "sort_order": 1,
+              "source_task_item_id": "<normalized>",
               "start_date": "<normalized>",
               "target_unit_id": "<normalized>",
               "target_unit_label": "Carrera de Tecnologías de la Información",
@@ -1031,6 +1036,7 @@
                 "pasos_firma": [
                   {
                     "code": "firma_1",
+                    "firmantes": "Administrador Principal",
                     "id": "<normalized>",
                     "name": "Firma 1",
                     "signer_count": 1,
