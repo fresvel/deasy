@@ -140,14 +140,7 @@
   "menu_usuario": {
     "status": 200,
     "body": {
-      "con_entregables": [
-        {
-          "name": "Proceso por defecto",
-          "process_definition_id": "<normalized>",
-          "process_id": "<normalized>",
-          "slug": "default"
-        }
-      ],
+      "con_entregables": [],
       "consolidated": [
         {
           "id": "<normalized>",
@@ -161,6 +154,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Docentes de Tecnologías de la Información",
               "name": "Actas de reunión de área",
+              "permanente": false,
               "process_definition_id": "<normalized>",
               "slug": "actas-de-area",
               "unit_id": "<normalized>"
@@ -172,6 +166,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Memorando",
               "name": "Memorando",
+              "permanente": true,
               "process_definition_id": "<normalized>",
               "slug": "memorando",
               "unit_id": "<normalized>"
@@ -194,6 +189,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Proceso por defecto",
               "name": "Proceso por defecto",
+              "permanente": true,
               "process_definition_id": "<normalized>",
               "slug": "default",
               "unit_id": "<normalized>"
@@ -221,6 +217,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Docentes de Tecnologías de la Información",
                       "name": "Actas de reunión de área",
+                      "permanente": false,
                       "process_definition_id": "<normalized>",
                       "slug": "actas-de-area",
                       "unit_id": "<normalized>"
@@ -232,6 +229,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Memorando",
                       "name": "Memorando",
+                      "permanente": true,
                       "process_definition_id": "<normalized>",
                       "slug": "memorando",
                       "unit_id": "<normalized>"
@@ -254,6 +252,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Proceso por defecto",
                       "name": "Proceso por defecto",
+                      "permanente": true,
                       "process_definition_id": "<normalized>",
                       "slug": "default",
                       "unit_id": "<normalized>"
@@ -284,6 +283,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Docentes de Tecnologías de la Información",
                   "name": "Actas de reunión de área",
+                  "permanente": false,
                   "process_definition_id": "<normalized>",
                   "slug": "actas-de-area",
                   "unit_id": "<normalized>"
@@ -295,6 +295,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Memorando",
                   "name": "Memorando",
+                  "permanente": true,
                   "process_definition_id": "<normalized>",
                   "slug": "memorando",
                   "unit_id": "<normalized>"
@@ -317,6 +318,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Proceso por defecto",
                   "name": "Proceso por defecto",
+                  "permanente": true,
                   "process_definition_id": "<normalized>",
                   "slug": "default",
                   "unit_id": "<normalized>"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarTablero, origenDe, relacionDe, relacionInicial, tareasDeLosPaneles } from './tableroMisProcesos.js';
+import { armarTablero, origenDe, procesosDelTablero, relacionDe, relacionInicial, tareasDeLosPaneles } from './tableroMisProcesos.js';
 import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
 
 const entregable = (id, item) => ({ key: `t-${id}`, task: { id: 1 }, item: { id, ...item } });
@@ -144,5 +144,24 @@ describe('tareasDeLosPaneles', () => {
   it('sin paneles o sin tareas, nada', () => {
     expect(tareasDeLosPaneles()).toEqual([]);
     expect(tareasDeLosPaneles([{ definitionId: 1, panel: null }])).toEqual([]);
+  });
+});
+
+describe('procesosDelTablero', () => {
+  const informe = { id: 2, process_definition_id: 20, name: 'Informe', permanente: false };
+  const memorando = { id: 3, process_definition_id: 30, name: 'Memorando', permanente: true };
+  const actas = { process_id: 4, process_definition_id: 40, name: 'Actas' };
+
+  it('lo que el servidor marca como permanente no se carga en el tablero', () => {
+    expect(procesosDelTablero([informe, memorando], [actas])).toEqual([informe, actas]);
+  });
+
+  it('una configuración que llega por el menú y por sus entregables se carga una vez', () => {
+    expect(procesosDelTablero([informe, informe], [{ ...informe, name: 'otra copia' }])).toEqual([informe]);
+  });
+
+  it('sin nada que cargar devuelve una lista vacía', () => {
+    expect(procesosDelTablero()).toEqual([]);
+    expect(procesosDelTablero([memorando], [])).toEqual([]);
   });
 });

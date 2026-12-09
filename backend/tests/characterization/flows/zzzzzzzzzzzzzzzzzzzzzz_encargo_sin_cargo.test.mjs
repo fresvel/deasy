@@ -9,8 +9,9 @@
 // golden la recorría: el gestor del fixture no ocupa puesto y ninguna suite le pedía su panel.
 //
 // ── Qué fija ───────────────────────────────────────────────────────────────────────────────
-//  1. A quien no tiene puesto, el menú le anuncia el proceso del encargo y el panel se lo abre,
-//     con el entregable dentro como encargo recibido.
+//  1. A quien no tiene puesto, el panel del proceso del encargo se le abre, con el entregable
+//     dentro como encargo recibido. (El menú ya no lo anuncia al tablero: el encargo libre es de
+//     un proceso permanente, F36.P3.T3.)
 //  2. Lo recorre entero: lo inicia, sube su archivo y lo entrega.
 //  3. Quien no tiene relación con el encargo sigue fuera: 404 al leerlo y 403 al operar su turno.
 //
@@ -88,14 +89,17 @@ test("sin cargo · alguien con cargo le encarga algo al gestor", async () => {
   assert.ok(estado.itemId && estado.definitionId, "deben devolverse el entregable y su configuración");
 });
 
-test("sin cargo · el menú le anuncia el proceso del encargo aunque no tenga unidades", async () => {
+test("sin cargo · el menú responde sin unidades y no lleva el encargo libre al tablero", async () => {
+  // El encargo libre vive en el «Proceso por defecto», que es permanente: desde F36.P3.T3 lo
+  // permanente no va en `con_entregables` (D-48). Que el menú anuncie a quien no tiene puesto un
+  // proceso PERIÓDICO donde ya tiene entregables lo fija el unitario de `buildUserMenu`.
   assert.ok(estado.definitionId, "depende del paso anterior");
   const res = await get(`/users/${GESTOR}/menu`, { token: await tokenFor("gestor") });
   assert.equal(res.status, 200);
   assert.deepEqual(res.body?.units, [], "sin puesto no hay unidades en el menú");
   assert.ok(
-    (res.body?.con_entregables || []).some((p) => Number(p.process_definition_id) === estado.definitionId),
-    "🔴 el menú no anuncia el proceso del encargo: el tablero de «Mis procesos» no cargará nada"
+    !(res.body?.con_entregables || []).some((p) => Number(p.process_definition_id) === estado.definitionId),
+    "🔴 lo de un proceso permanente volvió al tablero de «Mis procesos»"
   );
 });
 

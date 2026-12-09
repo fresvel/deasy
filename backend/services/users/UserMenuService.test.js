@@ -279,3 +279,18 @@ test("sin puesto y sin una tarea que ver, con_entregables sigue vacío", async (
   const menu = await buildUserMenu(makePool({ conEntregables, tareasVisibles: [] }), 7);
   assert.deepEqual(menu.con_entregables, []);
 });
+
+// F36.P3.T3 (D-48): lo permanente no va al tablero de «Mis procesos». El menú lo sigue listando
+// —de él saldrá su página— y lo marca; quien arma el tablero se salta lo marcado.
+test("cada proceso del menú dice si es permanente, venga por regla o por un paso abierto", async () => {
+  const menu = await buildUserMenu(
+    makePool({
+      positions: [position()],
+      rules: [rule({ es_permanente: true }), rule({ process_id: 2, process_definition_id: 701, process_name: "Informe", es_permanente: false })],
+      operational: [operationalRow({ process_id: 3, process_definition_id: 702, process_name: "Memorando", source_cargo_id: 20, es_permanente: true })],
+    }),
+    7
+  );
+  const porDefinicion = new Map(menu.consolidated.flatMap((cargo) => cargo.processes).map((p) => [p.process_definition_id, p.permanente]));
+  assert.deepEqual([...porDefinicion].sort(), [[700, true], [701, false], [702, true]]);
+});

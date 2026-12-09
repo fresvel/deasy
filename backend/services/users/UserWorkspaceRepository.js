@@ -599,7 +599,7 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
   }));
 };
 
-// LAS CONFIGURACIONES EN LAS QUE LA PERSONA YA TIENE ENTREGABLES, con el predicado de participacion
+// LAS CONFIGURACIONES PERIODICAS EN LAS QUE LA PERSONA YA TIENE ENTREGABLES, con el predicado de participacion
 // en el entregable. ⚠️ Es MAS ANCHO que el del panel, que ademas exige ver la tarea: por eso el menu
 // filtra el resultado con `getUserAccessibleTasksForDefinition` antes de anunciarlo. «Mis procesos» carga el panel de cada una para armar su tablero, y
 // no puede fiarse sólo del menu: el menu contesta «que procesos alcanzan hoy a tus puestos», y un
@@ -618,6 +618,10 @@ export const getUserDefinitionsWithDeliverables = async (pool, userId) => {
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      WHERE pdv.status = 'active'
+       -- SOLO LO PERIODICO (D-48, F36.P3.T3): esta lista alimenta el tablero de «Mis procesos», y
+       -- lo de un proceso permanente (memorandos, sesiones, el encargo libre del Proceso por
+       -- defecto) no va en el: tendra su pagina. Se pregunta al PROCESO, no al modo del vinculo.
+       AND NOT proceso_es_permanente(p.id)
        AND EXISTS (
          SELECT 1
          FROM (${accessSubqueryCorrelated("ti")}) participantes

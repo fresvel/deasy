@@ -690,7 +690,7 @@ import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables.vue';
 import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
-import { armarTablero, CARRILES, COLUMNAS, RELACIONES, relacionInicial, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
+import { armarTablero, CARRILES, COLUMNAS, procesosDelTablero, RELACIONES, relacionInicial, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
 import { useFlowBuilder } from '@/modules/home/composables/useFlowBuilder.js';
@@ -1066,19 +1066,13 @@ const unitsPanelData = computed(() => {
 });
 
 // LOS PROCESOS QUE CARGA EL TABLERO: los de todos los cargos y unidades de la persona, más los que
-// ya tienen entregables suyos aunque el menú no los liste (`con_entregables`). Se cargan todos de una
-// vez; el filtro de unidad y el de cargo actúan después, sobre los entregables. El nombre se conserva
-// porque useProcessPanels lo lee para cargar y refrescar.
-const consolidatedCargoProcesses = computed(() => {
-  const porDefinicion = new Map();
-  const anadir = (process) => {
-    const key = String(process?.process_definition_id || process?.id || '');
-    if (key && !porDefinicion.has(key)) porDefinicion.set(key, process);
-  };
-  unitsPanelData.value.forEach((unit) => unit.processes.forEach(anadir));
-  procesosConEntregables.value.forEach(anadir);
-  return Array.from(porDefinicion.values());
-});
+// ya tienen entregables suyos aunque el menú no los liste (`con_entregables`), sin los permanentes
+// (procesosDelTablero). Se cargan todos de una vez; el filtro de unidad y el de cargo actúan después,
+// sobre los entregables. El nombre se conserva porque useProcessPanels lo lee para cargar y refrescar.
+const consolidatedCargoProcesses = computed(() => procesosDelTablero(
+  unitsPanelData.value.flatMap((unit) => unit.processes),
+  procesosConEntregables.value,
+));
 
 const homeUnitCount = computed(() => {
   const unitMap = new Map();

@@ -101,6 +101,13 @@ todos sus procesos, unidades y cargos. La pinta `HomeView`, porque las acciones 
    con que existiera cualquier turno de firma para quedarse en «En firma», también al terminar.
    Cada tarjeta dice debajo del nombre de qué proceso es y, si no es tuya, de quién (F25.P12.T7).
 
+**El tablero es de lo periódico** (D-48). Lo de un proceso permanente —un memorando, una sesión, el
+encargo libre que vive en el «Proceso por defecto»— no sale en él ni cuenta en sus pestañas: tendrá
+su página. Qué es permanente lo decide el servidor con `proceso_es_permanente(proceso)`, por el tipo
+de periodo del proceso y no por el modo de emisión: el menú marca cada proceso (`permanente`) y deja
+los permanentes fuera de `con_entregables`, y el tablero no pide el panel de los marcados
+(`procesosDelTablero`). El panel de un proceso permanente sigue respondiendo a quien lo pida.
+
 Qué procesos carga el tablero es la unión de los del menú (`/users/:id/menu`, por las reglas de
 `lineas`) y de `con_entregables`, la lista que el mismo menú devuelve con los procesos donde la
 persona ya tiene un entregable y cuyo panel puede abrir (una tarea que pueda ver). Tener un puesto

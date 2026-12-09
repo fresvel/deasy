@@ -180,3 +180,17 @@ export const relacionInicial = (pedida, pendientesPorRelacion = {}, hayEntregabl
   const conAlgo = RELACIONES.find((r) => hayEntregables(r.clave));
   return conAlgo ? conAlgo.clave : RELACION_POR_DEFECTO;
 };
+
+/* LOS PROCESOS CUYO PANEL CARGA EL TABLERO (F36.P3.T3, D-48): los que el menú reparte a los puestos de
+   la persona más los que ya tienen entregables suyos (`con_entregables`), uno por configuración. Lo
+   de un proceso permanente —memorandos, sesiones, el encargo libre— no va aquí: tiene su página. Qué
+   es permanente lo dice el servidor (`permanente`, del tipo de periodo del proceso); aquí no se
+   deduce de nada. `con_entregables` ya llega sin ellos. */
+export const procesosDelTablero = (delMenu = [], conEntregables = []) => {
+  const porDefinicion = new Map();
+  [...delMenu, ...conEntregables].forEach((proceso) => {
+    const clave = String(proceso?.process_definition_id || proceso?.id || '');
+    if (clave && !proceso.permanente && !porDefinicion.has(clave)) porDefinicion.set(clave, proceso);
+  });
+  return Array.from(porDefinicion.values());
+};

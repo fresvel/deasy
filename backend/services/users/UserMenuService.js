@@ -93,7 +93,11 @@ const getProcessTargetRuleRows = async (pool) => {
        lin.unit_type_id    AS linea_unit_type_id,
        lin.unit_naturaleza AS linea_unit_naturaleza,
        lin.cargo_id        AS linea_cargo_id,
-       lin.recipient_policy
+       lin.recipient_policy,
+       -- LO PERMANENTE NO VA AL TABLERO de «Mis procesos» (D-48, F36.P3.T3). Lo decide el tipo de
+       -- periodo del PROCESO, con la unica funcion que lo pregunta; el menu lo sigue listando,
+       -- marcado, porque su pagina (/home/bandejas) sale de aqui.
+       proceso_es_permanente(p.id) AS es_permanente
      -- EL ORDEN DE LOS DOS JOIN CAMBIO CON P22, y no es estetico: antes el proceso se enganchaba
      -- por la columna process_id de la configuracion, asi que lineas podia unirse DESPUES. Con la
      -- copia fuera el enganche es lin.process_id, y un ON no puede nombrar una tabla que se une mas
@@ -140,6 +144,7 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
        operational.linea_id,
        operational.linea_nombre,
        operational.definition_version,
+       proceso_es_permanente(operational.process_id) AS es_permanente,
        operational.source_position_id,
        operational.source_cargo_id,
        operational.source_unit_id,
@@ -462,6 +467,7 @@ const attachRuleProcesses = ({ positions, processRuleRows, indexes, seenByUnitCa
         linea_id: row.linea_id,
         linea_nombre: row.linea_nombre,
         definition_version: row.definition_version,
+        permanente: !!row.es_permanente,
         access_source: "process"
       };
 
@@ -496,6 +502,7 @@ const attachOperationalProcesses = ({ positions, operationalProcessRows, indexes
         linea_id: row.linea_id,
         linea_nombre: row.linea_nombre,
         definition_version: row.definition_version,
+        permanente: !!row.es_permanente,
         access_source: "flow"
       };
 
