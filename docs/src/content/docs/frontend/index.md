@@ -204,6 +204,25 @@ una línea de datos (F36.P5.T2):
   lee de `actions.can_return` y `actions.can_reject`, que manda el servidor (D-56, ver
   [quién devuelve y quién rechaza](/modelo/flujo-de-entrega/#quién-devuelve-y-quién-rechaza)).
 
+- **Lo que hace distinto su naturaleza** (F36.P5.T8), en un bloque bajo «Qué te toca», con filas de
+  imagen de 40 px y texto en dos líneas (`DeliverableNaturaleza`, armado por
+  `naturalezaDelEntregable.js`). Qué es cada entregable no lo decide la pantalla: lo marca el
+  servidor (D-48, D-54, D-55).
+  - **Una de varias entregas** (emisión múltiple, en el tablero; p. ej. «Requerimiento docente»): la
+    marca de «una de varias», «Entrega n de m de la misma obligación» y una fila por cada hermana
+    —las otras entregas de la misma tarea y vínculo que la persona ve, que son las que trajo su
+    panel—, con la imagen y el nombre de su columna, su «n de m» y, si no es suya, de quién. El botón
+    de la fila abre su detalle. «n de m» lo cuenta el servidor sobre toda la serie
+    (`serie_posicion`, `serie_total`), así que puede haber más entregas que hermanas listadas.
+  - **Encargo** (`encargo_origen`): «Encargo libre» o «De una tarea de «proceso»», y «De: … · Para:
+    …» (quien lo creó, `created_by_person_name`, y quien elabora, los pasos de entrega). Si salió de
+    una tarjeta y ésta está cargada (`source_task_item_id`), un botón abre su detalle.
+  - **Lo de un proceso permanente** (memorando, oficio; `bandeja` sin `encargo_origen`): «De: … ·
+    Para: …» y el recorrido en una línea, «Elabora … → firma …». Quién firma es el firmante
+    declarado en el paso (`firmantes` de `pasos_firma`: la persona o el cargo) o, si se resuelve al
+    abrir el turno, el nombre del paso.
+  - **Una emisión única** no lleva bloque.
+
 Tiene cuatro pestañas: **General**, **Recorrido**, **Anexos** e **Historial** (F36.P5.T6), y abre
 siempre en General.
 

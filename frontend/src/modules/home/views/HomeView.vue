@@ -316,6 +316,10 @@
               </div>
             </section>
 
+            <!-- LO QUE HACE DISTINTO SU NATURALEZA (F36.P5.T8): la serie, el origen del encargo o el
+                 envío y el recorrido de lo permanente. Una emisión única no lleva bloque. -->
+            <DeliverableNaturaleza v-if="naturalezaDelDetalle" :naturaleza="naturalezaDelDetalle" @abrir="abrirOtroDetalle" />
+
             <section v-if="getDeliverableSubject(deliverableWorkspaceSubject).instructions" class="deasy-card p-4">
               <h3 class="deasy-title deasy-title--section">Instrucciones</h3>
               <p class="m-0 mt-3 whitespace-pre-line border-t border-line pt-3 text-sm text-body">{{ getDeliverableSubject(deliverableWorkspaceSubject).instructions }}</p>
@@ -662,6 +666,8 @@ import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables
 import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
 import BandejasPanel from '@/modules/home/components/BandejasPanel.vue';
 import ObligacionesMultiples from '@/modules/home/components/ObligacionesMultiples.vue';
+import DeliverableNaturaleza from '@/modules/home/components/DeliverableNaturaleza.vue';
+import { naturalezaDelEntregable } from '@/modules/home/composables/naturalezaDelEntregable.js';
 import { filasDeObligaciones, obligacionesSinEntregas } from '@/modules/home/composables/obligacionesMultiples.js';
 import {
   accionesDeCrear, armarBandeja, bandejaDeClave, entregablesDeLaBandeja, LADOS, ladoInicial,
@@ -1520,19 +1526,31 @@ const filteredProcessTasks = computed(() => aggregatedProcessTasks.value.filter(
 
 const { isDeliverableCollapsed, toggleDeliverableCard } = useDeliverableCollapse();
 
+const entregablesDe = (tasks) => tasks.flatMap((task) =>
+  (task.items || []).map((item) => ({
+    key: `${task.id}-${item.id}`,
+    task,
+    item,
+    processDefinitionId: task.__processDefinitionId || null,
+    processName: task.__processName || '',
+  }))
+);
+
 // EL TABLERO DE «MIS PROCESOS». Toma las tareas ya filtradas por año y no quita lo terminado: tiene
 // su columna. Lo demás —relación, unidad, cargo, columnas y carriles— lo decide armarTablero.
-const entregablesDelTablero = computed(() =>
-  filteredProcessTasks.value.flatMap((task) =>
-    (task.items || []).map((item) => ({
-      key: `${task.id}-${item.id}`,
-      task,
-      item,
-      processDefinitionId: task.__processDefinitionId || null,
-      processName: task.__processName || '',
-    }))
-  )
-);
+const entregablesDelTablero = computed(() => entregablesDe(filteredProcessTasks.value));
+
+// EL DETALLE SEGÚN SU NATURALEZA (F36.P5.T8). Las hermanas y la tarjeta de origen se buscan en
+// TODO lo cargado, sin el filtro de año: el detalle no depende de lo que el tablero enseña.
+const entregablesCargados = computed(() => entregablesDe(aggregatedProcessTasks.value));
+const naturalezaDelDetalle = computed(() => {
+  const itemId = deliverableWorkspaceSubject.value?.itemId;
+  const propio = itemId ? entregablesCargados.value.find((entregable) => Number(entregable.item?.id) === Number(itemId)) : null;
+  return propio
+    ? naturalezaDelEntregable(propio.item, { yo: currentUserId.value, entregables: entregablesCargados.value, estadoDe: getDeliverableCardState })
+    : null;
+});
+const abrirOtroDetalle = (entregable) => openDeliverableWorkspaceModal(getDeliverableWorkspacePayload(entregable));
 
 // LA BANDEJA ABIERTA: de los entregables cargados, los que el servidor marcó para ella, repartidos
 // por lado y por estado. La de «Encargo» lleva el origen a la vista, en carriles (bandejas.js).

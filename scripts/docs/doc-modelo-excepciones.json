@@ -1273,6 +1273,30 @@
       "paginas": [
         "frontend/index.md"
       ]
+    },
+    "serie_posicion": {
+      "motivo": "DETALLE POR NATURALEZA (2026-12-09, F36.P5.T8) · NO ES COLUMNA: es la clave que el panel escribe en cada entregable de emision multiple con su lugar en la serie (misma tarea y vinculo; `getTaskItemsForTaskIds`, `services/users/UserWorkspaceRepository.js`). La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "serie_total": {
+      "motivo": "DETALLE POR NATURALEZA (2026-12-09, F36.P5.T8) · NO ES COLUMNA: es la clave que el panel escribe en cada entregable de emision multiple con cuantas entregas tiene su serie (misma tarea y vinculo, todas sus filas; `getTaskItemsForTaskIds`). La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "created_by_person_name": {
+      "motivo": "DETALLE POR NATURALEZA (2026-12-09, F36.P5.T8) · NO ES COLUMNA: es la clave que el panel escribe en cada entregable con el nombre de quien lo creo (`persons` por `task_items.created_by_person_id`, `getTaskItemsForTaskIds`). La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "pasos_firma": {
+      "motivo": "DETALLE POR NATURALEZA (2026-12-09, F36.P5.T8) · NO ES COLUMNA: es la clave del `workflow` que el panel escribe en cada entregable con los pasos de firma declarados, uno por paso (`getSignatureWorkflowStepsForDocumentVersions`, `user_controler.panel.js`). La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
     }
   },
   "tablas_sin_pagina": {}

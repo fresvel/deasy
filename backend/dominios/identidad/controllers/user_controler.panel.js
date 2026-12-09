@@ -235,7 +235,10 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
       //   · `resolver_type`, `cargo_code` y `cargo_name` — son hechos DE CADA FIRMANTE, no del paso.
       //     La columna del paso traía el del primero y los demás no tenían reflejo; quien los
       //     necesita lee `turnos_firma`, que trae una fila por turno con SU cargo.
-      signer_count: Number(step.signer_count || 0)
+      signer_count: Number(step.signer_count || 0),
+      // Quién firma, por su nombre o su cargo si se declaró así; null si se resuelve al abrir el
+      // turno (F36.P5.T8: la línea «elabora → firma» del detalle).
+      firmantes: step.firmantes || null
     });
   });
   const fillWorkflowByDocumentVersion = new Map();

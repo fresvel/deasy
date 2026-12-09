@@ -547,6 +547,11 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
        -- enviado del recibido) y la unidad y el cargo del puesto responsable, que son sus
        -- filtros y sus carriles. Un puesto es un cargo en una unidad: los dos salen de el.
        ti.created_by_person_id,
+       -- EL DETALLE DICE DE QUIEN Y DE DONDE (F36.P5.T8): quien lo encargo o envio, por su nombre
+       -- (en un encargo assigned_person_id es el del dueño, que suele coincidir, pero no se
+       -- presume), y el entregable del que sale un encargo hecho desde una tarjeta, para enlazarlo.
+       NULLIF(TRIM(CONCAT_WS(' ', cp.first_name, cp.last_name)), '') AS created_by_person_name,
+       ti.source_task_item_id,
        rp.unit_id AS responsible_unit_id,
        COALESCE(rp_unit.label, rp_unit.name) AS responsible_unit_label,
        rp_cargo.name AS responsible_cargo_name,
@@ -582,6 +587,7 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
      LEFT JOIN cargos rp_cargo ON rp_cargo.id = rp.cargo_id
      LEFT JOIN units target_unit ON target_unit.id = ti.target_unit_id
      LEFT JOIN persons ap ON ap.id = ti.assigned_person_id
+     LEFT JOIN persons cp ON cp.id = ti.created_by_person_id
      LEFT JOIN process_definition_versions t_pdv ON t_pdv.id = t.process_definition_id
      LEFT JOIN lineas t_lin ON t_lin.id = t_pdv.linea_id
      LEFT JOIN processes proc ON proc.id = t_lin.process_id
@@ -1143,11 +1149,18 @@ export const getSignatureWorkflowStepsForDocumentVersions = async (pool, documen
        pd.code,
        pd.nombre AS name,
        MIN(pr.slot) AS slot,
-       COUNT(pr.id) AS signer_count
+       COUNT(pr.id) AS signer_count,
+       -- QUIEN FIRMA, dicho como se declaro (F36.P5.T8): la persona si se eligio a una (el recorrido
+       -- que traza quien envia un memorando), el cargo si se eligio un cargo, y nada si el paso es
+       -- del responsable o del jefe de la unidad, que no se resuelven hasta abrir el turno. Es lo
+       -- que lee la linea «elabora -> firma» del detalle.
+       STRING_AGG(DISTINCT COALESCE(NULLIF(TRIM(CONCAT_WS(' ', fp.first_name, fp.last_name)), ''), fc.name), ', ') AS firmantes
      FROM (${contextoDeLaReceta("firma", placeholders)}
      ) dv_ctx
      ${PASOS_DE_LA_RECETA}
      INNER JOIN participantes_declarados pr ON pr.paso_id = pd.id
+     LEFT JOIN persons fp ON fp.id = pr.persona_id
+     LEFT JOIN cargos fc ON fc.id = pr.cargo_id
      GROUP BY dv_ctx.document_version_id, pd.id, pd.orden, pd.code, pd.nombre
      ORDER BY dv_ctx.document_version_id ASC, pd.orden ASC, pd.id ASC`,
     documentVersionIds
