@@ -3649,6 +3649,21 @@ BEGIN
      AND pdp.id IS DISTINCT FROM NEW.id
      AND (tt.code = 'PERM') IS DISTINCT FROM COALESCE(nuevo_es_perm, FALSE);
 
+  -- LA EMISION UNICA NO CABE EN LO PERMANENTE (D-52, D-54, F36.P1.T1), mirada desde el tipo de
+  -- periodo: dar Permanente a un proceso que ya tiene, en cualquier version de cualquier linea, un
+  -- vinculo de emision unica. Es regla del eje `emision` y no mira `recorrido`. La otra mitad —crear
+  -- el vinculo cuando el proceso ya es permanente— es `trg_emision_unica_solo_periodico`, en `vinculos`.
+  IF nuevo_es_perm AND EXISTS (
+    SELECT 1
+      FROM lineas lin
+      JOIN process_definition_versions pdv ON pdv.linea_id = lin.id
+      JOIN vinculos v ON v.process_definition_id = pdv.id
+     WHERE lin.process_id = proceso AND v.emision = 'unica'
+  ) THEN
+    RAISE EXCEPTION 'El proceso tiene entregables de emision unica: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emision multiple.'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+
   IF choca > 0 THEN
     IF nuevo_es_perm THEN
       RAISE EXCEPTION 'El proceso ya tiene tipos de periodo periodicos: no puede ser tambien permanente.'
@@ -3664,6 +3679,36 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER trg_permanente_o_periodico
 BEFORE INSERT OR UPDATE OF term_type_id, process_definition_id ON process_definition_period_types
 FOR EACH ROW EXECUTE FUNCTION trg_permanente_o_periodico_fn();
+
+-- LA MISMA REGLA, MIRADA DESDE EL VINCULO (D-52, D-54, F36.P1.T1): un entregable de emision unica lo
+-- crea el lanzamiento, una vez por periodo, y un proceso permanente no tiene periodos que lo repitan.
+-- Asi que el vinculo de emision unica solo cabe en un proceso periodico (o en uno que aun no declara
+-- tipo de periodo: ese caso lo cierra el disparador de arriba el dia que se le de Permanente). No mira
+-- `recorrido`: las dos combinaciones de emision multiple valen en lo permanente y las cuatro en lo
+-- periodico.
+CREATE OR REPLACE FUNCTION public.trg_emision_unica_solo_periodico_fn() RETURNS trigger
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  proceso INT;
+BEGIN
+  IF NEW.emision IS DISTINCT FROM 'unica' THEN
+    RETURN NEW;
+  END IF;
+  SELECT lin.process_id INTO proceso
+    FROM process_definition_versions pdv JOIN lineas lin ON lin.id = pdv.linea_id
+   WHERE pdv.id = NEW.process_definition_id;
+  IF proceso IS NOT NULL AND proceso_es_permanente(proceso) THEN
+    RAISE EXCEPTION 'El proceso es permanente: un entregable de emision unica se entrega una sola vez, en un periodo, y no cabe en el. Dale emision multiple.'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_emision_unica_solo_periodico
+BEFORE INSERT OR UPDATE OF emision, process_definition_id ON vinculos
+FOR EACH ROW EXECUTE FUNCTION trg_emision_unica_solo_periodico_fn();
 
 
 CREATE TABLE IF NOT EXISTS procesos.terms (

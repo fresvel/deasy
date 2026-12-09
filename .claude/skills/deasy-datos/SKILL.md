@@ -176,7 +176,14 @@ base y en pantalla:
 - **`vinculos.recorrido`** — quién traza la entrega y la firma: `fijo` (quien configura, en la
   plantilla) o `libre` (quien envía, cada vez). Por defecto `fijo`.
 
-Las cuatro combinaciones valen. Hasta el 2026-12-08 era una columna de tres valores (`item_mode`:
+Las cuatro combinaciones valen en un proceso periódico. En uno **permanente** sólo las dos de emisión
+múltiple: la base rechaza un vínculo de emisión única en un proceso permanente
+(`trg_emision_unica_solo_periodico`) y dar Permanente a un proceso que tiene alguno
+(`trg_permanente_o_periodico`), con `restrict_violation` y su frase (F36.P1.T1). Es regla de
+`emision`; no mira `recorrido`. En el harness, el campo de pruebas de la emisión única es el proceso
+periódico de pruebas (`FIXTURE.periodicProcessId`), no el «Proceso por defecto».
+
+Hasta el 2026-12-08 era una columna de tres valores (`item_mode`:
 single = unica + fijo, replicated = multiple + fijo, routed = multiple + libre), que ya no existe;
 `docs/arquitecturas/modelo-emision-entregables.md` cuenta esa historia. Quien decide si se crea el
 entregable al lanzar o si admite otra entrega mira sólo `emision`; quien decide obligación o encargo,

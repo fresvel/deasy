@@ -1173,3 +1173,41 @@ test("un proceso es permanente o periódico: la función y el disparador existen
   assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_permanente_o_periodico\s+BEFORE INSERT OR UPDATE OF term_type_id, process_definition_id ON process_definition_period_types/);
   assert.match(SCHEMA, /no admite un tipo de periodo periodico[\s\S]{0,80}restrict_violation/);
 });
+
+// F36.P1.T1 (D-52, D-54): la emisión única no cabe en un proceso permanente. Dos mitades de la misma
+// regla, una por cada lado desde el que se puede llegar a la combinación; las dos sobre el eje
+// `emision` y ninguna mira `recorrido`. Lo que hacen contra una base lo fija
+// `tests/characterization/flows/…_emision_unica_solo_periodico.test.mjs`.
+const cuerpoDe = (funcion) => {
+  const desde = SCHEMA.indexOf(`CREATE OR REPLACE FUNCTION public.${funcion}()`);
+  assert.notEqual(desde, -1, `falta la función ${funcion}`);
+  return SCHEMA.slice(desde, SCHEMA.indexOf("$$ LANGUAGE plpgsql;", desde));
+};
+
+test("emisión única sólo en lo periódico: dar Permanente a un proceso que tiene alguna se rechaza", () => {
+  const cuerpo = cuerpoDe("trg_permanente_o_periodico_fn");
+  assert.match(cuerpo, /IF nuevo_es_perm AND EXISTS \([\s\S]*?JOIN vinculos v ON v\.process_definition_id = pdv\.id[\s\S]*?WHERE lin\.process_id = proceso AND v\.emision = 'unica'/);
+  assert.match(cuerpo, /El proceso tiene entregables de emision unica: [^']*emision multiple\.'\s+USING ERRCODE = 'restrict_violation'/);
+  // Va ANTES de la exclusividad: a un proceso periódico con entregables de emisión única se le
+  // dice primero lo que no tiene arreglo quitando tipos de periodo.
+  assert.ok(cuerpo.indexOf("entregables de emision unica") < cuerpo.indexOf("IF choca > 0"));
+  assert.doesNotMatch(cuerpo, /v\.recorrido/);
+});
+
+test("emisión única sólo en lo periódico: el vínculo no entra en un proceso permanente", () => {
+  assert.match(
+    SCHEMA,
+    /CREATE OR REPLACE TRIGGER trg_emision_unica_solo_periodico\s+BEFORE INSERT OR UPDATE OF emision, process_definition_id ON vinculos\s+FOR EACH ROW EXECUTE FUNCTION trg_emision_unica_solo_periodico_fn\(\);/
+  );
+  const cuerpo = cuerpoDe("trg_emision_unica_solo_periodico_fn");
+  assert.match(cuerpo, /IF NEW\.emision IS DISTINCT FROM 'unica' THEN\s+RETURN NEW;/);
+  assert.match(cuerpo, /proceso_es_permanente\(proceso\)/);
+  assert.match(cuerpo, /El proceso es permanente: un entregable de emision unica [^']*emision multiple\.'\s+USING ERRCODE = 'restrict_violation'/);
+  assert.doesNotMatch(cuerpo, /NEW\.recorrido/);
+});
+
+test("las frases de la regla nombran los ejes de D-54, no los tres modos retirados", () => {
+  for (const funcion of ["trg_permanente_o_periodico_fn", "trg_emision_unica_solo_periodico_fn"]) {
+    assert.doesNotMatch(cuerpoDe(funcion), /single|replicated|routed|item_mode/);
+  }
+});

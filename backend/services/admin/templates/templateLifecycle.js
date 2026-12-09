@@ -42,6 +42,8 @@ import {
   uploadDirectoryToAlmacen,
 } from "../kernel/storage.js";
 import { normalizarEmision, normalizarRecorrido } from "../kernel/versioning.js";
+import { esRechazoDeUnDisparador } from "../../../errors/sqlErrors.js";
+import { conflict } from "../../../errors/HttpError.js";
 import { slugify, humanizeSlug, normalizeNumericId } from "../kernel/primitives.js";
 import {
   authoredWorkflowHasSteps,
@@ -922,7 +924,22 @@ export default class TemplateLifecycleService {
     });
   }
 
-  async _vincularEnBorrador({ connection, definitionId, templateArtifactId, emision, recorrido }) {
+  // LO QUE LA BASE RECHAZA AL ENLAZAR SALE COMO 409 Y CON SU FRASE (F36.P1.T1). Los disparadores de
+  // `vinculos` --el de la emision unica en un proceso permanente, el de la version que ya no es
+  // borrador, el del formato que pertenece a otro proceso-- lanzan `restrict_violation` con la frase
+  // ya escrita para una persona. Sin esto subian como un error cualquiera y el controller, que no les
+  // encontraba codigo, respondia 400; por el CRUD generico la misma regla ya salia 409
+  // (`translateConstraintError`). La frase no cambia: es la del esquema.
+  async _vincularEnBorrador(args) {
+    try {
+      return await this._escribirVinculo(args);
+    } catch (error) {
+      if (esRechazoDeUnDisparador(error)) throw conflict(error.message);
+      throw error;
+    }
+  }
+
+  async _escribirVinculo({ connection, definitionId, templateArtifactId, emision, recorrido }) {
     const [existingLink] = await connection.query(
       `SELECT id FROM vinculos
        WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1`,

@@ -42,7 +42,8 @@ En pantalla se llaman igual: **Emisión** («Única» / «Múltiple») y **Recor
   sin que nadie haya configurado nada antes. Lo que una persona crea a mano con recorrido libre es
   un **encargo**; si lo creó el lanzamiento, sigue siendo una obligación.
 
-Las cuatro combinaciones valen:
+Las cuatro combinaciones valen en un proceso **periódico**; en uno **permanente** sólo las dos de
+emisión múltiple (ver [más abajo](#la-emisión-única-sólo-cabe-en-un-proceso-periódico)):
 
 | Emisión | Recorrido | Qué es | Ejemplo |
 |---|---|---|---|
@@ -50,6 +51,32 @@ Las cuatro combinaciones valen:
 | `multiple` | `fijo` | Las entregas que cree el responsable; todas heredan el recorrido | «Actas de reunión de área» |
 | `multiple` | `libre` | Las entregas que se creen a mano; cada una con el recorrido que le dé quien envía | El «Proceso por defecto» y «Memorando» |
 | `unica` | `libre` | Una entrega por puesto, creada al lanzar, sin recorrido trazado en la plantilla | — |
+
+### La emisión única sólo cabe en un proceso periódico
+
+Un entregable de emisión única lo crea el lanzamiento, **una vez por periodo**. Un proceso
+permanente no tiene periodos que lo repitan —se lanza una sola vez, en el periodo «Permanente»—,
+así que en él una emisión única se entregaría una vez en toda la vida del proceso. La base no deja
+llegar a esa combinación (decisiones D-52 y D-54), y la vigila por los dos lados desde los que se
+llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única pregunta:
+
+| Qué se intenta | Quién lo rechaza | Frase |
+|---|---|---|
+| Enlazar una plantilla con emisión única a una versión de un proceso permanente, pasar a única un vínculo suyo o mover a él uno de emisión única | `trg_emision_unica_solo_periodico`, en `vinculos` (`BEFORE INSERT OR UPDATE OF emision, process_definition_id`) | «El proceso es permanente: un entregable de emision unica se entrega una sola vez, en un periodo, y no cabe en el. Dale emision multiple.» |
+| Dar el tipo de periodo Permanente a un proceso que tiene algún vínculo de emisión única, en cualquier versión de cualquier línea | `trg_permanente_o_periodico`, en `process_definition_period_types` | «El proceso tiene entregables de emision unica: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emision multiple.» |
+
+- Es regla del eje **`emision`** y no mira `recorrido`: el recorrido no limita el periodo.
+- Los dos disparadores lanzan `restrict_violation`, y por HTTP salen como **409** con esa frase: el
+  CRUD de `/admin` los traduce con `translateConstraintError`, y el guardado de una plantilla nueva
+  (`POST /admin/sql/ediciones/draft`), en `_vincularEnBorrador`. Las tres pantallas que eligen la
+  emisión (el modal de la plantilla, el panel de plantillas de una versión y el modal de la línea)
+  enseñan el mensaje del servidor.
+- Una versión que aún no declara ningún tipo de periodo admite la emisión única: lo que no podrá es
+  recibir después el tipo Permanente.
+- El «Proceso por defecto» y «Memorando», los dos permanentes, son de emisión múltiple.
+- En las pruebas, el campo de pruebas de la emisión única es el **proceso periódico de pruebas**
+  del harness (`setup/proceso_periodico.mjs`), no el «Proceso por defecto»; la regla la fija
+  `…_emision_unica_solo_periodico.test.mjs`.
 
 Hasta el 2026-12-08 esto era **una** columna, un enumerado de tres valores que contestaba las dos
 preguntas a la vez y sólo podía decir tres de las cuatro casillas. Se partió en dos y la columna

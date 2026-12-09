@@ -228,6 +228,11 @@ que la versión ya tiene. Lo permanente es así una propiedad del **proceso**, y
 sitio, `proceso_es_permanente(proceso)`: de eso depende que lo suyo vaya al tablero de «Mis
 procesos» o a la página de lo permanente.
 
+Lo permanente limita además la **emisión** de sus plantillas: un proceso permanente no admite
+vínculos de emisión única, y a un proceso que tiene alguno no se le puede dar el tipo Permanente.
+El mismo disparador lo rechaza por este lado y `trg_emision_unica_solo_periodico` por el del
+vínculo; está contado en [El vínculo](/modelo/vinculo/#la-emisión-única-sólo-cabe-en-un-proceso-periódico).
+
 **El periodo es pertenencia, no la fuente de las fechas** (D-52): dice a qué ciclo pertenece una
 tarea, y sus fechas son las de la tarea y las de cada entregable (`tasks.start_date`, `end_date`;
 `task_items.start_date`, `end_date`). Lo permanente y el encargo libre pertenecen al periodo

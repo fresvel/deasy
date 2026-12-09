@@ -507,3 +507,33 @@ test("el código de una plantilla nueva es el primero libre: base, base-2, base-
   assert.equal(await service._codigoLibre("informe"), "informe-3");
   assert.equal(await service._codigoLibre("acta"), "acta");
 });
+
+// ── Lo que la base rechaza al enlazar sale como 409 con su frase (F36.P1.T1) ───────────────────────
+//
+// Un disparador de `vinculos` lanza `restrict_violation` (23001) con la frase ya escrita. El
+// controller del borrador responde 400 a todo error sin `statusCode`, así que la regla «la emisión
+// única no cabe en un proceso permanente» salía como una petición mal formada.
+
+const vincularCon = (error) => {
+  const service = new TemplateLifecycleService({ query: async () => [[]] }, {});
+  const connection = {
+    query: async (sql) => {
+      if (/SELECT id FROM vinculos/i.test(String(sql))) return [[]];
+      throw error;
+    },
+  };
+  return service._vincularEnBorrador({ connection, definitionId: 1, templateArtifactId: 2, emision: "unica", recorrido: "fijo" });
+};
+
+test("el rechazo de un disparador al enlazar sale como 409 con la frase del esquema", async () => {
+  const frase = "El proceso es permanente: un entregable de emision unica se entrega una sola vez, en un periodo, y no cabe en el. Dale emision multiple.";
+  await assert.rejects(
+    vincularCon(Object.assign(new Error(frase), { code: "23001" })),
+    (error) => error.statusCode === 409 && error.message === frase,
+  );
+});
+
+test("un fallo que no es de un disparador sube tal cual al enlazar", async () => {
+  const original = new Error("connection terminated");
+  await assert.rejects(vincularCon(original), (error) => error === original && error.statusCode === undefined);
+});
