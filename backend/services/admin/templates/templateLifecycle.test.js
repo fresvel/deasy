@@ -83,7 +83,7 @@ const buildService = ({ draftRows = [], publishedRows = [], fillSteps = 1, signS
         events.push(`regla:${params?.[0]}:${params?.slice(1).join(",")}`);
         return [recorridosDe(params?.[0])];
       }
-      if (sql.includes("INNER JOIN ediciones ta ON ta.id = pdt.edicion_id")) {
+      if (sql.includes("INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id")) {
         // TODAS las ediciones de la config, no sólo los borradores: la versionada (que a estas
         // alturas ya está publicada), los colados y las que ya estaban publicadas.
         assert.doesNotMatch(sql, /lifecycle_state = 'draft'/, "la regla no puede volver a mirar sólo borradores");
@@ -357,8 +357,8 @@ const buildDraftService = ({ falla = null, recorridos = [] } = {}) => {
       if (/^SELECT process_id/i.test(texto)) return [[{ process_id: 1, linea_id: 7 }]];
       if (/^SELECT id FROM formatos/i.test(texto)) return [[]];
       if (/^INSERT INTO formatos/i.test(texto)) { events.push("insert:deliverable"); return [{ insertId: 5 }]; }
-      if (/^INSERT INTO ediciones/i.test(texto)) { events.push("insert:artifact"); return [{ insertId: DRAFT_ARTIFACT_ID }]; }
-      if (/^UPDATE ediciones/i.test(texto)) { events.push("update:artifact"); return [{}]; }
+      if (/^INSERT INTO ediciones_de_formato/i.test(texto)) { events.push("insert:artifact"); return [{ insertId: DRAFT_ARTIFACT_ID }]; }
+      if (/^UPDATE ediciones_de_formato/i.test(texto)) { events.push("update:artifact"); return [{}]; }
       if (/^UPDATE formatos/i.test(texto)) { events.push("update:deliverable"); return [{}]; }
       if (/^SELECT id FROM vinculos/i.test(texto)) return [[]];
       // Lo que pregunta la regla del recorrido antes de escribir la receta (F36.P8.T11).
@@ -446,7 +446,7 @@ test("si falla al escribir el FLUJO, el artifact y el vinculo tampoco quedan esc
 
 // Efecto lateral bueno de la transacción, y no era el objetivo: la pila de deshacer NO apilaba en
 // EDICIÓN, así que una edición que fallaba al vincular dejaba aplicado el UPDATE de
-// `ediciones`. Ahora también se deshace.
+// `ediciones_de_formato`. Ahora también se deshace.
 test("una EDICION que falla al vincular tambien se deshace (antes no)", async () => {
   const { service, events } = buildDraftService({ falla: "vinculo" });
 
@@ -551,7 +551,7 @@ test("la copia para una configuracion nace institucional y sin dueño", async ()
   const pool = {
     query: async (sql, params) => {
       const texto = String(sql).replace(/\s+/g, " ").trim();
-      if (/FROM ediciones ta LEFT JOIN formatos/i.test(texto)) {
+      if (/FROM ediciones_de_formato ta LEFT JOIN formatos/i.test(texto)) {
         return [[{ id: 3, template_code: "informe", display_name: "Informe", description: null, propiedad: "institucional" }]];
       }
       if (/^INSERT INTO formatos/i.test(texto)) {
@@ -580,7 +580,7 @@ test("una plantilla personal no se copia a una configuracion", async () => {
     query: async (sql) => {
       const texto = String(sql).replace(/\s+/g, " ").trim();
       sentencias.push(texto);
-      if (/FROM ediciones ta LEFT JOIN formatos/i.test(texto)) {
+      if (/FROM ediciones_de_formato ta LEFT JOIN formatos/i.test(texto)) {
         return [[{ id: 3, template_code: "mio", display_name: "Mio", propiedad: "personal" }]];
       }
       return [[]];

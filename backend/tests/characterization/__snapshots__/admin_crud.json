@@ -296,7 +296,7 @@
       "working_file_path"
     ]
   },
-  "list_ediciones": {
+  "list_ediciones_de_formato": {
     "status": 200,
     "isArray": true,
     "count": 5,

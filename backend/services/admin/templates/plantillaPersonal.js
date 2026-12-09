@@ -22,7 +22,7 @@
 // Entre el 1 y el 2 lo subido no es de nadie: ninguna fila lo nombra, así que nadie lo puede usar.
 //
 // ── Por qué vive en `services/admin/templates/` ─────────────────────────────────────────────
-// `ediciones` la escribe este sitio (`templateArtifact.js`, `templateLifecycle.js`) hasta que el
+// `ediciones_de_formato` la escribe este sitio (`templateArtifact.js`, `templateLifecycle.js`) hasta que el
 // dominio `plantillas` se mueva tras su puerta (F7.5). Un segundo escritor en otra carpeta es lo
 // que la comprobación C del mapa de tablas no admite.
 
@@ -139,7 +139,7 @@ export const registrarPlantillaPersonal = async (connection, { subida, ownerPers
     [subida.code, subida.displayName, ownerPersonId, ownerProcessId]
   );
   const [edicion] = await connection.query(
-    `INSERT INTO ediciones (
+    `INSERT INTO ediciones_de_formato (
        formato_id, version, lifecycle_state,
        base_object_prefix, archivos, content_hash
      ) VALUES (?, ?, 'published', ?, ?, ?)`,
@@ -168,7 +168,7 @@ export const listarPlantillasPersonales = async (connection, { ownerPersonId, pr
   const [filas] = await connection.query(
     `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.archivos, cd.created_at AS creada_en
      FROM formatos cd
-     INNER JOIN ediciones ed ON ed.formato_id = cd.id
+     INNER JOIN ediciones_de_formato ed ON ed.formato_id = cd.id
      WHERE cd.propiedad = 'personal'
        AND cd.owner_person_id = ?
        AND cd.owner_process_id = ?
@@ -188,7 +188,7 @@ export const buscarPlantillaPersonalUsable = async (connection, { edicionId, own
   const [filas] = await connection.query(
     `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.archivos, cd.created_at AS creada_en
      FROM formatos cd
-     INNER JOIN ediciones ed ON ed.formato_id = cd.id
+     INNER JOIN ediciones_de_formato ed ON ed.formato_id = cd.id
      WHERE ed.id = ?
        AND cd.propiedad = 'personal'
        AND cd.owner_person_id = ?
@@ -262,7 +262,7 @@ export const buscarMiPlantilla = async (connection, { edicionId, ownerPersonId }
     `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.archivos,
             cd.created_at AS creada_en, ed.lifecycle_state
      FROM formatos cd
-     INNER JOIN ediciones ed ON ed.formato_id = cd.id
+     INNER JOIN ediciones_de_formato ed ON ed.formato_id = cd.id
      WHERE ed.id = ?
        AND cd.propiedad = 'personal'
        AND cd.owner_person_id = ?
@@ -284,7 +284,7 @@ export const renombrarMiPlantilla = async (connection, { edicionId, ownerPersonI
   const [resultado] = await connection.query(
     `UPDATE formatos cd
         SET display_name = ?
-       FROM ediciones ed
+       FROM ediciones_de_formato ed
       WHERE ed.formato_id = cd.id
         AND ed.id = ?
         AND cd.propiedad = 'personal'
@@ -303,7 +303,7 @@ const leerUsoDeMiPlantilla = async (connection, { edicionId, ownerPersonId }) =>
     `SELECT ed.id, ed.formato_id, ed.lifecycle_state, ed.base_object_prefix,
             (SELECT COUNT(*) FROM task_items ti WHERE ti.edicion_id = ed.id)
               + (SELECT COUNT(*) FROM document_versions dv WHERE dv.edicion_id = ed.id) AS usos
-       FROM ediciones ed
+       FROM ediciones_de_formato ed
        INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE ed.id = ?
         AND cd.propiedad = 'personal'
@@ -336,7 +336,7 @@ export const retirarMiPlantilla = async (connection, { edicionId, ownerPersonId 
       for (const accion of ["entrega", "firma"]) {
         await reemplazarReceta(c, { origen: "edicion", origenId: uso.id, accion, pasos: [] });
       }
-      await c.query(`DELETE FROM ediciones WHERE id = ?`, [uso.id]);
+      await c.query(`DELETE FROM ediciones_de_formato WHERE id = ?`, [uso.id]);
       await c.query(`DELETE FROM formatos WHERE id = ?`, [uso.formato_id]);
     }, connection);
     if (uso.base_object_prefix) {
@@ -346,7 +346,7 @@ export const retirarMiPlantilla = async (connection, { edicionId, ownerPersonId 
   }
 
   if (uso.lifecycle_state !== "published") throw conflict("La plantilla ya estaba retirada.");
-  await connection.query(`UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = ?`, [uso.id]);
+  await connection.query(`UPDATE ediciones_de_formato SET lifecycle_state = 'retired' WHERE id = ?`, [uso.id]);
   return { borrada: false, plantilla: sinAlmacen(await buscarMiPlantilla(connection, { edicionId, ownerPersonId })) };
 };
 
@@ -355,6 +355,6 @@ export const restaurarMiPlantilla = async (connection, { edicionId, ownerPersonI
   const uso = await leerUsoDeMiPlantilla(connection, { edicionId, ownerPersonId });
   if (!uso) throw notFound(NO_ES_TUYA);
   if (uso.lifecycle_state !== "retired") throw conflict("La plantilla no está retirada.");
-  await connection.query(`UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?`, [uso.id]);
+  await connection.query(`UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ?`, [uso.id]);
   return sinAlmacen(await buscarMiPlantilla(connection, { edicionId, ownerPersonId }));
 };

@@ -144,9 +144,9 @@ const declarados = (sql) => {
   const nombres = new Set();
   // `FROM tabla alias`, `JOIN tabla AS alias`, `UPDATE tabla alias`, `INSERT INTO tabla`
   //
-  // ⚠️ LA TABLA PUEDE IR CUALIFICADA CON SU ESQUEMA (`plantillas.ediciones e`), y hasta el
+  // ⚠️ LA TABLA PUEDE IR CUALIFICADA CON SU ESQUEMA (`plantillas.ediciones_de_formato e`), y hasta el
   // 2026-10-08 esto no lo contemplaba: el nombre se leia con `[a-z_][\w]*`, que NO incluye el
-  // punto, asi que de `FROM plantillas.ediciones e` se quedaba con `plantillas` y el alias `e`
+  // punto, asi que de `FROM plantillas.ediciones_de_formato e` se quedaba con `plantillas` y el alias `e`
   // **no lo veia nunca**. La consulta corre perfectamente y la puerta la reportaba como alias sin
   // declarar.
   //
@@ -186,7 +186,7 @@ const declarados = (sql) => {
 const usados = (sql) => {
   const nombres = new Map();
   for (const m of sql.matchAll(/(\b(?:FROM|JOIN|UPDATE|INTO)\s+)?\b([a-z_][\w]*)\.([a-z_][\w]*)/gi)) {
-    // ⚠️ EL ESQUEMA DE UNA TABLA NO ES UN ALIAS. En "FROM plantillas.ediciones e" el prefijo
+    // ⚠️ EL ESQUEMA DE UNA TABLA NO ES UN ALIAS. En "FROM plantillas.ediciones_de_formato e" el prefijo
     // cualifica a la TABLA; en "SELECT e.id" cualifica a una COLUMNA y ahi si tiene que estar
     // declarado.
     //

@@ -69,7 +69,7 @@ const plantillasDe = (personId) => query(
   `SELECT cd.id, cd.code, cd.display_name, cd.propiedad, cd.owner_person_id, cd.owner_process_id,
           ed.id AS edicion_id, ed.lifecycle_state, ed.version, ed.base_object_prefix, ed.archivos
      FROM formatos cd
-     INNER JOIN ediciones ed ON ed.formato_id = cd.id
+     INNER JOIN ediciones_de_formato ed ON ed.formato_id = cd.id
     WHERE cd.propiedad = 'personal' AND cd.owner_person_id = $1 AND cd.display_name = $2
     ORDER BY cd.id`,
   [personId, NOMBRE]
@@ -81,13 +81,13 @@ const limpiar = async () => {
   await cleanupGeneralTaskGraphByItemTitlePrefix(TITULO);
   const prefijos = await query(
     `SELECT ed.base_object_prefix
-       FROM ediciones ed
+       FROM ediciones_de_formato ed
        INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE cd.propiedad = 'personal' AND (cd.display_name = $1 OR cd.code = $2)`,
     [NOMBRE, CODIGO_AJENA]
   );
   await query(
-    `DELETE FROM ediciones
+    `DELETE FROM ediciones_de_formato
       WHERE formato_id IN (
         SELECT id FROM formatos WHERE propiedad = 'personal' AND (display_name = $1 OR code = $2)
       )`,
@@ -118,7 +118,7 @@ before(async () => {
     [CODIGO_AJENA, GESTOR, PROCESS_ID]
   );
   const [edicionAjena] = await query(
-    `INSERT INTO ediciones (formato_id, version, lifecycle_state, base_object_prefix, archivos)
+    `INSERT INTO ediciones_de_formato (formato_id, version, lifecycle_state, base_object_prefix, archivos)
      VALUES ($1, '1.0.0', 'published', 'Characterization/ajena/', '{}'::jsonb)
      RETURNING id`,
     [ajena.id]

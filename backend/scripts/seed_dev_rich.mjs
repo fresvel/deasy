@@ -243,7 +243,7 @@ const main = async () => {
   //
   //    El fork TAMPOCO hereda recorrido: el entregable del que sale es de recorrido libre, o sea sin receta
   //    autorada, así que no hay nada que copiar. Hay que escribirla.
-  const verRes = await post(`/admin/sql/ediciones/${fork.artifact_id}/version`, { token, body: {} });
+  const verRes = await post(`/admin/sql/ediciones_de_formato/${fork.artifact_id}/version`, { token, body: {} });
   if (verRes.status >= 400) {
     throw new Error(`No se pudo versionar la edicion del fork: ${verRes.status} ${JSON.stringify(verRes.body)}`);
   }
@@ -291,7 +291,7 @@ const main = async () => {
   }, token);
 
   // 8-bis. PUBLICAR el borrador con su recorrido, y apuntar el vínculo a él.
-  const pubRes = await patch(`/admin/sql/ediciones/${edicionBorradorId}/publish`, { token, body: {} });
+  const pubRes = await patch(`/admin/sql/ediciones_de_formato/${edicionBorradorId}/publish`, { token, body: {} });
   if (pubRes.status >= 400) {
     throw new Error(`No se pudo publicar la edicion del recorrido: ${pubRes.status} ${JSON.stringify(pubRes.body)}`);
   }

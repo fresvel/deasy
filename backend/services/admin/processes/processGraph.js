@@ -107,11 +107,11 @@ export default class ProcessGraphService {
       `SELECT pdt.id, pdt.process_definition_id AS definition_id, pdv.linea_id, lin.process_id,
               pdt.edicion_id, pdt.emision, pdt.recorrido, d.code AS template_code, d.display_name, d.propiedad,
               ta.version, ta.lifecycle_state,
-              (SELECT COUNT(*) FROM ediciones tav WHERE tav.formato_id = ta.formato_id) AS version_count
+              (SELECT COUNT(*) FROM ediciones_de_formato tav WHERE tav.formato_id = ta.formato_id) AS version_count
          FROM vinculos pdt
          INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
-         INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
+         INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
          INNER JOIN formatos d ON d.id = ta.formato_id
         ORDER BY pdt.process_definition_id, pdt.sort_order ASC`
     );
@@ -449,7 +449,7 @@ export default class ProcessGraphService {
               d.code AS template_code, d.display_name, ta.version, ta.lifecycle_state
          FROM vinculos pdt
          INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
-         INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
+         INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
          INNER JOIN formatos d ON d.id = ta.formato_id
         WHERE pdv.linea_id = ?
         ORDER BY pdt.process_definition_id, pdt.sort_order ASC, pdt.id ASC`,

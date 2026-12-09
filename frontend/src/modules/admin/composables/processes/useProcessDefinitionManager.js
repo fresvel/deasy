@@ -425,7 +425,7 @@ export function useProcessDefinitionManager({
         ...definitionArtifactsForm.value,
         edicion_id: idValue ? String(idValue) : ""
       };
-      const labelValue = formatFkOptionLabel("ediciones", row);
+      const labelValue = formatFkOptionLabel("ediciones_de_formato", row);
       definitionArtifactsLabels.value = {
         ...definitionArtifactsLabels.value,
         edicion_id: labelValue ? String(labelValue) : ""

@@ -75,7 +75,7 @@ veces, a `cantones` y a `estados_civiles`), y `unit_relations` y `participantes_
 `relation_unit_types` las suyas quedarían colgando.
 
 Las siete cifras se volvieron a medir en el catálogo el **2026-12-04**, sobre una base recién
-sembrada (393 columnas tras retirar `ediciones.is_active`, F25.P9.T40); la medida anterior, del 2026-11-24, decía 387 columnas, 104 claves declaradas y 91
+sembrada (393 columnas tras retirar `ediciones_de_formato.is_active`, F25.P9.T40); la medida anterior, del 2026-11-24, decía 387 columnas, 104 claves declaradas y 91
 `CHECK`.
 
 De las que apuntan fuera eran **tres** hasta el 2026-10-09: la tercera era `fill_flow_steps.relation_type_id`, una columna

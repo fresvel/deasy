@@ -45,7 +45,7 @@ const ESCENARIO = `
     ON CONFLICT (id) DO NOTHING;
   INSERT INTO formatos (id, code, display_name)
     VALUES (9721, 'zz-char-trazar-al-iniciar', 'Informe de recorrido libre');
-  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos)
+  INSERT INTO ediciones_de_formato (id, formato_id, version, lifecycle_state, base_object_prefix, archivos)
     VALUES (9731, 9721, '1.0.0', 'published', 'pruebas/trazar-al-iniciar/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, cargo_id, unit_scope_type, unit_id, effective_from)
     VALUES (9701, 9701, 'Trazar al iniciar', (SELECT id FROM cargos WHERE code = '${FIXTURE.unitPositionCargoCode}'),
@@ -90,7 +90,7 @@ const limpiar = async () => {
     DELETE FROM process_runs WHERE process_definition_id = ${VERSION};
     DELETE FROM ediciones_de_proceso WHERE linea_id = 9701;
     DELETE FROM lineas WHERE id = 9701;
-    DELETE FROM ediciones WHERE formato_id = 9721;
+    DELETE FROM ediciones_de_formato WHERE formato_id = 9721;
     DELETE FROM formatos WHERE id = 9721;
   `);
 };

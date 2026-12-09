@@ -14,7 +14,7 @@
 // goldens deben salir IDÉNTICOS. Si salen idénticos, la inversión no cambió el comportamiento; si se
 // mueven, el diff señala el paso y la columna exactos.
 //
-// ⚠️ EL ORÁCULO NO PUEDE SER `GET /ediciones/:id/schema`. Cuando se escribió esto, ese
+// ⚠️ EL ORÁCULO NO PUEDE SER `GET /ediciones_de_formato/:id/schema`. Cuando se escribió esto, ese
 // endpoint leía el flujo del `meta.yaml`: habría medido justo lo que el sub-paso 3 iba a cambiar.
 // Desde el sub-paso 5 ya lee de la base, y SIGUE sin servir de oráculo — devuelve el flujo APLANADO
 // en forma de formulario, colapsa los dos portadores en una vista sola sin decir de cuál leyó, y no
@@ -103,7 +103,7 @@ import { FIXTURE } from "../config.mjs";
 
 const SUITE = "flow_steps_db";
 
-const DRAFT_PATH = "/admin/sql/ediciones/draft";
+const DRAFT_PATH = "/admin/sql/ediciones_de_formato/draft";
 
 // El borrador que este flow autora. `code` es determinista: `<slugify(display_name)>` (sin `draft_` desde F25.P9.T19).
 const AUTHORED_NAME = "zzzzzz char flujo en base";
@@ -210,7 +210,7 @@ async function readReceta({ runtime, accion, deliverableCode = null, excluirCodi
        FROM pasos_declarados p
        LEFT JOIN task_items ti ON ti.id = p.task_item_id
        LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
-       LEFT JOIN ediciones ta
+       LEFT JOIN ediciones_de_formato ta
               ON ta.id = COALESCE(pdt.edicion_id, p.edicion_id)
        LEFT JOIN formatos d ON d.id = ta.formato_id
       WHERE p.accion = $1::text
@@ -321,7 +321,7 @@ test("las recetas de las plantillas de ejemplo son las sembradas, con resolutore
     `SELECT pd.accion, pa.niveles, rut.code AS relacion
        FROM participantes_declarados pa
        INNER JOIN pasos_declarados pd ON pd.id = pa.paso_id
-       INNER JOIN ediciones e ON e.id = pd.edicion_id
+       INNER JOIN ediciones_de_formato e ON e.id = pd.edicion_id
        INNER JOIN formatos cd ON cd.id = e.formato_id
        INNER JOIN relation_unit_types rut ON rut.id = pa.relation_type_id
       WHERE cd.code = 'requerimiento-docente' AND pa.resolver_type = 'ancestor_unit_head'
@@ -515,10 +515,10 @@ test("autoría · flujo de FIRMA autorado, tal como quedó en la base", async ()
 
 const versionado = { hijaId: null };
 
-test("versionado · POST /ediciones/:id/version sobre la plantilla autorada -> 200", async () => {
+test("versionado · POST /ediciones_de_formato/:id/version sobre la plantilla autorada -> 200", async () => {
   const token = await tokenFor("admin");
   assert.ok(autorado.artifactId, "depende de la autoría");
-  const res = await post(`/admin/sql/ediciones/${autorado.artifactId}/version`, {
+  const res = await post(`/admin/sql/ediciones_de_formato/${autorado.artifactId}/version`, {
     token,
     body: { bump_level: "minor" },
   });
@@ -607,7 +607,7 @@ test("versionado · publicar la versión recién creada YA NO falla por «sin fl
   // Con las filas copiadas, el gate encuentra el flujo por el portador de la propia versión.
   const token = await tokenFor("admin");
   assert.ok(versionado.hijaId, "depende del paso anterior");
-  const res = await patch(`/admin/sql/ediciones/${versionado.hijaId}/publish`, { token, body: {} });
+  const res = await patch(`/admin/sql/ediciones_de_formato/${versionado.hijaId}/publish`, { token, body: {} });
   assert.equal(res.status, 200, `publicar la versión debe responder 200: ${JSON.stringify(res.body)}`);
   assert.equal(res.body?.lifecycle_state, "published");
 });
@@ -615,10 +615,10 @@ test("versionado · publicar la versión recién creada YA NO falla por «sin fl
 // --- 5) LA VENTANA DEL SUB-PASO 7, CERRADA (sub-paso 8 del §0.8) ---------------------------------
 //
 // El sub-paso 7 retiró `BASE_META_YAML` y dejó a propósito una ventana abierta: la columna
-// `ediciones.meta_object_key` era `NOT NULL` y seguía apuntando a un `meta.yaml` que ya no
+// `ediciones_de_formato.meta_object_key` era `NOT NULL` y seguía apuntando a un `meta.yaml` que ya no
 // se subía. Se midió entonces qué se rompía DE VERDAD con eso, y la respuesta fue UNA cosa:
 //
-//   POST /admin/sql/ediciones/:id/resync
+//   POST /admin/sql/ediciones_de_formato/:id/resync
 //     -> 400 {"message":"The specified key does not exist."}
 //
 // (Los otros dos caminos temidos —los hooks de `vinculos` sin `catch`— no se
@@ -639,15 +639,15 @@ const ARTIFACT_BASE_ID = 1;
 
 test("ventana 7 · POST :id/resync — el endpoint que reventaba ya no existe", async () => {
   const token = await tokenFor("admin");
-  const res = await post(`/admin/sql/ediciones/${ARTIFACT_BASE_ID}/resync`, { token, body: {} });
+  const res = await post(`/admin/sql/ediciones_de_formato/${ARTIFACT_BASE_ID}/resync`, { token, body: {} });
   assert.equal(res.status, 404, `resync debe ser 404, no el 400 del almacén: ${JSON.stringify(res.body)}`);
 });
 
 test("ventana 7 · sync-status y workflows/reconcile tampoco existen", async () => {
   const token = await tokenFor("admin");
-  const status = await get(`/admin/sql/ediciones/${ARTIFACT_BASE_ID}/sync-status`, { token });
+  const status = await get(`/admin/sql/ediciones_de_formato/${ARTIFACT_BASE_ID}/sync-status`, { token });
   assert.equal(status.status, 404, `sync-status debe ser 404: ${JSON.stringify(status.body)}`);
-  const reconcile = await post("/admin/sql/ediciones/workflows/reconcile", { token, body: {} });
+  const reconcile = await post("/admin/sql/ediciones_de_formato/workflows/reconcile", { token, body: {} });
   assert.equal(reconcile.status, 404, `workflows/reconcile debe ser 404: ${JSON.stringify(reconcile.body)}`);
 });
 
@@ -655,7 +655,7 @@ test("ventana 7 · `meta_object_key` ya no existe como columna, así que no hay 
   const columnas = await query(
     `SELECT column_name
        FROM information_schema.columns
-      WHERE table_name = 'ediciones'
+      WHERE table_name = 'ediciones_de_formato'
         AND column_name = 'meta_object_key'`,
   );
   assert.deepEqual(columnas, [], "la columna del sub-paso 7 debe estar borrada");
@@ -663,7 +663,7 @@ test("ventana 7 · `meta_object_key` ya no existe como columna, así que no hay 
   // Y la plantilla base sigue siendo perfectamente usable sin ella: su editor abre (lee de la base)
   // y responde con el flujo vacío, que es la verdad. Antes esto dependía de un fichero del almacén.
   const token = await tokenFor("admin");
-  const schema = await get(`/admin/sql/ediciones/${ARTIFACT_BASE_ID}/schema`, { token });
+  const schema = await get(`/admin/sql/ediciones_de_formato/${ARTIFACT_BASE_ID}/schema`, { token });
   assert.equal(schema.status, 200, `el editor de la plantilla base debe abrir: ${JSON.stringify(schema.body)}`);
   assert.equal(schema.body?.fill_workflow?.steps?.length, 0);
 });

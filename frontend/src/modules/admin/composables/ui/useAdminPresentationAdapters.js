@@ -37,7 +37,7 @@ export function useAdminPresentationAdapters({
     });
     // AQUI SE EXPANDIAN LOS CAMPOS DE `process_target_rules` con el nombre del proceso. Se fue con
     // la tabla (frente 25, P26).
-    if (tableMeta.table === "ediciones") {
+    if (tableMeta.table === "ediciones_de_formato") {
       return fields.map((field) => formatTemplateArtifactFieldLabel(field));
     }
     if (tableMeta.table === "ediciones_de_proceso") {

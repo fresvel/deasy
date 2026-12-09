@@ -231,7 +231,7 @@ const POR_TABLA = [
   [/^tasks$/, IlusTodoList],
   [/^process_runs$/, IlusParallelTasks],
   [/^generadores_/, IlusAutomatic],
-  [/^ediciones$/, IlusTemplate],
+  [/^ediciones_de_formato$/, IlusTemplate],
   [/^vinculos$/, IlusTreeStructure],
   [/period_types$/, IlusPlanner],
   [/^process_definition/, IlusDataConfiguration],

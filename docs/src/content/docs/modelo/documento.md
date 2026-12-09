@@ -101,7 +101,7 @@ que sí tenían `CHECK`. Se cerró pasándolo **a filas** el 2026-10-09. Ver
 ```mermaid
 erDiagram
   task_items ||--o{ document_versions : "produjo estas rondas"
-  ediciones ||--o{ document_versions : "con esta edición"
+  ediciones_de_formato ||--o{ document_versions : "con esta edición"
   document_versions ||--o{ document_version_uploads : "y estas correcciones"
   persons ||--o{ document_version_uploads : "subida por"
   document_versions ||--o{ document_attachments : "con estos anexos"

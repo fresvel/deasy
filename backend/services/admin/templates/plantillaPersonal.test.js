@@ -72,7 +72,7 @@ test("registrar escribe el catálogo personal con dueño y proceso, y la edició
   assert.equal(conexion.consultas.length, 2);
   assert.match(conexion.consultas[0].texto, /^INSERT INTO formatos .* VALUES \(\?, \?, 'personal', \?, \?\)$/);
   assert.deepEqual(conexion.consultas[0].params, ["personal_3_formato_ab12cd34", "Formato", 3, 1]);
-  assert.match(conexion.consultas[1].texto, /^INSERT INTO ediciones .* VALUES \(\?, \?, 'published', \?, \?, \?\)$/);
+  assert.match(conexion.consultas[1].texto, /^INSERT INTO ediciones_de_formato .* VALUES \(\?, \?, 'published', \?, \?, \?\)$/);
   assert.deepEqual(conexion.consultas[1].params, [
     40,
     "1.0.0",
@@ -192,7 +192,7 @@ test("renombrar escribe sólo el nombre visible, y sólo en la plantilla persona
 
   assert.match(
     conexion.consultas[0].texto,
-    /^UPDATE formatos cd SET display_name = \? FROM ediciones ed WHERE ed\.formato_id = cd\.id AND ed\.id = \? AND cd\.propiedad = 'personal' AND cd\.owner_person_id = \?$/
+    /^UPDATE formatos cd SET display_name = \? FROM ediciones_de_formato ed WHERE ed\.formato_id = cd\.id AND ed\.id = \? AND cd\.propiedad = 'personal' AND cd\.owner_person_id = \?$/
   );
   assert.deepEqual(conexion.consultas[0].params, ["Acta", 41, 3]);
   assert.equal(plantilla.nombre, "Acta");
@@ -223,7 +223,7 @@ test("retirar una plantilla que se usa la deja retirada y no borra nada", async 
 
   assert.match(conexion.consultas[0].texto, /cd\.propiedad = 'personal' AND cd\.owner_person_id = \?/);
   assert.deepEqual(conexion.consultas[0].params, [41, 3]);
-  assert.equal(conexion.consultas[1].texto, "UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = ?");
+  assert.equal(conexion.consultas[1].texto, "UPDATE ediciones_de_formato SET lifecycle_state = 'retired' WHERE id = ?");
   assert.equal(resultado.borrada, false);
   assert.equal(resultado.plantilla.estado, "retirada");
   assert.ok(conexion.consultas.every(({ texto }) => !/DELETE/i.test(texto)));
@@ -244,7 +244,7 @@ test("retirar una plantilla que nadie usa la borra: receta, edición, formato y 
   assert.deepEqual(resultado, { borrada: true, edicion_id: 41 });
   const textos = transaccion.consultas.map(({ texto }) => texto);
   assert.ok(textos.some((t) => /^DELETE FROM pasos_declarados WHERE edicion_id = \? AND accion = \?$/.test(t)), "la receta, por la puerta del dominio");
-  assert.ok(textos.includes("DELETE FROM ediciones WHERE id = ?"));
+  assert.ok(textos.includes("DELETE FROM ediciones_de_formato WHERE id = ?"));
   assert.ok(textos.includes("DELETE FROM formatos WHERE id = ?"));
   assert.deepEqual(carpetas, ["Users/3/x/"], "la carpeta del almacén, después de la base");
 });
@@ -263,7 +263,7 @@ test("retirar la de otra persona es un 404; retirar la ya retirada, un 409", asy
 test("restaurar devuelve a vigente una retirada; una vigente no se restaura", async () => {
   const conexion = conexionQueRegistra([[[usoDe({ lifecycle_state: "retired" })]], [{ affectedRows: 1 }], [[filaDeEdicion()]]]);
   const plantilla = await restaurarMiPlantilla(conexion, { edicionId: 41, ownerPersonId: 3 });
-  assert.equal(conexion.consultas[1].texto, "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?");
+  assert.equal(conexion.consultas[1].texto, "UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ?");
   assert.equal(plantilla.estado, "vigente");
 
   const vigente = conexionQueRegistra([[[usoDe()]]]);

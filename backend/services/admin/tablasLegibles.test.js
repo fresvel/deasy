@@ -17,7 +17,7 @@ describe("tablasLegibles", () => {
   });
 
   it("un campo con su propio recurso sale solo a quien lo puede leer (F25.P9.T12)", () => {
-    const tablas = [{ table: "ediciones", fields: [{ name: "id" }, { name: "generador_id", recurso: "generadores" }] }];
+    const tablas = [{ table: "ediciones_de_formato", fields: [{ name: "id" }, { name: "generador_id", recurso: "generadores" }] }];
     const campos = (permisos) => tablasLegibles(tablas, null, conPermisos(permisos))[0].fields.map((f) => f.name);
     assert.deepEqual(campos(["plantillas.leer"]), ["id"]);
     assert.deepEqual(campos(["plantillas.leer", "generadores.leer"]), ["id", "generador_id"]);

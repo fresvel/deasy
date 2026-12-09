@@ -120,8 +120,8 @@ quedaba con dato, `recipient_policy` (todos los que ocupan el cargo, o sólo la 
 ## Lo que queda
 
 **Los nombres (D-20).** Desde el frente 38 las tablas y columnas llevan su nombre nuevo: el
-catálogo de formatos es `formatos`, los archivos de una edición son `ediciones.archivos`, su número
-es `ediciones.version` y las versiones de un proceso viven en `ediciones_de_proceso` (F38.P1.T1). Las claves ajenas a esa tabla (`process_definition_id` y
+catálogo de formatos es `formatos`, los archivos de una edición son `ediciones_de_formato.archivos`, su número
+es `ediciones_de_formato.version` y las versiones de un proceso viven en `ediciones_de_proceso` (F38.P1.T1). Las claves ajenas a esa tabla (`process_definition_id` y
 las dos de chat) conservan su nombre mientras se decide el suyo.
 Los valores también (F38.P1.T2): `formatos.propiedad` es `institucional` o `personal`, y
 `task_items.origen` es `lanzamiento` o `persona`. El origen dice sólo quién creó el entregable: una

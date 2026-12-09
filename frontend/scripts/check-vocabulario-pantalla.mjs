@@ -2,7 +2,7 @@
 // Detector de PALABRA MUERTA EN LA PANTALLA.
 //
 // POR QUE EXISTE. El frente 24 renombro el modelo --`fill_requests`+`signature_requests` pasaron a
-// `turnos`, los dos «flujos» a un `recorrido`, `template_artifacts` a `ediciones`-- y la pantalla
+// `turnos`, los dos «flujos» a un `recorrido`, `template_artifacts` a `ediciones_de_formato`-- y la pantalla
 // siguio diciendo lo de antes. Se descubrio porque el dueño lo leyo en el navegador y pregunto. Al
 // medirlo salieron **66 cadenas visibles** con «flujo» en 15 ficheros, mas «Solicitudes recibidas»,
 // «Artifacts generales» y «templates de proceso».
@@ -34,8 +34,8 @@ const EXCEPCIONES = path.join(AQUI, "vocabulario-pantalla-excepciones.json");
 const MUERTAS = [
   { rx: /\bflujos?\b/i, decir: "recorrido", porque: "los dos flujos se unificaron en un recorrido (frente 24, fase 4)" },
   { rx: /\bsolicitud(es)?\b/i, decir: "turno", porque: "`fill_requests` y `signature_requests` son `turnos`" },
-  { rx: /\bartifacts?\b/i, decir: "plantilla o edicion", porque: "`template_artifacts` se partio en `formatos` + `ediciones`" },
-  { rx: /\btemplates?\b/i, decir: "edicion", porque: "`template_artifacts` es `ediciones` desde la fase 1 del frente 24" },
+  { rx: /\bartifacts?\b/i, decir: "plantilla o edicion", porque: "`template_artifacts` se partio en `formatos` + `ediciones_de_formato`" },
+  { rx: /\btemplates?\b/i, decir: "edicion", porque: "`template_artifacts` es `ediciones_de_formato` desde la fase 1 del frente 24" },
   { rx: /\bdeliverables?\b/i, decir: "entregable", porque: "nunca fue castellano" },
 ];
 

@@ -30,7 +30,7 @@ import {
 } from "../lib/db.mjs";
 import { FIXTURE } from "../config.mjs";
 
-const DRAFT_PATH = "/admin/sql/ediciones/draft";
+const DRAFT_PATH = "/admin/sql/ediciones_de_formato/draft";
 const NOMBRE = "zz char ambito del participante";
 const CODIGO = "zz-char-ambito-del-participante";
 
@@ -140,7 +140,7 @@ test("el editor guarda el ámbito sólo en el paso por cargo, en entrega y en fi
 test("al reabrirla, sólo el paso por cargo trae ámbito", async () => {
   assert.ok(estado.edicionId, "depende del paso anterior");
   const token = await tokenFor("admin");
-  const res = await get(`/admin/sql/ediciones/${estado.edicionId}/schema`, { token });
+  const res = await get(`/admin/sql/ediciones_de_formato/${estado.edicionId}/schema`, { token });
   assert.equal(res.status, 200, JSON.stringify(res.body));
   const ambito = (o) => [o.resolver_type, o.unit_scope_type, o.unit_id];
   assert.deepEqual(res.body.fill_workflow.steps.map(ambito), [

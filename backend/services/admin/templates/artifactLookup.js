@@ -11,7 +11,7 @@
 export const findTemplateArtifactById = async (pool, id) => {
   const [rows] = await pool.query(
     `SELECT ta.id, d.code AS template_code, d.display_name, ta.archivos
-       FROM ediciones ta LEFT JOIN formatos d ON d.id = ta.formato_id
+       FROM ediciones_de_formato ta LEFT JOIN formatos d ON d.id = ta.formato_id
       WHERE ta.id = ? LIMIT 1`,
     [id]
   );

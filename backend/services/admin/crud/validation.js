@@ -328,7 +328,7 @@ const TABLE_RULES = {
   generadores_de_documento: [
     generadorIdentity,
   ],
-  ediciones: [
+  ediciones_de_formato: [
     requires(["base_object_prefix", "Debes registrar el prefijo base del artifact."]),
     artifactFormatsPresent,
   ],

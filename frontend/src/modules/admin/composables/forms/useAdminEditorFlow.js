@@ -68,7 +68,7 @@ export function useAdminEditorFlow({
 
   const openEdit = async (row) => {
     if (
-      props.table?.table === "ediciones"
+      props.table?.table === "ediciones_de_formato"
       && String(row?.lifecycle_state || "published") !== "draft"
     ) {
       showFeedbackToast({
@@ -78,7 +78,7 @@ export function useAdminEditorFlow({
       });
       return { blocked: true };
     }
-    if (props.table?.table === "ediciones") {
+    if (props.table?.table === "ediciones_de_formato") {
       await openDraftArtifactModal(row);
       return { redirected: true };
     }
@@ -131,7 +131,7 @@ export function useAdminEditorFlow({
       edicion_id: row.id ? String(row.id) : ""
     };
     if (row.id !== null && row.id !== undefined && row.id !== "") {
-      setFkLabel("ediciones", row.id, formatFkOptionLabel("ediciones", row));
+      setFkLabel("ediciones_de_formato", row.id, formatFkOptionLabel("ediciones_de_formato", row));
     }
     await refreshFormFkDisplayLabels();
     ensureEditorInstance();

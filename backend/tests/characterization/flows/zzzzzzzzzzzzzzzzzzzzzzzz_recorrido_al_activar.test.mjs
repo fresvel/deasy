@@ -32,14 +32,14 @@ const LIMPIEZA = `
   DELETE FROM ediciones_de_proceso WHERE linea_id IN (9501, 9502, 9503);
   DELETE FROM lineas WHERE id IN (9501, 9502, 9503);
   DELETE FROM pasos_declarados WHERE edicion_id IN (9511, 9521);
-  DELETE FROM ediciones WHERE formato_id IN (9510, 9520);
+  DELETE FROM ediciones_de_formato WHERE formato_id IN (9510, 9520);
   DELETE FROM formatos WHERE id IN (9510, 9520);
 `;
 const ESCENARIO = `
   INSERT INTO formatos (id, code, display_name) VALUES
     (9510, 'recorrido-al-activar-informe', 'Informe con pasos'),
     (9520, 'recorrido-al-activar-nota', 'Nota sin pasos');
-  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
+  INSERT INTO ediciones_de_formato (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
     (9511, 9510, '1.0.0', 'published', 'pruebas/recorrido-al-activar/informe/1.0.0/', '{}'),
     (9521, 9520, '1.0.0', 'published', 'pruebas/recorrido-al-activar/nota/1.0.0/', '{}');
   INSERT INTO pasos_declarados (id, accion, edicion_id, orden) VALUES

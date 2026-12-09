@@ -192,7 +192,7 @@ export function useAdminTableDataSource({
       }
 
       const [artifactResponse, linkedResponse] = await Promise.all([
-        axios.get(API_ROUTES.ADMIN_SQL_TABLE("ediciones"), {
+        axios.get(API_ROUTES.ADMIN_SQL_TABLE("ediciones_de_formato"), {
           params: artifactParams
         }),
         axios.get(API_ROUTES.ADMIN_SQL_TABLE("vinculos"), {
@@ -265,7 +265,7 @@ export function useAdminTableDataSource({
           }
         });
       }
-      if (props.table?.table === "ediciones") {
+      if (props.table?.table === "ediciones_de_formato") {
         Object.entries(templateArtifactInlineFilters.value).forEach(([key, value]) => {
           if (value !== "" && value !== null && value !== undefined) {
             filters[`filter_${key}`] = typeof value === "string" ? value.trim() : value;

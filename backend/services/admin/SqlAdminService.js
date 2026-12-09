@@ -220,7 +220,7 @@ export default class SqlAdminService {
       throw new Error(`No se puede editar ${entityLabel}: falta la edición a la que pertenecen.`);
     }
     const [filas] = await this.pool.query(
-      `SELECT lifecycle_state FROM ediciones WHERE id = ? LIMIT 1`,
+      `SELECT lifecycle_state FROM ediciones_de_formato WHERE id = ? LIMIT 1`,
       [id]
     );
     const estado = filas?.[0]?.lifecycle_state;
@@ -304,7 +304,7 @@ export default class SqlAdminService {
     let groupByClause = "";
     let columnPrefix = "";
     const normalizedFilters = { ...filters };
-    // ediciones: estos campos viven en `formatos` (alias d). Se rutean ahí en select/búsqueda/filtro/orden.
+    // ediciones_de_formato: estos campos viven en `formatos` (alias d). Se rutean ahí en select/búsqueda/filtro/orden.
     const TA_DELIV_COLS = {
       template_code: "d.code",
       display_name: "d.display_name",
@@ -314,7 +314,7 @@ export default class SqlAdminService {
       owner_process_id: "d.owner_process_id"
     };
     // `template_seed_id` estaba en esa lista y ya no: desde el frente 23 (F3.2) quien produce el PDF
-    // es `ediciones.generador_id`, columna FISICA de esta tabla. La fachada que lo traia por
+    // es `ediciones_de_formato.generador_id`, columna FISICA de esta tabla. La fachada que lo traia por
     // JOIN desde `formatos` deja de hacer falta — era justo la pista de que el dato estaba en la
     // tabla equivocada.
     // Columnas de la FACHADA que no son columnas de la TABLA: su expresion SQL, para que buscar y
@@ -322,7 +322,7 @@ export default class SqlAdminService {
     const derivedColumns = {};
     const qualifyField = (field) => {
       if (derivedColumns[field]) return derivedColumns[field];
-      if (tableName === "ediciones" && TA_DELIV_COLS[field]) return TA_DELIV_COLS[field];
+      if (tableName === "ediciones_de_formato" && TA_DELIV_COLS[field]) return TA_DELIV_COLS[field];
       return columnPrefix ? `${columnPrefix}${field}` : field;
     };
 
@@ -459,11 +459,11 @@ export default class SqlAdminService {
     // AQUI VIVIA EL CASO ESPECIAL DE `process_target_rules`, con su JOIN a la configuracion para
     // poder filtrar por el estado del borrador. Se fue con la tabla (frente 25, P26).
 
-    if (tableName === "ediciones") {
-      columnPrefix = "ediciones.";
-      joinClause = "LEFT JOIN formatos d ON d.id = ediciones.formato_id";
+    if (tableName === "ediciones_de_formato") {
+      columnPrefix = "ediciones_de_formato.";
+      joinClause = "LEFT JOIN formatos d ON d.id = ediciones_de_formato.formato_id";
       const selectFields = physicalFields.map((field) =>
-        TA_DELIV_COLS[field] ? `${TA_DELIV_COLS[field]} AS ${field}` : `ediciones.${field}`
+        TA_DELIV_COLS[field] ? `${TA_DELIV_COLS[field]} AS ${field}` : `ediciones_de_formato.${field}`
       );
       selectClause = `SELECT ${selectFields.join(", ")}`;
       // LAS PERSONALES, SOLO A QUIEN VE LO DE OTROS (F25.P9.T35). El controlador lo decide por
@@ -479,7 +479,7 @@ export default class SqlAdminService {
           SELECT 1 FROM vinculos pdt
             INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
             INNER JOIN lineas lin ON lin.id = pdv.linea_id
-           WHERE pdt.edicion_id = ediciones.id AND lin.process_id = ?
+           WHERE pdt.edicion_id = ediciones_de_formato.id AND lin.process_id = ?
         )`);
         params.push(processFilter);
       }
@@ -519,7 +519,7 @@ export default class SqlAdminService {
     const safeOrderBy = orderableFields.includes(orderBy) ? orderBy : config.primaryKeys[0];
     const orderColumn = derivedColumns[safeOrderBy]
       ? derivedColumns[safeOrderBy]
-      : tableName === "ediciones"
+      : tableName === "ediciones_de_formato"
         ? qualifyField(safeOrderBy)
         : joinClause
           ? `${tableName}.${safeOrderBy}`
@@ -539,17 +539,17 @@ export default class SqlAdminService {
 
   async getByKeys(tableName, keys) {
     this.ensurePool();
-    // ediciones: la identidad/atributos del entregable viven en `formatos` (modelo "libro/ediciones").
+    // ediciones_de_formato: la identidad/atributos del entregable viven en `formatos` (modelo "libro/ediciones").
     // Se resuelven vía JOIN y se exponen con los MISMOS nombres (template_code/display_name/scope/seed/owner_person)
     // para no romper a los ~muchos llamadores. Funciona antes y después del drop de columnas (lee de `d`).
-    if (tableName === "ediciones" && keys?.id !== undefined) {
+    if (tableName === "ediciones_de_formato" && keys?.id !== undefined) {
       const [rows] = await this.pool.query(
         `SELECT ta.id, ta.version, ta.lifecycle_state, ta.base_object_prefix,
                 ta.archivos, ta.generador_id, ta.content_hash,
                 ta.parent_version_id, ta.formato_id, ta.created_at,
                 d.code AS template_code, d.display_name, d.description, d.propiedad,
                 d.owner_person_id, d.owner_process_id
-           FROM ediciones ta
+           FROM ediciones_de_formato ta
            LEFT JOIN formatos d ON d.id = ta.formato_id
           WHERE ta.id = ? LIMIT 1`,
         [Number(keys.id)]
@@ -711,7 +711,7 @@ export default class SqlAdminService {
            ', ' ORDER BY ta.id
          ) AS draft_names
        FROM vinculos pdt
-       INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
+       INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
        LEFT JOIN formatos d ON d.id = ta.formato_id
        WHERE pdt.process_definition_id = ?`,
       [normalizedDefinitionId]
@@ -725,7 +725,7 @@ export default class SqlAdminService {
         "No se puede activar una configuración si no tiene al menos un paquete (plantilla) vinculado."
       );
     }
-    // Contaba `ediciones.is_active`, que no decía nada propio y mentía: rechazaba una edición
+    // Contaba `ediciones_de_formato.is_active`, que no decía nada propio y mentía: rechazaba una edición
     // publicada sin re-guardar (F25.P9.T25). Lo que la regla quería decir es «publicada» (T40).
     if (publishedTotal < 1 && draftTotal < 1) {
       throw new Error(

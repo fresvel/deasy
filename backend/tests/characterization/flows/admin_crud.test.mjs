@@ -187,9 +187,9 @@ test("GET /admin/sql/units/:id/processes -> procesos de la unidad", async () => 
 
 // El schema del artifact procesa archivos con parseArchivos. Fija su
 // contrato de claves: guardia de la unificación de esa función (antes triplicada).
-test("GET /admin/sql/ediciones/:id/schema -> esquema del artifact", async () => {
+test("GET /admin/sql/ediciones_de_formato/:id/schema -> esquema del artifact", async () => {
   const token = await tokenFor("admin");
-  const res = await get("/admin/sql/ediciones/1/schema", { token });
+  const res = await get("/admin/sql/ediciones_de_formato/1/schema", { token });
   assert.equal(res.status, 200, `schema debe responder 200: ${JSON.stringify(res.body)}`);
   matchSnapshot(SUITE, "template_artifact_schema", {
     status: res.status,
@@ -207,7 +207,7 @@ const LIST_TABLES = [
   "persons", "units", "unit_types", "unit_relations", "relation_unit_types",
   "cargos", "unit_positions", "position_assignments", "term_types", "terms",
   "processes", "lineas", "ediciones_de_proceso",
-  "generadores_de_documento", "ediciones",
+  "generadores_de_documento", "ediciones_de_formato",
   "tasks", "task_items", "task_item_tenures", "document_versions",
   "roles", "permissions", "role_permissions", "cargo_role_map",
 ];
@@ -225,9 +225,9 @@ for (const table of LIST_TABLES) {
 // (versionado de definiciones, target-scope/series, task-assignment, artifacts).
 // Son GET puros, sin efectos. Se fija su forma de respuesta; el valor concreto no
 // importa, sí que el endpoint siga respondiendo con la misma forma tras mover el código.
-test("GET /admin/sql/ediciones/versions -> versiones de artifacts", async () => {
+test("GET /admin/sql/ediciones_de_formato/versions -> versiones de artifacts", async () => {
   const token = await tokenFor("admin");
-  const res = await get("/admin/sql/ediciones/versions", { token });
+  const res = await get("/admin/sql/ediciones_de_formato/versions", { token });
   matchSnapshot(SUITE, "template_artifact_versions", listFingerprint(res));
 });
 
@@ -1218,10 +1218,10 @@ test("POST /admin/sql/vinculos de otro proceso -> lo rechaza el disparador", asy
   }
 });
 
-// `ediciones` es el único graft que PROHÍBE la creación por CRUD admin de plano.
-test("POST /admin/sql/ediciones -> graft: creación prohibida por CRUD admin", async () => {
+// `ediciones_de_formato` es el único graft que PROHÍBE la creación por CRUD admin de plano.
+test("POST /admin/sql/ediciones_de_formato -> graft: creación prohibida por CRUD admin", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/sql/ediciones", { token, body: { name: "X" } });
+  const res = await post("/admin/sql/ediciones_de_formato", { token, body: { name: "X" } });
   matchSnapshot(SUITE, "graft_template_artifacts_create_prohibido", {
     status: res.status,
     body: normalize(res.body),

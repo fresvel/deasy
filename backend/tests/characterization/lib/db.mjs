@@ -8,7 +8,7 @@
 //     borre: NO existe ninguna ruta que elimine esa fila.
 //   - `DELETE /admin/sql/vinculos` responde 400 mientras la
 //     configuración destino no esté en `draft` (la de la fixture está `active`).
-//   - y sin borrar el vínculo, `DELETE /admin/sql/ediciones` responde 409 por FK.
+//   - y sin borrar el vínculo, `DELETE /admin/sql/ediciones_de_formato` responde 409 por FK.
 // Dejar las filas rompería la regla de round-trips autolimpiantes.
 //
 // REGLA: esto se usa para LIMPIAR, nunca para ASERTAR. Una aserción contra SQL dejaría de
@@ -17,7 +17,7 @@
 // EXCEPCIÓN, con nombre y fecha: `flows/zzzzzz_flow_steps_db.test.mjs` (2026-08-10) SÍ asierta
 // contra SQL, y usa el `query` de aquí para hacerlo. No es una grieta en la regla, es su límite:
 // el §0.8 del plan maestro va a mover el flujo del `meta.yaml` a la base, y NO EXISTE contrato HTTP
-// que observe el resultado. `GET /ediciones/:id/schema` parece servir y no sirve, y desde el
+// que observe el resultado. `GET /ediciones_de_formato/:id/schema` parece servir y no sirve, y desde el
 // sub-paso 5 sigue sin servir aunque ya lea de la base: devuelve el flujo APLANADO en forma de
 // formulario, colapsa los dos portadores en una sola vista y no dice de cuál leyó, así que no puede
 // observar la escritura doble ni el `can_reject` derivado. Y lo que se fija por HTTP del paquete es
@@ -64,7 +64,7 @@ function getPool() {
     password: process.env.POSTGRES_PASSWORD,
     database: process.env.POSTGRES_DB,
     max: 2,
-    // ⚠️ SIN ESTO, 169 DE 338 PRUEBAS FALLAN con «relation "ediciones" does not exist».
+    // ⚠️ SIN ESTO, 169 DE 338 PRUEBAS FALLAN con «relation "ediciones_de_formato" does not exist».
     // Las tablas viven en el esquema de su tema desde el 2026-10-04, y este pool es propio: no
     // hereda nada del de la aplicacion. Medido el 2026-10-04 al repartir el esquema.
     options: `-c search_path=${ESQUEMAS.join(",")}`,
@@ -91,7 +91,7 @@ export async function closeDb() {
 // `saveTemplateArtifactDraft` escribe el flujo AUTORADO colgando de `edicion_id` —hoy el ÚNICO
 // portador autorado, desde la fase 2 del frente 24—, así que borrar solo lo que colgaba del
 // vínculo dejaba filas apuntando al
-// artifact y el `DELETE FROM ediciones` reventaba con
+// artifact y el `DELETE FROM ediciones_de_formato` reventaba con
 // `fk_fill_flow_templates_artifact`. No se manifestaba como un golden movido sino como TRES suites
 // caídas en su `after()` —`zz_template_lifecycle`, `zzz_artifact_draft` y este mismo flow—, y de
 // rebote como restos acumulados en `plantilla_entrega`. Fue el hallazgo del experimento desechable.
@@ -102,7 +102,7 @@ export async function closeDb() {
 export async function cleanupDraftArtifactByCode(code) {
   const artifacts = await query(
     `SELECT ta.id
-       FROM ediciones ta
+       FROM ediciones_de_formato ta
        INNER JOIN formatos d ON d.id = ta.formato_id
       WHERE d.code = $1`,
     [code],
@@ -137,7 +137,7 @@ export async function cleanupDraftArtifactByCode(code) {
     }
 
     // LA RECETA. `fk_pasos_declarados_edicion` NO es ON DELETE CASCADE --no se borra una edicion que
-    // tenga recorrido-- asi que sin esto el `DELETE FROM ediciones` de abajo revienta. Los
+    // tenga recorrido-- asi que sin esto el `DELETE FROM ediciones_de_formato` de abajo revienta. Los
     // participantes caen con su paso.
     await query("DELETE FROM pasos_declarados WHERE edicion_id = ANY($1::int[])", [artifactIds]);
 
@@ -145,7 +145,7 @@ export async function cleanupDraftArtifactByCode(code) {
     // AQUI HABIA SEIS DELETE MAS, para las cuatro tablas de receta viejas --dos cabeceras y dos de
     // pasos, cada una con su subconsulta por el portador--. Se retiraron en el paso 4 de la fase 4
     // del frente 24, y con ellas el rodeo: hoy el paso cuelga de la edicion directamente.
-    await query("DELETE FROM ediciones WHERE id = ANY($1::int[])", [artifactIds]);
+    await query("DELETE FROM ediciones_de_formato WHERE id = ANY($1::int[])", [artifactIds]);
   }
 
   await query("DELETE FROM formatos WHERE code = $1", [code]);
@@ -243,7 +243,7 @@ export async function findDeliverableByCode(code) {
     `SELECT d.code,
             d.propiedad,
             (SELECT COUNT(*)
-               FROM ediciones ta
+               FROM ediciones_de_formato ta
                INNER JOIN vinculos pdt ON pdt.edicion_id = ta.id
               WHERE ta.formato_id = d.id) AS tiene_vinculo
        FROM formatos d

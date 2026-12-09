@@ -205,9 +205,9 @@ export default class ProcessDefinitionVersionService {
                 lin.nombre AS linea_nombre, pr.name AS proceso_nombre,
                 COALESCE(d.display_name, d.code) AS formato_nombre,
                 usada.version AS de_edicion, nueva.version AS a_edicion
-           FROM ediciones nueva
+           FROM ediciones_de_formato nueva
            INNER JOIN formatos d ON d.id = nueva.formato_id
-           INNER JOIN ediciones usada
+           INNER JOIN ediciones_de_formato usada
                    ON usada.formato_id = nueva.formato_id
                   AND usada.id <> nueva.id
            INNER JOIN vinculos v ON v.edicion_id = usada.id
@@ -259,8 +259,8 @@ export default class ProcessDefinitionVersionService {
     await connection.query(
       `UPDATE vinculos v
           SET edicion_id = nueva.id
-         FROM ediciones vieja
-         INNER JOIN ediciones nueva
+         FROM ediciones_de_formato vieja
+         INNER JOIN ediciones_de_formato nueva
                  ON nueva.formato_id = vieja.formato_id
                 AND nueva.lifecycle_state = 'published'
          INNER JOIN ediciones_de_proceso pdv ON pdv.status = 'draft'
@@ -278,8 +278,8 @@ export default class ProcessDefinitionVersionService {
          FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
          INNER JOIN vinculos v ON v.process_definition_id = pdv.id
-         INNER JOIN ediciones vieja ON vieja.id = v.edicion_id
-         INNER JOIN ediciones nueva
+         INNER JOIN ediciones_de_formato vieja ON vieja.id = v.edicion_id
+         INNER JOIN ediciones_de_formato nueva
                  ON nueva.formato_id = vieja.formato_id
                 AND nueva.lifecycle_state = 'published'
          INNER JOIN formatos d ON d.id = vieja.formato_id

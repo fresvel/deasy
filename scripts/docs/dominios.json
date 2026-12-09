@@ -227,10 +227,10 @@
   },
   "plantillas": {
     "titulo": "Plantillas y entregables",
-    "descripcion": "El modelo 'libro y ediciones': `formatos` porta la identidad y `ediciones` las versiones, que declaran su generador. Aquí vive también la autoría del flujo de llenado.",
+    "descripcion": "El modelo 'libro y ediciones': `formatos` porta la identidad y `ediciones_de_formato` las versiones, que declaran su generador. Aquí vive también la autoría del flujo de llenado.",
     "tablas": {
       "formatos": 4,
-      "ediciones": 4,
+      "ediciones_de_formato": 4,
       "generadores_de_documento": 4,
       "participantes_declarados": 6,
       "pasos_declarados": 6

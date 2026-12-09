@@ -13,7 +13,7 @@ const rbac = () => (_rbac ??= new RbacService());
 // que ya no existe no puede desincronizarse.
 //
 // UN CAMPO PUEDE PEDIR SU PROPIO RECURSO (`recurso` en `sqlTables.js`), y entonces sale solo a quien
-// lo puede leer. Es el caso de `ediciones.generador_id` (F25.P9.T12): la plantilla es del recurso
+// lo puede leer. Es el caso de `ediciones_de_formato.generador_id` (F25.P9.T12): la plantilla es del recurso
 // `plantillas`, pero su generador es de `generadores`, que es solo del administrador.
 // LO DE OTRAS PERSONAS. Una plantilla personal es de quien la subió (D-40), como su trabajo y sus
 // documentos: verla siendo otro pide `ejecucion.leer`, el mismo permiso que ver los entregables de

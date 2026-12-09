@@ -258,7 +258,7 @@ distinta de la de su recorrido — y lo necesita el `CHECK` de `devuelto`, que t
 
 ```mermaid
 erDiagram
-  ediciones ||--o{ pasos_declarados : "receta autorada"
+  ediciones_de_formato ||--o{ pasos_declarados : "receta autorada"
   task_items ||--o{ pasos_declarados : "receta definida al enviar"
   pasos_declarados ||--o{ participantes_declarados : "1..N participantes"
   cargos ||--o{ participantes_declarados : "por cargo en ambito"

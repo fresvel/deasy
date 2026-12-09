@@ -33,7 +33,7 @@ export const TONOS = Object.freeze({
  *
  * Cubre DOS ejes con un solo diccionario, porque son el mismo concepto con distinto nombre de
  * campo: `ediciones_de_proceso.status` (draft/active/retired) y
- * `ediciones.lifecycle_state` (draft/published/retired).
+ * `ediciones_de_formato.lifecycle_state` (draft/published/retired).
  *
  * ⚠️ EL ESQUEMA LO DECIDIÓ EL DUEÑO EL 2026-08-15, y corrige una contradicción dura: hasta
  * entonces `UnitGraphView.processStatusClass` y `ProcessGraphView.configStatusClass` leían **el
@@ -489,7 +489,7 @@ export const etiquetaFlujo = (valor) => {
    que lo daba por deliberado: «el resto de columnas status siguen como texto plano».
 
    Medido en pantalla, eso significaba que **`ediciones_de_proceso` pintaba «Retirada» y
-   «Borrador» en pastilla y en español, mientras `ediciones` pintaba EL MISMO ciclo de
+   «Borrador» en pastilla y en español, mientras `ediciones_de_formato` pintaba EL MISMO ciclo de
    vida como texto plano y EN INGLES CRUDO** (`retired`, `published`) — con `tonoCicloVida` y
    `etiquetaCicloVida` ya escritas y sabiendo traducirlo.
 
@@ -532,7 +532,7 @@ const COLUMNA_ESTADO = Object.freeze({
   "processes.active_definition_status": [tonoCicloVida, etiquetaCicloVida],
   "processes.estado": [tonoVigencia, etiquetaVigencia],
   "ediciones_de_proceso.status": [tonoCicloVida, etiquetaCicloVida],
-  "ediciones.lifecycle_state": [tonoCicloVida, etiquetaCicloVida],
+  "ediciones_de_formato.lifecycle_state": [tonoCicloVida, etiquetaCicloVida],
   "process_runs.status": [tonoCorrida, etiquetaCorrida],
   "tasks.status": [tonoTarea, etiquetaTarea],
   "task_items.status": [tonoTarea, etiquetaTarea],
@@ -596,7 +596,7 @@ export const tonoRasgo = (valor) => (esVerdadero(valor) ? TONOS.INFO : TONOS.NEU
 
 /* Las NUEVE excepciones, nombradas una a una. Las otras 22 —«Activo» ×16, «Actual» ×2 y «Marca
    actual» ×2— son habilitacion y van con `tonoActividad`. («Almacenamiento listo» se fue con
-   `ediciones.is_active`, F25.P9.T40.)
+   `ediciones_de_formato.is_active`, F25.P9.T40.)
  *
  * ⚠️ ESTA LISTA DECIA TRES Y SON NUEVE, y el motivo esta escrito porque vuelve a pasar: el censo
  * que la produjo exigia el orden `name, label, type` dentro del literal de campo, y
@@ -644,7 +644,7 @@ const CLASIFICACION = Object.freeze({
   "process_runs.run_mode": PROCEDENCIA_SISTEMA,
   "task_items.origen": { lanzamiento: TONOS.PRIMARY, persona: TONOS.INFO },
   "role_assignments.source": { derived: TONOS.PRIMARY, manual: TONOS.INFO },
-  "ediciones.propiedad": { institucional: TONOS.PRIMARY, personal: TONOS.INFO },
+  "ediciones_de_formato.propiedad": { institucional: TONOS.PRIMARY, personal: TONOS.INFO },
   /* Las dos entradas de `selection_mode` se fueron con la columna (§10 del plan): `auto_one` era
      «el id mas bajo» y `manual` no lo creaba ninguna pantalla, asi que quedaba un solo valor. */
 

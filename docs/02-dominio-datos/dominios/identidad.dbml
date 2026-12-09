@@ -210,7 +210,7 @@ Table "documentos_legales" {
     (clase, version) [type: btree, unique, name: "uq_documento_legal"]
   }
 
-  Note: '''Los textos legales que una persona acepta, VERSION A VERSION. Sigue el patron de `ediciones`: version, estado de ciclo de vida y huella del contenido. El BORRADOR vive en la columna `texto` de esta tabla y el PUBLICADO en el archivo inmutable, porque una errata publicada en un almacen con bloqueo de objetos quedaria diez años sin poder quitarse. Publicar es lo que mueve el texto de un sitio al otro, y es irreversible. `retired` NO es borrar: hay gente cuya prueba de consentimiento apunta a esa version.'''
+  Note: '''Los textos legales que una persona acepta, VERSION A VERSION. Sigue el patron de `ediciones_de_formato`: version, estado de ciclo de vida y huella del contenido. El BORRADOR vive en la columna `texto` de esta tabla y el PUBLICADO en el archivo inmutable, porque una errata publicada en un almacen con bloqueo de objetos quedaria diez años sin poder quitarse. Publicar es lo que mueve el texto de un sitio al otro, y es irreversible. `retired` NO es borrar: hay gente cuya prueba de consentimiento apunta a esa version.'''
 }
 
 Table "dossier_items" {

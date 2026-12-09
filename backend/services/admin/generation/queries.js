@@ -316,7 +316,7 @@ export const getTaskItemsForDocumentMaterialization = async (connection, taskId)
        COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name
      FROM task_items ti
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      WHERE ti.task_id = ?
      ORDER BY ti.sort_order ASC, ti.id ASC`,

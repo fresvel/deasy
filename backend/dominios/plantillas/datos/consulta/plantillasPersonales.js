@@ -2,7 +2,7 @@
 // de cada una (frente 25, F25.P3.T17).
 //
 // Está en `consulta/` porque cruza: el nombre del proceso es de `procesos` y cuántos entregables
-// la usan es de `tareas`. Las escrituras (renombrar, retirar) no viven aquí: `ediciones` y
+// la usan es de `tareas`. Las escrituras (renombrar, retirar) no viven aquí: `ediciones_de_formato` y
 // `formatos` las escribe `services/admin/templates/` hasta F7.5.
 //
 // A diferencia de la lista del encargo (`listarPlantillasPersonales`), ésta no filtra por proceso
@@ -24,7 +24,7 @@ export const leerPlantillasPersonalesDe = async (connection, { ownerPersonId }) 
             pr.name AS proceso,
             (SELECT COUNT(*) FROM task_items ti WHERE ti.edicion_id = ed.id) AS entregables
      FROM formatos cd
-     INNER JOIN ediciones ed ON ed.formato_id = cd.id
+     INNER JOIN ediciones_de_formato ed ON ed.formato_id = cd.id
      INNER JOIN processes pr ON pr.id = cd.owner_process_id
      WHERE cd.propiedad = 'personal'
        AND cd.owner_person_id = ?

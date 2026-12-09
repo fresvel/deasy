@@ -424,7 +424,7 @@ const prepararSiguiente = () => {
 };
 
 const buscarPlantillas = async (texto) => {
-  const { data } = await adminSqlService.list("ediciones", { q: texto || "", limit: 12, orderBy: "created_at", order: "desc" });
+  const { data } = await adminSqlService.list("ediciones_de_formato", { q: texto || "", limit: 12, orderBy: "created_at", order: "desc" });
   const filas = Array.isArray(data) ? data : data?.rows || data?.data || [];
   const yaEstan = new Set((partes.value.borrador?.vinculos || []).map((v) => String(v.template_code)));
   // Sólo lo que se puede entregar: publicada, y que no esté ya en el borrador. Cambiar de edición

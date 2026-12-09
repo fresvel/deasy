@@ -48,7 +48,7 @@ const ESCENARIO = `
   INSERT INTO formatos (id, code, display_name) VALUES
     (9621, 'zz-char-emision-informe', 'Informe de prueba'),
     (9622, 'zz-char-emision-acta', 'Acta de prueba');
-  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
+  INSERT INTO ediciones_de_formato (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
     (9631, 9621, '1.0.0', 'published', 'pruebas/emision-informe/1.0.0/', '{}'),
     (9632, 9622, '1.0.0', 'published', 'pruebas/emision-acta/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from) VALUES
@@ -69,7 +69,7 @@ const ESCENARIO = `
 const LIMPIEZA = `
   DELETE FROM ediciones_de_proceso WHERE linea_id IN (9601, 9602, 9603);
   DELETE FROM lineas WHERE id IN (9601, 9602, 9603);
-  DELETE FROM ediciones WHERE formato_id IN (9621, 9622);
+  DELETE FROM ediciones_de_formato WHERE formato_id IN (9621, 9622);
   DELETE FROM formatos WHERE id IN (9621, 9622);
   DELETE FROM processes WHERE id IN (9601, 9602);
 `;
@@ -155,7 +155,7 @@ test("el recorrido no cuenta: en lo permanente la emisión múltiple admite fijo
 
 test("guardar una plantilla nueva de emisión única en un proceso permanente -> 409, y no queda nada", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/sql/ediciones/draft", {
+  const res = await post("/admin/sql/ediciones_de_formato/draft", {
     token,
     form: {
       display_name: PLANTILLA.nombre,
@@ -178,7 +178,7 @@ test("guardar una plantilla nueva de emisión única en un proceso permanente ->
 
 test("la misma plantilla, declarada de emisión múltiple, sí entra en el proceso permanente", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/sql/ediciones/draft", {
+  const res = await post("/admin/sql/ediciones_de_formato/draft", {
     token,
     form: {
       display_name: PLANTILLA.nombre,

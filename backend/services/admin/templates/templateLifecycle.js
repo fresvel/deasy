@@ -27,7 +27,7 @@
 // y que ninguna transaccion de PostgreSQL puede deshacer.
 //
 // Efecto lateral bueno de la transaccion, y no era el objetivo: la pila NO apilaba en EDICION, asi
-// que una edicion que fallaba al vincular dejaba aplicado el `UPDATE` de `ediciones`. Ahora
+// que una edicion que fallaba al vincular dejaba aplicado el `UPDATE` de `ediciones_de_formato`. Ahora
 // tambien se deshace. Ver docs/planes/referencia/patrones-diseno.md §3.1.
 
 import { avisoDeArrastre } from "./templateArtifact.js";
@@ -157,7 +157,7 @@ export default class TemplateLifecycleService {
     const [rows] = await connection.query(
       `SELECT ta.*, d.display_name AS deliverable_name
          FROM vinculos pdt
-         INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
+         INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
          LEFT JOIN formatos d ON d.id = ta.formato_id
         WHERE pdt.process_definition_id = ?
         ORDER BY pdt.id`,
@@ -174,7 +174,7 @@ export default class TemplateLifecycleService {
       if (String(artifact.lifecycle_state) !== "draft") continue;
       await this._retirePriorPublishedSiblings(connection, artifact.id);
       await connection.query(
-        "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?",
+        "UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ?",
         [artifact.id]
       );
       published += 1;
@@ -271,7 +271,7 @@ export default class TemplateLifecycleService {
       // por `ta.id = pdt.edicion_id` y reasignar esa misma columna es correcto.
       `UPDATE vinculos pdt
           SET edicion_id = ?
-         FROM ediciones ta
+         FROM ediciones_de_formato ta
          JOIN formatos d ON d.id = ta.formato_id
         WHERE ta.id = pdt.edicion_id
           AND pdt.process_definition_id = ?
@@ -298,7 +298,7 @@ export default class TemplateLifecycleService {
     if (!defId || !targetId) {
       throw new Error("Faltan datos: configuración y versión de plantilla.");
     }
-    const target = await this._getByKeys("ediciones", { id: targetId });
+    const target = await this._getByKeys("ediciones_de_formato", { id: targetId });
     if (!target) throw new Error("La versión de plantilla no existe.");
 
     const [defRows] = await this.pool.query(
@@ -376,7 +376,7 @@ export default class TemplateLifecycleService {
         `SELECT d.code AS template_code, d.display_name, ta.version, ta.lifecycle_state,
                 pdt.emision, pdt.recorrido
            FROM vinculos pdt
-           INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
+           INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
            INNER JOIN formatos d ON d.id = ta.formato_id
           WHERE pdt.process_definition_id = ?`,
         [id]
@@ -404,7 +404,7 @@ export default class TemplateLifecycleService {
     const [borradores] = await this.pool.query(
       `SELECT ed.id
          FROM vinculos v
-         INNER JOIN ediciones ed ON ed.id = v.edicion_id
+         INNER JOIN ediciones_de_formato ed ON ed.id = v.edicion_id
         WHERE v.process_definition_id = ? AND ed.lifecycle_state = 'draft'`,
       [defId]
     );
@@ -439,7 +439,7 @@ export default class TemplateLifecycleService {
     const defId = Number(definitionId);
     const [srcRows] = await this.pool.query(
       `SELECT ta.*, d.code AS template_code, d.display_name, d.description, d.propiedad
-         FROM ediciones ta LEFT JOIN formatos d ON d.id = ta.formato_id
+         FROM ediciones_de_formato ta LEFT JOIN formatos d ON d.id = ta.formato_id
         WHERE ta.id = ? LIMIT 1`,
       [srcId]
     );
@@ -522,7 +522,7 @@ export default class TemplateLifecycleService {
     try {
       await connection.beginTransaction();
       const [taIns] = await connection.query(
-        `INSERT INTO ediciones
+        `INSERT INTO ediciones_de_formato
            (version, lifecycle_state, base_object_prefix, archivos, generador_id,
             content_hash, formato_id)
          VALUES ('1.0.0', 'published', ?, ?, ?, ?, ?)`,
@@ -599,7 +599,7 @@ export default class TemplateLifecycleService {
       throw new Error("La plantilla seleccionada no pertenece a esta configuración.");
     }
 
-    const template = await this._getByKeys("ediciones", { id: tplId });
+    const template = await this._getByKeys("ediciones_de_formato", { id: tplId });
     if (!template) {
       throw new Error("La plantilla no existe.");
     }
@@ -672,7 +672,7 @@ export default class TemplateLifecycleService {
       throw new Error("Faltan datos: se requieren la plantilla y la configuración borrador.");
     }
 
-    const template = await this._getByKeys("ediciones", { id: tplId });
+    const template = await this._getByKeys("ediciones_de_formato", { id: tplId });
     if (!template) {
       throw new Error("La plantilla borrador no existe.");
     }
@@ -721,7 +721,7 @@ export default class TemplateLifecycleService {
       // Una sola publicada por ENTREGABLE: retira las demás publicadas del mismo deliverable.
       await this._retirePriorPublishedSiblings(connection, tplId);
       await connection.query(
-        "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?",
+        "UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ?",
         [tplId]
       );
 
@@ -976,7 +976,7 @@ export default class TemplateLifecycleService {
     const artifactId = Number(existingArtifact.id);
 
     await connection.query(
-      `UPDATE ediciones
+      `UPDATE ediciones_de_formato
        SET base_object_prefix = ?,
            archivos = ?,
            generador_id = ?,
@@ -1044,7 +1044,7 @@ export default class TemplateLifecycleService {
     }
 
     const [result] = await connection.query(
-      `INSERT INTO ediciones (
+      `INSERT INTO ediciones_de_formato (
         version,
         lifecycle_state,
         base_object_prefix,
@@ -1065,7 +1065,7 @@ export default class TemplateLifecycleService {
     return result.insertId;
   }
 
-  // TODO lo que un borrador escribe en la base, en UNA transacción: la edición (`ediciones`
+  // TODO lo que un borrador escribe en la base, en UNA transacción: la edición (`ediciones_de_formato`
   // + `formatos`), el vínculo a la configuración destino y el flujo autorado.
   //
   // La abre el sub-paso 3 del §0.8 y no es un adorno. Antes había compensación manual con pila de
@@ -1074,7 +1074,7 @@ export default class TemplateLifecycleService {
   // compensación acababa de borrar. Con `ROLLBACK` los tres efectos son uno solo.
   //
   // Efecto lateral bueno, y no era el objetivo: la pila de deshacer NO apilaba en EDICIÓN, así que
-  // una edición que fallaba al vincular dejaba aplicado el `UPDATE` de `ediciones`. Ahora
+  // una edición que fallaba al vincular dejaba aplicado el `UPDATE` de `ediciones_de_formato`. Ahora
   // también se deshace.
   //
   // Lo que queda FUERA a propósito: la subida al almacén (ocurre antes y ninguna transacción de
@@ -1209,7 +1209,7 @@ export default class TemplateLifecycleService {
 
     let existingArtifact = null;
     if (isEdit) {
-      existingArtifact = await this._getByKeys("ediciones", { id: Number(artifactId) });
+      existingArtifact = await this._getByKeys("ediciones_de_formato", { id: Number(artifactId) });
       if (!existingArtifact) {
         throw new Error("El artifact seleccionado no existe.");
       }
@@ -1308,7 +1308,7 @@ export default class TemplateLifecycleService {
     // transacción— pero no se serializa a ningún sitio.
     //
     // El commit anterior le quitó la sección `workflows:`, que era la única que no era copia literal
-    // de una columna de `ediciones` / `formatos`. Lo que quedaba —nombre, versión,
+    // de una columna de `ediciones_de_formato` / `formatos`. Lo que quedaba —nombre, versión,
     // código, scope, descripción y el código de la semilla— es exactamente eso: seis copias. Conservarlo generado
     // obligaría además a rechazarlo explícitamente al re-subir un ZIP, o la grieta vuelve.
     const workflowsDocument = hasCustomWorkflows
@@ -1406,7 +1406,7 @@ export default class TemplateLifecycleService {
       if (!isEdit) prefijoSubidoAAlmacen = baseObjectPrefix;
 
       // El corte en dos objetos NO es cosmético: es el modelo. El ALMACENAMIENTO vive en
-      // `ediciones` (una fila por edición) y la IDENTIDAD en `formatos` (una por
+      // `ediciones_de_formato` (una fila por edición) y la IDENTIDAD en `formatos` (una por
       // entregable, compartida por sus ediciones). Cada método toca la tabla que le toca.
       const almacenamiento = {
         version, baseObjectPrefix, archivos, generadorId, contentHash

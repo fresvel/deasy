@@ -226,7 +226,7 @@ describe('canReadAdminTable / canCreateAdminTable', () => {
 describe('canWriteAdminTable', () => {
   beforeEach(() => registrarRecursosDeTablas([
     { table: 'processes', resource: 'procesos' },
-    { table: 'ediciones', resource: 'plantillas' },
+    { table: 'ediciones_de_formato', resource: 'plantillas' },
     { table: 'process_runs', resource: 'lanzamientos' },
     { table: 'units', resource: 'estructura' },
     { table: 'cargos', resource: 'puestos' },
@@ -235,10 +235,10 @@ describe('canWriteAdminTable', () => {
   ]))
 
   const visibles = (user) =>
-    ['processes', 'ediciones', 'process_runs', 'units', 'cargos', 'turnos', 'roles'].filter((t) => canWriteAdminTable(t, user))
+    ['processes', 'ediciones_de_formato', 'process_runs', 'units', 'cargos', 'turnos', 'roles'].filter((t) => canWriteAdminTable(t, user))
 
   test('Procesos ve sólo procesos, plantillas y lanzamientos; lo que sólo lee no sale', () => {
-    expect(visibles(GESTOR)).toEqual(['processes', 'ediciones', 'process_runs'])
+    expect(visibles(GESTOR)).toEqual(['processes', 'ediciones_de_formato', 'process_runs'])
     expect(canReadAdminTable('units', GESTOR)).toBe(true)
   })
 
@@ -250,7 +250,7 @@ describe('canWriteAdminTable', () => {
   })
 
   test('el Administrador las ve todas', () => {
-    expect(visibles(ADMIN)).toEqual(['processes', 'ediciones', 'process_runs', 'units', 'cargos', 'turnos', 'roles'])
+    expect(visibles(ADMIN)).toEqual(['processes', 'ediciones_de_formato', 'process_runs', 'units', 'cargos', 'turnos', 'roles'])
   })
 
   test('el Usuario ninguna', () => {

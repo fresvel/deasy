@@ -33,7 +33,7 @@ import { FIXTURE, USERS } from "../config.mjs";
 import { closePostgresPool, conTransaccion } from "../../../config/postgres.js";
 import { ensureDocumentForTaskItem } from "../../../services/admin/generation/documents.js";
 
-const DRAFT_PATH = "/admin/sql/ediciones/draft";
+const DRAFT_PATH = "/admin/sql/ediciones_de_formato/draft";
 const NOMBRE = "zz char turno desde otra unidad";
 const CODIGO = "zz-char-turno-desde-otra-unidad";
 
@@ -219,7 +219,7 @@ before(async () => {
   estado.edicionId = Number(res.body?.id);
 
   await query(`
-    UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ${estado.edicionId};
+    UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ${estado.edicionId};
     INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
       VALUES (${LINEA}, ${FIXTURE.periodicProcessId}, 'Turno desde otra unidad · prueba', 'colegiado', DATE '2020-01-01');
     INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from)

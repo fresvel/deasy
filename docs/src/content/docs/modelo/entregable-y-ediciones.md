@@ -13,7 +13,7 @@ Un **entregable** (`formatos`) es el *título del libro*: «Informe de Gestión 
 identidad de la cosa que hay que producir. No tiene formato, ni campos, ni maqueta — solo nombre
 (`code`, `display_name`, `description`) y, si es un entregable personal, de quién es y a qué proceso
 pertenece (`owner_person_id` y `owner_process_id`). **Quién produce su PDF no se guarda aquí**: desde el 2026-10-04 cuelga de la
-**edición** (`ediciones.generador_id`), que puede quedar vacío.
+**edición** (`ediciones_de_formato.generador_id`), que puede quedar vacío.
 
 **A qué línea de proceso sirve no está escrito aquí**, y desde el 2026-10-04 tampoco en ninguna otra
 columna: lo dice el **vínculo** de su edición en `vinculos`, que sabe a qué
@@ -39,7 +39,7 @@ simetría**: subordinaba el papel a la obligación, y su enunciado espejo —«u
 formato»— es falso, porque una obligación produce varios entregables. El porqué entero está en
 [El vínculo](/modelo/vinculo).
 
-Una **edición** (`ediciones`) es *una impresión concreta* de ese libro: la v1.0.0, la
+Una **edición** (`ediciones_de_formato`) es *una impresión concreta* de ese libro: la v1.0.0, la
 v1.1.0. Ahí sí está todo lo material: dónde vive su paquete de archivos (`base_object_prefix`), qué
 formatos ofrece (`archivos`), cuál es su huella de contenido (`content_hash`) y **quién
 produce su PDF** (`generador_id`).
@@ -58,12 +58,12 @@ entregable**. Publicar una edición retira automáticamente la anterior.
 
 | | |
 |---|---|
-| **una sola publicada por entregable** | `uq_ediciones_una_publicada`, sobre la columna generada `publicada_flag` |
+| **una sola publicada por entregable** | `uq_ediciones_de_formato_una_publicada`, sobre la columna generada `publicada_flag` |
 | `lifecycle_state` cerrado | `CHECK` con los tres valores, y **nace en `draft`** por defecto |
-| la versión no se repite | `uq_ediciones_version (formato_id, version)` |
+| la versión no se repite | `uq_ediciones_de_formato_version (formato_id, version)` |
 | la versión **tiene forma de semver** | `CHECK` de tres segmentos: `1.0.0` sí, `1.0` y `v2` no |
-| **no hay «activa»** aparte del estado | `ediciones.is_active` («Almacenamiento listo») se retiró en F25.P9.T40: repetía `lifecycle_state` y donde se apartaba mentía. Activar una configuración pide una edición **publicada** |
-| una edición **no cambia de formato** | `trg_ediciones_formato_inmutable`: `formato_id` se fija al crearla (F25.P9.T30) |
+| **no hay «activa»** aparte del estado | `ediciones_de_formato.is_active` («Almacenamiento listo») se retiró en F25.P9.T40: repetía `lifecycle_state` y donde se apartaba mentía. Activar una configuración pide una edición **publicada** |
+| una edición **no cambia de formato** | `trg_ediciones_de_formato_formato_inmutable`: `formato_id` se fija al crearla (F25.P9.T30) |
 
 El `draft` por defecto es el que falla cerrado: un `INSERT` despistado deja una fila que el control
 de activación **rechaza**, en vez de una plantilla publicada que nunca pasó por él.
@@ -82,7 +82,7 @@ el índice único deja convivir muchos borradores y muchas retiradas, y admite *
 Es el mismo patrón que sostiene las otras catorce unicidades condicionales del esquema.
 
 Comprobado provocándolo: publicar una segunda edición del mismo entregable responde
-`duplicate key value violates unique constraint "uq_ediciones_una_publicada"`, y un borrador nuevo
+`duplicate key value violates unique constraint "uq_ediciones_de_formato_una_publicada"`, y un borrador nuevo
 sigue entrando sin problema.
 
 ⚠️ **Esto vuelve obligatorio el orden «retirar y luego publicar»** — que ya es el que hay, medido en
@@ -103,7 +103,7 @@ la misma transacción en la que publica la nueva.
 Comprobado sobre el esquema vigente: hay **ocho** columnas-bandera generadas que respaldan un índice
 único parcial de este tipo —en `unit_positions`, `position_assignments`, `vacancies`, `aplications`,
 `offers`, `role_assignments`, `ediciones_de_proceso` y `task_item_tenures`— y **ninguna está
-en `ediciones`**.
+en `ediciones_de_formato`**.
 
 :::
 
@@ -178,7 +178,7 @@ emitiera el Jinja2 con los tokens de firma ya colocados, uniendo `field_code` co
 
 Se retiró en el frente 23 porque **ese generador no se construyó**, y la tabla se quedó sin ningún
 consumidor: su único lector en todo el sistema era el código que copiaba sus filas a la versión
-siguiente. Existía para copiarse a sí misma. Con ella se fue `ediciones.schema_object_key`,
+siguiente. Existía para copiarse a sí misma. Con ella se fue `ediciones_de_formato.schema_object_key`,
 el puntero al fichero de campos del paquete.
 
 **El día que un generador tenga que decirle a la web qué preguntar, ese contrato hará falta** — pero
@@ -193,7 +193,7 @@ El catálogo `generadores_de_documento` dice **quién produce** un documento, y 
 en `generador_id`. **Una plantilla nace sin generador**: nadie le produce el documento, la persona
 trabaja el archivo y sube el resultado. El generador aparece el día que existe un servicio que
 ofrece la página web para producirlo: el administrador lo registra en el catálogo y lo asigna a la
-edición, con «Asignar generador» en la fila de la plantilla (`PATCH /ediciones/:id/generador`).
+edición, con «Asignar generador» en la fila de la plantilla (`PATCH /ediciones_de_formato/:id/generador`).
 Las dos cosas son del recurso `generadores`, que sólo tiene el Administrador: quien configura
 procesos no ve ni la pestaña «Generadores» ni la columna «Generador» (F25.P9.T12).
 
@@ -240,11 +240,11 @@ generador, y el botón «Sincronizar generadores». El paquete queda en
 
 ```mermaid
 erDiagram
-  formatos ||--o{ ediciones : "tiene ediciones"
-  generadores_de_documento ||--o{ ediciones : "produce el PDF de"
+  formatos ||--o{ ediciones_de_formato : "tiene ediciones"
+  generadores_de_documento ||--o{ ediciones_de_formato : "produce el PDF de"
   persons ||--o{ formatos : "dueño si es personal"
   processes ||--o{ formatos : "proceso si es personal"
-  ediciones ||--o{ ediciones : "desciende de"
+  ediciones_de_formato ||--o{ ediciones_de_formato : "desciende de"
 
   formatos {
     int id PK "EL LIBRO"
@@ -256,7 +256,7 @@ erDiagram
     int owner_process_id FK "solo si es personal"
     timestamp created_at
   }
-  ediciones {
+  ediciones_de_formato {
     int id PK "LA EDICION"
     int formato_id FK
     varchar version "1.1.0 -- CHECK de semver"

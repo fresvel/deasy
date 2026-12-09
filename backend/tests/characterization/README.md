@@ -46,7 +46,7 @@ tests/characterization/
 
 `zzzzzz_flow_steps_db` rompe a propósito la regla «black-box HTTP», y conviene saber por qué antes
 de copiarlo: el §0.8 del plan maestro va a mover el flujo del `meta.yaml` a la base, y **ninguna ruta
-expone el resultado**. La que lo parece —`GET /ediciones/:id/schema`— lee el flujo del
+expone el resultado**. La que lo parece —`GET /ediciones_de_formato/:id/schema`— lee el flujo del
 propio `meta.yaml`, o sea justo lo que se va a eliminar; y lo que hoy se fija por HTTP es el
 `content_hash` del paquete del almacén, que **incluye ese fichero** y por tanto cambiará por
 construcción sin decir nada del flujo. Cuando lo que hay que caracterizar es el estado que un cambio
@@ -145,7 +145,7 @@ tipo Semestre, vigente, sin plantillas y lanzado en el semestre de los datos de 
 
 | Si la prueba… | Usa |
 |---|---|
-| guarda una plantilla (`POST /admin/sql/ediciones/draft`) | `versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)` |
+| guarda una plantilla (`POST /admin/sql/ediciones_de_formato/draft`) | `versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)` |
 | arma una línea por SQL | `process_id = FIXTURE.periodicProcessId`, tipo de periodo `SEM` |
 | inserta una tarea por SQL | `term_id = FIXTURE.semesterTermId` |
 

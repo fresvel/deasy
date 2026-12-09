@@ -27,7 +27,7 @@ export const buscarDocumentosFirmados = async (ejecutor, texto = "") => {
        JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id
        -- LEFT: un encargo solo con instrucciones no apunta a ninguna plantilla (D-50) y su
        -- documento firmado tambien se puede enlazar a un acto. Su nombre es el titulo.
-       LEFT JOIN ediciones ed ON ed.id = pde.edicion_id
+       LEFT JOIN ediciones_de_formato ed ON ed.id = pde.edicion_id
        LEFT JOIN formatos cd ON cd.id = ed.formato_id
       WHERE dv.status IN (?, ?, ?)
         AND NOT EXISTS (SELECT 1 FROM acto_documentos ad WHERE ad.document_version_id = dv.id)

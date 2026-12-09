@@ -65,7 +65,7 @@ export function useAdminDraftArtifactFlow({
   // modal sabe si tiene que ocultar las pestañas Entrega y Firmas; sin él (se abrió sin vínculo de
   // por medio) las enseña.
   const openDraftArtifactModal = async (row = null, { force = false, show = true, preselectDefinitionId = "", cloneFrom = null, recorrido = "" } = {}) => {
-    if (!force && (!props.table || props.table.table !== "ediciones")) {
+    if (!force && (!props.table || props.table.table !== "ediciones_de_formato")) {
       return;
     }
     draftArtifactError.value = "";

@@ -777,7 +777,7 @@ export const TABLE_HOOKS = {
     beforeRemove: PERIOD_CHILD_GUARDS.beforeRemove
   },
 
-  ediciones: {
+  ediciones_de_formato: {
     // Los artifacts no se crean por CRUD admin: entran por sincronización desde el almacén o por el
     // flujo de plantilla de documento.
     beforeCreate() {

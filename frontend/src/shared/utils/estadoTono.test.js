@@ -174,7 +174,7 @@ describe("los ejes nuevos tampoco dejan una pastilla sin tono", () => {
 describe("las columnas `Estado` de admin están cubiertas ENTERAS", () => {
   const VOCABULARIOS = {
     "ediciones_de_proceso.status": [tonoCicloVida, ["draft", "active", "retired"]],
-    "ediciones.lifecycle_state": [tonoCicloVida, ["draft", "published", "retired"]],
+    "ediciones_de_formato.lifecycle_state": [tonoCicloVida, ["draft", "published", "retired"]],
     "process_runs.status": [tonoCorrida, ["pending", "active", "completed", "cancelled"]],
     "tasks.status": [tonoTarea, ["pendiente", "en_proceso", "completada", "cancelada"]],
     "task_items.status": [tonoTarea, ["pendiente", "en_proceso", "completada", "cancelada"]],
@@ -341,12 +341,12 @@ describe("el registro de columnas de admin — qué celda es una pastilla", () =
 
   it("EL DEFECTO QUE ABRIÓ ESTO: las dos tablas del ciclo de vida ya dicen lo mismo", () => {
     /* `ediciones_de_proceso` pintaba «Retirada» en pastilla y en español;
-       `ediciones` pintaba `retired` en texto plano y en inglés crudo. */
-    expect(etiquetaDeColumna("ediciones", "lifecycle_state", "retired")).toBe("Retirada");
+       `ediciones_de_formato` pintaba `retired` en texto plano y en inglés crudo. */
+    expect(etiquetaDeColumna("ediciones_de_formato", "lifecycle_state", "retired")).toBe("Retirada");
     expect(etiquetaDeColumna("ediciones_de_proceso", "status", "retired")).toBe("Retirada");
-    expect(tonoDeColumna("ediciones", "lifecycle_state", "retired"))
+    expect(tonoDeColumna("ediciones_de_formato", "lifecycle_state", "retired"))
       .toBe(tonoDeColumna("ediciones_de_proceso", "status", "retired"));
-    expect(etiquetaDeColumna("ediciones", "lifecycle_state", "published")).toBe("Publicada");
+    expect(etiquetaDeColumna("ediciones_de_formato", "lifecycle_state", "published")).toBe("Publicada");
   });
 
   it("las columnas en español se presentan, no se traducen dos veces", () => {
@@ -419,7 +419,7 @@ describe("la clasificación — no tiene eje bueno/malo, y su paleta lo respeta"
     expect(tonoClasificacion("process_runs", "run_mode", "manual")).toBe(TONOS.INFO);
     expect(tonoClasificacion("task_items", "origen", "lanzamiento")).toBe(TONOS.PRIMARY);
     expect(tonoClasificacion("role_assignments", "source", "derived")).toBe(TONOS.PRIMARY);
-    expect(tonoClasificacion("ediciones", "propiedad", "institucional")).toBe(TONOS.PRIMARY);
+    expect(tonoClasificacion("ediciones_de_formato", "propiedad", "institucional")).toBe(TONOS.PRIMARY);
   });
 
   it("un vocabulario de valores PARES sale entero en neutral: la pastilla agrupa, no puntúa", () => {
@@ -477,7 +477,7 @@ describe("los booleanos del esquema, cada uno con su eje", () => {
   // (P9). La bandera decía si una serie seguía ofreciéndose; la línea no la necesita, porque lo que
   // dice si una obligación sigue en pie es su VIGENCIA (`effective_to`), que es un hecho con fecha
   // y no un interruptor.
-  // Y SON 23 desde F25.P9.T40: `ediciones.is_active` («Almacenamiento listo») se retiró porque no
+  // Y SON 23 desde F25.P9.T40: `ediciones_de_formato.is_active` («Almacenamiento listo») se retiró porque no
   // decía nada que no dijera `lifecycle_state`, y donde se apartaba mentía.
   it("son 23 y ni una más: 18 de habilitación y 5 de rasgo", () => {
     expect(HABILITACION).toHaveLength(18);

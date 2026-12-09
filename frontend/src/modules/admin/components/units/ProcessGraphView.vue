@@ -240,7 +240,7 @@
           @click="templateTab = pestana.id"
         >
           <component :is="pestana.icono" class="h-4 w-4" />
-          {{ pestana.rotulo }}<span v-if="pestana.id === 'ediciones' && templateDetail.versions.length" class="ml-1 font-semibold">· {{ templateDetail.versions.length }}</span>
+          {{ pestana.rotulo }}<span v-if="pestana.id === 'ediciones_de_formato' && templateDetail.versions.length" class="ml-1 font-semibold">· {{ templateDetail.versions.length }}</span>
         </button>
       </div>
 
@@ -287,7 +287,7 @@
         </div>
 
         <!-- Pestaña: Ediciones -->
-        <div v-show="templateTab === 'ediciones'">
+        <div v-show="templateTab === 'ediciones_de_formato'">
           <div v-if="templateDetail.loading" class="text-sm text-muted">Cargando…</div>
           <ul v-else-if="templateDetail.versions.length" class="m-0 flex list-none flex-col gap-2 p-0">
             <li
@@ -1036,7 +1036,7 @@ const templateDetail = ref(null);
 const templateTab = ref("datos");
 const PESTANAS_DEL_ENTREGABLE = [
   { id: "datos", rotulo: "Datos", icono: IconId },
-  { id: "ediciones", rotulo: "Ediciones", icono: IconVersions }
+  { id: "ediciones_de_formato", rotulo: "Ediciones", icono: IconVersions }
 ];
 // La versión que la configuración tiene vinculada, de entre las del linaje.
 const versionVinculada = computed(() => {

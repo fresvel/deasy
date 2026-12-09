@@ -118,7 +118,7 @@ semestre ya cerrado.
 
 3. **Le da una configuración activa** (`ediciones_de_proceso`, versión `1.0.0`, con
    `status = 'active'`), que es la versión concreta de sus reglas.
-4. **Crea el entregable y su primera edición publicada** (`formatos` + `ediciones` con
+4. **Crea el entregable y su primera edición publicada** (`formatos` + `ediciones_de_formato` con
    `lifecycle_state = 'published'`). Aquí aparece la distinción que gobierna todo lo documental: el
    entregable es el *título del libro*, la edición es *una impresión concreta* de ese libro. El
    entregable se llama «Documento libre» y su edición nace sin

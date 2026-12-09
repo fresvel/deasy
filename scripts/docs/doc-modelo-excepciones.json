@@ -830,7 +830,7 @@
       ]
     },
     "schema_object_key": {
-      "motivo": "FRENTE 23 (2026-10-04) · columna de `ediciones` retirada en F4.2. Era `base_object_prefix` + `schema.json`, o sea un valor DERIVABLE, y sus dos productores la escribian igual. Hoy la clave se deriva al leer (`schemaObjectKeyForPrefix`). La pagina la nombra dentro del aviso que cuenta la retirada de `template_artifact_fields`, porque se fueron juntas.",
+      "motivo": "FRENTE 23 (2026-10-04) · columna de `ediciones_de_formato` retirada en F4.2. Era `base_object_prefix` + `schema.json`, o sea un valor DERIVABLE, y sus dos productores la escribian igual. Hoy la clave se deriva al leer (`schemaObjectKeyForPrefix`). La pagina la nombra dentro del aviso que cuenta la retirada de `template_artifact_fields`, porque se fueron juntas.",
       "paginas": [
         "modelo/entregable-y-ediciones.md"
       ]
@@ -965,7 +965,7 @@
       ]
     },
     "template_artifact": {
-      "motivo": "PROSA · singular de `ediciones`.",
+      "motivo": "PROSA · singular de `ediciones_de_formato`.",
       "paginas": [
         "datos/index.md"
       ]
@@ -978,7 +978,7 @@
       ]
     },
     "template_artifacts": {
-      "motivo": "FRENTE 24 · nombre RETIRADO el 2026-10-08: hoy es `ediciones`. La pagina lo cita en la columna «Se llamaba» del mapa de eslabones, porque toda la prosa anterior a esa fecha usa el nombre viejo y sin esa columna no se puede leer.",
+      "motivo": "FRENTE 24 · nombre RETIRADO el 2026-10-08: hoy es `ediciones_de_formato`. La pagina lo cita en la columna «Se llamaba» del mapa de eslabones, porque toda la prosa anterior a esa fecha usa el nombre viejo y sin esa columna no se puede leer.",
       "paginas": [
         "datos/index.md"
       ]

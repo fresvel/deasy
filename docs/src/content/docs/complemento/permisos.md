@@ -62,7 +62,7 @@ Medido en la base sembrada el 2026-12-04: **24 recursos, 10 acciones, 71 permiso
 |---|---|---|
 | `procesos` | leer, crear, editar, borrar | 7: procesos, líneas, configuraciones, vigencias, relaciones, equivalencias |
 | `plantillas` | leer, crear, editar, borrar | 4: ediciones, vínculos, pasos y participantes declarados |
-| `generadores` | leer, crear, editar, borrar | `generadores_de_documento`, la columna `ediciones.generador_id` y asignarlo a una plantilla. Sólo el Administrador (D-41, F25.P9.T12) |
+| `generadores` | leer, crear, editar, borrar | `generadores_de_documento`, la columna `ediciones_de_formato.generador_id` y asignarlo a una plantilla. Sólo el Administrador (D-41, F25.P9.T12) |
 | `lanzamientos` | leer, crear | `process_runs`; lanzar y generar tareas |
 | `ejecucion` | leer, editar | 8: lo de **todos**: tareas, entregables, tenencias, recorridos, turnos, versiones, subidas y firmas |
 | `estructura` | leer, crear, editar, borrar | 11: unidades, tipos, relaciones, vigencias, equivalencias y actos |

@@ -230,7 +230,7 @@ export const TABLE_RESOURCE_MAP = {
   // generadores (1): solo el administrador (F25.P9.T12)
   generadores_de_documento: "generadores",
   // plantillas (4)
-  ediciones: "plantillas",
+  ediciones_de_formato: "plantillas",
   vinculos: "plantillas",
   pasos_declarados: "plantillas",
   participantes_declarados: "plantillas",

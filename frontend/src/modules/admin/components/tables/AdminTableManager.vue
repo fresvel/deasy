@@ -334,7 +334,7 @@
       @debounced-search="debouncedUnassignedTemplateArtifactSearch"
       @clear-filters="clearUnassignedTemplateArtifactFilters"
       @load="loadUnassignedTemplateArtifacts"
-      @view="openRecordViewer($event, allTablesMap.ediciones)"
+      @view="openRecordViewer($event, allTablesMap.ediciones_de_formato)"
       @link="startProcessDefinitionTemplateFromArtifact"
       :title="tableHeaderTitle"
     >
@@ -1559,7 +1559,7 @@ const tableListFields = computed(() => {
   if (props.table.table === "ediciones_de_proceso") {
     normalizedFields = normalizedFields.filter((field) => !PROCESS_DEFINITION_HIDDEN_FIELDS.has(field.name));
   }
-  if (props.table.table === "ediciones") {
+  if (props.table.table === "ediciones_de_formato") {
     const preferredOrder = [
       "id",
       "display_name",
@@ -1631,7 +1631,7 @@ const fkFilterFields = computed(() => {
   if (fkTable.value.table === "ediciones_de_proceso") {
     return [];
   }
-  if (fkTable.value.table === "ediciones") {
+  if (fkTable.value.table === "ediciones_de_formato") {
     return [];
   }
   return fkTable.value.fields.filter((field) => !field.virtual);
@@ -1643,7 +1643,7 @@ const fkPrimaryListField = computed(() => {
   if (fkTable.value.table === "ediciones_de_proceso") {
     return fkTable.value.fields.find((field) => field.name === "process_id") || null;
   }
-  if (fkTable.value.table === "ediciones") {
+  if (fkTable.value.table === "ediciones_de_formato") {
     return fkTable.value.fields.find((field) => field.name === "display_name") || null;
   }
   const displayFieldName = resolveDisplayField(fkTable.value);
@@ -1669,7 +1669,7 @@ const fkListExtraFields = computed(() => {
   if (fkTable.value.table === "units") {
     return fkTable.value.fields.filter((field) => ["unit_type_id"].includes(field.name));
   }
-  if (fkTable.value.table === "ediciones") {
+  if (fkTable.value.table === "ediciones_de_formato") {
     return fkTable.value.fields
       .filter((field) =>
         ["template_code", "version", "archivos", "lifecycle_state"].includes(field.name)
@@ -1708,8 +1708,8 @@ const fkSearchTableFields = computed(() => [
 ]);
 const canCreateFkReference = computed(() =>
   Boolean(fkTable.value)
-  && (fkTable.value.table === "ediciones"
-    ? canCreateAdminTable("ediciones")
+  && (fkTable.value.table === "ediciones_de_formato"
+    ? canCreateAdminTable("ediciones_de_formato")
     : fkCreateFields.value.length > 0)
 );
 const canOpenFkFilterModal = computed(() =>
@@ -1719,7 +1719,7 @@ const canOpenFkFilterModal = computed(() =>
 const isFkUnitPositions = computed(() => fkTable.value?.table === "unit_positions");
 const isFkUnits = computed(() => fkTable.value?.table === "units");
 const isFkProcessDefinitions = computed(() => fkTable.value?.table === "ediciones_de_proceso");
-const isFkTemplateArtifacts = computed(() => fkTable.value?.table === "ediciones");
+const isFkTemplateArtifacts = computed(() => fkTable.value?.table === "ediciones_de_formato");
 const hasFkProcessDefinitionFilters = computed(() =>
   Boolean(
     fkFilters.value.process_id
@@ -1734,7 +1734,7 @@ const hasFkTemplateArtifactFilters = computed(() =>
 );
 
 const isProcessDefinitionFilterTable = computed(() => props.table?.table === "ediciones_de_proceso");
-const isTemplateArtifactsTable = computed(() => props.table?.table === "ediciones");
+const isTemplateArtifactsTable = computed(() => props.table?.table === "ediciones_de_formato");
 // La plantilla a la que el administrador le asigna generador (F25.P9.T12); `null` = modal cerrado.
 const edicionParaGenerador = ref(null);
 const isPersonTable = computed(() => props.table?.table === "persons");
@@ -2208,7 +2208,7 @@ const resolveDisplayField = (tableMeta) => {
   if (!tableMeta) {
     return null;
   }
-  if (tableMeta.table === "ediciones") {
+  if (tableMeta.table === "ediciones_de_formato") {
     return "display_name";
   }
   // ⚠️ `nombre` ENTRA EL 2026-10-14 Y SE LLEVA UN CASO ESPECIAL. Aquí había un `if` por nombre de
@@ -2696,7 +2696,7 @@ const openDefinitionArtifactTemplateEditor = async (row, { fromPackages = true }
   }
   let artifactRow = null;
   try {
-    const { data } = await adminSqlService.list("ediciones", { filter_id: artifactId, limit: 1 });
+    const { data } = await adminSqlService.list("ediciones_de_formato", { filter_id: artifactId, limit: 1 });
     artifactRow = Array.isArray(data) ? data[0] : (data?.rows?.[0] || data?.data?.[0] || null);
   } catch {
     artifactRow = null;
@@ -2737,7 +2737,7 @@ const openDefinitionArtifactTemplateEditor = async (row, { fromPackages = true }
   } else {
     draftArtifactReturnToPackages.value = false;
   }
-  // force: estamos en el contexto de ediciones_de_proceso, no de ediciones; sin force el
+  // force: estamos en el contexto de ediciones_de_proceso, no de ediciones_de_formato; sin force el
   // editor abortaría por el guard de tabla. El recorrido es el del vínculo de la fila, si la fila es uno.
   await openDraftArtifactModal(artifactRow, { force: true, recorrido: row?.recorrido || "" });
 };
@@ -2803,7 +2803,7 @@ const handleDownloadRecordArchive = async () => {
     return;
   }
   let url = null;
-  if (tableName === "ediciones") {
+  if (tableName === "ediciones_de_formato") {
     url = API_ROUTES.ADMIN_SQL_TEMPLATE_ARTIFACT_DOWNLOAD(row.id);
   }
   if (!url) {
@@ -3356,7 +3356,7 @@ const confirmTemplateVersion = async (level) => {
     const newId = data?.id;
     if (newId) {
       try {
-        const { data: rowData } = await adminSqlService.list("ediciones", { filter_id: newId, limit: 1 });
+        const { data: rowData } = await adminSqlService.list("ediciones_de_formato", { filter_id: newId, limit: 1 });
         const row = Array.isArray(rowData) ? rowData[0] : (rowData?.rows?.[0] || rowData?.data?.[0] || null);
         if (row?.id) {
           await openDraftArtifactModal(row, { force: true });
@@ -3407,7 +3407,7 @@ const confirmGuidedTemplateUpdateStart = async (level) => {
     const newId = guidedUpdateContext.value.templateDraftId;
     if (newId) {
       try {
-        const { data: rowData } = await adminSqlService.list("ediciones", { filter_id: newId, limit: 1 });
+        const { data: rowData } = await adminSqlService.list("ediciones_de_formato", { filter_id: newId, limit: 1 });
         const row = Array.isArray(rowData) ? rowData[0] : (rowData?.rows?.[0] || rowData?.data?.[0] || null);
         if (row?.id) {
           await openDraftArtifactModal(row, { force: true });
@@ -3472,7 +3472,7 @@ const cloneTemplateFromGraph = async ({ templateArtifactId, definitionId } = {})
   if (!templateArtifactId) return;
   let source = null;
   try {
-    const { data } = await adminSqlService.list("ediciones", { filter_id: templateArtifactId, limit: 1 });
+    const { data } = await adminSqlService.list("ediciones_de_formato", { filter_id: templateArtifactId, limit: 1 });
     source = Array.isArray(data) ? data[0] : (data?.rows?.[0] || data?.data?.[0] || null);
   } catch {
     source = null;

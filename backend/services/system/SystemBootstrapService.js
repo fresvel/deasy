@@ -705,7 +705,7 @@ const DEFAULT_TEMPLATE_PREFIX = `System/${DEFAULT_TEMPLATE_CODE}/1.0.0/`;
 // heredaba el paso sin pasar por el formulario.
 //
 // ✅ LA VENTANA QUE ESTO DEJÓ ABIERTA ESTÁ CERRADA (sub-paso 8). Entre el 7 y el 8, la columna
-// `ediciones.meta_object_key` era NOT NULL y el bootstrap la rellenaba con la ruta de un
+// `ediciones_de_formato.meta_object_key` era NOT NULL y el bootstrap la rellenaba con la ruta de un
 // objeto que ya no se subía. El 8 borró la columna, el `meta.yaml` entero y el `WorkflowSyncService`
 // que lo leía: no queda puntero que colgar ni lector que se lo encuentre ausente.
 
@@ -809,12 +809,12 @@ export const ensureDefaultProcess = async (connection) => {
 
   let artifact = await fetchOne(
     connection,
-    "SELECT id FROM ediciones WHERE formato_id = ? LIMIT 1",
+    "SELECT id FROM ediciones_de_formato WHERE formato_id = ? LIMIT 1",
     [deliverableId]
   );
   if (!artifact) {
     const [r] = await connection.query(
-      `INSERT INTO ediciones
+      `INSERT INTO ediciones_de_formato
         (formato_id, version, lifecycle_state, base_object_prefix,
          archivos, generador_id)
        VALUES (?, '1.0.0', 'published', ?, '{}', NULL)`,

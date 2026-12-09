@@ -316,15 +316,15 @@ test("la versión documental es la RONDA: un entero mayor o igual a 1", () => {
   assert.doesNotThrow(() => validateTableRules("document_versions", { version: 12 }));
 });
 
-// --- ediciones -------------------------------------------------------
+// --- ediciones_de_formato -------------------------------------------------------
 
 test("validateTableRules exige al menos un formato disponible en el artifact", () => {
   throwsWith(
-    () => validateTableRules("ediciones", { base_object_prefix: "x", archivos: "{}" }),
+    () => validateTableRules("ediciones_de_formato", { base_object_prefix: "x", archivos: "{}" }),
     "al menos un formato",
   );
   assert.doesNotThrow(() =>
-    validateTableRules("ediciones", {
+    validateTableRules("ediciones_de_formato", {
       base_object_prefix: "x",
       archivos: '{"pdf":"x/doc.pdf"}',
     }),
@@ -396,13 +396,13 @@ test("task_items pide la tarea, luego el vinculo, y solo despues mira las fechas
   );
 });
 
-test("ediciones exige el prefijo base antes de mirar los formatos", () => {
+test("ediciones_de_formato exige el prefijo base antes de mirar los formatos", () => {
   throwsWith(
-    () => validateTableRules("ediciones", { archivos: "{}" }),
+    () => validateTableRules("ediciones_de_formato", { archivos: "{}" }),
     "Debes registrar el prefijo base del artifact.",
   );
   throwsWith(
-    () => validateTableRules("ediciones", { base_object_prefix: "x" }),
+    () => validateTableRules("ediciones_de_formato", { base_object_prefix: "x" }),
     "al menos un formato",
   );
 });

@@ -12,7 +12,7 @@ Esta lista ahorra horas. Son incoherencias reales del repositorio, verificadas.
 
 3.  **`amqplib` esta en `package.json` pero no se importa en ningun sitio.** Es una dependencia muerta: la integración real con RabbitMQ es por su API HTTP de gestion.
 
-4.  **`sqlTables.js` declara campos de `ediciones` que ya no son columnas de esa tabla** (`template_code`, `display_name`, `description`, `propiedad`, `owner_person_id`, `owner_process_id`). **No es un bug**: `SqlAdminService` los rutea por JOIN a `formatos`, exponiendolos con los mismos nombres (`d.code AS template_code`). Es una fachada deliberada. **Pero sólo para leer**: `update()` escribe en `ediciones`, y editarlos devolvía el error crudo de PostgreSQL (medido el 2026-12-04, F25.P9.T24). Desde F25.P9.T29 los seis son de sólo lectura en esa fachada; se editan por el modal de la plantilla y por renombrar la personal. Ojo: **`generador_id` ya NO es parte de esa fachada** — estaba en la lista hasta el frente 23 y hoy es columna física de `ediciones`, que era el sitio al que la fachada apuntaba.
+4.  **`sqlTables.js` declara campos de `ediciones_de_formato` que ya no son columnas de esa tabla** (`template_code`, `display_name`, `description`, `propiedad`, `owner_person_id`, `owner_process_id`). **No es un bug**: `SqlAdminService` los rutea por JOIN a `formatos`, exponiendolos con los mismos nombres (`d.code AS template_code`). Es una fachada deliberada. **Pero sólo para leer**: `update()` escribe en `ediciones_de_formato`, y editarlos devolvía el error crudo de PostgreSQL (medido el 2026-12-04, F25.P9.T24). Desde F25.P9.T29 los seis son de sólo lectura en esa fachada; se editan por el modal de la plantilla y por renombrar la personal. Ojo: **`generador_id` ya NO es parte de esa fachada** — estaba en la lista hasta el frente 23 y hoy es columna física de `ediciones_de_formato`, que era el sitio al que la fachada apuntaba.
 
 5.  **“Entregable” significa dos cosas** según el contexto: `task_items` (la instancia) y `formatos` (la identidad de la plantilla).
 
@@ -22,7 +22,7 @@ Esta lista ahorra horas. Son incoherencias reales del repositorio, verificadas.
 
 8.  **El radio es la escala de Tailwind y hoy son tres pasos.** Esto decia lo contrario —que `rounded-lg` valia 16px y la escala estaba invertida porque `theme.css` pisaba el espacio de nombres `--radius-*`— y **era cierto hasta que se arreglo**: ese fichero ya no existe y `--radius-lg` vale `.5rem`, o sea los 8px de Tailwind. Lo que sorprende ahora es otra cosa: de los 22 valores de radio que llego a haber, el 81% de los usos ya estaba en **tres** (16, 12 y la pastilla), y el resto era la misma pieza escrita de varias maneras. Queda **un** radio arbitrario en todo el frontend, y es relativo a proposito (`5%`, escala con su caja); lo sostiene `check:no-arbitrary` con techo.
 
-9.  **No existe `artifact_stage`** pese a estar descrito en la documentación de arquitectura. La realidad es `ediciones.lifecycle_state` con tres valores.
+9.  **No existe `artifact_stage`** pese a estar descrito en la documentación de arquitectura. La realidad es `ediciones_de_formato.lifecycle_state` con tres valores.
 
 10. **No hay tabla de auditoria transversal.** Solo bitacoras especificas por dominio.
 

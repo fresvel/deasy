@@ -37,8 +37,8 @@ test("findDeliverableTemplateForUser no pierde el entregable sin plantilla", asy
   await findDeliverableTemplateForUser(c, { taskItemId: 9, definitionId: 4, personId: 7 });
   const sql = c.llamadas[0].sql;
   assert.match(sql, /pdt\.edicion_id,/);
-  assert.match(sql, /LEFT JOIN ediciones tar ON tar\.id = pdt\.edicion_id/);
-  assert.doesNotMatch(sql, /INNER JOIN ediciones/);
+  assert.match(sql, /LEFT JOIN ediciones_de_formato tar ON tar\.id = pdt\.edicion_id/);
+  assert.doesNotMatch(sql, /INNER JOIN ediciones_de_formato/);
 });
 
 test("findDeliverableTemplateForUser no encuentra nada y devuelve null, no undefined", async () => {

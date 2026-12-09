@@ -182,7 +182,7 @@ era «la serie», que admitía un eje **o** el otro; la línea lleva los dos.
 | `process_definition_period_types` | En qué tipos de periodo se repite |
 | `terms` | Los periodos concretos: «2026-1», «2026-2», «Permanente», con sus fechas |
 | `formatos` | **El entregable como obra**: «Informe de Gestión Docente». Es el título, no el archivo |
-| `ediciones` | **Las ediciones de esa obra.** La versión 3 del informe. Es lo que de verdad se rellena |
+| `ediciones_de_formato` | **Las ediciones de esa obra.** La versión 3 del informe. Es lo que de verdad se rellena |
 | `generadores_de_documento` | **Quién produce el PDF**: un servicio al que se le pide, registrado por el administrador. Nace vacía, y una edición puede no tener generador |
 | `vinculos` | **Qué ediciones produce este proceso**, cuántas veces se entrega cada una y quién traza su recorrido |
 

@@ -113,7 +113,7 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      LEFT JOIN terms trm ON trm.id = t.term_id
      LEFT JOIN term_types tt ON tt.id = trm.term_type_id
@@ -201,7 +201,7 @@ export const getUserGlobalPendingSignatureRows = async (pool, userId) => {
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      LEFT JOIN terms trm ON trm.id = t.term_id
      LEFT JOIN term_types tt ON tt.id = trm.term_type_id
@@ -321,7 +321,7 @@ export const getDefinitionTemplates = async (pool, definitionId) => {
        tar_dl.display_name AS template_artifact_name,
        COUNT(DISTINCT pd.edicion_id) AS signature_flow_count
      FROM vinculos pdt
-     INNER JOIN ediciones tar ON tar.id = pdt.edicion_id
+     INNER JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      -- El recorrido de un vinculo ES el de su edicion: la cabecera del vinculo --el escalon 2-- no la
      -- escribia nadie y la puerta de publicacion la excluia. Frente 24, fase 2.
@@ -371,7 +371,7 @@ export const getUserOwnedTemplateArtifacts = async (pool, userId) => {
        d.description,
        ta.archivos,
        ta.created_at
-     FROM ediciones ta
+     FROM ediciones_de_formato ta
      INNER JOIN formatos d ON d.id = ta.formato_id
      WHERE d.owner_person_id = ?
        AND ta.lifecycle_state = 'published'
@@ -577,7 +577,7 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      LEFT JOIN unit_positions rp ON rp.id = ti.responsible_position_id
      LEFT JOIN units rp_unit ON rp_unit.id = rp.unit_id
@@ -708,7 +708,7 @@ export const getEmisionesPosiblesEnPermanentes = async (pool, userId) => {
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      INNER JOIN vinculos v ON v.process_definition_id = pdv.id AND v.emision = 'multiple'
-     LEFT JOIN ediciones ed ON ed.id = v.edicion_id
+     LEFT JOIN ediciones_de_formato ed ON ed.id = v.edicion_id
      LEFT JOIN formatos dl ON dl.id = ed.formato_id
      WHERE pa.person_id = ?
        AND pa.is_current = 1
@@ -756,7 +756,7 @@ export const getEmisionesMultiplesPeriodicas = async (pool, userId) => {
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      INNER JOIN vinculos v ON v.process_definition_id = pdv.id AND v.emision = 'multiple' AND v.recorrido = 'fijo'
-     LEFT JOIN ediciones ed ON ed.id = v.edicion_id
+     LEFT JOIN ediciones_de_formato ed ON ed.id = v.edicion_id
      LEFT JOIN formatos dl ON dl.id = ed.formato_id
      WHERE pa.person_id = ?
        AND pa.is_current = 1
@@ -901,7 +901,7 @@ export const getAccessibleTaskItemForUser = async (pool, userId, definitionId, t
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN terms trm ON trm.id = t.term_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      LEFT JOIN unit_positions responsible_pos ON responsible_pos.id = ti.responsible_position_id
      WHERE ti.id = ?
@@ -1019,7 +1019,7 @@ export const getUserPendingSignaturesForDefinition = async (pool, userId, defini
      INNER JOIN task_items ti ON ti.id = dv.task_item_id
      INNER JOIN tasks t ON t.id = ti.task_id
      INNER JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      WHERE sr.persona_id = ?
        AND t.process_definition_id = ?
@@ -1061,7 +1061,7 @@ export const getSignatureWorkflowRequestsForDocumentVersions = async (pool, docu
      INNER JOIN document_versions dv ON dv.id = sfi.document_version_id
      INNER JOIN task_items ti ON ti.id = dv.task_item_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      INNER JOIN turnos sr ON sr.recorrido_id = sfi.id
      INNER JOIN participantes_declarados spr ON spr.id = sr.participante_id
@@ -1193,7 +1193,7 @@ export const getUserPendingFillRequestsForDefinition = async (pool, userId, defi
      INNER JOIN task_items ti ON ti.id = dv.task_item_id
      INNER JOIN tasks t ON t.id = ti.task_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      WHERE tu.persona_id = ?
        AND t.process_definition_id = ?
@@ -1303,7 +1303,7 @@ export const findAddableDeliverables = async (ejecutor, definitionId) => {
             pdt.sort_order,
             COALESCE(dl.display_name, dl.code) AS name
      FROM vinculos pdt
-     LEFT JOIN ediciones ta ON ta.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
      LEFT JOIN formatos dl ON dl.id = ta.formato_id
      WHERE pdt.process_definition_id = ?
        AND pdt.emision = 'multiple'
@@ -1450,7 +1450,7 @@ export const findDeliverableTemplateForUser = async (ejecutor, { taskItemId, def
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
      INNER JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
+     LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      WHERE ti.id = ?
        AND t.process_definition_id = ?

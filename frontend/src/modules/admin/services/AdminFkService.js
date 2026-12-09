@@ -25,7 +25,7 @@ export class AdminFkService {
       payload.linea_id = "";
       payload.status = "active";
     }
-    if (tableName === "ediciones") {
+    if (tableName === "ediciones_de_formato") {
       payload.template_code = "";
       payload.version = "";
       payload.is_active = "";

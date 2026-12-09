@@ -204,4 +204,4 @@ Ref "fk_vinculos_definicion":"ediciones_de_proceso"."id" <? "vinculos"."process_
 //   vinculos -> task_items   [tareas]
 //   ediciones_de_proceso -> tasks   [tareas]
 //   terms -> tasks   [tareas]
-//   ediciones -> vinculos   [plantillas]
+//   ediciones_de_formato -> vinculos   [plantillas]

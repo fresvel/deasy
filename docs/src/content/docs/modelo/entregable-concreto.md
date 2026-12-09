@@ -201,7 +201,7 @@ instrucciones no entra. En la vista `plantilla_del_entregable` ese encargo sale 
 `edicion_id` vacíos, emisión `multiple` y recorrido `libre`: como en la plantilla personal, nadie de
 la institución le trazó nada y el recorrido es el que se definió al enviar, que cuelga del
 entregable. Por eso quien lea `edicion_id` tiene que contar con que venga vacío: un `INNER JOIN` con
-`ediciones` deja fuera a este encargo, sin error. Abrir el recorrido de entrega, abrir el de firma y
+`ediciones_de_formato` deja fuera a este encargo, sin error. Abrir el recorrido de entrega, abrir el de firma y
 exigir el PDF antes de la firma preguntan por el entregable, no por la plantilla.
 
 Sin vínculo tampoco hay serie: la tarjeta de un encargo sin papel no dice «n de m».
@@ -248,7 +248,7 @@ Lo que nace al subir el archivo:
   `owner_person_id` y el **proceso del encargo** como `owner_process_id`. Su nombre es el del
   archivo sin la extensión, que es por lo que se la reconoce al reutilizarla; su `code` lo genera
   el servidor (`personal_<persona>_<nombre>_<sufijo>`), con un sufijo al azar que lo hace único;
-- una fila de `ediciones`, la `1.0.0`, **ya publicada**. No hay borrador ni publicación aparte,
+- una fila de `ediciones_de_formato`, la `1.0.0`, **ya publicada**. No hay borrador ni publicación aparte,
   porque se usa en el mismo acto, y no tiene generador: es un documento subido;
 - el archivo en el almacén, bajo `Users/<persona>/AdHoc/<code>/1.0.0/template/<formato>/`, **con el
   nombre con el que se subió** —tildes, eñes, espacios y mayúsculas incluidos—. Vale igual para el
@@ -330,7 +330,7 @@ aparte, debajo de las vigentes.
 |---|---|---|
 | **Descargar** | Nada: baja el archivo tal como se subió, con el nombre de hoy | — |
 | **Renombrar** | `formatos.display_name`: el nombre con el que se elige al encargar y el que enseñan los entregables que la usan | El `code` y la dirección del archivo en el almacén |
-| **Retirar**, si algún entregable la usa | `ediciones.lifecycle_state` pasa de `published` a `retired` | Ninguna fila se borra, ni el archivo del almacén |
+| **Retirar**, si algún entregable la usa | `ediciones_de_formato.lifecycle_state` pasa de `published` a `retired` | Ninguna fila se borra, ni el archivo del almacén |
 | **Retirar**, si ninguno la usa | se **borra**: la receta, la edición, su formato y, después, su carpeta del almacén | — (no se recupera) |
 | **Restaurar** | una retirada vuelve a `published` | — |
 
@@ -393,7 +393,7 @@ La plantilla personal se crea y se usa desde el encargo libre: está en
 erDiagram
   tasks ||--o{ task_items : "contiene"
   vinculos ||--o{ task_items : "segun este vinculo, si la plantilla es institucional"
-  ediciones ||--o{ task_items : "directamente, si la plantilla es personal"
+  ediciones_de_formato ||--o{ task_items : "directamente, si la plantilla es personal"
   unit_positions ||--o{ task_items : "lo debe este puesto"
   persons ||--o{ task_items : "cache del ocupante"
   persons ||--o{ task_items : "lo anadio"

@@ -309,14 +309,14 @@ class AdminPresentationService {
       const parts = [
         row.process_definition_id ? `Def ${row.process_definition_id}` : null,
         row.edicion_id
-          ? (getFkCachedLabel("ediciones", row.edicion_id) || `Paquete ${row.edicion_id}`)
+          ? (getFkCachedLabel("ediciones_de_formato", row.edicion_id) || `Paquete ${row.edicion_id}`)
           : null
       ].filter((part) => part !== null && part !== undefined && String(part).trim() !== "");
       if (parts.length) {
         return parts.join(" · ");
       }
     }
-    if (tableName === "ediciones") {
+    if (tableName === "ediciones_de_formato") {
       return this.getFirstDefinedValue(row.display_name, row.template_code, row.id);
     }
     // Aquí había una lista escrita a mano —y un caso especial para `generadores_de_documento` que

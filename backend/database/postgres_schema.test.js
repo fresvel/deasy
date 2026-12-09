@@ -3,7 +3,7 @@
 //
 // Cinco bloques:
 //   0. EL CONTRATO DEL FICHERO: describe la forma, NO converge bases anteriores (`TD7-s`).
-//   1. `ediciones.lifecycle_state` nace SIN PUBLICAR (defecto 1.13).
+//   1. `ediciones_de_formato.lifecycle_state` nace SIN PUBLICAR (defecto 1.13).
 //   2. El portador `edicion_id` de las dos cabeceras de flujo (frente 0.8, sub-paso 1).
 //   3. `code` y `name` en los PASOS de entrega, la simetria que le faltaba a `fill_flow_steps`
 //      respecto de `signature_flow_steps` (frente 0.8, sub-paso 1-bis).
@@ -12,8 +12,8 @@
 // --- BLOQUE 1 -------------------------------------------------------------------------------------
 //
 // Por que un test sobre el TEXTO del esquema y no sobre la base: el defecto no tiene disparador vivo
-// —los cuatro `INSERT INTO ediciones` del repo fijan `lifecycle_state` explicitamente y el
-// CRUD generico ni llega al INSERT, porque `tableHooks.ediciones.beforeCreate()` lanza
+// —los cuatro `INSERT INTO ediciones_de_formato` del repo fijan `lifecycle_state` explicitamente y el
+// CRUD generico ni llega al INSERT, porque `tableHooks.ediciones_de_formato.beforeCreate()` lanza
 // siempre—, asi que no hay ruta HTTP que lo ejercite y ningun golden puede vigilarlo. Lo que si se
 // puede romper en silencio es el PAR que hace efectivo el arreglo, y eso es lo que se fija aqui:
 //
@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 
 
 // ⚠️ SE QUITA EL ESQUEMA DEL NOMBRE AL LEER. Desde el 2026-10-04 cada tabla vive en el esquema de su
-// tema, asi que el fichero dice 'CREATE TABLE IF NOT EXISTS plantillas.ediciones'. Estas
+// tema, asi que el fichero dice 'CREATE TABLE IF NOT EXISTS plantillas.ediciones_de_formato'. Estas
 // pruebas van sobre LA FORMA de la tabla --sus columnas, sus CHECK, sus claves-- y no sobre donde
 // vive; normalizar aqui, una vez, evita tocar los once sitios que la buscan por su nombre. Que cada
 // tabla este en el esquema de su tema lo comprueba 'scripts/docs/check-mapa-tablas.mjs'.
@@ -91,12 +91,12 @@ test("persons.token se declara una sola vez", () => {
   assert.match(declaraciones[0], /NOT NULL UNIQUE/);
 });
 
-// Solo el bloque `CREATE TABLE ... ediciones (...)`, para no confundirlo con otras tablas.
+// Solo el bloque `CREATE TABLE ... ediciones_de_formato (...)`, para no confundirlo con otras tablas.
 const createTemplateArtifacts = SCHEMA.slice(
-  SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones (")
+  SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones_de_formato (")
 ).split(");")[0];
 
-test("la definicion de ediciones declara lifecycle_state con DEFAULT 'draft'", () => {
+test("la definicion de ediciones_de_formato declara lifecycle_state con DEFAULT 'draft'", () => {
   const columna = createTemplateArtifacts
     .split("\n")
     .find((linea) => linea.trim().startsWith("lifecycle_state"));
@@ -126,7 +126,7 @@ test("lifecycle_state sigue admitiendo draft, published y retired", () => {
 // vigilaban era real mientras las tablas lo fueran:
 //
 //   · BLOQUE 2 (5 x 2 tablas) · la definicion del portador de las dos cabeceras: `edicion_id`
-//     nulable, su FK a `ediciones`, el `CHECK` de "exactamente un portador", que `vinculo_id` no
+//     nulable, su FK a `ediciones_de_formato`, el `CHECK` de "exactamente un portador", que `vinculo_id` no
 //     volviera, y que el `CREATE INDEX` fuera DESPUES de su tabla.
 //   · BLOQUE 3 (5) · la SIMETRIA de los dos pasos: que `code` y `name` tuvieran el MISMO tipo en
 //     entrega y en firma, que nacieran NULL sin DEFAULT, y que nadie indexara columnas descriptivas.
@@ -180,7 +180,7 @@ test("no vuelve `template_artifact_fields`: su unico lector era el que la copiab
   assert.doesNotMatch(SIN_COMENTARIOS, /template_artifact_fields/);
 });
 
-test("no vuelve `ediciones.schema_object_key`: era base_object_prefix + schema.json", () => {
+test("no vuelve `ediciones_de_formato.schema_object_key`: era base_object_prefix + schema.json", () => {
   // Se deriva al leer. Una columna para un valor derivable es una tercera forma de decir lo mismo.
   assert.doesNotMatch(SIN_COMENTARIOS, /schema_object_key/);
 });
@@ -208,12 +208,12 @@ test("`generadores_de_documento` no lleva tipo ni rutas de paquete: un generador
 test("quien produce el PDF lo declara la EDICION, y apunta al catalogo", () => {
   // Estaba en `formatos.template_seed_id`. Se movio, no se duplico: la columna vieja no vuelve.
   const create = SCHEMA.slice(
-    SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones (")
+    SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones_de_formato (")
   ).split(");")[0];
   assert.ok(create.split("\n").some((l) => l.trim().startsWith("generador_id")));
   assert.match(
     create,
-    /CONSTRAINT fk_ediciones_generador FOREIGN KEY \(generador_id\) REFERENCES generadores_de_documento\(id\)/
+    /CONSTRAINT fk_ediciones_de_formato_generador FOREIGN KEY \(generador_id\) REFERENCES generadores_de_documento\(id\)/
   );
   assert.doesNotMatch(SIN_COMENTARIOS, /template_seed_id/);
 });
@@ -233,7 +233,7 @@ test("el catalogo se declara ANTES de la tabla que lo referencia", () => {
   // a una tabla que aun no existe mata el arranque en bucle.
   assert.ok(
     SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS generadores_de_documento")
-      < SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones (")
+      < SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones_de_formato (")
   );
 });
 
@@ -259,7 +259,7 @@ test("pasos_declarados: un paso cuelga de UN origen y solo de uno", () => {
   assert.match(create, /num_nonnulls\(edicion_id, task_item_id\) = 1/);
   // Los dos origenes son claves ajenas de verdad, que es lo que se gana frente a un `origen_id`
   // polimorfico: la base impide apuntar a una edicion que ya no existe.
-  assert.match(create, /FOREIGN KEY \(edicion_id\) REFERENCES ediciones\(id\)/);
+  assert.match(create, /FOREIGN KEY \(edicion_id\) REFERENCES ediciones_de_formato\(id\)/);
   assert.match(create, /FOREIGN KEY \(task_item_id\) REFERENCES task_items\(id\)/);
 });
 
@@ -368,7 +368,7 @@ test("las cuatro nacen en el esquema de su dominio", () => {
 // El modelo declara DOS identidades AL MISMO NIVEL, cada una con sus versiones, y un puente que une
 // VERSION con VERSION:
 //
-//     formato (formatos)  1 ---- N  ediciones
+//     formato (formatos)  1 ---- N  ediciones_de_formato
 //     linea   (lineas)               1 ---- N  ediciones_de_proceso
 //                    vinculos: edicion <-> configuracion
 //
@@ -1030,7 +1030,7 @@ test("la organica y «es organo de» comparten grafo, y el ciclo se busca con ca
 // fija que cada columna sigue llevando su sello, porque solo dos de las cuatro se ejercitan alli.
 test("los cuatro linajes que escribe el programa no cambian, y ninguno viene de si mismo", () => {
   const LINAJES = [
-    ["ediciones", "parent_version_id", "ck_ediciones_no_viene_de_si_misma"],
+    ["ediciones_de_formato", "parent_version_id", "ck_ediciones_de_formato_no_viene_de_si_misma"],
     ["process_runs", "source_run_id", "ck_process_runs_no_viene_de_si_misma"],
     ["task_items", "source_task_item_id", "ck_task_items_no_viene_de_si_mismo"],
     ["chat_messages", "reply_to_message_id", "ck_chat_messages_no_se_responde_a_si_mismo"]
@@ -1075,7 +1075,7 @@ test("task_items lleva el vinculo O la edicion directa, nunca los dos; y ninguno
   const create = bloqueRecorrido("task_items");
   assert.match(create, /^\s*vinculo_id INT NULL,$/m);
   assert.match(create, /^\s*edicion_id INT NULL,$/m);
-  assert.match(create, /CONSTRAINT fk_task_items_edicion FOREIGN KEY \(edicion_id\) REFERENCES ediciones\(id\)/);
+  assert.match(create, /CONSTRAINT fk_task_items_edicion FOREIGN KEY \(edicion_id\) REFERENCES ediciones_de_formato\(id\)/);
   // D-50 (F36.P4.T2): un encargo solo con instrucciones no apunta a ninguna plantilla. Lo que lo
   // identifica son dos hechos de la fila --lo creo una persona y lleva instrucciones--, no un nombre.
   const check = /CONSTRAINT ck_task_items_vinculo_o_edicion CHECK \(\s*num_nonnulls\(vinculo_id, edicion_id\) = 1\s+OR \(\s*num_nonnulls\(vinculo_id, edicion_id\) = 0\s+AND origen = 'persona'\s+AND NULLIF\(btrim\(instructions\), ''\) IS NOT NULL\s*\)\s*\),/;
@@ -1161,7 +1161,7 @@ test("ninguna consulta del backend une un entregable con `vinculos` por su cuent
 test("una edicion no cambia de formato: el disparador vigila formato_id", () => {
   assert.match(
     SCHEMA,
-    /CREATE OR REPLACE TRIGGER trg_ediciones_formato_inmutable\s+BEFORE UPDATE OF formato_id ON ediciones\s+FOR EACH ROW WHEN \(OLD\.formato_id IS DISTINCT FROM NEW\.formato_id\)/
+    /CREATE OR REPLACE TRIGGER trg_ediciones_de_formato_formato_inmutable\s+BEFORE UPDATE OF formato_id ON ediciones_de_formato\s+FOR EACH ROW WHEN \(OLD\.formato_id IS DISTINCT FROM NEW\.formato_id\)/
   );
 });
 

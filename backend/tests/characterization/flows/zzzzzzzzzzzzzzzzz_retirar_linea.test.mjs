@@ -31,12 +31,12 @@ const PERMANENTE = "(SELECT id FROM term_types WHERE code = 'PERM')";
 const LIMPIEZA = `
   DELETE FROM ediciones_de_proceso WHERE linea_id IN (9401, 9402);
   DELETE FROM lineas WHERE id IN (9401, 9402);
-  DELETE FROM ediciones WHERE formato_id = 9410;
+  DELETE FROM ediciones_de_formato WHERE formato_id = 9410;
   DELETE FROM formatos WHERE id = 9410;
 `;
 const ESCENARIO = `
   INSERT INTO formatos (id, code, display_name) VALUES (9410, 'retirar-linea-informe', 'Informe de prueba');
-  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos)
+  INSERT INTO ediciones_de_formato (id, formato_id, version, lifecycle_state, base_object_prefix, archivos)
   VALUES (9411, 9410, '1.0.0', 'published', 'pruebas/retirar-linea/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
   VALUES (9401, ${PROCESO}, 'Retirar línea · prueba', 'jerarquica', DATE '2020-01-01');

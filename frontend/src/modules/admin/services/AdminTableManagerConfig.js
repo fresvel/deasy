@@ -181,7 +181,7 @@ export const FK_TABLE_MAP = {
   // los campos virtuales del alta de persona. Se fueron con ellos el 2026-08-28: no son columnas de
   // ninguna tabla, así que sin el formulario que las inventaba no las pedía nadie.
   nacionalidad_pais_id: "paises",
-  edicion_id: "ediciones",
+  edicion_id: "ediciones_de_formato",
   task_item_id: "task_items",
   // `document_id: "documents"` vivio aqui hasta el paso 4 de la fase 4 del frente 24. La tabla
   // murio el 2026-08-23 --era una cascara 1:1 sobre el entregable, sin ni una columna propia-- y
@@ -236,7 +236,7 @@ export const FK_TABLE_MAP = {
   scope_unit_id: "units",
   source_task_item_id: "task_items",
   derived_from_assignment_id: "role_assignments",
-  parent_version_id: "ediciones"
+  parent_version_id: "ediciones_de_formato"
 };
 
 export const RELATED_RECORD_CONFIG = {
@@ -262,7 +262,7 @@ export const RELATED_RECORD_CONFIG = {
   // la edición que enlaza, así que aquí no hay nada que listar.
   // UNA ENTRADA PARA LOS DOS LADOS: los pasos de entrega y de firma de una edicion son la misma
   // tabla, con su columna `accion`.
-  ediciones: [
+  ediciones_de_formato: [
     { table: "pasos_declarados", label: "Pasos del recorrido", foreignKey: "edicion_id", orderBy: "orden", order: "asc" }
   ],
   pasos_declarados: [

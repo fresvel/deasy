@@ -91,10 +91,10 @@ const ensurePlantilla = async (connection, { code, nombre, descripcion }) => {
     );
     formato = { id: r.insertId };
   }
-  const edicion = await fetchOne(connection, "SELECT id FROM ediciones WHERE formato_id = ? LIMIT 1", [formato.id]);
+  const edicion = await fetchOne(connection, "SELECT id FROM ediciones_de_formato WHERE formato_id = ? LIMIT 1", [formato.id]);
   if (edicion) return { edicionId: Number(edicion.id), nueva: false };
   const [r] = await connection.query(
-    `INSERT INTO ediciones (formato_id, version, lifecycle_state, base_object_prefix, archivos, generador_id)
+    `INSERT INTO ediciones_de_formato (formato_id, version, lifecycle_state, base_object_prefix, archivos, generador_id)
      VALUES (?, '1.0.0', 'published', ?, '{}', NULL)`,
     [formato.id, `System/${code}/1.0.0/`]
   );

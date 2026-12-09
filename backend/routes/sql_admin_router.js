@@ -94,24 +94,24 @@ const actoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize:
 // permiso de leer cada una (`tablasLegibles`).
 router.get("/meta", requirePerfilDeGestion, getSqlMeta);
 router.get("/stats/operation", requirePerfilDeGestion, getOperationStats);
-router.get("/ediciones/:id/download", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), downloadTemplateArtifactArchive);
-router.get("/ediciones/:id/schema", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateArtifactSchema);
-router.post("/ediciones/:id/version", requireSqlAdminPermission({ resource: "plantillas", action: "crear" }), createTemplateArtifactVersion);
-router.get("/ediciones/:id/alcance-de-publicar", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getAlcanceDePublicar);
-router.patch("/ediciones/:id/publish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), publishTemplateArtifact);
-router.patch("/ediciones/:id/retire", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), retireTemplateArtifact);
+router.get("/ediciones_de_formato/:id/download", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), downloadTemplateArtifactArchive);
+router.get("/ediciones_de_formato/:id/schema", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateArtifactSchema);
+router.post("/ediciones_de_formato/:id/version", requireSqlAdminPermission({ resource: "plantillas", action: "crear" }), createTemplateArtifactVersion);
+router.get("/ediciones_de_formato/:id/alcance-de-publicar", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getAlcanceDePublicar);
+router.patch("/ediciones_de_formato/:id/publish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), publishTemplateArtifact);
+router.patch("/ediciones_de_formato/:id/retire", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), retireTemplateArtifact);
 // Asignar el generador es del administrador, no de quien edita la plantilla (D-41, F25.P9.T12).
-router.patch("/ediciones/:id/generador", requireSqlAdminPermission({ resource: "generadores", action: "editar" }), asignarGeneradorDePlantilla);
-router.get("/ediciones/versions", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateVersions);
-router.post("/ediciones/use-in-config", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), useTemplateVersionInConfig);
-router.post("/ediciones/guided-update", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), startGuidedTemplateUpdate);
-router.post("/ediciones/guided-update/finish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), finishGuidedTemplateUpdate);
+router.patch("/ediciones_de_formato/:id/generador", requireSqlAdminPermission({ resource: "generadores", action: "editar" }), asignarGeneradorDePlantilla);
+router.get("/ediciones_de_formato/versions", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getTemplateVersions);
+router.post("/ediciones_de_formato/use-in-config", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), useTemplateVersionInConfig);
+router.post("/ediciones_de_formato/guided-update", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), startGuidedTemplateUpdate);
+router.post("/ediciones_de_formato/guided-update/finish", requireSqlAdminPermission({ resource: "plantillas", action: "editar" }), finishGuidedTemplateUpdate);
 router.get("/process_definitions/:id/activation-diff", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getConfigActivationDiff);
 router.get("/process_definitions/:id/target-scope", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), getProcessTargetScope);
 router.get("/process_definitions/:id/resolvable-cargos", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), listResolvableCargos);
 router.get("/cargos-con-puesto", requireSqlAdminPermission({ resource: "plantillas", action: "leer" }), listCargosConPuesto);
 router.post(
-  "/ediciones/draft",
+  "/ediciones_de_formato/draft",
   requireSqlAdminPermission({ resource: "plantillas", action: "crear" }),
   draftArtifactUpload.fields([
     { name: "pdf_file", maxCount: 1 },
@@ -122,7 +122,7 @@ router.post(
   createTemplateArtifactDraft
 );
 router.put(
-  "/ediciones/draft/:id",
+  "/ediciones_de_formato/draft/:id",
   requireSqlAdminPermission({ resource: "plantillas", action: "editar" }),
   draftArtifactUpload.fields([
     { name: "pdf_file", maxCount: 1 },

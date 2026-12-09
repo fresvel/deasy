@@ -342,7 +342,7 @@
     ]
   },
   "document_versions": {
-    "huella": "b7dd0f2713169479",
+    "huella": "eb7543b1a8004dff",
     "paginas": [
       "backend/auth.md",
       "complemento/credenciales.md",
@@ -427,8 +427,8 @@
       "referencia/modelo-datos.md"
     ]
   },
-  "ediciones": {
-    "huella": "c7bb6eaa49717a9a",
+  "ediciones_de_formato": {
+    "huella": "3ee21937f0a88ddf",
     "paginas": [
       "arquitectura-y-patrones.md",
       "complemento/permisos.md",
@@ -670,7 +670,7 @@
     ]
   },
   "pasos_declarados": {
-    "huella": "53e3ea3776eedf70",
+    "huella": "f8ea9b22143695c2",
     "paginas": [
       "datos/firmas-y-dominios.md",
       "datos/index.md",
@@ -1036,7 +1036,7 @@
     ]
   },
   "task_items": {
-    "huella": "61dc3f0b8961d67f",
+    "huella": "0c91000b3b27b015",
     "paginas": [
       "complemento/expediente.md",
       "confusiones.md",
@@ -1306,7 +1306,7 @@
     ]
   },
   "vinculos": {
-    "huella": "81a1d971a3df0fbc",
+    "huella": "43c736839b90b446",
     "paginas": [
       "datos/index.md",
       "datos/modos-y-plantillas.md",

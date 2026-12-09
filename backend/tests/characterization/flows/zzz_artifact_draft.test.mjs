@@ -43,7 +43,7 @@ import { FIXTURE } from "../config.mjs";
 
 const SUITE = "artifact_draft";
 
-const DRAFT_PATH = "/admin/sql/ediciones/draft";
+const DRAFT_PATH = "/admin/sql/ediciones_de_formato/draft";
 
 // `templateCode` es determinista: `<slugify(display_name)>` (sin `draft_` desde F25.P9.T19). Cada caso que escribe usa un
 // nombre propio para que el defecto del huérfano no contamine el camino feliz (que reusaría la
@@ -146,7 +146,7 @@ test("PUT draft de un artifact inexistente -> contrato de error", async () => {
 
 test("PUT draft sobre una plantilla PUBLICADA -> guard de inmutabilidad", async () => {
   const token = await tokenFor("admin");
-  const list = await get("/admin/sql/ediciones", { token });
+  const list = await get("/admin/sql/ediciones_de_formato", { token });
   const published = (list.body || []).find((row) => String(row.lifecycle_state || "published") !== "draft");
   assert.ok(published, "la fixture debe traer al menos una plantilla no-borrador");
 
@@ -175,7 +175,7 @@ test("el borrador creado queda en lifecycle_state=draft y vinculado al proceso",
   const token = await tokenFor("admin");
   assert.ok(happy.id, "depende del paso anterior");
 
-  const artifacts = await get("/admin/sql/ediciones", { token });
+  const artifacts = await get("/admin/sql/ediciones_de_formato", { token });
   const created = (artifacts.body || []).find((row) => Number(row.id) === Number(happy.id));
   const links = await get("/admin/sql/vinculos", { token });
   const link = (links.body || []).find((row) => Number(row.edicion_id) === Number(happy.id));

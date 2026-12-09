@@ -241,7 +241,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `owner_process_id` | int | no | `processes.id` · impide borrar | — |
 | `created_at` | timestamp | sí | — | — |
 
-### `ediciones`
+### `ediciones_de_formato`
 
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
@@ -253,7 +253,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `archivos` | jsonb | sí | — | — |
 | `generador_id` | int | no | `generadores_de_documento.id` · impide borrar | — |
 | `content_hash` | varchar(64) | no | — | — |
-| `parent_version_id` | int | no | `ediciones.id` · impide borrar | — |
+| `parent_version_id` | int | no | `ediciones_de_formato.id` · impide borrar | — |
 | `publicada_flag` | smallint | no | — | — |
 | `created_at` | timestamp | sí | — | — |
 
@@ -275,7 +275,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
 | `process_definition_id` | int | sí | `ediciones_de_proceso.id` · se va con el | — |
-| `edicion_id` | int | sí | `ediciones.id` · impide borrar | — |
+| `edicion_id` | int | sí | `ediciones_de_formato.id` · impide borrar | — |
 | `sort_order` | int | sí | — | — |
 | `emision` | text | sí | — | `unica` · `multiple` |
 | `recorrido` | text | sí | — | `fijo` · `libre` |
@@ -321,7 +321,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `id` | int | sí | — | — |
 | `task_id` | int | sí | `tasks.id` · impide borrar | — |
 | `vinculo_id` | int | no | `vinculos.id` · impide borrar | — |
-| `edicion_id` | int | no | `ediciones.id` · impide borrar | `persona` |
+| `edicion_id` | int | no | `ediciones_de_formato.id` · impide borrar | `persona` |
 | `origen` | text | sí | — | `lanzamiento` · `persona` |
 | `title` | varchar(180) | no | — | — |
 | `instructions` | text | no | — | — |
@@ -368,7 +368,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `version` | int | sí | — | — |
 | `version_minor` | int | sí | — | — |
 | `version_label` | text | no | — | — |
-| `edicion_id` | int | no | `ediciones.id` · impide borrar | — |
+| `edicion_id` | int | no | `ediciones_de_formato.id` · impide borrar | — |
 | `payload_hash` | varchar(64) | no | — | — |
 | `payload_object_path` | varchar(255) | no | — | — |
 | `working_file_path` | varchar(255) | no | — | — |
@@ -433,7 +433,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
 | `accion` | text | sí | — | `entrega` · `firma` |
-| `edicion_id` | int | no | `ediciones.id` · impide borrar | — |
+| `edicion_id` | int | no | `ediciones_de_formato.id` · impide borrar | — |
 | `task_item_id` | int | no | `task_items.id` · se va con el | — |
 | `orden` | int | sí | — | — |
 | `code` | varchar(120) | no | — | — |

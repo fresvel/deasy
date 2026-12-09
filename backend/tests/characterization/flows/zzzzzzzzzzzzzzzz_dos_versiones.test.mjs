@@ -38,7 +38,7 @@ const ESCENARIO = `
   INSERT INTO formatos (id, code, display_name) VALUES
     (9310, 'dos-versiones-informe', 'Informe de prueba'),
     (9320, 'dos-versiones-acta', 'Acta de prueba');
-  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
+  INSERT INTO ediciones_de_formato (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
     (9311, 9310, '1.0.0', 'published', 'pruebas/dos-versiones/1.0.0/', '{}'),
     (9312, 9310, '2.0.0', 'draft',     'pruebas/dos-versiones/2.0.0/', '{}'),
     (9321, 9320, '1.0.0', 'published', 'pruebas/dos-versiones-acta/1.0.0/', '{}');
@@ -62,7 +62,7 @@ const ESCENARIO = `
 const LIMPIEZA = `
   DELETE FROM ediciones_de_proceso WHERE linea_id IN (9301, 9302);
   DELETE FROM lineas WHERE id IN (9301, 9302);
-  DELETE FROM ediciones WHERE formato_id IN (9310, 9320);
+  DELETE FROM ediciones_de_formato WHERE formato_id IN (9310, 9320);
   DELETE FROM formatos WHERE id IN (9310, 9320);
 `;
 const FIN = `DO $$ BEGIN RAISE EXCEPTION 'fin_de_prueba'; END $$;`;
@@ -168,7 +168,7 @@ test("no se activa una versión con una edición en borrador", async () => {
 test("no se retira una edición que una versión vigente está usando", async () => {
   await rechaza(
     /solo puede usar ediciones publicadas/,
-    "UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = 9311;",
+    "UPDATE ediciones_de_formato SET lifecycle_state = 'retired' WHERE id = 9311;",
     AL_CONFIRMAR
   );
 });
@@ -176,14 +176,14 @@ test("no se retira una edición que una versión vigente está usando", async ()
 test("retirar la anterior y publicar la nueva sin mover las líneas no se confirma", async () => {
   await rechaza(
     /solo puede usar ediciones publicadas/,
-    "UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = 9311;",
-    "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = 9312;",
+    "UPDATE ediciones_de_formato SET lifecycle_state = 'retired' WHERE id = 9311;",
+    "UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = 9312;",
     AL_CONFIRMAR
   );
 });
 
 test("una edición sin uso vigente se retira sin problema", async () => {
-  await entra("UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = 9321;", AL_CONFIRMAR);
+  await entra("UPDATE ediciones_de_formato SET lifecycle_state = 'retired' WHERE id = 9321;", AL_CONFIRMAR);
 });
 
 // ── El arrastre (D-28), por HTTP ───────────────────────────────────────────────────────────────
@@ -193,7 +193,7 @@ const versiones = async (lineaId) => {
     `SELECT pdv.definition_version, pdv.status, ed.version AS edicion
        FROM ediciones_de_proceso pdv
        INNER JOIN vinculos v ON v.process_definition_id = pdv.id
-       INNER JOIN ediciones ed ON ed.id = v.edicion_id
+       INNER JOIN ediciones_de_formato ed ON ed.id = v.edicion_id
       WHERE pdv.linea_id = $1
       ORDER BY pdv.definition_version`,
     [lineaId]
@@ -205,7 +205,7 @@ test("publicar la edición nueva dice antes a qué líneas alcanza, y las arrast
   await query(ESCENARIO);
   const token = await tokenFor("admin");
 
-  const alcance = await get("/admin/sql/ediciones/9312/alcance-de-publicar", { token });
+  const alcance = await get("/admin/sql/ediciones_de_formato/9312/alcance-de-publicar", { token });
   assert.equal(alcance.status, 200);
   assert.deepEqual(
     alcance.body.lineas.map((l) => [l.linea_nombre, l.de_version, l.a_version, l.de_edicion, l.a_edicion]),
@@ -215,7 +215,7 @@ test("publicar la edición nueva dice antes a qué líneas alcanza, y las arrast
     ]
   );
 
-  const publicada = await patch("/admin/sql/ediciones/9312/publish", { token });
+  const publicada = await patch("/admin/sql/ediciones_de_formato/9312/publish", { token });
   assert.equal(publicada.status, 200, JSON.stringify(publicada.body));
   assert.deepEqual(
     publicada.body.lineas_arrastradas.map((l) => [l.linea_nombre, l.de_version, l.a_version]),
@@ -235,6 +235,6 @@ test("publicar la edición nueva dice antes a qué líneas alcanza, y las arrast
   assert.deepEqual(await versiones(9302), ["1.0.0 retired -> 1.0.0", "1.0.1 active -> 2.0.0"]);
 
   // Ya no queda nadie que arrastrar.
-  const despues = await get("/admin/sql/ediciones/9312/alcance-de-publicar", { token });
+  const despues = await get("/admin/sql/ediciones_de_formato/9312/alcance-de-publicar", { token });
   assert.deepEqual(despues.body.lineas, []);
 });

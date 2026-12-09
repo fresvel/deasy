@@ -64,7 +64,7 @@ const filaDe = async (edicionId) => {
   const [fila] = await query(
     `SELECT cd.code, cd.display_name, cd.propiedad, cd.owner_person_id, cd.owner_process_id,
             ed.lifecycle_state, ed.base_object_prefix
-       FROM ediciones ed
+       FROM ediciones_de_formato ed
        INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE ed.id = $1`,
     [edicionId]
@@ -82,13 +82,13 @@ const limpiar = async () => {
   await cleanupGeneralTaskGraphByItemTitlePrefix(TITULO);
   const prefijos = await query(
     `SELECT ed.base_object_prefix
-       FROM ediciones ed
+       FROM ediciones_de_formato ed
        INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE cd.propiedad = 'personal' AND (cd.code LIKE $1 OR cd.code = $2)`,
     [CODIGOS, CODIGO_AJENA]
   );
   await query(
-    `DELETE FROM ediciones
+    `DELETE FROM ediciones_de_formato
       WHERE formato_id IN (
         SELECT id FROM formatos WHERE propiedad = 'personal' AND (code LIKE $1 OR code = $2)
       )`,
@@ -132,7 +132,7 @@ before(async () => {
     [CODIGO_AJENA, GESTOR, PROCESS_ID]
   );
   const [edicionAjena] = await query(
-    `INSERT INTO ediciones (formato_id, version, lifecycle_state, base_object_prefix, archivos)
+    `INSERT INTO ediciones_de_formato (formato_id, version, lifecycle_state, base_object_prefix, archivos)
      VALUES ($1, '1.0.0', 'published', 'Characterization/ajena-mis-plantillas/', '{}'::jsonb)
      RETURNING id`,
     [ajena.id]
@@ -208,7 +208,7 @@ test("y desde la cuenta propia, la plantilla de otro no existe: 404", async () =
 
 test("una plantilla institucional no se toca por aquí aunque se sepa su edición", async () => {
   const [oficial] = await query(
-    `SELECT ed.id FROM ediciones ed
+    `SELECT ed.id FROM ediciones_de_formato ed
       INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE cd.propiedad = 'institucional' ORDER BY ed.id LIMIT 1`
   );

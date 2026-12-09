@@ -10,7 +10,7 @@ Cómo está organizado el modelo y qué puertas lo vigilan. Para montar o refres
 ## Las tablas viven en ocho esquemas de PostgreSQL, uno por dominio
 
 En `public` sólo están las funciones de los disparadores. Una tabla vive en el esquema de su dominio:
-`identidad.persons`, `firmas.signature_requests`, `plantillas.ediciones`. El `search_path` resuelve
+`identidad.persons`, `firmas.signature_requests`, `plantillas.ediciones_de_formato`. El `search_path` resuelve
 los nombres sin cualificar, así que las consultas no necesitan el prefijo.
 
 | | |
@@ -242,7 +242,7 @@ No existen `task_assignments`, `task_item_handovers` ni `documents`.
    personal; lo vigila una prueba de `postgres_schema.test.js`. El **encargo sólo con instrucciones**
    no apunta a ninguna plantilla (D-50): las dos columnas van vacías, y la base lo admite sólo si la
    fila es `persona` y lleva `instructions`. En la vista sale con `edicion_id` NULL, emisión
-   `multiple` y recorrido `libre`: un `INNER JOIN ediciones` lo deja fuera, sin error.
+   `multiple` y recorrido `libre`: un `INNER JOIN ediciones_de_formato` lo deja fuera, sin error.
 
 El diseño y las decisiones, en
 `docs/planes/plan_data/asignacion-y-relevo.md`.

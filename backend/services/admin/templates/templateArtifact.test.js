@@ -1,5 +1,5 @@
 // Tests unitarios del gate de publicación por id: `publishTemplateArtifact`. Eran dos; el de activar
-// (`setTemplateArtifactActive`) se fue con `ediciones.is_active` (F25.P9.T40).
+// (`setTemplateArtifactActive`) se fue con `ediciones_de_formato.is_active` (F25.P9.T40).
 //
 // POR QUÉ EXISTEN, y por qué no bastaba con lo que había. Estos dos gates NO los toca ningún
 // characterization: `test:char:run` recorre el update guiado y la creación de borradores, pero

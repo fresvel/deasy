@@ -55,7 +55,7 @@ export default class TemplateArtifactService {
          d.display_name,
          ta.version,
          d.propiedad
-       FROM ediciones ta
+       FROM ediciones_de_formato ta
        LEFT JOIN formatos d ON d.id = ta.formato_id
        WHERE ta.id = ?
        LIMIT 1`,
@@ -74,7 +74,7 @@ export default class TemplateArtifactService {
     const [rows] = await this.pool.query(
       `SELECT ta.id, d.code AS template_code, d.display_name, ta.version, ta.lifecycle_state,
               ta.parent_version_id, d.propiedad, ta.created_at
-         FROM ediciones ta
+         FROM ediciones_de_formato ta
          INNER JOIN formatos d ON d.id = ta.formato_id
         WHERE d.code = ?
         ORDER BY ta.created_at DESC, ta.id DESC`,
@@ -89,7 +89,7 @@ export default class TemplateArtifactService {
   // del `schema.json` del paquete, que se fue con la pestaña «Campos» (F25.P7.T16).
   async getTemplateArtifactSchema(artifactId) {
     this.ensurePool();
-    const artifact = await this._getByKeys("ediciones", { id: Number(artifactId) });
+    const artifact = await this._getByKeys("ediciones_de_formato", { id: Number(artifactId) });
     if (!artifact) {
       throw new Error("El artifact seleccionado no existe.");
     }
@@ -182,8 +182,8 @@ export default class TemplateArtifactService {
   }
 
 
-  // AQUI ESTABA `setTemplateArtifactActive`, el `PATCH /ediciones/:id/active`, y se fue con la columna
-  // `ediciones.is_active` (F25.P9.T40, respuesta del dueño a T34): ninguna pantalla lo llamaba y la
+  // AQUI ESTABA `setTemplateArtifactActive`, el `PATCH /ediciones_de_formato/:id/active`, y se fue con la columna
+  // `ediciones_de_formato.is_active` (F25.P9.T40, respuesta del dueño a T34): ninguna pantalla lo llamaba y la
   // columna no decía nada que no dijera `lifecycle_state`.
 
 
@@ -191,13 +191,13 @@ export default class TemplateArtifactService {
   // (== mismo formato_id) que la versión dada. NO publica la versión dada (eso lo hace quien llama).
   async retirePriorPublishedSiblings(connection, artifactId) {
     const [rows] = await connection.query(
-      "SELECT formato_id FROM ediciones WHERE id = ? LIMIT 1",
+      "SELECT formato_id FROM ediciones_de_formato WHERE id = ? LIMIT 1",
       [Number(artifactId)]
     );
     const delivId = rows?.[0]?.formato_id || null;
     if (delivId) {
       await connection.query(
-        `UPDATE ediciones SET lifecycle_state = 'retired'
+        `UPDATE ediciones_de_formato SET lifecycle_state = 'retired'
           WHERE formato_id = ? AND id <> ? AND lifecycle_state = 'published'`,
         [delivId, Number(artifactId)]
       );
@@ -211,7 +211,7 @@ export default class TemplateArtifactService {
   async publishTemplateArtifact(artifactId) {
     this.ensurePool();
     const id = Number(artifactId);
-    const artifact = await this._getByKeys("ediciones", { id });
+    const artifact = await this._getByKeys("ediciones_de_formato", { id });
     if (!artifact) {
       throw new Error("El artifact seleccionado no existe.");
     }
@@ -228,7 +228,7 @@ export default class TemplateArtifactService {
       // Una sola publicada por ENTREGABLE: retira las otras publicadas del mismo deliverable.
       await this.retirePriorPublishedSiblings(connection, id);
       await connection.query(
-        "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?",
+        "UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ?",
         [id]
       );
       arrastradas = await this._arrastrarLineas(connection);
@@ -254,7 +254,7 @@ export default class TemplateArtifactService {
   async retireTemplateArtifact(artifactId) {
     this.ensurePool();
     const id = Number(artifactId);
-    const artifact = await this._getByKeys("ediciones", { id });
+    const artifact = await this._getByKeys("ediciones_de_formato", { id });
     if (!artifact) {
       throw new Error("El artifact seleccionado no existe.");
     }
@@ -262,7 +262,7 @@ export default class TemplateArtifactService {
       return { artifact_id: id, lifecycle_state: "retired", changed: false };
     }
     await this.pool.query(
-      "UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = ?",
+      "UPDATE ediciones_de_formato SET lifecycle_state = 'retired' WHERE id = ?",
       [id]
     );
     return { artifact_id: id, lifecycle_state: "retired", changed: true };
@@ -275,7 +275,7 @@ export default class TemplateArtifactService {
   async asignarGenerador(artifactId, generadorId) {
     this.ensurePool();
     const id = Number(artifactId);
-    const artifact = await this._getByKeys("ediciones", { id });
+    const artifact = await this._getByKeys("ediciones_de_formato", { id });
     if (!artifact) {
       throw notFound("La plantilla seleccionada no existe.");
     }
@@ -298,7 +298,7 @@ export default class TemplateArtifactService {
         throw conflict("El generador seleccionado está inactivo.");
       }
     }
-    await this.pool.query(`UPDATE ediciones SET generador_id = ? WHERE id = ?`, [nuevo, id]);
+    await this.pool.query(`UPDATE ediciones_de_formato SET generador_id = ? WHERE id = ?`, [nuevo, id]);
     return { artifact_id: id, generador_id: nuevo };
   }
 
@@ -313,7 +313,7 @@ export default class TemplateArtifactService {
   // (la que el editor mostraría para el padre) y cuál NO (la de runtime, que es de un envío concreto).
   async createTemplateArtifactVersion(artifactId, bumpLevel = "minor") {
     this.ensurePool();
-    const artifact = await this._getByKeys("ediciones", { id: Number(artifactId) });
+    const artifact = await this._getByKeys("ediciones_de_formato", { id: Number(artifactId) });
     if (!artifact) {
       throw new Error("El artifact seleccionado no existe.");
     }
@@ -373,7 +373,7 @@ export default class TemplateArtifactService {
     try {
       await connection.beginTransaction();
       const [result] = await connection.query(
-        `INSERT INTO ediciones (
+        `INSERT INTO ediciones_de_formato (
           version, lifecycle_state, base_object_prefix,
           archivos, generador_id, content_hash, parent_version_id, formato_id
         ) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?)`,
@@ -425,7 +425,7 @@ export default class TemplateArtifactService {
   async getNextVersionForTemplateCode(templateCode, level = "minor", connection = this.pool) {
     const [rows] = await connection.query(
       `SELECT ta.version
-       FROM ediciones ta
+       FROM ediciones_de_formato ta
        INNER JOIN formatos d ON d.id = ta.formato_id
        WHERE d.code = ?`,
       [templateCode]

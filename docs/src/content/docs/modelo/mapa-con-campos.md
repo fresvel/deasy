@@ -390,7 +390,7 @@ erDiagram
     int owner_process_id FK
     timestamp created_at
   }
-  ediciones {
+  ediciones_de_formato {
     int id PK
     int formato_id FK
     varchar version
@@ -421,21 +421,21 @@ erDiagram
     text recorrido
     timestamp created_at
   }
-  formatos ||--o{ ediciones : "formato_id"
-  generadores_de_documento |o--o{ ediciones : "generador_id"
-  ediciones |o--o{ ediciones : "parent_version_id"
+  formatos ||--o{ ediciones_de_formato : "formato_id"
+  generadores_de_documento |o--o{ ediciones_de_formato : "generador_id"
+  ediciones_de_formato |o--o{ ediciones_de_formato : "parent_version_id"
   persons |o--o{ formatos : "owner_person_id"
   processes |o--o{ formatos : "owner_process_id"
   ediciones_de_proceso ||--o{ process_definition_period_types : "process_definition_id"
   term_types ||--o{ process_definition_period_types : "term_type_id"
   ediciones_de_proceso ||--o{ vinculos : "process_definition_id"
-  ediciones ||--o{ vinculos : "edicion_id"
+  ediciones_de_formato ||--o{ vinculos : "edicion_id"
 ```
 
 <details>
 <summary>Llegan 5 claves ajenas desde otros diagramas</summary>
 
-`document_versions.edicion_id` → `ediciones` · `pasos_declarados.edicion_id` → `ediciones` · `task_items.edicion_id` → `ediciones` · `task_items.vinculo_id` → `vinculos` · `terms.term_type_id` → `term_types`
+`document_versions.edicion_id` → `ediciones_de_formato` · `pasos_declarados.edicion_id` → `ediciones_de_formato` · `task_items.edicion_id` → `ediciones_de_formato` · `task_items.vinculo_id` → `vinculos` · `terms.term_type_id` → `term_types`
 
 </details>
 
@@ -499,7 +499,7 @@ erDiagram
 
 ## Lo que ocurre (2 de 3)
 
-**3 tablas** · 47 columnas · 15 claves ajenas propias. Apunta a `ediciones`, `persons`, `tasks`, `unit_positions`, `units`, `vinculos`, que salen como caja vacía.
+**3 tablas** · 47 columnas · 15 claves ajenas propias. Apunta a `ediciones_de_formato`, `persons`, `tasks`, `unit_positions`, `units`, `vinculos`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -557,14 +557,14 @@ erDiagram
     varchar status
     timestamp created_at
   }
-  ediciones |o--o{ document_versions : "edicion_id"
+  ediciones_de_formato |o--o{ document_versions : "edicion_id"
   task_items ||--o{ document_versions : "task_item_id"
   task_items ||--o{ task_item_tenures : "task_item_id"
   persons |o--o{ task_item_tenures : "person_id"
   unit_positions |o--o{ task_item_tenures : "position_id"
   persons |o--o{ task_items : "assigned_person_id"
   persons |o--o{ task_items : "created_by_person_id"
-  ediciones |o--o{ task_items : "edicion_id"
+  ediciones_de_formato |o--o{ task_items : "edicion_id"
   units |o--o{ task_items : "origin_unit_id"
   unit_positions ||--o{ task_items : "responsible_position_id"
   task_items |o--o{ task_items : "source_task_item_id"
@@ -628,7 +628,7 @@ erDiagram
 
 ## El recorrido del documento
 
-**4 tablas** · 40 columnas · 13 claves ajenas propias. Apunta a `cargos`, `document_versions`, `ediciones`, `persons`, `relation_unit_types`, `task_items`, `unit_positions`, `unit_types`, `units`, que salen como caja vacía.
+**4 tablas** · 40 columnas · 13 claves ajenas propias. Apunta a `cargos`, `document_versions`, `ediciones_de_formato`, `persons`, `relation_unit_types`, `task_items`, `unit_positions`, `unit_types`, `units`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -687,7 +687,7 @@ erDiagram
   relation_unit_types |o--o{ participantes_declarados : "relation_type_id"
   unit_types |o--o{ participantes_declarados : "unit_type_id"
   units |o--o{ participantes_declarados : "unit_id"
-  ediciones |o--o{ pasos_declarados : "edicion_id"
+  ediciones_de_formato |o--o{ pasos_declarados : "edicion_id"
   task_items |o--o{ pasos_declarados : "task_item_id"
   document_versions ||--o{ recorridos : "document_version_id"
   participantes_declarados ||--o{ turnos : "participante_id"

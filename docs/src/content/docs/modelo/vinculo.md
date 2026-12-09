@@ -151,7 +151,7 @@ recorridos distintos tampoco deja activar la segunda.
 :::
 
 **Guardar un borrador declara su receta entera.** El guardado de una edición en borrador
-(`PUT /admin/sql/ediciones/draft/:id`) reescribe los dos lados —entrega y firma— con lo que trae la
+(`PUT /admin/sql/ediciones_de_formato/draft/:id`) reescribe los dos lados —entrega y firma— con lo que trae la
 petición: el lado que no trae pasos queda sin pasos, también cuando no los trae ninguno. El editor
 envía siempre los dos, vacíos si hace falta, y así se quita el último paso de firma o de entrega.
 
@@ -181,7 +181,7 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
 - Es regla del eje **`emision`** y no mira `recorrido`: el recorrido no limita el periodo.
 - Los dos disparadores lanzan `restrict_violation`, y por HTTP salen como **409** con esa frase: el
   CRUD de `/admin` los traduce con `translateConstraintError`, y el guardado de una plantilla nueva
-  (`POST /admin/sql/ediciones/draft`), en `_vincularEnBorrador`. Las tres pantallas que eligen la
+  (`POST /admin/sql/ediciones_de_formato/draft`), en `_vincularEnBorrador`. Las tres pantallas que eligen la
   emisión (el modal de la plantilla, el panel de plantillas de una versión y el modal de la línea)
   enseñan el mensaje del servidor.
 - **La pantalla no deja llegar al 409.** En un proceso permanente esas tres pantallas enseñan
@@ -247,7 +247,7 @@ vieja no existe, ni en el esquema ni en el código. La historia está en
 
 :::note[Los dos ejes son del vínculo, no de la plantilla]
 
-`emision` y `recorrido` son columnas de la tabla que **une**, no de `ediciones`. Su único índice
+`emision` y `recorrido` son columnas de la tabla que **une**, no de `ediciones_de_formato`. Su único índice
 único es `uq_vinculos (process_definition_id, edicion_id)`: la misma
 edición puede vincularse a varias configuraciones, y **cada vínculo lleva sus propios valores**.
 
@@ -281,7 +281,7 @@ El modelo declara **dos identidades al mismo nivel**, cada una con sus versiones
 **versión con versión**:
 
 ```
-   formato   1 ──── N   ediciones            el papel y sus versiones
+   formato   1 ──── N   ediciones_de_formato            el papel y sus versiones
    línea     1 ──── N   configuraciones      la obligación y su historia
                 vinculos: edición ↔ configuración
 ```
@@ -340,7 +340,7 @@ JavaScript—, lo que se comprobó provocándola.
 
 **Por qué disparadores y no un `CHECK`.** La regla cruza dos tablas: el vínculo apunta a una
 **edición** y la propiedad vive en su **catálogo**, y un `CHECK` sólo ve su propia fila. Copiar
-`propiedad` a `ediciones` para exigirlo con una clave ajena compuesta sería la misma duplicación
+`propiedad` a `ediciones_de_formato` para exigirlo con una clave ajena compuesta sería la misma duplicación
 que se acaba de quitar dos veces.
 
 :::
@@ -371,7 +371,7 @@ tres candados, que son disparadores para valer por cualquier vía de escritura:
 |---|---|---|
 | Los vínculos sólo se tocan en borrador | crear, cambiar o borrar un vínculo de una versión vigente o retirada, y moverlo de una versión a otra | `trg_vinculo_solo_en_borrador` |
 | Una edición por formato | que una versión lleve dos ediciones del mismo formato (al lanzar saldrían dos documentos por puesto) | `trg_vinculo_una_edicion_por_formato` |
-| Vigente sólo con publicadas | que una versión vigente apunte a una edición en borrador o retirada | `trg_activa_solo_ediciones_publicadas` y `trg_edicion_en_uso_sigue_publicada` |
+| Vigente sólo con publicadas | que una versión vigente apunte a una edición en borrador o retirada | `trg_activa_solo_ediciones_de_formato_publicadas` y `trg_edicion_en_uso_sigue_publicada` |
 
 El tercero se comprueba **al confirmar la transacción**, no en cada sentencia. Publicar una edición
 exige retirar antes la anterior, así que a mitad de camino las versiones vigentes que la usaban
@@ -398,7 +398,7 @@ retirada con su edición, y las tareas lanzadas con ella siguen con ella.
 La pantalla lo dice antes de hacerlo. El botón de publicar del editor de plantillas abre una
 advertencia con las líneas que cambian de versión, y el resumen de «qué cambia al activar» las
 lista cuando activar una versión publica plantillas. Las dos leen lo mismo:
-`GET /admin/sql/ediciones/:id/alcance-de-publicar` y el campo `arrastre` del resumen de activación.
+`GET /admin/sql/ediciones_de_formato/:id/alcance-de-publicar` y el campo `arrastre` del resumen de activación.
 
 El resumen de activación compara, plantilla por plantilla, el vínculo de la versión que se activa con el de la vigente: la versión de la edición,
 la emisión y el recorrido. Una plantilla cuya emisión o cuyo recorrido cambia sale como «Cambia»
@@ -421,7 +421,7 @@ El detalle está en [El entregable concreto](/modelo/entregable-concreto/).
 ```mermaid
 erDiagram
   ediciones_de_proceso ||--o{ vinculos : "declara que se entrega"
-  ediciones ||--o{ vinculos : "con esta edicion"
+  ediciones_de_formato ||--o{ vinculos : "con esta edicion"
   vinculos ||--o{ task_items : "materializa"
 
   vinculos {

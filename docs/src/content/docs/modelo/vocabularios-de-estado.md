@@ -14,7 +14,7 @@ primero que hay que tener claro, así que va explícita.
 | Qué describe | Columna | Valores | ¿`CHECK` en la base? |
 |---|---|---|---|
 | Configuración | `ediciones_de_proceso.status` | `draft` · `active` · `retired` | **Sí** |
-| Edición de plantilla | `ediciones.lifecycle_state` | `draft` · `published` · `retired` | **Sí** |
+| Edición de plantilla | `ediciones_de_formato.lifecycle_state` | `draft` · `published` · `retired` | **Sí** |
 | Ámbito del entregable | `formatos.propiedad` | `institucional` · `personal` | **Sí** |
 | Corrida | `process_runs.status` | `pending` · `active` · `completed` · `cancelled` | **Sí** |
 | Emisión del vínculo | `vinculos.emision` | `unica` · `multiple` | **Sí** |

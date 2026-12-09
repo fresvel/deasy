@@ -8,14 +8,14 @@
  viewBox="0.00 0.00 2979.78 1479.91" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 1475.91)">
 <title>dbml</title>
-<!-- ediciones -->
-<g id="ediciones" class="node">
-<title>ediciones</title>
-<g id="a_ediciones"><a xlink:title="ediciones&#10;Las EDICIONES de un entregable, versionadas. Cuelgan de `formatos`, que es quien porta la identidad.">
+<!-- ediciones_de_formato -->
+<g id="ediciones_de_formato" class="node">
+<title>ediciones_de_formato</title>
+<g id="a_ediciones_de_formato"><a xlink:title="ediciones_de_formato&#10;Las EDICIONES de un entregable, versionadas. Cuelgan de `formatos`, que es quien porta la identidad.">
 <ellipse fill="none" stroke="black" stroke-width="0" cx="1215.45" cy="-789.24" rx="388.82" ry="511.89"/>
 <polygon fill="#1d71b8" stroke="transparent" points="942.45,-1089.24 942.45,-1149.24 1488.45,-1149.24 1488.45,-1089.24 942.45,-1089.24"/>
 <polygon fill="none" stroke="#29235c" points="942.45,-1089.24 942.45,-1149.24 1488.45,-1149.24 1488.45,-1089.24 942.45,-1089.24"/>
-<text text-anchor="start" x="1085.63" y="-1110.44" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#ffffff"> &#160;&#160;&#160;&#160;&#160;&#160;ediciones &#160;&#160;&#160;&#160;&#160;&#160;</text>
+<text text-anchor="start" x="995.83" y="-1110.44" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#ffffff"> &#160;&#160;&#160;&#160;&#160;&#160;ediciones_de_formato &#160;&#160;&#160;&#160;&#160;&#160;</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="942.45,-1029.24 942.45,-1089.24 1488.45,-1089.24 1488.45,-1029.24 942.45,-1029.24"/>
 <polygon fill="none" stroke="#29235c" points="942.45,-1029.24 942.45,-1089.24 1488.45,-1089.24 1488.45,-1029.24 942.45,-1029.24"/>
 <text text-anchor="start" x="953.45" y="-1050.44" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">id</text>
@@ -79,10 +79,10 @@
 </a>
 </g>
 </g>
-<!-- ediciones&#45;&gt;ediciones -->
-<!-- ediciones&#45;&gt;ediciones -->
+<!-- ediciones_de_formato&#45;&gt;ediciones_de_formato -->
+<!-- ediciones_de_formato&#45;&gt;ediciones_de_formato -->
 <g id="edge6" class="edge">
-<title>ediciones:e&#45;&gt;ediciones:w</title>
+<title>ediciones_de_formato:e&#45;&gt;ediciones_de_formato:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M1488.45,-1059.24C1666.95,-1235.89 1666.95,-1319.18 1215.45,-1319.18 769.91,-1319.18 764.03,-770.64 935.49,-586.43"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="938.01,-588.86 942.45,-579.24 932.98,-583.98 938.01,-588.86"/>
 <text text-anchor="middle" x="936.23" y="-588.84" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">*</text>
@@ -141,10 +141,10 @@
 </a>
 </g>
 </g>
-<!-- ediciones&#45;&gt;pasos_declarados -->
-<!-- ediciones&#45;&gt;pasos_declarados -->
+<!-- ediciones_de_formato&#45;&gt;pasos_declarados -->
+<!-- ediciones_de_formato&#45;&gt;pasos_declarados -->
 <g id="edge10" class="edge">
-<title>ediciones:e&#45;&gt;pasos_declarados:w</title>
+<title>ediciones_de_formato:e&#45;&gt;pasos_declarados:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M1489.45,-1059.24C1603.99,-1059.24 1608.13,-946.17 1716.2,-939.54"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="1716.39,-943.04 1726.28,-939.24 1716.18,-936.04 1716.39,-943.04"/>
 <text text-anchor="middle" x="1720.05" y="-948.84" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">*</text>
@@ -153,7 +153,7 @@
 <!-- formatos -->
 <g id="formatos" class="node">
 <title>formatos</title>
-<g id="a_formatos"><a xlink:title="formatos&#10;El ENTREGABLE como identidad estable (el \&#39;libro\&#39;). Sus versiones son `ediciones` (las \&#39;ediciones\&#39;): la identidad vive aquí y sólo aquí.">
+<g id="a_formatos"><a xlink:title="formatos&#10;El ENTREGABLE como identidad estable (el \&#39;libro\&#39;). Sus versiones son `ediciones_de_formato` (las \&#39;ediciones_de_formato\&#39;): la identidad vive aquí y sólo aquí.">
 <ellipse fill="none" stroke="black" stroke-width="0" cx="395.27" cy="-1087.24" rx="337.99" ry="384.83"/>
 <polygon fill="#1d71b8" stroke="transparent" points="158.27,-1297.24 158.27,-1357.24 632.27,-1357.24 632.27,-1297.24 158.27,-1297.24"/>
 <polygon fill="none" stroke="#29235c" points="158.27,-1297.24 158.27,-1357.24 632.27,-1357.24 632.27,-1297.24 158.27,-1297.24"/>
@@ -205,10 +205,10 @@
 </a>
 </g>
 </g>
-<!-- formatos&#45;&gt;ediciones -->
-<!-- formatos&#45;&gt;ediciones -->
+<!-- formatos&#45;&gt;ediciones_de_formato -->
+<!-- formatos&#45;&gt;ediciones_de_formato -->
 <g id="edge2" class="edge">
-<title>formatos:e&#45;&gt;ediciones:w</title>
+<title>formatos:e&#45;&gt;ediciones_de_formato:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M633.27,-1267.24C811.33,-1267.24 761.94,-1009.35 931.34,-999.53"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="931.56,-1003.02 941.45,-999.24 931.36,-996.03 931.56,-1003.02"/>
 <text text-anchor="middle" x="935.23" y="-1008.84" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">*</text>
@@ -265,10 +265,10 @@
 </a>
 </g>
 </g>
-<!-- generadores_de_documento&#45;&gt;ediciones -->
-<!-- generadores_de_documento&#45;&gt;ediciones -->
+<!-- generadores_de_documento&#45;&gt;ediciones_de_formato -->
+<!-- generadores_de_documento&#45;&gt;ediciones_de_formato -->
 <g id="edge4" class="edge">
-<title>generadores_de_documento:e&#45;&gt;ediciones:w</title>
+<title>generadores_de_documento:e&#45;&gt;ediciones_de_formato:w</title>
 <path fill="none" stroke="#29235c" stroke-width="3" d="M674.27,-492.24C820.97,-492.24 792.7,-689.65 931.19,-698.9"/>
 <polygon fill="#29235c" stroke="#29235c" stroke-width="3" points="931.34,-702.41 941.45,-699.24 931.57,-695.41 931.34,-702.41"/>
 <text text-anchor="middle" x="935.23" y="-708.84" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">*</text>

@@ -52,7 +52,7 @@ const estado = {};
 const limpiar = async () => {
   await cleanupGeneralTaskGraphByItemTitlePrefix(TITULO);
   await query(
-    `DELETE FROM ediciones
+    `DELETE FROM ediciones_de_formato
       WHERE formato_id IN (SELECT id FROM formatos WHERE code = $1)`,
     [CODIGO]
   );
@@ -80,7 +80,7 @@ before(async () => {
     [CODIGO, USUARIO, PROCESS_ID]
   );
   const [edicion] = await query(
-    `INSERT INTO ediciones (formato_id, version, lifecycle_state, base_object_prefix, archivos)
+    `INSERT INTO ediciones_de_formato (formato_id, version, lifecycle_state, base_object_prefix, archivos)
      VALUES ($1, '1.0.0', 'published', $2, $3::jsonb)
      RETURNING id`,
     [plantilla.id, PREFIJO, FORMATOS]
@@ -369,7 +369,7 @@ test("una plantilla personal de OTRO proceso no sirve para esta tarea", async ()
     `INSERT INTO processes (id, name, slug) VALUES (9451, 'Otro proceso', 'char-otro-proceso');
      INSERT INTO formatos (id, code, display_name, propiedad, owner_person_id, owner_process_id)
      VALUES (9452, 'char-personal-de-otro', 'De otro proceso', 'personal', ${USUARIO}, 9451);
-     INSERT INTO ediciones (id, formato_id, version, base_object_prefix, archivos)
+     INSERT INTO ediciones_de_formato (id, formato_id, version, base_object_prefix, archivos)
      VALUES (9453, 9452, '1.0.0', 'Users/x/', '{}'::jsonb);`,
     otroEntregable({ edicion: 9453 })
   );

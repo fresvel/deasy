@@ -78,15 +78,15 @@ const guided = {};
 // sus rutas el 2026-12-03 (F25.P7.T10): el arranque ya no sube ningun paquete al almacen y no
 // queda nada que sincronizar ni previsualizar.
 
-test("POST /admin/sql/ediciones/use-in-config sin datos -> contrato de error", async () => {
+test("POST /admin/sql/ediciones_de_formato/use-in-config sin datos -> contrato de error", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/sql/ediciones/use-in-config", { token, body: {} });
+  const res = await post("/admin/sql/ediciones_de_formato/use-in-config", { token, body: {} });
   matchSnapshot(SUITE, "use_in_config_sin_datos", { status: res.status, body: normalize(res.body) });
 });
 
 // --- El update guiado, de principio a fin ------------------------------------------------------
 
-test("POST /admin/sql/ediciones/guided-update -> crea borrador de plantilla Y de configuración", async () => {
+test("POST /admin/sql/ediciones_de_formato/guided-update -> crea borrador de plantilla Y de configuración", async () => {
   const token = await tokenFor("admin");
   const templates = await get("/admin/sql/vinculos", { token });
   // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
@@ -94,7 +94,7 @@ test("POST /admin/sql/ediciones/guided-update -> crea borrador de plantilla Y de
   const link = (templates.body || []).find((v) => Number(v.process_definition_id) === Number(FIXTURE.definitionId));
   assert.ok(link, "la fixture debe traer una plantilla vinculada");
 
-  const res = await post("/admin/sql/ediciones/guided-update", {
+  const res = await post("/admin/sql/ediciones_de_formato/guided-update", {
     token,
     body: { definition_id: link.process_definition_id, edicion_id: link.edicion_id },
   });
@@ -128,7 +128,7 @@ test("POST draft vinculado al borrador de configuración -> segundo entregable e
   const token = await tokenFor("admin");
   assert.ok(guided.configDraftId, "depende del paso anterior");
 
-  const res = await post("/admin/sql/ediciones/draft", {
+  const res = await post("/admin/sql/ediciones_de_formato/draft", {
     token,
     form: {
       display_name: COLADO.name,
@@ -150,11 +150,11 @@ test("POST draft vinculado al borrador de configuración -> segundo entregable e
   assert.ok(guided.coladoId, "debe devolverse el id del segundo entregable");
 });
 
-test("POST /admin/sql/ediciones/guided-update/finish -> publica la plantilla y activa la configuración", async () => {
+test("POST /admin/sql/ediciones_de_formato/guided-update/finish -> publica la plantilla y activa la configuración", async () => {
   const token = await tokenFor("admin");
   assert.ok(guided.templateDraftId, "depende del paso anterior");
 
-  const res = await post("/admin/sql/ediciones/guided-update/finish", {
+  const res = await post("/admin/sql/ediciones_de_formato/guided-update/finish", {
     token,
     body: { edicion_id: guided.templateDraftId, config_definition_id: guided.configDraftId },
   });
@@ -176,7 +176,7 @@ test("defecto 1.12: la configuración se activa con el segundo entregable aún e
   const token = await tokenFor("admin");
   assert.ok(guided.coladoId, "depende del paso anterior");
 
-  const artifacts = await get("/admin/sql/ediciones", { token });
+  const artifacts = await get("/admin/sql/ediciones_de_formato", { token });
   const colado = (artifacts.body || []).find((row) => Number(row.id) === Number(guided.coladoId));
   const definitions = await get("/admin/sql/ediciones_de_proceso", { token });
   const config = (definitions.body || []).find((row) => Number(row.id) === Number(guided.configDraftId));

@@ -35,7 +35,7 @@ import {
   ensureFillFlowForDocumentVersion,
 } from "../../../services/admin/generation/documents.js";
 
-const DRAFT_PATH = "/admin/sql/ediciones/draft";
+const DRAFT_PATH = "/admin/sql/ediciones_de_formato/draft";
 const NOMBRE = "zz char jefatura superior";
 const CODIGO = "zz-char-jefatura-superior";
 const NOMBRE_RECHAZADA = "zz char jefatura rechazada";
@@ -149,7 +149,7 @@ test("se guarda una plantilla con la jefatura superior en entrega y en firma", a
 
 test("al reabrirla vuelve igual: relación y niveles, sin cargo ni ubicación", async () => {
   const token = await tokenFor("admin");
-  const res = await get(`/admin/sql/ediciones/${estado.edicionId}/schema`, { token });
+  const res = await get(`/admin/sql/ediciones_de_formato/${estado.edicionId}/schema`, { token });
   assert.equal(res.status, 200, JSON.stringify(res.body));
 
   const quien = (o) => ({
@@ -332,7 +332,7 @@ test("el tipo de relación tiene que existir", async () => {
 // interviene.
 const armarConfiguracion = async () => {
   await query(`
-    UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ${estado.edicionId};
+    UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ${estado.edicionId};
     INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
       VALUES (${LINEA}, ${FIXTURE.periodicProcessId}, 'Jefatura superior · prueba', 'colegiado', DATE '2020-01-01');
     INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from)

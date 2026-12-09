@@ -945,27 +945,27 @@ export const SQL_TABLES = [
     searchFields: ["code", "nombre", "destino"]
   },
   {
-    table: "ediciones",
+    table: "ediciones_de_formato",
     label: "Plantillas documentales",
     category: "Plantillas",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      // Columna FISICA de `ediciones` desde el frente 23 (F3.2). Antes se listaba aqui igual
+      // Columna FISICA de `ediciones_de_formato` desde el frente 23 (F3.2). Antes se listaba aqui igual
       // pero el dato vivia en `formatos` y `SqlAdminService` lo traia por JOIN: la fachada ya
       // decia que este era su sitio.
       // Lo ve y lo asigna sólo quien tiene el recurso `generadores`, el administrador (D-41,
       // F25.P9.T12): `tablasLegibles` lo quita del meta a los demás. Se asigna por
-      // `PATCH /ediciones/:id/generador`, no por el editor genérico.
+      // `PATCH /ediciones_de_formato/:id/generador`, no por el editor genérico.
       { name: "generador_id", label: "Generador", type: "number", readOnly: true, recurso: "generadores" },
       { name: "owner_person_id", label: "Persona propietaria", type: "number", readOnly: true },
       // Solo lo lleva la plantilla personal, junto a su dueño (D-40): una institucional pertenece al
       // proceso que digan sus vinculos.
       { name: "owner_process_id", label: "Proceso de la plantilla personal", type: "number", readOnly: true },
       // LAS CUATRO DE ABAJO SON DEL FORMATO (`formatos`), no de la edición: la lista las trae
-      // por JOIN (`TA_DELIV_COLS` en SqlAdminService), pero `update()` escribe en `ediciones`, que no
+      // por JOIN (`TA_DELIV_COLS` en SqlAdminService), pero `update()` escribe en `ediciones_de_formato`, que no
       // las tiene. Editables, el editor genérico devolvía el error crudo de PostgreSQL («column
-      // "propiedad" of relation "ediciones" does not exist»), medido en F25.P9.T24. Se editan por
+      // "propiedad" of relation "ediciones_de_formato" does not exist»), medido en F25.P9.T24. Se editan por
       // el modal de la plantilla y por renombrar la personal; aquí son de sólo lectura (F25.P9.T29).
       { name: "template_code", label: "Código", type: "text", readOnly: true },
       { name: "display_name", label: "Nombre", type: "text", readOnly: true },
