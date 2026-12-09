@@ -134,8 +134,8 @@ allí. De arriba abajo:
    lo **cerrado**: terminado o rechazado, con su estado en la tarjeta («Terminado» o «Rechazado»).
    Lo dice el servidor en `cierre`, con la misma regla que llena el centro documental
    (`cierreDelEntregableSql`, F36.P6.T13); antes el cliente miraba sólo el estado del documento, y un
-   rechazado —que lo deja en «Observado»— caía en «En espera» con «Responsable no resuelto». Después lo que te toca a ti («En firma» si te toca
-   firmar, «Por iniciar» o «Por entregar» si te toca tu paso de entrega o aprobarlo); y todo lo que
+   rechazado —que lo deja en «Observado»— caía en «En espera» con «Responsable no resuelto». Después
+   lo que te toca a ti («En firma» si te toca firmar, «Por iniciar» o «Por entregar» si te toca tu paso de entrega o aprobarlo); y todo lo que
    espera el turno de otra persona va a «En espera», que es el «Aún no te toca» de D-43. Antes bastaba
    con que existiera cualquier turno de firma para quedarse en «En firma», también al terminar.
    Un entregable de recorrido libre que nadie ha trazado (emisión única, lo crea el lanzamiento) no
@@ -179,7 +179,7 @@ botones, que son ilustraciones de la colección (iniciar, subir, firmar, abrir, 
 plantilla, ver PDF y chat). El botón grande sigue a la columna: «Iniciar» sólo en «Por iniciar»,
 que es donde el turno es tuyo; en «En espera» y en «Terminado» es «Abrir», que abre el detalle
 (F36.P6.T12: antes una tarjeta sin iniciar enseñaba «Iniciar» deshabilitado a quien esperaba el
-turno de otra persona). La unidad, el periodo, los anexos, la versión y las instrucciones están
+turno de otra persona). La unidad, el plazo, los anexos, el recorrido y las instrucciones están
 en el detalle, que se abre pulsando la tarjeta.
 
 ### El detalle de una tarjeta
@@ -189,28 +189,31 @@ una línea de datos (F36.P5.T2):
 
 - **La cabecera** lleva la imagen y el nombre de la columna del tablero en la que está la tarjeta
   («Por iniciar», «Por entregar», «En firma», «En espera», «Terminado»): la misma cascada
-  (`getDeliverableCardState`) y la misma imagen que la cabecera de la columna. Debajo, el nombre
-  del entregable, sin la versión del documento. Un solo botón de cerrar, la ✕ de la cabecera.
-- **Una línea** con el proceso, la unidad y el plazo. Sustituye a las tres pastillas («Acceso»,
-  «Entregable», «Documento») y a los cuatro datos con borde (responsable, proceso, unidad, periodo).
-- **«Qué te toca»**, lo primero de General: una frase y **una sola acción principal**, en este
-  orden: Iniciar (si el turno es tuyo), Firmar, Enviar o Aprobar (con el archivo ya subido),
-  Subir el archivo, o Ver el recorrido. Si no te toca nada, la frase dice quién lo tiene. Las demás
-  acciones van debajo, en el pie de «Otras acciones» (F36.P5.T3), como botones-imagen
-  (`AppBotonImagen`, sin rótulo: lo dicen el `aria-label` y el `title`) en tres grupos separados
-  por una raya: **utilidades** (cambiar el archivo, el chat, ver y descargar el PDF, la plantilla,
-  Encargar), **revisión** (Devolver y Rechazar, sólo para quien revisa) y **Reiniciar**, aparte a
-  la derecha y con el tono de peligro. Iniciar sólo se ofrece a quien tiene el turno, como
-  acción principal: a quien no lo tiene no le sale ni aquí ni en la tarjeta (F36.P6.T12). Cambiar el archivo es de quien entrega: quien revisa no lo ve, ni aquí ni
-  en la tarjeta. Encargar sólo sale en el detalle abierto desde el tablero, no desde una bandeja
-  (el sujeto lleva la `bandeja` que manda el servidor). Devolver y Rechazar, y el rótulo Enviar o Aprobar, no los deduce la pantalla: los
-  lee de `actions.can_return` y `actions.can_reject`, que manda el servidor (D-56, ver
-  [quién devuelve y quién rechaza](/modelo/flujo-de-entrega/#quién-devuelve-y-quién-rechaza)).
+  (`getDeliverableCardState`) y la misma imagen que la cabecera de la columna, así que un rechazado
+  lleva la de «Terminado». Debajo, el nombre del entregable, sin la versión del documento. Un solo
+  botón de cerrar, la ✕ de la cabecera.
+- **Una línea** con el proceso, la unidad y el plazo («Hasta el …» o «Sin vencimiento»). Sustituye
+  a las tres pastillas («Acceso», «Entregable», «Documento») y a los cuatro datos con borde
+  (responsable, proceso, unidad, periodo).
 
-- **Lo que hace distinto su naturaleza** (F36.P5.T8), en un bloque bajo «Qué te toca», con filas de
-  imagen de 40 px y texto en dos líneas (`DeliverableNaturaleza`, armado por
-  `naturalezaDelEntregable.js`). Qué es cada entregable no lo decide la pantalla: lo marca el
-  servidor (D-48, D-54, D-55).
+Tiene hasta cuatro pestañas: **General**, **Recorrido**, **Anexos** e **Historial** (F36.P5.T6), y
+abre siempre en General. «Recorrido» sólo sale si hay algo que enseñar: un recorrido de entrega con
+pasos o turnos, o uno de firma.
+
+**General** lleva, de arriba abajo:
+
+- **«Qué te toca»**: una frase y **una sola acción principal**, en este orden: Iniciar (si el turno
+  es tuyo), Firmar, Enviar o Aprobar (con el archivo ya subido), Subir el archivo, o Ver el
+  recorrido. Si no te toca nada, la frase dice quién lo tiene; si está cerrado, «Está terminado» o
+  «Está rechazado: no queda nada por hacer.».
+  - **Iniciar sólo se ofrece a quien tiene el turno**, y sólo como acción principal: a quien no lo
+    tiene no le sale ni aquí ni en la tarjeta (F36.P6.T12). En un entregable de recorrido libre que
+    nadie ha trazado, Iniciar no inicia todavía: abre el paso «Recorrido» del formulario de
+    encargar, como en la tarjeta, y el servidor traza el recorrido e inicia el turno al confirmar
+    (F36.P8.T12).
+- **Lo que hace distinto su naturaleza** (F36.P5.T8), en un bloque con filas de imagen de 40 px y
+  texto en dos líneas (`DeliverableNaturaleza`, armado por `naturalezaDelEntregable.js`). Qué es
+  cada entregable no lo decide la pantalla: lo marca el servidor (D-48, D-54, D-55).
   - **Una de varias entregas** (emisión múltiple, en el tablero; p. ej. «Requerimiento docente»): la
     marca de «una de varias», «Entrega n de m de la misma obligación» y una fila por cada hermana
     —las otras entregas de la misma tarea y vínculo que la persona ve, que son las que trajo su
@@ -221,21 +224,43 @@ una línea de datos (F36.P5.T2):
     …» (quien lo creó, `created_by_person_name`, y quien elabora, los pasos de entrega). Si salió de
     una tarjeta y ésta está cargada (`source_task_item_id`), un botón abre su detalle.
   - **Lo de un proceso permanente** (memorando, oficio; `bandeja` sin `encargo_origen`): «De: … ·
-    Para: …» y el recorrido en una línea, «Elabora … → firma …». Quién firma es el firmante
-    declarado en el paso (`firmantes` de `pasos_firma`: la persona o el cargo) o, si se resuelve al
-    abrir el turno, el nombre del paso.
+    Para: …» y el recorrido en una línea, «Elabora … → firma …» («· sin firma» si no lleva).
+    Quién firma es el firmante declarado en el paso (`firmantes` de `pasos_firma`: la persona o el
+    cargo) o, si se resuelve al abrir el turno, el nombre del paso.
   - **Una emisión única** no lleva bloque.
+- **«Instrucciones»**, si quien encargó escribió alguna (D-42).
+- **«Otras acciones»** (F36.P5.T3): lo que no es la acción principal, como botones-imagen
+  (`AppBotonImagen`, sin rótulo: lo dicen el `aria-label` y el `title`) en tres grupos separados
+  por una raya:
+  - **utilidades**: cambiar el archivo, el chat, ver y descargar el PDF, la plantilla y Encargar.
+    Cambiar el archivo es de quien entrega: quien revisa no lo ve, ni aquí ni en la tarjeta.
+    Encargar sólo sale en el detalle abierto desde el tablero, no desde una bandeja (el sujeto lleva
+    la `bandeja` que manda el servidor);
+  - **revisión**: Devolver y Rechazar, sólo para quien tiene el turno vigente de un paso de entrega
+    **posterior al primero**: el primero entrega y los siguientes revisan. La pantalla no lo deduce:
+    lee `actions.can_return` y `actions.can_reject`, que el servidor calcula con la regla de
+    `reglaDeRevision.js` y que también le hacen responder 403 si se pide por API (D-56, ver
+    [quién devuelve y quién rechaza](/modelo/flujo-de-entrega/#quién-devuelve-y-quién-rechaza)).
+    El rótulo Enviar o Aprobar de la acción principal lee el mismo dato;
+  - **Reiniciar**, aparte a la derecha y con el tono de peligro, sólo si el servidor lo permite
+    (la acción de reiniciar de `actions`). Pide confirmación: cancela el intento y crea una versión nueva del
+    documento que vuelve al principio del recorrido.
 
-Tiene cuatro pestañas: **General**, **Recorrido**, **Anexos** e **Historial** (F36.P5.T6), y abre
-siempre en General.
+Las otras tres pestañas:
 
 - **Recorrido** (`DeliverableRecorridoTab`) junta lo que hasta el 2026-12-09 eran dos pestañas,
   «Entrega» y «Firmas»: una sola línea de pasos, primero los de entrega y después los de firma, en el
   orden en que ocurren, y debajo las observaciones de cada tramo. Sus datos —las observaciones y el
   recorrido de firma— se piden al abrir la pestaña, no al abrir el detalle. Quien no participa en la
   firma (quien revisa la entrega) ve «Sin acceso» en la parte de la firma, no un error.
+- **Anexos**: los del entregable, con su cifra en la pestaña.
 - **Historial** sigue aparte: no es la historia de los pasos sino la de los responsables (por qué
   el entregable cambió de manos), casi siempre vacía, y pide sus datos sólo al abrirse.
+
+**El mismo detalle, de sólo lectura**, se abre desde el
+[centro documental](#el-centro-documental-el-archivo-de-lo-cerrado) para lo que ya se cerró
+(`DetalleDeLoCerrado.vue`): las mismas pestañas y los mismos componentes, sin «Qué te toca» ni
+«Otras acciones». Ver lo que cambia en esa sección.
 
 El tablero es la única vista de los procesos en `/home`. La tarjeta «Continuar proceso» de la
 portada abría, sin cambiar de ruta, la vista de un solo proceso: la lista de sus entregables con
@@ -405,12 +430,17 @@ y deje de verse en la columna «Terminado» del tablero.
   cerrado, cada documento con `cierre` (`terminado` o `rechazado`) y `cerrado_el`, la última vez que
   se movió un recorrido de esa versión. Qué es cerrado lo escribe una sola vez
   `services/users/cierreDelEntregable.js`, y el panel de «Mis procesos» lo da en el mismo campo:
-  lo cerrado está aquí y, mientras dure su periodo, en la columna «Terminado» del tablero. Ya no da contadores de pendientes.
+  lo cerrado está aquí y, mientras dure su periodo, en la columna «Terminado» del tablero. Ya no da
+  contadores de pendientes.
 - **La pantalla:** una tabla con las dos pestañas y su cifra (como las de «Bandejas»), la búsqueda
   y los filtros de año, tipo de periodo, unidad y proceso, y en cada fila «Ver detalle», «Ver PDF» y
   «Descargar». La cifra de cada pestaña sigue a los filtros.
 - **El detalle es de sólo lectura** (`DetalleDeLoCerrado.vue`): las mismas pestañas que el del
-  tablero —General, Recorrido, Anexos, Historial— sin «Qué te toca» ni acciones. El entregable se
+  tablero —General, Recorrido, Anexos, Historial, con «Recorrido» sólo si hay recorrido— sin «Qué
+  te toca» ni «Otras acciones». La cabecera dice cómo se cerró, «Terminado» o «Rechazado», con su
+  imagen; la línea de datos lleva el periodo en vez del plazo; y General abre con «Cómo se cerró»
+  —la fecha y, si se rechazó, que el motivo está en «Recorrido»— y los botones Ver PDF y
+  Descargar. El entregable se
   pide al panel de su configuración con `solo_lectura=1`, que apaga en el servidor todo `can_*`
   (`soloLectura`, lo mismo que ve quien mira el trabajo de otra persona); los anexos se ven y se
   descargan, no se suben ni se borran, y las observaciones no se añaden ni se resuelven.
