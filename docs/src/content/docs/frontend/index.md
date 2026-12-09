@@ -61,7 +61,7 @@ Como el usuario esta en `localStorage` y no en un store reactivo, **los cambios 
 
 Las ocho pantallas del espacio de trabajo (`/home`, `/home/procesos`, `/home/documentos`, `/home/firmas`, `/home/plantillas`, `/perfil`, `/admin` y `/procesos`) se pintan dentro de `layouts/workspace/AppWorkspaceShell.vue`. Desde el 2026-12-01 el shell hace él solo todo lo que no es de la pantalla: la vista le pasa la foto, el nombre y el subtítulo, y rellena la cabecera (`#header`) y el contenido.
 
-- **El aside.** Una sola definición, `layouts/menus/navegacion.js`, con cuatro grupos estables: *Mi espacio*, *Mi perfil*, *Gestión de procesos* y *Gestión del sistema*. Firmas no es un grupo: es una entrada de *Mi espacio* (Mis procesos · Firmas · Centro documental) que abre la página de firmas, `/home/firmas`, cuyas tarjetas son su menú. «Mis procesos» abre `/home/procesos` (antes `/home?section=processes`, que sigue llevando allí). «Mis plantillas» (`/home/plantillas`) no tiene entrada en el aside: se llega por su tarjeta de la portada de `/home`. Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y `/perfil` (el dossier y, debajo, los cargos) con «Mi perfil» del menú de la cuenta. *Mi perfil* lleva las seis secciones del dossier (Formación · Experiencia · Referencias · Capacitación · Certificación · Investigación). Cada entrada sale si la cuenta tiene el permiso que abre su destino (`puede` de `accessControl.js`), cada grupo si tiene el perfil que abre su ruta, y un grupo sin entradas no aparece. Los dos de gestión enseñan los grupos de tablas de su ámbito que la cuenta puede escribir (en el del sistema cuenta también la trazabilidad que lee), con la misma lista que la pantalla de gestión (`modules/admin/gruposDeGestion.js`). *Gestión del sistema* lleva los siete grupos (Institución · Procesos · Tareas · Documentos · Usuarios · Contratos · Seguridad); *Gestión de procesos* sólo sale a quien gestiona procesos **sin** administrar el sistema (F33.P3.T9). Está abierto el grupo de la pantalla en curso y los demás plegados. Ninguna vista rellena el aside: el slot `#sidebar` ya no existe.
+- **El aside.** Una sola definición, `layouts/menus/navegacion.js`, con cuatro grupos estables: *Mi espacio*, *Mi perfil*, *Gestión de procesos* y *Gestión del sistema*. Firmas no es un grupo: es una entrada de *Mi espacio* (Mis procesos · Bandejas · Firmas · Centro documental) que abre la página de firmas, `/home/firmas`, cuyas tarjetas son su menú. «Mis procesos» abre `/home/procesos` (antes `/home?section=processes`, que sigue llevando allí) y «Bandejas», `/home/bandejas`. «Mis plantillas» (`/home/plantillas`) no tiene entrada en el aside: se llega por su tarjeta de la portada de `/home`. Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y `/perfil` (el dossier y, debajo, los cargos) con «Mi perfil» del menú de la cuenta. *Mi perfil* lleva las seis secciones del dossier (Formación · Experiencia · Referencias · Capacitación · Certificación · Investigación). Cada entrada sale si la cuenta tiene el permiso que abre su destino (`puede` de `accessControl.js`), cada grupo si tiene el perfil que abre su ruta, y un grupo sin entradas no aparece. Los dos de gestión enseñan los grupos de tablas de su ámbito que la cuenta puede escribir (en el del sistema cuenta también la trazabilidad que lee), con la misma lista que la pantalla de gestión (`modules/admin/gruposDeGestion.js`). *Gestión del sistema* lleva los siete grupos (Institución · Procesos · Tareas · Documentos · Usuarios · Contratos · Seguridad); *Gestión de procesos* sólo sale a quien gestiona procesos **sin** administrar el sistema (F33.P3.T9). Está abierto el grupo de la pantalla en curso y los demás plegados. Ninguna vista rellena el aside: el slot `#sidebar` ya no existe.
 - **La barra superior no lleva menú.** Tiene el logo (enlace a `/home`), el botón que abre el aside (sólo en móvil, F33.P3.T15: en escritorio el aside se pliega con un clic fuera y se despliega al pasar el ratón), el acceso rápido a Firmas (un icono, sólo con `firmas.leer`), las notificaciones y el menú de la cuenta. Hasta el 2026-12-01 llevaba además Inicio · Procesos · Documentos · Firmas · Sistema, que repetía los destinos del aside.
 - **Las anclas.** Ninguna entrada del aside es un ancla. Al llegar con un `#`, el shell se desplaza a él: lo usan las anclas viejas de `/home/firmas` y el botón de Firmas cuando ya estás en esa página.
 - **El chat, la firma y las notificaciones.** El shell monta `WorkspaceChatLauncher` si la cuenta tiene `chat.leer`, lleva al centro de firmas desde el botón de la barra y abre la campana. Lo hacía cada vista por su lado, y dos de las seis no tenían chat.
@@ -102,8 +102,8 @@ todos sus procesos, unidades y cargos. La pinta `HomeView`, porque las acciones 
    Cada tarjeta dice debajo del nombre de qué proceso es y, si no es tuya, de quién (F25.P12.T7).
 
 **El tablero es de lo periódico** (D-48). Lo de un proceso permanente —un memorando, una sesión, el
-encargo libre que vive en el «Proceso por defecto»— no sale en él ni cuenta en sus pestañas: tendrá
-su página. Qué es permanente lo decide el servidor con `proceso_es_permanente(proceso)`, por el tipo
+encargo libre que vive en el «Proceso por defecto»— no sale en él ni cuenta en sus pestañas: tiene
+su página, [«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere). Qué es permanente lo decide el servidor con `proceso_es_permanente(proceso)`, por el tipo
 de periodo del proceso y no por el modo de emisión: el menú marca cada proceso (`permanente`) y deja
 los permanentes fuera de `con_entregables`, y el tablero no pide el panel de los marcados
 (`procesosDelTablero`). El panel de un proceso permanente sigue respondiendo a quien lo pida.
@@ -129,6 +129,39 @@ portada abría, sin cambiar de ruta, la vista de un solo proceso: la lista de su
 filtros y la caja «Agregar entregable» (réplicas y envíos), o un panel de envíos y recibidos si el
 proceso era enrutado. Se retiraron las dos (F25.P10.T17, D-51); lo que haga falta de ellas se
 diseñará desde cero.
+
+## «Bandejas»: lo que se inicia cuando uno quiere
+
+`/home/bandejas` (D-55) reúne lo que una persona inicia cuando quiere, con una tarjeta de menú por
+cosa (`AppNavCard`, como las de Inicio): **«Encargo»** y una por cada **proceso permanente** al que
+tiene acceso. La pinta `HomeView` con `BandejasPanel`, por lo mismo que el tablero: los modales de
+crear y del entregable viven ahí.
+
+Qué tarjetas hay lo dice el servidor, en el mismo menú (`/users/:id/menu`, clave `bandejas`,
+`services/users/bandejasDeLaPersona.js`). Cada bandeja trae:
+
+| Clave | Qué es |
+|---|---|
+| `clave` | `encargo`, o `proceso-<id>` |
+| `encargo` | `true` en la de los encargos. El cliente la rotula «Encargo» por esta marca: no conoce el nombre ni el slug del proceso que los aloja |
+| `nombre` | El del proceso permanente (nulo en la de encargos) |
+| `definiciones` | Las configuraciones cuyo panel carga la bandeja |
+| `recibidos_pendientes` | Lo recibido que **ahora espera por la persona**: es la cifra de la tarjeta |
+| `crear` | En un proceso permanente, lo que la persona puede emitir: cada vínculo de emisión múltiple en la tarea de cada unidad donde la línea alcanza a un puesto suyo |
+
+- La bandeja «Encargo» existe siempre que exista el proceso que aloja los encargos libres, tenga o
+  no algo dentro. Ese proceso es permanente, pero no tiene tarjeta propia: la suya es «Encargo».
+- Un proceso permanente tiene tarjeta si una línea suya alcanza a un puesto de la persona o si la
+  persona ya participa en algo de él. Tener puesto no es condición: quien recibe algo sin tener
+  cargo tiene su bandeja.
+- «Espera por la persona» es un turno suyo sin responder en el paso por el que va la entrega, o un
+  turno de firma suyo con el documento ya en firma (`services/users/esperaPorLaPersona.js`, la
+  misma pregunta que el centro documental y el de firmas).
+
+Pulsar una tarjeta abre su bandeja, `/home/bandejas/<clave>`, que tiene arriba su acción de crear:
+«Encargar» en la de encargos (el alta libre, que traza su recorrido al enviar) y «Nuevo: …» por
+cada cosa que se puede emitir en un proceso permanente. Las dos abren el modal de alta que ya
+existía (`GeneralTaskModal`, `useGeneralTask`).
 
 ## La capa HTTP
 

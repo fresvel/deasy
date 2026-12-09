@@ -30,7 +30,7 @@
       </p>
 
       <AppEmpty v-else-if="!plantillas.length && !error" :imagen="ilustracionDe('mis-plantillas')" title="Aún no tienes plantillas">
-        Se crean al encargar: en «Nueva tarea», paso «Documento», elige «Subir un archivo».
+        Se crean al encargar: en «Bandejas», abre «Encargo», pulsa «Encargar» y, en el paso «Documento», elige «Subir un archivo».
       </AppEmpty>
 
       <template v-else>

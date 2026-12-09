@@ -58,7 +58,7 @@ const ruta = (name, extra = {}) => ({ name, query: {}, hash: "", params: {}, ...
 const mapa = (user, route = ruta("home")) =>
   Object.fromEntries(gruposDeNavegacion({ route, user, tablas: TABLAS }).map((g) => [g.title, g.items.map((i) => i.label)]));
 
-const MI_ESPACIO = ["Mis procesos", "Firmas", "Centro documental"];
+const MI_ESPACIO = ["Mis procesos", "Bandejas", "Firmas", "Centro documental"];
 const MI_PERFIL = ["Formación", "Experiencia", "Referencias", "Capacitación", "Certificación", "Investigación"];
 
 describe("gruposDeNavegacion — qué ve cada cuenta (D-26)", () => {
@@ -133,6 +133,8 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   it("Firmas abre la página de firmas; Mis procesos tiene ruta propia; las portadas no tienen entrada", () => {
     expect(destino("Firmas")).toEqual({ name: "home-signatures" });
     expect(destino("Mis procesos")).toEqual({ name: "home-processes" });
+    // «Bandejas» (D-55): lo que se inicia cuando uno quiere, junto a «Mis procesos».
+    expect(destino("Bandejas")).toEqual({ name: "home-bandejas" });
     expect(destino("Resumen")).toBeUndefined();
     expect(destino("Inicio")).toBeUndefined();
     expect(destino("Mis cargos")).toBeUndefined();
@@ -146,6 +148,9 @@ describe("gruposDeNavegacion — destinos y entrada activa", () => {
   it("activa por ruta, y por query o hash cuando aplica", () => {
     expect(activas(ruta("home"))).toEqual([]);
     expect(activas(ruta("home-processes"))).toEqual(["Mis procesos"]);
+    // La página de tarjetas y la bandeja abierta son la misma ruta, con y sin parámetro.
+    expect(activas(ruta("home-bandejas"))).toEqual(["Bandejas"]);
+    expect(activas(ruta("home-bandejas", { params: { bandeja: "encargo" } }))).toEqual(["Bandejas"]);
     expect(activas(ruta("home", { query: { section: "processes" } }))).toEqual([]);
     expect(activas(ruta("home-documents"))).toEqual(["Centro documental"]);
     expect(activas(ruta("home-signatures"))).toEqual(["Firmas"]);

@@ -6,8 +6,14 @@ import { buildUserMenu } from "./UserMenuService.js";
 // El servicio solo lee: se le puede dar un pool falso que despacha por el SQL que recibe.
 // El orden de las comprobaciones importa — la consulta operativa lleva dentro subconsultas
 // sobre `position_assignments`, así que se descarta antes que la de puestos.
-const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [], operational = [], conEntregables = [], tareasVisibles = [{ id: 1 }] } = {}) => ({
+const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [], operational = [], conEntregables = [], tareasVisibles = [{ id: 1 }], general = [], paraBandejas = [], emisiones = [] } = {}) => ({
   async query(sql) {
+    // Las tres lecturas de las bandejas (bandejasDeLaPersona.js): el proceso que aloja los encargos
+    // (dos consultas de GeneralTaskService), los entregables de la persona y lo que puede emitir.
+    if (sql.includes("WHERE p.slug = ? AND pdv.status = 'active'")) return [general];
+    if (sql.includes("SELECT lin.process_id")) return [general.map((fila) => ({ process_id: fila.process_id }))];
+    if (sql.includes("AS espera_por_mi")) return [paraBandejas];
+    if (sql.includes("AS source_task_id")) return [emisiones];
     // Las tareas que el panel deja ver, la misma consulta que usa el panel.
     if (sql.includes("INNER JOIN terms trm")) return [tareasVisibles];
     if (sql.includes("relation_unit_types WHERE code = 'org'")) return [org];
@@ -90,7 +96,7 @@ test("sin la relación 'org' lanza un error de configuración con statusCode 500
 
 test("sin puestos vigentes devuelve la forma corta, SIN unit_groups", async () => {
   const menu = await buildUserMenu(makePool({ positions: [] }), 7);
-  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [] });
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [], bandejas: [] });
   assert.equal("unit_groups" in menu, false);
 });
 
@@ -271,7 +277,7 @@ test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún 
 test("con_entregables llega también a quien no tiene puesto vigente, si su panel abre", async () => {
   const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default" }];
   const menu = await buildUserMenu(makePool({ conEntregables }), 7);
-  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables });
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables, bandejas: [] });
 });
 
 test("sin puesto y sin una tarea que ver, con_entregables sigue vacío", async () => {
@@ -293,4 +299,48 @@ test("cada proceso del menú dice si es permanente, venga por regla o por un pas
   );
   const porDefinicion = new Map(menu.consolidated.flatMap((cargo) => cargo.processes).map((p) => [p.process_definition_id, p.permanente]));
   assert.deepEqual([...porDefinicion].sort(), [[700, true], [701, false], [702, true]]);
+});
+
+// D-55, F36.P3.T4: el menú lleva las bandejas de «Bandejas». El reparto y el agrupado tienen sus
+// pruebas en relacionDelEntregable.test.js y bandejasDeLaPersona.test.js; aquí se fija que el menú
+// las entrega, con y sin puesto.
+test("el menú lleva las bandejas: «Encargo» y la de cada proceso permanente que alcanza a un puesto", async () => {
+  const menu = await buildUserMenu(
+    makePool({
+      positions: [position()],
+      rules: [
+        rule({ process_id: 1, process_definition_id: 700, process_name: "El que aloja los encargos", es_permanente: true }),
+        rule({ process_id: 3, process_definition_id: 703, process_name: "Memorando", es_permanente: true }),
+        rule({ process_id: 2, process_definition_id: 701, process_name: "Informe", es_permanente: false }),
+      ],
+      general: [{ id: 700, process_id: 1 }],
+      emisiones: [{ process_id: 3, process_definition_id: 703, source_task_id: 55, unit_id: 100, unit_label: "ESC-A", vinculo_id: 9, recorrido: "libre", nombre: "Memorando" }],
+    }),
+    7
+  );
+  assert.deepEqual(menu.bandejas.map((b) => [b.clave, b.encargo, b.nombre]), [
+    ["encargo", true, null],
+    ["proceso-3", false, "Memorando"],
+  ]);
+  assert.deepEqual(menu.bandejas[1].crear, [
+    { source_task_id: 55, unit_id: 100, unit_label: "ESC-A", vinculo_id: 9, recorrido: "libre", nombre: "Memorando" },
+  ]);
+});
+
+test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo que espera por él", async () => {
+  const menu = await buildUserMenu(
+    makePool({
+      general: [{ id: 700, process_id: 1 }],
+      paraBandejas: [
+        { id: 40, process_id: 1, process_definition_id: 700, process_name: "El que aloja los encargos", proceso_permanente: true, recorrido: "libre", origin_kind: "user_added", created_by_person_id: 24, espera_por_mi: true },
+      ],
+    }),
+    7
+  );
+  assert.deepEqual(menu.units, []);
+  assert.deepEqual(menu.bandejas, [{
+    clave: "encargo", encargo: true, nombre: null, process_id: null,
+    definiciones: [{ process_definition_id: 700, nombre: "El que aloja los encargos" }],
+    recibidos_pendientes: 1, crear: [],
+  }]);
 });

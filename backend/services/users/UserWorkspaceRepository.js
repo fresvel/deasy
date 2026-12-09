@@ -26,6 +26,7 @@ import {
 import { hasDownloadableTemplateFile } from "../admin/templates/artifacts.js";
 import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { relacionDelEntregable } from "./relacionDelEntregable.js";
+import { esperaPorLaPersonaSql } from "./esperaPorLaPersona.js";
 
 export const getActiveUserPositions = async (pool, userId) => {
   const [rows] = await pool.query(
@@ -628,6 +629,86 @@ export const getUserDefinitionsWithDeliverables = async (pool, userId) => {
          WHERE participantes.person_id = ?
        )
      ORDER BY p.name ASC, pdv.id ASC`,
+    [userId]
+  );
+  return rows;
+};
+
+// LO QUE VA A «BANDEJAS» (/home/bandejas, D-55): todos los entregables en los que la persona
+// participa, de configuraciones activas, cada uno con los datos con los que
+// `destinoDelEntregable` decide si es del tablero o de una bandeja, y con si ahora espera por ella.
+// Aqui no se decide nada: ni se filtra por permanente ni por encargo. Mismo predicado de
+// participacion que `getUserDefinitionsWithDeliverables`.
+export const getEntregablesParaBandejas = async (pool, userId) => {
+  const [rows] = await pool.query(
+    `SELECT
+       ti.id,
+       ti.origin_kind,
+       ti.created_by_person_id,
+       pdt.recorrido AS recorrido,
+       pdv.id AS process_definition_id,
+       p.id AS process_id,
+       p.name AS process_name,
+       proceso_es_permanente(p.id) AS proceso_permanente,
+       ${esperaPorLaPersonaSql("ti")} AS espera_por_mi
+     FROM task_items ti
+     INNER JOIN tasks t ON t.id = ti.task_id
+     INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+     INNER JOIN lineas lin ON lin.id = pdv.linea_id
+     INNER JOIN processes p ON p.id = lin.process_id
+     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
+     WHERE pdv.status = 'active'
+       AND EXISTS (
+         SELECT 1
+         FROM (${accessSubqueryCorrelated("ti")}) participantes
+         WHERE participantes.person_id = ?
+       )
+     ORDER BY p.name ASC, pdv.id ASC, ti.id ASC`,
+    [userId, userId]
+  );
+  return rows;
+};
+
+// LO QUE LA PERSONA PUEDE EMITIR EN UN PROCESO PERMANENTE: cada vinculo de emision multiple de la
+// version activa, en la tarea de cada unidad donde ocupa un puesto. Es lo que pide el alta
+// (`GeneralTaskService`, modo derivado): una tarea de origen en una unidad donde la persona tiene
+// puesto, y un vinculo que no sea de emision unica. Si hay varias tareas del proceso en la unidad
+// —una por lanzamiento—, la ultima. Que la linea alcance a ese puesto lo comprueba quien llama, con
+// el menu: aqui solo se listan candidatos.
+export const getEmisionesPosiblesEnPermanentes = async (pool, userId) => {
+  const [rows] = await pool.query(
+    `SELECT
+       p.id AS process_id,
+       pdv.id AS process_definition_id,
+       ultima.task_id AS source_task_id,
+       up.unit_id AS unit_id,
+       COALESCE(u.label, u.name) AS unit_label,
+       v.id AS vinculo_id,
+       v.recorrido AS recorrido,
+       v.sort_order AS sort_order,
+       COALESCE(dl.display_name, dl.code) AS nombre
+     FROM position_assignments pa
+     INNER JOIN unit_positions up ON up.id = pa.position_id
+     INNER JOIN units u ON u.id = up.unit_id
+     INNER JOIN (
+       SELECT t.process_definition_id, t.scope_unit_id, MAX(t.id) AS task_id
+       FROM tasks t
+       GROUP BY t.process_definition_id, t.scope_unit_id
+     ) ultima ON ultima.scope_unit_id = up.unit_id
+     INNER JOIN process_definition_versions pdv ON pdv.id = ultima.process_definition_id AND pdv.status = 'active'
+     INNER JOIN lineas lin ON lin.id = pdv.linea_id
+     INNER JOIN processes p ON p.id = lin.process_id
+     INNER JOIN vinculos v ON v.process_definition_id = pdv.id AND v.emision = 'multiple'
+     LEFT JOIN ediciones ed ON ed.id = v.edicion_id
+     LEFT JOIN catalogo_documental dl ON dl.id = ed.catalogo_documental_id
+     WHERE pa.person_id = ?
+       AND pa.is_current = 1
+       AND puesto_rige(up.id)
+       AND unidad_rige(u.id)
+       AND proceso_rige(p.id)
+       AND proceso_es_permanente(p.id)
+     GROUP BY p.id, pdv.id, ultima.task_id, up.unit_id, u.label, u.name, v.id, v.recorrido, v.sort_order, dl.display_name, dl.code
+     ORDER BY up.unit_id ASC, v.sort_order ASC, v.id ASC`,
     [userId]
   );
   return rows;

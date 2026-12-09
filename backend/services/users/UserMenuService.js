@@ -18,6 +18,7 @@ import HttpError from "../../errors/HttpError.js";
 import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
 import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { getUserAccessibleTasksForDefinition, getUserDefinitionsWithDeliverables } from "./UserWorkspaceRepository.js";
+import { buildBandejas } from "./bandejasDeLaPersona.js";
 
 // -------------------------------------------------------------------------------------------
 // Consultas
@@ -593,7 +594,10 @@ export const buildUserMenu = async (pool, userId) => {
   // tablero de «Mis procesos» no cargaba nada para esa persona.
   const conEntregables = await procesosConEntregablesQueSeAbren(pool, userId);
   if (!positions.length) {
-    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables };
+    // Tampoco las bandejas dependen de tener puesto: quien recibe un encargo sin cargo lo ve en
+    // «Recibidos» de la bandeja «Encargo» (D-55, F36.P3.T7).
+    const bandejas = await buildBandejas(pool, userId, { units: [] });
+    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas };
   }
 
   const indexes = seedMenuIndexes(positions);
@@ -621,5 +625,9 @@ export const buildUserMenu = async (pool, userId) => {
 
   const { units, unitGroups, consolidated } = projectMenu(indexes);
 
-  return { user_id: userId, units, unit_groups: unitGroups, consolidated, con_entregables: conEntregables };
+  // «BANDEJAS» (/home/bandejas, D-55): lo que la persona inicia cuando quiere. Sale del mismo menu
+  // porque parte de lo que el menu ya sabe —que procesos permanentes alcanzan a sus puestos—.
+  const bandejas = await buildBandejas(pool, userId, { units });
+
+  return { user_id: userId, units, unit_groups: unitGroups, consolidated, con_entregables: conEntregables, bandejas };
 };

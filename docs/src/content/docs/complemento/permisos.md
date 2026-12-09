@@ -327,7 +327,7 @@ entrada si tiene el permiso que abre su destino, y un grupo sin entradas no apar
 
 | Grupo | Entradas | Usuario | Gestor | Admin | Sólo admin |
 |---|---|:--:|:--:|:--:|:--:|
-| Mi espacio | Mis procesos · Firmas · Centro documental | sí | sí | sí | no |
+| Mi espacio | Mis procesos · Bandejas · Firmas · Centro documental | sí | sí | sí | no |
 | Mi perfil | Las seis secciones del dossier | sí | sí | sí | no |
 | Gestión de procesos | Los grupos de tablas que la cuenta edita: Procesos y Tareas | no | sí | **no** | no |
 | Gestión del sistema | Institución · Procesos · Tareas · Documentos · Usuarios · Contratos · Seguridad | no | no | sí | sí |

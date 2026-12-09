@@ -102,6 +102,23 @@
           </template>
         </template>
 
+        <!-- «BANDEJAS» (/home/bandejas, D-55): lo que la persona inicia cuando quiere. Las tarjetas de
+             menú y, al abrir una, su bandeja. La pinta esta vista por lo mismo que el tablero: los
+             modales de crear y del entregable viven aquí. -->
+        <template v-else-if="showBandejas">
+          <BandejasPanel
+            :tarjetas="tarjetasDeLasBandejas"
+            :bandeja="bandejaAbierta"
+            :acciones="accionesDeLaBandeja"
+            :cargando="menuLoading"
+            :desconocida="bandejaDesconocida"
+            :mensaje="processActionMessage"
+            @abrir="abrirBandeja"
+            @crear="crearEnLaBandeja"
+            @volver="volverDeLaBandeja"
+          />
+        </template>
+
         <template v-else>
 
           <!-- Dashboard normal -->
@@ -690,6 +707,8 @@ import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables.vue';
 import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
+import BandejasPanel from '@/modules/home/components/BandejasPanel.vue';
+import { accionesDeCrear, bandejaDeClave, tarjetasDeBandejas, tituloDeLaBandeja } from '@/modules/home/composables/bandejas.js';
 import { armarTablero, CARRILES, COLUMNAS, procesosDelTablero, RELACIONES, relacionInicial, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
@@ -736,6 +755,17 @@ const filtroCargos = ref([]);
 const carrilesDelTablero = ref('unidad');
 // Los procesos donde la persona ya tiene entregables, aunque el menú no los liste (con_entregables).
 const procesosConEntregables = ref([]);
+// «BANDEJAS» (/home/bandejas, D-55): las que el menú dice que tiene la persona. La ruta decide si se
+// ve la página de tarjetas o una bandeja; el cliente no deduce nada (bandejas.js).
+const bandejasDelMenu = ref([]);
+const showBandejas = computed(() => route.name === 'home-bandejas');
+const claveDeBandejaPedida = computed(() => (showBandejas.value ? String(route.params.bandeja || '') : ''));
+const bandejaAbierta = computed(() => bandejaDeClave(bandejasDelMenu.value, claveDeBandejaPedida.value));
+const bandejaDesconocida = computed(() => Boolean(claveDeBandejaPedida.value) && !menuLoading.value && !bandejaAbierta.value);
+const tarjetasDeLasBandejas = computed(() => tarjetasDeBandejas(bandejasDelMenu.value));
+const accionesDeLaBandeja = computed(() => accionesDeCrear(bandejaAbierta.value));
+const abrirBandeja = (clave) => router.push({ name: 'home-bandejas', params: { bandeja: clave } });
+const volverDeLaBandeja = () => router.push({ name: 'home-bandejas' });
 
 const menuLoading = ref(false);
 const menuError = ref('');
@@ -953,11 +983,13 @@ const deliverableWorkspaceTitle = computed(() => {
 const homeContextTitle = computed(() => {
   // El tablero carga los paneles de varios procesos: el título no es el del primero que llegó.
   if (showProcessesPanel.value) return 'Mis procesos';
+  if (showBandejas.value) return bandejaAbierta.value ? tituloDeLaBandeja(bandejaAbierta.value) : 'Bandejas';
   return userFullName.value;
 });
 
 const homeContextSubtitle = computed(() => {
   if (showProcessesPanel.value) return '';
+  if (showBandejas.value) return bandejaAbierta.value ? 'Bandejas' : '';
   const label = selectedGroupLabel.value;
   return label && label !== userFullName.value ? label : '';
 });
@@ -1636,6 +1668,7 @@ const loadUserMenu = async () => {
     unitGroups.value = Array.isArray(data?.unit_groups) ? data.unit_groups : [];
     consolidatedCargos.value = Array.isArray(data?.consolidated) ? data.consolidated : [];
     procesosConEntregables.value = Array.isArray(data?.con_entregables) ? data.con_entregables : [];
+    bandejasDelMenu.value = Array.isArray(data?.bandejas) ? data.bandejas : [];
 
     if (!unitGroups.value.length && userUnits.value.length) {
       unitGroups.value = [
@@ -1766,6 +1799,10 @@ const {
   flowFirma,
   primaryRecipientFromFlow,
 });
+
+// Crear desde una bandeja abre el alta que ya existe, con el modo y el contexto que dice la acción
+// (bandejas.js): el encargo libre, o lo de un proceso permanente colgado de la tarea de la unidad.
+const crearEnLaBandeja = (accion) => openGeneralTaskModal(accion.modo, accion.contexto);
 
 /* UN SOLO AVISO POR ACCIÓN (F25.P12.T8): iniciar, subir y enviar o aprobar daban este modal Y la
    línea de aviso del panel con el mismo texto. El de éxito es el modal; la línea queda para errores. */

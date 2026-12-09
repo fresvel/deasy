@@ -1173,6 +1173,12 @@
         "frontend/index.md"
       ]
     },
+    "recibidos_pendientes": {
+      "motivo": "BANDEJAS (2026-12-08, D-55) · NO ES TABLA NI COLUMNA: es la clave de cada bandeja en la respuesta de `/users/:id/menu` (`bandejas`, `services/users/bandejasDeLaPersona.js`) con lo recibido que espera por la persona; es la cifra de la tarjeta. La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
     "encargo_enviado": {
       "motivo": "MIS PROCESOS (2026-12-04) · NO ES TABLA NI COLUMNA: es un valor del campo `relacion` que el panel de `/users/:id/process-definitions/:def/panel` calcula para cada entregable (`services/users/relacionDelEntregable.js`). La pagina lo cita para que se pueda buscar en el codigo.",
       "paginas": [

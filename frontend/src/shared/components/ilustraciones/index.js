@@ -35,10 +35,12 @@ import IlusDepartment from "./IlusDepartment.vue";
 import IlusDiploma1 from "./IlusDiploma1.vue";
 import IlusDiploma2 from "./IlusDiploma2.vue";
 import IlusDocument from "./IlusDocument.vue";
+import IlusFeedback from "./IlusFeedback.vue";
 import IlusFile from "./IlusFile.vue";
 import IlusFilingCabinet from "./IlusFilingCabinet.vue";
 import IlusFlowChart from "./IlusFlowChart.vue";
 import IlusFluentBookmarkTabs from "./IlusFluentBookmarkTabs.vue";
+import IlusFluentInboxTray from "./IlusFluentInboxTray.vue";
 import IlusFluentPencil from "./IlusFluentPencil.vue";
 import IlusFluentWarning from "./IlusFluentWarning.vue";
 import IlusHighPriority from "./IlusHighPriority.vue";
@@ -194,6 +196,13 @@ const POR_CLAVE = {
   "iniciar": IlusStart,
   "aprobar": IlusOk,
   "chat": IlusCollaboration,
+  /* «BANDEJAS» (/home/bandejas, D-55). La página y su aviso en la portada llevan la bandeja de
+     Fluent, la misma del estado vacío: es literalmente eso. «Encargo» es el sobre que sale
+     (`feedback`): la colección no trae nada que diga «encargar a alguien», y es lo más cercano a
+     «le mando algo a otra persona» sin repetir `invite`, que ya es «solicitar firmas». La tarjeta
+     de un proceso permanente reutiliza «procesos». */
+  "bandejas": IlusFluentInboxTray,
+  "encargo": IlusFeedback,
 };
 
 /* En orden: gana la primera regla que case con el nombre de la tabla. */

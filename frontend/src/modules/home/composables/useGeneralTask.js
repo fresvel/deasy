@@ -102,7 +102,8 @@ export function useGeneralTask({
     if (f.recorrido === 'libre') return 'Enviar entregable';
     if (f.recorrido === 'fijo') return 'Agregar réplica';
     if (f.mode === 'derived') return 'Agregar entregable';
-    return 'Nueva tarea';
+    // El alta libre es el encargo (D-55): se abre con «Encargar» desde la bandeja «Encargo».
+    return 'Encargar';
   });
 
   const submitGeneralTask = async () => {
@@ -174,7 +175,7 @@ export function useGeneralTask({
       await refreshActiveProcessPanel();
       const okMsg = form.recorrido === 'libre'
         ? 'Envío creado correctamente.'
-        : (form.recorrido === 'fijo' ? 'Réplica agregada correctamente.' : 'Tarea creada correctamente.');
+        : (form.recorrido === 'fijo' ? 'Réplica agregada correctamente.' : 'Encargo creado correctamente.');
       setProcessActionInfo(okMsg, 'success');
     } catch (error) {
       generalTaskError.value =

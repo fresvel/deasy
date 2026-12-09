@@ -37,6 +37,9 @@ const routes = [
   // «Mis procesos» (2026-12-04): el tablero de todo lo de la persona, con ruta propia. Lo pinta
   // HomeView, porque las acciones de cada entregable viven allí.
   { path: "/home/procesos", name: "home-processes", component: HomeView, meta: { requiresUserSpace: true } },
+  // «Bandejas» (D-55, F36.P3.T4): lo que la persona inicia cuando quiere. Sin parámetro, las tarjetas
+  // de menú; con él, la bandeja de esa tarjeta. La pinta HomeView por lo mismo que el tablero.
+  { path: "/home/bandejas/:bandeja?", name: "home-bandejas", component: HomeView, meta: { requiresUserSpace: true } },
   { path: "/home/documentos", name: "home-documents", component: DocumentCenterView, meta: { requiresUserSpace: true } },
   { path: "/home/firmas", name: "home-signatures", component: SignatureCenterView, meta: { requiresUserSpace: true } },
   // «Mis plantillas» (F25.P3.T17): las plantillas que la persona creó al encargar, con ruta propia

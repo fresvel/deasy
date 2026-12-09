@@ -44,7 +44,7 @@ const vacio = { template: "<div />" };
 const crearRouter = () => createRouter({
   history: createMemoryHistory(),
   routes: [
-    ...["home", "home-processes", "home-documents", "home-signatures", "home-templates", "perfil", "admin", "process-management"].map((name) => ({
+    ...["home", "home-processes", "home-bandejas", "home-documents", "home-signatures", "home-templates", "perfil", "admin", "process-management"].map((name) => ({
       path: name === "home" ? "/home" : `/${name}/:section?`, name, component: vacio
     })),
     ...PROFILE_SECTIONS.map((s) => ({ path: `/perfil-x/${s.slug}`, name: s.name, component: vacio }))

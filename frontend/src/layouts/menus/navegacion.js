@@ -30,6 +30,7 @@ import {
   IconChecklist,
   IconFileDescription,
   IconHome,
+  IconInbox,
   IconSettings,
   IconSignature,
   IconSitemap,
@@ -59,7 +60,7 @@ const GRUPOS_DE_LO_PROPIO = [
     key: "mi-espacio",
     title: "Mi espacio",
     icon: IconHome,
-    rutas: ["home", "home-processes", "home-documents", "home-signatures", "home-templates"],
+    rutas: ["home", "home-processes", "home-bandejas", "home-documents", "home-signatures", "home-templates"],
     perfil: tieneEspacioDeUsuario,
     entradas: [
       // SIN ENTRADA A LA PORTADA (dueño, 2026-12-01, F33.P3.T10): como en los grupos de gestión, el
@@ -68,6 +69,11 @@ const GRUPOS_DE_LO_PROPIO = [
       // `?section=processes` dentro de /home (F32.P3.T6), y esa query sigue llevando allí.
       { key: "mis-procesos", label: "Mis procesos", icon: IconChecklist, permiso: ["mis_tareas", "leer"],
         to: { name: "home-processes" }, activa: (route) => esRuta(route, "home-processes") },
+      // «Bandejas» (D-55, F36.P3.T4): lo que se inicia cuando uno quiere —un encargo, lo de un
+      // proceso permanente— y lo que llega por esa vía. Junto a «Mis procesos», que queda para lo
+      // periódico, y con su mismo permiso: son las dos mitades de lo que la persona tiene entre manos.
+      { key: "bandejas", label: "Bandejas", icon: IconInbox, permiso: ["mis_tareas", "leer"],
+        to: { name: "home-bandejas" }, activa: (route) => esRuta(route, "home-bandejas") },
       // La página de firmas entera: sus tarjetas (turnos, solicitar, validar…) son su menú (F33.P3.T7).
       { key: "firmas", label: "Firmas", icon: IconSignature, permiso: ["firmas", "leer"],
         to: { name: "home-signatures" }, activa: (route) => esRuta(route, "home-signatures") },

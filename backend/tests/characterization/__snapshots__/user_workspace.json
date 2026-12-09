@@ -140,6 +140,45 @@
   "menu_usuario": {
     "status": 200,
     "body": {
+      "bandejas": [
+        {
+          "clave": "encargo",
+          "crear": [],
+          "definiciones": [
+            {
+              "nombre": "Proceso por defecto",
+              "process_definition_id": "<normalized>"
+            }
+          ],
+          "encargo": true,
+          "nombre": null,
+          "process_id": "<normalized>",
+          "recibidos_pendientes": 0
+        },
+        {
+          "clave": "proceso-3",
+          "crear": [
+            {
+              "nombre": "Memorando",
+              "recorrido": "libre",
+              "source_task_id": "<normalized>",
+              "unit_id": "<normalized>",
+              "unit_label": "Carrera de Tecnologías de la Información",
+              "vinculo_id": "<normalized>"
+            }
+          ],
+          "definiciones": [
+            {
+              "nombre": "Memorando",
+              "process_definition_id": "<normalized>"
+            }
+          ],
+          "encargo": false,
+          "nombre": "Memorando",
+          "process_id": "<normalized>",
+          "recibidos_pendientes": 0
+        }
+      ],
       "con_entregables": [],
       "consolidated": [
         {
@@ -178,6 +217,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Proceso periódico de pruebas",
               "name": "Proceso periódico de pruebas",
+              "permanente": false,
               "process_definition_id": "<normalized>",
               "slug": "pruebas-periodico",
               "unit_id": "<normalized>"
@@ -241,6 +281,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Proceso periódico de pruebas",
                       "name": "Proceso periódico de pruebas",
+                      "permanente": false,
                       "process_definition_id": "<normalized>",
                       "slug": "pruebas-periodico",
                       "unit_id": "<normalized>"
@@ -307,6 +348,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Proceso periódico de pruebas",
                   "name": "Proceso periódico de pruebas",
+                  "permanente": false,
                   "process_definition_id": "<normalized>",
                   "slug": "pruebas-periodico",
                   "unit_id": "<normalized>"

@@ -205,7 +205,7 @@
           ? 'Enviar'
           : (generalTaskForm.recorrido === 'fijo'
             ? 'Agregar réplica'
-            : (generalTaskForm.mode === 'derived' ? 'Crear entregable' : 'Crear tarea'))) }}
+            : (generalTaskForm.mode === 'derived' ? 'Crear entregable' : 'Encargar'))) }}
     </AppButton>
   </template>
 </AppModalShell>
