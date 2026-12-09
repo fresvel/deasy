@@ -202,9 +202,20 @@ export const estaAbiertoElTurno = (value) =>
    desaparecido--. Lo cazo el golden del panel; sus pruebas unitarias NO, porque se fabrican el
    fillWorkflow a mano y se lo dieron con la forma vieja. La leccion: un test que construye su
    propio fixture no nota que el productor cambio de forma. */
-export const canCurrentUserResetWorkflow = ({ userId, fillWorkflow, signatureRequests }) => {
+/* ¿HAY ALGO QUE REHACER? (F36.P10.T3) Reiniciar cancela la ronda y abre otra en blanco; si en la
+   ronda no se ha respondido ningún turno —de entrega ni de firma— ni se ha subido ningún archivo
+   —el documento o un anexo—, la ronda nueva sería igual a la que hay. Sin esto, quien recibía un
+   encargo veía «Reiniciar» antes de haberlo iniciado: tiene el turno abierto del paso 1, que es lo
+   único que pedía la regla de abajo. */
+export const hayAlgoQueRehacer = ({ fillWorkflow, signatureRequests, archivoSubido = false }) =>
+  Boolean(archivoSubido)
+  || (fillWorkflow?.pasos || []).some((step) => Boolean(step?.responded_at))
+  || (Array.isArray(signatureRequests) ? signatureRequests : []).some((request) => Boolean(request?.responded_at));
+
+export const canCurrentUserResetWorkflow = ({ userId, fillWorkflow, signatureRequests, archivoSubido = false }) => {
   const normalizedUserId = Number(userId || 0);
   if (!normalizedUserId) return false;
+  if (!hayAlgoQueRehacer({ fillWorkflow, signatureRequests, archivoSubido })) return false;
 
   const currentFillStepOrder = Number(fillWorkflow?.paso_actual || 0);
   if (currentFillStepOrder > 0) {

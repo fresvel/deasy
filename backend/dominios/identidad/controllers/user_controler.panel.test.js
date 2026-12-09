@@ -23,7 +23,12 @@ test("quien tiene el turno del paso 1 no puede devolver ni rechazar", () => {
   const acciones = construirAcciones({ ...base, userId: 4, fillWorkflow: recorrido(1) });
   assert.equal(acciones.can_return, false);
   assert.equal(acciones.can_reject, false);
-  assert.equal(acciones.can_reset_workflow, true, "rehacer no cambia");
+  assert.equal(acciones.can_reset_workflow, false, "rehacer: nada respondido ni subido todavía (F36.P10.T3)");
+  assert.equal(
+    construirAcciones({ ...base, userId: 4, fillWorkflow: recorrido(1), archivoSubido: true }).can_reset_workflow,
+    true,
+    "con el archivo subido hay algo que rehacer"
+  );
 });
 
 test("quien tiene el turno del paso 2 sí, y nadie más", () => {

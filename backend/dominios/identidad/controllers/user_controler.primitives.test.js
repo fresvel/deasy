@@ -27,7 +27,8 @@ import {
   buildRuleDisplayLabel,
   buildFillStepDisplayLabel,
   estaAbiertoElTurno,
-  canCurrentUserResetWorkflow
+  canCurrentUserResetWorkflow,
+  hayAlgoQueRehacer
 } from "./user_controler.primitives.js";
 
 test("sanitizeStorageSegment colapsa caracteres no seguros y recorta separadores", () => {
@@ -240,13 +241,33 @@ test("canCurrentUserResetWorkflow: permite si el usuario es el responsable del p
     fillWorkflow: {
       paso_actual: 2,
       pasos: [
-        { step_order: 1, assigned_person_id: 5, estado: "en_progreso" },
+        { step_order: 1, assigned_person_id: 5, estado: "completado", responded_at: "2024-01-01" },
         { step_order: 2, assigned_person_id: 7, estado: "pendiente", responded_at: null }
       ]
     },
     signatureRequests: []
   });
   assert.equal(ok, true);
+});
+
+// F36.P10.T3: quien recibe un encargo tiene el turno abierto del paso 1 desde que se lo envían, y
+// veía «Reiniciar» antes de iniciarlo. Sin turno respondido ni archivo subido no hay qué rehacer.
+test("canCurrentUserResetWorkflow: sin turno respondido ni archivo subido no hay nada que rehacer", () => {
+  const recienRecibido = {
+    userId: 7,
+    fillWorkflow: { paso_actual: 1, pasos: [
+      { step_order: 1, assigned_person_id: 7, estado: "pendiente", responded_at: null },
+      { step_order: 2, assigned_person_id: 5, estado: "pendiente", responded_at: null },
+    ] },
+    signatureRequests: [],
+  };
+  assert.equal(canCurrentUserResetWorkflow(recienRecibido), false, "nada hecho todavía");
+  assert.equal(canCurrentUserResetWorkflow({ ...recienRecibido, archivoSubido: true }), true, "con el archivo subido, sí");
+  assert.equal(
+    hayAlgoQueRehacer({ fillWorkflow: { pasos: [] }, signatureRequests: [{ step_order: 1, responded_at: "2024-01-01" }] }),
+    true,
+    "una firma respondida también cuenta"
+  );
 });
 
 test("canCurrentUserResetWorkflow: niega si el paso actual ya fue respondido o es de otro", () => {
@@ -275,7 +296,8 @@ test("canCurrentUserResetWorkflow: cae a firmas cuando no hay paso de llenado y 
     signatureRequests: [
       { step_order: 3, assigned_person_id: 7, status: "pendiente" },
       { step_order: 2, assigned_person_id: 7, status: "pendiente" }
-    ]
+    ],
+    archivoSubido: true
   });
   assert.equal(ok, true, "el paso pendiente de menor orden (2) es del usuario 7");
 

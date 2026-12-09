@@ -251,7 +251,10 @@ pasos o turnos, o uno de firma.
     El rótulo Enviar o Aprobar de la acción principal lee el mismo dato;
   - **Reiniciar**, aparte a la derecha y con el tono de peligro, sólo si el servidor lo permite
     (la acción de reiniciar de `actions`). Pide confirmación: cancela el intento y crea una versión nueva del
-    documento que vuelve al principio del recorrido.
+    documento que vuelve al principio del recorrido. El servidor sólo lo permite a quien tiene el
+    turno vigente y si hay algo que rehacer (F36.P10.T3): un turno de entrega o de firma ya
+    respondido, o un archivo subido en la ronda —el documento o un anexo—. Quien recibe un encargo
+    no lo ve antes de haberlo iniciado y subido algo.
 
 Las otras tres pestañas:
 

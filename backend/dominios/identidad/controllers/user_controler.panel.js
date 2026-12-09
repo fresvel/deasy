@@ -68,6 +68,7 @@ import { getProcesoDeEncargosId } from "../../../services/users/bandejasDeLaPers
 export const construirAcciones = ({
   userId, documentId, edicionId, hasTemplateFile, totalSignatureCount,
   fillRequests, fillWorkflow, signatureSteps, signatureRequests, userSignatures, taskItem = null,
+  archivoSubido = false,
 }) => {
   const puedeRevisar = puedeDevolverORechazarEnElRecorrido({ recorrido: fillWorkflow, userId });
   return {
@@ -81,7 +82,8 @@ export const construirAcciones = ({
       || signatureRequests.length
     ),
     can_sign: userSignatures.some((request) => !request.responded_at),
-    can_reset_workflow: canCurrentUserResetWorkflow({ userId, fillWorkflow, signatureRequests }),
+    // Sólo si hay algo que rehacer: un turno respondido o un archivo subido (F36.P10.T3).
+    can_reset_workflow: canCurrentUserResetWorkflow({ userId, fillWorkflow, signatureRequests, archivoSubido }),
     can_return: puedeRevisar,
     can_reject: puedeRevisar,
     // Trazar el recorrido al iniciar (F36.P8.T12): sólo quien responde del entregable.
@@ -351,6 +353,8 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
           signatureRequests: relatedSignatureRequests,
           userSignatures: relatedUserSignatures,
           taskItem,
+          // El documento de la ronda o un anexo: lo que se perdería al reiniciar (F36.P10.T3).
+          archivoSubido: Boolean(item.working_file_path || item.final_file_path || relatedAttachments.length),
         })
       };
     });
