@@ -84,17 +84,34 @@ export const exigirRecorridoCoherenteAlCrear = ({ recorrido, tienePasosDeEntrega
 };
 
 // Lanza si la edición no se puede publicar. Es lo que llaman los tres caminos que publican: publicar
-// una edición por id, activar una versión con plantillas en borrador y la actualización guiada.
+// una edición por id, activar una versión y la actualización guiada.
 // Lee con la conexión que le den: dentro de una transacción ve los vínculos que ésta acaba de escribir.
 // Un error de la base SUBE: no vale «cero pasos» (era el defecto del sub-paso 4 del §0.8).
-export const exigirRecorridoCoherenteAlPublicar = async (connection, edicionId, { accion = "publicar", nombre = "" } = {}) => {
-  const id = Number(edicionId);
-  const [vinculos] = await connection.query(
-    `SELECT pdt.recorrido
+//
+// `versionQueSeActiva` (F36.P8.T10): activar una versión retira, en la misma transacción, la vigente
+// de su línea. Esa vigente todavía no está retirada cuando la regla lee, pero va a estarlo: es la foto
+// que esta activación sustituye, y su recorrido no obliga. Sin descontarla, cambiar el recorrido de
+// una versión a la siguiente se leía como «fijo en una configuración y libre en otra» y mandaba a
+// igualar una versión que nadie puede editar. Las versiones de OTRAS líneas sí cuentan, vigentes o
+// en borrador: el caso límite de arriba no se relaja.
+const VINCULOS_DE_LA_EDICION = `SELECT pdt.recorrido
        FROM vinculos pdt
        INNER JOIN process_definition_versions pdv ON pdv.id = pdt.process_definition_id
-      WHERE pdt.edicion_id = ? AND pdv.status <> 'retired'`,
-    [id]
+      WHERE pdt.edicion_id = ? AND pdv.status <> 'retired'`;
+const SIN_LA_VIGENTE_QUE_SE_RETIRA = `
+        AND NOT (pdv.status = 'active' AND pdv.id <> ?
+                 AND pdv.linea_id = (SELECT activada.linea_id FROM process_definition_versions activada WHERE activada.id = ?))`;
+
+export const exigirRecorridoCoherenteAlPublicar = async (
+  connection,
+  edicionId,
+  { accion = "publicar", nombre = "", versionQueSeActiva = null } = {}
+) => {
+  const id = Number(edicionId);
+  const version = Number(versionQueSeActiva) || null;
+  const [vinculos] = await connection.query(
+    version ? `${VINCULOS_DE_LA_EDICION}${SIN_LA_VIGENTE_QUE_SE_RETIRA}` : VINCULOS_DE_LA_EDICION,
+    version ? [id, version, version] : [id]
   );
   const infraccion = infraccionDelRecorrido({
     recorridos: vinculos.map((vinculo) => vinculo.recorrido),

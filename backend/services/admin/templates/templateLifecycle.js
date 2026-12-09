@@ -135,9 +135,18 @@ export default class TemplateLifecycleService {
     }
   }
 
-  // Al activar una configuración, publica sus plantillas en BORRADOR (las creadas nacen draft y se publican de
-  // forma controlada al activar la config: "activa la config + publica la plantilla"). Para cada borrador: exige
-  // readiness (≥1 paso de entrega), retira la publicada previa del mismo template_code y la marca published.
+  // Al activar una configuración: exige la regla del recorrido a TODAS sus plantillas y publica las
+  // que están en BORRADOR (las creadas nacen draft y se publican de forma controlada al activar la
+  // config: "activa la config + publica la plantilla"). Para cada borrador: retira la publicada
+  // previa del mismo template_code y la marca published.
+  //
+  // LA REGLA CORRE TAMBIÉN SOBRE LAS YA PUBLICADAS (F36.P8.T10). Hasta el 2026-12-08 la consulta
+  // filtraba por `lifecycle_state = 'draft'` y la regla iba dentro del bucle, así que sólo se
+  // juzgaba lo que esta activación publicaba. Pero el recorrido es del VÍNCULO y se cambia en el
+  // borrador de versión sin tocar la edición: sobre una edición publicada con pasos, pasar el vínculo
+  // a «Libre» y activar respondía 200 y dejaba vigente un vínculo libre con pasos de reserva (y al
+  // revés: fijo sin paso de entrega). Activar es el único momento en que ese vínculo empieza a valer,
+  // y es donde se comprueba.
   async publishDraftTemplatesForDefinition(definitionId, connection = this.pool) {
     const normalizedDefinitionId = Number(definitionId);
     if (!normalizedDefinitionId) return 0;
@@ -146,7 +155,8 @@ export default class TemplateLifecycleService {
          FROM vinculos pdt
          INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
          LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
-        WHERE pdt.process_definition_id = ? AND ta.lifecycle_state = 'draft'`,
+        WHERE pdt.process_definition_id = ?
+        ORDER BY pdt.id`,
       [normalizedDefinitionId]
     );
     let published = 0;
@@ -155,7 +165,9 @@ export default class TemplateLifecycleService {
       await exigirRecorridoCoherenteAlPublicar(connection, artifact.id, {
         accion: "activar",
         nombre: artifact.deliverable_name || artifact.display_name || artifact.template_code || `#${artifact.id}`,
+        versionQueSeActiva: normalizedDefinitionId,
       });
+      if (String(artifact.lifecycle_state) !== "draft") continue;
       await this._retirePriorPublishedSiblings(connection, artifact.id);
       await connection.query(
         "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?",

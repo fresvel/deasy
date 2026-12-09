@@ -129,6 +129,16 @@ test("al publicar rechaza las tres infracciones y deja pasar lo coherente", asyn
   await exigirRecorridoCoherenteAlPublicar(conexionDe({ recorridos: [], entrega: 1 }), EDICION);
 });
 
+// F36.P8.T10 — al activar, la vigente de la misma línea que esa activación retira no cuenta.
+test("al activar una versión descuenta la vigente de su línea, y sólo ésa", async () => {
+  const cx = conexionDe({ recorridos: ["libre"] });
+  await exigirRecorridoCoherenteAlPublicar(cx, EDICION, { accion: "activar", versionQueSeActiva: 20 });
+
+  assert.match(cx.calls[0].sql, /WHERE pdt\.edicion_id = \? AND pdv\.status <> 'retired' AND NOT \(pdv\.status = 'active' AND pdv\.id <> \?/);
+  assert.match(cx.calls[0].sql, /pdv\.linea_id = \(SELECT activada\.linea_id FROM process_definition_versions activada WHERE activada\.id = \?\)\)$/);
+  assert.deepEqual(cx.calls[0].params, [EDICION, 20, 20]);
+});
+
 test("un error de la base SUBE: no se traduce en «no define flujo»", async () => {
   // Es lo que garantizaba `hasFillStepsForArtifact`: los gates viejos leían el `meta.yaml` envueltos
   // en un `catch {}` que convertía cualquier fallo en «falta el paso de entrega».

@@ -204,8 +204,7 @@ que se acaba de quitar dos veces.
 
 **Publicar exige que los pasos digan lo mismo que el recorrido.** Es una regla, escrita en un sitio
 (`backend/services/admin/templates/reglaDelRecorrido.js`), y la llaman los tres caminos que publican
-—publicar una edición, activar una versión con plantillas en borrador y la actualización guiada— y
-la creación de un borrador:
+—publicar una edición, activar una versión y la actualización guiada— y la creación de un borrador:
 
 - una edición enlazada con recorrido `fijo` y **sin paso de entrega** no se publica;
 - una edición enlazada con recorrido `libre` que **declara algún paso**, de entrega o de firma,
@@ -214,6 +213,17 @@ la creación de un borrador:
 Se miran **todos** los vínculos de la edición en versiones que no estén retiradas, porque los pasos
 son de la edición y publicarla la publica para todos a la vez. Una edición sin ningún vínculo se
 trata como de recorrido fijo.
+
+**Activar una versión juzga todas sus ediciones, no sólo las que publica.** El recorrido es del
+vínculo y se cambia en el borrador de versión sin tocar la edición, así que una edición ya publicada
+puede llegar a la activación con un recorrido que sus pasos no cumplen: publicada con pasos y
+enlazada ahora como `libre`, o publicada sin paso de entrega y enlazada ahora como `fijo`. La
+activación se rechaza con el mismo mensaje y no deja nada a medias. Como una edición publicada no se
+edita, la salida es devolver el recorrido al que sus pasos cumplen o enlazar otra edición.
+
+Al activar, la versión vigente de la **misma línea** no cuenta: esa activación la retira en la misma
+transacción, y una versión retirada no obliga. Las versiones de otras líneas sí cuentan, vigentes o
+en borrador.
 
 :::caution[El caso límite: la misma edición, fija en una versión y libre en otra]
 
@@ -224,8 +234,10 @@ la cumplan y **la edición no se publica**. La regla no elige qué vínculo gana
 mensaje («enlazada con recorrido fijo en una configuración y libre en otra») y quien configura
 decide, dejando el mismo recorrido en todas o usando otra edición.
 
-Lo que la regla **no** cubre: cambiar el recorrido de un vínculo cuya edición ya está publicada. Esa
-escritura no publica nada, así que no pasa por aquí.
+Cambiar el recorrido de un vínculo cuya edición ya está publicada no publica nada, así que esa
+escritura no pasa por la regla: se comprueba cuando la versión se **activa**, que es cuando el
+vínculo empieza a valer. Una edición publicada que dos versiones de líneas distintas enlazan con
+recorridos distintos tampoco deja activar la segunda.
 
 :::
 

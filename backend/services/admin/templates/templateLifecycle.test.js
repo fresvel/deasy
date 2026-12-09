@@ -11,8 +11,8 @@
 //   4. el gate
 //   5. retirar la config activa anterior y activar esta
 //
-// El paso 3 va DESPUÉS del 2: `publishDraftTemplatesForDefinition` filtra por
-// `lifecycle_state = 'draft'`, y la versionada ya está publicada. (Hasta F25.P9.T40 el orden
+// El paso 3 va DESPUÉS del 2: `publishDraftTemplatesForDefinition` sólo publica lo que sigue en
+// `draft`, y la versionada ya está publicada. (Hasta F25.P9.T40 el orden
 // importaba además por `is_active`, que el paso 3 no tocaba; la columna se retiró.)
 
 import test from "node:test";
@@ -28,11 +28,14 @@ const COLADO_ID = 99;
 
 // Construye el servicio con un doble de pool/conexión que REGISTRA lo que ocurre, en orden.
 // `draftRows` son los borradores que quedan enlazados a la config (sin contar la que se versiona).
+// `publishedRows` son ediciones YA PUBLICADAS enlazadas a la config: no se publican, pero la regla del
+// recorrido las juzga igual (F36.P8.T10). Su recorrido y sus pasos se declaran en la propia fila
+// (`recorrido`/`recorridos`, `entrega`, `firma`).
 // `fallaElConteo` simula que la base revienta al contar los pasos: es el modo de fallo que el
 // sub-paso 4 del §0.8 vino a arreglar. Con la lectura vieja (el almacén + `catch {}`) esto se traducía en
 // "0 pasos" y bloqueaba la publicación por una razón falsa; contra la base tiene que PROPAGARSE.
 // `true` revienta siempre; un id revienta solo al contar ESE artifact.
-const buildService = ({ draftRows = [], fillSteps = 1, signSteps = 0, fallaElConteo = false } = {}) => {
+const buildService = ({ draftRows = [], publishedRows = [], fillSteps = 1, signSteps = 0, fallaElConteo = false } = {}) => {
   const events = [];
 
   // El gate pregunta con `SELECT EXISTS(...) AS hay`. Se llamaba `has_steps` y cambio de nombre al
@@ -51,6 +54,8 @@ const buildService = ({ draftRows = [], fillSteps = 1, signSteps = 0, fallaElCon
       throw new Error("no se pudo contar los pasos: la base no responde");
     }
     const esLaVersionada = Number(params?.[0]) === TPL_ID;
+    const publicada = publishedRows.find((row) => Number(row.id) === Number(params?.[0]));
+    if (publicada) return [[{ hay: (deEntrega ? publicada.entrega : publicada.firma) ? 1 : 0 }]];
     if (!deEntrega) return [[{ hay: !esLaVersionada && signSteps ? 1 : 0 }]];
     const hay = esLaVersionada ? 1 : (fillSteps ? 1 : 0);
     return [[{ hay }]];
@@ -58,7 +63,7 @@ const buildService = ({ draftRows = [], fillSteps = 1, signSteps = 0, fallaElCon
   // Los recorridos de los vínculos de una edición: los del colado salen de su fila de `draftRows`
   // (`recorridos`, o `recorrido` si es uno solo); la versionada está enlazada como fija.
   const recorridosDe = (edicionId) => {
-    const colado = draftRows.find((row) => Number(row.id) === Number(edicionId));
+    const colado = [...draftRows, ...publishedRows].find((row) => Number(row.id) === Number(edicionId));
     const recorridos = colado ? (colado.recorridos || [colado.recorrido]) : ["fijo"];
     return recorridos.map((recorrido) => ({ recorrido }));
   };
@@ -73,11 +78,21 @@ const buildService = ({ draftRows = [], fillSteps = 1, signSteps = 0, fallaElCon
         return respondeAlConteo(params);
       }
       if (sql.includes("SELECT pdt.recorrido")) {
+        // Al activar, la regla descuenta la vigente que esta activación retira: lo pide con el id
+        // de la versión, dos veces (F36.P8.T10).
+        events.push(`regla:${params?.[0]}:${params?.slice(1).join(",")}`);
         return [recorridosDe(params?.[0])];
       }
-      if (sql.includes("ta.lifecycle_state = 'draft'")) {
-        events.push("select:borradores-de-la-config");
-        return [draftRows];
+      if (sql.includes("INNER JOIN ediciones ta ON ta.id = pdt.edicion_id")) {
+        // TODAS las ediciones de la config, no sólo los borradores: la versionada (que a estas
+        // alturas ya está publicada), los colados y las que ya estaban publicadas.
+        assert.doesNotMatch(sql, /lifecycle_state = 'draft'/, "la regla no puede volver a mirar sólo borradores");
+        events.push("select:ediciones-de-la-config");
+        return [[
+          { id: TPL_ID, lifecycle_state: "published", deliverable_name: "La versionada" },
+          ...draftRows.map((row) => ({ lifecycle_state: "draft", ...row })),
+          ...publishedRows.map((row) => ({ lifecycle_state: "published", ...row })),
+        ]];
       }
       if (sql.includes("SET lifecycle_state = 'published'")) {
         events.push(`publica:${params[0]}`);
@@ -142,7 +157,11 @@ test("sin mas borradores en la config, finish publica la plantilla y activa la c
     "gate:periodos",
     `retira-hermanas:${TPL_ID}`,
     `publica:${TPL_ID}`,
-    "select:borradores-de-la-config",
+    "select:ediciones-de-la-config",
+    // La regla vuelve a pasar por la versionada, ya publicada: corre sobre TODAS las ediciones de la
+    // config (F36.P8.T10), descontando la vigente que esta activación retira.
+    `regla:${TPL_ID}:${CFG_ID},${CFG_ID}`,
+    `cuenta-pasos:${TPL_ID}`,
     "gate:entregables",
     "retira-config-anterior",
     `activa-config:${CFG_ID}`,
@@ -169,8 +188,8 @@ test("un borrador colado en la config se publica antes del gate (1.12)", async (
     "publicar el colado retira las publicadas previas de su mismo entregable");
 });
 
-// `publishDraftTemplatesForDefinition` filtra por `lifecycle_state = 'draft'`, así que la plantilla
-// versionada —ya publicada en el paso anterior— no vuelve a pasar por ahí.
+// `publishDraftTemplatesForDefinition` sólo publica lo que sigue en `draft`, así que la plantilla
+// versionada —ya publicada en el paso anterior— pasa por la regla pero no se vuelve a publicar.
 test("la plantilla ya publicada no se re-publica en la segunda pasada", async () => {
   const { service, events } = buildService({
     draftRows: [{ id: COLADO_ID, recorrido: "fijo", deliverable_name: "Informe de evento" }],
@@ -219,6 +238,58 @@ test("un borrador colado enlazado como fijo y como libre aborta la activacion, c
     assert.ok(events.includes("rollback"));
     assert.ok(!events.includes(`activa-config:${CFG_ID}`));
   }
+});
+
+// --- La regla también juzga las ediciones YA PUBLICADAS de la config (F36.P8.T10) ----------------
+//
+// El recorrido es del vínculo y se cambia en el borrador de versión sin tocar la edición. Hasta el
+// 2026-12-08 la regla sólo corría sobre los borradores, así que una edición publicada con pasos
+// enlazada como libre (o sin paso de entrega enlazada como fija) se activaba.
+const PUBLICADA_ID = 55;
+
+test("una edicion ya publicada con pasos, enlazada como libre, aborta la activacion", async () => {
+  for (const pasos of [{ entrega: 1 }, { firma: 1 }]) {
+    const { service, events } = buildService({
+      publishedRows: [{ id: PUBLICADA_ID, recorrido: "libre", deliverable_name: "Acta", ...pasos }],
+    });
+    await assert.rejects(
+      finish(service),
+      /No se puede activar: la plantilla "Acta" está enlazada con recorrido libre y declara pasos/
+    );
+    assert.ok(events.includes(`regla:${PUBLICADA_ID}:${CFG_ID},${CFG_ID}`), "la regla descuenta la vigente que se retira");
+    assert.ok(events.includes("rollback"));
+    assert.ok(!events.includes(`activa-config:${CFG_ID}`), "la config NO debe quedar activa");
+  }
+});
+
+test("una edicion ya publicada sin paso de entrega, enlazada como fija, aborta la activacion", async () => {
+  const { service, events } = buildService({
+    publishedRows: [{ id: PUBLICADA_ID, recorrido: "fijo", deliverable_name: "Acta", firma: 1 }],
+  });
+  await assert.rejects(finish(service), /No se puede activar: la plantilla "Acta" debe definir al menos un paso de flujo de entrega/);
+  assert.ok(events.includes("rollback"));
+  assert.ok(!events.includes(`activa-config:${CFG_ID}`));
+});
+
+test("una edicion ya publicada, fija en esta config y libre en otra, aborta la activacion", async () => {
+  const { service, events } = buildService({
+    publishedRows: [{ id: PUBLICADA_ID, recorridos: ["fijo", "libre"], deliverable_name: "Acta", entrega: 1 }],
+  });
+  await assert.rejects(finish(service), /recorrido fijo en una configuración y libre en otra/);
+  assert.ok(!events.includes(`activa-config:${CFG_ID}`));
+});
+
+test("una edicion ya publicada y coherente no estorba, ni se vuelve a publicar", async () => {
+  const { service, events } = buildService({
+    publishedRows: [
+      { id: PUBLICADA_ID, recorrido: "fijo", deliverable_name: "Acta", entrega: 1, firma: 1 },
+      { id: PUBLICADA_ID + 1, recorrido: "libre", deliverable_name: "Memorando" },
+    ],
+  });
+  await finish(service);
+  assert.ok(events.includes(`activa-config:${CFG_ID}`));
+  assert.ok(!events.includes(`publica:${PUBLICADA_ID}`));
+  assert.ok(!events.includes(`retira-hermanas:${PUBLICADA_ID}`));
 });
 
 // --- El modo de fallo que motiva el sub-paso 4 del §0.8 -----------------------------------------
