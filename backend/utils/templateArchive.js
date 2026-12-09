@@ -84,6 +84,44 @@ export const writeAlmacenObjectToFile = async (bucket, objectName, destinationPa
 // backend (node:25, base Debian) el paquete `zip` instala el binario en /usr/bin.
 const ZIP_BINARY = "/usr/bin/zip";
 
+// EL ZIP DICE QUE SUS NOMBRES ESTÁN EN UTF-8. `zip` (Info-ZIP 3.0) escribe los bytes UTF-8 del nombre
+// pero NO enciende el bit 11 de las banderas, que es el que lo declara —medido en la imagen, con y
+// sin `-UN=UTF8` y con y sin `LC_ALL=C.UTF-8`—. Sin ese bit un extractor puede leer el nombre en la
+// página de códigos del sistema, y «Guía de verificación.docx» sale «Gu├¡a de verificaci├│n.docx».
+// Aquí se enciende en las dos cabeceras de cada entrada (la local y la del directorio central)
+// cuyo nombre no es ASCII. No toca nada más: ni el contenido ni las longitudes.
+const FIRMA_FIN_DE_DIRECTORIO = 0x06054b50;
+const FIRMA_DE_DIRECTORIO = 0x02014b50;
+const FIRMA_LOCAL = 0x04034b50;
+const BIT_UTF8 = 0x0800;
+
+export const marcarNombresUtf8 = (zip) => {
+  let fin = zip.length - 22;
+  while (fin >= 0 && zip.readUInt32LE(fin) !== FIRMA_FIN_DE_DIRECTORIO) fin -= 1;
+  if (fin < 0) return 0;
+  const entradas = zip.readUInt16LE(fin + 10);
+  let cursor = zip.readUInt32LE(fin + 16);
+  let marcadas = 0;
+  for (let n = 0; n < entradas; n += 1) {
+    if (cursor + 46 > zip.length || zip.readUInt32LE(cursor) !== FIRMA_DE_DIRECTORIO) break;
+    const largoNombre = zip.readUInt16LE(cursor + 28);
+    const nombre = zip.subarray(cursor + 46, cursor + 46 + largoNombre);
+    const local = zip.readUInt32LE(cursor + 42);
+    if (nombre.some((byte) => byte > 0x7f) && zip.readUInt32LE(local) === FIRMA_LOCAL) {
+      zip.writeUInt16LE(zip.readUInt16LE(cursor + 8) | BIT_UTF8, cursor + 8);
+      zip.writeUInt16LE(zip.readUInt16LE(local + 6) | BIT_UTF8, local + 6);
+      marcadas += 1;
+    }
+    cursor += 46 + largoNombre + zip.readUInt16LE(cursor + 30) + zip.readUInt16LE(cursor + 32);
+  }
+  return marcadas;
+};
+
+const marcarNombresUtf8DelFichero = async (zipPath) => {
+  const zip = await fs.readFile(zipPath);
+  if (marcarNombresUtf8(zip)) await fs.writeFile(zipPath, zip);
+};
+
 export const createZipArchive = async (cwd, outputPath) =>
   new Promise((resolve, reject) => {
     const zipProcess = spawn(ZIP_BINARY, ["-rq", outputPath, "."], { cwd, stdio: ["ignore", "ignore", "pipe"] });
@@ -94,7 +132,7 @@ export const createZipArchive = async (cwd, outputPath) =>
     zipProcess.on("error", reject);
     zipProcess.on("close", (code) => {
       if (code === 0) {
-        resolve(true);
+        marcarNombresUtf8DelFichero(outputPath).then(() => resolve(true), reject);
         return;
       }
       reject(new Error(stderr.trim() || "No se pudo generar el ZIP."));

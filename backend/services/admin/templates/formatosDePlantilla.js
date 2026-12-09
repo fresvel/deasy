@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { copyAlmacenObjectToFile, downloadAlmacenPrefixToDirectory } from "../kernel/storage.js";
-import { slugify } from "../kernel/primitives.js";
+import { nombreDeDescarga } from "../../../utils/templateArchive.js";
 
 // Staging efimero de los borradores: se arma, se sube al almacén y se borra dentro de la
 // misma peticion. Va al temporal del sistema, como el resto de subidas (certificados,
@@ -40,6 +40,31 @@ const setAvailableFormatEntry = (availableFormats, format, baseObjectPrefix) => 
 // SIN EXTENSIÓN, y como el nombre del fichero entra en `hashDirectory`, el golden `editar_ok` lleva
 // congelado ese nombre roto desde entonces.
 export const esClaveDeFichero = (objectKey) => /\.[a-z0-9]+$/i.test(String(objectKey || ""));
+
+// CÓMO SE LLAMA EL ARCHIVO DE UNA PLANTILLA DENTRO DE SU PAQUETE: como lo subió la persona.
+//
+// El nombre del objeto del almacén es el que sale al descargar —el zip se arma listando el prefijo—
+// y aquí pasaba por un slug ASCII: «Guía de verificación.docx» quedaba «guia-de-verificacion.docx»
+// (y, con el nombre sin recomponer que entregaba el controller, «gua-a-de-verificacia-n.docx»:
+// F36.P6.T10). El almacén no pide ASCII —medido: guarda, lista y borra
+// `…/template/docx/Guía de verificación (ñ).docx`—, así que el nombre se conserva y sólo pierde lo
+// que un sistema de ficheros no admite, con la misma regla que el nombre del zip
+// (`nombreDeDescarga`): ni separadores de ruta ni caracteres de control, de modo que el nombre no
+// puede salirse de su carpeta. La extensión, que es la que la política de tipos ya comprobó, va en
+// minúsculas como siempre.
+//
+// El tope es de BYTES: el almacén guarda cada objeto como un fichero y un nombre no pasa de 255.
+//
+// Las plantillas ya subidas no cambian: su objeto conserva el nombre con el que se guardó.
+const BYTES_DEL_NOMBRE = 200;
+export const nombreDelArchivoDePlantilla = (originalname, format) => {
+  // Sólo el último tramo, venga con la barra que venga: un cliente puede mandar una ruta entera.
+  const fichero = String(originalname || "").split(/[\\/]/).pop();
+  const extension = (path.extname(fichero) || `.${format}`).toLowerCase();
+  let base = nombreDeDescarga(path.parse(fichero).name, format);
+  while (Buffer.byteLength(base, "utf8") > BYTES_DEL_NOMBRE) base = base.slice(0, -1).trim();
+  return `${base || format}${extension}`;
+};
 
 // Deja en `draftDir` TODOS los formatos que va a tener el borrador y devuelve el mapa
 // `available_formats` que se persiste. Tres fuentes, en este orden:
@@ -72,9 +97,7 @@ export const materializarFormatosDeBorrador = async ({
     const existingEntry = existingAvailableFormats?.[fileFieldMap[format]];
 
     if (file) {
-      const safeName = slugify(path.parse(file.originalname || format).name) || format;
-      const extension = path.extname(file.originalname || "") || `.${format}`;
-      const fallbackFileName = `${safeName}${extension.toLowerCase()}`;
+      const fallbackFileName = nombreDelArchivoDePlantilla(file.originalname, format);
       // Conservar el nombre anterior solo tiene sentido si la clave APUNTA A UN FICHERO. Si es un
       // prefijo —el caso normal— hay que quedarse con el nombre del fichero que acaba de subir el
       // usuario, no con el último segmento de la ruta. Defecto 1.18.

@@ -4,6 +4,7 @@ import CorreccionesDeEstructura from "../../services/estructura/CorreccionesDeEs
 import { tablasLegibles, veLoDeOtros } from "../../services/admin/tablasLegibles.js";
 import { parseAvailableFormats } from "../../services/admin/templates/artifacts.js";
 import { getPostgresPool } from "../../config/postgres.js";
+import { conNombresEnUtf8 } from "../../middlewares/nombreDeSubida.js";
 import {
   findTemplateArtifactById,
 } from "../../services/admin/templates/artifactLookup.js";
@@ -101,9 +102,11 @@ export const downloadTemplateArtifactArchive = async (req, res) => {
   }
 };
 
+// El nombre de cada fichero se recompone antes de entrar al servicio: de él sale el nombre del
+// archivo de la plantilla, que es el que la persona ve al descargarla (F36.P6.T10).
 export const createTemplateArtifactDraft = async (req, res) => {
   try {
-    const created = await service().createTemplateArtifactDraft(req.body ?? {}, req.files ?? {}, buildArtifactDraftActor(req));
+    const created = await service().createTemplateArtifactDraft(req.body ?? {}, conNombresEnUtf8(req.files), buildArtifactDraftActor(req));
     res.json(created);
   } catch (error) {
     res.status(error.statusCode || 400).json({ message: error.message });
@@ -112,7 +115,7 @@ export const createTemplateArtifactDraft = async (req, res) => {
 
 export const updateTemplateArtifactDraft = async (req, res) => {
   try {
-    const updated = await service().updateTemplateArtifactDraft(req.params.id, req.body ?? {}, req.files ?? {}, buildArtifactDraftActor(req));
+    const updated = await service().updateTemplateArtifactDraft(req.params.id, req.body ?? {}, conNombresEnUtf8(req.files), buildArtifactDraftActor(req));
     res.json(updated);
   } catch (error) {
     res.status(error.statusCode || 400).json({ message: error.message });

@@ -250,7 +250,13 @@ Lo que nace al subir el archivo:
   el servidor (`personal_<persona>_<nombre>_<sufijo>`), con un sufijo al azar que lo hace único;
 - una fila de `ediciones`, la `1.0.0`, **ya publicada**. No hay borrador ni publicación aparte,
   porque se usa en el mismo acto, y no tiene generador: es un documento subido;
-- el archivo en el almacén, bajo `Users/<persona>/AdHoc/<code>/1.0.0/template/<formato>/`.
+- el archivo en el almacén, bajo `Users/<persona>/AdHoc/<code>/1.0.0/template/<formato>/`, **con el
+  nombre con el que se subió** —tildes, eñes, espacios y mayúsculas incluidos—. Vale igual para el
+  archivo de una plantilla institucional (`System/<code>/<versión>/template/<formato>/`): ese nombre
+  es el que lleva el archivo dentro del zip al descargar la plantilla, y el zip lo declara en UTF-8.
+  Sólo se le quita lo que un sistema de ficheros no admite (separadores de ruta, caracteres de
+  control). Las plantillas subidas antes del 2026-12-09 conservan el nombre con el que se
+  guardaron entonces, en minúsculas y sin tildes.
 
 Subir otro archivo crea **otra** plantilla personal: no versiona una existente.
 

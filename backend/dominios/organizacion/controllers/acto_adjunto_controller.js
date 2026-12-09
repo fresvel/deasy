@@ -1,6 +1,7 @@
 // EL FICHERO DE UN ACTO EXTERNO, POR HTTP (frente 27, F27.P4.T11). Sólo traduce: la regla está en el
 // servicio. Las dos rutas de corrección exigen el permiso de correcciones; por eso son ellas —y no
 // el cuerpo de la petición— las que dicen `comoCorreccion`.
+import { conNombreEnUtf8 } from "../../../middlewares/nombreDeSubida.js";
 import {
   abrirAdjuntoDelActo,
   adjuntarAlActo,
@@ -56,9 +57,9 @@ export const listarActosDocumentos = async (req, res) => {
 };
 
 // El nombre del fichero llega en latin1 —así lo entrega quien parte el formulario—, y un nombre con
-// tildes («Resolución 014.pdf») salía estropeado. Se recompone aquí, que es cosa del transporte.
-const conNombreLegible = (archivo) =>
-  archivo ? { ...archivo, originalname: Buffer.from(String(archivo.originalname || ""), "latin1").toString("utf8") } : archivo;
+// tildes («Resolución 014.pdf») salía estropeado. Se recompone aquí, que es cosa del transporte,
+// con la conversión común a todas las subidas (`middlewares/nombreDeSubida.js`).
+const conNombreLegible = conNombreEnUtf8;
 
 const adjuntar = (comoCorreccion) => async (req, res) => {
   try {
