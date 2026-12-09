@@ -46,7 +46,12 @@ const plazo = computed(() => h.getDeliverableDueState(item.value));
 const responsable = computed(() => h.getDeliverableCurrentResponsibility(item.value).name);
 const identidad = computed(() => h.getDeliverableIdentidad(item.value));
 const sujeto = computed(() => h.getDeliverableSubject(item.value));
-const iniciar = computed(() => h.shouldShowStartDeliverable(item.value));
+/* «INICIAR» SÓLO A QUIEN TIENE EL TURNO (F36.P6.T12). La columna ya lo sabía: «Por iniciar» es
+   `start` sólo si el turno es tuyo, y todo lo que espera a otra persona cae en «En espera». El botón
+   preguntaba otra cosa —«¿está sin iniciar?»—, así que el coordinador veía en «En espera» las
+   tarjetas de sus 8 docentes con «Iniciar» deshabilitado y sin explicación. Ahora el botón sigue a
+   la columna, y la tarjeta de quien no tiene turno abre el detalle, como la de «Terminado». */
+const iniciar = computed(() => estado.value === 'start');
 /* LA SERIE de una emisión múltiple (D-48, D-54): la misma obligación repetida en el periodo, «2 de 3».
    El servidor la cuenta sobre todas las filas de la serie (`serie_posicion`, `serie_total`). */
 const serie = computed(() => (

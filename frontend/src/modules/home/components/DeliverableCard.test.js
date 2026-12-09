@@ -57,3 +57,37 @@ describe("DeliverableCard · la marca de la serie", () => {
     expect(montar({ emision: "unica", serie_posicion: 1, serie_total: 1 }).find(MARCA).exists()).toBe(false);
   });
 });
+
+// F36.P6.T12: el coordinador veía en «En espera» las tarjetas de sus docentes con «Iniciar»
+// deshabilitado. El botón seguía a «¿está sin iniciar?» y no a «¿es tu turno?», que es lo que decide
+// la columna. Ahora sigue a la columna: fuera de «Por iniciar» la tarjeta abre el detalle.
+describe("DeliverableCard · «Iniciar» sólo a quien tiene el turno", () => {
+  const montarEn = (estado) => mount(DeliverableCard, {
+    props: {
+      deliverable: { key: "k", item: { id: 7, template_artifact_name: "Informe" } },
+      helpers: {
+        ...helpers,
+        getDeliverableCardState: () => estado,
+        // Sin iniciar: lo que antes bastaba para enseñar el botón.
+        shouldShowStartDeliverable: () => true,
+        canStartDeliverableAction: () => estado === "start",
+      },
+    },
+  });
+  const botones = (tarjeta) => tarjeta.findAll(".deasy-entregable__acciones button.deasy-deliverable-action");
+
+  it("en «En espera» (turno de otra persona) no hay «Iniciar»: el botón es «Abrir»", () => {
+    const tarjeta = montarEn("idle");
+    expect(botones(tarjeta).map((b) => b.text())).toEqual(["Abrir"]);
+    expect(tarjeta.find(".deasy-deliverable-action--start").exists()).toBe(false);
+  });
+
+  it("en «Por iniciar» (turno tuyo) sale «Iniciar» y se puede pulsar", async () => {
+    const tarjeta = montarEn("start");
+    const iniciar = tarjeta.find(".deasy-deliverable-action--start");
+    expect(iniciar.exists()).toBe(true);
+    expect(iniciar.attributes("disabled")).toBeUndefined();
+    await iniciar.trigger("click");
+    expect(tarjeta.emitted("start")).toHaveLength(1);
+  });
+});

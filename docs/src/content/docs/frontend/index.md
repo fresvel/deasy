@@ -173,7 +173,10 @@ conjunto más amplio (ver [dónde lo ve quien es convocado desde otra unidad](/m
 Cada tarjeta (`DeliverableCard`) lleva sólo lo esencial: el
 nombre, quién la tiene ahora y para cuándo, la barra de estado en el color del estado y los
 botones, que son ilustraciones de la colección (iniciar, subir, firmar, abrir, aprobar, descargar,
-plantilla, ver PDF y chat). La unidad, el periodo, los anexos, la versión y las instrucciones están
+plantilla, ver PDF y chat). El botón grande sigue a la columna: «Iniciar» sólo en «Por iniciar»,
+que es donde el turno es tuyo; en «En espera» y en «Terminado» es «Abrir», que abre el detalle
+(F36.P6.T12: antes una tarjeta sin iniciar enseñaba «Iniciar» deshabilitado a quien esperaba el
+turno de otra persona). La unidad, el periodo, los anexos, la versión y las instrucciones están
 en el detalle, que se abre pulsando la tarjeta.
 
 ### El detalle de una tarjeta
@@ -194,8 +197,8 @@ una línea de datos (F36.P5.T2):
   (`AppBotonImagen`, sin rótulo: lo dicen el `aria-label` y el `title`) en tres grupos separados
   por una raya: **utilidades** (cambiar el archivo, el chat, ver y descargar el PDF, la plantilla,
   Encargar), **revisión** (Devolver y Rechazar, sólo para quien revisa) y **Reiniciar**, aparte a
-  la derecha y con el tono de peligro. Iniciar, cuando el turno es de otra persona, va delante
-  como botón con texto. Cambiar el archivo es de quien entrega: quien revisa no lo ve, ni aquí ni
+  la derecha y con el tono de peligro. Iniciar sólo se ofrece a quien tiene el turno, como
+  acción principal: a quien no lo tiene no le sale ni aquí ni en la tarjeta (F36.P6.T12). Cambiar el archivo es de quien entrega: quien revisa no lo ve, ni aquí ni
   en la tarjeta. Encargar sólo sale en el detalle abierto desde el tablero, no desde una bandeja
   (el sujeto lleva la `bandeja` que manda el servidor). Devolver y Rechazar, y el rótulo Enviar o Aprobar, no los deduce la pantalla: los
   lee de `actions.can_return` y `actions.can_reject`, que manda el servidor (D-56, ver

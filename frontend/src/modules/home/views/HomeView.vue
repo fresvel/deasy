@@ -323,15 +323,11 @@
 
             <!-- EL PIE DE ACCIONES (F36.P5.T3): lo que no es la principal, como botones-imagen en tres
                  grupos —utilidades; revisión, sólo para quien revisa (D-56); y Reiniciar aparte, con
-                 el tono de peligro—. Iniciar, cuando el turno no es tuyo, sigue como estaba. -->
+                 el tono de peligro—. Iniciar sólo es la principal: a quien no tiene el turno no se le
+                 ofrece (F36.P6.T12), aquí tampoco. -->
             <section class="deasy-card p-4" aria-labelledby="deliverable-otras-acciones-title">
               <h3 id="deliverable-otras-acciones-title" class="deasy-title deasy-title--section">Otras acciones</h3>
               <div class="deasy-pie-acciones mt-3 border-t border-line pt-3">
-                <!-- Iniciar, cuando el turno no es tuyo: la misma función que la principal. -->
-                <AppButton v-if="accionPrincipal !== 'iniciar' && shouldShowStartDeliverable(deliverableWorkspaceSubject)" class="mr-3" variant="neutral-soft" :disabled="processingFillItemId === deliverableWorkspaceSubject.itemId || !canStartDeliverableAction(deliverableWorkspaceSubject)" @click="startDeliverableFlow(deliverableWorkspaceSubject)">
-                  <span class="inline-flex items-center gap-2"><IconPlayerPlayFilled class="h-4 w-4" /> {{ processingFillItemId === deliverableWorkspaceSubject.itemId ? 'Iniciando...' : 'Iniciar' }}</span>
-                </AppButton>
-
                 <div class="deasy-pie-acciones__grupo" role="group" aria-label="Utilidades">
                   <!-- Cambiar el archivo, cuando la principal es enviarlo: sólo quien entrega. -->
                   <AppBotonImagen v-if="accionPrincipal !== 'subir' && shouldShowUploadDeliverable(deliverableWorkspaceSubject)" :imagen="ilustracionDe('soltar-archivo')" :label="getUploadActionLabel(deliverableWorkspaceSubject)" :disabled="!deliverableWorkspaceSubject.actions?.can_upload_deliverable || isUploadingDeliverable" @click="openDeliverableUploadModal(deliverableWorkspaceSubject)" />
@@ -2018,8 +2014,8 @@ const lineaDelDetalle = computed(() => {
 const accionPrincipal = computed(() => {
   const subject = deliverableWorkspaceSubject.value;
   if (!subject) return null;
-  // «Iniciar» es la principal sólo si el turno es tuyo (la columna «Por iniciar»). Si no, el botón
-  // sigue en «Otras acciones», como estaba, y la frase dice quién lo tiene.
+  // «Iniciar» es la principal sólo si el turno es tuyo (la columna «Por iniciar»). Si no, no se
+  // ofrece en ningún sitio (F36.P6.T12): la frase dice quién lo tiene.
   if (shouldShowStartDeliverable(subject)) return columnaDelDetalle.value?.clave === 'start' ? 'iniciar' : null;
   if (shouldShowSign(subject)) return 'firmar';
   if (canApproveFillRequest.value) return 'aprobar';
