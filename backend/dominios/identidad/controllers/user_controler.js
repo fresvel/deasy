@@ -515,8 +515,8 @@ export const createUserProcessTask = async (req, res) => {
 
   // Modelo 2026-06: lanzar manualmente = misma corrida/reparto que el automático. Se delega en
   // launchProcessDefinitionInTerm (process_run + una task por unidad + task_items por destino);
-  // relanzar crea una corrida nueva superseiendo la activa (Opción X). Los periodos custom se
-  // deprecaron: el lanzamiento siempre es contra un periodo existente del tipo del proceso.
+  // relanzar crea una corrida nueva superseiendo la activa (Opción X). El lanzamiento
+  // siempre es contra un periodo existente del tipo del proceso.
   const termId = req.body?.term_id ? Number(req.body.term_id) : null;
   if (!termId || Number.isNaN(termId)) {
     return res.status(400).json({ message: "Debes seleccionar un periodo para lanzar el proceso." });
@@ -1309,7 +1309,7 @@ export const downloadDeliverableAttachment = async (req, res) => {
 
 // ──────────────────────────────────────────────────────────────────────────
 // Fase B: tareas sueltas (proceso default) y entregables agregados.
-// - Libre: tarea del proceso default, periodo custom, asignada al creador.
+// - Libre: tarea del proceso default, en el periodo Permanente y con sus propias fechas.
 // - Derivada: agrega un task_item.user_added en la tarea origen; no crea tarea hija.
 // ──────────────────────────────────────────────────────────────────────────
 

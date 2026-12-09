@@ -451,11 +451,26 @@ const createDerivedDeliverable = async (connection, { authenticatedUserId, input
 
 /**
  * Las fechas del encargo libre, ya normalizadas. Son de la tarea y de su entregable (D-52): el
- * periodo al que pertenece, Permanente, no las da. Sin inicio vale hoy; sin vencimiento, el inicio.
+ * periodo al que pertenece, Permanente, no las da. Sin inicio vale hoy. Sin vencimiento el encargo
+ * queda SIN fecha de fin (NULL en la tarea y en el entregable): no «vence el día en que empieza».
+ * El vencimiento no puede ser anterior al inicio.
  */
-const fechasDelEncargo = (input) => {
-  const startDate = input.startDate || new Date().toISOString().slice(0, 10);
-  return { startDate, endDate: input.endDate || startDate };
+const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const esFechaValida = (valor) => FECHA_ISO.test(valor) && !Number.isNaN(Date.parse(`${valor}T00:00:00Z`));
+
+export const fechasDelEncargo = (input, hoy = new Date().toISOString().slice(0, 10)) => {
+  const startDate = input.startDate || hoy;
+  const endDate = input.endDate || null;
+  if (!esFechaValida(startDate)) {
+    throw new Error("La fecha de inicio no es una fecha válida.");
+  }
+  if (endDate && !esFechaValida(endDate)) {
+    throw new Error("La fecha de vencimiento no es una fecha válida.");
+  }
+  if (endDate && endDate < startDate) {
+    throw new Error("La fecha de vencimiento no puede ser anterior a la de inicio.");
+  }
+  return { startDate, endDate };
 };
 
 /**

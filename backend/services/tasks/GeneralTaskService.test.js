@@ -5,6 +5,7 @@ import {
   parseGeneralTaskInput,
   resolveUserPositionInUnit,
   createGeneralTaskForUser,
+  fechasDelEncargo,
 } from "./GeneralTaskService.js";
 
 // --- parseGeneralTaskInput -------------------------------------------------------------------
@@ -327,7 +328,7 @@ test("el encargo libre pertenece al periodo Permanente y lleva sus propias fecha
   assert.deepEqual(tareas, [[42, 1, 100, "Algo", "2026-12-10", "2026-12-20"]]);
 });
 
-test("sin fechas, el encargo libre empieza hoy y vence el mismo día", async () => {
+test("sin fechas, el encargo libre empieza hoy y queda sin vencimiento", async () => {
   const tareas = [];
   await assert.rejects(
     () => createGeneralTaskForUser(makePool(conexionHastaLaTarea(tareas)), {
@@ -337,7 +338,34 @@ test("sin fechas, el encargo libre empieza hoy y vence el mismo día", async () 
     /corte de la prueba/
   );
   const hoy = new Date().toISOString().slice(0, 10);
-  assert.deepEqual(tareas[0].slice(4), [hoy, hoy]);
+  assert.deepEqual(tareas[0].slice(4), [hoy, null]);
+});
+
+test("las fechas del encargo: el inicio por defecto es hoy y el vencimiento es opcional", () => {
+  assert.deepEqual(fechasDelEncargo({}, "2026-12-08"), { startDate: "2026-12-08", endDate: null });
+  assert.deepEqual(
+    fechasDelEncargo({ startDate: "2026-12-10", endDate: "2026-12-10" }, "2026-12-08"),
+    { startDate: "2026-12-10", endDate: "2026-12-10" },
+    "vencer el mismo día en que empieza es válido",
+  );
+  assert.deepEqual(
+    fechasDelEncargo({ startDate: "2027-01-15" }, "2026-12-08"),
+    { startDate: "2027-01-15", endDate: null },
+  );
+});
+
+test("un vencimiento anterior al inicio se rechaza, y también una fecha que no lo es", () => {
+  assert.throws(
+    () => fechasDelEncargo({ startDate: "2026-12-10", endDate: "2026-12-09" }),
+    /no puede ser anterior a la de inicio/,
+  );
+  assert.throws(
+    () => fechasDelEncargo({ endDate: "2026-12-07" }, "2026-12-08"),
+    /no puede ser anterior a la de inicio/,
+    "también contra el inicio por defecto, hoy",
+  );
+  assert.throws(() => fechasDelEncargo({ startDate: "mañana" }), /fecha de inicio no es una fecha válida/);
+  assert.throws(() => fechasDelEncargo({ endDate: "2026-13-45" }), /fecha de vencimiento no es una fecha válida/);
 });
 
 test("la conexión se libera aunque el rollback falle", async () => {

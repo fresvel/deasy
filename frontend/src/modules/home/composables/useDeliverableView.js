@@ -93,9 +93,7 @@ export function useDeliverableView({
     || 'Unidad no definida';
 
   const getDeliverablePeriodLabel = (task) => {
-    const raw = task?.term_name || '';
-    // Las tareas libres usan un term con sufijo técnico único (" · #uid-token"); se oculta.
-    const clean = raw.replace(/\s*·\s*#[^·]*$/, '').trim();
+    const clean = String(task?.term_name || '').trim();
     return clean || 'Periodo no definido';
   };
 
@@ -668,7 +666,7 @@ export function useDeliverableView({
     const endDate = subject.itemEndDate || subject.taskEndDate || null;
     if (!startDate && !endDate) return 'Sin fecha límite';
     if (!startDate) return `Hasta el ${formatDate(endDate)}`;
-    return `${formatDate(startDate)}${endDate ? ` - ${formatDate(endDate)}` : ''}`;
+    return `${formatDate(startDate)}${endDate ? ` - ${formatDate(endDate)}` : ' · sin vencimiento'}`;
   };
 
   const getDeliverableWorkspacePayload = (deliverable) => ({
@@ -687,7 +685,7 @@ export function useDeliverableView({
     const subject = getDeliverableSubject(payload);
     const dueDateValue = subject.itemEndDate || subject.taskEndDate || null;
     if (!dueDateValue) {
-      return { label: 'Vencimiento', value: 'Sin definir', variant: 'muted' };
+      return { label: 'Vencimiento', value: 'Sin vencimiento', variant: 'muted' };
     }
 
     const normalized = String(dueDateValue).slice(0, 10);

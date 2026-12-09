@@ -106,8 +106,7 @@ export const GENERIC_CATALOG = {
   term_types: [
     { code: "SEM", name: "Semestre", description: "Periodo académico semestral" },
     { code: "TRI", name: "Trimestre", description: "Periodo académico trimestral" },
-    { code: "INT", name: "Intensivo", description: "Periodo académico intensivo" },
-    { code: "CUS", name: "Custom", description: "Periodo operativo personalizado" }
+    { code: "INT", name: "Intensivo", description: "Periodo académico intensivo" }
   ],
   // Estructura de unidades de DEMOSTRACIÓN (árbol orgánico de ejemplo, inspirado en PUCESE). Opt-in:
   // pensada para evaluar el organigrama y los procesos con datos de muestra en una instalación virgen.

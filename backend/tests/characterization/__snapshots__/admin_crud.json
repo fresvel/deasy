@@ -525,7 +525,7 @@
   "list_term_types": {
     "status": 200,
     "isArray": true,
-    "count": 5,
+    "count": 4,
     "itemKeys": [
       "code",
       "created_at",

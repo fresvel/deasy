@@ -607,7 +607,6 @@
         }
       ],
       "permissions": {
-        "can_launch_custom_term": false,
         "can_launch_manual": true,
         "can_use_existing_term": true,
         "has_document": true

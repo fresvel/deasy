@@ -3579,7 +3579,6 @@ VALUES
   (1, 'SEM', 'Semestre', 'Periodo academico semestral', 1),
   (2, 'TRI', 'Trimestre', 'Periodo academico trimestral', 1),
   (3, 'INT', 'Intensivo', 'Periodo academico intensivo', 1),
-  (4, 'CUS', 'Custom', 'Periodo operativo personalizado', 1),
   (5, 'PERM', 'Permanente', 'Periodo sentinela de todos los tiempos', 1)
 ON CONFLICT (id) DO UPDATE SET
   code = EXCLUDED.code,

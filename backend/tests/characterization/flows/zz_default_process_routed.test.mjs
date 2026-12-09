@@ -415,12 +415,13 @@ test("free · POST /users/:id/general-tasks crea la tarea ad-hoc con su flujo de
   );
   assert.equal(tarea.code, "PERM", "la tarea del encargo cuelga del periodo Permanente");
   assert.equal(tarea.process_run_id, null, "y no nace de ninguna corrida");
-  assert.ok(tarea.start_date && tarea.end_date, "con sus propias fechas");
-  const [custom] = await query(
+  assert.ok(tarea.start_date, "con su propia fecha de inicio");
+  assert.equal(tarea.end_date, null, "y, sin vencimiento pedido, sin fecha de fin (F36.P3.T9)");
+  const [permanentes] = await query(
     `SELECT COUNT(*)::int AS n FROM terms trm
-       INNER JOIN term_types tt ON tt.id = trm.term_type_id WHERE tt.code = 'CUS'`,
+       INNER JOIN term_types tt ON tt.id = trm.term_type_id WHERE tt.code = 'PERM'`,
   );
-  assert.equal(custom.n, 0, "ningún encargo crea un periodo Custom");
+  assert.equal(permanentes.n, 1, "ningún encargo crea un periodo: sigue habiendo un solo Permanente");
 });
 
 // ─── El camino LEGACY, cerrado el 2026-08-23 ───────────────────────────────────────────────

@@ -2,6 +2,7 @@ import { ref, computed } from 'vue';
 import { Modal } from '@/shared/utils/modalController';
 import { mapSigner } from '@/modules/home/views/homeView.helpers.js';
 import { plantillaVacia, tienePlantilla } from './plantillaDelEncargo.js';
+import { errorDeFechas, hoyISO } from './fechasDelEncargo.js';
 import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 
 // Concepto "TAREA/ENVÍO ad-hoc": formulario, apertura del modal (con contexto por modo),
@@ -60,7 +61,8 @@ export function useGeneralTask({
   };
 
   const openGeneralTaskModal = (mode = 'free', context = {}) => {
-    const today = new Date().toISOString().slice(0, 10);
+    // Hoy en la fecha LOCAL: con `toISOString` (UTC) el formulario abría «mañana» por la tarde.
+    const today = hoyISO();
     generalTaskError.value = '';
     clearRecipientSearch();
     generalTaskForm.value = {
@@ -123,6 +125,11 @@ export function useGeneralTask({
     }
     if (form.mode === 'free' && !form.unitId) {
       generalTaskError.value = 'Debes seleccionar una unidad.';
+      return;
+    }
+    const fechasError = form.mode === 'free' ? errorDeFechas(form) : '';
+    if (fechasError) {
+      generalTaskError.value = fechasError;
       return;
     }
     const usesRuntimeFlow = form.recorrido === 'libre' || form.mode === 'free';

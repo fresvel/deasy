@@ -431,8 +431,7 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
   });
 
   // En el modelo nuevo "poder lanzar" = la configuracion corre en al menos un tipo de periodo.
-  // Ya no hay modos manual_only/manual_custom_term; los periodos custom dejaron de crearse aqui
-  // (las fechas de vencimiento viven en los entregables).
+  // Las fechas de vencimiento viven en la tarea y en los entregables, no en un periodo propio.
   // Y que la persona ocupe un puesto: lanzar reparte por regla, y hasta F36.P4.T3 a quien no tiene
   // cargo lo paraba el «sin puestos, no hay panel» de arriba. Se conserva aqui, donde se decide.
   const canLaunch = periodTypes.length > 0 && positions.length > 0;
@@ -471,7 +470,6 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
     },
     permissions: {
       can_launch_manual: canLaunch,
-      can_launch_custom_term: false,
       can_use_existing_term: canLaunch,
       has_document: templates.length > 0
     },

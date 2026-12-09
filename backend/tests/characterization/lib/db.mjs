@@ -226,7 +226,7 @@ export async function cleanupGeneralTaskGraphByItemTitlePrefix(prefix) {
   }
 
   // El periodo NO se toca: el encargo libre pertenece al Permanente (D-52, F36.P3.T2) y ya no
-  // crea ninguno. Aquí se borraba el periodo Custom que cada tarea libre se inventaba.
+  // crea ninguno.
   await query("DELETE FROM tasks WHERE id = ANY($1::int[])", [taskIds]);
 }
 

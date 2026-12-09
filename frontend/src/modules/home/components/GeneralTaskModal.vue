@@ -175,22 +175,34 @@
         <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--primary"><IconBuildingMonument class="h-4 w-4" /></span>
         <h6 class="deasy-title deasy-title--section">Destino y plazo</h6>
       </div>
-      <div class="grid grid-cols-1 gap-3" :class="showSenderUnitSelect ? 'sm:grid-cols-2' : ''">
-        <!-- Unidad emisora: solo se elige cuando el usuario pertenece a más de una. -->
-        <label v-if="showSenderUnitSelect" class="flex flex-col gap-2">
-          <span class="deasy-form-label">Unidad emisora *</span>
-          <select v-model="generalTaskForm.unitId" class="deasy-control deasy-control--select">
-            <option :value="null" disabled>Selecciona una unidad</option>
-            <option v-for="unit in senderUnits" :key="unit.id" :value="unit.id">{{ unit.name }}</option>
-          </select>
+      <!-- Unidad emisora: solo se elige cuando el usuario pertenece a más de una. -->
+      <label v-if="showSenderUnitSelect" class="flex flex-col gap-2">
+        <span class="deasy-form-label">Unidad emisora *</span>
+        <select v-model="generalTaskForm.unitId" class="deasy-control deasy-control--select">
+          <option :value="null" disabled>Selecciona una unidad</option>
+          <option v-for="unit in senderUnits" :key="unit.id" :value="unit.id">{{ unit.name }}</option>
+        </select>
+      </label>
+      <!-- Las dos fechas del encargo (F36.P3.T9), en un mismo bloque: son suyas, no de un periodo. -->
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="flex flex-col gap-2">
+          <span class="deasy-form-label">Fecha de inicio</span>
+          <input v-model="generalTaskForm.startDate" type="date" class="deasy-control" />
         </label>
         <label class="flex flex-col gap-2">
-          <span class="deasy-form-label">Fecha de vencimiento <span class="font-medium normal-case tracking-normal text-gray-300">(opcional)</span></span>
-          <input v-model="generalTaskForm.endDate" type="date" class="deasy-control" />
+          <span class="deasy-form-label">Fecha de vencimiento</span>
+          <input
+            v-model="generalTaskForm.endDate"
+            type="date"
+            class="deasy-control"
+            :min="generalTaskForm.startDate || undefined"
+            :aria-invalid="fechasError ? 'true' : undefined"
+          />
         </label>
       </div>
-      <p class="m-0 text-theme-xs font-medium text-muted">
-        Se emite<template v-if="senderUnitName"> desde <strong class="font-semibold text-muted">{{ senderUnitName }}</strong></template> con fecha de hoy. Indica un vencimiento solo si debe atenderse antes de una fecha.
+      <p v-if="fechasError" class="m-0 text-theme-xs font-medium text-danger">{{ fechasError }}</p>
+      <p v-else class="m-0 text-theme-xs font-medium text-muted">
+        Se emite<template v-if="senderUnitName"> desde <strong class="font-semibold text-muted">{{ senderUnitName }}</strong></template>. El vencimiento es opcional: sin él, el encargo queda sin fecha límite.
       </p>
     </section>
   </div>
@@ -198,7 +210,7 @@
     <AppButton variant="danger-outline" data-modal-dismiss>Cancelar</AppButton>
     <AppButton v-if="conPasos && indicePaso > 0" variant="neutral-outline" @click="irAlPaso(-1)">← Anterior</AppButton>
     <AppButton v-if="conPasos && !esUltimoPaso" variant="primary-outline" @click="irAlPaso(1)">Siguiente →</AppButton>
-    <AppButton v-if="esUltimoPaso" variant="primary-outline" :disabled="generalTaskSubmitting || !documentoCompleto" @click="$emit('submit')">
+    <AppButton v-if="esUltimoPaso" variant="primary-outline" :disabled="generalTaskSubmitting || !documentoCompleto || Boolean(fechasError)" @click="$emit('submit')">
       {{ generalTaskSubmitting
         ? 'Creando…'
         : (generalTaskForm.recorrido === 'libre'
@@ -235,6 +247,7 @@ import {
   rotulosDePlantillas,
   tienePlantilla,
 } from '@/modules/home/composables/plantillaDelEncargo.js';
+import { errorDeFechas } from '@/modules/home/composables/fechasDelEncargo.js';
 
 const recipientQuery = defineModel('recipientQuery', { type: String, default: '' });
 const flowPickerMode = defineModel('flowPickerMode', { type: String, default: 'person' });
@@ -316,6 +329,8 @@ const documentoCompleto = computed(() => {
     && (form.recorrido || conPlantilla.value || String(form.description || '').trim())
   );
 });
+// El vencimiento no puede ser anterior al inicio. Sólo el encargo libre lleva fechas propias.
+const fechasError = computed(() => (generalTaskForm.value?.mode === 'free' ? errorDeFechas(generalTaskForm.value) : ''));
 const pasos = computed(() => {
   const form = generalTaskForm.value || {};
   const lista = [{
@@ -327,7 +342,7 @@ const pasos = computed(() => {
     lista.push({ key: 'recorrido', label: 'Recorrido', completo: props.flowEntrega.length > 0 });
   }
   if (form.mode === 'free') {
-    lista.push({ key: 'destino', label: 'Destino y plazo', completo: Boolean(form.unitId) });
+    lista.push({ key: 'destino', label: 'Destino y plazo', completo: Boolean(form.unitId) && !fechasError.value });
   }
   return lista;
 });

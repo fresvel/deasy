@@ -1533,14 +1533,15 @@ const {
 // el conmutador de modo. Con el se van las guardas de workspaceRouteMode que ensuciaban media pantalla.
 
 
+// El año de una tarea sale de sus fechas (D-52: las fechas son de la tarea, no del nombre del
+// periodo). Las fechas centinela de lo permanente (1900, 9999) no dan año.
+const anioDeLaTarea = (task) => String(task.start_date || task.end_date || '').match(/^(20\d{2})/)?.[1] || '';
+
 const taskFilterYears = computed(() => {
   const years = new Set();
   aggregatedProcessTasks.value.forEach((task) => {
-    const source = String(task.term_name || task.start_date || task.end_date || '');
-    const match = source.match(/(20\d{2})/);
-    if (match?.[1]) {
-      years.add(match[1]);
-    }
+    const year = anioDeLaTarea(task);
+    if (year) years.add(year);
   });
   return Array.from(years).sort((a, b) => Number(b) - Number(a));
 });
@@ -1550,8 +1551,7 @@ const aggregatedProcessTasks = computed(() => tareasDeLosPaneles(selectedProcess
 
 const filteredProcessTasks = computed(() => aggregatedProcessTasks.value.filter((task) => {
   if (taskListFilters.value.year === 'all') return true;
-  const yearMatch = String(task.term_name || task.start_date || task.end_date || '').match(/(20\d{2})/);
-  return (yearMatch?.[1] || '') === taskListFilters.value.year;
+  return anioDeLaTarea(task) === taskListFilters.value.year;
 }));
 
 const { isDeliverableCollapsed, toggleDeliverableCard } = useDeliverableCollapse();

@@ -211,14 +211,13 @@ Los procesos ocurren dentro de un **periodo** (`terms`): «Semestre 2026-1». Ca
 **tipo** (`term_types`), y una configuración declara en qué tipos de periodo corre
 (`process_definition_period_types`, una fila por tipo).
 
-El esquema siembra cinco tipos de periodo, y no son los que se supondrían:
+El esquema siembra cuatro tipos de periodo, y no son los que se supondrían:
 
 | Código | Nombre | Para qué |
 |---|---|---|
 | `SEM` | Semestre | Periodo académico semestral |
 | `TRI` | Trimestre | Periodo académico trimestral |
 | `INT` | Intensivo | Periodo académico intensivo |
-| `CUS` | Custom | Periodo operativo personalizado |
 | `PERM` | Permanente | Periodo **centinela** de todos los tiempos |
 
 **Un proceso es permanente o periódico, nunca las dos cosas** (D-47). Si alguna versión de alguna
@@ -236,13 +235,18 @@ vínculo; está contado en [El vínculo](/modelo/vinculo/#la-emisión-única-só
 **El periodo es pertenencia, no la fuente de las fechas** (D-52): dice a qué ciclo pertenece una
 tarea, y sus fechas son las de la tarea y las de cada entregable (`tasks.start_date`, `end_date`;
 `task_items.start_date`, `end_date`). Lo permanente y el encargo libre pertenecen al periodo
-Permanente y llevan las fechas de cada envío.
+Permanente y llevan las fechas de cada envío. Al encargar se eligen las dos: la de inicio, que por
+defecto es hoy, y la de vencimiento, que es opcional y no puede ser anterior a la de inicio. Sin
+vencimiento el encargo queda sin fecha de fin (`end_date` vacío en la tarea y en el entregable): no
+vence nunca, que no es lo mismo que vencer el día en que empieza.
 
 :::note[Corrección respecto al borrador de este artículo]
 
 El borrador hablaba de tipos «semestral, anual, permanente» y ponía «Año 2026» como ejemplo de
-periodo. **No existe un tipo anual**: los cinco son los de la tabla de arriba, sembrados con `id` fijo
-por `postgres_schema.sql`. Lo que se puede es crear un `terms` de tipo `CUS` que dure un año.
+periodo. **No existe un tipo anual**: los cuatro son los de la tabla de arriba, sembrados con `id` fijo
+por `postgres_schema.sql`. Tampoco existe ya el tipo «Custom» (`CUS`): era el periodo que cada
+encargo libre se inventaba para tener fechas, y se retiró cuando las fechas pasaron a ser de la
+tarea (D-52).
 
 :::
 
@@ -445,8 +449,8 @@ erDiagram
   }
   term_types {
     int id PK
-    varchar code "SEM, TRI, INT, CUS, PERM"
-    varchar name "Semestre, Trimestre, Intensivo, Custom, Permanente"
+    varchar code "SEM, TRI, INT, PERM"
+    varchar name "Semestre, Trimestre, Intensivo, Permanente"
     varchar description
     smallint is_active
     timestamp created_at
