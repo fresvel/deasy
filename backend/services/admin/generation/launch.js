@@ -432,13 +432,17 @@ export const getDefinitionLaunchInfo = async (definitionId) => {
   const connection = await pool.getConnection();
   try {
     const [[definition]] = await connection.query(
-      `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.definition_version) AS name, pdv.status
+      // "proceso_rige" sale de la misma funcion que en "getTermLaunchStatus": los dos modales de
+      // lanzar avisan de lo mismo y el del cohete no lo recibia (F36.P6.T7).
+      `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.definition_version) AS name, pdv.status,
+              proceso_rige(lin.process_id) AS proceso_rige
          FROM process_definition_versions pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
       [definitionId]
     );
     if (!definition) throw notFound("La configuracion de proceso no existe.");
+    definition.proceso_rige = Boolean(definition.proceso_rige);
 
     const [periodTypes] = await connection.query(
       `SELECT pdp.term_type_id, tt.code AS term_type_code, tt.name AS term_type_name

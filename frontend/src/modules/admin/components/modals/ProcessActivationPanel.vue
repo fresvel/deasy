@@ -15,9 +15,7 @@
     </template>
     <template v-else>
       <div class="flex flex-col gap-3">
-        <AppAlert v-if="estadoDelProceso && estadoDelProceso !== 'vigente'" variant="warning">
-          {{ AVISO_PROCESO_SIN_VIGOR }}
-        </AppAlert>
+        <AvisoProcesoSinVigor :rige="estadoDelProceso ? estadoDelProceso === 'vigente' : null" />
         <div class="flex items-center justify-between gap-2">
           <span class="deasy-overline">Requisitos para activar</span>
           <AppTag :variant="tonoCobertura(coberturaEstado(completedRequirements, requirements.length))" outlined>
@@ -133,7 +131,8 @@ import { IconCalendar, IconPackage, IconSettings } from "@tabler/icons-vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed } from "vue";
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
-import { AVISO_PROCESO_SIN_VIGOR, useEstadoDelProceso } from "@/modules/admin/composables/processes/useEstadoDelProceso.js";
+import AvisoProcesoSinVigor from "@/modules/admin/components/modals/AvisoProcesoSinVigor.vue";
+import { useEstadoDelProceso } from "@/modules/admin/composables/processes/useEstadoDelProceso.js";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import { tonoCobertura, coberturaEstado } from "@/shared/utils/estadoTono.js";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";

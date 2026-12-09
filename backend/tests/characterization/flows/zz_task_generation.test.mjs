@@ -70,6 +70,8 @@ test("GET /admin/process-definitions/:id/launch-info (sin lanzar) -> términos d
   const token = await tokenFor("admin");
   const res = await get(`/admin/process-definitions/${DEFINITION_ID}/launch-info`, { token });
   assert.equal(res.status, 200);
+  // El modal del cohete avisa si el proceso no rige, con el mismo dato que el de periodos (F36.P6.T7).
+  assert.equal(res.body?.definition?.proceso_rige, true, "el proceso de la fixture está en vigor");
   matchSnapshot(SUITE, "launch_info_antes", snapshotShape(res, OBJ_OPTS));
 });
 

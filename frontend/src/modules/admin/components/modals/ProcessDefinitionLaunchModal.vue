@@ -13,6 +13,8 @@
         <span class="ml-1 text-icon">{{ definition.name || `#${definition.id}` }}</span>
       </div>
 
+      <AvisoProcesoSinVigor :rige="procesoRige" />
+
       <div v-if="loading" class="text-sm text-muted">Cargando información de lanzamiento...</div>
 
       <template v-else>
@@ -95,6 +97,7 @@ import { computed, ref, useId } from "vue";
 import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
+import AvisoProcesoSinVigor from "@/modules/admin/components/modals/AvisoProcesoSinVigor.vue";
 
 
 // Enlaza cada <label for> con su control. useId() da un prefijo distinto por
@@ -110,6 +113,8 @@ const definition = ref(null);
 const periodTypes = ref([]);
 const terms = ref([]);
 const runs = ref([]);
+// Lo dice el servidor con la versión (`definition.proceso_rige`); `null` mientras no se ha leído.
+const procesoRige = ref(null);
 const selectedTermId = ref("");
 const relaunchReason = ref("");
 
@@ -130,6 +135,7 @@ const loadInfo = async () => {
     periodTypes.value = data.period_types || [];
     terms.value = data.terms || [];
     runs.value = data.runs || [];
+    procesoRige.value = data.definition?.proceso_rige ?? null;
     if (selectedTermId.value && !terms.value.some((t) => String(t.id) === String(selectedTermId.value))) {
       selectedTermId.value = "";
     }
@@ -142,6 +148,7 @@ const loadInfo = async () => {
     periodTypes.value = [];
     terms.value = [];
     runs.value = [];
+    procesoRige.value = null;
   } finally {
     loading.value = false;
   }
@@ -151,6 +158,7 @@ const openModal = async (definitionRow) => {
   definition.value = definitionRow || null;
   selectedTermId.value = "";
   relaunchReason.value = "";
+  procesoRige.value = null;
   open.value = true;
   await loadInfo();
 };

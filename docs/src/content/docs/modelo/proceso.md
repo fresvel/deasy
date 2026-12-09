@@ -298,8 +298,9 @@ necesita un disparador.
 Lo que la persona ve en el menú son sólo los procesos **vigentes**. Un borrador se puede configurar
 igual: el asistente lo ofrece, porque un proceso se arma antes de ponerlo en vigor. Pero si se activa
 y se lanza la versión de un proceso que no rige, los entregables se emiten y nadie los ve en su menú
-hasta que el proceso se pone en vigor: por eso el modal de activar y el de lanzar lo avisan, sin
-impedirlo —preparar lo que empezará a regir más adelante es legítimo—.
+hasta que el proceso se pone en vigor: por eso el modal de activar y los dos de lanzar (el de un
+periodo y el de la fila de una versión) lo avisan, sin impedirlo —preparar lo que empezará a regir
+más adelante es legítimo—.
 
 :::note[Por qué una tabla y no dos fechas en el proceso]
 El primer intento, unas horas antes, guardaba las dos fechas en la fila del proceso. Admitía una sola

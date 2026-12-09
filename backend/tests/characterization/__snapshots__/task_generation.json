@@ -30,6 +30,7 @@
       "definition": {
         "id": "<normalized>",
         "name": "Proceso por defecto · 1.0.0",
+        "proceso_rige": true,
         "status": "active"
       },
       "period_types": [
