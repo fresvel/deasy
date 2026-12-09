@@ -1,5 +1,5 @@
 id: F36
-titulo: 'Las tres naturalezas del entregable: single, replicated y routed'
+titulo: 'Las tres naturalezas del entregable y los dos ejes del vínculo: cuántas veces y quién traza el recorrido'
 ciclo: exploratorio
 abierto: '2026-12-06'
 fases:
@@ -24,3 +24,6 @@ fases:
   P7:
     titulo: 'El cierre: el sitio y la verificación de las tres naturalezas'
     etapa: verificacion
+  P8:
+    titulo: 'Los dos ejes del vínculo: cuántas veces se entrega y quién traza el recorrido'
+    etapa: decision
