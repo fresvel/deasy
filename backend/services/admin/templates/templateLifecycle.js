@@ -57,6 +57,7 @@ import {
 import { replaceAuthoredFlowForArtifact, copyAuthoredFlowToArtifact } from "./flowRows.js";
 import { exigirRecorridoCoherenteAlCrear, exigirRecorridoCoherenteAlPublicar } from "./reglaDelRecorrido.js";
 import { parseAvailableFormats } from "./artifacts.js";
+import { filaDelResumen } from "./diffDeActivacion.js";
 import {
   TEMPLATE_DRAFT_STAGING_ROOT,
   buildArtifactFormatDir,
@@ -329,13 +330,9 @@ export default class TemplateLifecycleService {
     }
   }
 
-  // Diff de activación: compara una configuración (borrador) contra la ACTIVA de su misma serie (proceso,
-  // variación). Devuelve qué entregables cambian de versión / se agregan / se quitan, y conteos de reglas y
-  // periodos. Para mostrar y confirmar antes de activar.
-
-  // Diff de activación: compara una configuración (borrador) contra la ACTIVA de su misma serie (proceso,
-  // variación). Devuelve qué entregables cambian de versión / se agregan / se quitan, y conteos de reglas y
-  // periodos. Para mostrar y confirmar antes de activar.
+  // Diff de activación: compara una configuración (borrador) contra la ACTIVA de su misma línea.
+  // Devuelve qué entregables cambian (de versión, de emisión o de recorrido), se agregan o se quitan,
+  // y el conteo de tipos de periodo. Para mostrar y confirmar antes de activar.
   async getConfigActivationDiff(definitionId) {
     this.ensurePool();
     const defId = Number(definitionId);
@@ -359,7 +356,9 @@ export default class TemplateLifecycleService {
 
     const loadTemplates = async (id) => {
       const [rows] = await this.pool.query(
-        `SELECT d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state
+        // emision y recorrido son del VINCULO (D-54): cuentan en la comparacion (F36.P6.T6)
+        `SELECT d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state,
+                pdt.emision, pdt.recorrido
            FROM vinculos pdt
            INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
            INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
@@ -374,21 +373,8 @@ export default class TemplateLifecycleService {
     const oldT = active ? await loadTemplates(active.id) : new Map();
     const codes = new Set([...newT.keys(), ...oldT.keys()]);
     const templates = [];
-    for (const code of codes) {
-      const n = newT.get(code);
-      const o = oldT.get(code);
-      if (n && o) {
-        templates.push({
-          template_code: code, display_name: n.display_name,
-          from_version: o.storage_version, to_version: n.storage_version, to_state: n.lifecycle_state,
-          change: o.storage_version === n.storage_version ? "unchanged" : "changed"
-        });
-      } else if (n) {
-        templates.push({ template_code: code, display_name: n.display_name, from_version: null, to_version: n.storage_version, to_state: n.lifecycle_state, change: "added" });
-      } else {
-        templates.push({ template_code: code, display_name: o.display_name, from_version: o.storage_version, to_version: null, change: "removed" });
-      }
-    }
+    // Qué se compara, y por qué los ejes del vínculo cuentan: `diffDeActivacion.js`.
+    for (const code of codes) templates.push(filaDelResumen(code, oldT.get(code), newT.get(code)));
     templates.sort((a, b) => String(a.template_code).localeCompare(String(b.template_code)));
 
     const countRows = async (table, id) => {

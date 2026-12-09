@@ -282,6 +282,13 @@ advertencia con las líneas que cambian de versión, y el resumen de «qué camb
 lista cuando activar una versión publica plantillas. Las dos leen lo mismo:
 `GET /admin/sql/ediciones/:id/alcance-de-publicar` y el campo `arrastre` del resumen de activación.
 
+El resumen de activación compara, plantilla por plantilla, el vínculo de la versión que se activa con el de la vigente: la versión de la edición,
+la emisión y el recorrido. Una plantilla cuya emisión o cuyo recorrido cambia sale como «Cambia»
+aunque su edición sea la misma, y dice de qué a qué con los rótulos de pantalla («Emisión: Múltiple →
+Única»). Cada fila lleva en `cambios` los campos que difieren (`version`, `emision`, `recorrido`) con
+su valor anterior y el nuevo; la comparación está en
+`backend/services/admin/templates/diffDeActivacion.js`.
+
 Guardar el borrador de una plantilla indicando una versión vigente ya no la toca: la plantilla entra
 en el borrador de trabajo de esa línea, que se prepara si no existe.
 

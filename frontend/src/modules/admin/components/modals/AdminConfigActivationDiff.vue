@@ -16,13 +16,16 @@
 
         <p class="m-0 mb-1 text-theme-xs font-semibold text-muted">Entregables</p>
         <ul class="m-0 mb-2 flex list-none flex-col gap-2 p-0">
-          <li v-for="t in diff.templates" :key="t.template_code" class="flex items-center gap-2 text-xs">
+          <li v-for="t in diff.templates" :key="t.template_code" class="flex flex-wrap items-center gap-2 text-xs">
             <AppTag :variant="tonoDiff(t.change)" outlined>{{ changeLabel(t.change) }}</AppTag>
             <span class="font-medium text-body">{{ t.display_name || t.template_code }}</span>
-            <span v-if="t.change === 'changed'" class="text-muted">v{{ t.from_version }} → <strong>v{{ t.to_version }}</strong></span>
+            <span v-if="t.change === 'changed' && cambiaLaVersion(t)" class="text-muted">v{{ t.from_version }} → <strong>v{{ t.to_version }}</strong></span>
+            <span v-else-if="t.change === 'changed'" class="text-muted">v{{ t.to_version }}</span>
             <span v-else-if="t.change === 'added'" class="text-muted">nueva · v{{ t.to_version }}</span>
             <span v-else-if="t.change === 'removed'" class="text-muted">se quita (v{{ t.from_version }})</span>
             <span v-else class="text-muted">sin cambios · v{{ t.to_version }}</span>
+            <!-- Emisión y recorrido son del vínculo, no de la edición: cambian sin mover la versión. -->
+            <span v-for="cambio in cambiosDeEjes(t)" :key="cambio" class="font-medium text-body">{{ cambio }}</span>
           </li>
           <li v-if="!diff.templates.length" class="text-xs text-muted">Sin entregables.</li>
         </ul>
@@ -47,6 +50,7 @@ import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AvisoDeArrastre from "@/modules/admin/components/modals/AvisoDeArrastre.vue";
 import { tonoDiff } from "@/shared/utils/estadoTono.js";
+import { cambiaLaVersion, cambiosDeEjes } from "@/modules/admin/components/modals/cambiosDeActivacion.js";
 
 const props = defineProps({
   definitionId: { type: [String, Number], default: null }
