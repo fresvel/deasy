@@ -111,7 +111,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SO
 
 De ahí, y sólo de ahí, vienen la campana de notificaciones y la bandeja de los estados vacíos,
 `src/shared/components/ilustraciones/IlusFluentBell.vue` e `IlusFluentInboxTray.vue` (variantes Flat
-de «Bell» e «Inbox tray»), que Icons8 no trae. Geometría original escalada de 32 a 48; los colores, sustituidos por tokens.
+de «Bell» e «Inbox tray»), que Icons8 no trae. Del mismo catálogo es `IlusFluentBookmarkTabs.vue`
+(«Bookmark tabs»), la marca de «una de varias» de la tarjeta de un entregable. Geometría original escalada de 32 a 48; los colores, sustituidos por tokens.
 
 Red Hat Display (las letras de la marca)
 ----------------------------------------

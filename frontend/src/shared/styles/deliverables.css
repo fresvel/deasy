@@ -172,6 +172,12 @@
         @apply min-w-0 truncate text-theme-xs font-medium text-body;
     }
 
+    /* La serie de una emision multiple (F36.P2.T1): la marca de «una de varias» pegada a su
+       «n de m». Son una sola cosa, y por eso van a 4 px y no se separan al repartirse la fila. */
+    .deasy-entregable__serie {
+        @apply inline-flex shrink-0 items-center gap-1;
+    }
+
     .deasy-entregable__barra {
         background-color: var(--tarjeta-acento);
     }

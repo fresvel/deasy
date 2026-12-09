@@ -38,6 +38,7 @@ import IlusDocument from "./IlusDocument.vue";
 import IlusFile from "./IlusFile.vue";
 import IlusFilingCabinet from "./IlusFilingCabinet.vue";
 import IlusFlowChart from "./IlusFlowChart.vue";
+import IlusFluentBookmarkTabs from "./IlusFluentBookmarkTabs.vue";
 import IlusFluentPencil from "./IlusFluentPencil.vue";
 import IlusFluentWarning from "./IlusFluentWarning.vue";
 import IlusHighPriority from "./IlusHighPriority.vue";
@@ -154,6 +155,11 @@ const POR_CLAVE = {
   /* Restaurar una plantilla propia retirada (D-45, F25.P9.T38): deshacer el retiro. */
   "restaurar": IlusUndo,
   "predeterminado": IlusOk,
+  /* La marca de «una de varias» (F36.P2.T1; dueño, 2026-12-08, elegida entre siete candidatas): dos
+     hojas apiladas, junto al «n de m» de la tarjeta de un entregable de emisión múltiple. Es de
+     Fluent porque Icons8 no tiene nada que diga «copias» (`stack_of_photos`, `gallery`, `document`
+     y `file` no lo dicen). No es un botón: dice que esta entrega es una de una serie. */
+  "una-de-varias": IlusFluentBookmarkTabs,
   "usar-por-defecto": IlusCheckmark,
   "soltar-archivo": IlusUpload,
   /* El modal de validar documento (2026-12-02): el veredicto de cada firma es el sello verde de

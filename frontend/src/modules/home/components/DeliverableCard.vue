@@ -95,7 +95,12 @@ const onCardClick = (event) => {
       <div v-if="progreso" class="deasy-entregable__estado">
         <div class="deasy-entregable__fila">
           <span class="deasy-entregable__quien" :title="responsable">{{ responsable }}</span>
-          <AppTag v-if="serie" variant="info" class-name="shrink-0" :title="`Entrega ${serie} de la misma obligación`">{{ serie }}</AppTag>
+          <span v-if="serie" class="deasy-entregable__serie">
+            <span class="inline-flex shrink-0" role="img" aria-label="Una de varias entregas de la misma obligación" title="Una de varias entregas de la misma obligación">
+              <component :is="ilustracionDe('una-de-varias')" class="h-8 w-8" />
+            </span>
+            <AppTag variant="info" class-name="shrink-0" :title="`Entrega ${serie} de la misma obligación`">{{ serie }}</AppTag>
+          </span>
           <AppTag :variant="plazo.variant" class-name="shrink-0">{{ plazo.value }}</AppTag>
         </div>
         <div class="deasy-entregable__fila">

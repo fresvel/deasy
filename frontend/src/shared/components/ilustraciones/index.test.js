@@ -8,6 +8,11 @@ describe("el registro de ilustraciones", () => {
     expect(ilustracionDe("grupo:seguridad")).not.toBe(ilustracionDe("grupo:tareas"));
   });
 
+  it("la marca de «una de varias» tiene imagen propia (F36.P2.T1)", () => {
+    expect(tieneIlustracion("una-de-varias")).toBe(true);
+    expect(ilustracionDe("una-de-varias")).not.toBe(ILUSTRACION_POR_DEFECTO);
+  });
+
   it("una clave desconocida cae en la imagen por defecto, nunca en nada", () => {
     expect(tieneIlustracion("no-existe")).toBe(false);
     expect(ilustracionDe("no-existe")).toBe(ILUSTRACION_POR_DEFECTO);
