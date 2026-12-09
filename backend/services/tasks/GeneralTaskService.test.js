@@ -14,7 +14,8 @@ test("un cuerpo vacío cae en el modo libre con todo a null", () => {
     mode: "free",
     title: "",
     description: null,
-    customTerm: null,
+    startDate: null,
+    endDate: null,
     sourceTaskId: null,
     sourceTaskItemId: null,
     requestedUnitId: null,
@@ -25,18 +26,20 @@ test("un cuerpo vacío cae en el modo libre con todo a null", () => {
   });
 });
 
-test("en multipart el flujo y el periodo llegan como texto y se leen igual", () => {
+test("en multipart el flujo y las fechas llegan como texto y se leen igual", () => {
   const flow = { entrega: [{ person_id: 3 }], firma: [] };
   const input = parseGeneralTaskInput({
     flow: JSON.stringify(flow),
-    custom_term: JSON.stringify({ end_date: "2026-12-31" }),
+    start_date: " 2026-12-10 ",
+    end_date: "2026-12-31",
     plantilla_edicion_id: "17",
   });
   assert.deepEqual(input.runtimeFlow, flow);
-  assert.deepEqual(input.customTerm, { end_date: "2026-12-31" });
+  assert.equal(input.startDate, "2026-12-10");
+  assert.equal(input.endDate, "2026-12-31");
   assert.equal(input.plantillaEdicionId, 17);
   assert.equal(parseGeneralTaskInput({ flow: "[1,2" }).runtimeFlow, null, "un JSON roto no es un flujo");
-  assert.equal(parseGeneralTaskInput({ custom_term: "7" }).customTerm, null, "un escalar no es un periodo");
+  assert.equal(parseGeneralTaskInput({ end_date: "  " }).endDate, null, "una fecha en blanco no es una fecha");
 });
 
 test("tolera un cuerpo ausente sin lanzar", () => {
@@ -276,11 +279,11 @@ test("en modo libre, sin unidad no hay posición y la tarea no se crea", async (
   assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
 });
 
-test("en modo libre, sin el tipo de periodo Custom la tarea no se crea", async () => {
+test("en modo libre, sin el periodo Permanente la tarea no se crea", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("FROM term_types")) return [[]];
+    if (sql.includes("FROM terms trm")) return [[]];
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });
 
@@ -289,8 +292,52 @@ test("en modo libre, sin el tipo de periodo Custom la tarea no se crea", async (
       authenticatedUserId: 7,
       input: parseGeneralTaskInput({ title: "Algo", unit_id: 100 }),
     }),
-    /No existe el tipo de periodo Custom/
+    /No existe el periodo Permanente/
   );
+});
+
+// D-52 (F36.P3.T2): el periodo es pertenencia. El encargo libre cuelga del Permanente y las fechas
+// que trae son las de su tarea; no se inserta ningún periodo.
+const conexionHastaLaTarea = (tareas) => makeConnection((sql, params) => {
+  if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
+  if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
+  if (sql.includes("FROM terms trm")) {
+    assert.match(sql, /tt\.code = 'PERM'/, "el periodo se busca por su tipo, Permanente");
+    return [[{ id: 1 }]];
+  }
+  if (sql.includes("INSERT INTO tasks")) {
+    tareas.push(params);
+    throw new Error("corte de la prueba");
+  }
+  throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
+});
+
+test("el encargo libre pertenece al periodo Permanente y lleva sus propias fechas", async () => {
+  const tareas = [];
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(conexionHastaLaTarea(tareas)), {
+      authenticatedUserId: 7,
+      input: parseGeneralTaskInput({
+        title: "Algo", unit_id: 100, start_date: "2026-12-10", end_date: "2026-12-20",
+        flow: { entrega: [{ person_id: 7 }], firma: [] },
+      }),
+    }),
+    /corte de la prueba/
+  );
+  assert.deepEqual(tareas, [[42, 1, 100, "Algo", "2026-12-10", "2026-12-20"]]);
+});
+
+test("sin fechas, el encargo libre empieza hoy y vence el mismo día", async () => {
+  const tareas = [];
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(conexionHastaLaTarea(tareas)), {
+      authenticatedUserId: 7,
+      input: parseGeneralTaskInput({ title: "Algo", unit_id: 100, flow: { entrega: [{ person_id: 7 }], firma: [] } }),
+    }),
+    /corte de la prueba/
+  );
+  const hoy = new Date().toISOString().slice(0, 10);
+  assert.deepEqual(tareas[0].slice(4), [hoy, hoy]);
 });
 
 test("la conexión se libera aunque el rollback falle", async () => {
@@ -321,8 +368,8 @@ test("la conexión se libera aunque el rollback falle", async () => {
 const conexionDeEncargoLibre = ({ plantilla, inserciones = [] }) => makeConnection((sql, params) => {
   if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
   if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-  if (sql.includes("FROM term_types")) return [[{ id: 9, code: "CUS", name: "Custom" }]];
-  if (sql.includes("INSERT INTO terms")) return [{ insertId: 70 }];
+  if (sql.includes("FROM terms trm")) return [[{ id: 1 }]];
+  if (sql.includes("INSERT INTO terms")) throw new Error("un encargo libre no crea periodos (D-52)");
   if (sql.includes("INSERT INTO tasks")) return [{ insertId: 80 }];
   if (sql.includes("SELECT lin.process_id")) return [[{ process_id: 1 }]];
   if (sql.includes("FROM catalogo_documental cd")) {

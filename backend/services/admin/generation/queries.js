@@ -121,7 +121,9 @@ export const getExistingAutomaticTasksMap = async (connection, termId) => {
     `SELECT t.id, t.process_definition_id, t.process_run_id,
             t.scope_unit_id AS responsible_unit_id
      FROM tasks t
-     WHERE t.term_id = ?`,
+     -- Solo las tareas LANZADAS: el encargo libre vive en el periodo Permanente sin corrida
+     -- (D-52) y un lanzamiento no lo adopta.
+     WHERE t.term_id = ? AND t.process_run_id IS NOT NULL`,
     [termId]
   );
   // Map<def_id, Map<unit_id, task>>  (unit_id=0 for legacy tasks with no responsible position)
@@ -148,7 +150,8 @@ export const getExistingTasksByUnitForDefinition = async (connection, definition
     `SELECT t.id, t.process_run_id,
             t.scope_unit_id AS responsible_unit_id
      FROM tasks t
-     WHERE t.process_definition_id = ? AND t.term_id = ?`,
+     -- Solo las tareas LANZADAS: ver getExistingAutomaticTasksMap.
+     WHERE t.process_definition_id = ? AND t.term_id = ? AND t.process_run_id IS NOT NULL`,
     [definitionId, termId]
   );
   const byUnit = new Map();

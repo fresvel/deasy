@@ -19,7 +19,8 @@ export const getLatestDocumentVersionForTaskItem = async (connection, definition
        lin.process_id,
        trm.term_type_id,
        trm.start_date AS term_start_date,
-       YEAR(trm.start_date) AS term_year,
+       -- El año es el de la TAREA (D-52): el periodo es pertenencia, y en Permanente empieza en 1900.
+       YEAR(t.start_date) AS term_year,
        ti.id AS document_id,
        dv.id AS document_version_id,
        dv.version_label AS document_version,

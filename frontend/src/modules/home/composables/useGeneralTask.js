@@ -36,7 +36,6 @@ export function useGeneralTask({
     description: '',
     unitId: null,
     sourceTaskId: null,
-    termName: '',
     startDate: '',
     endDate: '',
     // Con plantilla configurada (un vínculo de emisión múltiple): el recorrido de ese vínculo,
@@ -72,7 +71,6 @@ export function useGeneralTask({
         ? (activeConsolidatedUnitTab.value || unitsPanelData.value[0]?.id || null)
         : (context.unitId || null),
       sourceTaskId: context.sourceTaskId || null,
-      termName: '',
       startDate: today,
       endDate: '',
       recorrido: context.recorrido || '',
@@ -162,11 +160,9 @@ export function useGeneralTask({
                 .map((s) => ({ signers: s.signers.map(mapSigner) })),
             }
           : null,
-        custom_term: {
-          name: form.termName.trim() || form.title.trim(),
-          start_date: form.startDate || null,
-          end_date: form.endDate || null,
-        },
+        // Las fechas son del encargo (D-52): pertenece al periodo Permanente y no crea ninguno.
+        start_date: form.startDate || null,
+        end_date: form.endDate || null,
         // Una plantilla propia ya creada; el archivo de una nueva viaja aparte, como fichero.
         plantilla_edicion_id: conPlantilla && form.plantillaModo === 'propia' ? form.plantillaEdicionId : null,
       };

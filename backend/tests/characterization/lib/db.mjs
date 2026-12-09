@@ -154,8 +154,8 @@ export async function cleanupDraftArtifactByCode(code) {
 // --- Tareas ad-hoc del Proceso por defecto: borrar el GRAFO entero -------------------------------
 //
 // Lo usa `flows/zzzzzzzz_default_process_routed.test.mjs`, que ejercita el camino de usuario
-// `POST /users/:id/general-tasks`. Ese endpoint escribe en NUEVE tablas dentro de una sola
-// transacción (terms, tasks, task_items, las cuatro de flujo de runtime,
+// `POST /users/:id/general-tasks`. Ese endpoint escribe en OCHO tablas dentro de una sola
+// transacción (tasks, task_items, las cuatro de flujo de runtime,
 // document_versions, document_fill_flows, fill_requests) y **no existe ninguna ruta HTTP que
 // deshaga nada de eso**: el CRUD de admin no expone `terms` ni `document_fill_flows`, y el borrado
 // de un `task_item` chocaría con las FK de sus versiones (todas NO ACTION salvo dos).
@@ -225,20 +225,9 @@ export async function cleanupGeneralTaskGraphByItemTitlePrefix(prefix) {
     await query("DELETE FROM task_items WHERE id = ANY($1::int[])", [itemIds]);
   }
 
-  const termRows = await query("SELECT DISTINCT term_id AS id FROM tasks WHERE id = ANY($1::int[])", [taskIds]);
-  const termIds = termRows.map((row) => Number(row.id)).filter(Boolean);
-
+  // El periodo NO se toca: el encargo libre pertenece al Permanente (D-52, F36.P3.T2) y ya no
+  // crea ninguno. Aquí se borraba el periodo Custom que cada tarea libre se inventaba.
   await query("DELETE FROM tasks WHERE id = ANY($1::int[])", [taskIds]);
-
-  // El periodo Custom lo crea la tarea libre y es suyo (`terms.name` es UNIQUE global y lleva un
-  // sufijo con el reloj). Aun así se comprueba que no lo use nadie más: si el `NOT EXISTS` sobra,
-  // no cuesta nada; si algún día no sobra, evita un teardown que borra la fixture de otro.
-  if (termIds.length) {
-    await query(
-      "DELETE FROM terms WHERE id = ANY($1::int[]) AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.term_id = terms.id)",
-      [termIds],
-    );
-  }
 }
 
 // ¿Sobrevive una fila `catalogo_documental` con este `code`? Se usa para FIJAR el defecto de

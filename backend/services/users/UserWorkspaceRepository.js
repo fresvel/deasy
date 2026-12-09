@@ -81,11 +81,12 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
        COALESCE(origin_unit.id, scope_unit.id) AS unit_id,
        trm.name AS term_name,
        tt.name AS term_type_name,
-       YEAR(trm.start_date) AS term_year,
+       -- El año es el de la TAREA (D-52): el periodo es pertenencia, y en Permanente empieza en 1900.
+       YEAR(t.start_date) AS term_year,
        tar_dl.display_name AS template_artifact_name,
        COALESCE(fill_stats.pending_fill_count, 0) AS pending_fill_count,
        COALESCE(signature_stats.pending_signature_count, 0) AS pending_signature_count,
-       COALESCE(trm.start_date, t.created_at) AS sort_date
+       COALESCE(t.start_date, t.created_at) AS sort_date
      FROM task_items ti
      INNER JOIN (
        SELECT dv1.*
@@ -177,9 +178,10 @@ export const getUserGlobalPendingSignatureRows = async (pool, userId) => {
        COALESCE(origin_unit.id, scope_unit.id) AS unit_id,
        trm.name AS term_name,
        tt.name AS term_type_name,
-       YEAR(trm.start_date) AS term_year,
+       -- El año es el de la TAREA (D-52): el periodo es pertenencia, y en Permanente empieza en 1900.
+       YEAR(t.start_date) AS term_year,
        tar_dl.display_name AS template_artifact_name,
-       COALESCE(trm.start_date, t.created_at) AS sort_date
+       COALESCE(t.start_date, t.created_at) AS sort_date
      FROM turnos sr
      INNER JOIN recorridos sfi ON sfi.id = sr.recorrido_id AND sfi.accion = 'firma'
      INNER JOIN participantes_declarados spr ON spr.id = sr.participante_id
@@ -738,7 +740,8 @@ export const getAccessibleTaskItemForUser = async (pool, userId, definitionId, t
        lin.process_id,
        trm.term_type_id,
        trm.start_date AS term_start_date,
-       YEAR(trm.start_date) AS term_year,
+       -- El año es el de la TAREA (D-52): el periodo es pertenencia, y en Permanente empieza en 1900.
+       YEAR(t.start_date) AS term_year,
        -- Era resolved_owner_person_id, un COALESCE de TRES escalones: el «Para:», y dos que leian
        -- task_assignments —el ultimo de ellos cogiendo «el primer asignado de la tarea por id», que
        -- no era un respaldo sino una loteria—. Los tres intentaban responder «¿quien responde de
@@ -1120,7 +1123,7 @@ export const getFillWorkflowStepsForDocumentVersions = async (pool, documentVers
 // getUserOperationalProcessRows se movio a services/users/UserMenuService.js con la Fase D:
 // era de uso exclusivo de getUserMenu.
 
-// getCustomTermType / getActiveGeneralDefinition / resolveUserPositionInUnit se movieron a
+// getActiveGeneralDefinition / resolveUserPositionInUnit se movieron a
 // services/tasks/GeneralTaskService.js con la Fase D: eran de uso exclusivo de createGeneralTask.
 
 

@@ -965,8 +965,8 @@
           "task_item_count": 1,
           "term_id": "<normalized>",
           "term_name": "<normalized>",
-          "term_type_code": "CUS",
-          "term_type_name": "Custom"
+          "term_type_code": "PERM",
+          "term_type_name": "Permanente"
         }
       ],
       "turnos_entrega_pendientes": [

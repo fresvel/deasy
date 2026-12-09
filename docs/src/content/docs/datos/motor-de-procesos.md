@@ -107,4 +107,4 @@ vez y no se sabia quien habia producido el documento — solo quien habia adjunt
 
 ### `tasks`.
 
-Con un UNIQUE sobre `(process_definition_id, term_id, normalized_scope_unit_id)` — donde la última es una columna generada `COALESCE(scope_unit_id, 0)` — que garantiza **idempotencia del lanzamiento**: lanzar dos veces no duplica tareas.
+Con un UNIQUE sobre `(process_definition_id, term_id, normalized_scope_unit_id)` — donde la última es una columna generada `COALESCE(scope_unit_id, 0)` — que garantiza **idempotencia del lanzamiento**: lanzar dos veces no duplica tareas. El índice es **parcial** (`WHERE process_run_id IS NOT NULL`): sólo cuenta las tareas que tienen corrida, que son las lanzadas. El encargo libre no nace de una corrida y pertenece al periodo Permanente (D-52), así que en una misma unidad caben tantos como se encarguen.

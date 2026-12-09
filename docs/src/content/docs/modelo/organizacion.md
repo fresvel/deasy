@@ -111,7 +111,9 @@ asignación de rol vigente por `(persona, rol, unidad, origen)`, una configuraci
 principales—, que entraron el 2026-08-27.
 
 **Dos de la variante COALESCE** (nunca nula): `uq_tasks_definition_term_scope` sobre
-`tasks.normalized_scope_unit_id`, que da la **idempotencia del lanzamiento**, y
+`tasks.normalized_scope_unit_id`, que da la **idempotencia del lanzamiento** (y es además parcial:
+sólo mira las tareas con corrida, porque el encargo libre no la tiene y comparte el periodo
+Permanente), y
 `uq_task_items_defined_target`, que se apoya en las dos columnas `_key` de `task_items`.
 
 ⚠️ Antes esta nota decía «nueve» y metía `uq_task_items_defined_target` entre las de bandera. Son dos

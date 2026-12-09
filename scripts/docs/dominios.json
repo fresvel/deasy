@@ -110,10 +110,9 @@
     },
     "services/tasks/GeneralTaskService.js": {
       "dominios": [
-        "procesos",
         "tareas"
       ],
-      "motivo": "Una tarea libre nace con su periodo: crea la tarea y el término que la enmarca."
+      "motivo": "Declaraba tambien `procesos` porque una tarea libre creaba su periodo Custom; desde F36.P3.T2 (D-52) el encargo libre pertenece al periodo Permanente y ya no escribe `terms`. Se queda declarado aqui, con un solo dominio, hasta que el servicio se mueva a `dominios/tareas/`."
     },
     "flujos/rehacerDocumento.js": {
       "dominios": [

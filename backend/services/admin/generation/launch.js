@@ -187,7 +187,7 @@ export const launchDefinitionInTerm = async (connection, {
     relaunched = true;
     // Opción X: conserva las tasks existentes y las repunta a la nueva corrida.
     await connection.query(
-      "UPDATE tasks SET process_run_id = ? WHERE process_definition_id = ? AND term_id = ?",
+      "UPDATE tasks SET process_run_id = ? WHERE process_definition_id = ? AND term_id = ? AND process_run_id IS NOT NULL",
       [processRunId, definition.id, term.id]
     );
   } else {

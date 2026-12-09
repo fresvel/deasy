@@ -27,13 +27,19 @@ El disparo es idempotente en los tres niveles, y cada uno lo consigue de una man
 | Nivel | Qué lo protege | Dónde |
 |---|---|---|
 | Corrida | se reutiliza la corrida `active` de (configuración, periodo) si ya existe | `ensureProcessRun()`, en código |
-| Tarea | índice único `uq_tasks_definition_term_scope (process_definition_id, term_id, normalized_scope_unit_id)` | en la base |
+| Tarea | índice único parcial `uq_tasks_definition_term_scope (process_definition_id, term_id, normalized_scope_unit_id)`, sobre las tareas con corrida | en la base |
 | Entregable | índice único `uq_task_items_defined_target (task_id, process_definition_template_key, responsible_position_key)` | en la base |
 
 `normalized_scope_unit_id` es una columna **generada** (`COALESCE(scope_unit_id, 0)`) que existe solo
 para que ese índice funcione. Hoy es casi redundante: `scope_unit_id` pasó a `NOT NULL` el
 2026-08-23, porque los dos escritores de tareas —el lanzamiento y la tarea ad hoc— la rellenan
 siempre.
+
+El índice sólo cuenta las tareas **con corrida** (`WHERE process_run_id IS NOT NULL`), que son las
+que crea un lanzamiento. El encargo libre no nace de ninguna corrida: pertenece al periodo
+Permanente con sus propias fechas y no crea ningún periodo (D-52), de modo que varios encargos de la
+misma unidad comparten configuración, periodo y unidad. Por lo mismo, un lanzamiento del Proceso por
+defecto no adopta esas tareas: busca las existentes entre las que tienen corrida.
 
 :::note[Relanzar no repite: crea una corrida nueva]
 

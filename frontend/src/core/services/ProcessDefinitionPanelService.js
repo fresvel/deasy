@@ -48,7 +48,7 @@ class ProcessDefinitionPanelService {
   }
 
   // Con `plantillaFile` el encargo viaja en multipart: el archivo es la plantilla personal que nace
-  // con él (F25.P3.T10). Ahí todo campo es texto, así que el flujo y el periodo van serializados y
+  // con él (F25.P3.T10). Ahí todo campo es texto, así que el flujo va serializado y
   // lo que no tiene valor no se envía. Sin archivo sigue yendo en JSON, como siempre.
   async createGeneralTask(userId, payload = {}, { plantillaFile = null } = {}) {
     if (!userId) {

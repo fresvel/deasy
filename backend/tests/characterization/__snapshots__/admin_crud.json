@@ -539,7 +539,7 @@
   "list_terms": {
     "status": 200,
     "isArray": true,
-    "count": 3,
+    "count": 2,
     "itemKeys": [
       "end_date",
       "id",

@@ -88,7 +88,7 @@ before(async () => {
   estado.plantillaId = Number(plantilla.id);
   estado.edicionId = Number(edicion.id);
 
-  // La tarea, en la configuración vigente del Proceso por defecto y en un periodo propio.
+  // La tarea, en la configuración vigente del Proceso por defecto y en el periodo Permanente (D-52).
   const [definicion] = await query(
     `SELECT pdv.id
        FROM process_definition_versions pdv
@@ -108,11 +108,11 @@ before(async () => {
   );
   assert.ok(puesto, "la fixture debe dar al usuario un puesto vigente en su unidad");
   const [periodo] = await query(
-    `INSERT INTO terms (name, term_type_id, start_date, end_date, is_active)
-     VALUES ($1, (SELECT id FROM term_types WHERE code = 'CUS'), CURRENT_DATE, CURRENT_DATE, 1)
-     RETURNING id`,
-    [`${TITULO} ${Date.now()}`]
+    `SELECT trm.id FROM terms trm
+       INNER JOIN term_types tt ON tt.id = trm.term_type_id
+      WHERE tt.code = 'PERM' ORDER BY trm.id LIMIT 1`
   );
+  assert.ok(periodo, "la fixture debe traer el periodo Permanente");
   const [tarea] = await query(
     `INSERT INTO tasks (process_definition_id, term_id, scope_unit_id, start_date)
      VALUES ($1, $2, $3, CURRENT_DATE)

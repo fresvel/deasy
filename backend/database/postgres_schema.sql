@@ -3776,7 +3776,11 @@ CREATE TABLE IF NOT EXISTS tareas.tasks (
   CONSTRAINT fk_tasks_term FOREIGN KEY (term_id) REFERENCES terms(id),
   CONSTRAINT fk_tasks_scope_unit FOREIGN KEY (scope_unit_id) REFERENCES units(id)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_definition_term_scope ON tasks (process_definition_id, term_id, normalized_scope_unit_id);
+-- LA IDEMPOTENCIA ES DEL LANZAMIENTO, y por eso el indice es PARCIAL desde F36.P3.T2 (D-52): un
+-- lanzamiento crea una tarea por configuracion, periodo y unidad, y toda tarea lanzada lleva su
+-- corrida. El encargo libre no nace de ninguna corrida (process_run_id NULL) y pertenece al periodo
+-- Permanente: en la misma unidad caben tantos como se encarguen, cada uno con sus fechas.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_definition_term_scope ON tasks (process_definition_id, term_id, normalized_scope_unit_id) WHERE process_run_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_tasks_definition_term ON tasks (process_definition_id, term_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_process_run ON tasks (process_run_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_scope_unit ON tasks (scope_unit_id);

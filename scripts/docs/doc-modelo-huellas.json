@@ -775,6 +775,7 @@
       "modelo/mapa-con-campos.md",
       "modelo/proceso.md",
       "modelo/siembra.md",
+      "modelo/vinculo.md",
       "orden-de-lectura.md",
       "referencia/campos-proceso-documento.md"
     ]
@@ -1060,7 +1061,7 @@
     ]
   },
   "tasks": {
-    "huella": "117429c3ce8272c6",
+    "huella": "aab5f029c6428ff8",
     "paginas": [
       "backend/auth.md",
       "backend/index.md",

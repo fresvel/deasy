@@ -24,7 +24,7 @@
 // corren en orden alfabético con `--test-concurrency=1`, así que el prefijo elige la ventana, y esta
 // prueba tiene ventana por LOS DOS LADOS:
 //
-//   · **Techo (por qué no antes):** escribe mucho. Un solo POST toca NUEVE tablas (terms, tasks,
+//   · **Techo (por qué no antes):** escribe mucho. Un solo POST toca OCHO tablas (tasks,
 //     task_items, las cuatro de flujo de runtime, documents, document_versions, document_fill_flows,
 //     fill_requests). Va detrás de todo lo que fotografía la fixture entera —`admin_crud`,
 //     `execution`, `tasks`, `user_workspace`—, que es lo que le da la `zz_`.
@@ -44,8 +44,8 @@
 //
 // La ventana es `user_workspace` < **ESTE** < `zz_task_generation` < `zz_template_lifecycle`
 // ('d' < 'ta' < 'te'), y sirve porque los dos `zz_*` siguientes no leen nada de lo que esta prueba
-// escribe: lanzan la definición en el término sentinela, y el periodo Custom que crea la tarea libre
-// es suyo y no aparece en ningún catálogo.
+// escribe: lanzan la definición en el término sentinela, y un lanzamiento sólo mira las tareas que
+// tienen corrida — el encargo libre pertenece al mismo periodo Permanente, sin corrida (D-52).
 //
 // Es autolimpiante: `cleanupGeneralTaskGraphByItemTitlePrefix` borra el grafo completo en el
 // `after`, y también en el `before` por si una corrida anterior murió a medias. Por eso los flows
@@ -92,7 +92,7 @@
 //      otro sitio.
 //
 // LOS DOS MODOS DEL ENDPOINT SE CUBREN, y no son variantes cosméticas del mismo camino:
-//   · `free`    — crea la TAREA entera (periodo Custom propio + tarea + entregable endosado).
+//   · `free`    — crea la TAREA entera (tarea en el periodo Permanente + entregable endosado).
 //   · `derived` — añade un entregable a una tarea que YA existe, eligiendo el vínculo `routed`.
 // Recorren dos ramas separadas de `GeneralTaskService` (`createFreeTask` / `createDerivedDeliverable`)
 // con destinatarios y resolución de unidad distintos. El `derived` se cuelga de la tarea que crea el
@@ -403,6 +403,24 @@ test("free · POST /users/:id/general-tasks crea la tarea ad-hoc con su flujo de
   estado.freeItemId = Number(res.body?.task_item_id);
   assert.ok(estado.freeTaskId && estado.freeItemId, "deben devolverse los ids de la tarea y del entregable");
   matchSnapshot(SUITE, "free_respuesta", snapshotShape(res, MASK_OPTS));
+
+  // D-52 (F36.P3.T2): el encargo libre pertenece al periodo Permanente y no crea ninguno.
+  const [tarea] = await query(
+    `SELECT tt.code, t.process_run_id, t.start_date, t.end_date
+       FROM tasks t
+       INNER JOIN terms trm ON trm.id = t.term_id
+       INNER JOIN term_types tt ON tt.id = trm.term_type_id
+      WHERE t.id = $1`,
+    [estado.freeTaskId],
+  );
+  assert.equal(tarea.code, "PERM", "la tarea del encargo cuelga del periodo Permanente");
+  assert.equal(tarea.process_run_id, null, "y no nace de ninguna corrida");
+  assert.ok(tarea.start_date && tarea.end_date, "con sus propias fechas");
+  const [custom] = await query(
+    `SELECT COUNT(*)::int AS n FROM terms trm
+       INNER JOIN term_types tt ON tt.id = trm.term_type_id WHERE tt.code = 'CUS'`,
+  );
+  assert.equal(custom.n, 0, "ningún encargo crea un periodo Custom");
 });
 
 // ─── El camino LEGACY, cerrado el 2026-08-23 ───────────────────────────────────────────────

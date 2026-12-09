@@ -1167,6 +1167,15 @@ test("las plantillas personales se leen por su dueño con indice", () => {
   assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_process ON catalogo_documental \(owner_process_id\)/);
 });
 
+// F36.P3.T2 (D-52): el encargo libre pertenece al periodo Permanente y no nace de una corrida, así
+// que varios comparten configuración, periodo y unidad. La unicidad es sólo de lo lanzado.
+test("la tarea es única por configuración, periodo y unidad sólo entre las lanzadas", () => {
+  assert.match(
+    SCHEMA,
+    /CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_definition_term_scope ON tasks \(process_definition_id, term_id, normalized_scope_unit_id\) WHERE process_run_id IS NOT NULL;/
+  );
+});
+
 // F25.P10.T5 (D-47): permanente o periódico, nunca las dos, y una sola función que lo pregunta.
 test("un proceso es permanente o periódico: la función y el disparador existen", () => {
   assert.match(SCHEMA, /CREATE OR REPLACE FUNCTION public\.proceso_es_permanente\(proceso INT\) RETURNS BOOLEAN/);

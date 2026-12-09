@@ -9,7 +9,8 @@
 //   - mode="derived": añade un ENTREGABLE a una tarea que ya existe (réplica auto-asignada, o
 //     envío de recorrido libre a otra persona).
 //   - mode="free": crea una TAREA suelta bajo el "Proceso por defecto" (el comodín de recorrido libre de
-//     las tareas ad-hoc), con su propio periodo Custom y un único entregable endosado.
+//     las tareas ad-hoc), con un único entregable endosado. Pertenece al periodo Permanente y
+//     lleva sus propias fechas (D-52): no crea ningún periodo.
 //
 // Desde el 2026-12-04 (F25.P3.T10) el encargo libre puede llevar una PLANTILLA PERSONAL: un archivo
 // que sube quien encarga —de él nace la plantilla, suya y del proceso del encargo— o una propia
@@ -39,15 +40,20 @@ const GENERAL_PROCESS_SLUG = "default";
 // uso exclusivo de createGeneralTask).
 // ---------------------------------------------------------------------------------------------
 
-/** Tipo de periodo "Custom": el único que admiten las tareas libres. */
-export const getCustomTermType = async (connection) => {
+/**
+ * El periodo Permanente: al que pertenece todo encargo libre (D-52). El periodo es sólo
+ * pertenencia; las fechas del encargo viven en su tarea y en su entregable. Lo crea el bootstrap.
+ */
+export const getPermanentTermId = async (connection) => {
   const [rows] = await connection.query(
-    `SELECT id, code, name
-     FROM term_types
-     WHERE code = 'CUS'
+    `SELECT trm.id
+     FROM terms trm
+     INNER JOIN term_types tt ON tt.id = trm.term_type_id
+     WHERE tt.code = 'PERM'
+     ORDER BY trm.id ASC
      LIMIT 1`
   );
-  return rows[0] || null;
+  return rows?.[0]?.id ? Number(rows[0].id) : null;
 };
 
 /** Configuración activa del proceso "por defecto" (el comodín de recorrido libre de las tareas ad-hoc). */
@@ -106,8 +112,8 @@ export const resolveUserPositionInUnit = async (conn, personId, unitId) => {
  * (título obligatorio, tarea de origen en modo derivado) ANTES de abrir ninguna conexión, así
  * que el orden de los guards no cambia.
  */
-// Un encargo con archivo llega como `multipart/form-data`, y ahí todo campo es texto: el flujo y
-// el periodo viajan serializados. Sin archivo siguen llegando como objetos, en JSON.
+// Un encargo con archivo llega como `multipart/form-data`, y ahí todo campo es texto: el
+// flujo viaja serializado. Sin archivo sigue llegando como objeto, en JSON.
 const objetoDe = (valor) => {
   if (valor && typeof valor === "object") return valor;
   if (typeof valor !== "string" || !valor.trim()) return null;
@@ -125,7 +131,9 @@ export const parseGeneralTaskInput = (body) => {
     mode: String(source.mode || "free").trim().toLowerCase(), // 'free' | 'derived'
     title: String(source.title || "").trim(),
     description: String(source.description || "").trim() || null,
-    customTerm: objetoDe(source.custom_term),
+    // Las fechas del encargo libre: son suyas, no de un periodo (D-52).
+    startDate: String(source.start_date || "").trim() || null,
+    endDate: String(source.end_date || "").trim() || null,
     sourceTaskId: source.source_task_id
       ? Number(source.source_task_id)
       : (source.parent_task_id ? Number(source.parent_task_id) : null),
@@ -441,26 +449,13 @@ const createDerivedDeliverable = async (connection, { authenticatedUserId, input
 // Modo "free": tarea suelta bajo el proceso por defecto
 // ---------------------------------------------------------------------------------------------
 
-/** Periodo Custom propio de la tarea libre. Devuelve también las fechas ya normalizadas. */
-const createCustomTerm = async (connection, { authenticatedUserId, title, customTerm }) => {
-  const customType = await getCustomTermType(connection);
-  if (!customType) {
-    throw new Error("No existe el tipo de periodo Custom.");
-  }
-  const displayTermName = String(customTerm?.name || title).trim();
-  const startDate = String(customTerm?.start_date || "").trim() || new Date().toISOString().slice(0, 10);
-  // terms.end_date es NOT NULL: si no se indica, usa la fecha de inicio.
-  const endDate = String(customTerm?.end_date || "").trim() || startDate;
-  // terms.name es UNIQUE global: para tareas libres se sufija para evitar colisiones
-  // entre usuarios/tareas. El nombre legible se conserva en term_name visible vía el periodo.
-  const uniqueTermName = `${displayTermName} · #${authenticatedUserId}-${Date.now().toString(36)}`.slice(0, 180);
-
-  const [termResult] = await connection.query(
-    `INSERT INTO terms (name, term_type_id, start_date, end_date, is_active)
-     VALUES (?, ?, ?, ?, 1)`,
-    [uniqueTermName, customType.id, startDate, endDate]
-  );
-  return { termId: Number(termResult.insertId), startDate, endDate };
+/**
+ * Las fechas del encargo libre, ya normalizadas. Son de la tarea y de su entregable (D-52): el
+ * periodo al que pertenece, Permanente, no las da. Sin inicio vale hoy; sin vencimiento, el inicio.
+ */
+const fechasDelEncargo = (input) => {
+  const startDate = input.startDate || new Date().toISOString().slice(0, 10);
+  return { startDate, endDate: input.endDate || startDate };
 };
 
 /**
@@ -572,15 +567,15 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
     throw new Error("No tienes una posición vigente en la unidad indicada para crear esta tarea.");
   }
 
-  // Periodo: custom obligatorio para tareas libres/derivadas.
-  const { termId, startDate, endDate } = await createCustomTerm(connection, {
-    authenticatedUserId,
-    title: input.title,
-    customTerm: input.customTerm,
-  });
+  // El encargo libre pertenece al periodo Permanente y no crea ninguno (D-52).
+  const termId = await getPermanentTermId(connection);
+  if (!termId) {
+    throw new Error("No existe el periodo Permanente.");
+  }
+  const { startDate, endDate } = fechasDelEncargo(input);
 
   // Una tarea libre EXIGE su flujo, por el mismo motivo que el envio de recorrido libre (ver el comentario de
-  // `resolveDerivedTarget`). Y tambien el ULTIMO: sin unidad o sin el periodo Custom, esos errores
+  // `resolveDerivedTarget`). Y tambien el ULTIMO: sin unidad o sin el periodo Permanente, esos errores
   // siguen saliendo primero, que es lo que sus pruebas fijan.
   if (!input.runtimeFlow) {
     const error = new Error(
