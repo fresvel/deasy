@@ -10,6 +10,9 @@ import {
   emisionesPara,
   esProcesoPermanente,
   esRecorridoLibre,
+  avisoDePasosQueSeRetiran,
+  pasosQueSeRetiran,
+  recetaQueViaja,
   recorridoDe,
   rotuloDeEmision,
   rotuloDeRecorrido
@@ -76,5 +79,50 @@ describe("los dos ejes del vínculo (D-54)", () => {
       expect(emisionDeUnoNuevo({ emision: "multiple" }, false)).toBe("multiple");
       expect(emisionDeUnoNuevo({ emision: "routed" }, false)).toBe("unica");
     });
+  });
+});
+
+// F36.P8.T11 — guardar declara la receta entera.
+describe("la receta que viaja al guardar una plantilla", () => {
+  const paso = (order) => ({ order, resolver_type: "task_assignee" });
+  const conPasos = (recorrido) => ({
+    recorrido,
+    fill_workflow: { required: true, steps: [paso(1), paso(2)] },
+    signature_workflow: { required: true, steps: [paso(1)] }
+  });
+
+  it("con recorrido fijo viajan los dos lados tal cual", () => {
+    const formulario = conPasos("fijo");
+    expect(recetaQueViaja(formulario)).toEqual({
+      fill_workflow: formulario.fill_workflow,
+      signature_workflow: formulario.signature_workflow
+    });
+  });
+
+  it("un lado sin pasos viaja VACÍO, no deja de viajar: así se quita el último paso", () => {
+    const receta = recetaQueViaja({ recorrido: "fijo", fill_workflow: { required: true, steps: [] }, signature_workflow: { required: false, steps: [] } });
+    expect(receta.fill_workflow.steps).toEqual([]);
+    expect(receta.signature_workflow.steps).toEqual([]);
+    expect(recetaQueViaja({}).fill_workflow).toEqual({ steps: [] });
+    expect(recetaQueViaja({}).signature_workflow).toEqual({ steps: [] });
+  });
+
+  it("con recorrido libre viajan vacíos los dos, aunque el formulario conserve pasos", () => {
+    const receta = recetaQueViaja(conPasos("libre"));
+    expect(receta.fill_workflow.steps).toEqual([]);
+    expect(receta.signature_workflow.steps).toEqual([]);
+  });
+
+  it("cuenta los pasos que se retiran y lo avisa sólo con recorrido libre", () => {
+    expect(pasosQueSeRetiran(conPasos("fijo"))).toBe(0);
+    expect(avisoDePasosQueSeRetiran(conPasos("fijo"))).toBe("");
+    expect(pasosQueSeRetiran(conPasos("libre"))).toBe(3);
+    expect(avisoDePasosQueSeRetiran(conPasos("libre"))).toBe(
+      "Con recorrido libre los pasos los traza quien envía: al guardar se retiran los 3 pasos que esta plantilla tiene."
+    );
+    expect(avisoDePasosQueSeRetiran({ recorrido: "libre", signature_workflow: { steps: [paso(1)] } })).toBe(
+      "Con recorrido libre los pasos los traza quien envía: al guardar se retira el paso que esta plantilla tiene."
+    );
+    expect(avisoDePasosQueSeRetiran({ recorrido: "libre" })).toBe("");
   });
 });

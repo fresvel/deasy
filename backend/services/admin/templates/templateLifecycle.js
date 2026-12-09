@@ -55,7 +55,11 @@ import {
   workflowHasSteps
 } from "./workflows.js";
 import { replaceAuthoredFlowForArtifact, copyAuthoredFlowToArtifact } from "./flowRows.js";
-import { exigirRecorridoCoherenteAlCrear, exigirRecorridoCoherenteAlPublicar } from "./reglaDelRecorrido.js";
+import {
+  exigirRecorridoCoherenteAlCrear,
+  exigirRecorridoCoherenteAlPublicar,
+  laEdicionSoloTieneRecorridoLibre
+} from "./reglaDelRecorrido.js";
 import { parseAvailableFormats } from "./artifacts.js";
 import { filaDelResumen } from "./diffDeActivacion.js";
 import {
@@ -1105,11 +1109,29 @@ export default class TemplateLifecycleService {
         recorrido
       });
 
-      // LA RECETA EN LA BASE, que sale del mismo `workflowsDocument` que ya se serializó al
-      // `meta.yaml`. Se llamaba «escritura doble» por eso, y lo sigue siendo: el `meta.yaml` conserva
-      // su copia hasta que se retire. La de la base es la que gobierna.
-      if (workflowsDocument && artifactId) {
-        await this._persistAuthoredFlow({ connection, artifactId, workflowsDocument });
+      // LA RECETA EN LA BASE: SIEMPRE, Y ENTERA (F36.P8.T11). Guardar un borrador declara su receta
+      // completa: el lado que no trae pasos queda sin pasos.
+      //
+      // Hasta el 2026-12-08 «¿hay receta que escribir?» se contestaba DOS veces y no decían lo mismo.
+      // Aquí se preguntaba por el documento entero —que sólo existía si ALGÚN lado traía pasos— y
+      // dentro de `_persistAuthoredFlow`, lado por lado. Resultado medido: quitar todos los pasos de
+      // un lado se guardaba mientras el otro conservara alguno, y quitar los últimos de los dos no
+      // escribía nada: los pasos seguían en la base y el editor los volvía a enseñar. Con recorrido
+      // libre —que no admite ninguno— no había forma de retirarlos sin volver antes a «Fijo».
+      //
+      // CON RECORRIDO LIBRE LA EDICIÓN SE GUARDA SIN PASOS, traiga lo que traiga la petición: los
+      // traza quien envía, y la regla del recorrido no la dejaría publicar con ellos. Lo decide la
+      // misma regla (`reglaDelRecorrido.js`), sobre los vínculos que esta transacción ya escribió.
+      // Aquí sólo llegan borradores: una edición publicada se rechazó al validar la entrada.
+      let pasosRetirados = false;
+      if (artifactId) {
+        const sinPasos = await laEdicionSoloTieneRecorridoLibre(connection, artifactId);
+        pasosRetirados = sinPasos && Boolean(workflowsDocument);
+        await this._persistAuthoredFlow({
+          connection,
+          artifactId,
+          workflowsDocument: sinPasos ? null : workflowsDocument
+        });
       }
 
       // AQUI IBA LA SEGUNDA COPIA DE LOS CAMPOS, la de `template_artifact_fields`. Se va con la
@@ -1117,7 +1139,7 @@ export default class TemplateLifecycleService {
       // solo destino, el `schema.json` del paquete que escribe `_writeDraftPackage`.
 
       await connection.commit();
-      return artifactId;
+      return { artifactId, pasosRetirados };
     } catch (error) {
       await connection.rollback().catch(() => {});
       throw error;
@@ -1394,7 +1416,7 @@ export default class TemplateLifecycleService {
       };
 
       // Todo lo que va a la base, en UNA transacción (ver `_persistDraftToDatabase`).
-      createdId = await this._persistDraftToDatabase({
+      const persistido = await this._persistDraftToDatabase({
         isEdit,
         existingArtifact,
         almacenamiento,
@@ -1404,6 +1426,7 @@ export default class TemplateLifecycleService {
         recorrido: requestedRecorrido,
         workflowsDocument
       });
+      createdId = persistido.artifactId;
 
       // Aquí se proyectaba el flujo del `meta.yaml` a cada vínculo, con su aviso y su bandera
       // `workflow_sync_failed`. Retirado con el sub-paso 8 del §0.8: el flujo se escribe ahora en la
@@ -1412,7 +1435,13 @@ export default class TemplateLifecycleService {
       // guarda nada, y el error sube en vez de convertirse en un aviso.
 
       // Avisos no bloqueantes de autoría (cargos sin puesto hoy en la ubicación).
-      const combinedWarning = authoringWarnings.filter(Boolean).join(" ");
+      // Y el de los pasos que llegaron y no se guardaron, para que no desaparezcan en silencio.
+      const combinedWarning = [
+        ...authoringWarnings,
+        persistido.pasosRetirados
+          ? "Con recorrido libre la plantilla no declara pasos de entrega ni de firma: los que traía se retiraron."
+          : ""
+      ].filter(Boolean).join(" ");
 
       return {
         id: createdId,

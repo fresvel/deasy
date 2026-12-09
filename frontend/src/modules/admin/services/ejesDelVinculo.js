@@ -65,6 +65,36 @@ export const rotuloDeRecorrido = (vinculo) => rotuloDe(RECORRIDOS, recorridoDe(v
 
 export const esRecorridoLibre = (vinculo) => recorridoDe(vinculo) === "libre";
 
+// LA RECETA QUE VIAJA AL GUARDAR UNA PLANTILLA (F36.P8.T11): siempre los dos lados, y enteros.
+// Guardar declara la receta completa, así que un lado sin pasos viaja vacío en vez de no viajar.
+// Hasta el 2026-12-08 el editor sólo enviaba el lado que tenía pasos y el servidor no escribía nada
+// si no llegaba ninguno: quitar el último paso no se guardaba. Con recorrido libre la plantilla no
+// declara pasos, así que viajan vacíos aunque el formulario conserve los que se trazaron antes.
+const ladoQueViaja = (flujo, libre) => ({ ...(flujo || {}), steps: libre ? [] : (flujo?.steps || []) });
+export const recetaQueViaja = (formulario) => {
+  const libre = esRecorridoLibre(formulario);
+  return {
+    fill_workflow: ladoQueViaja(formulario?.fill_workflow, libre),
+    signature_workflow: ladoQueViaja(formulario?.signature_workflow, libre)
+  };
+};
+
+// Cuántos pasos trazados se van al guardar con recorrido libre; cero con recorrido fijo.
+export const pasosQueSeRetiran = (formulario) => (
+  esRecorridoLibre(formulario)
+    ? (formulario?.fill_workflow?.steps?.length || 0) + (formulario?.signature_workflow?.steps?.length || 0)
+    : 0
+);
+
+// La línea de ayuda que lo avisa en el formulario; vacía si no se retira nada.
+export const avisoDePasosQueSeRetiran = (formulario) => {
+  const cuantos = pasosQueSeRetiran(formulario);
+  if (!cuantos) return "";
+  return cuantos === 1
+    ? "Con recorrido libre los pasos los traza quien envía: al guardar se retira el paso que esta plantilla tiene."
+    : `Con recorrido libre los pasos los traza quien envía: al guardar se retiran los ${cuantos} pasos que esta plantilla tiene.`;
+};
+
 // «Fijo: lo trazas tú en las pestañas Entrega y Firmas» / «Libre: lo traza quien envía, cada vez».
 export const ayudaDeRecorrido = (vinculo) => {
   const opcion = RECORRIDOS.find((candidata) => candidata.value === recorridoDe(vinculo));

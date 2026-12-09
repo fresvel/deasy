@@ -38,7 +38,7 @@ import { tokenFor } from "../lib/auth.mjs";
 import { normalize } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
-import { cleanupDraftArtifactByCode, findDeliverableByCode, versionVigenteDeLaLinea, esBorradorDeLaLineaDe, closeDb } from "../lib/db.mjs";
+import { cleanupDraftArtifactByCode, findDeliverableByCode, versionVigenteDeLaLinea, esBorradorDeLaLineaDe, query, closeDb } from "../lib/db.mjs";
 import { FIXTURE } from "../config.mjs";
 
 const SUITE = "artifact_draft";
@@ -159,6 +159,7 @@ test("PUT draft sobre una plantilla PUBLICADA -> guard de inmutabilidad", async 
 // --- El camino feliz: crear y editar -------------------------------------------------------------
 
 const happy = {};
+const libre = {};
 
 test("POST draft con PDF y un paso de entrega -> crea el borrador", async () => {
   const token = await tokenFor("admin");
@@ -202,6 +203,49 @@ test("PUT draft sobre el borrador recién creado -> lo actualiza sin cambiar de 
   assert.equal(res.body?.storage_version, "1.0.0", "editar un borrador NO sube la versión de almacenamiento");
 });
 
+// --- Guardar un borrador declara su receta ENTERA (F36.P8.T11) ------------------------------------
+//
+// Sin golden: se afirma lo que queda en la base. Hasta el 2026-12-08 un guardado sin pasos en ningún
+// lado no escribía nada —los pasos seguían ahí y el editor los volvía a enseñar—, mientras que quitar
+// todos los de UN lado sí se guardaba si el otro conservaba alguno.
+const SIGNATURE_WORKFLOW = JSON.stringify({
+  required: true,
+  steps: [{ order: 1, signers: [{ resolver_type: "task_assignee" }] }],
+});
+const pasosDe = async (edicionId) => {
+  const filas = await query(
+    "SELECT accion, count(*)::int AS n FROM pasos_declarados WHERE edicion_id = $1 GROUP BY accion",
+    [edicionId]
+  );
+  return { entrega: 0, firma: 0, ...Object.fromEntries(filas.map((fila) => [fila.accion, fila.n])) };
+};
+
+test("PUT draft: el lado que no trae pasos queda sin pasos, también cuando no los trae ninguno", async () => {
+  const token = await tokenFor("admin");
+  assert.ok(happy.id, "depende del paso anterior");
+  const guardar = async (overrides) => {
+    const res = await put(`${DRAFT_PATH}/${happy.id}`, { token, form: draftForm({ fill_workflow: undefined, ...overrides }) });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    return pasosDe(happy.id);
+  };
+
+  assert.deepEqual(
+    await guardar({ fill_workflow: FILL_WORKFLOW, signature_workflow: SIGNATURE_WORKFLOW }),
+    { entrega: 1, firma: 1 }
+  );
+  // Quitar el último paso de firma dejando el de entrega: ya se guardaba.
+  assert.deepEqual(await guardar({ fill_workflow: FILL_WORKFLOW }), { entrega: 1, firma: 0 });
+  // Quitar el último de los dos lados: no se guardaba (se quedaba en 1 y 1).
+  await guardar({ fill_workflow: FILL_WORKFLOW, signature_workflow: SIGNATURE_WORKFLOW });
+  assert.deepEqual(await guardar({}), { entrega: 0, firma: 0 });
+  // Y con las dos listas vacías escritas, que es lo que manda el editor.
+  await guardar({ fill_workflow: FILL_WORKFLOW, signature_workflow: SIGNATURE_WORKFLOW });
+  const vacio = JSON.stringify({ required: true, steps: [] });
+  assert.deepEqual(await guardar({ fill_workflow: vacio, signature_workflow: vacio }), { entrega: 0, firma: 0 });
+  // El borrador vuelve a quedar como lo dejó el caso anterior.
+  assert.deepEqual(await guardar({ fill_workflow: FILL_WORKFLOW }), { entrega: 1, firma: 0 });
+});
+
 // --- `routed` no autora flujo --------------------------------------------------------------------
 
 test("POST draft con recorrido=libre y SIN flujo -> se permite (el flujo es de runtime)", async () => {
@@ -212,6 +256,35 @@ test("POST draft con recorrido=libre y SIN flujo -> se permite (el flujo es de r
   });
   matchSnapshot(SUITE, "routed_sin_flujo_ok", { status: res.status, body: normalize(res.body, DRAFT_OPTS) });
   assert.equal(res.status, 200, `routed sin flujo debe responder 200: ${JSON.stringify(res.body)}`);
+  libre.id = res.body?.id;
+});
+
+// F36.P8.T11 — un borrador enlazado sólo con recorrido libre se guarda SIN pasos, traiga los que
+// traiga la petición, y lo dice. Los pasos se le ponen por SQL: es el borrador que los trazó siendo
+// fijo y cuyo vínculo pasó después a libre.
+test("PUT draft de un borrador de recorrido libre -> sus pasos se retiran, y se avisa", async () => {
+  const token = await tokenFor("admin");
+  assert.ok(libre.id, "depende del paso anterior");
+  await query("INSERT INTO pasos_declarados (accion, edicion_id, orden) VALUES ('entrega', $1, 1), ('firma', $1, 1)", [libre.id]);
+  assert.deepEqual(await pasosDe(libre.id), { entrega: 1, firma: 1 });
+
+  // Sin pasos en la petición, que es lo que manda el editor con recorrido libre: se retiran sin aviso.
+  const sinPasos = await put(`${DRAFT_PATH}/${libre.id}`, {
+    token,
+    form: draftForm({ display_name: NAMES.routed, fill_workflow: undefined }),
+  });
+  assert.equal(sinPasos.status, 200, JSON.stringify(sinPasos.body));
+  assert.deepEqual(await pasosDe(libre.id), { entrega: 0, firma: 0 });
+  assert.equal(sinPasos.body?.__warning, undefined);
+
+  // Con pasos en la petición: no se guardan, y la respuesta lo avisa.
+  const conPasos = await put(`${DRAFT_PATH}/${libre.id}`, {
+    token,
+    form: draftForm({ display_name: NAMES.routed, signature_workflow: SIGNATURE_WORKFLOW }),
+  });
+  assert.equal(conPasos.status, 200, JSON.stringify(conPasos.body));
+  assert.deepEqual(await pasosDe(libre.id), { entrega: 0, firma: 0 });
+  assert.match(conPasos.body?.__warning || "", /Con recorrido libre la plantilla no declara pasos/);
 });
 
 // La otra mitad de la regla del recorrido (D-54, F36.P8.T4): con recorrido libre la plantilla no

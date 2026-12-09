@@ -6,6 +6,8 @@ import {
   INFRACCIONES,
   exigirRecorridoCoherenteAlCrear,
   exigirRecorridoCoherenteAlPublicar,
+  laEdicionSoloTieneRecorridoLibre,
+  soloHayRecorridoLibre,
   infraccionDelRecorrido,
   mensajeDeLaInfraccion,
 } from "./reglaDelRecorrido.js";
@@ -127,6 +129,23 @@ test("al publicar rechaza las tres infracciones y deja pasar lo coherente", asyn
   );
   await exigirRecorridoCoherenteAlPublicar(conexionDe({ recorridos: ["libre"] }), EDICION);
   await exigirRecorridoCoherenteAlPublicar(conexionDe({ recorridos: [], entrega: 1 }), EDICION);
+});
+
+// F36.P8.T11 — la pregunta del guardado de un borrador: ¿la edición se queda sin pasos?
+test("sólo hay recorrido libre si algún vínculo lo es y ninguno es fijo; sin vínculos, no", () => {
+  assert.equal(soloHayRecorridoLibre(["libre"]), true);
+  assert.equal(soloHayRecorridoLibre(["libre", "libre"]), true);
+  assert.equal(soloHayRecorridoLibre(["fijo"]), false);
+  assert.equal(soloHayRecorridoLibre(["fijo", "libre"]), false);
+  assert.equal(soloHayRecorridoLibre([]), false);
+});
+
+test("la pregunta del borrador lee los mismos vínculos que la regla al publicar", async () => {
+  const cx = conexionDe({ recorridos: ["libre"] });
+  assert.equal(await laEdicionSoloTieneRecorridoLibre(cx, EDICION), true);
+  assert.equal(cx.calls.length, 1);
+  assert.match(cx.calls[0].sql, /WHERE pdt\.edicion_id = \? AND pdv\.status <> 'retired'$/);
+  assert.equal(await laEdicionSoloTieneRecorridoLibre(conexionDe({ recorridos: ["fijo", "libre"] }), EDICION), false);
 });
 
 // F36.P8.T10 — al activar, la vigente de la misma línea que esa activación retira no cuenta.

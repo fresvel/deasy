@@ -344,7 +344,7 @@ test("un borrador colado sin paso de entrega aborta la activacion y hace rollbac
 
 const DRAFT_ARTIFACT_ID = 77;
 
-const buildDraftService = ({ falla = null } = {}) => {
+const buildDraftService = ({ falla = null, recorridos = [] } = {}) => {
   const events = [];
 
   const connection = {
@@ -361,6 +361,9 @@ const buildDraftService = ({ falla = null } = {}) => {
       if (/^UPDATE ediciones/i.test(texto)) { events.push("update:artifact"); return [{}]; }
       if (/^UPDATE catalogo_documental/i.test(texto)) { events.push("update:deliverable"); return [{}]; }
       if (/^SELECT id FROM vinculos/i.test(texto)) return [[]];
+      // Lo que pregunta la regla del recorrido antes de escribir la receta (F36.P8.T11).
+      if (/^SELECT pdt\.recorrido/i.test(texto)) return [recorridos.map((recorrido) => ({ recorrido }))];
+      if (/^DELETE FROM pasos_declarados/i.test(texto)) { events.push("borra:receta"); events.push("escribe:receta"); return [[]]; }
       if (/^INSERT INTO vinculos/i.test(texto)) { events.push("insert:vinculo"); return [{ insertId: 9 }]; }
       if (/pasos_declarados/i.test(texto) || /participantes_declarados/i.test(texto)) { events.push("escribe:receta"); return [[]]; }
       return [[]];
@@ -398,9 +401,10 @@ const persistir = (service, extra = {}) =>
 
 test("el borrador se persiste dentro de UNA transaccion, con el flujo incluido", async () => {
   const { service, events } = buildDraftService();
-  const artifactId = await persistir(service);
+  const { artifactId, pasosRetirados } = await persistir(service);
 
   assert.equal(artifactId, DRAFT_ARTIFACT_ID);
+  assert.equal(pasosRetirados, false);
   // CUATRO SENTENCIAS DE RECETA, y eran CINCO: buscar la cabecera de entrega, crearla, borrar sus
   // pasos, insertar el paso, y buscar la de firma (que no llegaba a crearse porque el flujo no trae
   // firmas). Sin cabeceras son: borrar la receta de entrega, insertar su paso, insertar su
@@ -408,7 +412,7 @@ test("el borrador se persiste dentro de UNA transaccion, con el flujo incluido",
   //
   // Lo que este caso afirma no es el numero: es que TODO cae dentro de la MISMA transaccion, entre
   // el `begin` y el `commit`. Antes la receta se compensaba a mano si algo fallaba despues.
-  assert.deepEqual(events, [
+  assert.deepEqual(events.filter((e) => e !== "borra:receta"), [
     "begin",
     "insert:deliverable",
     "insert:artifact",
@@ -454,12 +458,34 @@ test("una EDICION que falla al vincular tambien se deshace (antes no)", async ()
   assert.ok(events.includes("rollback"), "...y ahora se deshace");
 });
 
-test("sin flujo autorado la transaccion sigue siendo la misma, sin escribir flujo", async () => {
+// F36.P8.T11 — la receta se escribe SIEMPRE y entera. Hasta el 2026-12-08 un guardado sin pasos en
+// ningún lado no escribía nada: los pasos que la edición tuviera seguían en la base, y por eso no se
+// podía quitar el último (este caso afirmaba `!events.includes("escribe:receta")`).
+test("sin pasos en ningun lado la receta se VACIA: se borran los dos lados y no se inserta nada", async () => {
   const { service, events } = buildDraftService();
-  await persistir(service, { workflowsDocument: null });
+  const { pasosRetirados } = await persistir(service, { workflowsDocument: null });
 
-  assert.ok(!events.includes("escribe:receta"));
+  assert.equal(events.filter((e) => e === "borra:receta").length, 2, "entrega y firma");
+  assert.equal(events.filter((e) => e === "escribe:receta").length, 2, "sólo los dos borrados");
+  assert.equal(pasosRetirados, false, "no llegó ningún paso: no hay nada de lo que avisar");
   assert.ok(events.includes("commit"));
+});
+
+test("con recorrido libre la edicion se guarda SIN pasos aunque la peticion los traiga, y se avisa", async () => {
+  const { service, events } = buildDraftService({ recorridos: ["libre"] });
+  const { pasosRetirados } = await persistir(service);
+
+  assert.equal(events.filter((e) => e === "borra:receta").length, 2);
+  assert.equal(events.filter((e) => e === "escribe:receta").length, 2, "no se inserta ningún paso");
+  assert.equal(pasosRetirados, true);
+});
+
+test("enlazada como fija y como libre la regla no elige: se guarda lo que llega", async () => {
+  const { service, events } = buildDraftService({ recorridos: ["fijo", "libre"] });
+  const { pasosRetirados } = await persistir(service);
+
+  assert.equal(events.filter((e) => e === "escribe:receta").length, 4);
+  assert.equal(pasosRetirados, false);
 });
 
 // --- `entry_object_key`: prefijo o fichero (defecto 1.18) ------------------------------------

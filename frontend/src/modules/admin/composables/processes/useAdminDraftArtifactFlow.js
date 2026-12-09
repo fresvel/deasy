@@ -1,6 +1,6 @@
 import { Modal } from "@/shared/utils/modalController";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
-import { emisionDe, esRecorridoLibre, recorridoDe } from "@/modules/admin/services/ejesDelVinculo";
+import { emisionDe, recetaQueViaja, recorridoDe } from "@/modules/admin/services/ejesDelVinculo";
 
 export function useAdminDraftArtifactFlow({
   props,
@@ -180,15 +180,11 @@ export function useAdminDraftArtifactFlow({
       form.append("display_name", draftArtifactForm.value.display_name || "");
       form.append("description", draftArtifactForm.value.description || "");
       form.append("template_scope", draftArtifactForm.value.template_scope || "official");
-      // Con recorrido libre la plantilla no declara pasos (D-54): si se trazaron antes de cambiar el
-      // recorrido, no viajan. En edición el recorrido no se elige aquí y los pasos se envían tal cual.
-      const trazaRecorrido = isEditingDraft || !esRecorridoLibre(draftArtifactForm.value);
-      if (trazaRecorrido && draftArtifactForm.value.fill_workflow?.steps?.length) {
-        form.append("fill_workflow", JSON.stringify(draftArtifactForm.value.fill_workflow));
-      }
-      if (trazaRecorrido && draftArtifactForm.value.signature_workflow?.steps?.length) {
-        form.append("signature_workflow", JSON.stringify(draftArtifactForm.value.signature_workflow));
-      }
+      // La receta viaja SIEMPRE y entera (F36.P8.T11): un lado sin pasos viaja vacío, y con recorrido
+      // libre viajan vacíos los dos (D-54). Qué viaja lo decide `recetaQueViaja`, al crear y al editar.
+      const receta = recetaQueViaja(draftArtifactForm.value);
+      form.append("fill_workflow", JSON.stringify(receta.fill_workflow));
+      form.append("signature_workflow", JSON.stringify(receta.signature_workflow));
       if (draftArtifactForm.value.process_definition_id) {
         form.append("process_definition_id", String(draftArtifactForm.value.process_definition_id));
       }

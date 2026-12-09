@@ -38,9 +38,21 @@ export const INFRACCIONES = Object.freeze({
 
 // La regla, sin base: qué recorridos declaran los vínculos de la edición y qué pasos tiene.
 // Devuelve la infracción, o null si la edición se puede publicar.
+const clasesDeRecorrido = (recorridos = []) => ({
+  hayLibre: recorridos.some((recorrido) => String(recorrido) === "libre"),
+  hayFijo: !recorridos.length || recorridos.some((recorrido) => String(recorrido) !== "libre"),
+});
+
+// ¿Todos los vínculos piden recorrido libre? Es la mitad de la regla que no admite NINGÚN paso, y la
+// pregunta que hace el guardado de un borrador para saber si la edición tiene que quedarse sin pasos
+// (F36.P8.T11). Con vínculos de las dos clases no lo es: ahí la regla no elige.
+export const soloHayRecorridoLibre = (recorridos = []) => {
+  const { hayLibre, hayFijo } = clasesDeRecorrido(recorridos);
+  return hayLibre && !hayFijo;
+};
+
 export const infraccionDelRecorrido = ({ recorridos = [], tienePasosDeEntrega = false, tienePasosDeFirma = false } = {}) => {
-  const hayLibre = recorridos.some((recorrido) => String(recorrido) === "libre");
-  const hayFijo = !recorridos.length || recorridos.some((recorrido) => String(recorrido) !== "libre");
+  const { hayLibre, hayFijo } = clasesDeRecorrido(recorridos);
   if (hayLibre && hayFijo) return INFRACCIONES.RECORRIDOS_EN_CONFLICTO;
   if (hayLibre) return (tienePasosDeEntrega || tienePasosDeFirma) ? INFRACCIONES.SOBRAN_PASOS : null;
   return tienePasosDeEntrega ? null : INFRACCIONES.FALTA_PASO_DE_ENTREGA;
@@ -102,19 +114,30 @@ const SIN_LA_VIGENTE_QUE_SE_RETIRA = `
         AND NOT (pdv.status = 'active' AND pdv.id <> ?
                  AND pdv.linea_id = (SELECT activada.linea_id FROM process_definition_versions activada WHERE activada.id = ?))`;
 
-export const exigirRecorridoCoherenteAlPublicar = async (
-  connection,
-  edicionId,
-  { accion = "publicar", nombre = "", versionQueSeActiva = null } = {}
-) => {
+const recorridosDeLaEdicion = async (connection, edicionId, { versionQueSeActiva = null } = {}) => {
   const id = Number(edicionId);
   const version = Number(versionQueSeActiva) || null;
   const [vinculos] = await connection.query(
     version ? `${VINCULOS_DE_LA_EDICION}${SIN_LA_VIGENTE_QUE_SE_RETIRA}` : VINCULOS_DE_LA_EDICION,
     version ? [id, version, version] : [id]
   );
+  return vinculos.map((vinculo) => vinculo.recorrido);
+};
+
+// ¿Esta edición está enlazada sólo con recorrido libre? Lo pregunta el guardado de un BORRADOR
+// (F36.P8.T11): si lo está, la edición se guarda sin pasos de entrega ni de firma, que es lo único
+// que la regla le va a dejar publicar. Mira los mismos vínculos que la regla al publicar.
+export const laEdicionSoloTieneRecorridoLibre = async (connection, edicionId) =>
+  soloHayRecorridoLibre(await recorridosDeLaEdicion(connection, edicionId));
+
+export const exigirRecorridoCoherenteAlPublicar = async (
+  connection,
+  edicionId,
+  { accion = "publicar", nombre = "", versionQueSeActiva = null } = {}
+) => {
+  const id = Number(edicionId);
   const infraccion = infraccionDelRecorrido({
-    recorridos: vinculos.map((vinculo) => vinculo.recorrido),
+    recorridos: await recorridosDeLaEdicion(connection, id, { versionQueSeActiva }),
     tienePasosDeEntrega: await hayRecetaDeclarada(connection, id, "entrega"),
     tienePasosDeFirma: await hayRecetaDeclarada(connection, id, "firma"),
   });

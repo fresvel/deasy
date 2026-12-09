@@ -158,6 +158,9 @@
         </AdminSelectField>
         <p class="mt-1 m-0 text-xs text-muted">{{ ayudaDeRecorrido(draftArtifactForm) }}</p>
       </AdminFieldGroup>
+      <!-- Con recorrido libre las pestañas Entrega y Firmas no se enseñan: si la plantilla traía pasos,
+           se dice aquí que guardar los retira (F36.P8.T11). Una publicada no se guarda: no se avisa. -->
+      <p v-if="avisoDePasos" class="m-0 text-xs text-muted md:col-span-12">{{ avisoDePasos }}</p>
     </div>
 
     <!-- Pestaña: Formatos -->
@@ -514,7 +517,8 @@ import {
   emisionesPara,
   esProcesoPermanente,
   recorridoDe,
-  esRecorridoLibre
+  esRecorridoLibre,
+  avisoDePasosQueSeRetiran
 } from "@/modules/admin/services/ejesDelVinculo";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
@@ -714,6 +718,7 @@ const TAB_KEYS = ["general", "formatos", "entrega", "firmas"];
 // Al crear, el recorrido es el que se elige en General; al editar, el del vínculo desde el que se abrió
 // (si se abrió desde uno: ver `openDraftArtifactModal`).
 const recorridoLibre = computed(() => esRecorridoLibre(props.draftArtifactForm));
+const avisoDePasos = computed(() => (isReadOnly.value ? "" : avisoDePasosQueSeRetiran(props.draftArtifactForm)));
 const visibleTabKeys = computed(() =>
   (recorridoLibre.value ? TAB_KEYS.filter((key) => key !== "entrega" && key !== "firmas") : TAB_KEYS)
 );

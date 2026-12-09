@@ -225,6 +225,18 @@ Al activar, la versión vigente de la **misma línea** no cuenta: esa activació
 transacción, y una versión retirada no obliga. Las versiones de otras líneas sí cuentan, vigentes o
 en borrador.
 
+**Guardar un borrador declara su receta entera.** El guardado de una edición en borrador
+(`PUT /admin/sql/ediciones/draft/:id`) reescribe los dos lados —entrega y firma— con lo que trae la
+petición: el lado que no trae pasos queda sin pasos, también cuando no los trae ninguno. El editor
+envía siempre los dos, vacíos si hace falta, y así se quita el último paso de firma o de entrega.
+
+Si la edición está enlazada **sólo** con recorrido `libre`, se guarda sin pasos, traiga lo que traiga
+la petición: lo decide la misma regla, sobre los mismos vínculos. El formulario lo avisa antes con
+una línea («al guardar se retiran los N pasos que esta plantilla tiene»), y si la petición traía
+pasos la respuesta lo dice en su aviso. Con vínculos de las dos clases la regla no elige y se guarda
+lo que llega. Una edición publicada no se guarda: es inmutable, y sus pasos sólo cambian en una
+edición nueva.
+
 :::caution[El caso límite: la misma edición, fija en una versión y libre en otra]
 
 Los pasos cuelgan de la **edición** y el recorrido es del **vínculo**. Si la misma edición está
