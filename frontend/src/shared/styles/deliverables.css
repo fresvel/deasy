@@ -289,4 +289,37 @@
         @apply flex min-h-16 min-w-0 flex-col gap-3 rounded-xl p-2;
         background: var(--color-surface);
     }
+
+    /* EL PIE DE ACCIONES DEL DETALLE (F36.P5.T3): las acciones que no son la principal, como
+       botones-imagen (`AppBotonImagen`), en grupos separados por una raya: utilidades, revisión
+       (sólo quien revisa) y Reiniciar aparte, al final y con el tono de peligro. */
+    .deasy-pie-acciones {
+        @apply flex flex-wrap items-center gap-y-2;
+    }
+
+    .deasy-pie-acciones__grupo {
+        @apply flex items-center gap-1;
+    }
+
+    .deasy-pie-acciones__grupo + .deasy-pie-acciones__grupo {
+        @apply ml-3 border-l border-line pl-3;
+    }
+
+    /* Con el selector de hijo para ganar al margen de la regla de arriba, que tiene dos clases. */
+    .deasy-pie-acciones > .deasy-pie-acciones__grupo--aparte {
+        @apply ml-auto;
+    }
+
+    /* Reiniciar lleva el tono de peligro, cuyo fondo y tamaño están afinados para la papelera
+       (`buttons.css`: 20×16 px y gris). Aquí la imagen es el par de flechas en círculo: va a 32 px
+       como las demás del pie, y su naranja (`orange-500`, ~2,3:1 sobre `error-200`) pasa al rojo
+       oscuro que la papelera ya usa sobre ese fondo (`error-800`), para que se lea. */
+    .deasy-pie-acciones .deasy-btn-imagen--peligro .deasy-btn-imagen__imagen {
+        @apply h-8 w-8;
+        transform: none;
+    }
+
+    .deasy-pie-acciones .deasy-btn-imagen--peligro .deasy-ilus-orange-500 {
+        fill: var(--color-error-800);
+    }
 }

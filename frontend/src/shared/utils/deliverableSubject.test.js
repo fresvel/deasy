@@ -118,3 +118,13 @@ describe("buildDeliverableSubject", () => {
     expect(subject.taskEndDate).toBe("2026-12-20");
   });
 });
+
+// F36.P5.T3: el detalle ofrecía «Encargar» también abierto desde una bandeja, porque preguntaba por
+// `subject.bandeja` y el sujeto no la traía.
+describe("buildDeliverableSubject · la bandeja", () => {
+  it("lleva la bandeja que manda el servidor, o null si es del tablero", () => {
+    expect(buildDeliverableSubject({ id: 1, bandeja: "encargo" }).bandeja).toBe("encargo");
+    expect(buildDeliverableSubject({ id: 1, bandeja: null }).bandeja).toBeNull();
+    expect(buildDeliverableSubject({ id: 1 }).bandeja).toBeNull();
+  });
+});

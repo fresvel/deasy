@@ -62,6 +62,9 @@ export const buildDeliverableSubject = (payload = {}) => {
     actions: payload?.actions || documentPayload?.actions || {},
     // Recorrido libre que nadie ha trazado (F36.P8.T12): lo traza quien lo recibe al iniciarlo.
     recorridoPorTrazar: Boolean(payload?.recorrido_por_trazar || documentPayload?.recorrido_por_trazar),
+    // A qué bandeja lo manda el servidor (D-55), o null si es del tablero. Sin esta clave el detalle
+    // no sabía que venía de una bandeja y ofrecía «Encargar» también allí (F36.P5.T3).
+    bandeja: payload?.bandeja || documentPayload?.bandeja || null,
     workflow: payload?.workflow || documentPayload?.workflow || {},
     status: payload?.status || payload?.statusName || documentPayload?.status || documentPayload?.statusName || '',
     documentStatus: payload?.document_status || payload?.documentStatus || documentPayload?.document_status || documentPayload?.documentStatus || '',

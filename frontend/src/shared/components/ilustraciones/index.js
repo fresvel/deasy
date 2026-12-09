@@ -73,6 +73,7 @@ import IlusSignature from "./IlusSignature.vue";
 import IlusSms from "./IlusSms.vue";
 import IlusStart from "./IlusStart.vue";
 import IlusSurvey from "./IlusSurvey.vue";
+import IlusSynchronize from "./IlusSynchronize.vue";
 import IlusTemplate from "./IlusTemplate.vue";
 import IlusTimeline from "./IlusTimeline.vue";
 import IlusTodoList from "./IlusTodoList.vue";
@@ -203,6 +204,16 @@ const POR_CLAVE = {
      de un proceso permanente reutiliza «procesos». */
   "bandejas": IlusFluentInboxTray,
   "encargo": IlusFeedback,
+  /* EL PIE DE ACCIONES DEL DETALLE DE UN ENTREGABLE (F36.P5.T3). Las utilidades reutilizan las
+     claves de la tarjeta (chat, archivo-pdf, descargar, plantillas, encargo) y cambiar el archivo es
+     la flecha de subir de «soltar-archivo». Devolver es la flecha de deshacer (`undo`, la misma de
+     «restaurar»): el entregable vuelve a quien lo entregó. Rechazar es el círculo de prohibido de
+     «retirada» y de la firma que no vale. Reiniciar es el par de flechas en círculo naranja
+     (`synchronize`): empezar el recorrido otra vez; `refresh` es azul y se confundía con las
+     utilidades. */
+  "devolver": IlusUndo,
+  "rechazar": IlusCancel,
+  "reiniciar": IlusSynchronize,
 };
 
 /* En orden: gana la primera regla que case con el nombre de la tabla. */

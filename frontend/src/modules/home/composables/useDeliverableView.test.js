@@ -127,3 +127,24 @@ describe("useDeliverableView · devolver y rechazar los manda el servidor", () =
     expect(v.canRejectFillRequestForPayload({ id: 2 })).toBe(false);
   });
 });
+
+// F36.P5.T3: cambiar el archivo es de quien entrega; quien revisa aprueba, devuelve o rechaza.
+describe("useDeliverableView · cambiar el archivo", () => {
+  const entregable = (actions, pasoActual) => ({
+    id: 3,
+    working_file_path: "x/entrega.pdf",
+    actions: { can_upload_deliverable: true, ...actions },
+    workflow: {
+      paso_actual_entrega: pasoActual,
+      turnos_entrega: [{ step_order: pasoActual, assigned_person_id: 1, estado: "en_progreso", responded_at: null }],
+    },
+  });
+
+  it("quien entrega el paso 1 lo puede cambiar", () => {
+    expect(vista().shouldShowUploadDeliverable(entregable({ can_return: false }, 1))).toBe(true);
+  });
+
+  it("quien revisa en el paso 2 no, aunque tenga el turno", () => {
+    expect(vista().shouldShowUploadDeliverable(entregable({ can_return: true, can_reject: true }, 2))).toBe(false);
+  });
+});

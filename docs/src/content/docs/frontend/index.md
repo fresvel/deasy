@@ -190,9 +190,14 @@ una línea de datos (F36.P5.T2):
 - **«Qué te toca»**, lo primero de General: una frase y **una sola acción principal**, en este
   orden: Iniciar (si el turno es tuyo), Firmar, Enviar o Aprobar (con el archivo ya subido),
   Subir el archivo, o Ver el recorrido. Si no te toca nada, la frase dice quién lo tiene. Las demás
-  acciones (cambiar el archivo, Devolver, Rechazar, el chat, ver y descargar el PDF, la plantilla,
-  Encargar, Reiniciar, e Iniciar cuando el turno es de otra persona) van debajo, en «Otras
-  acciones». Devolver y Rechazar, y el rótulo Enviar o Aprobar, no los deduce la pantalla: los
+  acciones van debajo, en el pie de «Otras acciones» (F36.P5.T3), como botones-imagen
+  (`AppBotonImagen`, sin rótulo: lo dicen el `aria-label` y el `title`) en tres grupos separados
+  por una raya: **utilidades** (cambiar el archivo, el chat, ver y descargar el PDF, la plantilla,
+  Encargar), **revisión** (Devolver y Rechazar, sólo para quien revisa) y **Reiniciar**, aparte a
+  la derecha y con el tono de peligro. Iniciar, cuando el turno es de otra persona, va delante
+  como botón con texto. Cambiar el archivo es de quien entrega: quien revisa no lo ve, ni aquí ni
+  en la tarjeta. Encargar sólo sale en el detalle abierto desde el tablero, no desde una bandeja
+  (el sujeto lleva la `bandeja` que manda el servidor). Devolver y Rechazar, y el rótulo Enviar o Aprobar, no los deduce la pantalla: los
   lee de `actions.can_return` y `actions.can_reject`, que manda el servidor (D-56, ver
   [quién devuelve y quién rechaza](/modelo/flujo-de-entrega/#quién-devuelve-y-quién-rechaza)).
 

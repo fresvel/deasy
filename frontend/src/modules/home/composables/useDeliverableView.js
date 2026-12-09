@@ -259,6 +259,10 @@ export function useDeliverableView({
     return currentUserCanOperateFillStep(payload) || isFillRequestActionableByCurrentUser(request);
   };
 
+  /* CAMBIAR EL ARCHIVO ES DE QUIEN ENTREGA (F36.P5.T3): quien tiene el turno vigente de entrega y no
+     revisa. Quien revisa (`actions.can_return`, D-56) aprueba, devuelve o rechaza lo que le
+     entregaron; si hace falta otro archivo, lo devuelve. Antes le salía «Cambiar PDF» en el detalle
+     y en la tarjeta, porque bastaba con poder operar el paso. */
   const shouldShowUploadDeliverable = (payload) => {
     const subject = getDeliverableSubject(payload);
     const request = getCurrentFillWorkflowRequest(payload);
@@ -267,6 +271,7 @@ export function useDeliverableView({
       subject.actions?.can_upload_deliverable
       && !isSignaturePhaseDocumentStatus(payload)
       && currentUserCanOperateFillStep(payload)
+      && !isReviewFillRequestForPayload(payload)
       && hasDeliverableBeenStarted(payload)
       && ['pendiente', 'en_progreso', 'devuelto'].includes(code)
     );

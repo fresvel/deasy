@@ -292,7 +292,7 @@
         <template v-if="deliverableWorkspaceState.tab === 'summary'">
           <div v-if="deliverableWorkspaceSubject" class="flex flex-col gap-6">
             <!-- «QUÉ TE TOCA» (F36.P5.T2): una frase y UNA acción principal. El resto de acciones va
-                 debajo, en «Otras acciones», sin cambiar (su paso a imágenes es F36.P5.T3). -->
+                 debajo, en el pie de «Otras acciones», como botones-imagen (F36.P5.T3). -->
             <section class="deasy-card p-4" aria-labelledby="deliverable-te-toca-title">
               <h3 id="deliverable-te-toca-title" class="deasy-title deasy-title--section">Qué te toca</h3>
               <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
@@ -320,33 +320,37 @@
               <p class="m-0 mt-3 whitespace-pre-line border-t border-line pt-3 text-sm text-body">{{ getDeliverableSubject(deliverableWorkspaceSubject).instructions }}</p>
             </section>
 
-            <section class="deasy-card p-4">
-              <h3 class="deasy-title deasy-title--section">Otras acciones</h3>
-              <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <!-- EL PIE DE ACCIONES (F36.P5.T3): lo que no es la principal, como botones-imagen en tres
+                 grupos —utilidades; revisión, sólo para quien revisa (D-56); y Reiniciar aparte, con
+                 el tono de peligro—. Iniciar, cuando el turno no es tuyo, sigue como estaba. -->
+            <section class="deasy-card p-4" aria-labelledby="deliverable-otras-acciones-title">
+              <h3 id="deliverable-otras-acciones-title" class="deasy-title deasy-title--section">Otras acciones</h3>
+              <div class="deasy-pie-acciones mt-3 border-t border-line pt-3">
                 <!-- Iniciar, cuando el turno no es tuyo: la misma función que la principal. -->
-                <AppButton v-if="accionPrincipal !== 'iniciar' && shouldShowStartDeliverable(deliverableWorkspaceSubject)" variant="neutral-soft" :disabled="processingFillItemId === deliverableWorkspaceSubject.itemId || !canStartDeliverableAction(deliverableWorkspaceSubject)" @click="startDeliverableFlow(deliverableWorkspaceSubject)">
+                <AppButton v-if="accionPrincipal !== 'iniciar' && shouldShowStartDeliverable(deliverableWorkspaceSubject)" class="mr-3" variant="neutral-soft" :disabled="processingFillItemId === deliverableWorkspaceSubject.itemId || !canStartDeliverableAction(deliverableWorkspaceSubject)" @click="startDeliverableFlow(deliverableWorkspaceSubject)">
                   <span class="inline-flex items-center gap-2"><IconPlayerPlayFilled class="h-4 w-4" /> {{ processingFillItemId === deliverableWorkspaceSubject.itemId ? 'Iniciando...' : 'Iniciar' }}</span>
                 </AppButton>
-                <!-- Subir o cambiar el archivo, cuando la principal es enviarlo o aprobarlo. -->
-                <AppButton v-if="accionPrincipal !== 'subir' && shouldShowUploadDeliverable(deliverableWorkspaceSubject)" variant="neutral-soft" :disabled="!deliverableWorkspaceSubject.actions?.can_upload_deliverable || isUploadingDeliverable" @click="openDeliverableUploadModal(deliverableWorkspaceSubject)">
-                  <span class="inline-flex items-center gap-2"><IconUpload class="h-4 w-4" /> {{ getUploadActionLabel(deliverableWorkspaceSubject) }}</span>
-                </AppButton>
 
-                <!-- Revisión -->
-                <AppButton v-if="canReturnFillRequest" variant="warning-soft" :disabled="fillWorkflowSubmitting" @click="submitFillWorkflowAction('return')"><span class="inline-flex items-center gap-2"><IconArrowBackUp class="h-4 w-4" /> Devolver</span></AppButton>
-                <AppButton v-if="canRejectFillRequest" variant="danger-soft" :disabled="fillWorkflowSubmitting" @click="submitFillWorkflowAction('reject')"><span class="inline-flex items-center gap-2"><IconX class="h-4 w-4" /> Rechazar</span></AppButton>
+                <div class="deasy-pie-acciones__grupo" role="group" aria-label="Utilidades">
+                  <!-- Cambiar el archivo, cuando la principal es enviarlo: sólo quien entrega. -->
+                  <AppBotonImagen v-if="accionPrincipal !== 'subir' && shouldShowUploadDeliverable(deliverableWorkspaceSubject)" :imagen="ilustracionDe('soltar-archivo')" :label="getUploadActionLabel(deliverableWorkspaceSubject)" :disabled="!deliverableWorkspaceSubject.actions?.can_upload_deliverable || isUploadingDeliverable" @click="openDeliverableUploadModal(deliverableWorkspaceSubject)" />
+                  <AppBotonImagen :imagen="ilustracionDe('chat')" label="Abrir chat" :disabled="!deliverableWorkspaceSubject.actions?.can_open_process_chat" @click="handleDeliverableFutureAction('process_chat', deliverableWorkspaceSubject)" />
+                  <AppBotonImagen v-if="getDeliverableSubject(deliverableWorkspaceSubject).preloadFilePath" :imagen="ilustracionDe('archivo-pdf')" label="Ver PDF" @click="previewDeliverableFile(deliverableWorkspaceSubject)" />
+                  <AppBotonImagen v-if="getDeliverableSubject(deliverableWorkspaceSubject).preloadFilePath" :imagen="ilustracionDe('descargar')" label="Descargar" @click="downloadDeliverableFile(deliverableWorkspaceSubject)" />
+                  <AppBotonImagen v-if="shouldShowTemplateDownload(deliverableWorkspaceSubject)" :imagen="ilustracionDe('plantillas')" label="Descargar plantilla" :disabled="!deliverableWorkspaceSubject.actions?.can_download_template" @click="handleDeliverableFutureAction('download_template', deliverableWorkspaceSubject)" />
+                  <!-- «Encargar» desde una tarjeta del tablero (D-50, D-55): el mismo formulario que en
+                       «Bandejas», colgado de la tarea de esta tarjeta y enlazado a su entregable. -->
+                  <AppBotonImagen v-if="puedeEncargarDesdeLaTarjeta" :imagen="ilustracionDe('encargo')" label="Encargar" @click="encargarDesdeLaTarjeta" />
+                </div>
 
-                <!-- Utilidades -->
-                <AppButton variant="neutral-soft" :disabled="!deliverableWorkspaceSubject.actions?.can_open_process_chat" @click="handleDeliverableFutureAction('process_chat', deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconMessages class="h-4 w-4" /> Chat</span></AppButton>
-                <AppButton v-if="getDeliverableSubject(deliverableWorkspaceSubject).preloadFilePath" variant="neutral-soft" @click="previewDeliverableFile(deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconEye class="h-4 w-4" /> Ver PDF</span></AppButton>
-                <AppButton v-if="getDeliverableSubject(deliverableWorkspaceSubject).preloadFilePath" variant="neutral-soft" @click="downloadDeliverableFile(deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconDownload class="h-4 w-4" /> Descargar</span></AppButton>
-                <AppButton v-if="shouldShowTemplateDownload(deliverableWorkspaceSubject)" variant="neutral-soft" :disabled="!deliverableWorkspaceSubject.actions?.can_download_template" @click="handleDeliverableFutureAction('download_template', deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconFileDescription class="h-4 w-4" /> Plantilla</span></AppButton>
-                <!-- «Encargar» desde una tarjeta del tablero (D-50, D-55): el mismo formulario que en
-                     «Bandejas», colgado de la tarea de esta tarjeta y enlazado a su entregable. -->
-                <AppButton v-if="puedeEncargarDesdeLaTarjeta" variant="neutral-soft" @click="encargarDesdeLaTarjeta"><span class="inline-flex items-center gap-2"><IconSend class="h-4 w-4" /> Encargar</span></AppButton>
+                <div v-if="canReturnFillRequest || canRejectFillRequest" class="deasy-pie-acciones__grupo" role="group" aria-label="Revisión">
+                  <AppBotonImagen v-if="canReturnFillRequest" :imagen="ilustracionDe('devolver')" label="Devolver" :disabled="fillWorkflowSubmitting" @click="submitFillWorkflowAction('return')" />
+                  <AppBotonImagen v-if="canRejectFillRequest" :imagen="ilustracionDe('rechazar')" label="Rechazar" :disabled="fillWorkflowSubmitting" @click="submitFillWorkflowAction('reject')" />
+                </div>
 
-                <!-- Destructiva -->
-                <AppButton v-if="shouldShowResetWorkflow(deliverableWorkspaceSubject)" variant="danger-soft" :disabled="deliverableResetState.submitting" @click="openDeliverableResetModal(deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconMinus class="h-4 w-4" /> Reiniciar</span></AppButton>
+                <div v-if="shouldShowResetWorkflow(deliverableWorkspaceSubject)" class="deasy-pie-acciones__grupo deasy-pie-acciones__grupo--aparte" role="group" aria-label="Reiniciar">
+                  <AppBotonImagen :imagen="ilustracionDe('reiniciar')" label="Reiniciar" tono="peligro" :disabled="deliverableResetState.submitting" @click="openDeliverableResetModal(deliverableWorkspaceSubject)" />
+                </div>
               </div>
             </section>
           </div>
@@ -655,6 +659,7 @@ import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import AppNavCard from '@/shared/components/layout/AppNavCard.vue';
 import AppPanelesConPestana from '@/shared/components/layout/AppPanelesConPestana.vue';
 import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
+import AppBotonImagen from '@/shared/components/buttons/AppBotonImagen.vue';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables.vue';
 import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
@@ -683,7 +688,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconRoute, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconFileCheck, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconRoute, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -1644,7 +1649,9 @@ const handleHomeDossierUpdated = () => loadHomeDossier();
 
 // «ENCARGAR» DESDE EL DETALLE DE UNA TARJETA (D-50, D-55, F36.P4.T1). Sólo desde una tarjeta del
 // tablero —lo que el servidor no manda a ninguna bandeja—: lo que ya está en una bandeja es un
-// encargo o lo de un proceso permanente, y de ahí no cuelga otro.
+// encargo o lo de un proceso permanente, y de ahí no cuelga otro. Hasta F36.P5.T3 la pregunta no
+// tenía respuesta: el sujeto no traía `bandeja` (`buildDeliverableSubject` no la copiaba) y
+// «Encargar» salía en todas partes.
 const puedeEncargarDesdeLaTarjeta = computed(() => Boolean(deliverableWorkspaceSubject.value) && !deliverableWorkspaceSubject.value.bandeja);
 const encargarDesdeLaTarjeta = () => {
   const subject = deliverableWorkspaceSubject.value ? getDeliverableSubject(deliverableWorkspaceSubject.value) : null;
