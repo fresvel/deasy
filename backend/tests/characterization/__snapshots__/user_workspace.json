@@ -140,14 +140,69 @@
   "menu_usuario": {
     "status": 200,
     "body": {
-      "con_entregables": [
+      "bandejas": [
         {
-          "name": "Proceso por defecto",
-          "process_definition_id": "<normalized>",
+          "clave": "encargo",
+          "crear": [],
+          "definiciones": [
+            {
+              "nombre": "Proceso por defecto",
+              "process_definition_id": "<normalized>"
+            }
+          ],
+          "encargo": true,
+          "nombre": null,
           "process_id": "<normalized>",
-          "slug": "default"
+          "recibidos_pendientes": 0
+        },
+        {
+          "clave": "proceso-4",
+          "crear": [
+            {
+              "nombre": "Memorando",
+              "recorrido": "libre",
+              "source_task_id": "<normalized>",
+              "unit_id": "<normalized>",
+              "unit_label": "Carrera de Tecnologías de la Información",
+              "vinculo_id": "<normalized>"
+            }
+          ],
+          "definiciones": [
+            {
+              "nombre": "Memorando",
+              "process_definition_id": "<normalized>"
+            }
+          ],
+          "encargo": false,
+          "nombre": "Memorando",
+          "process_id": "<normalized>",
+          "recibidos_pendientes": 0
+        },
+        {
+          "clave": "proceso-5",
+          "crear": [
+            {
+              "nombre": "Oficio",
+              "recorrido": "libre",
+              "source_task_id": "<normalized>",
+              "unit_id": "<normalized>",
+              "unit_label": "Carrera de Tecnologías de la Información",
+              "vinculo_id": "<normalized>"
+            }
+          ],
+          "definiciones": [
+            {
+              "nombre": "Oficio",
+              "process_definition_id": "<normalized>"
+            }
+          ],
+          "encargo": false,
+          "nombre": "Oficio",
+          "process_id": "<normalized>",
+          "recibidos_pendientes": 0
         }
       ],
+      "con_entregables": [],
       "consolidated": [
         {
           "id": "<normalized>",
@@ -161,6 +216,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Docentes de Tecnologías de la Información",
               "name": "Informe de gestión docente",
+              "permanente": false,
               "process_definition_id": "<normalized>",
               "slug": "informe-gestion-docente",
               "unit_id": "<normalized>"
@@ -172,6 +228,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Memorando",
               "name": "Memorando",
+              "permanente": true,
               "process_definition_id": "<normalized>",
               "slug": "memorando",
               "unit_id": "<normalized>"
@@ -183,6 +240,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Oficio",
               "name": "Oficio",
+              "permanente": true,
               "process_definition_id": "<normalized>",
               "slug": "oficio",
               "unit_id": "<normalized>"
@@ -194,6 +252,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Proceso periódico de pruebas",
               "name": "Proceso periódico de pruebas",
+              "permanente": false,
               "process_definition_id": "<normalized>",
               "slug": "pruebas-periodico",
               "unit_id": "<normalized>"
@@ -205,6 +264,7 @@
               "linea_id": "<normalized>",
               "linea_nombre": "Proceso por defecto",
               "name": "Proceso por defecto",
+              "permanente": true,
               "process_definition_id": "<normalized>",
               "slug": "default",
               "unit_id": "<normalized>"
@@ -232,6 +292,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Docentes de Tecnologías de la Información",
                       "name": "Informe de gestión docente",
+                      "permanente": false,
                       "process_definition_id": "<normalized>",
                       "slug": "informe-gestion-docente",
                       "unit_id": "<normalized>"
@@ -243,6 +304,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Memorando",
                       "name": "Memorando",
+                      "permanente": true,
                       "process_definition_id": "<normalized>",
                       "slug": "memorando",
                       "unit_id": "<normalized>"
@@ -254,6 +316,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Oficio",
                       "name": "Oficio",
+                      "permanente": true,
                       "process_definition_id": "<normalized>",
                       "slug": "oficio",
                       "unit_id": "<normalized>"
@@ -265,6 +328,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Proceso periódico de pruebas",
                       "name": "Proceso periódico de pruebas",
+                      "permanente": false,
                       "process_definition_id": "<normalized>",
                       "slug": "pruebas-periodico",
                       "unit_id": "<normalized>"
@@ -276,6 +340,7 @@
                       "linea_id": "<normalized>",
                       "linea_nombre": "Proceso por defecto",
                       "name": "Proceso por defecto",
+                      "permanente": true,
                       "process_definition_id": "<normalized>",
                       "slug": "default",
                       "unit_id": "<normalized>"
@@ -306,6 +371,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Docentes de Tecnologías de la Información",
                   "name": "Informe de gestión docente",
+                  "permanente": false,
                   "process_definition_id": "<normalized>",
                   "slug": "informe-gestion-docente",
                   "unit_id": "<normalized>"
@@ -317,6 +383,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Memorando",
                   "name": "Memorando",
+                  "permanente": true,
                   "process_definition_id": "<normalized>",
                   "slug": "memorando",
                   "unit_id": "<normalized>"
@@ -328,6 +395,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Oficio",
                   "name": "Oficio",
+                  "permanente": true,
                   "process_definition_id": "<normalized>",
                   "slug": "oficio",
                   "unit_id": "<normalized>"
@@ -339,6 +407,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Proceso periódico de pruebas",
                   "name": "Proceso periódico de pruebas",
+                  "permanente": false,
                   "process_definition_id": "<normalized>",
                   "slug": "pruebas-periodico",
                   "unit_id": "<normalized>"
@@ -350,6 +419,7 @@
                   "linea_id": "<normalized>",
                   "linea_nombre": "Proceso por defecto",
                   "name": "Proceso por defecto",
+                  "permanente": true,
                   "process_definition_id": "<normalized>",
                   "slug": "default",
                   "unit_id": "<normalized>"
@@ -640,6 +710,7 @@
               "assigned_person_name": "Usuario Prueba",
               "attachment_count": 0,
               "attachments": [],
+              "bandeja": "encargo",
               "created_by_person_id": "<normalized>",
               "document": {
                 "actions": {
@@ -880,11 +951,14 @@
               ],
               "edicion_id": "<normalized>",
               "emision": "multiple",
+              "encargo_origen": "libre",
               "end_date": "<normalized>",
+              "espera_por_mi": true,
               "generador_id": "<normalized>",
               "has_template_file": false,
               "id": "<normalized>",
               "instructions": "Tarea ad-hoc determinista para golden-master.",
+              "lado": "enviado",
               "origin_kind": "user_added",
               "origin_unit_id": "<normalized>",
               "participation": {
