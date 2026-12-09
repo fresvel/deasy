@@ -2618,8 +2618,9 @@ const loadSignatureFlowState = async (payload) => {
     signatureFlowState.value.error = '';
     return true;
   } catch (error) {
-    // Un 403 no es un fallo: quien revisa la entrega ve el entregable pero no participa en su
-    // firma. La pestaña lo dice como «Sin acceso», con el motivo del servidor, y no como error.
+    // Un 403 no es un fallo, y desde F36.P5.T12 no debería verse desde aquí: el servidor deja leer
+    // el recorrido de firma a quien participa en el entregable, que es quien lo ve en el tablero.
+    // Si aun así llega, la pestaña lo dice como «Sin acceso», con el motivo del servidor.
     const sinAcceso = error?.response?.status === 403;
     signatureFlowState.value.sinAcceso = sinAcceso;
     signatureFlowState.value.error = resolveApiErrorMessage(

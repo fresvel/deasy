@@ -139,17 +139,25 @@ sus pasos, cada turno con el **nombre y el cargo** de quien firma, y en qué pas
 tiene cuenta. Hasta el 2026-12-01 bastaba, y cualquiera leía el recorrido de cualquier documento
 cambiando el número de la URL.
 
-Hoy lo ven tres clases de persona, y a las demás se les responde `403`:
+Hoy lo ven cuatro clases de persona, y a las demás se les responde `403`:
 
 | Quién | Cómo se sabe |
 |---|---|
-| Quien **participa** en el recorrido | Tiene un turno, o la receta lo resuelve como firmante de un paso que todavía no le llega |
+| Quien **participa** en el recorrido | Tiene un turno, o la receta lo resuelve como firmante de un paso que todavía no le llega, **aunque el recorrido de firma aún no se haya abierto** |
+| Quien **participa en el entregable** | Está en el conjunto de participantes que le pinta la tarjeta y le abre el detalle (`DeliverableAccessService`): por ejemplo, quien revisa la entrega |
 | Quien **responde del entregable** | Es su responsable o quien lo encargó; es el mismo criterio que deja descargar el PDF |
 | Quien **supervisa la ejecución** | Tiene `ejecucion.leer`, que hoy sólo tiene el Administrador |
 
+Mientras dura la entrega no hay recorrido de firma: quien lo consulta ve que aún no hay pasos de
+firma. Hasta el 2026-12-09 (F36.P5.T12) esa consulta daba `403` a quien revisaba la entrega y
+firmaba después, porque la regla sólo miraba los pasos del recorrido ya abierto. Como quien ve el
+entregable ve también su recorrido de firma, la pantalla no necesita saber de antemano si puede
+pedirlo.
+
 La regla es una sola función, `puedeVerElRecorrido`
-(`backend/services/documents/DocumentSignatureWorkflowService.js`), y decide sobre el recorrido ya
-leído: mira exactamente a las personas que la respuesta va a enseñar. Una versión que no existe
+(`backend/services/documents/DocumentSignatureWorkflowService.js`). Decide primero sobre el recorrido
+ya leído, y sólo si eso no basta pregunta si la persona participa en el entregable o si la receta la
+declara firmante. Una versión que no existe
 sigue respondiendo `200` con el recorrido vacío y el motivo «versión no encontrada», porque no hay
 nada que proteger.
 

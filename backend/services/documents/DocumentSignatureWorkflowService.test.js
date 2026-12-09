@@ -277,3 +277,16 @@ test("recorrido: una versión que no existe no tiene nada que proteger (contrato
   const snapshot = { readiness: { ok: false, reason: "document_version_not_found" }, pasos: [], turnos: [] };
   assert.equal(puedeVerElRecorrido({ snapshot, userId: 99, access: USUARIO }), true);
 });
+
+// F36.P5.T12: mientras dura la entrega no hay recorrido de firma y `pasos` sale vacío. Quien revisa
+// la entrega (participa en el entregable) o firmará después (la receta lo declara) lo ve igual.
+test("recorrido: sin abrir, lo ve quien participa en el entregable y quien la receta declara firmante", () => {
+  const sinAbrir = { readiness: { ok: false, context: {} }, pasos: [], turnos: [] };
+  assert.equal(puedeVerElRecorrido({ snapshot: sinAbrir, userId: 24, access: USUARIO }), false);
+  assert.equal(puedeVerElRecorrido({ snapshot: sinAbrir, userId: 24, access: USUARIO, participaEnElEntregable: true }), true);
+  assert.equal(puedeVerElRecorrido({ snapshot: sinAbrir, userId: 14, access: USUARIO, firmantesDeclarados: [14] }), true);
+  assert.equal(puedeVerElRecorrido({ snapshot: sinAbrir, userId: 99, access: USUARIO, firmantesDeclarados: [14] }), false,
+    "quien no participa ni firma sigue sin verlo");
+  assert.equal(puedeVerElRecorrido({ snapshot: sinAbrir, userId: 0, access: USUARIO, participaEnElEntregable: true }), false,
+    "sin usuario, nadie");
+});

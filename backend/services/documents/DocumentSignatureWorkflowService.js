@@ -22,6 +22,7 @@ import {
 import { resolverPasoCompleto } from "../admin/generation/assignees.js";
 import RbacService from "../auth/RbacService.js";
 import { forbidden } from "../../errors/HttpError.js";
+import { participaEnElEntregable } from "./DeliverableAccessService.js";
 
 let _rbacService = null;
 const rbacService = () => (_rbacService ??= new RbacService());
@@ -726,18 +727,30 @@ export const getSignatureFlowSnapshot = async ({
 //   · quien PARTICIPA en el recorrido: tiene un turno abierto (`turnos`) o la receta lo resuelve como
 //     firmante de un paso que aun no le llega (`pasos[].assignees`). Al segundo hay que ensenarle el
 //     recorrido ANTES de su turno: es lo que le dice cuando le toca.
+//   · quien PARTICIPA EN EL ENTREGABLE (`participaEnElEntregable`): el conjunto de
+//     `DeliverableAccessService`, el mismo que le pinta la tarjeta y le abre el detalle.
+//   · quien la RECETA DECLARA como firmante aunque el recorrido de firma aun no se haya abierto
+//     (`firmantesDeclarados`).
 //
-// Se decide SOBRE EL SNAPSHOT YA CONSTRUIDO, y no con una consulta aparte, para que la regla mire
-// exactamente las mismas personas que la respuesta va a ensenar.
+// ⚠️ LOS DOS ULTIMOS LLEGARON CON F36.P5.T12. Mientras dura la entrega no hay recorrido de firma y
+// `pasos` sale vacio, asi que solo quedaban el responsable y quien encargo: el coordinador que
+// revisa el informe en la entrega y lo firma despues abria «Recorrido» y recibia un 403 («No
+// participas...»). La pantalla le ensenaba el entregable --participa en el-- y le negaba su firma.
+// Ahora quien ve el entregable ve tambien su recorrido de firma, abierto o no; quien no lo ve,
+// sigue con 403.
 //
 // Una version que NO EXISTE se deja pasar: su snapshot sale vacio (`document_version_not_found`), no
 // hay recorrido que proteger y el contrato del 200 esta fijado en `zzzz_sign_batch`.
-export const puedeVerElRecorrido = ({ snapshot, userId, access }) => {
+export const puedeVerElRecorrido = ({
+  snapshot, userId, access, participaEnElEntregable = false, firmantesDeclarados = [],
+}) => {
   if (rbacService().can(access, "ejecucion", "leer")) return true;
   if (snapshot?.readiness?.reason === "document_version_not_found") return true;
 
   const uid = Number(userId || 0);
   if (!uid) return false;
+  if (participaEnElEntregable) return true;
+  if ((firmantesDeclarados || []).some((personId) => Number(personId) === uid)) return true;
 
   const context = snapshot?.readiness?.context;
   if (context && (
@@ -752,10 +765,35 @@ export const puedeVerElRecorrido = ({ snapshot, userId, access }) => {
     (paso?.assignees || []).some((personId) => Number(personId) === uid));
 };
 
+// Las personas que la receta de firma declara para este entregable, con el recorrido aun sin
+// abrir. Con el recorrido abierto ya las trae `snapshot.pasos`, y no se vuelve a resolver.
+const firmantesDeclaradosSinRecorrido = async (connection, snapshot) => {
+  const context = snapshot?.readiness?.context;
+  if (snapshot?.recorrido || !context?.task_item_id) return [];
+  const receta = await resolverReceta(connection, {
+    accion: "firma",
+    taskItemId: context.task_item_id,
+    edicionId: context.edicion_id,
+  });
+  if (!receta.pasos.length) return [];
+  const resuelto = await resolverPasosDeFirma(connection, receta.pasos, context);
+  return resuelto.steps.flatMap((paso) => paso.assignees || []);
+};
+
 // La puerta del endpoint: el snapshot, solo si quien lo pide puede verlo. 403 si no.
-export const leerRecorridoDeFirmaPara = async ({ documentVersionId, userId, access, connection }) => {
+export const leerRecorridoDeFirmaPara = async ({
+  documentVersionId, userId, access, connection = getPostgresPool(),
+}) => {
   const snapshot = await getSignatureFlowSnapshot({ connection, documentVersionId, userId });
-  if (!puedeVerElRecorrido({ snapshot, userId, access })) {
+  if (puedeVerElRecorrido({ snapshot, userId, access })) return snapshot;
+
+  // Solo si lo que ya trae el snapshot no basta se pregunta por el entregable y por la receta.
+  const taskItemId = snapshot?.readiness?.context?.task_item_id;
+  const participa = taskItemId
+    ? await participaEnElEntregable(connection, { taskItemId, personId: userId })
+    : false;
+  const firmantesDeclarados = participa ? [] : await firmantesDeclaradosSinRecorrido(connection, snapshot);
+  if (!puedeVerElRecorrido({ snapshot, userId, access, participaEnElEntregable: participa, firmantesDeclarados })) {
     throw forbidden("No participas en el recorrido de este documento.");
   }
   return snapshot;

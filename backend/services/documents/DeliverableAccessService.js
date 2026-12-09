@@ -329,12 +329,24 @@ export const accessSubqueryCorrelated = (outerAlias, level = ACCESS_LEVELS.ENTRE
   buildAccessQuery(scopeByCorrelatedItem(outerAlias), sourcesForLevel(level));
 
 // ⚠️ Aquí vivieron `listDeliverableParticipants` y `isDeliverableParticipant`, y se retiraron
-// el mismo día que nacieron (2026-08-22). No sobraban por error de diseño: sobran porque al
-// cablear los guards la comprobación subió al ÚNICO sitio por el que pasan todos —el gate que
-// devuelve 404— y abajo dejó de haber nada que preguntar. Un booleano por entregable no tiene
-// hoy ningún llamador, y este repositorio borra lo que no se ve.
+// el mismo día que nacieron (2026-08-22): al cablear los guards la comprobación subió al gate que
+// devuelve 404 y abajo dejó de haber nada que preguntar.
 //
-// Si vuelve a hacer falta, son cuatro líneas sobre `accessSubqueryForTaskItem`.
+// El booleano volvió con F36.P5.T12 (2026-12-09), con un llamador: el recorrido de firma
+// (`leerRecorridoDeFirmaPara`). Quien participa en el entregable ve su recorrido de firma aunque aún
+// no se haya abierto, y la pregunta es ésta misma, no una cuarta lista de participantes.
+export const participaEnElEntregable = async (connection, { taskItemId, personId }) => {
+  if (!Number(taskItemId) || !Number(personId)) return false;
+  const conn = connection || getPostgresPool();
+  const [rows] = await conn.query(
+    `SELECT 1 AS participa
+     FROM (${accessSubqueryForTaskItem()}) participantes
+     WHERE participantes.person_id = ?
+     LIMIT 1`,
+    [Number(taskItemId), Number(personId)]
+  );
+  return Boolean(rows?.length);
+};
 
 /** Sólo para pruebas y para depurar: la consulta que se va a ejecutar. */
 export const __buildAccessQuery = buildAccessQuery;

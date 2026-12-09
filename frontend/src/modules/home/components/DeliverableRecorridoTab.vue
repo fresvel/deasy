@@ -70,8 +70,9 @@
       Este entregable todavía no tiene una secuencia de pasos visible.
     </AppEmpty>
 
-    <!-- La parte de la firma: sin acceso, cargando o sin pasos todavía. Quien revisa la entrega y no
-         participa en la firma ve «Sin acceso» aquí, no un error (F36.P5.T5). -->
+    <!-- La parte de la firma: sin acceso, cargando o sin pasos todavía. Quien participa en el
+         entregable lee su recorrido de firma aunque aún no se haya abierto (F36.P5.T12); un 403, si
+         llegara, se dice como «Sin acceso», no como error (F36.P5.T5). -->
     <template v-if="mostrarFirmas">
       <AppEmpty v-if="signatureFlowState.loading">
         Consultando la secuencia de firmas...
