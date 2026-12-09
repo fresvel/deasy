@@ -1,0 +1,9 @@
+id: F38
+titulo: 'Los nombres del modelo: formatos, archivos, versión, ediciones de proceso,
+  origen y propiedad (D-20)'
+ciclo: incremental
+abierto: '2026-12-09'
+fases:
+  P1:
+    titulo: Renombrar sin cambiar el comportamiento
+    etapa: cambio
