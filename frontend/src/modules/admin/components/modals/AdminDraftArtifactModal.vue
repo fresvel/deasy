@@ -114,13 +114,13 @@
       </AdminFieldGroup>
       <!-- El vínculo a proceso se gestiona DESDE el proceso: no se muestra si viene por contexto ni al editar
            (el link se conserva). Solo aparecería en un alta standalone (hoy deshabilitada). -->
-      <AdminFieldGroup v-if="!hasPreselectedProcess && !draftArtifactEditId" label="Configuración destino" :label-for="fieldId('process-definition-id')" group-class="md:col-span-12">
+      <AdminFieldGroup v-if="!hasPreselectedProcess && !draftArtifactEditId" label="Configuración destino" :label-for="fieldId('edicion-de-proceso-id')" group-class="md:col-span-12">
         <template #labelSuffix>
           <AppInfoTip>La plantilla quedará vinculada a esta configuración de proceso (o 'default' para tareas libres). ¿No existe? Créala con el wizard guiado.</AppInfoTip>
         </template>
         <div class="flex gap-2">
           <AdminSelectField
-            :id="fieldId('process-definition-id')"
+            :id="fieldId('edicion-de-proceso-id')"
             class="flex-1"
             :model-value="draftArtifactForm.edicion_de_proceso_id"
             @update:model-value="updateField('edicion_de_proceso_id', $event)"
