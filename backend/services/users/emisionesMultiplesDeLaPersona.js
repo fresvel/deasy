@@ -9,6 +9,7 @@
 // Es la hermana periódica de `crear` en una bandeja (`bandejasDeLaPersona.js`), con el mismo
 // criterio de quién puede: sólo donde el menú dice que la línea alcanza a un puesto de la persona en
 // la unidad de la tarea. Lo permanente no entra: tiene su bandeja (D-55).
+import { claveDeAlcance, dondeLaLineaAlcanza, procesosDelMenu as procesosDe } from "./alcanceDeLaPersona.js";
 import { getEmisionesMultiplesPeriodicas } from "./UserWorkspaceRepository.js";
 
 const fecha = (valor) => {
@@ -25,13 +26,9 @@ const fecha = (valor) => {
  * @param {Array} datos.emisiones        filas de `getEmisionesMultiplesPeriodicas`
  */
 export const armarEmisionesMultiples = ({ procesosDelMenu = [], emisiones = [] }) => {
-  const alcanzados = new Set(
-    procesosDelMenu
-      .filter((proceso) => !proceso.permanente && proceso.access_source === "process")
-      .map((proceso) => `${Number(proceso.process_definition_id)}:${Number(proceso.unit_id)}`)
-  );
+  const alcanzados = dondeLaLineaAlcanza(procesosDelMenu.filter((proceso) => !proceso.permanente));
   return emisiones
-    .filter((fila) => alcanzados.has(`${Number(fila.process_definition_id)}:${Number(fila.unit_id)}`))
+    .filter((fila) => alcanzados.has(claveDeAlcance(fila.process_definition_id, fila.unit_id)))
     .map((fila) => ({
       source_task_id: Number(fila.source_task_id),
       vinculo_id: Number(fila.vinculo_id),
@@ -50,7 +47,7 @@ export const armarEmisionesMultiples = ({ procesosDelMenu = [], emisiones = [] }
 
 /** `units` es la proyección del menú (unidad › cargo › proceso), como en `buildBandejas`. */
 export const buildEmisionesMultiples = async (pool, personId, { units = [] } = {}) => {
-  const procesosDelMenu = units.flatMap((unit) => (unit.cargos || []).flatMap((cargo) => cargo.processes || []));
+  const procesosDelMenu = procesosDe(units);
   const hayPeriodicos = procesosDelMenu.some((proceso) => !proceso.permanente && proceso.access_source === "process");
   const emisiones = hayPeriodicos ? await getEmisionesMultiplesPeriodicas(pool, personId) : [];
   return armarEmisionesMultiples({ procesosDelMenu, emisiones });

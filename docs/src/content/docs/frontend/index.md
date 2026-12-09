@@ -166,7 +166,9 @@ tarjeta de siempre, con la marca y «n de m», y la acción sigue a la vista.
 (`recorrido: 'fijo'`): pide sólo una **etiqueta** para distinguir la entrega —el nombre del
 docente—. No se elige plantilla, destinatario ni recorrido, y las fechas son las de la tarea. Lo
 crea `crearOtraEntrega` (`services/tasks/GeneralTaskService.js`, `POST /users/:id/general-tasks` con
-`source_task_id` y `vinculo_id`), y el entregable nace en «Por iniciar», de quien lo crea.
+`source_task_id` y `vinculo_id`), y el entregable nace en «Por iniciar», de quien lo crea. El
+servidor aplica al crear la misma regla con la que el menú decide a quién ofrecerla: a quien la
+línea no le reparte la obligación le responde 403.
 
 En la portada de `/home`, las obligaciones que aún no tienen ninguna entrega salen como
 «Obligaciones sin entregas», con su cifra, y llevan al tablero: «Entregas pendientes» no las puede

@@ -302,6 +302,14 @@ Si el `vinculo_id` es de **recorrido fijo**, lo que se pide no es un encargo sin
 esa obligación (D-48): exige la tarea de origen, no pide recorrido ni destinatario, hereda las
 fechas de la tarea y el entregable es de quien lo crea. Un vínculo de emisión única se rechaza.
 
+Sólo la agrega quien tiene la obligación: la persona a cuyo puesto en la unidad de la tarea la línea
+le reparte el proceso. A cualquier otra el servidor le responde **403** («Esta obligación no te
+corresponde…»), aunque tenga un puesto en esa misma unidad. Es la regla con la que el menú decide a
+quién ofrecerla —en el tablero y en «Nuevo: …» de una bandeja—, y está escrita una
+vez (`backend/services/users/alcanceDeLaPersona.js`); el servidor la pregunta con
+`laLineaLeReparte` de `UserMenuService.js`. Un encargo no la pasa: lo pide cualquiera con un puesto
+en la unidad de la tarea.
+
 ### Mis plantillas: descargar, renombrar, retirar y restaurar
 
 Lo que una persona hace después con sus plantillas está en **«Mis plantillas»**, `/home/plantillas`,

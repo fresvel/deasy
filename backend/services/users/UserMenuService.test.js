@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildUserMenu } from "./UserMenuService.js";
+import { buildUserMenu, laLineaLeReparte } from "./UserMenuService.js";
 
 // El servicio solo lee: se le puede dar un pool falso que despacha por el SQL que recibe.
 // El orden de las comprobaciones importa — la consulta operativa lleva dentro subconsultas
@@ -387,4 +387,29 @@ test("emisiones_multiples: la obligación periódica que la línea reparte al pu
   });
   const menu = await buildUserMenu(pool, 7);
   assert.deepEqual(menu.emisiones_multiples.map((una) => [una.source_task_id, una.vinculo_id, una.entregas]), [[26, 2, 0]]);
+});
+
+// F36.P2.T5: lo que el servidor pregunta antes de aceptar una entrega más de una obligación. Es el
+// mismo menú con la misma pregunta que `emisiones_multiples`, así que tienen que coincidir.
+test("laLineaLeReparte: sí a quien la línea reparte la configuración en esa unidad, y a nadie más", async () => {
+  const coordinador = makePool({
+    positions: [position({ cargo_id: 21, cargo_name: "Coordinador" })],
+    rules: [rule({ linea_cargo_id: 21 })],
+  });
+  assert.equal(await laLineaLeReparte(coordinador, 7, { definitionId: 700, unitId: 100 }), true);
+  assert.equal(await laLineaLeReparte(coordinador, 7, { definitionId: 700, unitId: 101 }), false, "en otra unidad, no");
+  assert.equal(await laLineaLeReparte(coordinador, 7, { definitionId: 701, unitId: 100 }), false, "otra configuración, no");
+
+  // El docente tiene un puesto en la misma unidad, pero la línea es del cargo del coordinador.
+  const docente = makePool({ positions: [position()], rules: [rule({ linea_cargo_id: 21 })] });
+  assert.equal(await laLineaLeReparte(docente, 8, { definitionId: 700, unitId: 100 }), false);
+
+  // Llegar al proceso por un turno abierto no da la obligación.
+  const porTurno = makePool({
+    positions: [position()],
+    operational: [operationalRow({ process_definition_id: 700, source_position_id: 10, source_unit_id: 100 })],
+  });
+  assert.equal(await laLineaLeReparte(porTurno, 8, { definitionId: 700, unitId: 100 }), false);
+
+  assert.equal(await laLineaLeReparte(makePool(), 9, { definitionId: 700, unitId: 100 }), false, "sin puesto, no");
 });

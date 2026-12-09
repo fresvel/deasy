@@ -26,6 +26,8 @@
 // vínculo de esa obligación; lo que la distingue es el `recorrido` del vínculo, un dato declarado.
 //
 // Los errores de negocio se lanzan como `Error` a secas: el controller los traduce todos a 400.
+// Los que llevan `statusCode` salen con ése: 403 a quien pide otra entrega de una obligación que la
+// línea no le reparte (F36.P2.T5).
 
 import {
   ensureDocumentForTaskItem,
@@ -38,6 +40,7 @@ import {
   registrarPlantillaPersonal,
   subirPlantillaPersonal,
 } from "../admin/templates/plantillaPersonal.js";
+import { laLineaLeReparte } from "../users/UserMenuService.js";
 
 const GENERAL_PROCESS_SLUG = "default";
 
@@ -499,10 +502,25 @@ const encargar = async (connection, { authenticatedUserId, input, ancla, papel }
  * destinatario, papel ni recorrido —son los del vínculo, que trazó quien configura—, no traza
  * flujo de runtime y hereda las fechas de la tarea de la obligación. El entregable es de quien lo
  * crea.
+ *
+ * SÓLO LA AGREGA QUIEN TIENE LA OBLIGACIÓN (F36.P2.T5): aquel a cuyo puesto en la unidad de la
+ * tarea la línea le reparte el proceso. Es la regla con la que la pantalla decide a quién ofrecerla
+ * (`emisiones_multiples` y `crear` de una bandeja, en el menú), preguntada con su misma función.
+ * Tener un puesto en la unidad —lo que exige el ancla— no basta: los docentes de la carrera lo
+ * tienen y el requerimiento es del coordinador.
  */
-const crearOtraEntrega = async (connection, { authenticatedUserId, input, ancla, papel }) => {
+const crearOtraEntrega = async (connection, { authenticatedUserId, input, ancla, papel, leReparte }) => {
   if (ancla.tareaNueva) {
     throw new Error("Otra entrega de una obligación se agrega en la tarea de esa obligación.");
+  }
+  const leToca = await leReparte(connection, authenticatedUserId, {
+    definitionId: ancla.definitionId,
+    unitId: ancla.unitId,
+  });
+  if (!leToca) {
+    const error = new Error("Esta obligación no te corresponde: sólo agrega una entrega quien la tiene a su cargo.");
+    error.statusCode = 403;
+    throw error;
   }
   const taskItemId = await insertarEntregable(connection, {
     taskId: ancla.taskId,
@@ -539,14 +557,19 @@ const crearOtraEntrega = async (connection, { authenticatedUserId, input, ancla,
  *
  * Posee la transacción entera: abre la conexión, la revierte ante cualquier error y la libera
  * siempre. Relanza el error tal cual y el controller decide el código HTTP: 400 por defecto, o el
- * `statusCode` que traiga el error.
+ * `statusCode` que traiga el error (403 si la obligación no es de quien pide la entrega).
  *
  * OJO con el fallo al ADQUIRIR la conexión. Antes del corte, `getConnection()` se hacía en el
  * controller FUERA de su `try`, así que ese fallo llegaba a Express como 500. Al mover la conexión
  * aquí dentro pasaría a caer en el `catch` del controller y saldría como 400 — un fallo de
  * infraestructura disfrazado de culpa del cliente. Se le marca `statusCode` para conservar el 500.
  */
-export const createGeneralTaskForUser = async (pool, { authenticatedUserId, input, plantillaFile = null }) => {
+export const createGeneralTaskForUser = async (pool, {
+  authenticatedUserId, input, plantillaFile = null,
+  // Quién tiene la obligación lo dice el menú. Es un parámetro sólo para que las pruebas de este
+  // módulo no tengan que montar el menú entero.
+  leReparte = laLineaLeReparte,
+}) => {
   // EL ARCHIVO SE SUBE ANTES de pedir la conexión, y fuera de la transacción: el almacén no se
   // deshace con un `ROLLBACK`. Hasta que la transacción confirme, lo subido no lo nombra ninguna
   // fila —nadie lo puede usar—, y si no confirma se retira en el `catch` de abajo.
@@ -568,7 +591,7 @@ export const createGeneralTaskForUser = async (pool, { authenticatedUserId, inpu
     const ancla = await resolverAncla(connection, { authenticatedUserId, input });
     const papel = await resolverPapel(connection, { authenticatedUserId, input, ancla, plantillaSubida });
     const payload = papel.recorrido === "fijo"
-      ? await crearOtraEntrega(connection, { authenticatedUserId, input, ancla, papel })
+      ? await crearOtraEntrega(connection, { authenticatedUserId, input, ancla, papel, leReparte })
       : await encargar(connection, { authenticatedUserId, input, ancla, papel });
 
     await connection.commit();

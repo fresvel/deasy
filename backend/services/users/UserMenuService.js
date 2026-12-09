@@ -16,6 +16,7 @@
 
 import HttpError from "../../errors/HttpError.js";
 import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
+import { claveDeAlcance, dondeLaLineaAlcanza, procesosDelMenu } from "./alcanceDeLaPersona.js";
 import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { getEntregablesParaBandejas, getUserAccessibleTasksForDefinition } from "./UserWorkspaceRepository.js";
 import { buildBandejas, configuracionesDelTablero, getProcesoDeEncargosId } from "./bandejasDeLaPersona.js";
@@ -586,28 +587,11 @@ const procesosConEntregablesQueSeAbren = async (pool, userId, destino) => {
   return candidatos.filter((_, indice) => abren[indice]);
 };
 
-export const buildUserMenu = async (pool, userId) => {
-  await assertOrgRelationTypeExists(pool);
-
-  const positions = await getUserPositions(pool, userId);
-  // `con_entregables` NO depende de tener puesto (D-44, F36.P4.T3): quien recibe un encargo sin
-  // tener cargo figura en el y su panel abre. Hasta entonces la forma corta lo devolvia vacio y el
-  // tablero de «Mis procesos» no cargaba nada para esa persona.
-  // UNA SOLA LECTURA de los entregables de la persona, y un solo reparto (`destinoDelEntregable`):
-  // lo que es del tablero alimenta `con_entregables` y lo demás, las bandejas (D-55, F36.P3.T3).
-  const destino = {
-    entregables: await getEntregablesParaBandejas(pool, userId),
-    procesoDeEncargosId: await getProcesoDeEncargosId(pool),
-  };
-  const conEntregables = await procesosConEntregablesQueSeAbren(pool, userId, destino);
-  if (!positions.length) {
-    // Tampoco las bandejas dependen de tener puesto: quien recibe un encargo sin cargo lo ve en
-    // «Recibidos» de la bandeja «Encargo» (D-55, F36.P3.T7).
-    const bandejas = await buildBandejas(pool, userId, { units: [], ...destino });
-    // Sin puesto no hay obligación que emitir: la emisión múltiple llega por el cargo (D-48).
-    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas, emisiones_multiples: [] };
-  }
-
+/**
+ * El menú que dan los puestos: lo que una línea les reparte (pasada 1) y aquello a lo que la
+ * persona llega por un turno abierto (pasada 2), ya proyectado.
+ */
+const menuDeLosPuestos = async (pool, userId, positions) => {
   const indexes = seedMenuIndexes(positions);
 
   const processRuleRows = await getProcessTargetRuleRows(pool);
@@ -631,7 +615,45 @@ export const buildUserMenu = async (pool, userId) => {
     seenByCargo,
   });
 
-  const { units, unitGroups, consolidated } = projectMenu(indexes);
+  return projectMenu(indexes);
+};
+
+/**
+ * ¿LA LÍNEA LE REPARTE ESTA CONFIGURACIÓN A LA PERSONA EN ESTA UNIDAD? Lo que el servidor pregunta
+ * antes de aceptar una entrega más de una obligación (F36.P2.T5). No es otra regla: arma el mismo
+ * menú que `buildUserMenu` y le hace la misma pregunta que las pantallas (`dondeLaLineaAlcanza`),
+ * así que lo que la pantalla no ofrece, el servidor no lo acepta. Sin puesto, no.
+ */
+export const laLineaLeReparte = async (pool, personId, { definitionId, unitId }) => {
+  const positions = await getUserPositions(pool, personId);
+  if (!positions.length) return false;
+  const { units } = await menuDeLosPuestos(pool, personId, positions);
+  return dondeLaLineaAlcanza(procesosDelMenu(units)).has(claveDeAlcance(definitionId, unitId));
+};
+
+export const buildUserMenu = async (pool, userId) => {
+  await assertOrgRelationTypeExists(pool);
+
+  const positions = await getUserPositions(pool, userId);
+  // `con_entregables` NO depende de tener puesto (D-44, F36.P4.T3): quien recibe un encargo sin
+  // tener cargo figura en el y su panel abre. Hasta entonces la forma corta lo devolvia vacio y el
+  // tablero de «Mis procesos» no cargaba nada para esa persona.
+  // UNA SOLA LECTURA de los entregables de la persona, y un solo reparto (`destinoDelEntregable`):
+  // lo que es del tablero alimenta `con_entregables` y lo demás, las bandejas (D-55, F36.P3.T3).
+  const destino = {
+    entregables: await getEntregablesParaBandejas(pool, userId),
+    procesoDeEncargosId: await getProcesoDeEncargosId(pool),
+  };
+  const conEntregables = await procesosConEntregablesQueSeAbren(pool, userId, destino);
+  if (!positions.length) {
+    // Tampoco las bandejas dependen de tener puesto: quien recibe un encargo sin cargo lo ve en
+    // «Recibidos» de la bandeja «Encargo» (D-55, F36.P3.T7).
+    const bandejas = await buildBandejas(pool, userId, { units: [], ...destino });
+    // Sin puesto no hay obligación que emitir: la emisión múltiple llega por el cargo (D-48).
+    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas, emisiones_multiples: [] };
+  }
+
+  const { units, unitGroups, consolidated } = await menuDeLosPuestos(pool, userId, positions);
 
   // «BANDEJAS» (/home/bandejas, D-55): lo que la persona inicia cuando quiere. Sale del mismo menu
   // porque parte de lo que el menu ya sabe —que procesos permanentes alcanzan a sus puestos—.

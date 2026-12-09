@@ -246,3 +246,34 @@ test("otra entrega · el coordinador agrega un requerimiento más: recorrido fij
     "🔴 la otra entrega de una obligación salió del tablero o pasó por encargo"
   );
 });
+
+// F36.P2.T5: la obligación es de quien la línea se la reparte. El docente de la tarjeta del informe
+// tiene un puesto en la misma unidad —lo único que el servidor exigía— y recibió 200 con un
+// entregable creado (medido el 2026-12-09). Es la regla con la que el menú decide a quién ofrecerla.
+test("otra entrega · a quien la línea no le reparte la obligación el servidor le responde 403 y no crea nada", async () => {
+  assert.ok(estado.requerimiento && estado.informe, "depende del primer paso");
+  const { taskId, vinculoId } = estado.requerimiento;
+  const { personId, email } = estado.informe;
+  const token = await sesionDe(email);
+
+  const menu = await get(`/users/${personId}/menu`, { token });
+  assert.deepEqual(menu.body?.emisiones_multiples, [], "la pantalla no le ofrece la obligación al docente");
+
+  const [antes] = await query("SELECT COUNT(*)::int AS n FROM task_items WHERE task_id = $1 AND vinculo_id = $2", [taskId, vinculoId]);
+  const res = await post(`/users/${personId}/general-tasks`, {
+    token,
+    body: { title: "zz char requerimiento — de quien no le toca", source_task_id: taskId, vinculo_id: vinculoId },
+  });
+  assert.equal(res.status, 403, `🔴 el servidor aceptó la entrega de quien no tiene la obligación: ${JSON.stringify(res.body)}`);
+  assert.match(String(res.body?.message), /no te corresponde/);
+  const [despues] = await query("SELECT COUNT(*)::int AS n FROM task_items WHERE task_id = $1 AND vinculo_id = $2", [taskId, vinculoId]);
+  assert.equal(despues.n, antes.n, "no se creó ningún entregable");
+
+  // Y a quien sí se la reparte, el menú se la ofrece: las dos respuestas salen de la misma regla.
+  const delCoordinador = await get(`/users/${estado.recibeId}/menu`, { token: await sesionDe(RECIBE) });
+  assert.ok(
+    (delCoordinador.body?.emisiones_multiples || []).some((una) =>
+      Number(una.source_task_id) === taskId && Number(una.vinculo_id) === vinculoId),
+    "el menú del coordinador ofrece la obligación que el servidor le acepta"
+  );
+});

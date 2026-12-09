@@ -10,6 +10,7 @@
 // A QUÉ BANDEJA VA CADA ENTREGABLE NO SE DECIDE AQUÍ: lo decide `destinoDelEntregable`, la misma
 // función que marca cada entregable del panel. Aquí sólo se agrupa.
 import { getActiveGeneralDefinition, getProcessOfDefinition } from "../tasks/GeneralTaskService.js";
+import { claveDeAlcance, dondeLaLineaAlcanza, procesosDelMenu as procesosDe } from "./alcanceDeLaPersona.js";
 import {
   BANDEJA_DE_ENCARGOS,
   LADOS,
@@ -72,9 +73,9 @@ export const armarBandejas = ({ entregables = [], procesosDelMenu = [], emisione
   const deEncargos = nueva({ clave: BANDEJA_DE_ENCARGOS, encargo: true });
 
   // Lo que el menú reparte: los permanentes que alcanzan a un puesto de la persona.
-  const alcanzados = new Set();
-  procesosDelMenu.filter((proceso) => proceso.permanente).forEach((proceso) => {
-    if (proceso.access_source === "process") alcanzados.add(`${Number(proceso.process_definition_id)}:${Number(proceso.unit_id)}`);
+  const permanentes = procesosDelMenu.filter((proceso) => proceso.permanente);
+  const alcanzados = dondeLaLineaAlcanza(permanentes);
+  permanentes.forEach((proceso) => {
     if (esElDeEncargos(proceso.id)) return;
     anotarDefinicion(bandejaDeProceso(proceso.id, proceso.name), proceso.process_definition_id, proceso.name);
   });
@@ -91,7 +92,7 @@ export const armarBandejas = ({ entregables = [], procesosDelMenu = [], emisione
   // Lo que puede emitir: sólo donde el menú dice que la línea alcanza a su puesto en esa unidad.
   emisiones.forEach((fila) => {
     if (esElDeEncargos(fila.process_id)) return;
-    if (!alcanzados.has(`${Number(fila.process_definition_id)}:${Number(fila.unit_id)}`)) return;
+    if (!alcanzados.has(claveDeAlcance(fila.process_definition_id, fila.unit_id))) return;
     const bandeja = porClave.get(claveDeBandejaDeProceso(fila.process_id));
     if (!bandeja) return;
     bandeja.crear.push({
@@ -137,7 +138,7 @@ export const configuracionesDelTablero = ({ entregables = [], procesoDeEncargosI
  * proceso de los encargos los lee el menú una vez y los comparte con `con_entregables`.
  */
 export const buildBandejas = async (pool, personId, { units = [], entregables = [], procesoDeEncargosId = null } = {}) => {
-  const procesosDelMenu = units.flatMap((unit) => (unit.cargos || []).flatMap((cargo) => cargo.processes || []));
+  const procesosDelMenu = procesosDe(units);
   const emisiones = procesosDelMenu.some((proceso) => proceso.permanente)
     ? await getEmisionesPosiblesEnPermanentes(pool, personId)
     : [];

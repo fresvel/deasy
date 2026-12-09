@@ -538,17 +538,58 @@ test("colgado de una tarea, un encargo sin flujo se rechaza igual que el libre",
 // D-48: la otra entrega de una obligación de emisión múltiple y recorrido fijo NO es un encargo.
 test("otra entrega de recorrido fijo no pide flujo y hereda las fechas de la tarea", async () => {
   const inserciones = [];
+  const preguntas = [];
   const vinculo = { id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", process_definition_id: 42 };
   await assert.rejects(
     () => createGeneralTaskForUser(makePool(conexionDesdeUnaTarea({ vinculo, inserciones })), {
       authenticatedUserId: 7,
       input: parseGeneralTaskInput({ title: "Requerimiento — Pérez", source_task_id: 3, vinculo_id: 44, start_date: "2026-12-10" }),
+      leReparte: async (_conexion, personId, donde) => { preguntas.push([personId, donde]); return true; },
     }),
     /corte de la prueba/
   );
   assert.deepEqual(inserciones, [[
     3, 44, null, "Requerimiento — Pérez", null, 999, 7, null, 100, 55, 7, "2026-09-01", "2027-01-31",
   ]]);
+  assert.deepEqual(preguntas, [[7, { definitionId: 42, unitId: 100 }]], "se pregunta por la configuración y la unidad de la tarea");
+});
+
+// F36.P2.T5: tener un puesto en la unidad de la tarea no da la obligación. Medido el 2026-12-09: un
+// docente de la carrera agregó una entrega al requerimiento que la línea reparte al coordinador.
+test("otra entrega se niega con 403 a quien la línea no le reparte la obligación, y no escribe nada", async () => {
+  const inserciones = [];
+  const vinculo = { id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", process_definition_id: 42 };
+  const connection = conexionDesdeUnaTarea({ vinculo, inserciones });
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(connection), {
+      authenticatedUserId: 8,
+      input: parseGeneralTaskInput({ title: "Requerimiento — ajeno", source_task_id: 3, vinculo_id: 44 }),
+      leReparte: async () => false,
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 403);
+      assert.match(error.message, /no te corresponde/);
+      return true;
+    }
+  );
+  assert.deepEqual(inserciones, []);
+  assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
+});
+
+test("un encargo (recorrido libre) no pregunta por la obligación: lo pide quien tiene puesto en la unidad", async () => {
+  const inserciones = [];
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(conexionDesdeUnaTarea({ inserciones })), {
+      authenticatedUserId: 8,
+      input: parseGeneralTaskInput({
+        title: "Anexo", description: "Algo.", source_task_id: 3,
+        flow: { entrega: [{ person_id: 9 }], firma: [] },
+      }),
+      leReparte: async () => { throw new Error("un encargo no pregunta por la obligación"); },
+    }),
+    /corte de la prueba/
+  );
+  assert.equal(inserciones.length, 1);
 });
 
 test("un vínculo de recorrido fijo sin tarea de origen no es un encargo libre", async () => {
