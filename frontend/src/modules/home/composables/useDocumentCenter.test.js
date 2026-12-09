@@ -12,8 +12,9 @@ const fila = (over = {}) => ({
   term_name: "2024-1",
   term_type_name: "Semestre",
   term_year: 2024,
-  document_version_status: "Pendiente de llenado",
-  pending_fill_count: 1,
+  document_status: "Final",
+  cierre: "terminado",
+  cerrado_el: "2026-12-09T10:00:00.000Z",
   ...over
 });
 
@@ -147,25 +148,49 @@ describe("useDocumentCenter", () => {
     a.filters.value.query = "x";
     expect(b.filters.value.query).toBe("");
   });
-  describe("filtro de pendiente (F32.P4.T8)", () => {
-    it("«entrega» deja sólo lo que queda por entregar y «Limpiar» lo quita", async () => {
-      const { centro } = montar([
-        fila({ document_id: 1, pending_fill_count: 1 }),
-        fila({ document_id: 2, pending_fill_count: 0, pending_signature_count: 2 })
-      ]);
+  describe("pestañas: lo terminado y lo rechazado (D-57)", () => {
+    const tres = () => montar([
+      fila({ document_id: 1, process_name: "Gestión Docente" }),
+      fila({ document_id: 2, process_name: "Titulación" }),
+      fila({ document_id: 3, process_name: "Gestión Docente", cierre: "rechazado", document_status: "Observado" })
+    ]);
+
+    it("abre en «Terminados» y cada pestaña lleva su cifra", async () => {
+      const { centro } = tres();
       await centro.load();
-      expect(centro.filteredItems.value).toHaveLength(2);
-      centro.filters.value.pending = "entrega";
-      expect(centro.filteredItems.value.map((f) => f.document_id)).toEqual([1]);
-      centro.resetFilters();
-      expect(centro.filteredItems.value).toHaveLength(2);
+      expect(centro.cierre.value).toBe("terminado");
+      expect(centro.filteredItems.value.map((f) => f.document_id)).toEqual([1, 2]);
+      expect(centro.pestanas.value.map((p) => [p.clave, p.titulo, p.cifra])).toEqual([
+        ["terminado", "Terminados", 2],
+        ["rechazado", "Rechazados", 1]
+      ]);
     });
 
-    it("un valor que no conoce no filtra nada", async () => {
-      const { centro } = montar([fila({ pending_fill_count: 0 })]);
+    it("«Rechazados» deja sólo lo rechazado; una clave que no conoce no cambia nada", async () => {
+      const { centro } = tres();
       await centro.load();
-      centro.filters.value.pending = "firma";
-      expect(centro.filteredItems.value).toHaveLength(1);
+      centro.elegirCierre("rechazado");
+      expect(centro.filteredItems.value.map((f) => f.document_id)).toEqual([3]);
+      centro.elegirCierre("pendiente");
+      expect(centro.cierre.value).toBe("rechazado");
+    });
+
+    it("las cifras siguen a los filtros", async () => {
+      const { centro } = tres();
+      await centro.load();
+      centro.filters.value.process = "Titulación";
+      expect(centro.pestanas.value.map((p) => p.cifra)).toEqual([1, 0]);
+    });
+
+    it("si sólo hay rechazados, abre en «Rechazados»", async () => {
+      const { centro } = montar([fila({ document_id: 7, cierre: "rechazado" })]);
+      await centro.load();
+      expect(centro.cierre.value).toBe("rechazado");
+      expect(centro.filteredItems.value.map((f) => f.document_id)).toEqual([7]);
+    });
+
+    it("ya no hay filtro «Pendiente»", () => {
+      expect(montar([]).centro.filters.value).not.toHaveProperty("pending");
     });
   });
 });

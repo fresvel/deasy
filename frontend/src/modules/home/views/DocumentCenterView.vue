@@ -44,6 +44,7 @@
           </template>
         </AppTableToolbar>
 
+        <!-- Los filtros de siempre menos «Pendiente» (D-57): en el archivo no queda nada pendiente. -->
         <div v-if="showAdvancedFilters" class="deasy-filter-shell">
           <div class="deasy-filter-grid">
             <label class="deasy-filter-field">
@@ -68,13 +69,6 @@
             </select>
             </label>
             <label class="deasy-filter-field">
-            <span class="sr-only">Pendiente</span>
-            <select v-model="filters.pending" class="deasy-control">
-            <option value="all">Pendiente</option>
-            <option value="entrega">Por entregar</option>
-            </select>
-            </label>
-            <label class="deasy-filter-field">
             <span class="sr-only">Proceso</span>
             <select v-model="filters.process" class="deasy-control">
             <option value="all">Proceso</option>
@@ -84,7 +78,27 @@
           </div>
         </div>
 
-        <div class="deasy-filter-summary">Documentos visibles: <span class="font-bold text-body">{{ filteredItems.length }}</span></div>
+        <!-- LO TERMINADO Y LO RECHAZADO, SEPARADOS (D-57): las pestañas con cifra de «Bandejas». -->
+        <div class="deasy-inline-tabs" role="tablist" aria-label="Terminados o rechazados">
+          <button
+            v-for="pestana in pestanas"
+            :key="pestana.clave"
+            type="button"
+            role="tab"
+            class="deasy-inline-tab"
+            :class="cierre === pestana.clave ? 'deasy-inline-tab--active' : ''"
+            :aria-selected="cierre === pestana.clave"
+            :title="pestana.descripcion"
+            @click="elegirCierre(pestana.clave)"
+          >
+            <component :is="ICONOS_DE_CIERRE[pestana.clave]" class="deasy-inline-tab__icon" />
+            {{ pestana.titulo }}
+            <span
+              class="deasy-inline-tab__badge"
+              :class="cierre === pestana.clave ? 'deasy-inline-tab__badge--active' : ''"
+            >{{ pestana.cifra }}</span>
+          </button>
+        </div>
 
         <section v-if="loading" class="deasy-card p-5 text-sm font-bold text-icon">
           Cargando centro documental...
@@ -97,9 +111,11 @@
           :fields="DOCUMENT_FIELDS"
           :rows="filteredItems"
           :row-key="(row) => `document-center-${row.document_id}`"
-          empty-text="No hay documentos para mostrar."
           actions-label="Acciones"
         >
+          <template #empty>
+            <AppEmpty :imagen="ilustracionDe('centro-documental')" :title="vacio.titulo">{{ vacio.texto }}</AppEmpty>
+          </template>
           <template #cell="{ row, field }">
             <template v-if="field.name === 'document'">
               <div class="flex flex-col gap-2">
@@ -110,25 +126,26 @@
             <template v-else-if="field.name === 'process'">{{ row.process_name }}</template>
             <template v-else-if="field.name === 'unit'">{{ row.unit_label || 'Sin unidad' }}</template>
             <template v-else-if="field.name === 'period'">{{ row.term_name || 'Sin periodo' }}</template>
-            <template v-else-if="field.name === 'status'">
-              <AppTag :variant="row.pending_signature_count ? 'warning' : row.pending_fill_count ? 'info' : 'neutral'">
-                {{ row.document_version_status || row.document_status || 'Sin estado' }}
-              </AppTag>
-            </template>
+            <template v-else-if="field.name === 'closed'">{{ formatearFecha(row.cerrado_el, 'diaMesAnio') }}</template>
           </template>
           <template #actions="{ row }">
             <div class="flex flex-wrap justify-end gap-2">
-              <AppButton v-if="row.preloadPdfPath" variant="neutral-soft" @click="previewFile(toPayload(row))">
-                Ver PDF
-              </AppButton>
-              <AppButton v-if="row.preloadFilePath" variant="primary-soft" @click="downloadFile(toPayload(row))">
-                Descargar
-              </AppButton>
+              <AppBotonImagen :imagen="ilustracionDe('ver-detalle')" label="Ver detalle" @click="detalle?.abrir(row)" />
+              <AppBotonImagen v-if="row.preloadPdfPath" :imagen="ilustracionDe('archivo-pdf')" label="Ver PDF" @click="previewFile(toPayload(row))" />
+              <AppBotonImagen v-if="row.preloadFilePath" :imagen="ilustracionDe('descargar')" label="Descargar" @click="downloadFile(toPayload(row))" />
             </div>
           </template>
         </AppDataTable>
       </section>
     </section>
+
+    <DetalleDeLoCerrado
+      ref="detalle"
+      :user-id="currentUserId"
+      :user-full-name="userFullName"
+      @ver-pdf="previewFile(toPayload($event))"
+      @descargar="downloadFile(toPayload($event))"
+    />
 
     <!-- Sin slot #actions: esta pantalla no tiene el flujo de llenado a mano, así que el modal sale como
          vista previa + descarga. Es lo que ya ocurría --las filas no traen `actions` ni `workflow`--,
@@ -146,7 +163,7 @@
 
 <script setup>
 import AppTableToolbar from "@/shared/components/layout/AppTableToolbar.vue";
-import { IconChevronDown } from "@tabler/icons-vue";
+import { IconChevronDown, IconCircleCheck, IconCircleX } from "@tabler/icons-vue";
 
 /* El panel de filtros avanzados, igual que en admin: el buscador se queda en la barra y los
    desplegables se muestran bajo demanda. */
@@ -161,16 +178,19 @@ const showAdvancedFilters = ref(false);
  * seleccionado, asi que processId y scopeUnitId se quedan en null. Antes heredaba los del proceso que
  * HomeView tuviera abierto --funcionaba de casualidad porque las filas traen su propio process_id--.
  */
-import { onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onMounted, ref } from "vue";
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import AppWorkspaceShell from "@/layouts/workspace/AppWorkspaceShell.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
-import AppTag from "@/shared/components/data/AppTag.vue";
 import SupervisorStuckPanel from "@/modules/home/components/SupervisorStuckPanel.vue";
 import DeliverablePreviewModal from "@/modules/home/components/DeliverablePreviewModal.vue";
-import { PENDIENTES_VALIDOS, useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.js";
+import { useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.js";
+import DetalleDeLoCerrado from "@/modules/home/components/DetalleDeLoCerrado.vue";
+import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
+import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
+import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
+import { formatearFecha } from "@/shared/utils/fecha.js";
 import { useDeliverableFilePreview } from "@/modules/home/composables/useDeliverableFilePreview.js";
 import { buildDeliverableSubject } from "@/shared/utils/deliverableSubject.js";
 import { useCurrentUser } from "@/shared/composables/useCurrentUser.js";
@@ -182,8 +202,12 @@ const DOCUMENT_FIELDS = [
   { name: "process", label: "Proceso" },
   { name: "unit", label: "Unidad" },
   { name: "period", label: "Periodo" },
-  { name: "status", label: "Estado" }
+  { name: "closed", label: "Cerrado el" }
 ];
+
+// Icono de trazo en la pestaña, como las de «Bandejas»: el visto para lo terminado y el aspa para lo
+// rechazado.
+const ICONOS_DE_CIERRE = { terminado: IconCircleCheck, rechazado: IconCircleX };
 
 const processPanelService = new ProcessDefinitionPanelService();
 
@@ -191,7 +215,12 @@ const { currentUserId, userPhoto, userFullName } = useCurrentUser();
 
 const actionError = ref("");
 
-const { filters, filteredItems, filterYears, filterTermTypes, filterUnits, filterProcesses, loading, error, resetFilters, load } =
+const detalle = ref(null);
+
+const {
+  filters, cierre, pestanas, elegirCierre, filteredItems, items,
+  filterYears, filterTermTypes, filterUnits, filterProcesses, loading, error, resetFilters, load,
+} =
   useDocumentCenter({
     fetchDocuments: (userId) => processPanelService.getDocumentCenter(userId),
     userId: currentUserId
@@ -239,14 +268,19 @@ const {
   }
 });
 
-/* `?pendiente=entrega` llega desde «Entregas pendientes» de la portada (F32.P4.T8). El filtro se
-   aplica y el panel se abre, para que se vea qué está filtrado y se pueda quitar. */
-const route = useRoute();
-const pendienteDeLaRuta = String(route.query.pendiente || "");
-if (PENDIENTES_VALIDOS.includes(pendienteDeLaRuta)) {
-  filters.value.pending = pendienteDeLaRuta;
-  showAdvancedFilters.value = true;
-}
+/* El vacío dice qué falta: el archivo entero, lo de esta pestaña o lo que dejan los filtros. */
+const vacio = computed(() => {
+  if (!items.value.length) {
+    return {
+      titulo: "Aún no hay documentos cerrados",
+      texto: "Aquí quedan los documentos terminados y rechazados. Lo que está en curso se atiende en «Mis procesos» y «Bandejas».",
+    };
+  }
+  const pestana = pestanas.value.find((p) => p.clave === cierre.value);
+  return pestana?.cifra === 0 && pestanas.value.some((p) => p.cifra > 0)
+    ? { titulo: `Sin ${pestana.titulo.toLowerCase()}`, texto: "No hay documentos en esta pestaña con estos filtros." }
+    : { titulo: "Sin resultados", texto: "Ningún documento coincide con estos filtros." };
+});
 
 // El aside es del shell desde F33.P3.T4 (la navegación común): aquí estaban sus cuatro destinos.
 onMounted(load);

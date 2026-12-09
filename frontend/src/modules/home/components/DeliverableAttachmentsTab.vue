@@ -12,6 +12,7 @@
          elige primero, queda a la vista con su nombre, y sólo entonces aparecen el tipo y el botón
          que lo sube. -->
     <PdfDropField
+      v-if="!soloLectura"
       class="mt-4"
       accept=""
       action-text="Arrastra o elige el archivo"
@@ -22,7 +23,7 @@
       @files-selected="archivo = $event[0] || null"
       @clear="archivo = null"
     />
-    <div v-if="archivo" class="mt-3 flex flex-wrap items-end gap-3">
+    <div v-if="archivo && !soloLectura" class="mt-3 flex flex-wrap items-end gap-3">
       <label class="flex flex-col gap-2">
         <span class="deasy-form-label">Tipo</span>
         <select v-model="attachmentUploadKind" class="deasy-control deasy-control--select">
@@ -54,9 +55,10 @@
           </p>
         </div>
         <AppButton variant="info-soft" icon-only title="Descargar anexo" aria-label="Descargar anexo" @click="handleAttachmentDownload(attachment)"><IconDownload class="h-5 w-5" /></AppButton>
-        <AppDeleteButton label="Eliminar anexo" @click="handleAttachmentDelete(attachment)" />
+        <AppDeleteButton v-if="!soloLectura" label="Eliminar anexo" @click="handleAttachmentDelete(attachment)" />
       </li>
     </ul>
+    <AppEmpty v-else-if="soloLectura" :icon="false" class="mt-4">Este documento no tiene anexos.</AppEmpty>
   </section>
 </div>
 </template>
@@ -85,6 +87,8 @@ const props = defineProps({
   handleAttachmentUpload: { type: Function, required: true },
   handleAttachmentDownload: { type: Function, required: true },
   handleAttachmentDelete: { type: Function, required: true },
+  // El archivo de lo cerrado (D-57): se ven y se descargan, no se suben ni se borran.
+  soloLectura: { type: Boolean, default: false },
 });
 
 const archivo = ref(null);

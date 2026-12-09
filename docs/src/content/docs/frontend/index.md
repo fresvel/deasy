@@ -101,7 +101,7 @@ con su cifra, y sólo cuando la hay:
 | Tarjeta de Inicio | Qué cuenta | A dónde lleva |
 |---|---|---|
 | «Firmas pendientes» | Documentos que esperan la firma de la persona | El centro de firmas |
-| «Entregas pendientes» | Entregables en los que le toca su paso de entrega | El centro documental, filtrado |
+| «Entregas pendientes» | Entregables del tablero en los que le toca su paso de entrega (`entregas_pendientes` del menú) | El tablero, `/home/procesos` |
 | «Recibidos en bandejas» | Lo recibido en sus bandejas —un encargo, o algo de un proceso permanente— que ahora espera por ella | Esa bandeja si es una sola; si son varias, `/home/bandejas` |
 | «Obligaciones sin entregas» | Obligaciones de emisión múltiple en las que aún no ha creado ninguna entrega | El tablero |
 
@@ -280,7 +280,8 @@ Qué tarjetas hay lo dice el servidor, en el mismo menú (`/users/:id/menu`, cla
   cargo tiene su bandeja.
 - «Espera por la persona» es un turno suyo sin responder en el paso por el que va la entrega, o un
   turno de firma suyo con el documento ya en firma (`services/users/esperaPorLaPersona.js`, la
-  misma pregunta que el centro documental y el de firmas).
+  misma pregunta que el centro de firmas). Con `soloEntrega` mira sólo la entrega: es la cifra de
+  «Entregas pendientes» de Inicio, que el menú da en `entregas_pendientes` contando lo del tablero.
 
 Pulsar una tarjeta abre su bandeja, `/home/bandejas/<clave>`, que tiene arriba su acción de crear:
 «Encargar» en la de encargos (el encargo libre) y «Nuevo: …» por cada cosa que se puede emitir en
@@ -358,6 +359,36 @@ también es libre y creado a mano, y no es un encargo: lo permanente se mira ant
 - La portada de `/home` avisa de lo recibido: la tarjeta «Recibidos en bandejas» de «Acciones
   pendientes», con la suma de `recibidos_pendientes`. Con una sola bandeja con algo pendiente abre
   ésa; con varias, la página de tarjetas.
+
+## El centro documental: el archivo de lo cerrado
+
+`/home/documentos` (D-57) es el **archivo** de la persona: los documentos que ya se cerraron. Lo vivo
+no sale aquí: se atiende en «Mis procesos» y «Bandejas», y lo que espera una firma, en «Firmas».
+Así cada documento en curso tiene una sola entrada, y lo cerrado tiene sitio aunque cambie el periodo
+y deje de verse en la columna «Terminado» del tablero.
+
+| Pestaña | Qué hay |
+|---|---|
+| «Terminados» | Lo entregado y, si llevaba firma, firmado: el documento llegó a «Final». Sin pasos de firma llega al aprobarse la entrega |
+| «Rechazados» | Lo que rechazó quien revisa o quien firma: un recorrido de la última versión está en `rechazado` |
+
+- **Quién lo ve:** quien participó —lo tiene, o tuvo un turno de entrega o de firma— y quien lo
+  pidió —quien creó el encargo—. Es el mismo predicado que decide quién abre el documento
+  (`services/documents/DeliverableAccessService.js`): el archivo no enseña nada que la persona no
+  pudiera ya abrir. Ver lo de toda una unidad sería otro permiso.
+- **De dónde sale:** `GET /users/:id/document-center` (`getUserDocumentCenterRows`) devuelve sólo lo
+  cerrado, cada documento con `cierre` (`terminado` o `rechazado`) y `cerrado_el`, la última vez que
+  se movió un recorrido de esa versión. Ya no da contadores de pendientes.
+- **La pantalla:** una tabla con las dos pestañas y su cifra (como las de «Bandejas»), la búsqueda
+  y los filtros de año, tipo de periodo, unidad y proceso, y en cada fila «Ver detalle», «Ver PDF» y
+  «Descargar». La cifra de cada pestaña sigue a los filtros.
+- **El detalle es de sólo lectura** (`DetalleDeLoCerrado.vue`): las mismas pestañas que el del
+  tablero —General, Recorrido, Anexos, Historial— sin «Qué te toca» ni acciones. El entregable se
+  pide al panel de su configuración con `solo_lectura=1`, que apaga en el servidor todo `can_*`
+  (`soloLectura`, lo mismo que ve quien mira el trabajo de otra persona); los anexos se ven y se
+  descargan, no se suben ni se borran, y las observaciones no se añaden ni se resuelven.
+- Hasta el 2026-12-09 el centro listaba lo vivo y lo cerrado juntos, con un filtro «Pendiente»
+  que usaba el aviso «Entregas pendientes» de Inicio; el aviso abre ahora «Mis procesos».
 
 ## La capa HTTP
 

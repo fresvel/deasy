@@ -1,25 +1,22 @@
 import { computed, ref } from "vue";
 
+/* EL CENTRO DOCUMENTAL ES EL ARCHIVO DE LO CERRADO (D-57, F36.P9.T3). El servidor manda sólo lo
+   terminado y lo rechazado, cada documento con su `cierre`; lo vivo se atiende en «Mis procesos» y
+   «Bandejas». Por eso aquí ya no hay filtro «Pendiente» (F32.P4.T8): no queda nada pendiente que
+   filtrar, y el aviso «Entregas pendientes» de Inicio abre «Mis procesos». */
+export const CIERRES = Object.freeze([
+  { clave: "terminado", titulo: "Terminados", descripcion: "Entregados y, si llevaban firma, firmados." },
+  { clave: "rechazado", titulo: "Rechazados", descripcion: "Rechazados por quien revisa o por quien firma." },
+]);
+const CLAVES_DE_CIERRE = CIERRES.map((c) => c.clave);
+
 const FILTROS_VACIOS = () => ({
   query: "",
   year: "all",
   termType: "all",
   unit: "all",
-  process: "all",
-  status: "all",
-  pending: "all"
+  process: "all"
 });
-
-/* «entrega»: te toca entregar en ese documento: tienes un turno sin responder en el paso por el que
-   va su recorrido (F25.P9.T41; antes contaba los de todos los participantes). Es la misma cuenta que
-   enseña «Entregas pendientes» en la portada, que abre el centro con este filtro (F32.P4.T8).
-   ⚠️ NO HAY «firma» A PROPÓSITO: `pending_signature_count` cuenta los turnos de firma sin responder
-   del documento entero, y los turnos se crean al lanzar, así que un documento todavía «En llenado»
-   ya sale con firmas pendientes (medido 2026-12-02). Lo que espera tu firma está en Firmas. */
-const PENDIENTES = {
-  entrega: (item) => Number(item?.pending_fill_count || 0) > 0
-};
-export const PENDIENTES_VALIDOS = Object.keys(PENDIENTES);
 
 /** Valores distintos de una columna, sin vacios y ordenados: alimenta un desplegable de filtro. */
 const opcionesDe = (items, key) => {
@@ -32,29 +29,28 @@ const opcionesDe = (items, key) => {
 };
 
 /**
- * Datos y filtros del centro documental.
+ * Datos, filtros y pestañas del centro documental.
  *
- * POSEE su estado: los items, los filtros y el estado de carga son suyos, y por eso se puede montar en
- * una pagina propia. Solo recibe el `fetchDocuments(userId)` --la llamada depende del servicio-- y el
- * `userId`, que es un ref porque la pantalla lo resuelve al montar.
+ * POSEE su estado: los items, los filtros, la pestaña y el estado de carga son suyos, y por eso se
+ * puede montar en una pagina propia. Solo recibe el `fetchDocuments(userId)` --la llamada depende del
+ * servicio-- y el `userId`, que es un ref porque la pantalla lo resuelve al montar.
  *
- * HomeView sigue cargando el centro por su cuenta para los contadores del dashboard (documentos
- * accesibles, pendientes de llenado). Eso NO es duplicar: ya pasaba antes de partir la pagina --
- * loadHomeData metia loadDocumentCenterPage en su Promise.all Y la seccion lo recargaba al entrar--.
- * Cada pagina carga lo suyo y el comportamiento observable es el mismo.
+ * Los filtros valen para las dos pestañas, y la cifra de cada pestaña cuenta lo que hay en ella con
+ * esos filtros: dice lo que se vería al pulsarla.
  */
 export function useDocumentCenter({ fetchDocuments, userId }) {
   const items = ref([]);
   const loading = ref(false);
   const error = ref("");
   const filters = ref(FILTROS_VACIOS());
+  const cierre = ref(CIERRES[0].clave);
 
   const filterYears = computed(() => opcionesDe(items.value, "term_year").sort((a, b) => Number(b) - Number(a)));
   const filterTermTypes = computed(() => opcionesDe(items.value, "term_type_name"));
   const filterUnits = computed(() => opcionesDe(items.value, "unit_label"));
   const filterProcesses = computed(() => opcionesDe(items.value, "process_name"));
 
-  const filteredItems = computed(() => {
+  const filtrados = computed(() => {
     const f = filters.value;
     const query = String(f.query || "").trim().toLowerCase();
     return items.value.filter((item) => {
@@ -69,11 +65,20 @@ export function useDocumentCenter({ fetchDocuments, userId }) {
       const matchesTermType = f.termType === "all" || String(item.term_type_name || "") === f.termType;
       const matchesUnit = f.unit === "all" || String(item.unit_label || "") === f.unit;
       const matchesProcess = f.process === "all" || String(item.process_name || "") === f.process;
-      const matchesStatus = f.status === "all" || String(item.document_version_status || "") === f.status;
-      const matchesPending = !PENDIENTES[f.pending] || PENDIENTES[f.pending](item);
-      return matchesQuery && matchesYear && matchesTermType && matchesUnit && matchesProcess && matchesStatus && matchesPending;
+      return matchesQuery && matchesYear && matchesTermType && matchesUnit && matchesProcess;
     });
   });
+
+  const pestanas = computed(() => CIERRES.map((c) => ({
+    ...c,
+    cifra: filtrados.value.filter((item) => item.cierre === c.clave).length,
+  })));
+
+  const filteredItems = computed(() => filtrados.value.filter((item) => item.cierre === cierre.value));
+
+  const elegirCierre = (clave) => {
+    if (CLAVES_DE_CIERRE.includes(clave)) cierre.value = clave;
+  };
 
   const resetFilters = () => {
     filters.value = FILTROS_VACIOS();
@@ -87,6 +92,10 @@ export function useDocumentCenter({ fetchDocuments, userId }) {
     try {
       const response = await fetchDocuments(id);
       items.value = Array.isArray(response?.documents) ? response.documents : [];
+      // Se abre en «Terminados», salvo que sólo haya rechazados: como «Bandejas», que abre en
+      // «Recibidos» salvo que sólo haya enviados.
+      const hay = (clave) => items.value.some((item) => item.cierre === clave);
+      if (!hay(cierre.value)) cierre.value = CIERRES.find((c) => hay(c.clave))?.clave || CIERRES[0].clave;
     } catch (err) {
       console.error("Error al cargar el centro documental:", err);
       items.value = [];
@@ -101,6 +110,9 @@ export function useDocumentCenter({ fetchDocuments, userId }) {
     loading,
     error,
     filters,
+    cierre,
+    pestanas,
+    elegirCierre,
     filteredItems,
     filterYears,
     filterTermTypes,

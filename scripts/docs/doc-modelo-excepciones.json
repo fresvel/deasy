@@ -1254,6 +1254,25 @@
         "modelo/flujo-de-entrega.md",
         "frontend/index.md"
       ]
+    },
+    "entregas_pendientes": {
+      "motivo": "CENTRO DOCUMENTAL (2026-12-09, D-57) · NO ES TABLA NI COLUMNA: es la clave de la respuesta de `/users/:id/menu` con lo del tablero en que a la persona le toca entregar (`bandejasDeLaPersona.entregasPendientesDelTablero`); es la cifra del aviso «Entregas pendientes» de Inicio. La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "complemento/permisos.md",
+        "frontend/index.md"
+      ]
+    },
+    "cerrado_el": {
+      "motivo": "CENTRO DOCUMENTAL (2026-12-09, D-57) · NO ES TABLA NI COLUMNA: es la clave de cada documento en la respuesta de `/users/:id/document-center` (`getUserDocumentCenterRows`), cuándo se cerró: la última vez que se movió un recorrido de esa versión. La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "solo_lectura": {
+      "motivo": "CENTRO DOCUMENTAL (2026-12-09, D-57) · NO ES TABLA NI COLUMNA: es el parámetro de consulta del panel (`/users/:id/process-definitions/:definitionId/panel?solo_lectura=1`) que lo devuelve con todo `can_*` apagado; lo pide el detalle del centro documental. La pagina lo cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
     }
   },
   "tablas_sin_pagina": {}

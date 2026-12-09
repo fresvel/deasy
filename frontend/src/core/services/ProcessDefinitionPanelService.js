@@ -12,13 +12,19 @@ class ProcessDefinitionPanelService {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  async getPanel(userId, processDefinitionId, scopeUnitId = null) {
+  // `soloLectura`: el panel llega con todo `can_*` apagado, como lo ve quien mira el trabajo de otra
+  // persona. Lo pide el detalle del centro documental, que es un archivo (D-57).
+  async getPanel(userId, processDefinitionId, scopeUnitId = null, { soloLectura = false } = {}) {
     if (!userId || !processDefinitionId) {
       throw new Error("Se requiere usuario y configuracion de proceso.");
     }
+    const params = {
+      ...(scopeUnitId ? { scope_unit_id: scopeUnitId } : {}),
+      ...(soloLectura ? { solo_lectura: 1 } : {}),
+    };
     const { data } = await axios.get(
       API_ROUTES.USERS_PROCESS_DEFINITION_PANEL(userId, processDefinitionId),
-      { params: scopeUnitId ? { scope_unit_id: scopeUnitId } : undefined }
+      { params: Object.keys(params).length ? params : undefined }
     );
     return data;
   }

@@ -185,3 +185,28 @@ test("centro documental · nada vivo, el cierre con su fecha y sin contadores de
     }
   }
 });
+
+// El detalle del centro (F36.P9.T3) pide el panel con `solo_lectura`: el mismo `soloLectura` que ve
+// quien mira el trabajo de otra persona, ahora a petición del dueño. Ninguna acción sale abierta.
+test("centro documental · el panel pedido con solo_lectura llega sin ninguna acción abierta", async () => {
+  assert.ok(encargos.rechazado, "depende del paso anterior");
+  const { id, token } = personas.elabora;
+  const ruta = `/users/${id}/process-definitions/${encargos.rechazado.definitionId}/panel`;
+  const abiertas = (valor, camino = "") => {
+    if (Array.isArray(valor)) return valor.flatMap((v, i) => abiertas(v, `${camino}[${i}]`));
+    if (!valor || typeof valor !== "object") return [];
+    return Object.entries(valor).flatMap(([clave, v]) => (
+      clave.startsWith("can_") && v === true
+        && !["can_download_template", "can_review_signature_flow"].includes(clave)
+        ? [`${camino}.${clave}`]
+        : abiertas(v, `${camino}.${clave}`)
+    ));
+  };
+  const normal = await get(ruta, { token });
+  assert.equal(normal.status, 200);
+  assert.ok(abiertas(normal.body).length > 0, "sin solo_lectura el dueño tiene alguna acción abierta");
+  const lectura = await get(`${ruta}?solo_lectura=1`, { token });
+  assert.equal(lectura.status, 200);
+  assert.deepEqual(abiertas(lectura.body), [], "🔴 una acción abierta en el panel de sólo lectura");
+  assert.ok(itemsDelPanel(lectura.body).some((i) => Number(i.id) === encargos.rechazado.itemId), "el entregable sigue en el panel");
+});

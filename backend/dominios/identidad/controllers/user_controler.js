@@ -342,8 +342,10 @@ export const getUserProcessDefinitionPanel = async (req, res) => {
       });
     }
 
-    // Quien mira el panel de otro lo ve entero, pero sin una sola accion abierta.
-    res.json(acceso.puedeOperar ? panel : soloLectura(panel));
+    // Quien mira el panel de otro lo ve entero, pero sin una sola accion abierta. Y lo mismo quien lo
+    // pide con `solo_lectura`: el detalle del centro documental, que es un archivo (D-57, F36.P9.T3).
+    const pideLectura = ["1", "true"].includes(String(req.query?.solo_lectura || "").toLowerCase());
+    res.json(acceso.puedeOperar && !pideLectura ? panel : soloLectura(panel));
   } catch (error) {
     console.error("Error obteniendo panel operativo de la configuracion:", error);
     res.status(500).json({
