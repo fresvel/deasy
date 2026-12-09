@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 394 columnas · 110 claves ajenas · 10 diagramas.**
+**43 tablas · 395 columnas · 110 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -359,7 +359,7 @@ erDiagram
 
 ## Lo que se declara (2 de 2)
 
-**6 tablas** · 44 columnas · 9 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, `processes`, que salen como caja vacía.
+**6 tablas** · 45 columnas · 9 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, `processes`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -417,7 +417,8 @@ erDiagram
     int process_definition_id FK
     int edicion_id FK
     int sort_order
-    text item_mode
+    text emision
+    text recorrido
     timestamp created_at
   }
   persons |o--o{ catalogo_documental : "owner_person_id"

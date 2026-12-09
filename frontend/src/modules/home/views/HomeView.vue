@@ -754,8 +754,8 @@ const conArticulo = (nombre) => `${ACCIONES_EN_MASCULINO.has(nombre) ? 'El' : 'L
 const documentSignModal = ref(null);
 const deliverableUploadModal = ref(null);
 const deliverableWorkspaceModal = ref(null);
-// Búsqueda de destinatarios para entregables 'routed'.
-// P1/P2 routed: flujo definido al ENVIAR. Pasos = persona concreta o "por cargo".
+// Búsqueda de destinatarios para entregables de recorrido libre.
+// P1/P2 recorrido libre: flujo definido al ENVIAR. Pasos = persona concreta o "por cargo".
 // entrega = quién elabora; firma = quién firma (en orden).
 const deliverableOperationModal = ref(null);
 const deliverableSignResultModal = ref(null);

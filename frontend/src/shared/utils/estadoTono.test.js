@@ -328,9 +328,10 @@ describe("el registro de columnas de admin — qué celda es una pastilla", () =
 
   it("una columna que no es estado no lleva pastilla", () => {
     /* El criterio es SER un estado, no llamarse `status`: `is_active` es un booleano de
-       habilitación y `item_mode` es un tipo, no un ciclo. */
+       habilitación y `emision` es un tipo, no un ciclo. */
     expect(esColumnaDeEstado("persons", "is_active")).toBe(false);
-    expect(esColumnaDeEstado("vinculos", "item_mode")).toBe(false);
+    expect(esColumnaDeEstado("vinculos", "emision")).toBe(false);
+    expect(esColumnaDeEstado("vinculos", "recorrido")).toBe(false);
     expect(esColumnaDeEstado("process_runs", "run_mode")).toBe(false);
     // `status_id` ya no existe; lo que queda como clave ajena a un catalogo de estados, y por eso
     // sigue fuera, es el del HECHO de firmar.
@@ -393,8 +394,11 @@ describe("la clasificación — no tiene eje bueno/malo, y su paleta lo respeta"
   //
   // Y 16 desde el frente 28: `lineas.unit_naturaleza`, la naturaleza con la que se acota «todas las
   // unidades». Jerárquica o colegiada son clases, no grados: ninguna es mejor que la otra.
-  it("las 16 columnas del registro están, y ninguna toma un tono de juicio", () => {
-    expect(COLUMNAS_DE_CLASIFICACION).toHaveLength(16);
+  //
+  // Y 17 desde D-54 (F36.P8.T3): el modo del vínculo, que era una columna, son dos —`emision` y
+  // `recorrido`—, las dos de valores pares.
+  it("las 17 columnas del registro están, y ninguna toma un tono de juicio", () => {
+    expect(COLUMNAS_DE_CLASIFICACION).toHaveLength(17);
     const PROHIBIDOS = [TONOS.SUCCESS, TONOS.WARNING, TONOS.DANGER, TONOS.SALMON];
     for (const ruta of COLUMNAS_DE_CLASIFICACION) {
       const corte = ruta.lastIndexOf(".");
@@ -419,8 +423,11 @@ describe("la clasificación — no tiene eje bueno/malo, y su paleta lo respeta"
   });
 
   it("un vocabulario de valores PARES sale entero en neutral: la pastilla agrupa, no puntúa", () => {
-    for (const v of ["single", "replicated", "routed"]) {
-      expect(tonoClasificacion("vinculos", "item_mode", v)).toBe(TONOS.NEUTRAL);
+    for (const v of ["unica", "multiple"]) {
+      expect(tonoClasificacion("vinculos", "emision", v)).toBe(TONOS.NEUTRAL);
+    }
+    for (const v of ["fijo", "libre"]) {
+      expect(tonoClasificacion("vinculos", "recorrido", v)).toBe(TONOS.NEUTRAL);
     }
     for (const v of ["TC", "MT", "TP"]) {
       expect(tonoClasificacion("vacancies", "dedication", v)).toBe(TONOS.NEUTRAL);

@@ -48,10 +48,10 @@ const ESCENARIO = `
     (9333, 9302, '1.0.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
   SELECT id, ${PERMANENTE} FROM process_definition_versions WHERE id IN (9331, 9332, 9333);
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, item_mode) VALUES
-    (9341, 9331, 9311, 'routed'),
-    (9342, 9332, 9312, 'routed'),
-    (9343, 9333, 9311, 'routed');
+  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
+    (9341, 9331, 9311, 'multiple', 'libre'),
+    (9342, 9332, 9312, 'multiple', 'libre'),
+    (9343, 9333, 9311, 'multiple', 'libre');
   UPDATE process_definition_versions SET status = 'active' WHERE id IN (9331, 9333);
 `;
 // Lo que el escenario y el arrastre dejan, en el orden que las claves ajenas piden. Los vínculos
@@ -106,7 +106,7 @@ test("no se agrega un entregable a una versión vigente", async () => {
 
 test("no se cambia la edición ni el modo de un entregable de una versión vigente", async () => {
   await rechaza(/ya no es un borrador/, "UPDATE vinculos SET edicion_id = 9312 WHERE id = 9341;");
-  await rechaza(/ya no es un borrador/, "UPDATE vinculos SET item_mode = 'single' WHERE id = 9341;");
+  await rechaza(/ya no es un borrador/, "UPDATE vinculos SET recorrido = 'fijo' WHERE id = 9341;");
 });
 
 test("no se quita un entregable de una versión vigente, ni de una retirada", async () => {
@@ -121,7 +121,7 @@ test("no se quita un entregable de una versión vigente, ni de una retirada", as
 test("en un borrador sí se agrega, se cambia y se quita", async () => {
   await entra(
     "INSERT INTO vinculos (process_definition_id, edicion_id) VALUES (9332, 9321);",
-    "UPDATE vinculos SET item_mode = 'single' WHERE id = 9342;",
+    "UPDATE vinculos SET recorrido = 'fijo' WHERE id = 9342;",
     "DELETE FROM vinculos WHERE id = 9342;"
   );
 });

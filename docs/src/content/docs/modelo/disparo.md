@@ -17,7 +17,7 @@ Produce tres cosas encadenadas:
   (`reason`) y si viene de relanzar otra corrida anterior (`source_run_id`).
 - Una **tarea** (`tasks`) por cada unidad alcanzada — «esta configuración, en este periodo, para esta
   unidad». La tarea es el sobre; todavía no es el documento.
-- Un **entregable concreto** (`task_items`) por cada vínculo en modo `single` y por cada puesto que
+- Un **entregable concreto** (`task_items`) por cada vínculo de emisión `unica` y por cada puesto que
   deba producirlo.
 
 ## La idempotencia, que es lo que evita duplicar el trabajo de media universidad

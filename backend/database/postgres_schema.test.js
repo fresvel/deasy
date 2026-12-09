@@ -1099,7 +1099,8 @@ test("la edicion y el modo de un entregable se resuelven en UNA vista", () => {
     .replace(/\s+/g, " ");
   assert.match(vista, /ti\.id AS task_item_id/);
   assert.match(vista, /COALESCE\(ti\.edicion_id, v\.edicion_id\) AS edicion_id/);
-  assert.match(vista, /COALESCE\(v\.item_mode, 'routed'\) AS item_mode/);
+  assert.match(vista, /COALESCE\(v\.emision, 'multiple'\) AS emision/);
+  assert.match(vista, /COALESCE\(v\.recorrido, 'libre'\) AS recorrido/);
   // LEFT, no INNER: con INNER la vista misma haria desaparecer el entregable de plantilla personal.
   assert.match(vista, /FROM task_items ti LEFT JOIN vinculos v ON v\.id = ti\.vinculo_id$/);
 });

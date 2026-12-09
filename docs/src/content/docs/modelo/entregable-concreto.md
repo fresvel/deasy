@@ -34,10 +34,10 @@ con dos pasos nombraba al aprobador intermedio.
 
 Un entregable nace de una de dos formas, y lo dice `origin_kind`, que tiene `CHECK` con dos valores:
 
-- **`process_defined`** — lo creó el disparo, a partir de un vínculo en modo `single`. Es el valor por
+- **`process_defined`** — lo creó el disparo, a partir de un vínculo de emisión `unica`. Es el valor por
   defecto.
-- **`user_added`** — lo añadió una persona: una réplica en modo `replicated`, o una tarea suelta en
-  modo `routed`. Guarda quién lo añadió (`created_by_person_id`) y, si es una copia, de cuál desciende
+- **`user_added`** — lo añadió una persona: una entrega más de un vínculo de emisión `multiple`, o una
+  tarea suelta. Guarda quién lo añadió (`created_by_person_id`) y, si es una copia, de cuál desciende
   (`source_task_item_id`). Ese enlace **no cambia una vez escrito** —lo impone la base, y en `/admin`
   es de sólo lectura—, y un entregable no desciende de sí mismo.
 
@@ -180,18 +180,18 @@ Lo que esto **no** cubre es un borrado hecho por SQL directo, que no pasa por la
 
 Por una de dos vías, y **nunca por las dos**:
 
-| Vía | Columna | Cuándo | De dónde salen la edición y el modo |
+| Vía | Columna | Cuándo | De dónde salen la edición, la emisión y el recorrido |
 |---|---|---|---|
 | Por su **vínculo** | `vinculo_id` | La plantilla es de la institución: todo lo que nace de un disparo, y el encargo que usa la plantilla institucional | Del vínculo de la configuración |
-| **Directamente** | `edicion_id` | La plantilla es **personal**: no tiene vínculo ni puede tenerlo | La edición es la referida; el modo es siempre `routed` |
+| **Directamente** | `edicion_id` | La plantilla es **personal**: no tiene vínculo ni puede tenerlo | La edición es la referida; la emisión es siempre `multiple` y el recorrido `libre` |
 
 Un `CHECK` exige exactamente una de las dos columnas (`ck_task_items_vinculo_o_edicion`). Un
 encargo sin archivo sigue yendo por la primera vía: apunta al vínculo de la plantilla genérica del
 «Proceso por defecto».
 
-**Nadie lee esas dos columnas para saber la plantilla.** La pregunta «qué edición y qué modo tiene
+**Nadie lee esas dos columnas para saber la plantilla.** La pregunta «qué edición, qué emisión y qué recorrido tiene
 este entregable» se contesta en un solo sitio, la vista `plantilla_del_entregable`, que da una fila
-por entregable con `task_item_id`, `vinculo_id`, `edicion_id` e `item_mode`. Por ella pasan el
+por entregable con `task_item_id`, `vinculo_id`, `edicion_id`, `emision` y `recorrido`. Por ella pasan el
 panel, las bandejas de enviados y recibidos, la descarga de la plantilla, la apertura del recorrido
 de entrega y la del de firma. Una consulta que una `task_items` con `vinculos` por su cuenta deja
 fuera, sin error, a los entregables de plantilla personal; una prueba de
@@ -201,7 +201,7 @@ Sobre la vía directa la base impone dos cosas más, con el disparador
 `trg_task_items_plantilla_personal`:
 
 - la edición referida es de una plantilla **personal**. Una institucional se usa por su vínculo,
-  que es donde viven su modo de emisión y la regla de que un formato no cruza de proceso;
+  que es donde viven su emisión, su recorrido y la regla de que un formato no cruza de proceso;
 - el **proceso de la tarea coincide con el de la plantilla**
   (`catalogo_documental.owner_process_id`). Un encargo libre cuelga del «Proceso por defecto», y
   entonces la plantilla tiene que ser de ese proceso.

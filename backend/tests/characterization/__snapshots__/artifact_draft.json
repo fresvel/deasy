@@ -3,7 +3,8 @@
     "lifecycle_state": "draft",
     "storage_version": "1.0.0",
     "vinculado_al_proceso": true,
-    "item_mode": "single"
+    "emision": "unica",
+    "recorrido": "fijo"
   },
   "crear_ok": {
     "status": 200,

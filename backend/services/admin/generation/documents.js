@@ -133,7 +133,7 @@ export const resolveOriginUnitIdForTaskItem = async (connection, taskItem, respo
 
   return null;
 };
-// LA RECETA QUE EL USUARIO DEFINE AL ENVIAR: el modo `routed`. Cuelga del ENTREGABLE, que es el
+// LA RECETA QUE EL USUARIO DEFINE AL ENVIAR: el recorrido `libre`. Cuelga del ENTREGABLE, que es el
 // primer escalon de la resolucion.
 //
 // ── DE 132 LINEAS A 60 (frente 24, fase 4, paso 4) ──────────────────────────────────────────────

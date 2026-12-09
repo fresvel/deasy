@@ -1,24 +1,27 @@
 ---
 title: "Modos de emisión y plantillas"
-description: "`single`, `replicated` y `routed`, y el modelo «libro y ediciones» de las plantillas."
+description: "La emisión y el recorrido del vínculo, y el modelo «libro y ediciones» de las plantillas."
 sidebar:
   order: 2
 ---
-Vive en `vinculos.item_mode`, es decir, **en el vinculo plantilla-proceso**, no en la plantilla. Es un matiz importante. Define *cuando* nace el entregable y *de donde sale su flujo*:
+Son dos columnas de `vinculos`, es decir, **del vinculo plantilla-proceso**, no de la plantilla. Es un matiz importante. `emision` define *cuántas veces* se entrega y `recorrido` define *de dónde sale el flujo* (decisión D-54):
 
-| **Modo**     | **Flujo**                                     | **Instanciación**                                                                                            | **Ejemplo**                             |
-|:-------------|:----------------------------------------------|:-------------------------------------------------------------------------------------------------------------|:----------------------------------------|
-| `single`     | Predefinido en la plantilla (entrega y firma) | Una instancia automática al lanzar, por cada responsable que resuelvan las reglas                            | Informe de Investigación Formativa      |
-| `replicated` | Predefinido                                   | **Sin fan-out automático**: el responsable crea N replicas etiquetadas que **heredan** el flujo del original | Un requerimiento por cada docente nuevo |
-| `routed`     | **Ninguno**                                   | El usuario define entrega y firma **al instanciar** (en tiempo de ejecución)                                 | Tareas ad-hoc                           |
+| **Columna** | **Valor**  | **Qué significa**                                                                                                 |
+|:------------|:-----------|:------------------------------------------------------------------------------------------------------------------|
+| `emision`   | `unica`    | Una instancia automática al lanzar, por cada responsable que resuelvan las reglas. Es el valor por defecto          |
+| `emision`   | `multiple` | **Sin fan-out automático**: las entregas las crea una persona, a mano, cada una con su etiqueta                    |
+| `recorrido` | `fijo`     | El flujo (entrega y firma) lo trazó quien configura, en la plantilla; todas las entregas lo **heredan**. Por defecto |
+| `recorrido` | `libre`    | **Ningún flujo en la plantilla**: lo define quien envía **al instanciar** (en tiempo de ejecución)                 |
 
-Truco de implementación para distinguirlos en la base de datos: los flujos *de plantilla* tienen `task_item_id IS NULL`; los flujos creados en tiempo de ejecución tienen `task_item_id != NULL`. Los materializa `materializeRuntimeFlowForTaskItem`.
+Las cuatro combinaciones valen. Única y fijo: el Informe de Investigación Formativa. Múltiple y fijo: un requerimiento por cada docente nuevo. Múltiple y libre: las tareas ad-hoc. Hasta el 2026-12-08 esto era una sola columna de tres valores, que no podía decir «única y libre».
 
-Las replicas son `task_items` con `origin_kind=’user_added’` enlazadas por `source_task_item_id` al original.
+Truco de implementación para distinguir los flujos en la base de datos: los flujos *de plantilla* tienen `task_item_id IS NULL`; los flujos creados en tiempo de ejecución tienen `task_item_id != NULL`. Los materializa `materializeRuntimeFlowForTaskItem`.
 
-El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es un `routed` comodin para tareas ad-hoc que no pertenecen a ningun proceso (por ejemplo, “haz el informe de este evento”). El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar: lo que se pide viaja como instrucciones del entregable (`task_items.instructions`), obligatorias cuando el encargo no lleva archivo.
+Las entregas que añade una persona son `task_items` con `origin_kind=’user_added’` enlazadas por `source_task_item_id` al original.
 
-El modo de un entregable no se lee de `vinculos` directamente: lo da la vista `plantilla_del_entregable`, junto con su edición. Un entregable de plantilla **personal** no tiene vínculo —apunta a su edición en `task_items.edicion_id`— y su modo es siempre `routed`: quien encarga define entrega y firma al enviar. El detalle está en [el entregable concreto](/modelo/entregable-concreto/#cómo-llega-un-entregable-a-su-plantilla).
+El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es un comodin de emisión `multiple` y recorrido `libre` para tareas ad-hoc que no pertenecen a ningun proceso (por ejemplo, “haz el informe de este evento”). El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar: lo que se pide viaja como instrucciones del entregable (`task_items.instructions`), obligatorias cuando el encargo no lleva archivo.
+
+La emisión y el recorrido de un entregable no se leen de `vinculos` directamente: los da la vista `plantilla_del_entregable`, junto con su edición. Un entregable de plantilla **personal** no tiene vínculo —apunta a su edición en `task_items.edicion_id`— y es siempre de emisión `multiple` y recorrido `libre`: quien encarga define entrega y firma al enviar. El detalle está en [el entregable concreto](/modelo/entregable-concreto/#cómo-llega-un-entregable-a-su-plantilla).
 
 :::note[Resolutores de flujo autorables]
 

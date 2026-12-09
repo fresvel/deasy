@@ -107,9 +107,9 @@ en `ediciones`**.
 
 :::
 
-Publicar además tiene una puerta: si la edición no se usa **solo** en modo `routed`, se exige que
+Publicar además tiene una puerta: si no todos los vínculos de la edición son de recorrido `libre`, se exige que
 tenga al menos un paso de entrega declarado en su recorrido, y si no lo tiene la publicación falla. Las
-`routed` se saltan esa comprobación porque no autoran flujo: lo definen al instanciarse.
+de recorrido libre se saltan esa comprobación porque no trazan flujo: lo define quien envía.
 
 ## El ámbito: oficial o personal
 

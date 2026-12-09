@@ -7,6 +7,7 @@
 
 import { formatearFecha } from "@/shared/utils/fecha.js";
 import { tonoVigencia } from "@/shared/utils/estadoTono.js";
+import { rotuloDeEmision, rotuloDeRecorrido } from "@/modules/admin/services/ejesDelVinculo.js";
 
 // Las fechas de una línea y de sus versiones son DÍAS (AAAA-MM-DD), no instantes: leídas como
 // instante caen a medianoche UTC, que en América es el día anterior. Se anclan al mediodía.
@@ -142,21 +143,16 @@ export const coberturaDeLineas = (lineas = []) => {
   return { total: vivas.length, conVigente: vivas.filter((l) => l.vigente).length, retiradas: lineas.length - vivas.length };
 };
 
-// LOS TRES MODOS DE UN ENTREGABLE, con las palabras de la documentación del modelo.
-export const MODOS_DE_ENTREGA = [
-  { value: "single", label: "Único", detalle: "uno por persona alcanzada" },
-  { value: "replicated", label: "Replicado", detalle: "los que cree el responsable" },
-  { value: "routed", label: "Ruteado", detalle: "el recorrido se decide al enviar" }
-];
-export const rotuloDelModo = (modo) =>
-  (MODOS_DE_ENTREGA.find((m) => m.value === String(modo || "single")) || MODOS_DE_ENTREGA[0]).label;
+// LOS DOS EJES DE UN ENTREGABLE (D-54), dichos juntos: «Única · Fijo». Los valores y sus rótulos
+// viven en `ejesDelVinculo.js`.
+export const rotuloDeLosEjes = (vinculo) => `${rotuloDeEmision(vinculo)} · ${rotuloDeRecorrido(vinculo)}`;
 
-// La segunda línea de un entregable en el modal de la línea: su edición, su modo y —sólo si no
-// está publicada— su estado. `conModo: false` cuando el modo se elige al lado y repetirlo sobra.
+// La segunda línea de un entregable en el modal de la línea: su edición, sus dos ejes y —sólo si no
+// está publicada— su estado. `conModo: false` cuando los ejes se eligen al lado y repetirlos sobra.
 const ESTADOS_DE_EDICION = { draft: "en borrador", retired: "retirada" };
 export const detalleDelEntregable = (vinculo, { conModo = true } = {}) => {
   const partes = [`Edición ${vinculo?.storage_version || "?"}`];
-  if (conModo) partes.push(rotuloDelModo(vinculo?.item_mode));
+  if (conModo) partes.push(rotuloDeLosEjes(vinculo));
   const estado = ESTADOS_DE_EDICION[String(vinculo?.lifecycle_state || "")];
   if (estado) partes.push(estado);
   return partes.join(" · ");

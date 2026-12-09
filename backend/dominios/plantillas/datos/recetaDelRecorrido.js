@@ -171,7 +171,7 @@ export const reemplazarReceta = async (connection, { origen, origenId, accion, p
 // cabecera del origen y despues sus pasos. Sin cabecera, el paso lleva su propio origen y la receta
 // se lee de una:
 //
-//   1. la del ENTREGABLE  -> lo que el usuario definio al enviar (modo `routed`)
+//   1. la del ENTREGABLE  -> lo que el usuario definio al enviar (recorrido `libre`)
 //   2. la de la EDICION   -> lo autorado sobre la plantilla del entregable
 //
 // El orden es por PRIORIDAD, no por "que columna esta rellena": si el entregable tiene receta

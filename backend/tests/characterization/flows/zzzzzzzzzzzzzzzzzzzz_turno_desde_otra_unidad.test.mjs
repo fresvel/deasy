@@ -226,7 +226,7 @@ before(async () => {
       VALUES (${VERSION}, ${LINEA}, '1.0.0', 'draft', DATE '2020-01-01');
     INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
       VALUES (${VERSION}, (SELECT id FROM term_types WHERE code = 'PERM'));
-    INSERT INTO vinculos (id, process_definition_id, edicion_id, item_mode) VALUES (${VINCULO}, ${VERSION}, ${estado.edicionId}, 'single');
+    INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES (${VINCULO}, ${VERSION}, ${estado.edicionId}, 'unica', 'fijo');
     UPDATE process_definition_versions SET status = 'active' WHERE id = ${VERSION};
     INSERT INTO tasks (id, process_definition_id, term_id, scope_unit_id, start_date)
       VALUES (${TAREA}, ${VERSION}, (SELECT id FROM terms ORDER BY id LIMIT 1), ${FIXTURE.unitId}, DATE '2026-01-01');

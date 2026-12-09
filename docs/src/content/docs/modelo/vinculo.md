@@ -1,8 +1,8 @@
 ---
-title: "El vínculo: qué edición usa cada configuración, y en qué modo"
-description: "La tabla pequeña que cierra la mitad declarativa del modelo: une una configuración de proceso con una edición de plantilla y declara en qué modo se emitirá el entregable."
+title: "El vínculo: qué edición usa cada configuración, cuántas veces y con qué recorrido"
+description: "La tabla pequeña que cierra la mitad declarativa del modelo: une una configuración de proceso con una edición de plantilla y declara cuántas veces se entrega y quién traza el recorrido."
 sidebar:
-  label: "6 · El vínculo y los modos"
+  label: "6 · El vínculo y sus dos ejes"
   order: 6
 ---
 
@@ -12,45 +12,80 @@ esta manera»*.
 
 Es una tabla pequeña y hace mucho. Además de unir configuración (`process_definition_id`) con
 edición (`edicion_id`), guarda el **orden** en que aparecen los documentos de un proceso
-(`sort_order`) y, sobre todo, el **modo** (`item_mode`).
+(`sort_order`) y, sobre todo, **dos datos** sobre cómo se entrega: la **emisión** (`emision`) y el
+**recorrido** (`recorrido`).
 
-## Los tres modos, que no son variantes técnicas sino tres formas de trabajar
+## Los dos ejes: cuántas veces se entrega y quién traza el recorrido
 
-`item_mode` tiene un `CHECK` con tres valores, y por defecto vale `single`.
+Son dos preguntas distintas y cada una tiene su columna, con un `CHECK` de dos valores. Las dos se
+**declaran**; ninguna se deduce de la otra ni de los pasos que tenga la edición (decisión D-54).
 
-| Modo | Flujo | Cuántos entregables | Cuándo se decide quién entrega y quién firma |
+| Columna | Pregunta | Valores | Por defecto |
 |---|---|---|---|
-| `single` | predefinido en la plantilla | uno por puesto alcanzado, al disparar | en la autoría de la plantilla |
-| `replicated` | predefinido en la plantilla | los que cree el responsable, con su etiqueta | en la autoría de la plantilla |
-| `routed` | **no hay** | los que se creen a mano | **al instanciar**, en runtime |
+| `emision` | ¿Cuántas veces se entrega? | `unica` · `multiple` | `unica` |
+| `recorrido` | ¿Quién traza el recorrido de entrega y de firma? | `fijo` · `libre` | `fijo` |
 
-- **Único** (`single`) — el documento y su recorrido están decididos de antemano. Al dispararse el
-  proceso aparece *un* entregable por puesto alcanzado, ya con su recorrido de entrega y de firma
-  puestos. Es el caso del informe que todos los coordinadores deben entregar igual. **Es el único
-  modo que el lanzamiento materializa solo**: `ensureTaskItemsForTaskTargets()` filtra
-  explícitamente por `item_mode === 'single'`.
-- **Replicado** (`replicated`) — el recorrido está decidido, pero la cantidad no. El responsable
-  crea tantas copias como necesite, cada una con su etiqueta (`task_items.title`), y todas heredan
-  el mismo recorrido. Es el caso de «un acta por cada reunión que hayas tenido».
-- **Abierto** (`routed`) — no hay recorrido predefinido. Quien lo usa **define en el momento** quién
-  entrega y quién firma. Es el modo del «Proceso por defecto», y es lo que permite «hazme el informe
-  de este evento y que lo firme el decano» sin que nadie haya configurado nada antes.
+En pantalla se llaman igual: **Emisión** («Única» / «Múltiple») y **Recorrido** («Fijo» / «Libre»).
 
-:::note[El modo es del vínculo, no de la plantilla]
+- **Emisión única** (`unica`) — se entrega una vez. Al dispararse el proceso aparece *un* entregable
+  por puesto alcanzado. **Es la única emisión que el lanzamiento materializa solo**:
+  `ensureTaskItemsForTaskTargets()` filtra por `emision === 'unica'`, y un vínculo de emisión única
+  no admite que una persona le añada entregas a mano.
+- **Emisión múltiple** (`multiple`) — se entrega las veces que haga falta. El lanzamiento no crea
+  nada: cada entrega la crea una persona, con su etiqueta (`task_items.title`). Es el caso de «un
+  acta por cada reunión que hayas tenido». De aquí sale la serie «2 de 3» de la tarjeta.
+- **Recorrido fijo** (`fijo`) — quién entrega y quién firma lo trazó quien configura, en la
+  plantilla. Todas las entregas heredan ese recorrido. Lo que nace con recorrido fijo es una
+  **obligación**.
+- **Recorrido libre** (`libre`) — no hay recorrido trazado en la plantilla: lo define **quien
+  envía, cada vez**. Es lo que permite «hazme el informe de este evento y que lo firme el decano»
+  sin que nadie haya configurado nada antes. Lo que una persona crea a mano con recorrido libre es
+  un **encargo**; si lo creó el lanzamiento, sigue siendo una obligación.
 
-`item_mode` es una columna de la tabla que **une**, no de `ediciones`. Su único índice
+Las cuatro combinaciones valen:
+
+| Emisión | Recorrido | Qué es | Ejemplo |
+|---|---|---|---|
+| `unica` | `fijo` | Una entrega por puesto, creada al lanzar, con el recorrido de la plantilla | El informe que todos los coordinadores entregan igual |
+| `multiple` | `fijo` | Las entregas que cree el responsable; todas heredan el recorrido | «Actas de reunión de área» |
+| `multiple` | `libre` | Las entregas que se creen a mano; cada una con el recorrido que le dé quien envía | El «Proceso por defecto» y «Memorando» |
+| `unica` | `libre` | Una entrega por puesto, creada al lanzar, sin recorrido trazado en la plantilla | — |
+
+Hasta el 2026-12-08 esto era **una** columna, un enumerado de tres valores que contestaba las dos
+preguntas a la vez y sólo podía decir tres de las cuatro casillas. Se partió en dos y la columna
+vieja no existe.
+
+Quién mira cada eje:
+
+| Quién | Qué decide | Eje |
+|---|---|---|
+| El lanzamiento (`generation/taskitems.js`) | si crea el entregable | `emision` |
+| El alta a mano (`GeneralTaskService`, `findAddableDeliverables`) | si la plantilla admite otra entrega | `emision` |
+| La tarjeta del entregable | si enseña la serie «n de m» | `emision` |
+| `relacionDelEntregable` | obligación o encargo | `recorrido` (y quién creó la fila) |
+| El envío (`GeneralTaskService`) | si exige y materializa el recorrido que trae quien envía | `recorrido` |
+| Publicar una edición o activar una versión | si exige paso de entrega | `recorrido` |
+
+:::note[Los dos ejes son del vínculo, no de la plantilla]
+
+`emision` y `recorrido` son columnas de la tabla que **une**, no de `ediciones`. Su único índice
 único es `uq_vinculos (process_definition_id, edicion_id)`: la misma
-edición puede vincularse a varias configuraciones, y **cada vínculo lleva su propio modo**.
+edición puede vincularse a varias configuraciones, y **cada vínculo lleva sus propios valores**.
 
-O sea que una misma plantilla puede usarse de forma rígida en un proceso y de forma abierta en otro
-sin necesidad de duplicarla. Es una propiedad del modelo que conviene no perder.
+O sea que una misma plantilla puede usarse con una emisión en un proceso y con otra en otro sin
+necesidad de duplicarla. Es una propiedad del modelo que conviene no perder.
+
+El entregable de plantilla **personal** es el único caso deducido: no tiene vínculo y nadie de la
+institución le trazó nada, así que la vista `plantilla_del_entregable` lo da como `multiple` y
+`libre`.
 
 :::
 
 :::caution[Pero no a otro PROCESO: eso lo impide un disparador]
 
 Lo de arriba es cierto **dentro de un proceso**: la misma edición puede estar vinculada a varias
-configuraciones, de la misma línea o de varias líneas de ese proceso, y cada vínculo lleva su modo.
+configuraciones, de la misma línea o de varias líneas de ese proceso, y cada vínculo lleva su emisión
+y su recorrido.
 
 Lo que **no** puede es cruzar de proceso. Lo impone la base, con el disparador
 `trg_vinculo_formato_un_proceso`: al vincular una edición, **todas** las configuraciones ya
@@ -130,20 +165,21 @@ que se acaba de quitar dos veces.
 
 :::
 
-## Dos consecuencias del modo que no se ven en la tabla
+## Dos consecuencias de los ejes que no se ven en la tabla
 
-**Publicar exige flujo, salvo en `routed`.** Al publicar una edición se comprueba que tenga al menos
-un paso de entrega en su recorrido; la comprobación se omite si la edición está vinculada **solo** en modo
-`routed`, porque en ese modo el flujo no se autora, se define al enviar.
+**Publicar exige recorrido, salvo que sea libre.** Al publicar una edición se comprueba que tenga al
+menos un paso de entrega en su recorrido; la comprobación se omite si **todos** sus vínculos son de
+recorrido `libre`, porque entonces el recorrido no se traza en la plantilla, lo define quien envía.
 
-**El modo viaja con el clon, y hubo que arreglarlo.** Versionar una configuración copia sus
-vínculos, y `item_mode` es `NOT NULL DEFAULT 'single'`: dejarla fuera de la copia no daba error,
-convertía en `single` —en silencio— todo vínculo `routed` o `replicated`. Como clonar es lo que hace
-la actualización guiada de plantillas, cada actualización deshacía el modo. Le pasó al «Proceso por
-defecto» en la base de dev, cuyo vínculo original decía `routed` y el de la configuración activa
-decía `single`. Hoy `cloneProcessDefinitionChildren()`
-(`backend/services/admin/processes/processDefinitionVersion.js`) selecciona e inserta `item_mode`
-explícitamente. Si añades una columna de datos a esta tabla, añádela también ahí.
+**Los dos ejes viajan con el clon, y hubo que arreglarlo.** Versionar una configuración copia sus
+vínculos, y las dos columnas son `NOT NULL` con valor por defecto: dejarlas fuera de la copia no da
+error, convierte en única y fija —en silencio— toda entrega múltiple o de recorrido libre. Como
+clonar es lo que hace la actualización guiada de plantillas, cada actualización deshacía lo
+configurado. Le pasó al «Proceso por defecto» en la base de dev cuando esto era una sola columna: su
+vínculo original era de recorrido libre y el de la configuración activa salió con el valor por
+defecto. Hoy `cloneProcessDefinitionChildren()`
+(`backend/services/admin/processes/processDefinitionVersion.js`) selecciona e inserta `emision` y
+`recorrido` explícitamente. Si añades una columna de datos a esta tabla, añádela también ahí.
 
 ## Las dos versiones: la del formato y la de la configuración
 
@@ -210,7 +246,8 @@ erDiagram
     int process_definition_id FK "que configuracion"
     int edicion_id FK "que edicion de la plantilla"
     int sort_order "orden entre los documentos del proceso"
-    text item_mode "single, replicated, routed -- CHECK, default single"
+    text emision "unica, multiple -- CHECK, default unica"
+    text recorrido "fijo, libre -- CHECK, default fijo"
     timestamp created_at
   }
 ```

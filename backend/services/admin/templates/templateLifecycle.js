@@ -41,7 +41,7 @@ import {
   removeAlmacenPrefix,
   uploadDirectoryToAlmacen,
 } from "../kernel/storage.js";
-import { normalizeItemMode } from "../kernel/versioning.js";
+import { normalizarEmision, normalizarRecorrido } from "../kernel/versioning.js";
 import { slugify, humanizeSlug, normalizeNumericId } from "../kernel/primitives.js";
 import {
   authoredWorkflowHasSteps,
@@ -138,7 +138,7 @@ export default class TemplateLifecycleService {
     const normalizedDefinitionId = Number(definitionId);
     if (!normalizedDefinitionId) return 0;
     const [rows] = await connection.query(
-      `SELECT ta.*, pdt.item_mode AS item_mode, d.display_name AS deliverable_name
+      `SELECT ta.*, pdt.recorrido AS recorrido, d.display_name AS deliverable_name
          FROM vinculos pdt
          INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
          LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
@@ -147,9 +147,9 @@ export default class TemplateLifecycleService {
     );
     let published = 0;
     for (const artifact of rows) {
-      // routed NO autora flujo (se define al enviar): no se exige paso de entrega para publicarse.
-      // single/replicated sí deben traer su flujo predefinido.
-      if (String(artifact.item_mode) !== "routed") {
+      // Un recorrido libre no se traza aquí (lo define quien envía): no se exige paso de entrega para
+      // publicarse. Uno fijo sí debe traer su recorrido trazado.
+      if (String(artifact.recorrido) !== "libre") {
         if (!(await hasFillStepsForArtifact(connection, artifact.id))) {
           const templateName = artifact.deliverable_name || artifact.display_name || artifact.template_code || `#${artifact.id}`;
           throw new Error(
@@ -697,7 +697,7 @@ export default class TemplateLifecycleService {
     }
 
     const [linkRows] = await this.pool.query(
-      "SELECT id, item_mode FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
+      "SELECT id, recorrido FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
       [cfgId, tplId]
     );
     if (!linkRows.length) {
@@ -706,8 +706,8 @@ export default class TemplateLifecycleService {
 
     // Readiness de publicación de la plantilla (≥1 paso de entrega) — se cuenta sobre la BASE, y antes de
     // abrir la transacción, igual que cuando la cuenta venía del almacén (sub-paso 4 del §0.8).
-    // routed NO autora flujo (se define al enviar): se omite el readiness de entrega.
-    if (String(linkRows[0].item_mode) !== "routed") {
+    // Un recorrido libre lo traza quien envía: se omite el readiness de entrega.
+    if (String(linkRows[0].recorrido) !== "libre") {
       if (!(await hasFillStepsForArtifact(this.pool, tplId))) {
         throw new Error("No se puede publicar: la plantilla debe definir al menos un paso de flujo de entrega.");
       }
@@ -899,7 +899,8 @@ export default class TemplateLifecycleService {
     connection = this.pool,
     processDefinitionId = null,
     templateArtifactId = null,
-    itemMode = "single"
+    emision = "unica",
+    recorrido = "fijo"
   } = {}) {
     const definitionId = processDefinitionId ? Number(processDefinitionId) : null;
     if (!definitionId || !templateArtifactId) {
@@ -924,11 +925,12 @@ export default class TemplateLifecycleService {
         ? (await this.getOrCreateConfigWorkingDraft(definitionId, connection)).id
         : definitionId,
       templateArtifactId,
-      itemMode
+      emision,
+      recorrido
     });
   }
 
-  async _vincularEnBorrador({ connection, definitionId, templateArtifactId, itemMode }) {
+  async _vincularEnBorrador({ connection, definitionId, templateArtifactId, emision, recorrido }) {
     const [existingLink] = await connection.query(
       `SELECT id FROM vinculos
        WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1`,
@@ -938,19 +940,19 @@ export default class TemplateLifecycleService {
     if (!existingLink?.length) {
       const [linkInsert] = await connection.query(
         `INSERT INTO vinculos
-          (process_definition_id, edicion_id, sort_order, item_mode)
-         VALUES (?, ?, 1, ?)`,
-        [definitionId, templateArtifactId, itemMode]
+          (process_definition_id, edicion_id, sort_order, emision, recorrido)
+         VALUES (?, ?, 1, ?, ?)`,
+        [definitionId, templateArtifactId, emision, recorrido]
       );
       return linkInsert?.insertId ?? null;
     }
 
-    if (itemMode !== "single") {
-      // El link ya existía (p. ej. reintento): respeta el modo solicitado si no es el default.
+    if (emision !== "unica" || recorrido !== "fijo") {
+      // El link ya existía (p. ej. reintento): respeta lo solicitado si no es el valor por defecto.
       await connection.query(
-        `UPDATE vinculos SET item_mode = ?
+        `UPDATE vinculos SET emision = ?, recorrido = ?
          WHERE process_definition_id = ? AND edicion_id = ?`,
-        [itemMode, definitionId, templateArtifactId]
+        [emision, recorrido, definitionId, templateArtifactId]
       );
     }
     return null;
@@ -1073,7 +1075,8 @@ export default class TemplateLifecycleService {
     almacenamiento,
     identidad,
     processDefinitionId,
-    itemMode,
+    emision,
+    recorrido,
     workflowsDocument
   }) {
     const connection = await this.pool.getConnection();
@@ -1091,7 +1094,8 @@ export default class TemplateLifecycleService {
         connection,
         processDefinitionId,
         templateArtifactId: artifactId,
-        itemMode
+        emision,
+        recorrido
       });
 
       // LA RECETA EN LA BASE, que sale del mismo `workflowsDocument` que ya se serializó al
@@ -1193,9 +1197,11 @@ export default class TemplateLifecycleService {
       throw new Error("Debes seleccionar el proceso (o 'default') al que pertenece esta plantilla.");
     }
 
-    // Modo de emisión del vínculo a proceso (single/replicated/routed). Se fija AL CREAR el link;
-    // default 'single'. 'routed' no autora flujo predefinido: se define al enviar (runtime).
-    const requestedItemMode = normalizeItemMode(data.item_mode);
+    // Los dos ejes del vínculo a proceso (D-54): cuántas veces se entrega y quién traza el recorrido.
+    // Se fijan AL CREAR el vínculo; por defecto `unica` y `fijo`. Un recorrido `libre` no se traza en
+    // la plantilla: lo define quien envía.
+    const requestedEmision = normalizarEmision(data.emision);
+    const requestedRecorrido = normalizarRecorrido(data.recorrido);
     const existingAvailableFormats = parseAvailableFormats(existingArtifact?.available_formats);
     // QUIEN PRODUCE EL DOCUMENTO NO SE DECIDE AQUI (D-41, frente 25 — 2026-12-03). Una plantilla que
     // sube quien configura procesos nace SIN generador: la persona trabaja el documento y sube el
@@ -1216,9 +1222,9 @@ export default class TemplateLifecycleService {
       if (!REFERENCE_DOC_FORMATS.some((format) => uploadedFiles[format])) {
         throw new Error("Debes adjuntar al menos un documento de referencia (PDF, Word, Excel o PowerPoint).");
       }
-      // Toda plantilla single/replicated debe definir un flujo de entrega con al menos un paso
-      // (fail-fast antes del upload). 'routed' NO autora flujo: se define al enviar (runtime).
-      if (requestedItemMode !== "routed" && !workflowHasSteps(parseWorkflowPayload(data.fill_workflow))) {
+      // Toda plantilla de recorrido fijo debe definir un flujo de entrega con al menos un paso
+      // (fail-fast antes del upload). El recorrido libre se define al enviar.
+      if (requestedRecorrido !== "libre" && !workflowHasSteps(parseWorkflowPayload(data.fill_workflow))) {
         throw new Error("Debes definir al menos un paso en el flujo de entrega.");
       }
     } else if (
@@ -1235,7 +1241,8 @@ export default class TemplateLifecycleService {
       description: String(data.description || "").trim() || null,
       generadorId,
       uploadedFiles,
-      requestedItemMode,
+      requestedEmision,
+      requestedRecorrido,
       existingAvailableFormats
     };
   }
@@ -1303,7 +1310,8 @@ export default class TemplateLifecycleService {
       description,
       generadorId,
       uploadedFiles,
-      requestedItemMode,
+      requestedEmision,
+      requestedRecorrido,
       existingAvailableFormats
     } = await this._resolveDraftRequest(artifactId, data, files);
 
@@ -1383,7 +1391,8 @@ export default class TemplateLifecycleService {
         almacenamiento,
         identidad,
         processDefinitionId: data.process_definition_id,
-        itemMode: requestedItemMode,
+        emision: requestedEmision,
+        recorrido: requestedRecorrido,
         workflowsDocument
       });
 

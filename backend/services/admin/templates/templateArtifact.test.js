@@ -10,8 +10,8 @@
 // Lo que fijan es lo que el sub-paso 4 cambia y lo que NO cambia:
 //   · el readiness se cuenta sobre la BASE (no sobre el almacén);
 //   · un error al contar SUBE, en vez de valer "0 pasos" — el defecto que motiva el sub-paso;
-//   · la excepción `routed` sigue siendo la de estos dos gates: `isArtifactRoutedOnly`, es decir
-//     "TODOS los vínculos son routed", que NO es la misma que la de los otros dos (ver el informe).
+//   · la excepción del recorrido libre sigue siendo la de estos dos gates:
+//     `todosSusVinculosSonDeRecorridoLibre`, es decir "TODOS los vínculos son de recorrido libre", que NO es la misma que la de los otros dos (ver el informe).
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -22,7 +22,7 @@ const ART_ID = 7;
 
 // Doble de pool que responde a las tres consultas que el camino toca: los modos de los vínculos, el
 // EXISTS del readiness y los UPDATE. Registra lo que ocurre para poder afirmar el orden.
-const buildService = ({ itemModes = ["single"], hasSteps = 1, fallaElConteo = false, artifact = {} } = {}) => {
+const buildService = ({ recorridos = ["fijo"], hasSteps = 1, fallaElConteo = false, artifact = {} } = {}) => {
   const events = [];
 
   const responder = async (sql, params = []) => {
@@ -32,9 +32,9 @@ const buildService = ({ itemModes = ["single"], hasSteps = 1, fallaElConteo = fa
       if (fallaElConteo) throw new Error("no se pudo contar los pasos: la base no responde");
       return [[{ hay: hasSteps }]];
     }
-    if (texto.startsWith("SELECT item_mode")) {
+    if (texto.startsWith("SELECT recorrido")) {
       events.push("consulta-modos");
-      return [itemModes.map((item_mode) => ({ item_mode }))];
+      return [recorridos.map((recorrido) => ({ recorrido }))];
     }
     if (texto.startsWith("SELECT catalogo_documental_id")) {
       return [[{ catalogo_documental_id: 3 }]];
@@ -93,8 +93,8 @@ test("publicar sin paso de entrega se rechaza sin abrir transaccion", async () =
   assert.ok(!events.includes("publica"));
 });
 
-test("publicar una plantilla routed-only no exige paso de entrega", async () => {
-  const { service, events } = buildService({ itemModes: ["routed"], hasSteps: 0 });
+test("publicar una plantilla cuyos vínculos son todos de recorrido libre no exige paso de entrega", async () => {
+  const { service, events } = buildService({ recorridos: ["libre"], hasSteps: 0 });
   await service.publishTemplateArtifact(ART_ID);
 
   assert.ok(!events.some((e) => e.startsWith("cuenta-pasos")));

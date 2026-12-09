@@ -47,8 +47,8 @@ borrarlo: **2 observaciones, cero con destinatario**, el frontend no lo pintaba 
 salía del cuerpo de la petición **sin validar**, así que como fuente de acceso habría sido una vía de
 escalada: dar permiso nombrando a alguien.
 
-Lo que sí garantiza que el dato existe es que **un envío sin flujo se rechaza** con un 400: los modos
-`routed` y libre lo exigen.
+Lo que sí garantiza que el dato existe es que **un envío sin flujo se rechaza** con un 400: el recorrido
+`libre` y la tarea libre lo exigen.
 
 Se llegó a planificar *derivar* el destinatario en el servidor —«es a quien va dirigido el último paso
 de firma»— y **se descartó por decisión del dueño**: habría reconstruido en el servidor un dato que la

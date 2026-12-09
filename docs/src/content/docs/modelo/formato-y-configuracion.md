@@ -49,7 +49,7 @@ tareas ya lanzadas conservan la edición con la que nacieron. La base impone tre
 2. una sola edición por formato dentro de una configuración (`trg_vinculo_una_edicion_por_formato`);
 3. una configuración activa sólo apunta a ediciones publicadas.
 
-Ver [el vínculo y los modos](/modelo/vinculo/) y [entregable y ediciones](/modelo/entregable-y-ediciones/).
+Ver [el vínculo y sus dos ejes](/modelo/vinculo/) y [entregable y ediciones](/modelo/entregable-y-ediciones/).
 
 **Lo descartado.**
 
@@ -123,5 +123,5 @@ quedaba con dato, `recipient_policy` (todos los que ocupan el cargo, o sólo la 
 `storage_version` a `version` y `process_definition_versions` a `ediciones_de_proceso`; y los valores
 `origin_kind` y `template_scope` pasan a `origen (lanzamiento, encargo)` y
 `propiedad (institucional, personal)`. Se renombra al final, cuando la forma deje de cambiar. El
-frente 36, sobre cómo se comporta cada entregable (`single`, `replicated` y `routed`), todavía puede
+frente 36, sobre cómo se comporta cada entregable (su emisión y su recorrido), todavía puede
 cambiar qué es un encargo, así que el renombre espera a que termine.

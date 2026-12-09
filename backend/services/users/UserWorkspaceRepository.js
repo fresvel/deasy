@@ -532,7 +532,8 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        ti.user_started_at,
        COALESCE(NULLIF(ti.title, ''), tar_dl.display_name) AS template_artifact_name,
        rp.title AS responsible_position_title,
-       pdt.item_mode AS item_mode,
+       pdt.emision AS emision,
+       pdt.recorrido AS recorrido,
        COALESCE(target_unit.label, target_unit.name) AS target_unit_label,
        -- De donde viene, para el tablero de «Mis procesos»: quien lo creo (separa el encargo
        -- enviado del recibido) y la unidad y el cargo del puesto responsable, que son sus
@@ -545,13 +546,14 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        -- veía 16 tarjetas iguales, con el nombre de la plantilla y nada más.
        NULLIF(TRIM(CONCAT_WS(' ', ap.first_name, ap.last_name)), '') AS assigned_person_name,
        proc.name AS process_name,
-       -- LA SERIE de un replicated (D-48, F36.P2.T1): la misma obligación repetida en la tarea. Serie
+       -- LA SERIE de una emisión múltiple (D-48, D-54): la misma entrega repetida en la tarea. Serie
        -- = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que ve la persona.
-       CASE WHEN pdt.item_mode = 'replicated' THEN (
+       -- Sale de la EMISIÓN y no del recorrido. La plantilla personal no tiene vínculo: sin serie.
+       CASE WHEN pdt.emision = 'multiple' AND ti.vinculo_id IS NOT NULL THEN (
          SELECT COUNT(*) FROM task_items s
           WHERE s.task_id = ti.task_id AND s.vinculo_id = ti.vinculo_id AND s.id <= ti.id
        ) END AS serie_posicion,
-       CASE WHEN pdt.item_mode = 'replicated' THEN (
+       CASE WHEN pdt.emision = 'multiple' AND ti.vinculo_id IS NOT NULL THEN (
          SELECT COUNT(*) FROM task_items s
           WHERE s.task_id = ti.task_id AND s.vinculo_id = ti.vinculo_id
        ) END AS serie_total
@@ -606,11 +608,7 @@ export const getUserDefinitionsWithDeliverables = async (pool, userId) => {
        pdv.id AS process_definition_id,
        p.id AS process_id,
        p.name AS name,
-       p.slug AS slug,
-       EXISTS(
-         SELECT 1 FROM vinculos vin
-         WHERE vin.process_definition_id = pdv.id AND vin.item_mode = 'routed'
-       ) AS is_routed
+       p.slug AS slug
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
      INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
@@ -625,7 +623,7 @@ export const getUserDefinitionsWithDeliverables = async (pool, userId) => {
      ORDER BY p.name ASC, pdv.id ASC`,
     [userId]
   );
-  return rows.map((row) => ({ ...row, is_routed: Boolean(row.is_routed) }));
+  return rows;
 };
 
 export const getDocumentsForTaskItemIds = async (pool, taskItemIds) => {
@@ -939,7 +937,7 @@ export const getSignatureWorkflowRequestsForDocumentVersions = async (pool, docu
 // lectores sirven a VARIAS versiones de documento de una vez.
 //
 // ⚠️ ESTABA ESCRITO DOS VECES Y UNA DE LAS DOS ESTABA MAL. El lector de entrega lo resolvia con un
-// `OR` entre los dos origenes, y un `OR` no es una prioridad: un entregable *routed* con receta
+// `OR` entre los dos origenes, y un `OR` no es una prioridad: un entregable de recorrido libre con receta
 // propia CUYA EDICION tambien tenga receta autorada casaba con las DOS, y el panel recibia los pasos
 // duplicados. No lo cazo ningun golden porque el proceso por defecto no tiene receta de edicion.
 //
@@ -1137,19 +1135,22 @@ export const getFillWorkflowStepsForDocumentVersions = async (pool, documentVers
 // soltar por cualquier camino que no pasara por el `finally`. Ahora reciben el ejecutor que les den.
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Los entregables que se pueden AÑADIR a una tarea: los de modo replicado o enrutado de su definición.
+// Los entregables que se pueden AÑADIR a una tarea: los de emisión múltiple de su definición
+// (D-54: aquí se pregunta cuántas veces se entrega; el recorrido viaja para que la pantalla sepa si
+// tiene que pedir el flujo al enviar).
 export const findAddableDeliverables = async (ejecutor, definitionId) => {
   const [rows] = await ejecutor.query(
     `SELECT pdt.id,
             pdt.edicion_id,
-            pdt.item_mode,
+            pdt.emision,
+            pdt.recorrido,
             pdt.sort_order,
             COALESCE(dl.display_name, dl.code) AS name
      FROM vinculos pdt
      LEFT JOIN ediciones ta ON ta.id = pdt.edicion_id
      LEFT JOIN catalogo_documental dl ON dl.id = ta.catalogo_documental_id
      WHERE pdt.process_definition_id = ?
-       AND pdt.item_mode IN ('replicated', 'routed')
+       AND pdt.emision = 'multiple'
      ORDER BY pdt.sort_order ASC, pdt.id ASC`,
     [Number(definitionId)]
   );
@@ -1206,7 +1207,7 @@ export const findRoutedItemsCreatedBy = async (ejecutor, personId) => {
        ti.document_status
      FROM task_items ti
      JOIN plantilla_del_entregable pdt
-       ON pdt.task_item_id = ti.id AND pdt.item_mode = 'routed'
+       ON pdt.task_item_id = ti.id AND pdt.recorrido = 'libre'
      JOIN tasks t ON t.id = ti.task_id
      JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
      JOIN lineas lin ON lin.id = pdv.linea_id
@@ -1252,7 +1253,7 @@ export const findRoutedItemsReceivedBy = async (ejecutor, personId) => {
        ${SIGN_EXISTS} AS needs_sign
      FROM task_items ti
      JOIN plantilla_del_entregable pdt
-       ON pdt.task_item_id = ti.id AND pdt.item_mode = 'routed'
+       ON pdt.task_item_id = ti.id AND pdt.recorrido = 'libre'
      JOIN tasks t ON t.id = ti.task_id
      JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
      JOIN lineas lin ON lin.id = pdv.linea_id

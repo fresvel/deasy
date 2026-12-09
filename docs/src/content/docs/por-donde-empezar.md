@@ -19,7 +19,7 @@ Ruta de lectura sugerida, de menor a mayor dificultad:
 | 4      | `backend/services/documents/DocumentWorkflowResetService.js` | **El estilo objetivo**: una sola responsabilidad, se lee de una sentada |
 | 5      | `backend/config/rbacCatalog.js`                              | Entiendes el modelo de permisos entero                                  |
 | 6      | `backend/database/postgres_schema.sql`                       | Los comentarios explican el porque de cada decisión                     |
-| 7      | `docs/arquitecturas/modelo-emision-entregables.md`           | La fuente de verdad de `item_mode`                                      |
+| 7      | `docs/arquitecturas/modelo-emision-entregables.md`           | La historia del modo de emisión (hoy `emision` y `recorrido`, D-54)                                    |
 | 8      | `docs/planes/referencia/calidad-y-medicion.md`               | Que esta mal, que se esta arreglando, y **que NO hay que tocar**        |
 | 9      | `frontend/src/core/router/index.js`                          | El mapa del frontend                                                    |
 | 10     | `signer/app.py`                                              | Dejalo para el final: es denso                                          |
@@ -36,7 +36,7 @@ Ruta de lectura sugerida, de menor a mayor dificultad:
 
 Si algo se te atraviesa, casi seguro es una de estas tres:
 
-1.  **El motor de procesos** (serie → regla → flujo, y los tres `item_mode`). Capitulo 5 de este documento.
+1.  **El motor de procesos** (serie → regla → flujo, y los dos ejes del vínculo, `emision` y `recorrido`). Capitulo 5 de este documento.
 
 2.  **La firma de punta a punta**, desde el clic hasta el PDF firmado en el almacén, pasando por la cola. Capitulos 4 y 7.
 

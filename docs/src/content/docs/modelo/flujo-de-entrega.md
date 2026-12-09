@@ -33,7 +33,7 @@ El origen son dos columnas **excluyentes**:
 | Portador | Qué receta es |
 |---|---|
 | `edicion_id` | la receta **autorada en la edición de plantilla**, compartida por todas las configuraciones donde esté enlazada |
-| `task_item_id` | la receta **definida al enviar** un entregable concreto, en modo `routed` |
+| `task_item_id` | la receta **definida al enviar** un entregable concreto, con recorrido `libre` |
 
 Lo exige la base con un `CHECK` que cuenta cuántos van rellenos y pide **exactamente uno**. Ni los
 dos a la vez, ni ninguno — un paso sin origen no lo encontraría nadie.

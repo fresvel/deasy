@@ -93,11 +93,7 @@ const getProcessTargetRuleRows = async (pool) => {
        lin.unit_type_id    AS linea_unit_type_id,
        lin.unit_naturaleza AS linea_unit_naturaleza,
        lin.cargo_id        AS linea_cargo_id,
-       lin.recipient_policy,
-       EXISTS(
-         SELECT 1 FROM vinculos pdt
-         WHERE pdt.process_definition_id = pdv.id AND pdt.item_mode = 'routed'
-       ) AS is_routed
+       lin.recipient_policy
      -- EL ORDEN DE LOS DOS JOIN CAMBIO CON P22, y no es estetico: antes el proceso se enganchaba
      -- por la columna process_id de la configuracion, asi que lineas podia unirse DESPUES. Con la
      -- copia fuera el enganche es lin.process_id, y un ON no puede nombrar una tabla que se une mas
@@ -466,7 +462,6 @@ const attachRuleProcesses = ({ positions, processRuleRows, indexes, seenByUnitCa
         linea_id: row.linea_id,
         linea_nombre: row.linea_nombre,
         definition_version: row.definition_version,
-        is_routed: !!row.is_routed,
         access_source: "process"
       };
 

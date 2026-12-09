@@ -8,10 +8,11 @@ export const SEMANTIC_VERSION_REGEX = /^\d+\.\d+\.\d+$/;
 
 export const STORAGE_VERSION_BUMP_LEVELS = new Set(["patch", "minor", "major"]);
 
-// Modos de emisión válidos para el vínculo plantilla↔proceso
-// (vinculos.item_mode). El modo vive en el LINK, no en la
-// plantilla. 'routed' no autora flujo (se define al enviar).
-export const ITEM_EMISSION_MODES = ["single", "replicated", "routed"];
+// Los dos ejes del vínculo plantilla↔proceso (D-54): cuántas veces se entrega
+// (vinculos.emision) y quién traza el recorrido de entrega y firma (vinculos.recorrido).
+// Viven en el VÍNCULO, no en la plantilla, y ninguno se deduce del otro.
+export const EMISIONES = ["unica", "multiple"];
+export const RECORRIDOS = ["fijo", "libre"];
 
 // Calcula la siguiente versión semver (X.Y.Z) a partir de la actual y el nivel de
 // cambio elegido por el usuario al crear una nueva versión. La primera es 1.0.0.
@@ -33,7 +34,12 @@ export const bumpSemanticVersion = (current, level = "minor") => {
   return `${major}.${minor}.${patch}`;
 };
 
-export const normalizeItemMode = (value) => {
-  const mode = String(value ?? "").trim();
-  return ITEM_EMISSION_MODES.includes(mode) ? mode : "single";
+export const normalizarEmision = (value) => {
+  const emision = String(value ?? "").trim();
+  return EMISIONES.includes(emision) ? emision : "unica";
+};
+
+export const normalizarRecorrido = (value) => {
+  const recorrido = String(value ?? "").trim();
+  return RECORRIDOS.includes(recorrido) ? recorrido : "fijo";
 };

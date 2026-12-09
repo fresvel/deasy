@@ -1005,15 +1005,22 @@ export const SQL_TABLES = [
       { name: "edicion_id", label: "Plantilla documental", type: "number", required: true },
       { name: "sort_order", label: "Orden", type: "number", defaultValue: 1 },
       {
-        name: "item_mode",
-        label: "Modo de emision",
+        name: "emision",
+        label: "Emisión",
         type: "select",
-        options: ["single", "replicated", "routed"],
-        defaultValue: "single"
+        options: ["unica", "multiple"],
+        defaultValue: "unica"
+      },
+      {
+        name: "recorrido",
+        label: "Recorrido",
+        type: "select",
+        options: ["fijo", "libre"],
+        defaultValue: "fijo"
       },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
-    searchFields: ["item_mode"]
+    searchFields: ["emision", "recorrido"]
   },
   {
     table: "persons",

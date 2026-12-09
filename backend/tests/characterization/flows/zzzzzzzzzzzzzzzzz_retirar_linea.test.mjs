@@ -45,9 +45,9 @@ const ESCENARIO = `
     (9432, 9401, '1.1.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
   SELECT id, ${PERMANENTE} FROM process_definition_versions WHERE id IN (9431, 9432);
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, item_mode) VALUES
-    (9441, 9431, 9411, 'routed'),
-    (9442, 9432, 9411, 'routed');
+  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
+    (9441, 9431, 9411, 'multiple', 'libre'),
+    (9442, 9432, 9411, 'multiple', 'libre');
   UPDATE process_definition_versions SET status = 'active' WHERE id = 9431;
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
   VALUES (9402, ${PROCESO}, 'Retirar línea a futuro · prueba', 'colegiado', DATE '2020-01-01');
@@ -56,9 +56,9 @@ const ESCENARIO = `
     (9434, 9402, '1.1.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
   SELECT id, ${PERMANENTE} FROM process_definition_versions WHERE id IN (9433, 9434);
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, item_mode) VALUES
-    (9443, 9433, 9411, 'routed'),
-    (9444, 9434, 9411, 'routed');
+  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
+    (9443, 9433, 9411, 'multiple', 'libre'),
+    (9444, 9434, 9411, 'multiple', 'libre');
   UPDATE process_definition_versions SET status = 'active' WHERE id = 9433;
 `;
 

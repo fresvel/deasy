@@ -9,9 +9,9 @@
 >
   <div class="flex flex-col gap-6">
     <p class="m-0 text-sm font-medium text-muted">
-      {{ generalTaskForm.itemMode === 'routed'
+      {{ generalTaskForm.recorrido === 'libre'
         ? 'Crea un envío de este entregable y elige a la persona que lo recibe y firma.'
-        : (generalTaskForm.itemMode === 'replicated'
+        : (generalTaskForm.recorrido === 'fijo'
           ? 'Crea una réplica de este entregable. Hereda su recorrido de entrega y de firma; solo cambia la etiqueta.'
           : (generalTaskForm.mode === 'derived'
             ? 'Agrega un entregable adicional dentro de la tarea seleccionada. Heredará su unidad de contexto.'
@@ -19,8 +19,8 @@
     </p>
 
     <div v-if="generalTaskForm.templateName" class="flex flex-wrap items-center gap-2">
-      <AppTag :variant="generalTaskForm.itemMode === 'routed' ? 'info' : 'success'">{{ generalTaskForm.templateName }}</AppTag>
-      <AppTag variant="neutral">{{ generalTaskForm.itemMode === 'routed' ? 'Envío con destinatario' : 'Réplica' }}</AppTag>
+      <AppTag :variant="generalTaskForm.recorrido === 'libre' ? 'info' : 'success'">{{ generalTaskForm.templateName }}</AppTag>
+      <AppTag variant="neutral">{{ generalTaskForm.recorrido === 'libre' ? 'Envío con destinatario' : 'Réplica' }}</AppTag>
     </div>
 
     <AppAlert v-if="generalTaskError">{{ generalTaskError }}</AppAlert>
@@ -35,8 +35,8 @@
         <h6 class="deasy-title deasy-title--section">Documento</h6>
       </div>
       <label class="flex flex-col gap-2">
-        <span class="deasy-form-label">{{ generalTaskForm.itemMode ? 'Etiqueta *' : 'Título *' }}</span>
-        <input v-model="generalTaskForm.title" type="text" maxlength="180" :placeholder="generalTaskForm.itemMode ? 'Ej. Requerimiento docente — Prof. Pérez' : 'Ej. Memorando interno, solicitud de equipo…'" class="deasy-control" />
+        <span class="deasy-form-label">{{ generalTaskForm.recorrido ? 'Etiqueta *' : 'Título *' }}</span>
+        <input v-model="generalTaskForm.title" type="text" maxlength="180" :placeholder="generalTaskForm.recorrido ? 'Ej. Requerimiento docente — Prof. Pérez' : 'Ej. Memorando interno, solicitud de equipo…'" class="deasy-control" />
       </label>
       <!-- La plantilla del encargo libre (F25.P3.T10): ninguna, un archivo que se sube ahora —de él
            nace una plantilla propia— o una de las que la persona ya subió. Tres caminos excluyentes. -->
@@ -75,7 +75,7 @@
         <span v-if="plantillaError" class="text-theme-xs font-medium text-danger">{{ plantillaError }}</span>
         <span v-else class="text-theme-xs text-muted">{{ ayudaDePlantilla }}</span>
       </div>
-      <label v-if="!generalTaskForm.itemMode" class="flex flex-col gap-2">
+      <label v-if="!generalTaskForm.recorrido" class="flex flex-col gap-2">
         <span class="deasy-form-label">{{ conPlantilla ? 'Instrucciones' : 'Instrucciones *' }}</span>
         <textarea v-model="generalTaskForm.description" rows="3" maxlength="2000" placeholder="Qué documento pides y qué debe contener…" class="deasy-control deasy-control--textarea"></textarea>
         <span class="text-theme-xs text-muted">{{ conPlantilla ? 'Opcionales: el encargo ya lleva su plantilla.' : 'Es lo que leerá quien reciba el encargo.' }}</span>
@@ -201,9 +201,9 @@
     <AppButton v-if="esUltimoPaso" variant="primary-outline" :disabled="generalTaskSubmitting || !documentoCompleto" @click="$emit('submit')">
       {{ generalTaskSubmitting
         ? 'Creando…'
-        : (generalTaskForm.itemMode === 'routed'
+        : (generalTaskForm.recorrido === 'libre'
           ? 'Enviar'
-          : (generalTaskForm.itemMode === 'replicated'
+          : (generalTaskForm.recorrido === 'fijo'
             ? 'Agregar réplica'
             : (generalTaskForm.mode === 'derived' ? 'Crear entregable' : 'Crear tarea'))) }}
     </AppButton>
@@ -212,7 +212,7 @@
 </template>
 
 <script setup>
-// Modal "Nueva tarea / Enviar entregable": formulario + flow-builder routed + buscador de
+// Modal "Nueva tarea / Enviar entregable": formulario + flow-builder del recorrido libre + buscador de
 // destinatarios. Extraido de HomeView.vue en la Fase C (paso 2). La LOGICA vive en el composable
 // useGeneralTask (paso 1); este componente es PRESENTACIONAL.
 //
@@ -278,7 +278,7 @@ const pasoActual = ref('documento');
 
 // LA PLANTILLA DEL ENCARGO LIBRE. Sólo se ofrece ahí: el entregable que se añade a una tarea de
 // otro proceso lleva la plantilla de su configuración. «Una de las mías» aparece cuando hay alguna.
-const ofrecePlantilla = computed(() => generalTaskForm.value?.mode === 'free' && !generalTaskForm.value?.itemMode);
+const ofrecePlantilla = computed(() => generalTaskForm.value?.mode === 'free' && !generalTaskForm.value?.recorrido);
 const rotulosDeMisPlantillas = computed(() => rotulosDePlantillas(props.misPlantillas));
 const conPlantilla = computed(() => ofrecePlantilla.value && tienePlantilla(generalTaskForm.value));
 const caminosDePlantilla = computed(() => [
@@ -308,12 +308,12 @@ const recibirArchivoDePlantilla = (archivos) => {
 };
 
 // El paso «Documento» está completo con el título y una de dos: la plantilla o las instrucciones
-// (D-42). Con plantilla configurada (`itemMode`) basta el título. Es también lo que deja crear.
+// (D-42). Con plantilla configurada (`recorrido`, el de su vínculo) basta el título. Es también lo que deja crear.
 const documentoCompleto = computed(() => {
   const form = generalTaskForm.value || {};
   return Boolean(
     String(form.title || '').trim()
-    && (form.itemMode || conPlantilla.value || String(form.description || '').trim())
+    && (form.recorrido || conPlantilla.value || String(form.description || '').trim())
   );
 });
 const pasos = computed(() => {

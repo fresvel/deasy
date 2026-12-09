@@ -39,8 +39,9 @@ export function useGeneralTask({
     termName: '',
     startDate: '',
     endDate: '',
-    // Emisión por modo (replicated/routed): plantilla configurada + destinatario.
-    itemMode: '',
+    // Con plantilla configurada (un vínculo de emisión múltiple): el recorrido de ese vínculo,
+    // `fijo` (réplica, hereda el recorrido) o `libre` (envío, lo define quien envía). Vacío = sin vínculo.
+    recorrido: '',
     processDefinitionTemplateId: null,
     templateName: '',
     recipientPersonId: null,
@@ -74,7 +75,7 @@ export function useGeneralTask({
       termName: '',
       startDate: today,
       endDate: '',
-      itemMode: context.itemMode || '',
+      recorrido: context.recorrido || '',
       processDefinitionTemplateId: context.processDefinitionTemplateId || null,
       templateName: context.templateName || '',
       recipientPersonId: null,
@@ -82,14 +83,14 @@ export function useGeneralTask({
       ...plantillaVacia(),
     };
     if (mode === 'free') loadMisPlantillas();
-    // routed / proceso por defecto (free): el usuario define el flujo al enviar. Entrega arranca con "Tú".
-    const usesRuntimeFlow = mode === 'free' || context.itemMode === 'routed';
+    // recorrido libre / proceso por defecto (free): el usuario define el flujo al enviar. Entrega arranca con "Tú".
+    const usesRuntimeFlow = mode === 'free' || context.recorrido === 'libre';
     resetFlowBuilder(usesRuntimeFlow);
     generalTaskModalInstance = Modal.getOrCreateInstance(generalTaskModal.value?.el);
     generalTaskModalInstance?.show();
   };
 
-  const isSendFlowModal = computed(() => generalTaskForm.value.itemMode === 'routed' || generalTaskForm.value.mode === 'free');
+  const isSendFlowModal = computed(() => generalTaskForm.value.recorrido === 'libre' || generalTaskForm.value.mode === 'free');
   // Unidad emisora del alta libre: con una sola unidad se auto-usa (preseleccionada en openGeneralTaskModal) y se
   // oculta el selector; con varias se muestra para elegir en representación de cuál se emite.
   const senderUnits = computed(() => unitsPanelData.value || []);
@@ -100,8 +101,8 @@ export function useGeneralTask({
   });
   const generalTaskModalTitle = computed(() => {
     const f = generalTaskForm.value;
-    if (f.itemMode === 'routed') return 'Enviar entregable';
-    if (f.itemMode === 'replicated') return 'Agregar réplica';
+    if (f.recorrido === 'libre') return 'Enviar entregable';
+    if (f.recorrido === 'fijo') return 'Agregar réplica';
     if (f.mode === 'derived') return 'Agregar entregable';
     return 'Nueva tarea';
   });
@@ -114,10 +115,10 @@ export function useGeneralTask({
       return;
     }
     // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin plantilla configurada
-    // (`itemMode` vacío) y sin plantilla propia no hay papel: la descripción es lo que lee quien lo
+    // (`recorrido` vacío) y sin plantilla propia no hay papel: la descripción es lo que lee quien lo
     // recibe.
     const conPlantilla = form.mode === 'free' && tienePlantilla(form);
-    if (!form.itemMode && !conPlantilla && !form.description.trim()) {
+    if (!form.recorrido && !conPlantilla && !form.description.trim()) {
       generalTaskError.value = 'Describe lo que pides: es lo que leerá quien reciba el encargo.';
       return;
     }
@@ -125,7 +126,7 @@ export function useGeneralTask({
       generalTaskError.value = 'Debes seleccionar una unidad.';
       return;
     }
-    const usesRuntimeFlow = form.itemMode === 'routed' || form.mode === 'free';
+    const usesRuntimeFlow = form.recorrido === 'libre' || form.mode === 'free';
     if (usesRuntimeFlow && !flowEntrega.value.length) {
       generalTaskError.value = 'Indica al menos quién elabora el entregable.';
       return;
@@ -134,7 +135,7 @@ export function useGeneralTask({
     const hasRecipientLike = flowFirma.value.some((s) => s.signers.length)
       || flowEntrega.value.some((p) => p.kind === 'cargo'
         || (p.kind === 'person' && Number(p.person_id) !== Number(currentUserId.value)));
-    if (form.itemMode === 'routed' && !hasRecipientLike) {
+    if (form.recorrido === 'libre' && !hasRecipientLike) {
       generalTaskError.value = 'Un envío necesita al menos un firmante (persona o cargo) o un responsable distinto de ti.';
       return;
     }
@@ -175,9 +176,9 @@ export function useGeneralTask({
       generalTaskModalInstance?.hide();
       await loadUserMenu();
       await refreshActiveProcessPanel();
-      const okMsg = form.itemMode === 'routed'
+      const okMsg = form.recorrido === 'libre'
         ? 'Envío creado correctamente.'
-        : (form.itemMode === 'replicated' ? 'Réplica agregada correctamente.' : 'Tarea creada correctamente.');
+        : (form.recorrido === 'fijo' ? 'Réplica agregada correctamente.' : 'Tarea creada correctamente.');
       setProcessActionInfo(okMsg, 'success');
     } catch (error) {
       generalTaskError.value =

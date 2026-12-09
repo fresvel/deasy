@@ -183,7 +183,8 @@ test("el borrador creado queda en lifecycle_state=draft y vinculado al proceso",
     lifecycle_state: created?.lifecycle_state ?? null,
     storage_version: created?.storage_version ?? null,
     vinculado_al_proceso: await esBorradorDeLaLineaDe(Number(link?.process_definition_id), FIXTURE.definitionId),
-    item_mode: link?.item_mode ?? null,
+    emision: link?.emision ?? null,
+    recorrido: link?.recorrido ?? null,
   });
 });
 
@@ -203,11 +204,11 @@ test("PUT draft sobre el borrador recién creado -> lo actualiza sin cambiar de 
 
 // --- `routed` no autora flujo --------------------------------------------------------------------
 
-test("POST draft con item_mode=routed y SIN flujo -> se permite (el flujo es de runtime)", async () => {
+test("POST draft con recorrido=libre y SIN flujo -> se permite (el flujo es de runtime)", async () => {
   const token = await tokenFor("admin");
   const res = await post(DRAFT_PATH, {
     token,
-    form: draftForm({ display_name: NAMES.routed, item_mode: "routed", fill_workflow: undefined }),
+    form: draftForm({ display_name: NAMES.routed, emision: "multiple", recorrido: "libre", fill_workflow: undefined }),
   });
   matchSnapshot(SUITE, "routed_sin_flujo_ok", { status: res.status, body: normalize(res.body, DRAFT_OPTS) });
   assert.equal(res.status, 200, `routed sin flujo debe responder 200: ${JSON.stringify(res.body)}`);

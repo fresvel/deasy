@@ -1180,7 +1180,8 @@ test("POST /admin/sql/vinculos de otro proceso -> lo rechaza el disparador", asy
       body: {
         process_definition_id: definicionAjenaId,
         edicion_id: linkExistente.edicion_id,
-        item_mode: "single",
+        emision: "unica",
+        recorrido: "fijo",
       },
     });
     matchSnapshot(SUITE, "pertenencia_vinculo_de_otro_proceso", {

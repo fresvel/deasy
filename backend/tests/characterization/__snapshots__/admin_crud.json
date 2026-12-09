@@ -615,19 +615,6 @@
       "updated_at"
     ]
   },
-  "list_vinculos": {
-    "status": 200,
-    "isArray": true,
-    "count": 1,
-    "itemKeys": [
-      "created_at",
-      "edicion_id",
-      "id",
-      "item_mode",
-      "process_definition_id",
-      "sort_order"
-    ]
-  },
   "pertenencia_vinculo_de_otro_proceso": {
     "status": 400,
     "body": {

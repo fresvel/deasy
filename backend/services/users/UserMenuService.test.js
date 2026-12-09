@@ -54,7 +54,6 @@ const rule = (overrides = {}) => ({
   linea_cargo_id: null,
   position_id: null,
   recipient_policy: null,
-  is_routed: false,
   ...overrides,
 });
 
@@ -254,15 +253,15 @@ test("una unidad sin grupo se agrupa consigo misma; con grupo cuelga del grupo",
 });
 
 test("con_entregables: los procesos donde ya hay entregables, aunque la regla no alcance al puesto", async () => {
-  const conEntregables = [{ process_definition_id: 2, process_id: 2, name: "Informe", slug: "informe", is_routed: 0 }];
+  const conEntregables = [{ process_definition_id: 2, process_id: 2, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ positions: [position()], conEntregables }), 7);
-  assert.deepEqual(menu.con_entregables, [{ ...conEntregables[0], is_routed: false }]);
+  assert.deepEqual(menu.con_entregables, conEntregables);
   assert.deepEqual(menu.consolidated.flatMap((cargo) => cargo.processes), []);
 });
 
 test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún no iniciado", async () => {
   // Quien recibe un encargo figura en él antes de tener turno; el panel le contesta 404.
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default", is_routed: 1 }];
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default" }];
   const menu = await buildUserMenu(makePool({ positions: [position()], conEntregables, tareasVisibles: [] }), 7);
   assert.deepEqual(menu.con_entregables, []);
 });
@@ -270,13 +269,13 @@ test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún 
 // D-44 (F36.P4.T3): quien recibe un encargo sin tener cargo lo trabaja. Hasta entonces este caso
 // afirmaba lo contrario («el panel exige un puesto») y el tablero no le cargaba nada.
 test("con_entregables llega también a quien no tiene puesto vigente, si su panel abre", async () => {
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default", is_routed: 1 }];
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default" }];
   const menu = await buildUserMenu(makePool({ conEntregables }), 7);
-  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [{ ...conEntregables[0], is_routed: true }] });
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables });
 });
 
 test("sin puesto y sin una tarea que ver, con_entregables sigue vacío", async () => {
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default", is_routed: 1 }];
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default" }];
   const menu = await buildUserMenu(makePool({ conEntregables, tareasVisibles: [] }), 7);
   assert.deepEqual(menu.con_entregables, []);
 });

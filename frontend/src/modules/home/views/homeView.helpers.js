@@ -74,7 +74,7 @@ export const mapSigner = (s) => (s.kind === 'cargo'
   ? { cargo_id: s.cargo_id, unit_id: s.unit_id || null, unit_scope_type: s.unit_id ? 'unit_exact' : 'all_units' }
   : { person_id: s.person_id });
 
-// El modal de envío/tarea usa el flujo de runtime (elabora/firma) cuando es routed o alta libre.
+// El modal de envío/tarea usa el flujo de runtime (elabora/firma) cuando el recorrido es libre o es un alta libre.
 
 /* ⚠️ AQUI MIRABA PRIMERO `status_name`, y era un fallo: esa clave traia la ETIQUETA del catalogo
    (`srs.name`, «En progreso») y aqui se minusculizaba para usarla COMO CODIGO, con lo que

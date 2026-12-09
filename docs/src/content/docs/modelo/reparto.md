@@ -176,7 +176,7 @@ alcance o un puesto ocupado, no un entregable huérfano.
 :::
 
 Un último recorte que conviene tener presente: en el disparo automático **solo las plantillas
-vinculadas en modo `single` generan entregable**. Las de modo `replicated` y `routed` esperan a que una
+vinculadas con emisión `unica` generan entregable**. Las de emisión `multiple` esperan a que una
 persona las instancie.
 
 ## El diagrama

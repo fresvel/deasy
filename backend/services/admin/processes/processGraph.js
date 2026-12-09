@@ -105,7 +105,7 @@ export default class ProcessGraphService {
     // --la vigente, y si no hay, el borrador--, y eso lo decide quien dibuja con «mostrada_id».
     const [templates] = await this.pool.query(
       `SELECT pdt.id, pdt.process_definition_id AS definition_id, pdv.linea_id, lin.process_id,
-              pdt.edicion_id, pdt.item_mode, d.code AS template_code, d.display_name, d.template_scope,
+              pdt.edicion_id, pdt.emision, pdt.recorrido, d.code AS template_code, d.display_name, d.template_scope,
               ta.storage_version, ta.lifecycle_state,
               (SELECT COUNT(*) FROM ediciones tav WHERE tav.catalogo_documental_id = ta.catalogo_documental_id) AS version_count
          FROM vinculos pdt
@@ -442,7 +442,7 @@ export default class ProcessGraphService {
       [id]
     );
     const [vinculos] = await this.pool.query(
-      `SELECT pdt.id, pdt.process_definition_id, pdt.edicion_id, pdt.sort_order, pdt.item_mode,
+      `SELECT pdt.id, pdt.process_definition_id, pdt.edicion_id, pdt.sort_order, pdt.emision, pdt.recorrido,
               d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state
          FROM vinculos pdt
          INNER JOIN process_definition_versions pdv ON pdv.id = pdt.process_definition_id

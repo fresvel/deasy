@@ -179,7 +179,7 @@ test("una plantilla personal no se enlaza a ninguna configuración", async () =>
 test("el entregable la usa directamente: con edición y SIN vínculo", async () => {
   const [entregable] = await query(
     `SELECT ti.vinculo_id, ti.edicion_id, ti.origin_kind, ti.instructions, ti.created_by_person_id,
-            pe.edicion_id AS edicion_resuelta, pe.item_mode
+            pe.edicion_id AS edicion_resuelta, pe.emision, pe.recorrido
        FROM task_items ti
        INNER JOIN plantilla_del_entregable pe ON pe.task_item_id = ti.id
       WHERE ti.id = $1`,
@@ -188,7 +188,8 @@ test("el entregable la usa directamente: con edición y SIN vínculo", async () 
   assert.equal(entregable.vinculo_id, null);
   assert.equal(Number(entregable.edicion_id), estado.edicionId);
   assert.equal(Number(entregable.edicion_resuelta), estado.edicionId);
-  assert.equal(entregable.item_mode, "routed");
+  assert.equal(entregable.recorrido, "libre");
+  assert.equal(entregable.emision, "multiple");
   assert.equal(entregable.origin_kind, "user_added");
   assert.equal(entregable.instructions, null, "con archivo las instrucciones son opcionales (D-42)");
   assert.equal(Number(entregable.created_by_person_id), USUARIO);

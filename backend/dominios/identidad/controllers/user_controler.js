@@ -1307,7 +1307,7 @@ export const downloadDeliverableAttachment = async (req, res) => {
 // - Derivada: agrega un task_item.user_added en la tarea origen; no crea tarea hija.
 // ──────────────────────────────────────────────────────────────────────────
 
-// Plantillas del proceso de una tarea que admiten alta on-demand (modos replicated/routed).
+// Plantillas del proceso de una tarea que admiten alta on-demand (emisión múltiple).
 // Alimenta las afford. "Agregar réplica" / "Enviar" del frontend.
 export const listAddableDeliverables = async (req, res) => {
   const authenticatedUserId = getAuthenticatedUserId(req);
@@ -1360,7 +1360,7 @@ export const searchTaskRecipients = async (req, res) => {
   }
 };
 
-// Catálogo para el flow-builder routed "Por cargo": unidades + cargos activos (elegir cargo + unidad).
+// Catálogo para el flow-builder del recorrido libre "Por cargo": unidades + cargos activos (elegir cargo + unidad).
 export const listFlowCatalog = async (req, res) => {
   const authenticatedUserId = getAuthenticatedUserId(req);
   const routeUserId = getNumericUserId(req);
@@ -1380,7 +1380,7 @@ export const listFlowCatalog = async (req, res) => {
   }
 };
 
-// R4: consolidado "Mis envíos" — todo lo que el usuario ha enviado (items routed) entre TODOS los
+// R4: consolidado "Mis envíos" — todo lo que el usuario ha enviado (entregables de recorrido libre) entre TODOS los
 // tipos/procesos, con su tipo, destinatario, estado y fecha. Los recibidos viven en firmas/documental.
 export const listMySends = async (req, res) => {
   const routeUserId = getNumericUserId(req);
@@ -1398,7 +1398,7 @@ export const listMySends = async (req, res) => {
   }
 };
 
-// "Recibidos" — items routed que le LLEGARON al usuario para ACTUAR: es el destinatario ("Para:"),
+// "Recibidos" — entregables de recorrido libre que le LLEGARON al usuario para ACTUAR: es el destinatario ("Para:"),
 // o el flujo lo asignó a ELABORAR (fill_request) o FIRMAR (signature_request). Simétrico a listMySends.
 // Nota: el asignado suele resolverse por CARGO (cargo_in_scope), asi que la pertenencia se mira
 // por participacion en los flujos, no por un campo de destinatario — que se retiro el 2026-08-23.

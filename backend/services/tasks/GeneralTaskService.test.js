@@ -159,8 +159,8 @@ test("una plantilla de instancia única no admite réplicas ni envíos", async (
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("item_mode, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, item_mode: "single", process_definition_id: 42 }]];
+    if (sql.includes("emision, recorrido, process_definition_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "unica", recorrido: "fijo", process_definition_id: 42 }]];
     }
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });
@@ -184,8 +184,8 @@ test("una plantilla de otro proceso se rechaza antes de mirar su modo", async ()
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("item_mode, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, item_mode: "single", process_definition_id: 99 }]];
+    if (sql.includes("emision, recorrido, process_definition_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "unica", recorrido: "fijo", process_definition_id: 99 }]];
     }
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });
@@ -204,7 +204,7 @@ test("una plantilla de otro proceso se rechaza antes de mirar su modo", async ()
   );
 });
 
-test("routed SIN FLUJO se rechaza, y ya no vale traer solo el destinatario", async () => {
+test("recorrido libre SIN FLUJO se rechaza, y ya no vale traer solo el destinatario", async () => {
   // Este test fijaba el camino que se ELIMINO el 2026-08-23: se admitia el envio sin flujo si
   // traia destinatario, y entonces no se materializaba ninguna firma — el unico rastro de a quien
   // iba dirigido era `target_person_id`, que es la columna que esto viene a poder retirar.
@@ -213,8 +213,8 @@ test("routed SIN FLUJO se rechaza, y ya no vale traer solo el destinatario", asy
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("item_mode, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, item_mode: "routed", process_definition_id: 42 }]];
+    if (sql.includes("emision, recorrido, process_definition_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "libre", process_definition_id: 42 }]];
     }
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });
@@ -233,13 +233,13 @@ test("routed SIN FLUJO se rechaza, y ya no vale traer solo el destinatario", asy
   );
 });
 
-test("routed con un destinatario que no existe se rechaza", async () => {
+test("recorrido libre con un destinatario que no existe se rechaza", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("item_mode, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, item_mode: "routed", process_definition_id: 42 }]];
+    if (sql.includes("emision, recorrido, process_definition_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "libre", process_definition_id: 42 }]];
     }
     if (sql.includes("FROM persons WHERE id = ?")) return [[]];
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);

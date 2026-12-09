@@ -167,14 +167,15 @@ const recorrido = async (accion) => {
 
 // ─── 1. El punto único ────────────────────────────────────────────────────────────────────────
 
-test("la vista resuelve la edición directa y le da modo `routed`", async () => {
+test("la vista resuelve la edición directa y la da como de emisión múltiple y recorrido libre", async () => {
   const [fila] = await query(
-    "SELECT vinculo_id, edicion_id, item_mode FROM plantilla_del_entregable WHERE task_item_id = $1",
+    "SELECT vinculo_id, edicion_id, emision, recorrido FROM plantilla_del_entregable WHERE task_item_id = $1",
     [estado.entregableId]
   );
   assert.equal(fila.vinculo_id, null);
   assert.equal(Number(fila.edicion_id), estado.edicionId);
-  assert.equal(fila.item_mode, "routed");
+  assert.equal(fila.recorrido, "libre");
+  assert.equal(fila.emision, "multiple");
 });
 
 test("la vista sigue dando una fila por entregable, y la de los institucionales no cambia", async () => {
@@ -183,7 +184,7 @@ test("la vista sigue dando una fila por entregable, y la de los institucionales 
             (SELECT COUNT(*) FROM plantilla_del_entregable)::int AS filas,
             (SELECT COUNT(*) FROM plantilla_del_entregable pe
                INNER JOIN vinculos v ON v.id = pe.vinculo_id
-              WHERE pe.edicion_id = v.edicion_id AND pe.item_mode = v.item_mode)::int AS por_vinculo,
+              WHERE pe.edicion_id = v.edicion_id AND pe.emision = v.emision AND pe.recorrido = v.recorrido)::int AS por_vinculo,
             (SELECT COUNT(*) FROM task_items WHERE vinculo_id IS NOT NULL)::int AS con_vinculo`
   );
   assert.equal(cuenta.filas, cuenta.entregables);
@@ -229,7 +230,7 @@ test("el entregable aparece en el panel de quien lo debe, con su plantilla y su 
   const mio = items.find((item) => Number(item.id) === estado.entregableId);
   assert.ok(mio, "el entregable de plantilla personal no está en el panel");
   assert.equal(Number(mio.edicion_id), estado.edicionId);
-  assert.equal(mio.item_mode, "routed");
+  assert.equal(mio.recorrido, "libre");
   assert.equal(mio.template_artifact_name, TITULO);
   assert.equal(mio.workflow?.turnos_entrega?.length, 1, "el panel trae su turno de entrega");
   assert.equal(mio.workflow?.total_pasos_firma, 1, "y su paso de firma declarado");

@@ -22,9 +22,10 @@ export const ensureTaskItemsForTaskTargets = async (
   startDate = null,
   endDate = null
 ) => {
-  // Igual que en ensureTaskItemsForTask: solo `single` auto-genera entregable.
+  // Sólo la emisión `unica` crea su entregable al lanzar; la `multiple` la crea la persona, a mano.
+  // Aquí se pregunta CUÁNTAS VECES se entrega (D-54): el recorrido no decide esto.
   const templates = (executableTemplatesMap.get(processDefinitionId) || [])
-    .filter((template) => String(template.item_mode || "single") === "single");
+    .filter((template) => String(template.emision || "unica") === "unica");
   if (!templates.length) {
     return { inserted: 0, total: 0 };
   }

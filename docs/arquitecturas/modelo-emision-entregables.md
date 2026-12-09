@@ -2,6 +2,12 @@
 
 > Fuente de verdad del modelo de negocio para los **modos de emisión** de entregables.
 > Definido por el usuario (2026‑07‑01). Si el código contradice esto, el código está mal.
+>
+> **⚠️ Sustituido en parte el 2026-12-08 por la decisión D-54** (`docs/planes/deasy/decisiones/D-54.md`).
+> La columna `vinculos.item_mode` ya no existe: el modo son dos datos declarados en el vínculo,
+> `emision` (`unica` / `multiple`) y `recorrido` (`fijo` / `libre`). Equivalencias: single = unica +
+> fijo; replicated = multiple + fijo; routed = multiple + libre; unica + libre pasa a ser válido.
+> Lo vigente está en el sitio, en `/modelo/vinculo/`. Lo que sigue se conserva como historia.
 
 ## Contexto
 

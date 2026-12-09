@@ -184,13 +184,15 @@ era «la serie», que admitía un eje **o** el otro; la línea lleva los dos.
 | `catalogo_documental` | **El entregable como obra**: «Informe de Gestión Docente». Es el título, no el archivo |
 | `ediciones` | **Las ediciones de esa obra.** La versión 3 del informe. Es lo que de verdad se rellena |
 | `generadores_de_documento` | **Quién produce el PDF**: un servicio al que se le pide, registrado por el administrador. Nace vacía, y una edición puede no tener generador |
-| `vinculos` | **Qué ediciones produce este proceso**, y en qué modo: una sola, varias copias, o definida al momento |
+| `vinculos` | **Qué ediciones produce este proceso**, cuántas veces se entrega cada una y quién traza su recorrido |
 
-:::note[Los tres modos de un entregable]
-- **una sola**: el entregable y quién lo llena y lo firma vienen decididos en la plantilla.
-- **varias copias**: quien es responsable crea tantas copias etiquetadas como necesite, y todas
-  heredan el mismo recorrido.
-- **definido al momento**: la plantilla **no** trae recorrido; lo decide quien lo crea, en el momento.
+:::note[Los dos ejes de un entregable]
+- **Emisión**: *única* (una entrega, que nace al lanzar el proceso) o *múltiple* (quien es
+  responsable crea tantas entregas etiquetadas como necesite).
+- **Recorrido**: *fijo* (quién lo llena y quién lo firma viene decidido en la plantilla) o *libre*
+  (la plantilla **no** trae recorrido; lo decide quien envía, cada vez).
+
+Son independientes: las cuatro combinaciones valen.
 :::
 
 ---

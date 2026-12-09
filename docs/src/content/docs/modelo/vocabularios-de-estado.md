@@ -17,7 +17,8 @@ primero que hay que tener claro, así que va explícita.
 | Edición de plantilla | `ediciones.lifecycle_state` | `draft` · `published` · `retired` | **Sí** |
 | Ámbito del entregable | `catalogo_documental.template_scope` | `official` · `ad_hoc` | **Sí** |
 | Corrida | `process_runs.status` | `pending` · `active` · `completed` · `cancelled` | **Sí** |
-| Modo del vínculo | `vinculos.item_mode` | `single` · `replicated` · `routed` | **Sí** |
+| Emisión del vínculo | `vinculos.emision` | `unica` · `multiple` | **Sí** |
+| Recorrido del vínculo | `vinculos.recorrido` | `fijo` · `libre` | **Sí** |
 | Origen del entregable | `task_items.origin_kind` | `process_defined` · `user_added` | **Sí** |
 | Causa del turno | `task_item_tenures.opened_by` | `original` · `occupancy_start` · `occupancy_end` · `position_deactivated` · `manual` | **Sí** |
 | Cómo se encuentra a quien entrega o firma | `participantes_declarados.resolver_type` | `task_assignee` · `cargo_in_scope` · `specific_person` · `ancestor_unit_head` | **Sí**, y desde el 2026-10-08 **sin escapatoria**: el JSONB `signers` que se la saltaba pasó a filas. El cuarto, la jefatura de la unidad N niveles arriba, entró con sus dos columnas (`relation_type_id`, `niveles`) |
@@ -68,7 +69,7 @@ costaba era peor que lo que daba:
 
 Con el vocabulario cerrado en un `CHECK`, validar es comparar contra cinco cadenas: sin red, sin base
 y sin poder equivocarse de catálogo. Es la misma decisión que ya estaba tomada y escrita para el tipo
-de documento de identidad, y la que ya usan `item_mode`, `lifecycle_state`, `template_scope`,
+de documento de identidad, y la que ya usan `emision`, `recorrido`, `lifecycle_state`, `template_scope`,
 `resolver_type` y `unit_scope_type`.
 
 ⚠️ **`signature_statuses` no se tocó**, y conviene saber por qué: es el estado del **hecho** de

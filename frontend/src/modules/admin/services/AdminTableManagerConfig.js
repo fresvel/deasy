@@ -109,7 +109,8 @@ export const processDefinitionActivationArtifactTableFields = [
 export const definitionArtifactsTableFields = [
   { name: "id", label: "ID" },
   { name: "edicion_id", label: "Plantilla documental" },
-  { name: "item_mode", label: "Modo de emisión" },
+  { name: "emision", label: "Emisión" },
+  { name: "recorrido", label: "Recorrido" },
   { name: "sort_order", label: "Orden" }
 ];
 

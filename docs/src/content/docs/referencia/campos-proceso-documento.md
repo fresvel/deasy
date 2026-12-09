@@ -277,7 +277,8 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `process_definition_id` | int | sí | `process_definition_versions.id` · se va con el | — |
 | `edicion_id` | int | sí | `ediciones.id` · impide borrar | — |
 | `sort_order` | int | sí | — | — |
-| `item_mode` | text | sí | — | `single` · `replicated` · `routed` |
+| `emision` | text | sí | — | `unica` · `multiple` |
+| `recorrido` | text | sí | — | `fijo` · `libre` |
 | `created_at` | timestamp | sí | — | — |
 
 ## El disparo y el trabajo real
@@ -515,4 +516,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 310 columnas · 81 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 311 columnas · 81 referencias.** Leídas del catálogo de PostgreSQL.

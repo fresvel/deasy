@@ -47,10 +47,10 @@ const responsable = computed(() => h.getDeliverableCurrentResponsibility(item.va
 const identidad = computed(() => h.getDeliverableIdentidad(item.value));
 const sujeto = computed(() => h.getDeliverableSubject(item.value));
 const iniciar = computed(() => h.shouldShowStartDeliverable(item.value));
-/* LA SERIE de un replicated (D-48, F36.P2.T1): la misma obligación repetida en el periodo, «2 de 3».
+/* LA SERIE de una emisión múltiple (D-48, D-54): la misma obligación repetida en el periodo, «2 de 3».
    El servidor la cuenta sobre todas las filas de la serie (`serie_posicion`, `serie_total`). */
 const serie = computed(() => (
-  item.value.item_mode === 'replicated' && Number(item.value.serie_total) > 0
+  item.value.emision === 'multiple' && Number(item.value.serie_total) > 0
     ? `${Number(item.value.serie_posicion)} de ${Number(item.value.serie_total)}`
     : ''
 ));

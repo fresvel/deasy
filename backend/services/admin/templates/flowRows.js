@@ -79,7 +79,7 @@ export const replaceAuthoredFlowForArtifact = async (
 // ⚠️ LAS DOS GUARDAS DEL WHERE DESAPARECIERON PORQUE LA PREGUNTA CAMBIÓ DE FORMA, no porque dejaran
 // de importar. Eran:
 //   · `task_item_id IS NULL`, para excluir el recorrido de RUNTIME —que llevaba vínculo Y
-//     entregable—: sin ella un `routed` «definiría flujo de entrega» en cuanto alguien enviara algo.
+//     entregable—: sin ella un recorrido libre «definiría flujo de entrega» en cuanto alguien enviara algo.
 //     Hoy el paso lleva **un solo** origen, con un `CHECK` que lo exige, así que preguntar por
 //     `edicion_id` ya excluye lo del entregable.
 //   · `is_active = 1`, para no contar una cabecera que el autor había vaciado. Hoy vaciar un lado

@@ -102,7 +102,7 @@ export const getExecutableTemplatesMap = async (connection) => {
        pdt.process_definition_id,
        pdt.edicion_id,
        pdt.sort_order,
-       pdt.item_mode
+       pdt.emision
      FROM vinculos pdt
      ORDER BY pdt.process_definition_id ASC, pdt.sort_order ASC, pdt.id ASC`
   );

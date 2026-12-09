@@ -48,12 +48,12 @@ class AdminPresentationService {
    *
    * Hasta el 2026-08-20 esto era una cadena de cuatro `if` y conocia **4 de los 20 campos de
    * clasificacion** que declara `sqlTables.js`: los otros 16 salian en `snake_case` INGLES en
-   * la tabla de admin (`routed`, `auto_one`, `task_assignee`, `process_defined`, `at_least`…).
+   * la tabla de admin (`auto_one`, `task_assignee`, `process_defined`, `at_least`…).
    * No se noto mientras eran texto plano; al pasar a pastilla se ve, que es justo lo que una
    * pastilla hace bien.
    *
    * ⚠️ NINGUNA DE ESTAS PALABRAS ES INVENTADA: todas salen de donde la aplicacion YA las decia
-   * —los `<option>` del asistente de plantilla, `itemModeLabel` del panel de artefactos y
+   * —los `<option>` del asistente de plantilla, los rótulos del panel de artefactos y
    * `APPROVAL_LABEL` del modal de borrador—, porque inventar un segundo nombre para el mismo
    * codigo es la enfermedad que este frente lleva cuatro fases matando.
    *
@@ -88,7 +88,8 @@ class AdminPresentationService {
     run_mode: { automatic: "Automatica", manual: "Manual" },
     origin_kind: { process_defined: "Definido por el proceso", user_added: "Añadido por el usuario" },
     template_scope: { official: "Oficial", ad_hoc: "Ad hoc" },
-    item_mode: { single: "Simple", replicated: "Replicado", routed: "Ruteado" },
+    emision: { unica: "Única", multiple: "Múltiple" },
+    recorrido: { fijo: "Fijo", libre: "Libre" },
     source: { manual: "Manual", derived: "Derivado" },
     position_type: { real: "Real", promocion: "Promoción", simbolico: "Simbólico" },
     /* ⚠️ SOLO LOS TRES VIVOS, Y ES DELIBERADO. Los tres retirados --`document_owner`, `position` y

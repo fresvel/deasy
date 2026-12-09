@@ -652,7 +652,8 @@ const CLASIFICACION = Object.freeze({
   "lineas.unit_scope_type": null,
   "lineas.unit_naturaleza": null,
   "process_target_rules.recipient_policy": null,
-  "vinculos.item_mode": null,
+  "vinculos.emision": null,
+  "vinculos.recorrido": null,
   "unit_positions.position_type": null,
   /* DOS ENTRADAS Y ERAN CINCO: los dos vocabularios del participante son uno para los dos lados, y
      `approval_mode` se retiro con el cupo. */

@@ -20,7 +20,9 @@ describe("ProcessDefinitionAdminService", () => {
   it("arma el periodo y el vínculo con las columnas de sus tablas", () => {
     expect(servicio.buildTriggerPayload("7", { term_type_id: "3", is_active: "1" }))
       .toEqual({ process_definition_id: 7, term_type_id: 3, is_active: 1 });
-    expect(servicio.buildArtifactPayload(7, { edicion_id: "12", sort_order: "", item_mode: "routed" }))
-      .toEqual({ process_definition_id: 7, edicion_id: 12, item_mode: "routed" });
+    expect(servicio.buildArtifactPayload(7, { edicion_id: "12", sort_order: "", emision: "multiple", recorrido: "libre" }))
+      .toEqual({ process_definition_id: 7, edicion_id: 12, emision: "multiple", recorrido: "libre" });
+    expect(servicio.buildArtifactPayload(7, { edicion_id: "12", emision: "routed", recorrido: "" }))
+      .toEqual({ process_definition_id: 7, edicion_id: 12 });
   });
 });

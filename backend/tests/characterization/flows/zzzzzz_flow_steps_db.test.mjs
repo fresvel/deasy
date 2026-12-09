@@ -49,7 +49,7 @@
 //     `workflows:` del `meta.yaml`. Retirada la sección, no quedó quien lo escribiera, y la fase 2
 //     del frente 24 **borró la columna**: ya no es «un portador que nadie usa», es ninguno.
 // Lo que separa en el golden una cabecera autorada de una de runtime es `process_definition_id` e
-// `item_mode` —conceptos del VÍNCULO, que la autorada no alcanza y salen `null`—. El portador de
+// `emision` y `recorrido` —conceptos del VÍNCULO, que la autorada no alcanza y salen `null`—. El portador de
 // verdad se comprueba sobre la fila CRUDA en `unicaCabeceraDeLaPlantilla`, antes de normalizar:
 // `normalize` enmascara las claves de id **aunque valgan `null`**, así que un portador vacío y uno
 // relleno se verían igual.
@@ -60,7 +60,7 @@
 // `task_item_id`, `edicion_id`, `catalogo_documental_id`), porque su valor depende del orden de
 // siembra y de qué secuencias movieron los flows anteriores, no del comportamiento. En su lugar cada
 // plantilla de flujo lleva su identidad de NEGOCIO (`process_definition_id`, `deliverable_code`,
-// `storage_version`, `lifecycle_state`, `item_mode`), que sí es estable y además se lee.
+// `storage_version`, `lifecycle_state`, `emision`, `recorrido`), que sí es estable y además se lee.
 // Los ids con significado de negocio NO se enmascaran — `assigned_person_id`, `unit_id`,
 // `unit_type_id`, `relation_type_id`, `cargo_id`, `position_id`, `required_cargo_id` y los del JSONB
 // `signers` (en sus DOS convenciones de nombre; ver `MASK_OPTS`): **esos SON el «quién»**, y el
@@ -188,7 +188,8 @@ const PASO_COLUMNAS = `
   p.code,
   p.nombre,
   pdt.process_definition_id,
-  pdt.item_mode,
+  pdt.emision,
+  pdt.recorrido,
   d.code AS deliverable_code,
   ta.storage_version,
   ta.lifecycle_state`;

@@ -1,6 +1,6 @@
 ---
 name: deasy-datos
-description: Modelo de datos y de dominio de Deasy — esquemas de PostgreSQL por dominio, mapa de tablas (dominios.json) con sus niveles, artefactos generados (DBML, diagramas, páginas), Azimutt, motor de procesos, modos de emisión y el entregable. Cárgalo antes de tocar postgres_schema.sql, añadir o mover una tabla, o cambiar procesos, plantillas, tareas o entregables.
+description: Modelo de datos y de dominio de Deasy — esquemas de PostgreSQL por dominio, mapa de tablas (dominios.json) con sus niveles, artefactos generados (DBML, diagramas, páginas), Azimutt, motor de procesos, emisión y recorrido del vínculo y el entregable. Cárgalo antes de tocar postgres_schema.sql, añadir o mover una tabla, o cambiar procesos, plantillas, tareas o entregables.
 ---
 
 # Modelo de datos y de dominio de Deasy
@@ -168,17 +168,25 @@ solo. Es para explorar; la documentación son los diagramas generados, y su puer
 ## Process engine (core domain)
 Processes are modeled as `processes` + `process_definition_versions` + `process_target_rules` in PostgreSQL. The series → rule → flow model governs assignment: a series names the process, a rule distributes the process scope, and the flow distributes the steps. Templates (Jinja2) linked to a process determine whether it is document-producing.
 
-## Modos de emisión de entregables (single / replicated / routed) — LEER `docs/arquitecturas/modelo-emision-entregables.md`
-Cada plantilla ligada declara su modo en `vinculos.item_mode`:
-- **single**: entregable + flujo (entrega/firma) predefinidos en la plantilla; 1 instancia al lanzar.
-- **replicated**: flujo predefinido; el responsable crea N réplicas etiquetadas que heredan ese flujo.
-- **routed**: sin flujo predefinido; el usuario define entrega + firma al instanciar (runtime).
+## Emisión y recorrido de un entregable (D-54) — LEER `/modelo/vinculo/` del sitio
+Cada plantilla ligada declara DOS datos en su vínculo, independientes y con el mismo nombre en la
+base y en pantalla:
+- **`vinculos.emision`** — cuántas veces se entrega: `unica` (una, creada al lanzar) o `multiple`
+  (las que la persona quiera, creadas a mano). Por defecto `unica`.
+- **`vinculos.recorrido`** — quién traza la entrega y la firma: `fijo` (quien configura, en la
+  plantilla) o `libre` (quien envía, cada vez). Por defecto `fijo`.
 
-Los tres modos están hechos. El editor de flujo en runtime es `useFlowBuilder.js` +
-`GeneralTaskModal.vue`, materializado por `materializeRuntimeFlowForTaskItem`. Routed no autora flujo.
+Las cuatro combinaciones valen. Hasta el 2026-12-08 era una columna de tres valores (`item_mode`:
+single = unica + fijo, replicated = multiple + fijo, routed = multiple + libre), que ya no existe;
+`docs/arquitecturas/modelo-emision-entregables.md` cuenta esa historia. Quien decide si se crea el
+entregable al lanzar o si admite otra entrega mira sólo `emision`; quien decide obligación o encargo,
+quien exige el flujo al enviar y quien exige paso de entrega al publicar miran sólo `recorrido`.
 
-El **«Proceso por defecto»** es un routed para tareas ad-hoc que no pertenecen a ningún proceso
-(cualquier usuario, en cualquier momento). No es «memorandums».
+El editor de flujo en runtime es `useFlowBuilder.js` + `GeneralTaskModal.vue`, materializado por
+`materializeRuntimeFlowForTaskItem`. El recorrido libre no traza flujo en la plantilla.
+
+El **«Proceso por defecto»** es de emisión múltiple y recorrido libre, para tareas ad-hoc que no
+pertenecen a ningún proceso (cualquier usuario, en cualquier momento). No es «memorandums».
 
 - **Resolutores de paso:** `plantillas.participantes_declarados.resolver_type` admite cuatro, y es
   el mismo para entrega y firma: `task_assignee` («Responsable del entregable»), `cargo_in_scope`
@@ -221,7 +229,7 @@ No existen `task_assignments`, `task_item_handovers` ni `documents`.
    persona.
 5. **El «Para:» no existe.** El destinatario se deriva del flujo de firma. Un envío sin flujo se
    rechaza.
-6. **La edición y el modo de un entregable se leen de la vista `plantilla_del_entregable`.** Un
+6. **La edición, la emisión y el recorrido de un entregable se leen de la vista `plantilla_del_entregable`.** Un
    entregable llega a su plantilla por `vinculo_id` (institucional) o por `edicion_id` (personal),
    nunca por los dos. Un `JOIN vinculos … = ti.vinculo_id` deja fuera, sin error, al de plantilla
    personal; lo vigila una prueba de `postgres_schema.test.js`.

@@ -687,7 +687,7 @@ const DEFAULT_TEMPLATE_PREFIX = `System/${DEFAULT_TEMPLATE_CODE}/1.0.0/`;
 // Aquí vivía `BASE_META_YAML`: un meta.yaml escrito a mano como literal de código que se subía a
 // el almacén junto al seed y que `WorkflowSyncService` proyectaba a `fill_flow_templates`. Era el ÚNICO
 // productor vivo del resolver `document_owner` —nadie lo autoró nunca desde la web— y sembraba un
-// paso de entrega sobre el vínculo del Proceso por defecto, que es `routed` y cuyo bootstrap declara
+// paso de entrega sobre el vínculo del Proceso por defecto, que es de recorrido libre y cuyo bootstrap declara
 // justo lo contrario (ver el punto 6 de `ensureDefaultProcess`). Además se auto-replicaba:
 // `createTemplateArtifactVersion` copia el prefijo del almacén en binario, así que cada versión nueva
 // heredaba el paso sin pasar por el formulario.
@@ -824,21 +824,22 @@ export const ensureDefaultProcess = async (connection) => {
   if (!pdt) {
     const [r] = await connection.query(
       `INSERT INTO vinculos
-        (process_definition_id, edicion_id, sort_order, item_mode)
-       VALUES (?, ?, 1, 'routed')`,
+        (process_definition_id, edicion_id, sort_order, emision, recorrido)
+       VALUES (?, ?, 1, 'multiple', 'libre')`,
       [definitionId, artifactId]
     );
     pdt = { id: r.insertId };
   }
   const pdtId = Number(pdt.id);
-  // Proceso por defecto = routed comodín: cualquiera crea una tarea y la endosa a alguien
+  // Proceso por defecto = comodín de emisión múltiple y recorrido libre: cualquiera crea una tarea y la endosa a alguien
   // (que puede ser uno mismo). Idempotente para instalaciones previas.
   await connection.query(
-    "UPDATE vinculos SET item_mode = 'routed' WHERE id = ? AND item_mode <> 'routed'",
+    `UPDATE vinculos SET emision = 'multiple', recorrido = 'libre'
+      WHERE id = ? AND (emision <> 'multiple' OR recorrido <> 'libre')`,
     [pdtId]
   );
 
-  // 6. Sin flujo predefinido: el proceso por defecto es routed → el usuario DEFINE su flujo
+  // 6. Sin flujo predefinido: el proceso por defecto es de recorrido libre → el usuario DEFINE su flujo
   // de entrega y firma AL ENVIAR (runtime, materializado por instancia con task_item_id).
   // Antes se sembraba un paso de entrega `document_owner` (atajo deprecado); retirado (P1.4).
 
@@ -1235,7 +1236,7 @@ export default class SystemBootstrapService {
       await ensureDefaultProcess(connection);
       // Catálogos genéricos seleccionados (idempotente).
       const seededCatalog = await seedGenericCatalog(connection, preconfig, roleIds);
-      // Los dos procesos de ejemplo (F25.P10.T11): uno periódico con un replicated y el memorando,
+      // Los dos procesos de ejemplo (F25.P10.T11): uno periódico de emisión múltiple y recorrido fijo, y el memorando,
       // permanente. Necesitan las unidades, los puestos y las personas de ejemplo.
       if (preconfig.example_units && preconfig.example_positions && preconfig.example_users) {
         await sembrarProcesosDeEjemplo(connection);

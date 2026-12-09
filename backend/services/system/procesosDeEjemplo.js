@@ -1,15 +1,15 @@
 // LOS PROCESOS DE LOS DATOS DE EJEMPLO (F25.P10.T11). Sin ellos no se ve nada de D-47 ni de D-48:
 // el bootstrap con datos de ejemplo dejaba un solo proceso, el «Proceso por defecto», y ningún
-// replicated ni ningún proceso periódico (medido en F25.P10.T1).
+// vínculo de emisión múltiple con recorrido fijo ni ningún proceso periódico (medido en F25.P10.T1).
 //
 // Siembra DOS, uno de cada naturaleza, y los deja lanzados:
 //
 //   «Actas de reunión de área»  PERIÓDICO (Semestre). Para los docentes de la Carrera de TI, con un
-//                               vínculo `replicated`: la misma obligación, tantas veces como
+//                               vínculo de emisión `multiple` y recorrido `fijo`: la misma obligación, tantas veces como
 //                               reuniones haya en el semestre (D-48). La entrega pasa por la
 //                               coordinación de su carrera; firma quien redacta.
 //   «Memorando»                 PERMANENTE. Cualquier cargo, en todas las unidades, con un vínculo
-//                               `routed` y su propia plantilla institucional: lo permanente es un
+//                               de emisión `multiple` y recorrido `libre`, y su propia plantilla institucional: lo permanente es un
 //                               proceso propio, no el Proceso por defecto (D-49).
 //
 // Por SQL y dentro de la transacción del bootstrap, igual que `ensureDefaultProcess`, y por la misma
@@ -89,7 +89,7 @@ const ensurePlantilla = async (connection, { code, nombre, descripcion }) => {
   return { edicionId: Number(r.insertId), nueva: true };
 };
 
-const ensureVinculo = async (connection, { definitionId, edicionId, itemMode }) => {
+const ensureVinculo = async (connection, { definitionId, edicionId, emision, recorrido }) => {
   const existente = await fetchOne(
     connection,
     "SELECT id FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
@@ -97,8 +97,9 @@ const ensureVinculo = async (connection, { definitionId, edicionId, itemMode }) 
   );
   if (existente) return;
   await connection.query(
-    "INSERT INTO vinculos (process_definition_id, edicion_id, sort_order, item_mode) VALUES (?, ?, 1, ?)",
-    [definitionId, edicionId, itemMode]
+    `INSERT INTO vinculos (process_definition_id, edicion_id, sort_order, emision, recorrido)
+     VALUES (?, ?, 1, ?, ?)`,
+    [definitionId, edicionId, emision, recorrido]
   );
 };
 
@@ -160,7 +161,7 @@ export const sembrarProcesosDeEjemplo = async (connection) => {
     throw new Error("Datos de ejemplo: falta la Carrera de TI (E055) o el periodo Permanente.");
   }
 
-  // 1. LO PERIÓDICO, con un replicated.
+  // 1. LO PERIÓDICO: emisión múltiple, recorrido fijo.
   const actas = await ensureProceso(connection, { slug: "actas-de-area", nombre: "Actas de reunión de área" });
   const lineaActas = await ensureLinea(connection, {
     processId: actas, nombre: "Docentes de Tecnologías de la Información",
@@ -192,11 +193,11 @@ export const sembrarProcesosDeEjemplo = async (connection) => {
       ],
     });
   }
-  await ensureVinculo(connection, { definitionId: versionActas.id, edicionId: acta.edicionId, itemMode: "replicated" });
+  await ensureVinculo(connection, { definitionId: versionActas.id, edicionId: acta.edicionId, emision: "multiple", recorrido: "fijo" });
   await ensureTipoDePeriodo(connection, { definitionId: versionActas.id, termTypeId: semestre });
   const termSemestre = await ensureSemestre(connection, semestre);
 
-  // 2. LO PERMANENTE: el memorando, routed, con su plantilla.
+  // 2. LO PERMANENTE: el memorando, de emisión múltiple y recorrido libre, con su plantilla.
   const memorando = await ensureProceso(connection, { slug: "memorando", nombre: "Memorando" });
   const lineaMemorando = await ensureLinea(connection, {
     processId: memorando, nombre: "Memorando", cargoId: null, scope: "all_units", unitId: null,
@@ -206,7 +207,7 @@ export const sembrarProcesosDeEjemplo = async (connection) => {
     code: "memorando", nombre: "Memorando",
     descripcion: "Memorando interno de la institución.",
   });
-  await ensureVinculo(connection, { definitionId: versionMemorando.id, edicionId: plantillaMemorando.edicionId, itemMode: "routed" });
+  await ensureVinculo(connection, { definitionId: versionMemorando.id, edicionId: plantillaMemorando.edicionId, emision: "multiple", recorrido: "libre" });
   await ensureTipoDePeriodo(connection, { definitionId: versionMemorando.id, termTypeId: permanente });
 
   const lanzadoActas = await activarYLanzar(connection, { version: versionActas, termId: termSemestre });

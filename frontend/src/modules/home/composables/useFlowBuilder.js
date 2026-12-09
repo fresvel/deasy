@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 
-// Constructor del FLUJO routed: define, al enviar, quién ELABORA (entrega) y quién FIRMA (pasos
+// Constructor del RECORRIDO LIBRE: define, al enviar, quién ELABORA (entrega) y quién FIRMA (pasos
 // en orden, cada uno con 1..N firmantes y modo de aprobación). Un firmante/responsable es una
 // persona concreta o un cargo con ámbito de unidad.
 // Extraído de HomeView.vue en la Fase B del refactor del God Object.
@@ -96,7 +96,7 @@ export function useFlowBuilder({ clearRecipientSearch, currentUserId, processPan
     }
   };
 
-  // Reinicia el builder al abrir el modal de envío. routed/free arranca con "Tú" en entrega y
+  // Reinicia el builder al abrir el modal de envío. recorrido libre/free arranca con "Tú" en entrega y
   // carga el catálogo; el resto arranca vacío.
   const resetFlowBuilder = (usesRuntimeFlow) => {
     flowEntrega.value = usesRuntimeFlow

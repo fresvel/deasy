@@ -12,7 +12,7 @@ import {
   ordenarPorSucesion,
   aristasDeSucesion,
   coberturaDeLineas,
-  rotuloDelModo,
+  rotuloDeLosEjes,
   pasosParaActivar,
   sePuedeActivar,
   repartirVersiones,
@@ -146,11 +146,13 @@ describe("preparar y activar la versión siguiente", () => {
     expect(partes.retiradas.map((v) => v.id)).toEqual([1]);
   });
 
-  it("los modos se dicen con las palabras del modelo", () => {
-    expect(rotuloDelModo("single")).toBe("Único");
-    expect(rotuloDelModo("replicated")).toBe("Replicado");
-    expect(rotuloDelModo("routed")).toBe("Ruteado");
-    expect(rotuloDelModo(undefined)).toBe("Único");
+  it("los dos ejes se dicen con las palabras del modelo, y por defecto son única y fijo", () => {
+    expect(rotuloDeLosEjes({ emision: "unica", recorrido: "fijo" })).toBe("Única · Fijo");
+    expect(rotuloDeLosEjes({ emision: "multiple", recorrido: "fijo" })).toBe("Múltiple · Fijo");
+    expect(rotuloDeLosEjes({ emision: "multiple", recorrido: "libre" })).toBe("Múltiple · Libre");
+    expect(rotuloDeLosEjes({ emision: "unica", recorrido: "libre" })).toBe("Única · Libre");
+    expect(rotuloDeLosEjes(undefined)).toBe("Única · Fijo");
+    expect(rotuloDeLosEjes({ emision: "routed" })).toBe("Única · Fijo");
   });
 });
 
@@ -168,16 +170,16 @@ describe("acotacionDeLaLinea", () => {
 });
 
 describe("detalleDelEntregable", () => {
-  it("dice la edición y el modo", () => {
-    expect(detalleDelEntregable({ storage_version: "1.0.0", item_mode: "replicated", lifecycle_state: "published" })).toBe("Edición 1.0.0 · Replicado");
+  it("dice la edición y los dos ejes", () => {
+    expect(detalleDelEntregable({ storage_version: "1.0.0", emision: "multiple", recorrido: "fijo", lifecycle_state: "published" })).toBe("Edición 1.0.0 · Múltiple · Fijo");
   });
 
   it("sólo nombra el estado si la edición no está publicada", () => {
-    expect(detalleDelEntregable({ storage_version: "2.0.0", item_mode: "single", lifecycle_state: "draft" })).toBe("Edición 2.0.0 · Único · en borrador");
+    expect(detalleDelEntregable({ storage_version: "2.0.0", emision: "unica", recorrido: "fijo", lifecycle_state: "draft" })).toBe("Edición 2.0.0 · Única · Fijo · en borrador");
   });
 
-  it("calla el modo cuando se elige al lado", () => {
-    expect(detalleDelEntregable({ storage_version: "1.0.0", item_mode: "routed", lifecycle_state: "published" }, { conModo: false })).toBe("Edición 1.0.0");
+  it("calla los ejes cuando se eligen al lado", () => {
+    expect(detalleDelEntregable({ storage_version: "1.0.0", emision: "multiple", recorrido: "libre", lifecycle_state: "published" }, { conModo: false })).toBe("Edición 1.0.0");
   });
 });
 

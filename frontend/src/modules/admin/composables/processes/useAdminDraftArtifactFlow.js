@@ -1,5 +1,6 @@
 import { Modal } from "@/shared/utils/modalController";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
+import { emisionDe, recorridoDe } from "@/modules/admin/services/ejesDelVinculo";
 
 export function useAdminDraftArtifactFlow({
   props,
@@ -184,10 +185,11 @@ export function useAdminDraftArtifactFlow({
       if (draftArtifactForm.value.process_definition_id) {
         form.append("process_definition_id", String(draftArtifactForm.value.process_definition_id));
       }
-      // Modo de emisión del vínculo a proceso (single/replicated/routed). El backend lo fija AL CREAR el
-      // link; en edición el modo se administra desde el proceso, así que solo se envía al crear.
+      // Los dos ejes del vínculo a proceso (D-54). El backend los fija AL CREAR el vínculo; en edición
+      // se administran desde el proceso, así que solo se envían al crear.
       if (!isEditingDraft) {
-        form.append("item_mode", draftArtifactForm.value.item_mode || "single");
+        form.append("emision", emisionDe(draftArtifactForm.value));
+        form.append("recorrido", recorridoDe(draftArtifactForm.value));
       }
       if (draftArtifactFiles.value.pdf) {
         form.append("pdf_file", draftArtifactFiles.value.pdf);

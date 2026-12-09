@@ -161,14 +161,15 @@ Table "vinculos" {
   "process_definition_id" int4 [not null]
   "edicion_id" int4 [not null]
   "sort_order" int4 [not null, default: 1]
-  "item_mode" text [not null, check: `item_mode = ANY (ARRAY['single'::text, 'replicated'::text, 'routed'::text])`, default: 'single', note: '''Los tres modos de emisión. `single`: entregable y flujo predefinidos, 1 instancia al lanzar. `replicated`: flujo predefinido, el responsable crea N réplicas etiquetadas que lo heredan. `routed`: SIN flujo predefinido — el usuario define entrega y firma al instanciar (runtime).''']
+  "emision" text [not null, check: `emision = ANY (ARRAY['unica'::text, 'multiple'::text])`, default: 'unica', note: '''Cuántas veces se entrega (D-54). `unica`: una entrega, creada al lanzar. `multiple`: las que la persona quiera, creadas a mano.''']
+  "recorrido" text [not null, check: `recorrido = ANY (ARRAY['fijo'::text, 'libre'::text])`, default: 'fijo', note: '''Quién traza el recorrido de entrega y de firma (D-54). `fijo`: quien configura, en la plantilla. `libre`: quien envía, cada vez.''']
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
     (process_definition_id, edicion_id) [type: btree, unique, name: "uq_vinculos"]
   }
 
-  Note: '''El vínculo entre un proceso configurado y una plantilla. Aquí vive `item_mode`, que decide cuántas instancias se crean y quién define el flujo.'''
+  Note: '''El vínculo entre un proceso configurado y una plantilla. Aquí viven `emision` y `recorrido`, que dicen cuántas veces se entrega y quién traza el recorrido.'''
 }
 
 Ref "fk_lineas_anterior":"lineas"."id" ?<? "lineas"."linea_anterior_id"

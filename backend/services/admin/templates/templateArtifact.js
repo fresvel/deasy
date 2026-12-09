@@ -181,16 +181,17 @@ export default class TemplateArtifactService {
   }
 
 
-  // True si la plantilla está vinculada a algún proceso y TODOS sus vínculos son 'routed' (que NO autoran
-  // flujo: se define al enviar). Se usa para relajar el readiness "≥1 paso de entrega" en publish/activate
-  // por id (sin contexto de link). Si tiene algún vínculo no-routed, o ninguno, se mantiene el readiness.
-  async isArtifactRoutedOnly(artifactId, connection = this.pool) {
+  // True si la plantilla está vinculada a algún proceso y TODOS sus vínculos son de recorrido libre (que
+  // no se traza en la plantilla: lo define quien envía). Se usa para relajar el readiness "≥1 paso de
+  // entrega" al publicar por id (sin contexto de vínculo). Si tiene algún vínculo de recorrido fijo, o
+  // ninguno, se mantiene el readiness.
+  async todosSusVinculosSonDeRecorridoLibre(artifactId, connection = this.pool) {
     const [rows] = await connection.query(
-      "SELECT item_mode FROM vinculos WHERE edicion_id = ?",
+      "SELECT recorrido FROM vinculos WHERE edicion_id = ?",
       [Number(artifactId)]
     );
     if (!rows.length) return false;
-    return rows.every((row) => String(row.item_mode) === "routed");
+    return rows.every((row) => String(row.recorrido) === "libre");
   }
 
 
@@ -230,8 +231,8 @@ export default class TemplateArtifactService {
     if (String(artifact.lifecycle_state || "") === "published") {
       return { artifact_id: id, lifecycle_state: "published", changed: false };
     }
-    // routed NO autora flujo (se define al enviar): se omite el readiness si la plantilla es routed-only.
-    if (!(await this.isArtifactRoutedOnly(id))) {
+    // El recorrido libre lo traza quien envía: se omite el readiness si todos sus vínculos son libres.
+    if (!(await this.todosSusVinculosSonDeRecorridoLibre(id))) {
       if (!(await hasFillStepsForArtifact(this.pool, artifact.id))) {
         throw new Error("No se puede publicar: la plantilla debe definir al menos un paso de flujo de entrega.");
       }

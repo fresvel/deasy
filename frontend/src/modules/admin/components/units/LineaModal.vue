@@ -125,14 +125,24 @@
                   <span class="deasy-fila-imagen__detalle">{{ detalleDelEntregable(vinculo, { conModo: false }) }}</span>
                 </button>
                 <select
-                  class="deasy-control deasy-control--select w-36 shrink-0"
-                  :aria-label="`Modo de ${vinculo.display_name}`"
-                  :title="detalleDelModo(vinculo.item_mode)"
-                  :value="vinculo.item_mode || 'single'"
+                  class="deasy-control deasy-control--select w-28 shrink-0"
+                  :aria-label="`Emisión de ${vinculo.display_name}`"
+                  title="Emisión"
+                  :value="emisionDe(vinculo)"
                   :disabled="!editable || ocupado"
-                  @change="cambiarModo(vinculo, $event.target.value)"
+                  @change="cambiarEjes(vinculo, { emision: $event.target.value })"
                 >
-                  <option v-for="opcion in MODOS_DE_ENTREGA" :key="opcion.value" :value="opcion.value" :title="opcion.detalle">{{ opcion.label }}</option>
+                  <option v-for="opcion in EMISIONES" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+                </select>
+                <select
+                  class="deasy-control deasy-control--select w-28 shrink-0"
+                  :aria-label="`Recorrido de ${vinculo.display_name}`"
+                  title="Recorrido"
+                  :value="recorridoDe(vinculo)"
+                  :disabled="!editable || ocupado"
+                  @change="cambiarEjes(vinculo, { recorrido: $event.target.value })"
+                >
+                  <option v-for="opcion in RECORRIDOS" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
                 </select>
                 <AppBotonImagen v-if="editable" :imagen="ilustracionDe('eliminar')" :label="`Quitar ${vinculo.display_name}`" tono="peligro" :disabled="ocupado" @click="quitarEntregable(vinculo)" />
               </li>
@@ -253,8 +263,8 @@ import LineaVersionResumen from "./LineaVersionResumen.vue";
 import LineaRetirarModal from "./LineaRetirarModal.vue";
 import AdminConfigActivationDiff from "@/modules/admin/components/modals/AdminConfigActivationDiff.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
+import { EMISIONES, RECORRIDOS, emisionDe, recorridoDe } from "@/modules/admin/services/ejesDelVinculo";
 import {
-  MODOS_DE_ENTREGA,
   detalleDelEntregable,
   fechaDelDia,
   lineaRetirada,
@@ -300,7 +310,6 @@ const retirada = computed(() => lineaRetirada({ ...linea.value, vigente: partes.
 const quien = computed(() => rotuloDeQuien(linea.value));
 const donde = computed(() => rotuloDeDonde(linea.value));
 const nombreCambiado = computed(() => Boolean(nombre.value.trim()) && nombre.value.trim() !== linea.value?.nombre);
-const detalleDelModo = (modo) => MODOS_DE_ENTREGA.find((m) => m.value === String(modo || "single"))?.detalle || "";
 const activable = computed(() => sePuedeActivar(partes.value.borrador));
 
 const pestanas = computed(() => [
@@ -422,9 +431,10 @@ const quitarEntregable = (vinculo) => escribir(
   () => adminSqlService.remove("vinculos", { id: vinculo.id }),
   "No se pudo quitar el entregable."
 );
-const cambiarModo = (vinculo, modo) => escribir(
-  () => adminSqlService.update("vinculos", { id: vinculo.id }, { item_mode: modo }),
-  "No se pudo cambiar el modo del entregable."
+// `ejes` trae sólo el que cambió (emisión o recorrido, D-54); el otro no se toca.
+const cambiarEjes = (vinculo, ejes) => escribir(
+  () => adminSqlService.update("vinculos", { id: vinculo.id }, ejes),
+  "No se pudo cambiar el entregable."
 );
 
 const filaDelPeriodo = (tipo) =>

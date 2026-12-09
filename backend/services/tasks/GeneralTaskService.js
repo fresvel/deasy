@@ -2,13 +2,13 @@
 //
 // Extraído de `controllers/users/user_controler.js::createGeneralTask` (362 L, CC 75) en la
 // Fase D del plan de calidad. Los controllers son transporte: aquí viven la transacción, la
-// resolución de la plantilla ligada, el modo de emisión (single/replicated/routed) y la
+// resolución de la plantilla ligada, la emisión y el recorrido de su vínculo (D-54) y la
 // materialización del flujo de runtime.
 //
 // Un mismo endpoint cubre DOS altas distintas, y por eso la entrada es común:
 //   - mode="derived": añade un ENTREGABLE a una tarea que ya existe (réplica auto-asignada, o
-//     envío routed a otra persona).
-//   - mode="free": crea una TAREA suelta bajo el "Proceso por defecto" (el routed comodín de
+//     envío de recorrido libre a otra persona).
+//   - mode="free": crea una TAREA suelta bajo el "Proceso por defecto" (el comodín de recorrido libre de
 //     las tareas ad-hoc), con su propio periodo Custom y un único entregable endosado.
 //
 // Desde el 2026-12-04 (F25.P3.T10) el encargo libre puede llevar una PLANTILLA PERSONAL: un archivo
@@ -50,7 +50,7 @@ export const getCustomTermType = async (connection) => {
   return rows[0] || null;
 };
 
-/** Configuración activa del proceso "por defecto" (el comodín routed de las tareas ad-hoc). */
+/** Configuración activa del proceso "por defecto" (el comodín de recorrido libre de las tareas ad-hoc). */
 export const getActiveGeneralDefinition = async (conn) => {
   const [rows] = await conn.query(
     `SELECT pdv.id
@@ -131,13 +131,13 @@ export const parseGeneralTaskInput = (body) => {
       : (source.parent_task_id ? Number(source.parent_task_id) : null),
     sourceTaskItemId: source.source_task_item_id ? Number(source.source_task_item_id) : null,
     requestedUnitId: source.unit_id ? Number(source.unit_id) : null,
-    // Plantilla ligada a replicar/rutear (modo replicated/routed). Sin ella = alta genérica legacy.
+    // Plantilla ligada a instanciar a mano (emisión múltiple). Sin ella = alta genérica legacy.
     processDefinitionTemplateId: source.vinculo_id
       ? Number(source.vinculo_id)
       : null,
-    // Destinatario (compat legacy: routed simple = 1 destinatario firmante).
+    // Destinatario (compat legacy: recorrido libre simple = 1 destinatario firmante).
     recipientPersonId: source.recipient_person_id ? Number(source.recipient_person_id) : null,
-    // P1 routed: flujo definido al enviar { entrega:[{person_id}...], firma:[{person_id}...] }.
+    // P1 recorrido libre: flujo definido al enviar { entrega:[{person_id}...], firma:[{person_id}...] }.
     // "me" en el frontend se resuelve al creador antes de enviar.
     runtimeFlow: objetoDe(source.flow),
     // Una plantilla PROPIA ya creada, para volver a encargar con ella (F25.P3.T10). El archivo de
@@ -205,11 +205,13 @@ const loadSourceTask = async (connection, sourceTaskId) => {
 };
 
 /**
- * Plantilla a instanciar y su modo de emisión.
- * - Con `vinculo_id`: la réplica/instancia hereda la config de la plantilla
- *   ligada del proceso origen, y se rechaza `single` (instancia única, no admite réplicas).
+ * Plantilla a instanciar, con la emisión y el recorrido de su vínculo (D-54).
+ * - Con `vinculo_id`: la instancia hereda la config de la plantilla ligada del proceso origen, y
+ *   se rechaza la emisión `unica` (la crea el lanzamiento, no admite más entregas). Aquí se
+ *   pregunta CUÁNTAS VECES se entrega; el recorrido no decide esto.
  * - Sin él: alta genérica legacy contra la plantilla base del proceso por defecto, que se trata
- *   como `replicated` (réplica auto-asignada al creador).
+ *   como de recorrido `fijo` (auto-asignada al creador, sin flujo de runtime), diga lo que diga
+ *   su vínculo.
  */
 const resolveDeliverableTemplate = async (
   connection,
@@ -217,7 +219,7 @@ const resolveDeliverableTemplate = async (
 ) => {
   if (processDefinitionTemplateId) {
     const [tplRows] = await connection.query(
-      `SELECT id, edicion_id, item_mode, process_definition_id
+      `SELECT id, edicion_id, emision, recorrido, process_definition_id
        FROM vinculos
        WHERE id = ?
        LIMIT 1`,
@@ -230,14 +232,14 @@ const resolveDeliverableTemplate = async (
     if (Number(tpl.process_definition_id) !== Number(sourceTask.process_definition_id)) {
       throw new Error("La plantilla no pertenece al proceso de la tarea origen.");
     }
-    const itemMode = String(tpl.item_mode || "single");
-    if (itemMode === "single") {
+    if (String(tpl.emision || "unica") === "unica") {
       throw new Error("Este entregable es de instancia única: no admite réplicas ni envíos.");
     }
     return {
       definitionTemplateId: Number(tpl.id),
       templateArtifactId: Number(tpl.edicion_id),
-      itemMode,
+      emision: "multiple",
+      recorrido: String(tpl.recorrido || "fijo"),
     };
   }
 
@@ -250,20 +252,20 @@ const resolveDeliverableTemplate = async (
   if (!templateArtifactId || !definitionTemplateId) {
     throw new Error("El proceso default no tiene una plantilla base para entregables agregados.");
   }
-  return { definitionTemplateId, templateArtifactId, itemMode: "replicated" };
+  return { definitionTemplateId, templateArtifactId, emision: "multiple", recorrido: "fijo" };
 };
 
 /**
- * Destinatario / dueño según modo:
- *  - replicated: auto-asignado al creador (target = creador → dueño = creador).
- *  - routed: el destinatario elegido es el dueño/firmante; el creador queda como autor (assignee).
+ * Destinatario / dueño según el RECORRIDO del vínculo:
+ *  - fijo: auto-asignado al creador (target = creador → dueño = creador).
+ *  - libre: el destinatario elegido es el dueño/firmante; el creador queda como autor (assignee).
  */
 const resolveDerivedTarget = async (
   connection,
-  { itemMode, recipientPersonId, runtimeFlow, authenticatedUserId, responsiblePositionId, sourceUnitId }
+  { recorrido, recipientPersonId, runtimeFlow, authenticatedUserId, responsiblePositionId, sourceUnitId }
 ) => {
-  if (itemMode !== "routed") {
-    // `replicated`: el entregable es del creador. Antes esto devolvia ademas un «destino» que era
+  if (recorrido !== "libre") {
+    // Recorrido fijo: el entregable es del creador. Antes esto devolvia ademas un «destino» que era
     // copia de `created_by_person_id` y de `responsible_position_id` — tres columnas para el mismo
     // dato. Con los destinos retirados (2026-08-23) solo queda la unidad, que si es propia.
     return { targetUnitId: sourceUnitId };
@@ -379,14 +381,14 @@ const createDerivedDeliverable = async (connection, { authenticatedUserId, input
     throw new Error("No tienes una posición vigente en la unidad de la tarea origen.");
   }
 
-  const { definitionTemplateId, itemMode } = await resolveDeliverableTemplate(connection, {
+  const { definitionTemplateId, emision, recorrido } = await resolveDeliverableTemplate(connection, {
     processDefinitionTemplateId: input.processDefinitionTemplateId,
     sourceTask,
     definitionId,
   });
 
   const { targetUnitId } = await resolveDerivedTarget(connection, {
-    itemMode,
+    recorrido,
     recipientPersonId: input.recipientPersonId,
     runtimeFlow: input.runtimeFlow,
     authenticatedUserId,
@@ -410,8 +412,9 @@ const createDerivedDeliverable = async (connection, { authenticatedUserId, input
 
   const taskItemRow = await loadDerivedTaskItemRow(connection, taskItemId);
 
-  // routed: si el usuario definió el flujo al enviar, se materializa POR INSTANCIA (specific_person).
-  if (itemMode === "routed" && input.runtimeFlow) {
+  // Recorrido libre: si el usuario definió el flujo al enviar, se materializa POR INSTANCIA
+  // (specific_person).
+  if (recorrido === "libre" && input.runtimeFlow) {
     // `processDefinitionTemplateId` ya no viaja: lo necesitaban las cabeceras viejas, que se
     // retiraron en el paso 4 de la fase 4 del frente 24. La receta de runtime cuelga del ENTREGABLE.
     await materializeRuntimeFlowForTaskItem(connection, { taskItemId, flow: input.runtimeFlow });
@@ -421,10 +424,11 @@ const createDerivedDeliverable = async (connection, { authenticatedUserId, input
   return {
     result: "ok",
     mode: input.mode,
-    item_mode: itemMode,
+    emision,
+    recorrido,
     // El destinatario ya no se guarda: vive en el flujo. Se devuelve lo que mando el cliente para
-    // que su pantalla no cambie de forma mientras se rediseña la vista de los routed.
-    recipient_person_id: itemMode === "routed" ? (input.recipientPersonId || null) : null,
+    // que su pantalla no cambie de forma mientras se rediseña la vista de los envíos de recorrido libre.
+    recipient_person_id: recorrido === "libre" ? (input.recipientPersonId || null) : null,
     task_id: input.sourceTaskId,
     task_item_id: taskItemId,
     definition_id: sourceTask.process_definition_id,
@@ -575,7 +579,7 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
     customTerm: input.customTerm,
   });
 
-  // Una tarea libre EXIGE su flujo, por el mismo motivo que el envio routed (ver el comentario de
+  // Una tarea libre EXIGE su flujo, por el mismo motivo que el envio de recorrido libre (ver el comentario de
   // `resolveDerivedTarget`). Y tambien el ULTIMO: sin unidad o sin el periodo Custom, esos errores
   // siguen saliendo primero, que es lo que sus pruebas fijan.
   if (!input.runtimeFlow) {
@@ -604,7 +608,7 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
   );
   const taskId = Number(taskResult.insertId);
 
-  // Proceso por defecto = routed comodín: se crea UN entregable endosado a la persona
+  // Proceso por defecto = comodín de recorrido libre: se crea UN entregable endosado a la persona
   // elegida. El destinatario ya no se guarda —vive en el flujo—; el dueño del
   // documento resuelve al destinatario, que es quien realiza/atiende la tarea (paso de
   // llenado `document_owner`); el creador queda como autor/delegador.
@@ -631,7 +635,7 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
   });
   const freeItemRow = await loadFreeTaskItemRow(connection, freeItemId);
 
-  // Proceso por defecto (routed): flujo definido al enviar → materializado POR INSTANCIA.
+  // Proceso por defecto (recorrido libre): flujo definido al enviar → materializado POR INSTANCIA.
   if (input.runtimeFlow) {
     await materializeRuntimeFlowForTaskItem(connection, { taskItemId: freeItemId, flow: input.runtimeFlow });
   }

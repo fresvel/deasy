@@ -85,7 +85,7 @@ const buildService = ({ draftRows = [], fillSteps = 1, fallaElConteo = false } =
         return [[{ id: CFG_ID, process_id: 1, linea_id: 7, definition_version: "1.1.0", status: "draft" }]];
       }
       if (sql.includes("FROM vinculos")) {
-        return [[{ id: 500, item_mode: "single" }]];
+        return [[{ id: 500, recorrido: "fijo" }]];
       }
       return [[]];
     },
@@ -135,7 +135,7 @@ test("sin mas borradores en la config, finish publica la plantilla y activa la c
 // que acaba de quedar activa.
 test("un borrador colado en la config se publica antes del gate (1.12)", async () => {
   const { service, events } = buildService({
-    draftRows: [{ id: COLADO_ID, item_mode: "single", deliverable_name: "Informe de evento" }],
+    draftRows: [{ id: COLADO_ID, recorrido: "fijo", deliverable_name: "Informe de evento" }],
   });
   await finish(service);
 
@@ -153,23 +153,23 @@ test("un borrador colado en la config se publica antes del gate (1.12)", async (
 // versionada —ya publicada en el paso anterior— no vuelve a pasar por ahí.
 test("la plantilla ya publicada no se re-publica en la segunda pasada", async () => {
   const { service, events } = buildService({
-    draftRows: [{ id: COLADO_ID, item_mode: "single", deliverable_name: "Informe de evento" }],
+    draftRows: [{ id: COLADO_ID, recorrido: "fijo", deliverable_name: "Informe de evento" }],
   });
   await finish(service);
 
   assert.equal(events.filter((e) => e === `publica:${TPL_ID}`).length, 1, "no debe publicarse dos veces");
 });
 
-// `routed` no autora flujo (se define al enviar), así que se publica sin exigirle paso de entrega.
-test("un borrador colado en modo routed se publica sin exigirle flujo de entrega", async () => {
+// El recorrido libre lo traza quien envía, así que se publica sin exigirle paso de entrega.
+test("un borrador colado de recorrido libre se publica sin exigirle flujo de entrega", async () => {
   const { service, events } = buildService({
-    draftRows: [{ id: COLADO_ID, item_mode: "routed", deliverable_name: "Tarea ad-hoc" }],
+    draftRows: [{ id: COLADO_ID, recorrido: "libre", deliverable_name: "Tarea ad-hoc" }],
     fillSteps: 0,
   });
   await finish(service);
   assert.ok(events.includes(`publica:${COLADO_ID}`));
   assert.ok(!events.includes(`cuenta-pasos:${COLADO_ID}`),
-    "a un routed ni siquiera se le cuenta: la excepción se decide ANTES de tocar la base");
+    "a uno de recorrido libre ni siquiera se le cuenta: la excepción se decide ANTES de tocar la base");
 });
 
 // --- El modo de fallo que motiva el sub-paso 4 del §0.8 -----------------------------------------
@@ -188,7 +188,7 @@ test("si la base falla al contar los pasos, el error SUBE en vez de valer cero (
 
 test("si la base falla al contar los pasos de un colado, la activacion hace rollback", async () => {
   const { service, events } = buildService({
-    draftRows: [{ id: COLADO_ID, item_mode: "single", deliverable_name: "Informe de evento" }],
+    draftRows: [{ id: COLADO_ID, recorrido: "fijo", deliverable_name: "Informe de evento" }],
     fallaElConteo: COLADO_ID,
   });
 
@@ -202,7 +202,7 @@ test("si la base falla al contar los pasos de un colado, la activacion hace roll
 // listo aborta la activación entera en vez de dejar la config activa a medias.
 test("un borrador colado sin paso de entrega aborta la activacion y hace rollback", async () => {
   const { service, events } = buildService({
-    draftRows: [{ id: COLADO_ID, item_mode: "single", deliverable_name: "Informe de evento" }],
+    draftRows: [{ id: COLADO_ID, recorrido: "fijo", deliverable_name: "Informe de evento" }],
     fillSteps: 0,
   });
 
@@ -270,7 +270,8 @@ const persistir = (service, extra = {}) =>
     almacenamiento: { storageVersion: "1.0.0", availableFormats: {} },
     identidad: { templateCode: "draft_x", displayName: "Borrador X" },
     processDefinitionId: 1,
-    itemMode: "single",
+    emision: "unica",
+    recorrido: "fijo",
     workflowsDocument: { workflows: { fill: { required: true, sync_mode: "artifact_to_db", steps: [{ order: 1 }] }, signatures: { steps: [] } } },
     ...extra,
   });

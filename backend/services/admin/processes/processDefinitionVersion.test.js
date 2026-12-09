@@ -1,11 +1,12 @@
 // Unitarios de `cloneProcessDefinitionChildren`: LO QUE SE LEE SE ESCRIBE.
 //
 // Por qué existe. El clon de los vínculos copiaba `edicion_id` y `sort_order` y se dejaba
-// `item_mode`, que es NOT NULL DEFAULT 'single'. Eso no da error: convierte en `single` —en silencio—
-// todo entregable `routed` o `replicated` de la configuración clonada. Y como clonar es lo que hace
-// la actualización guiada de plantillas, cada actualización deshacía el modo de emisión. Ocurrió de
-// verdad en la base de dev con el Proceso por defecto (vínculo original `routed`, vínculo de la
-// configuración ACTIVA `single`).
+// el modo de emisión —entonces una sola columna; hoy `emision` y `recorrido` (D-54)—, que es NOT NULL
+// con valor por defecto. Eso no da error: convierte en única y fija —en silencio— toda entrega
+// múltiple o de recorrido libre de la configuración clonada. Y como clonar es lo que hace la
+// actualización guiada de plantillas, cada actualización deshacía lo configurado. Ocurrió de verdad
+// en la base de dev con el Proceso por defecto (vínculo original de recorrido libre, vínculo de la
+// configuración ACTIVA con el valor por defecto).
 //
 // La caracterización lo ve, pero tarde y de refilón (una clave de `zzzzzz_flow_steps_db`). Aquí se
 // mide de frente, sin base de datos: se sustituye la conexión por un doble que registra cada
@@ -76,11 +77,11 @@ function fakeConnection({ definition, templates = [], rules = [], periodTypes = 
 
 const DEFINITION = { id: SOURCE_ID, process_id: PROCESS_ID, linea_id: 7, status: "active" };
 
-// Una configuración con LOS TRES modos, para que ninguno pueda colarse por el hueco de otro.
+// Una configuración con tres combinaciones de los dos ejes, para que ninguno pueda colarse por el hueco de otro.
 const TEMPLATES = [
-  { edicion_id: 10, sort_order: 1, item_mode: "routed" },
-  { edicion_id: 20, sort_order: 2, item_mode: "replicated" },
-  { edicion_id: 30, sort_order: 3, item_mode: "single" }
+  { edicion_id: 10, sort_order: 1, emision: "multiple", recorrido: "libre" },
+  { edicion_id: 20, sort_order: 2, emision: "multiple", recorrido: "fijo" },
+  { edicion_id: 30, sort_order: 3, emision: "unica", recorrido: "fijo" }
 ];
 
 // AQUI VIVIA LA FIXTURE `RULES`, con la unica columna que le quedaba a la tabla. `process_target_rules`
@@ -104,7 +105,7 @@ function buildService(fixture = {}) {
 
 // --- El defecto que motiva el fichero -------------------------------------------------------------
 
-test("el clon conserva el item_mode de cada vinculo (routed y replicated no caen a single)", async () => {
+test("el clon conserva la emision y el recorrido de cada vinculo (no caen al valor por defecto)", async () => {
   const { service, connection } = buildService();
 
   const result = await service.cloneProcessDefinitionChildren({
@@ -117,9 +118,9 @@ test("el clon conserva el item_mode de cada vinculo (routed y replicated no caen
   assert.equal(result.clonedTemplates, 3);
   const cloned = connection.log.inserts.templates.map(insertedRow);
   assert.deepEqual(
-    cloned.map((row) => row.item_mode),
-    ["routed", "replicated", "single"],
-    "clonar una configuracion NO puede convertir sus entregables en 'single'"
+    cloned.map((row) => [row.emision, row.recorrido]),
+    [["multiple", "libre"], ["multiple", "fijo"], ["unica", "fijo"]],
+    "clonar una configuracion NO puede convertir sus entregables en unicos y fijos"
   );
   assert.deepEqual(
     cloned.map((row) => [row.edicion_id, row.sort_order]),
@@ -131,7 +132,7 @@ test("el clon conserva el item_mode de cada vinculo (routed y replicated no caen
   }
 });
 
-test("el remap de plantilla re-apunta el artifact pero NO toca el item_mode", async () => {
+test("el remap de plantilla re-apunta el artifact pero NO toca la emision ni el recorrido", async () => {
   const { service, connection } = buildService();
 
   await service.cloneProcessDefinitionChildren({
@@ -145,7 +146,8 @@ test("el remap de plantilla re-apunta el artifact pero NO toca el item_mode", as
 
   const cloned = connection.log.inserts.templates.map(insertedRow);
   assert.equal(cloned[0].edicion_id, 99, "el vinculo remapeado apunta a la version nueva");
-  assert.equal(cloned[0].item_mode, "routed", "y sigue siendo routed: el remap cambia la plantilla, no el modo");
+  assert.deepEqual([cloned[0].emision, cloned[0].recorrido], ["multiple", "libre"],
+    "y sigue siendo multiple y libre: el remap cambia la plantilla, no los ejes");
   assert.equal(cloned[1].edicion_id, 20, "los no remapeados no se tocan");
 });
 

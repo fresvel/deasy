@@ -110,7 +110,7 @@ gana el esquema.
 | 3 | [El proceso](/modelo/proceso/) | Qué se hace, y en qué versión de sus reglas |
 | 4 | [El reparto](/modelo/reparto/) | A quién le toca cuando esto se dispare |
 | 5 | [Entregable y ediciones](/modelo/entregable-y-ediciones/) | El libro y sus impresiones |
-| 6 | [El vínculo y los modos](/modelo/vinculo/) | Qué edición usa cada configuración, y en qué modo |
+| 6 | [El vínculo y sus dos ejes](/modelo/vinculo/) | Qué edición usa cada configuración, cuántas veces se entrega y quién traza el recorrido |
 | 7 | [El disparo](/modelo/disparo/) | Cuándo la declaración se convierte en trabajo |
 | 8 | [El entregable concreto](/modelo/entregable-concreto/) | La unidad de trabajo real |
 | 9 | [Quién lo debe](/modelo/tenencias-y-relevo/) | Las tenencias y el relevo |

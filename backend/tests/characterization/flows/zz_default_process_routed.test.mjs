@@ -362,8 +362,8 @@ test("el Proceso por defecto ofrece su vínculo ROUTED como entregable agregable
   const token = await tokenFor("usuario");
   const res = await get(`/users/${USUARIO}/addable-catalogo_documental?definition_id=${DEFINITION_ID}`, { token });
   assert.equal(res.status, 200, `addable-catalogo_documental debe responder 200: ${JSON.stringify(res.body)}`);
-  const routed = (res.body?.catalogo_documental ?? []).filter((row) => row.item_mode === "routed");
-  assert.equal(routed.length, 1, "el Proceso por defecto tiene exactamente un vínculo routed");
+  const routed = (res.body?.catalogo_documental ?? []).filter((row) => row.emision === "multiple" && row.recorrido === "libre");
+  assert.equal(routed.length, 1, "el Proceso por defecto tiene exactamente un vínculo de emisión múltiple y recorrido libre");
   estado.linkId = Number(routed[0].id);
   estado.artifactId = Number(routed[0].edicion_id);
   matchSnapshot(SUITE, "vinculo_routed", snapshotShape(res, MASK_OPTS));
@@ -561,7 +561,8 @@ test("derived · POST /users/:id/general-tasks añade el entregable routed a la 
     },
   });
   assert.equal(res.status, 200, `añadir el entregable debe responder 200: ${JSON.stringify(res.body)}`);
-  assert.equal(res.body?.item_mode, "routed", "el vínculo elegido es routed");
+  assert.equal(res.body?.recorrido, "libre", "el vínculo elegido es de recorrido libre");
+  assert.equal(res.body?.emision, "multiple", "y de emisión múltiple");
   estado.derivedItemId = Number(res.body?.task_item_id);
   assert.ok(estado.derivedItemId, "debe devolverse el id del entregable creado");
   matchSnapshot(SUITE, "derived_respuesta", snapshotShape(res, MASK_OPTS));

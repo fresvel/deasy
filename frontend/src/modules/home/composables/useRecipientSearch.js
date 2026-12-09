@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 
-// Búsqueda de destinatarios (personas) para el flujo routed, con debounce.
+// Búsqueda de destinatarios (personas) para el recorrido libre, con debounce.
 // Extraído de HomeView.vue en la Fase B del refactor del God Object.
 //
 // El composable POSEE su propio estado (query, resultados, flag de carga y el timer del

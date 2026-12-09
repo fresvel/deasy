@@ -15,7 +15,7 @@ flowchart TD
     PDV["process_definition_versions<br/>LA CONFIGURACION (draft / active / retired)"]
     LIN["lineas<br/>LA OBLIGACION: de quien (cargo o jefatura) y donde (alcance)"]
     PDPT["process_definition_period_types<br/>en que tipos de periodo corre"]
-    PDT["vinculos<br/>que documentos produce (+ item_mode)"]
+    PDT["vinculos<br/>que documentos produce (+ emision y recorrido)"]
     RUNS["process_runs<br/>EL LANZAMIENTO en un periodo concreto"]
     TSK["tasks<br/>una por (definicion x periodo x unidad)"]
     ITM["task_items<br/>LOS ENTREGABLES concretos (que se debe)"]
@@ -74,7 +74,7 @@ Hoy `recipient_policy` es una columna de **`lineas`**, al lado del cargo con el 
 
 ### `vinculos` — el paquete de entregables.
 
-Vincula configuración con plantilla: `process_definition_id` + `edicion_id`, mas `sort_order` y, sobre todo, `item_mode`. Desde el 2026-10-04 es además la **única** fuente de «qué edición de plantilla se usa»: `task_items` guardaba una copia de `edicion_id` y se retiró.
+Vincula configuración con plantilla: `process_definition_id` + `edicion_id`, mas `sort_order` y, sobre todo, `emision` y `recorrido`. Desde el 2026-10-04 es además la **única** fuente de «qué edición de plantilla se usa»: `task_items` guardaba una copia de `edicion_id` y se retiró.
 
 ### `process_runs` — la corrida.
 

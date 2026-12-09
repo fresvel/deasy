@@ -1,10 +1,10 @@
-// Fixture RICA de desarrollo: crea un segundo proceso, de modo `single`, dirigido al cargo
+// Fixture RICA de desarrollo: crea un segundo proceso, de emisión única y recorrido fijo, dirigido al cargo
 // Docente de "Tecnologías de la Información" (unidad 8), y lo lanza en el semestre de ejemplo del bootstrap.
 //
 // POR QUÉ EXISTE
 // El bootstrap con datos de ejemplo deja un organigrama completo pero UN SOLO proceso: el
-// "Proceso por defecto" (routed). Con eso, /home no se puede verificar de verdad: no hay
-// multi-selección de procesos, ni encabezados de grupo, ni entregables single/replicated,
+// "Proceso por defecto" (recorrido libre). Con eso, /home no se puede verificar de verdad: no hay
+// multi-selección de procesos, ni encabezados de grupo, ni entregables de recorrido fijo,
 // que es justo la parte más intrincada de HomeView. Este script cierra ese hueco.
 //
 // CÓMO
@@ -16,8 +16,8 @@
 //
 // RESULTADO
 // La persona 3 ("usuario", cédula 1122334459) pasa a ver DOS procesos en /home:
-//   - "Proceso por defecto"  (routed)  -> se muestra como "Tareas"
-//   - "Informe de Gestión Docente" (single) -> con entregable, flujo de entrega y de firma
+//   - "Proceso por defecto"  (recorrido libre)  -> se muestra como "Tareas"
+//   - "Informe de Gestión Docente" (emisión única) -> con entregable, flujo de entrega y de firma
 //
 // USO:  node scripts/seed_dev_rich.mjs        (dentro del contenedor backend)
 // Es IDEMPOTENTE: si el proceso ya existe, no lo duplica.
@@ -112,7 +112,7 @@ const resumen = async (token) => {
     for (const c of u.cargos ?? []) {
       console.log(`    Cargo: ${c.name}`);
       for (const p of c.processes ?? []) {
-        console.log(`      - ${p.name}${p.is_routed ? " (routed)" : " (single)"}`);
+        console.log(`      - ${p.name}`);
       }
     }
   }
@@ -135,7 +135,7 @@ const main = async () => {
     return;
   }
 
-  console.log("Creando proceso 'Informe de Gestión Docente' (modo single)...");
+  console.log("Creando proceso 'Informe de Gestión Docente' (emisión única, recorrido fijo)...");
 
   // 1. Proceso.
   const processId = await create("processes", {
@@ -220,12 +220,13 @@ const main = async () => {
   });
   console.log(`  ✔ entregable #${fork.catalogo_documental_id}, artefacto #${fork.artifact_id} (${fork.base_object_prefix})`);
 
-  // 6. Plantilla vinculada en modo SINGLE: 1 instancia al lanzar, con flujo predefinido.
+  // 6. Plantilla vinculada con emisión única y recorrido fijo: 1 instancia al lanzar, con flujo predefinido.
   const pdtId = await create("vinculos", {
     process_definition_id: definitionId,
     edicion_id: fork.artifact_id,
     sort_order: 1,
-    item_mode: "single",
+    emision: "unica",
+    recorrido: "fijo",
   }, token);
 
   // 6-bis. UNA VERSIÓN EN BORRADOR PARA PODER AUTORAR EL RECORRIDO.
@@ -237,7 +238,7 @@ const main = async () => {
   //    lo vio porque este script no lo ejecuta ninguna puerta. No tiene nada que ver con el frente
   //    25; se arregla aquí porque sin seed no hay con qué probar.
   //
-  //    El fork TAMPOCO hereda recorrido: el entregable del que sale es `routed`, o sea sin receta
+  //    El fork TAMPOCO hereda recorrido: el entregable del que sale es de recorrido libre, o sea sin receta
   //    autorada, así que no hay nada que copiar. Hay que escribirla.
   const verRes = await post(`/admin/sql/ediciones/${fork.artifact_id}/version`, { token, body: {} });
   if (verRes.status >= 400) {

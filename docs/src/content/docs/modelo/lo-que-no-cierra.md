@@ -47,8 +47,8 @@ Ninguno es un fallo de modelado, y conviene decirlo para que no se lean como ala
   y se implementan en los servicios y los guards, no en el esquema.
 - `TD7-e` es higiene. Lo peligroso de esa zona —dos vocabularios de estado en conflicto y un filtro de
   relevo que no excluía nada— **ya está cerrado**.
-- El mismo entregable enlazado dos veces **con modos distintos** (`routed` y `single`) es correcto y no
-  entra aquí: confirma que `item_mode` es del vínculo, no de la plantilla.
+- El mismo entregable enlazado dos veces **con emisión o recorrido distintos** es correcto y no
+  entra aquí: confirma que `emision` y `recorrido` son del vínculo, no de la plantilla.
 
 :::
 

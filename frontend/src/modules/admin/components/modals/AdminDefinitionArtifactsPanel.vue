@@ -44,16 +44,17 @@
         <template v-if="field.name === 'edicion_id'">
           {{ formatCell(row.edicion_id, { name: 'edicion_id' }) }}
         </template>
-        <template v-else-if="field.name === 'item_mode'">
-          <select v-if="canManage" aria-label="Modo de emisión de la plantilla" :value="row.item_mode || 'single'" class="deasy-control deasy-control--select" @change="$emit('set-item-mode', { row, itemMode: $event.target.value })">
-            <option value="single">Simple (1 entregable)</option>
-            <option value="replicated">Replicado (N con etiqueta)</option>
-            <option value="routed">Ruteado (endosar a alguien)</option>
+        <template v-else-if="field.name === 'emision'">
+          <select v-if="canManage" aria-label="Emisión de la plantilla" :value="emisionDe(row)" class="deasy-control deasy-control--select" @change="$emit('set-ejes', { row, ejes: { emision: $event.target.value } })">
+            <option v-for="opcion in EMISIONES" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
           </select>
-          <span v-else class="text-xs font-semibold text-icon">{{ itemModeLabel(row.item_mode) }}</span>
-          <p v-if="row.item_mode === 'routed'" class="mt-1 m-0 text-theme-xs leading-tight text-warning">
-            El recorrido (entrega/firma) se define AL ENVIAR, no aquí.
-          </p>
+          <span v-else class="text-xs font-semibold text-icon">{{ rotuloDeEmision(row) }}</span>
+        </template>
+        <template v-else-if="field.name === 'recorrido'">
+          <select v-if="canManage" aria-label="Recorrido de la plantilla" :value="recorridoDe(row)" class="deasy-control deasy-control--select" @change="$emit('set-ejes', { row, ejes: { recorrido: $event.target.value } })">
+            <option v-for="opcion in RECORRIDOS" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+          </select>
+          <span v-else class="text-xs font-semibold text-icon">{{ rotuloDeRecorrido(row) }}</span>
         </template>
         <template v-else>
           {{ row[field.name] ?? "—" }}
@@ -80,6 +81,14 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AdminTableActions from "@/modules/admin/components/tables/AdminTableActions.vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
+import {
+  EMISIONES,
+  RECORRIDOS,
+  emisionDe,
+  recorridoDe,
+  rotuloDeEmision,
+  rotuloDeRecorrido
+} from "@/modules/admin/services/ejesDelVinculo";
 
 const props = defineProps({
   context: { type: Object, default: null },
@@ -92,13 +101,7 @@ const props = defineProps({
   formatCell: { type: Function, required: true }
 });
 
-defineEmits(["open-fk-search", "view-row", "edit-row", "delete-row", "set-item-mode"]);
-
-const itemModeLabel = (mode) => ({
-  single: "Simple",
-  replicated: "Replicado",
-  routed: "Ruteado"
-}[String(mode || "single")] || "Simple");
+defineEmits(["open-fk-search", "view-row", "edit-row", "delete-row", "set-ejes"]);
 
 // El orden (sort_order) es interno y creates_task es siempre "sí"; no se muestran como columnas.
 const HIDDEN_ARTIFACT_COLUMNS = new Set(["creates_task", "sort_order"]);

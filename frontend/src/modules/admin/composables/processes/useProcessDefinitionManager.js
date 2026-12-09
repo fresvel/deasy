@@ -455,8 +455,9 @@ export function useProcessDefinitionManager({
     }
   };
 
-  // Cambia el modo de emisión (single/replicated/routed) de una plantilla ligada, en línea desde la tabla.
-  const setDefinitionArtifactItemMode = async (row, itemMode) => {
+  // Cambia la emisión o el recorrido (D-54) de una plantilla ligada, en línea desde la tabla. `ejes`
+  // trae sólo el que cambió; el otro se conserva.
+  const setDefinitionArtifactEjes = async (row, ejes = {}) => {
     const definitionId = definitionArtifactsContext.value?.id;
     if (!definitionId || !row?.id) {
       return;
@@ -470,12 +471,12 @@ export function useProcessDefinitionManager({
       const payload = processDefinitionAdminService.buildArtifactPayload(definitionId, {
         edicion_id: row.edicion_id,
         sort_order: row.sort_order,
-        item_mode: itemMode
+        ...ejes
       });
       await processDefinitionAdminService.saveArtifact(String(row.id), payload);
       await loadDefinitionArtifacts();
     } catch (error) {
-      definitionArtifactsError.value = error?.response?.data?.message || "No se pudo actualizar el modo de emisión.";
+      definitionArtifactsError.value = error?.response?.data?.message || "No se pudo actualizar la plantilla vinculada.";
     }
   };
 
@@ -531,7 +532,7 @@ export function useProcessDefinitionManager({
     confirmDefinitionArtifactsPrompt,
     openDefinitionArtifactsFromEditor,
     openDefinitionArtifactFkSearch,
-    setDefinitionArtifactItemMode,
+    setDefinitionArtifactEjes,
     deleteDefinitionArtifact
   };
 }

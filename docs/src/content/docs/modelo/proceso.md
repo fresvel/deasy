@@ -165,7 +165,7 @@ la versión siguiente», piensa «quiero cambiar lo que entrega esta línea», y
 | Parte | Qué dice | Qué se puede hacer |
 |---|---|---|
 | **Cabecera** | Quién debe y dónde, desde cuándo obliga, a quién sucede y quién la sucede, y el número de la versión que rige | **Renombrarla** y **Retirar línea**. El quién y el dónde no se cambian: si la obligación pasa a otras manos, se retira y otra línea la sucede |
-| **Qué entrega** | Los vínculos de la versión vigente, con la edición y el modo de cada uno, y en qué tipos de periodo corre | **Lanzar**, y **Cambiar lo que entrega** |
+| **Qué entrega** | Los vínculos de la versión vigente, con la edición, la emisión y el recorrido de cada uno, y en qué tipos de periodo corre | **Lanzar**, y **Cambiar lo que entrega** |
 | **Historial** (segunda pestaña) | Las versiones retiradas, cada una con lo que entregaba | Sólo se leen |
 
 **Retirar línea** abre otro modal encima, en tres pasos: qué pasa, desde cuándo y confirmar. Hace

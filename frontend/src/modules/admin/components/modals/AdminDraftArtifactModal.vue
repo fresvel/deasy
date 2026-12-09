@@ -137,23 +137,24 @@
           <AdminButton variant="danger-outline" @click="$emit('create-process')">+ Nueva configuración</AdminButton>
         </div>
       </AdminFieldGroup>
-      <!-- Modo de emisión del vínculo a proceso. Solo al crear; en edición se ajusta desde el proceso. -->
-      <AdminFieldGroup v-if="!draftArtifactEditId" label="Modo de emisión" :label-for="fieldId('item-mode')" group-class="md:col-span-12">
-        <template #labelSuffix>
-          <AppInfoTip>Cómo se emiten los entregables de esta plantilla en el proceso. Se puede reajustar luego desde la configuración del proceso.</AppInfoTip>
-        </template>
+      <!-- Los dos ejes del vínculo a proceso (D-54). Solo al crear; en edición se ajustan desde el proceso. -->
+      <AdminFieldGroup v-if="!draftArtifactEditId" label="Emisión" :label-for="fieldId('emision')" group-class="md:col-span-6">
         <AdminSelectField
-          :id="fieldId('item-mode')"
-          :model-value="draftArtifactForm.item_mode || 'single'"
-          @update:model-value="updateField('item_mode', $event)"
+          :id="fieldId('emision')"
+          :model-value="emisionDe(draftArtifactForm)"
+          @update:model-value="updateField('emision', $event)"
         >
-          <option value="single">Simple (1 entregable)</option>
-          <option value="replicated">Replicado (N con etiqueta)</option>
-          <option value="routed">Ruteado (endosar a alguien)</option>
+          <option v-for="opcion in EMISIONES" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
         </AdminSelectField>
-        <p v-if="isRouted" class="mt-1 m-0 text-xs font-medium text-warning">
-          El recorrido (entrega/firma) de un routed se define AL ENVIAR, no aquí.
-        </p>
+      </AdminFieldGroup>
+      <AdminFieldGroup v-if="!draftArtifactEditId" label="Recorrido" :label-for="fieldId('recorrido')" group-class="md:col-span-6">
+        <AdminSelectField
+          :id="fieldId('recorrido')"
+          :model-value="recorridoDe(draftArtifactForm)"
+          @update:model-value="updateField('recorrido', $event)"
+        >
+          <option v-for="opcion in RECORRIDOS" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+        </AdminSelectField>
       </AdminFieldGroup>
     </div>
 
@@ -503,6 +504,7 @@
 
 <script setup>
 import { IconArrowLeft } from "@tabler/icons-vue";
+import { EMISIONES, RECORRIDOS, emisionDe, recorridoDe, esRecorridoLibre } from "@/modules/admin/services/ejesDelVinculo";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
@@ -695,14 +697,14 @@ watch(() => props.newProcessDefinitionId, async (id) => {
 // ── Pestañas ──
 // Flujo guiado: datos generales → documento de referencia → entrega → firmas.
 const TAB_KEYS = ["general", "formatos", "entrega", "firmas"];
-// 'routed' NO autora flujo (se define al enviar) → se ocultan las pestañas de entrega y firmas.
-const isRouted = computed(() => String(props.draftArtifactForm.item_mode || "single") === "routed");
+// Un recorrido libre no se traza aquí (lo define quien envía) → se ocultan las pestañas de entrega y firmas.
+const recorridoLibre = computed(() => esRecorridoLibre(props.draftArtifactForm));
 const visibleTabKeys = computed(() =>
-  (isRouted.value ? TAB_KEYS.filter((key) => key !== "entrega" && key !== "firmas") : TAB_KEYS)
+  (recorridoLibre.value ? TAB_KEYS.filter((key) => key !== "entrega" && key !== "firmas") : TAB_KEYS)
 );
 const activeTab = ref("general");
-// Si el modo cambia a routed estando en una pestaña de flujo ya oculta, regresa a General.
-watch(isRouted, () => {
+// Si el recorrido pasa a libre estando en una pestaña de flujo ya oculta, regresa a General.
+watch(recorridoLibre, () => {
   if (!visibleTabKeys.value.includes(activeTab.value)) activeTab.value = "general";
 });
 
@@ -730,20 +732,20 @@ const isFirmasComplete = computed(() => signatureSteps.value.length > 0);
 // (Las firmas son opcionales). En edición no se bloquea el guardado.
 const canSubmit = computed(() => {
   if (props.draftArtifactEditId) return true;
-  // routed no autora flujo de entrega: no se exige ≥1 paso (se define al enviar).
-  const flowOk = isRouted.value || isEntregaComplete.value;
+  // Con recorrido libre no se exige ≥1 paso de entrega (se define al enviar).
+  const flowOk = recorridoLibre.value || isEntregaComplete.value;
   return isGeneralComplete.value && isFormatosComplete.value && flowOk;
 });
 
 // Motivo dinámico de bloqueo (tooltip del botón "Crear"): lista SOLO lo que falta según el modo y el
-// contexto (p. ej. un routed desde el proceso no pide "proceso destino" ni "flujo de entrega").
+// contexto (p. ej. un recorrido libre desde el proceso no pide "proceso destino" ni "flujo de entrega").
 const submitBlockReason = computed(() => {
   if (canSubmit.value) return "";
   const missing = [];
   if (!String(props.draftArtifactForm.display_name || "").trim()) missing.push("nombre");
   if (requireProcessLink.value && !hasPreselectedProcess.value && !props.draftArtifactForm.process_definition_id) missing.push("proceso destino");
   if (!isFormatosComplete.value) missing.push("documento de referencia");
-  if (!isRouted.value && !isEntregaComplete.value) missing.push("al menos un paso de entrega en el recorrido");
+  if (!recorridoLibre.value && !isEntregaComplete.value) missing.push("al menos un paso de entrega en el recorrido");
   return missing.length ? `Faltan: ${missing.join(", ")}.` : "";
 });
 

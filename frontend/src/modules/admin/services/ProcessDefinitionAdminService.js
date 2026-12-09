@@ -1,4 +1,5 @@
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
+import { EMISIONES, RECORRIDOS } from "@/modules/admin/services/ejesDelVinculo";
 
 export class ProcessDefinitionAdminService {
   constructor(sqlService = adminSqlService) {
@@ -58,9 +59,12 @@ export class ProcessDefinitionAdminService {
     if (Number.isFinite(sortOrder) && sortOrder > 0) {
       payload.sort_order = sortOrder;
     }
-    // Modo de emisión del entregable (single/replicated/routed); default lo pone el backend.
-    if (form.item_mode && ["single", "replicated", "routed"].includes(String(form.item_mode))) {
-      payload.item_mode = String(form.item_mode);
+    // Los dos ejes del vínculo (D-54); el valor por defecto de cada uno lo pone el backend.
+    if (EMISIONES.some((opcion) => opcion.value === String(form.emision ?? ""))) {
+      payload.emision = String(form.emision);
+    }
+    if (RECORRIDOS.some((opcion) => opcion.value === String(form.recorrido ?? ""))) {
+      payload.recorrido = String(form.recorrido);
     }
     return payload;
   }

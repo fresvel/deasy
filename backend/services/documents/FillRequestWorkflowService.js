@@ -141,8 +141,8 @@ export const requiresSignaturePdfForFinalFillApproval = async (connection, conte
   }
 
   // Los pasos del recorrido QUE DE VERDAD APLICA a este entregable, en el mismo orden que el
-  // resolvedor: primero el suyo (`routed`), si no el de su edición. Antes contaba sólo los del
-  // vínculo —el escalón 2—, que para un `routed` acertaba por accidente: el flujo de runtime
+  // resolvedor: primero el suyo (recorrido libre), si no el de su edición. Antes contaba sólo los del
+  // vínculo —el escalón 2—, que para un recorrido libre acertaba por accidente: el flujo de runtime
   // escribía las dos anclas. Frente 24, fase 2.
   //
   // Y DESDE EL PASO 3b DE LA FASE 4 no lleva su propia copia del escalón: aquí había un `COALESCE`

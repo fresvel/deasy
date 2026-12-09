@@ -550,7 +550,7 @@
       @view-row="openRecordViewer($event, allTablesMap.vinculos)"
       @edit-row="openDefinitionArtifactTemplateEditor"
       @delete-row="deleteDefinitionArtifact"
-      @set-item-mode="setDefinitionArtifactItemMode($event.row, $event.itemMode)"
+      @set-ejes="setDefinitionArtifactEjes($event.row, $event.ejes)"
       />
       <template #footer>
         <AppCloseButton label="Cerrar" @click="handleDefinitionArtifactsManagerClose" />
@@ -638,7 +638,7 @@
           @view-row="handleWizardViewRow($event, allTablesMap.vinculos)"
           @edit-row="openDefinitionArtifactTemplateEditor"
           @delete-row="deleteDefinitionArtifact"
-          @set-item-mode="setDefinitionArtifactItemMode($event.row, $event.itemMode)"
+          @set-ejes="setDefinitionArtifactEjes($event.row, $event.ejes)"
         />
       </template>
       <template #triggers>
@@ -2939,7 +2939,7 @@ const {
   confirmDefinitionArtifactsPrompt,
   openDefinitionArtifactsFromEditor,
   openDefinitionArtifactFkSearch,
-  setDefinitionArtifactItemMode,
+  setDefinitionArtifactEjes,
   deleteDefinitionArtifact
 } = useProcessDefinitionManager({
   props,

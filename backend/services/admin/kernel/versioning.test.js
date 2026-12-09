@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { bumpSemanticVersion, normalizeItemMode } from "./versioning.js";
+import { bumpSemanticVersion, normalizarEmision, normalizarRecorrido } from "./versioning.js";
 
 test("bumpSemanticVersion incrementa el segmento pedido y pone a cero los menores", () => {
   assert.equal(bumpSemanticVersion("1.2.3", "major"), "2.0.0");
@@ -39,15 +39,20 @@ test("bumpSemanticVersion no desborda al pasar de 9", () => {
   assert.equal(bumpSemanticVersion("1.9.9", "minor"), "1.10.0");
 });
 
-test("normalizeItemMode acepta los tres modos de emisión", () => {
-  assert.equal(normalizeItemMode("single"), "single");
-  assert.equal(normalizeItemMode("replicated"), "replicated");
-  assert.equal(normalizeItemMode("routed"), "routed");
+test("los dos ejes del vínculo aceptan sus dos valores cada uno", () => {
+  assert.equal(normalizarEmision("unica"), "unica");
+  assert.equal(normalizarEmision("multiple"), "multiple");
+  assert.equal(normalizarRecorrido("fijo"), "fijo");
+  assert.equal(normalizarRecorrido("libre"), "libre");
 });
 
-test("normalizeItemMode cae a 'single' ante un modo desconocido o vacío", () => {
-  assert.equal(normalizeItemMode(""), "single");
-  assert.equal(normalizeItemMode(null), "single");
-  assert.equal(normalizeItemMode(undefined), "single");
-  assert.equal(normalizeItemMode("ROUTED"), "single", "es sensible a mayúsculas");
+test("los dos ejes caen a su valor por defecto ante un valor desconocido o vacío", () => {
+  assert.equal(normalizarEmision(""), "unica");
+  assert.equal(normalizarEmision(null), "unica");
+  assert.equal(normalizarEmision(undefined), "unica");
+  assert.equal(normalizarEmision("MULTIPLE"), "unica", "es sensible a mayúsculas");
+  assert.equal(normalizarRecorrido(""), "fijo");
+  assert.equal(normalizarRecorrido(undefined), "fijo");
+  assert.equal(normalizarRecorrido("LIBRE"), "fijo", "es sensible a mayúsculas");
+  assert.equal(normalizarRecorrido("routed"), "fijo", "el enumerado viejo ya no es un valor");
 });

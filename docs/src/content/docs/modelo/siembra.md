@@ -23,11 +23,11 @@ lanzados (`services/system/procesosDeEjemplo.js`, F25.P10.T11):
 
 | Proceso | Naturaleza | Línea | Vínculo | Lanzado en |
 |---|---|---|---|---|
-| «Actas de reunión de área» | periódico (Semestre) | Docentes de la Carrera de TI | `replicated`, plantilla «Acta de reunión»: entrega en dos pasos (el docente y la coordinación de su carrera) y firma de quien redacta | «Semestre 2026-2 (ejemplo)», del 2026-09-01 al 2027-02-28 |
-| «Memorando» | permanente | cualquier cargo, todas las unidades | `routed`, plantilla «Memorando» | Permanente |
+| «Actas de reunión de área» | periódico (Semestre) | Docentes de la Carrera de TI | emisión `multiple` y recorrido `fijo`, plantilla «Acta de reunión»: entrega en dos pasos (el docente y la coordinación de su carrera) y firma de quien redacta | «Semestre 2026-2 (ejemplo)», del 2026-09-01 al 2027-02-28 |
+| «Memorando» | permanente | cualquier cargo, todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Memorando» | Permanente |
 
 Las fechas del semestre son fijas para que los goldens no cambien cada día. Ninguna de las dos
-plantillas trae archivo. Un `replicated` no crea entregables al lanzarse: la tarea queda abierta y
+plantillas trae archivo. Una emisión `multiple` no crea entregables al lanzarse: la tarea queda abierta y
 el docente hace la primera entrega. `npm run seed:dev` lanza además «Informe de Gestión Docente» en
 ese mismo semestre.
 
@@ -61,8 +61,8 @@ autofirmados no cuelgan de ninguna raíz de `signer/trust/`, así que el firmado
    generador (`generador_id` vacío), sin archivos (`available_formats` vacío) y sin objetos en el
    almacén. Significa «documento libre, sin papel de partida»: lo que se pide viaja como
    instrucciones del entregable (`task_items.instructions`).
-5. **Vincula la configuración con esa edición** (`vinculos`) en modo
-   **`routed`**: quien lo use define sobre la marcha quién entrega y quién firma. Por eso este paso
+5. **Vincula la configuración con esa edición** (`vinculos`) con emisión
+   `multiple` y recorrido **`libre`**: quien lo use define sobre la marcha quién entrega y quién firma. Por eso este paso
    **no siembra ningún flujo**.
 6. **Crea el periodo «Permanente»** (`terms`, del tipo `PERM`), lo declara como tipo de periodo de la
    configuración (`process_definition_period_types`) y añade una regla de reparto

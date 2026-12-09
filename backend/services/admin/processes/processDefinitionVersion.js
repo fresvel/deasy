@@ -106,7 +106,7 @@ export default class ProcessDefinitionVersionService {
   }
 
 
-  // El proceso por defecto (slug 'default') es un routed comodin especial: solo puede tener UNA
+  // El proceso por defecto (slug 'default') es un comodin especial (emision multiple, recorrido libre): solo puede tener UNA
   // linea — la «sin variacion»: cualquier cargo, todas las unidades. Se permite versionarla (N
   // configuraciones), pero no crear otra linea por cargo o por alcance.
   //
@@ -420,15 +420,16 @@ export default class ProcessDefinitionVersionService {
       throw new Error("Solo se puede clonar desde una configuracion del mismo proceso.");
     }
 
-    // `item_mode` VIAJA CON EL VÍNCULO, y no es opcional. La columna es NOT NULL DEFAULT 'single'
-    // (`database/postgres_schema.sql:555`), así que dejarla fuera del clon no da error: convierte en
-    // `single` — EN SILENCIO — todo entregable `routed` o `replicated` de la configuración clonada.
-    // Como clonar es lo que hace la actualización guiada de plantillas, cada actualización deshacía
-    // el modo de emisión. Le pasó al Proceso por defecto en la base de dev: el vínculo original decía
-    // `routed` y el de la configuración ACTIVA decía `single`. Al añadir una columna de datos a esta
-    // tabla, añádela también aquí y al INSERT de abajo.
+    // `emision` Y `recorrido` VIAJAN CON EL VÍNCULO, y no son opcionales. Las dos columnas son NOT
+    // NULL con valor por defecto (`unica`, `fijo`), así que dejarlas fuera del clon no da error:
+    // convierte EN SILENCIO en única y fija toda entrega múltiple o de recorrido libre de la
+    // configuración clonada. Como clonar es lo que hace la actualización guiada de plantillas, cada
+    // actualización deshacía lo configurado. Le pasó al Proceso por defecto en la base de dev cuando
+    // esto era una sola columna: el vínculo original era de recorrido libre y el de la configuración
+    // ACTIVA salió con el valor por defecto. Al añadir una columna de datos a esta tabla, añádela
+    // también aquí y al INSERT de abajo.
     const [templateRows] = await connection.query(
-      `SELECT edicion_id, sort_order, item_mode
+      `SELECT edicion_id, sort_order, emision, recorrido
        FROM vinculos
        WHERE process_definition_id = ?
        ORDER BY sort_order ASC, id ASC`,
@@ -455,13 +456,15 @@ export default class ProcessDefinitionVersionService {
           process_definition_id,
           edicion_id,
           sort_order,
-          item_mode
-        ) VALUES (?, ?, ?, ?)`,
+          emision,
+          recorrido
+        ) VALUES (?, ?, ?, ?, ?)`,
         [
           normalizedTargetId,
           targetArtifactId,
           row.sort_order,
-          row.item_mode
+          row.emision,
+          row.recorrido
         ]
       );
     }

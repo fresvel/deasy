@@ -139,9 +139,10 @@
     "status": 200,
     "body": {
       "definition_id": 1,
-      "item_mode": "routed",
+      "emision": "multiple",
       "mode": "derived",
       "recipient_person_id": 1,
+      "recorrido": "libre",
       "responsible_position_id": 25,
       "result": "ok",
       "task_id": "<normalized>",
@@ -316,9 +317,10 @@
       "catalogo_documental": [
         {
           "edicion_id": "<normalized>",
+          "emision": "multiple",
           "id": "<normalized>",
-          "item_mode": "routed",
           "name": "Documento libre",
+          "recorrido": "libre",
           "sort_order": 1
         }
       ],
