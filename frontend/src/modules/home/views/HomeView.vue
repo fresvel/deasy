@@ -863,14 +863,14 @@ const loadDeliverableAttachments = async (payload) => {
   }
 };
 
-const handleAttachmentUpload = async (event) => {
-  const file = event?.target?.files?.[0];
-  if (!file) return;
+// Recibe el archivo ya elegido en la pestaña y dice si se subió: con `false` la pestaña lo conserva.
+const handleAttachmentUpload = async (file) => {
+  if (!file) return false;
   const payload = deliverableWorkspaceSubject.value;
   const { userId, definitionId, taskItemId, documentId } = resolveAttachmentContext(payload);
   if (!userId || !definitionId || !taskItemId) {
     setProcessActionInfo('No se pudo resolver el entregable para adjuntar el archivo.', 'error');
-    return;
+    return false;
   }
   attachmentsState.value = { ...attachmentsState.value, uploading: true, error: '' };
   try {
@@ -878,16 +878,17 @@ const handleAttachmentUpload = async (event) => {
       kind: attachmentUploadKind.value,
       documentId,
     });
-    if (event?.target) event.target.value = '';
     await loadDeliverableAttachments(payload);
     await refreshActiveProcessPanel();
     setProcessActionInfo('Anexo agregado correctamente.', 'success');
+    return true;
   } catch (error) {
     attachmentsState.value = { ...attachmentsState.value, uploading: false };
     setProcessActionInfo(
       resolveApiErrorMessage(error, 'No se pudo subir el anexo.'),
       'error'
     );
+    return false;
   }
 };
 

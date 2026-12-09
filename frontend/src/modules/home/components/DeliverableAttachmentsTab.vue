@@ -6,37 +6,39 @@
       <p class="m-0 text-xs font-medium text-muted">Archivos auxiliares (evidencias, soportes) adicionales al documento principal.</p>
     </div>
 
-    <div class="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-dashed border-brand-200 bg-brand-50/40 p-4">
+    <!-- EMPIEZA SÓLO CON LA ZONA DE SOLTAR (F36.P5.T7). Antes el tipo y el botón «Agregar anexo»
+         estaban siempre a la vista, y elegir el archivo lo subía en el acto con el tipo que hubiera
+         puesto: había que acordarse de elegir el tipo ANTES que el archivo. Ahora el archivo se
+         elige primero, queda a la vista con su nombre, y sólo entonces aparecen el tipo y el botón
+         que lo sube. -->
+    <PdfDropField
+      class="mt-4"
+      accept=""
+      action-text="Arrastra o elige el archivo"
+      help-text="Cualquier archivo: una evidencia, un soporte o la fuente del documento."
+      input-id="deliverable-attachment-file"
+      :selected-file="archivo"
+      :disabled="attachmentsState.uploading"
+      @files-selected="archivo = $event[0] || null"
+      @clear="archivo = null"
+    />
+    <div v-if="archivo" class="mt-3 flex flex-wrap items-end gap-3">
       <label class="flex flex-col gap-2">
         <span class="deasy-form-label">Tipo</span>
         <select v-model="attachmentUploadKind" class="deasy-control deasy-control--select">
-          <option value="annex">Anexo</option>
-          <option value="evidence">Evidencia</option>
-          <option value="source">Fuente</option>
-          <option value="other">Otro</option>
+          <option v-for="(rotulo, clave) in attachmentKindLabels" :key="clave" :value="clave">{{ rotulo }}</option>
         </select>
       </label>
-      <!-- ⚠️ ES UN `<label>` CON LA RECETA DEL BOTON, Y ESA MEZCLA ES LO QUE LO ESCONDIO.
-           Un `<label>` que envuelve un `<input type="file">` oculto es la unica forma de abrir
-           el selector de ficheros sin JavaScript, asi que no puede ser un `<button>`… y por eso
-           **ningun gate del frente lo vio**: los once de botones miran `<button>` y `AppButton`.
-           Se pinto a mano con `rounded-2xl` (16 px, cuando el sistema usa 8) y `px-4 py-2` sin
-           altura, que daba ~40 px contra los 44 del sistema. Lo vio el dueño. Ahora lleva las
-           clases de la receta: la forma la decide `buttons.css` para este igual que para todos. -->
-      <label class="deasy-btn deasy-btn--primary-outline deasy-btn--md cursor-pointer" :class="attachmentsState.uploading ? 'pointer-events-none opacity-60' : ''">
+      <AppButton variant="primary-outline" :disabled="attachmentsState.uploading" @click="subir">
         <IconUpload class="h-4 w-4" />
         <span>{{ attachmentsState.uploading ? 'Subiendo...' : 'Agregar anexo' }}</span>
-        <input type="file" class="hidden" :disabled="attachmentsState.uploading" @change="handleAttachmentUpload" />
-      </label>
+      </AppButton>
     </div>
 
     <AppAlert class="mt-3" v-if="attachmentsState.error">{{ attachmentsState.error }}</AppAlert>
 
     <AppEmpty v-if="attachmentsState.loading" :icon="false" class="mt-4 animate-pulse">Cargando anexos...</AppEmpty>
-    <AppEmpty v-else-if="!attachmentsState.items.length" class="mt-4">
-      Este entregable todavía no tiene anexos.
-    </AppEmpty>
-    <ul v-else class="mt-4 flex flex-col gap-2">
+    <ul v-else-if="attachmentsState.items.length" class="mt-4 flex flex-col gap-2">
       <li
         v-for="attachment in attachmentsState.items"
         :key="`attachment-${attachment.id}`"
@@ -63,10 +65,13 @@
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 // Pestaña ANEXOS del modal de detalle del entregable: subir, listar, descargar y borrar
 // archivos auxiliares (evidencias, soportes) del documento principal.
-// Extraída de HomeView.vue en la Fase C. Componente PRESENTACIONAL: la lógica sigue en HomeView.
+// Extraída de HomeView.vue en la Fase C. La subida, la lista y el borrado siguen en HomeView; aquí
+// sólo vive el archivo ELEGIDO y todavía no subido, que es estado de esta pestaña y de nadie más.
 //
-// De las 4 pestañas del modal es la de frontera más limpia (7 deps). formatAttachmentSize se
-// importa del módulo de helpers, no se recibe.
+// formatAttachmentSize se importa del módulo de helpers, no se recibe.
+import { ref } from 'vue';
+import AppButton from "@/shared/components/buttons/AppButton.vue";
+import PdfDropField from "@/shared/components/forms/PdfDropField.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
 import { IconUpload, IconDownload, IconFileDescription } from '@tabler/icons-vue';
 import { formatAttachmentSize } from '@/modules/home/views/homeView.helpers.js';
@@ -74,11 +79,19 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 
 const attachmentUploadKind = defineModel('attachmentUploadKind', { type: String, default: 'annex' });
 
-defineProps({
+const props = defineProps({
   attachmentsState: { type: Object, required: true },
   attachmentKindLabels: { type: Object, required: true },
   handleAttachmentUpload: { type: Function, required: true },
   handleAttachmentDownload: { type: Function, required: true },
   handleAttachmentDelete: { type: Function, required: true },
 });
+
+const archivo = ref(null);
+
+// El archivo se suelta sólo si la subida salió bien: si falla, sigue elegido para reintentar.
+const subir = async () => {
+  if (!archivo.value) return;
+  if (await props.handleAttachmentUpload(archivo.value)) archivo.value = null;
+};
 </script>
