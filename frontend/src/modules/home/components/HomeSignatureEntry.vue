@@ -141,6 +141,7 @@
 </template>
 
 <script setup>
+import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 import { abrirBlobEnPestana, guardarBlob } from "@/shared/utils/descarga.js";
 import { formatearFecha } from "@/shared/utils/fecha.js";
 import { getFileNameFromPath } from "@/shared/utils/filePath.js";
@@ -258,7 +259,7 @@ const loadSignatureCenter = async () => {
     selectedIds.value = [];
   } catch (loadError) {
     items.value = [];
-    error.value = loadError?.response?.data?.message || loadError?.message || "No se pudo cargar la bandeja de firmas.";
+    error.value = resolveApiErrorMessage(loadError, "No se pudo cargar la bandeja de firmas.");
   } finally {
     loading.value = false;
   }
@@ -316,7 +317,7 @@ const previewItem = async (item) => {
     const blob = await fetchItemBlob(item);
     abrirBlobEnPestana(blob);
   } catch (previewError) {
-    error.value = previewError?.response?.data?.message || previewError?.message || "No se pudo abrir el PDF del documento.";
+    error.value = resolveApiErrorMessage(previewError, "No se pudo abrir el PDF del documento.");
   } finally {
     clearRowActionLoading(key);
   }
@@ -330,7 +331,7 @@ const downloadItem = async (item) => {
     const blob = await fetchItemBlob(item);
     guardarBlob(blob, getFileNameFromPath(context.preloadFilePath, `${context.name}.pdf`));
   } catch (downloadError) {
-    error.value = downloadError?.response?.data?.message || downloadError?.message || "No se pudo descargar el documento.";
+    error.value = resolveApiErrorMessage(downloadError, "No se pudo descargar el documento.");
   } finally {
     clearRowActionLoading(key);
   }
@@ -427,7 +428,7 @@ const openMultiSignerWithItems = async (targetItems) => {
       enableDocumentFilters: true,
     });
   } catch (prepareError) {
-    multiSignerError.value = prepareError?.response?.data?.message || prepareError?.message || "No se pudieron preparar los documentos del lote.";
+    multiSignerError.value = resolveApiErrorMessage(prepareError, "No se pudieron preparar los documentos del lote.");
     pendingPreparation.value = false;
     await nextTick();
     multiSignerRef.value?.resetToStart?.();

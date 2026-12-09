@@ -274,6 +274,7 @@
 </template>
 
 <script setup>
+import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 import { guardarBlob } from '@/shared/utils/descarga.js';
 import { formatearFecha } from '@/shared/utils/fecha.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -499,7 +500,7 @@ const openProcessThread = async ({ openConversation = false } = {}) => {
     }
     view.value = openConversation ? 'conversation' : 'inbox';
   } catch (currentError) {
-    error.value = currentError?.response?.data?.message || currentError?.message || 'No se pudo abrir el chat.';
+    error.value = resolveApiErrorMessage(currentError, 'No se pudo abrir el chat.');
   } finally {
     loading.value = false;
   }
@@ -525,7 +526,7 @@ const loadUnits = async () => {
       };
     }).filter((item) => item.unitId);
   } catch (currentError) {
-    error.value = currentError?.response?.data?.message || currentError?.message || 'No se pudieron cargar las unidades.';
+    error.value = resolveApiErrorMessage(currentError, 'No se pudieron cargar las unidades.');
   } finally {
     loading.value = false;
   }
@@ -544,7 +545,7 @@ const openUnitItem = async (item) => {
     }
     view.value = 'conversation';
   } catch (currentError) {
-    error.value = currentError?.response?.data?.message || currentError?.message || 'No se pudo abrir el chat de la unidad.';
+    error.value = resolveApiErrorMessage(currentError, 'No se pudo abrir el chat de la unidad.');
   } finally {
     loading.value = false;
   }
@@ -581,7 +582,7 @@ const openThreadItem = async (item) => {
     await markRead(item.id);
     view.value = 'conversation';
   } catch (currentError) {
-    error.value = currentError?.response?.data?.message || currentError?.message || 'No se pudieron cargar los mensajes.';
+    error.value = resolveApiErrorMessage(currentError, 'No se pudieron cargar los mensajes.');
   } finally {
     loading.value = false;
   }
@@ -629,7 +630,7 @@ const sendMessage = async () => {
       thread.value = refreshedThread?.data || thread.value;
     }
   } catch (currentError) {
-    error.value = currentError?.response?.data?.message || currentError?.message || 'No se pudo enviar el mensaje.';
+    error.value = resolveApiErrorMessage(currentError, 'No se pudo enviar el mensaje.');
   } finally {
     submitting.value = false;
   }
@@ -641,7 +642,7 @@ const downloadAttachment = async (message, attachmentIndex) => {
     const blob = await service.downloadConversationAttachment(thread.value.id, message.id, attachmentIndex);
     guardarBlob(blob, message.attachments?.[attachmentIndex]?.filename || `adjunto-${attachmentIndex + 1}`);
   } catch (currentError) {
-    error.value = currentError?.response?.data?.message || currentError?.message || 'No se pudo descargar el adjunto.';
+    error.value = resolveApiErrorMessage(currentError, 'No se pudo descargar el adjunto.');
   }
 };
 

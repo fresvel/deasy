@@ -237,6 +237,7 @@
 </template>
 
 <script setup>
+import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { computed, nextTick, ref, watch } from "vue";
 import { IconChevronRight, IconFileCheck, IconHistory } from "@tabler/icons-vue";
@@ -307,7 +308,7 @@ const pestanas = computed(() => [
 ]);
 
 const fecha = fechaDelDia;
-const mensajeDe = (e, porDefecto) => e?.response?.data?.message || e?.message || porDefecto;
+const mensajeDe = (e, porDefecto) => resolveApiErrorMessage(e, porDefecto);
 
 const cargar = async () => {
   cargando.value = true;

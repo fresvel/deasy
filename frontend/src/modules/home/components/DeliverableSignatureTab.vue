@@ -2,6 +2,9 @@
 <AppEmpty v-if="signatureFlowState.loading">
   Consultando la secuencia de firmas...
 </AppEmpty>
+<AppEmpty v-else-if="signatureFlowState.sinAcceso" :icon="IconLock" title="Sin acceso">
+  {{ signatureFlowState.error }}
+</AppEmpty>
 <AppAlert v-else-if="signatureFlowState.error">
   {{ signatureFlowState.error }}
 </AppAlert>
@@ -105,6 +108,7 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 // Pestaña FIRMAS del modal de detalle: resumen del flujo, pasos de firma con sus firmantes
 // y el hilo de observaciones de firma.
 // Extraída de HomeView.vue en la Fase C. Componente PRESENTACIONAL.
+import { IconLock } from '@tabler/icons-vue';
 import AppTag from '@/shared/components/data/AppTag.vue';
 import DeliverableObservations from '@/modules/home/components/DeliverableObservations.vue';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";

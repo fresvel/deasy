@@ -61,8 +61,29 @@ describe("resolveApiErrorMessage", () => {
     });
   });
 
-  it("un cuerpo que no es objeto no rompe nada", () => {
-    const error = { response: { data: "<html>502 Bad Gateway</html>" }, message: "Request failed" };
-    expect(resolveApiErrorMessage(error)).toBe("Request failed");
+  describe("con respuesta del servidor, el message de axios nunca sale", () => {
+    // Antes este caso esperaba "Request failed": fijaba justo la fuga (F36.P5.T5).
+    it("un cuerpo que no es objeto no rompe nada y cae al fallback", () => {
+      const error = { response: { status: 502, data: "<html>502 Bad Gateway</html>" }, message: "Request failed with status code 502" };
+      expect(resolveApiErrorMessage(error, "No se pudo cargar.")).toBe("No se pudo cargar.");
+    });
+
+    it("un 403 sin motivo en el cuerpo cae al fallback, no al texto de axios", () => {
+      const error = { response: { status: 403, data: {} }, message: "Request failed with status code 403" };
+      expect(resolveApiErrorMessage(error, "Sin acceso.")).toBe("Sin acceso.");
+    });
+
+    it("un 403 con el motivo en `error` lo enseña (la forma de signature-flow)", () => {
+      const error = {
+        response: { status: 403, data: { error: "No participas en el recorrido de este documento." } },
+        message: "Request failed with status code 403",
+      };
+      expect(resolveApiErrorMessage(error, "x")).toBe("No participas en el recorrido de este documento.");
+    });
+
+    it("un fichero pedido como blob no trae cuerpo legible: fallback", () => {
+      const error = { response: { status: 404, data: new Blob(["{}"]) }, message: "Request failed with status code 404" };
+      expect(resolveApiErrorMessage(error, "No se pudo descargar.")).toBe("No se pudo descargar.");
+    });
   });
 });

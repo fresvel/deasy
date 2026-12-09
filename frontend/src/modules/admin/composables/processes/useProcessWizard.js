@@ -2,6 +2,7 @@ import { computed, ref } from "vue";
 import { processDefinitionAdminService } from "@/modules/admin/services/ProcessDefinitionAdminService";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import { rotuloDeTodas } from "@/modules/admin/components/units/lineaDelGrafo.js";
+import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 
 // Pasos del wizard guiado de proceso (de la creación a la activación).
 //
@@ -353,7 +354,7 @@ export function useProcessWizard() {
       procesoModalOpen.value = false;
       return id;
     } catch (error) {
-      procesoModalError.value = error?.response?.data?.message || error?.message || "No se pudo crear el proceso.";
+      procesoModalError.value = resolveApiErrorMessage(error, "No se pudo crear el proceso.");
       return null;
     } finally {
       creandoProceso.value = false;
@@ -407,7 +408,7 @@ export function useProcessWizard() {
       lineaModalOpen.value = false;
       return id;
     } catch (error) {
-      lineaModalError.value = error?.response?.data?.message || error?.message || "No se pudo crear la línea.";
+      lineaModalError.value = resolveApiErrorMessage(error, "No se pudo crear la línea.");
       return null;
     } finally {
       creandoLinea.value = false;
@@ -557,7 +558,7 @@ export function useProcessWizard() {
       currentStep.value = "rules";
       return definitionContext.value;
     } catch (error) {
-      wizardError.value = error?.response?.data?.message || error?.message || "No se pudo crear la configuración.";
+      wizardError.value = resolveApiErrorMessage(error, "No se pudo crear la configuración.");
       if (
         !duplicateDefinition.value?.id
         && duplicateLookupParams

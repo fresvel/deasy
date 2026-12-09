@@ -664,6 +664,7 @@
 </template>
 
 <script setup>
+import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import { computed, onMounted, onBeforeUnmount, ref, nextTick, watch } from 'vue';
@@ -856,7 +857,7 @@ const loadDeliverableAttachments = async (payload) => {
     attachmentsState.value = {
       loading: false,
       uploading: false,
-      error: error?.response?.data?.message || error?.message || 'No se pudieron cargar los anexos.',
+      error: resolveApiErrorMessage(error, 'No se pudieron cargar los anexos.'),
       items: [],
     };
   }
@@ -884,7 +885,7 @@ const handleAttachmentUpload = async (event) => {
   } catch (error) {
     attachmentsState.value = { ...attachmentsState.value, uploading: false };
     setProcessActionInfo(
-      error?.response?.data?.message || error?.message || 'No se pudo subir el anexo.',
+      resolveApiErrorMessage(error, 'No se pudo subir el anexo.'),
       'error'
     );
   }
@@ -901,7 +902,7 @@ const handleAttachmentDelete = async (attachment) => {
     setProcessActionInfo('Anexo eliminado.', 'success');
   } catch (error) {
     setProcessActionInfo(
-      error?.response?.data?.message || error?.message || 'No se pudo eliminar el anexo.',
+      resolveApiErrorMessage(error, 'No se pudo eliminar el anexo.'),
       'error'
     );
   }
@@ -916,7 +917,7 @@ const handleAttachmentDownload = async (attachment) => {
     guardarBlob(blob, fileName || attachment.file_name || 'anexo.bin');
   } catch (error) {
     setProcessActionInfo(
-      error?.response?.data?.message || error?.message || 'No se pudo descargar el anexo.',
+      resolveApiErrorMessage(error, 'No se pudo descargar el anexo.'),
       'error'
     );
   }
@@ -1563,7 +1564,7 @@ const loadHomeDossier = async () => {
   } catch (error) {
     console.error('Error al cargar el dossier de Home:', error);
     homeDossier.value = null;
-    homeDossierError.value = error?.response?.data?.message || error?.message || 'No se pudo cargar el dossier.';
+    homeDossierError.value = resolveApiErrorMessage(error, 'No se pudo cargar el dossier.');
   } finally {
   }
 };
@@ -1578,7 +1579,7 @@ const loadHomeSignatureCenter = async () => {
   } catch (error) {
     console.error('Error al cargar firmas pendientes de Home:', error);
     homeSignatureItems.value = [];
-    homeSignatureError.value = error?.response?.data?.message || error?.message || 'No se pudo cargar la bandeja de firmas.';
+    homeSignatureError.value = resolveApiErrorMessage(error, 'No se pudo cargar la bandeja de firmas.');
   } finally {
   }
 };
@@ -2177,7 +2178,7 @@ const startDeliverableFlow = async (payload) => {
       nextSet.delete(Number(subject.itemId));
       startedDeliverableIds.value = nextSet;
     }
-    const message = error?.response?.data?.error || error?.response?.data?.message || error?.message || 'No se pudo iniciar el entregable.';
+    const message = resolveApiErrorMessage(error, 'No se pudo iniciar el entregable.');
     openDeliverableOperationModal({
       title: 'Error al iniciar entregable',
       type: 'error',
@@ -2245,7 +2246,7 @@ const submitFillWorkflowAction = async (action) => {
     closeDeliverableWorkspaceModal();
     await refreshActiveProcessPanel();
   } catch (error) {
-    const message = error?.response?.data?.error || error?.response?.data?.message || error?.message || 'No se pudo actualizar el recorrido de entrega.';
+    const message = resolveApiErrorMessage(error, 'No se pudo actualizar el recorrido de entrega.');
     fillWorkflowState.value.error = message;
     openDeliverableOperationModal({
       title: 'Error en el recorrido de entrega',
@@ -2307,7 +2308,7 @@ const submitDeliverableCardFillAction = async (payload, action = 'approve') => {
     hideDeliverablePreview();
     await refreshActiveProcessPanel();
   } catch (error) {
-    const message = error?.response?.data?.error || error?.response?.data?.message || error?.message || 'No se pudo actualizar el recorrido de entrega.';
+    const message = resolveApiErrorMessage(error, 'No se pudo actualizar el recorrido de entrega.');
     openDeliverableOperationModal({
       title: 'Error en el recorrido de entrega',
       type: 'error',
@@ -2330,7 +2331,7 @@ const downloadDeliverableTemplate = async (payload) => {
     setProcessActionInfo(`La plantilla de ${subject.title} se descargó correctamente.`, 'success');
   } catch (error) {
     setProcessActionInfo(
-      error?.response?.data?.message || error?.message || 'No se pudo descargar la plantilla del entregable.',
+      resolveApiErrorMessage(error, 'No se pudo descargar la plantilla del entregable.'),
       'error'
     );
   }
@@ -2397,11 +2398,11 @@ const uploadSelectedDeliverableFile = async (file) => {
     openDeliverableOperationModal({
       title: 'Error al cargar archivo',
       type: 'error',
-      message: error?.response?.data?.message || error?.message || 'No se pudo cargar el archivo del entregable.',
+      message: resolveApiErrorMessage(error, 'No se pudo cargar el archivo del entregable.'),
       detail: target.title || target.template_artifact_name || `Entregable #${target.itemId || target.id}`
     });
     setProcessActionInfo(
-      error?.response?.data?.message || error?.message || 'No se pudo cargar el archivo del entregable.',
+      resolveApiErrorMessage(error, 'No se pudo cargar el archivo del entregable.'),
       'error'
     );
   } finally {
@@ -2498,7 +2499,14 @@ const loadSignatureFlowState = async (payload) => {
     signatureFlowState.value.error = '';
     return true;
   } catch (error) {
-    signatureFlowState.value.error = error?.response?.data?.message || error?.message || 'No se pudo cargar el recorrido de firmas.';
+    // Un 403 no es un fallo: quien revisa la entrega ve el entregable pero no participa en su
+    // firma. La pestaña lo dice como «Sin acceso», con el motivo del servidor, y no como error.
+    const sinAcceso = error?.response?.status === 403;
+    signatureFlowState.value.sinAcceso = sinAcceso;
+    signatureFlowState.value.error = resolveApiErrorMessage(
+      error,
+      sinAcceso ? 'No participas en el recorrido de firmas de este entregable.' : 'No se pudo cargar el recorrido de firmas.'
+    );
     return false;
   } finally {
     signatureFlowState.value.loading = false;
@@ -2673,7 +2681,7 @@ const submitDeliverableReset = async () => {
     });
     setProcessActionInfo(`El recorrido de ${target.title} se rehízo correctamente.`, 'success');
   } catch (error) {
-    const message = error?.response?.data?.message || error?.message || 'No se pudo rehacer el recorrido del entregable.';
+    const message = resolveApiErrorMessage(error, 'No se pudo rehacer el recorrido del entregable.');
     deliverableResetState.value.error = message;
     openDeliverableOperationModal({
       title: 'Error al rehacer el recorrido',

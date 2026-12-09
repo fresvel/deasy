@@ -2,6 +2,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { Modal } from "@/shared/utils/modalController";
 import { canPreviewInline, getFileNameFromPath } from "@/shared/utils/filePath.js";
 import { guardarBlob } from "@/shared/utils/descarga.js";
+import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 
 /**
  * Ver y descargar el fichero de un entregable.
@@ -58,7 +59,7 @@ export function useDeliverableFilePreview({ getSubject, fetchBlob, onError }) {
       const blob = await fetchBlob(payload, preferredKindFor(subject));
       guardarBlob(blob, getFileNameFromPath(subject.preloadFilePath));
     } catch (error) {
-      onError(error?.response?.data?.message || error?.message || "No se pudo descargar el archivo del entregable.");
+      onError(resolveApiErrorMessage(error, "No se pudo descargar el archivo del entregable."));
     }
   };
 
@@ -84,7 +85,7 @@ export function useDeliverableFilePreview({ getSubject, fetchBlob, onError }) {
       modalInstance = Modal.getOrCreateInstance(previewModal.value?.el);
       modalInstance?.show();
     } catch (error) {
-      onError(error?.response?.data?.message || error?.message || "No se pudo abrir la vista previa del archivo.");
+      onError(resolveApiErrorMessage(error, "No se pudo abrir la vista previa del archivo."));
     }
   };
 
@@ -96,7 +97,7 @@ export function useDeliverableFilePreview({ getSubject, fetchBlob, onError }) {
       const blob = await fetchBlob(previewSource.value, preferredKindFor(subject));
       guardarBlob(blob, previewName.value || getFileNameFromPath(previewPath.value));
     } catch (error) {
-      onError(error?.response?.data?.message || error?.message || "No se pudo descargar el archivo del entregable.");
+      onError(resolveApiErrorMessage(error, "No se pudo descargar el archivo del entregable."));
     }
   };
 

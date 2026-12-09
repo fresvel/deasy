@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { errorDeNombre, nombreLimpio, separarPorEstado } from './misPlantillas.js';
+import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 
 // El estado de la pantalla «Mis plantillas» (F25.P3.T17): la lista, y las tres cosas que su dueño
 // hace con cada una. El servicio y el guardado del archivo se inyectan para poder probarlo sin red.
@@ -15,7 +16,7 @@ export const useMisPlantillas = ({ servicio, userId, guardar }) => {
 
   const grupos = computed(() => separarPorEstado(plantillas.value));
 
-  const mensajeDe = (fallo, porDefecto) => fallo?.response?.data?.message || fallo?.message || porDefecto;
+  const mensajeDe = (fallo, porDefecto) => resolveApiErrorMessage(fallo, porDefecto);
 
   const cargar = async () => {
     cargando.value = true;

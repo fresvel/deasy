@@ -2,6 +2,7 @@ import { ref, computed } from 'vue';
 import { Modal } from '@/shared/utils/modalController';
 import { mapSigner } from '@/modules/home/views/homeView.helpers.js';
 import { plantillaVacia, tienePlantilla } from './plantillaDelEncargo.js';
+import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 
 // Concepto "TAREA/ENVÍO ad-hoc": formulario, apertura del modal (con contexto por modo),
 // validación, envío y los computeds derivados (título del modal, unidad emisora, etc.).
@@ -180,7 +181,7 @@ export function useGeneralTask({
       setProcessActionInfo(okMsg, 'success');
     } catch (error) {
       generalTaskError.value =
-        error?.response?.data?.message || error?.message || 'No se pudo crear la tarea.';
+        resolveApiErrorMessage(error, 'No se pudo crear la tarea.');
     } finally {
       generalTaskSubmitting.value = false;
     }
