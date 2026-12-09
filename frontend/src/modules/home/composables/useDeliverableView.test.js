@@ -9,7 +9,6 @@ import { useDeliverableView } from "./useDeliverableView.js";
 
 const vista = () => useDeliverableView({
   currentUserId: ref(1),
-  selectedProcessPanel: ref(null),
   startedDeliverableIds: ref(new Set()),
   unitGroups: ref([]),
   userFullName: ref("Ana"),
@@ -29,5 +28,30 @@ describe("useDeliverableView · el tono de las pastillas de la tarjeta", () => {
   it("quién la tiene: sin nadie resuelto también es una variante viva", () => {
     const { getDeliverableCurrentResponsibility } = vista();
     expect(Object.keys(variantClassMap)).toContain(getDeliverableCurrentResponsibility({}).variant);
+  });
+});
+
+// F36.P6.T9: el detalle decía el proceso del panel seleccionado. Ya no hay panel que consultar: la
+// vista ni lo recibe, y lo que dice de un entregable sale del entregable.
+describe("useDeliverableView · lo que es del entregable sale del entregable", () => {
+  it("el proceso es el que trae escrito; si no trae ninguno, lo dice y no inventa", () => {
+    const { getDeliverableProcessLabel, getDeliverableWorkspacePayload } = vista();
+    expect(getDeliverableProcessLabel(null, { process_label: "Verificación P6T4" })).toBe("Verificación P6T4");
+    expect(getDeliverableProcessLabel(null, { process_name: "Informe de gestión docente" })).toBe("Informe de gestión docente");
+    expect(getDeliverableProcessLabel(null, {})).toBe("Proceso no definido");
+    expect(getDeliverableWorkspacePayload({ task: {}, item: { id: 1, process_label: "Verificación P6T4" } }).process_label)
+      .toBe("Verificación P6T4");
+  });
+
+  it("el proceso del chat es el del entregable, o ninguno", () => {
+    const { getDeliverableSubject } = vista();
+    expect(getDeliverableSubject({ id: 1, process_id: 6 }).processId).toBe(6);
+    expect(getDeliverableSubject({ id: 1 }).processId).toBeNull();
+  });
+
+  it("la pastilla de acceso mira por dónde llega ESE entregable", () => {
+    const { getDeliverableAccessSource } = vista();
+    expect(getDeliverableAccessSource({ id: 1, access_source: "flow" })).toBe("Derivado");
+    expect(getDeliverableAccessSource({ id: 2, access_source: "process" })).toBe("Directo");
   });
 });

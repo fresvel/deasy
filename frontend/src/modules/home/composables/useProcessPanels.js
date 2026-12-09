@@ -25,9 +25,11 @@ export function useProcessPanels({
   showProcessesPanel,
 }) {
   // --- Estado propio -------------------------------------------------------
-  const selectedProcessKey = ref(null);
-  const selectedProcessPanel = ref(null);
-  // En el panel consolidado pueden cargarse varios procesos a la vez (multi-selección).
+  // Los paneles cargados: uno por configuración, y en el tablero son varios a la vez. NO hay «el
+  // panel seleccionado»: hubo un `selectedProcessPanel` que apuntaba al primero «por compatibilidad»
+  // y un `selectedProcessKey` con su configuración, y de leerlos como si fueran los del entregable
+  // salieron tres defectos (404 de cinco acciones, 403 del chat, el detalle con otro proceso:
+  // F36.P6.T9). Lo que es de un entregable lo lleva escrito el entregable (`tareasDeLosPaneles`).
   const selectedProcessPanels = ref([]);
   const processPanelLoading = ref(false);
   const processPanelError = ref('');
@@ -39,8 +41,6 @@ export function useProcessPanels({
 
   // Deja el panel como recién abierto. Lo llama HomeView al abrir el tablero, junto con sus filtros.
   const resetProcessPanelState = () => {
-    selectedProcessKey.value = null;
-    selectedProcessPanel.value = null;
     selectedProcessPanels.value = [];
     processPanelError.value = '';
     processActionMessage.value = null;
@@ -54,8 +54,6 @@ export function useProcessPanels({
     );
     if (!processes.length) {
       selectedProcessPanels.value = [];
-      selectedProcessPanel.value = null;
-      selectedProcessKey.value = null;
       return;
     }
     await loadProcessPanelsForProcesses(processes);
@@ -91,16 +89,10 @@ export function useProcessPanels({
       fallidos.forEach((r) => console.error('Error al cargar un panel operativo:', r.reason));
       if (fallidos.length && fallidos.length === resultados.length) throw fallidos[0].reason;
       selectedProcessPanels.value = resultados.filter((r) => r.status === 'fulfilled').map((r) => r.value).filter(Boolean);
-      // selectedProcessPanel apunta al primero, para compatibilidad con código existente.
-      selectedProcessPanel.value = selectedProcessPanels.value[0]?.panel || null;
-      selectedProcessKey.value = selectedProcessPanels.value[0]?.definitionId
-        ? String(selectedProcessPanels.value[0].definitionId)
-        : null;
       if (resetFilters) resetTaskListFilters();
     } catch (error) {
       console.error('Error al cargar los paneles operativos:', error);
       selectedProcessPanels.value = [];
-      selectedProcessPanel.value = null;
       processPanelError.value = error?.response?.data?.message || 'No se pudieron cargar los procesos seleccionados.';
     } finally {
       processPanelLoading.value = false;
@@ -124,8 +116,6 @@ export function useProcessPanels({
     processActionMessage,
     processPanelError,
     processPanelLoading,
-    selectedProcessKey,
-    selectedProcessPanel,
     selectedProcessPanels,
     // acciones
     loadProcessPanelsForProcesses,

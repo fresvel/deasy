@@ -91,7 +91,7 @@ describe('tareasDeLosPaneles', () => {
       definitionId: 7,
       process: { name: 'Actas' },
       panel: {
-        definition: { name: 'Actas · 1.0.0', process_id: 4, chat_context: { process_id: 4, accessible_scope_unit_ids: [8] } },
+        definition: { name: 'Actas · 1.0.0', process_name: 'Actas', access_source: 'flow', process_id: 4, chat_context: { process_id: 4, accessible_scope_unit_ids: [8] } },
         tasks: [],
       },
     },
@@ -99,8 +99,8 @@ describe('tareasDeLosPaneles', () => {
       definitionId: 9,
       process: { name: 'Proceso por defecto' },
       panel: {
-        definition: { name: 'Proceso por defecto · 1.0.0', process_id: 6, chat_context: { process_id: 6, accessible_scope_unit_ids: [] } },
-        tasks: [{ id: 14, scope_unit_id: 12, items: [{ id: 1, title: 'Informe' }] }],
+        definition: { name: 'Proceso por defecto · 1.0.0', process_name: 'Proceso por defecto', access_source: 'process', process_id: 6, chat_context: { process_id: 6, accessible_scope_unit_ids: [] } },
+        tasks: [{ id: 14, scope_unit_id: 12, items: [{ id: 1, title: 'Informe' }, { id: 2, title: 'Guía', process_name: 'Verificación' }] }],
       },
     },
   ];
@@ -113,14 +113,23 @@ describe('tareasDeLosPaneles', () => {
   });
 
   it('el chat de la tarjeta pide el proceso del entregable, no el del primer panel (F36.P1.T2)', () => {
-    // El respaldo es lo que HomeView le pasa a getDeliverableSubject: el primer panel cargado.
-    const delPrimerPanel = { processId: paneles[0].panel.definition.chat_context.process_id, scopeUnitId: 8 };
     const [tarea] = tareasDeLosPaneles(paneles);
-    const sujeto = buildDeliverableSubject(tarea.items[0], delPrimerPanel);
+    const sujeto = buildDeliverableSubject(tarea.items[0]);
     expect(sujeto.processId).toBe(6);
     expect(sujeto.scopeUnitId).toBe(12);
-    // Sin el dato escrito en el entregable, gana el respaldo: es el defecto.
-    expect(buildDeliverableSubject({ id: 1 }, delPrimerPanel).processId).toBe(4);
+    // Sin el dato escrito en el entregable no hay proceso: antes ganaba el del primer panel (4).
+    expect(buildDeliverableSubject({ id: 1 }).processId).toBeNull();
+  });
+
+  it('el nombre del proceso es el que manda el servidor en el entregable; si no, el de SU panel (F36.P6.T9)', () => {
+    const [tarea] = tareasDeLosPaneles(paneles);
+    expect(tarea.items.map((item) => item.process_label)).toEqual(['Proceso por defecto', 'Verificación']);
+    expect(buildDeliverableSubject(tarea.items[1]).processLabel).toBe('Verificación');
+  });
+
+  it('por dónde le llega el proceso a la persona es lo de SU panel, no lo del primero (F36.P6.T9)', () => {
+    const [tarea] = tareasDeLosPaneles(paneles);
+    expect(tarea.items.map((item) => item.access_source)).toEqual(['process', 'process']);
   });
 
   it('lo que el entregable ya trae no se pisa', () => {
@@ -129,6 +138,7 @@ describe('tareasDeLosPaneles', () => {
       panel: { definition: { process_id: 6 }, tasks: [{ id: 1, scope_unit_id: 12, items: [{ id: 2, process_definition_id: 3, process_id: 5, scope_unit_id: 20 }] }] },
     }]);
     expect(tarea.items[0]).toMatchObject({ process_definition_id: 3, process_id: 5, scope_unit_id: 20 });
+    expect(tarea.items[0].process_label).toBe('');
   });
 
   it('sin paneles o sin tareas, nada', () => {

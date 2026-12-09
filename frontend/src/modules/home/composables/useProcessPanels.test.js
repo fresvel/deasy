@@ -43,8 +43,6 @@ describe("useProcessPanels", () => {
   describe("propiedad del estado", () => {
     it("devuelve sus propios refs con los valores iniciales", () => {
       const { panels } = montar();
-      expect(panels.selectedProcessKey.value).toBeNull();
-      expect(panels.selectedProcessPanel.value).toBeNull();
       expect(panels.selectedProcessPanels.value).toEqual([]);
       expect(panels.processPanelLoading.value).toBe(false);
       expect(panels.processPanelError.value).toBe("");
@@ -55,8 +53,8 @@ describe("useProcessPanels", () => {
       const a = montar();
       const b = montar();
       await a.panels.loadProcessPanelsForProcesses([{ process_definition_id: 3 }]);
-      expect(a.panels.selectedProcessKey.value).toBe("3");
-      expect(b.panels.selectedProcessKey.value).toBeNull();
+      expect(a.panels.selectedProcessPanels.value.map((p) => p.definitionId)).toEqual([3]);
+      expect(b.panels.selectedProcessPanels.value).toEqual([]);
     });
 
     it("no escribe en ninguna de las dependencias que recibe", async () => {
@@ -81,8 +79,6 @@ describe("useProcessPanels", () => {
       await panels.loadProcessPanelsForProcesses([{ process_definition_id: 5 }]);
       panels.setProcessActionInfo("hecho");
       panels.resetProcessPanelState();
-      expect(panels.selectedProcessKey.value).toBeNull();
-      expect(panels.selectedProcessPanel.value).toBeNull();
       expect(panels.selectedProcessPanels.value).toEqual([]);
       expect(panels.processPanelError.value).toBe("");
       expect(panels.processActionMessage.value).toBeNull();
@@ -106,9 +102,9 @@ describe("useProcessPanels", () => {
       await panels.loadSelectedProcessPanels();
       expect(getPanel.mock.calls.map((c) => c[1])).toEqual([1, 3]);
       expect(panels.selectedProcessPanels.value).toHaveLength(2);
-      // El singular apunta al primero, por compatibilidad con el resto de la vista.
-      expect(panels.selectedProcessKey.value).toBe("1");
-      expect(panels.selectedProcessPanel.value.definition.id).toBe(1);
+      // No hay «el seleccionado»: apuntaba al primero y de ahí salían datos de otro entregable (F36.P6.T9).
+      expect(panels).not.toHaveProperty("selectedProcessPanel");
+      expect(panels).not.toHaveProperty("selectedProcessKey");
     });
 
     it("sin procesos marcados vacía la selección sin llamar al servicio", async () => {
@@ -119,8 +115,6 @@ describe("useProcessPanels", () => {
       await panels.loadSelectedProcessPanels();
       expect(getPanel).not.toHaveBeenCalled();
       expect(panels.selectedProcessPanels.value).toEqual([]);
-      expect(panels.selectedProcessPanel.value).toBeNull();
-      expect(panels.selectedProcessKey.value).toBeNull();
     });
   });
 
@@ -147,8 +141,8 @@ describe("useProcessPanels", () => {
       const { panels, getPanel, resetTaskListFilters } = montar();
       await panels.loadProcessPanelsForProcesses([{ process_definition_id: 9, access_source: "cargo" }]);
       expect(getPanel).toHaveBeenCalledWith(7, 9, null);
-      expect(panels.selectedProcessKey.value).toBe("9");
-      expect(panels.selectedProcessPanel.value.definition.access_source).toBe("cargo");
+      expect(panels.selectedProcessPanels.value[0].definitionId).toBe(9);
+      expect(panels.selectedProcessPanels.value[0].panel.definition.access_source).toBe("cargo");
       expect(panels.selectedProcessPanels.value).toHaveLength(1);
       expect(resetTaskListFilters).toHaveBeenCalled();
       expect(panels.processPanelLoading.value).toBe(false);
@@ -171,7 +165,6 @@ describe("useProcessPanels", () => {
       const { panels } = montar({ getPanel });
       await panels.loadProcessPanelsForProcesses([{ process_definition_id: 1 }]);
       expect(panels.selectedProcessPanels.value).toEqual([]);
-      expect(panels.selectedProcessPanel.value).toBeNull();
       expect(panels.processPanelError.value).toBe("No se pudieron cargar los procesos seleccionados.");
     });
 

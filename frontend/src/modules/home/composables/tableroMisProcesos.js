@@ -63,12 +63,21 @@ export const origenDe = (item = {}) => {
  *     proceso» al abrir el chat de un entregable propio. (Y a quien sí los tenía, el hilo de otro
  *     proceso.) El hilo es de un proceso en una unidad, y la unidad es la de la TAREA.
  *
- * Si un entregable necesita otro dato de su panel, se escribe aquí: no se añade otro respaldo. */
+ *   - el NOMBRE DEL PROCESO y el ACCESO (F36.P6.T9): el detalle de una tarjeta de «Verificación P6T4»
+ *     decía «Proceso: Informe de gestión docente», el del primer panel, y la pastilla «Acceso» de
+ *     todas las tarjetas salía del primero. El nombre es el que el servidor manda en el entregable
+ *     (`process_name`, el de la tarjeta); el de su panel sólo lo cubre si no viniera.
+ *
+ * A la tercera se quitó el respaldo entero: ya no existe «el panel seleccionado» (`useProcessPanels`
+ * no lo expone) ni `getDeliverableSubject` admite respaldos. Si un entregable necesita otro dato de
+ * su panel, se escribe aquí; lo que no esté escrito sale vacío, no de otro panel. */
 export const tareasDeLosPaneles = (paneles = []) =>
   paneles.flatMap(({ definitionId, process, panel }) => {
     const definicion = panel?.definition || {};
     const processName = definicion.name || definicion.process_name || process?.name || '';
     const processId = Number(definicion.chat_context?.process_id || definicion.process_id || 0) || null;
+    const nombreDelProceso = definicion.process_name || process?.process_name || '';
+    const acceso = definicion.access_source || process?.access_source || '';
     return (panel?.tasks || []).map((task) => ({
       ...task,
       __processDefinitionId: definitionId,
@@ -78,6 +87,8 @@ export const tareasDeLosPaneles = (paneles = []) =>
         process_definition_id: item.process_definition_id || definitionId,
         process_id: item.process_id || processId,
         scope_unit_id: item.scope_unit_id || task.scope_unit_id || null,
+        process_label: item.process_label || item.process_name || nombreDelProceso,
+        access_source: item.access_source || acceso,
       })),
     }));
   });

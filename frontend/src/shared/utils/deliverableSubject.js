@@ -11,17 +11,16 @@ const fechaReal = (valor) => (valor && !esFechaCentinela(valor) ? valor : null);
  * `document`, plano, y en snake_case o camelCase segun el endpoint. Toda esa cadena de `||` es la
  * traduccion, y por eso hay tanta.
  *
- * Vivia dentro de useDeliverableView (1062 L) por DOS lineas: el fallback de `processId` y el de
- * `scopeUnitId` leian el proceso seleccionado de HomeView. Ahora esos dos fallbacks entran por parametro,
- * asi que la funcion es pura y la puede usar cualquier pantalla. useDeliverableView sigue exponiendo su
- * `getDeliverableSubject(payload)` con la firma de siempre --le pasa sus refs por dentro--, de modo que
- * ninguno de sus call sites se entera.
+ * Vivia dentro de useDeliverableView (1062 L) y admitia dos respaldos --`processId` y `scopeUnitId`--
+ * que HomeView rellenaba con «el proceso seleccionado», es decir, el primer panel cargado. Con varios
+ * procesos en pantalla ese respaldo era el dato de OTRO entregable, y dio tres defectos: el 404 de
+ * cinco acciones (2026-12-04), el 403 del chat (F36.P1.T2) y el detalle que decia otro proceso
+ * (F36.P6.T9). Ya no hay respaldos: lo que el payload no trae queda en null, y quien arma el payload
+ * lo escribe (`tareasDeLosPaneles`, en el tablero).
  *
  * @param {object} payload Entregable tal como lo devuelve el backend (o el que arma una pantalla).
- * @param {{processId?: any, scopeUnitId?: any}} fallbacks Contexto ambiente cuando el payload no lo trae.
- *   Quien no tenga proceso seleccionado --el centro documental-- no pasa nada y se queda en null.
  */
-export const buildDeliverableSubject = (payload = {}, fallbacks = {}) => {
+export const buildDeliverableSubject = (payload = {}) => {
   const documentPayload = payload?.document || payload;
   const workingFilePath = documentPayload?.working_file_path || documentPayload?.workingFilePath || payload?.workingFilePath || '';
   const finalFilePath = documentPayload?.final_file_path || documentPayload?.finalFilePath || payload?.finalFilePath || '';
@@ -45,14 +44,12 @@ export const buildDeliverableSubject = (payload = {}, fallbacks = {}) => {
       || payload?.processId
       || payload?.workflow?.process_id
       || payload?.workflow?.processId
-      || fallbacks?.processId
       || null,
     scopeUnitId:
       payload?.scope_unit_id
       || documentPayload?.scope_unit_id
       || payload?.scopeUnitId
       || documentPayload?.scopeUnitId
-      || fallbacks?.scopeUnitId
       || null,
     originUnitId:
       payload?.origin_unit_id

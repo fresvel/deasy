@@ -793,7 +793,7 @@ const selectedGroupId = ref(null);
    cualquier nombre (F25.P9.T3). Los tres masculinos son los que hay; el resto son femeninos. */
 const ACCIONES_EN_MASCULINO = new Set(['inicio', 'envío', 'rechazo']);
 const conArticulo = (nombre) => `${ACCIONES_EN_MASCULINO.has(nombre) ? 'El' : 'La'} ${nombre}`;
-// selectedProcessKey / selectedProcessPanel(s) / processPanelLoading / processPanelError /
+// selectedProcessPanels / processPanelLoading / processPanelError /
 // processActionMessage los POSEE useProcessPanels (ver más abajo).
 const documentSignModal = ref(null);
 const deliverableUploadModal = ref(null);
@@ -868,10 +868,7 @@ const ATTACHMENT_KIND_LABELS = {
 const resolveAttachmentContext = (payload) => {
   const subject = getDeliverableSubject(payload);
   const userId = currentUserId.value;
-  const definitionId = Number(
-    subject.processDefinitionId
-    || selectedProcessKey.value
-  );
+  const definitionId = definicionDelEntregable(subject);
   return { userId, definitionId, taskItemId: subject.itemId, documentId: subject.documentId || null };
 };
 
@@ -1432,13 +1429,10 @@ const navigateToGlobalSignaturePage = async () => {
   await router.push({ name: 'home-signatures' });
 };
 
-// Va ANTES de useDeliverableView porque este consume `selectedProcessPanel`, que ahora nace aquí.
 const {
   processActionMessage,
   processPanelError,
   processPanelLoading,
-  selectedProcessKey,
-  selectedProcessPanel,
   selectedProcessPanels,
   loadProcessPanelsForProcesses,
   loadSelectedProcessPanels,
@@ -1523,7 +1517,6 @@ const {
   currentUser,
   currentUserId,
   deliverableWorkspaceState,
-  selectedProcessPanel,
   startedDeliverableIds,
   unitGroups,
   userFullName,
@@ -1960,13 +1953,20 @@ const loadFillWorkflowState = (payload = {}) => {
   };
 };
 
+// EL ÚNICO PANEL EN PANTALLA, si es uno. Sólo entonces «el proceso de la pantalla» existe, y sólo lo
+// usa el botón global del chat. Con varios es `null`: no hay un primero al que caer (F36.P6.T9).
+const elUnicoPanel = computed(() => (
+  selectedProcessPanels.value.length === 1 ? selectedProcessPanels.value[0]?.panel || null : null
+));
+
+// La unidad del hilo. La de un entregable es la SUYA (la de su tarea) y nada más: si no la trae, no
+// se le presta la de un panel. Sin entregable —el botón global— es la del único panel, si es una.
 const resolvePreferredChatScopeUnitId = (payload = null) => {
-  const subject = payload ? getDeliverableSubject(payload) : null;
-  if (subject?.scopeUnitId) {
-    return Number(subject.scopeUnitId);
+  if (payload) {
+    return Number(getDeliverableSubject(payload)?.scopeUnitId || 0) || null;
   }
-  const scopeIds = Array.isArray(selectedProcessPanel.value?.definition?.chat_context?.accessible_scope_unit_ids)
-    ? selectedProcessPanel.value.definition.chat_context.accessible_scope_unit_ids
+  const scopeIds = Array.isArray(elUnicoPanel.value?.definition?.chat_context?.accessible_scope_unit_ids)
+    ? elUnicoPanel.value.definition.chat_context.accessible_scope_unit_ids
         .map((value) => Number(value))
         .filter((value) => Number.isFinite(value) && value > 0)
     : [];
@@ -2026,17 +2026,17 @@ const openWorkspaceProcessChat = ({ processId, scopeUnitId = null, title = '', o
 watch(
   () => [
     selectedProcessPanels.value.length,
-    selectedProcessPanel.value?.definition?.chat_context?.process_id,
-    selectedProcessPanel.value?.definition?.chat_context?.accessible_scope_unit_ids,
-    selectedProcessPanel.value?.definition?.name,
+    elUnicoPanel.value?.definition?.chat_context?.process_id,
+    elUnicoPanel.value?.definition?.chat_context?.accessible_scope_unit_ids,
+    elUnicoPanel.value?.definition?.name,
   ],
   () => {
     if (selectedProcessPanels.value.length > 1) return;
     persistWorkspaceChatContext({
-      processId: selectedProcessPanel.value?.definition?.chat_context?.process_id,
+      processId: elUnicoPanel.value?.definition?.chat_context?.process_id,
       scopeUnitId: resolvePreferredChatScopeUnitId(),
-      title: selectedProcessPanel.value?.definition?.name || 'Proceso',
-      accessibleScopeUnitIds: selectedProcessPanel.value?.definition?.chat_context?.accessible_scope_unit_ids || []
+      title: elUnicoPanel.value?.definition?.name || 'Proceso',
+      accessibleScopeUnitIds: elUnicoPanel.value?.definition?.chat_context?.accessible_scope_unit_ids || []
     });
   },
   { immediate: true, deep: true }
@@ -2156,7 +2156,9 @@ const deliverableGridListeners = {
 // pantalla enseña tarjetas de varias configuraciones a la vez, y cinco acciones (descargar la
 // plantilla, subir el archivo, firmar, observar, reiniciar) mandaban la del proceso seleccionado:
 // el servidor respondía 404 «No se encontró el entregable solicitado». Medido el 2026-12-04 con dos
-// procesos. El filtro queda sólo de respaldo, para un entregable que llegue sin la suya.
+// procesos. El filtro quedó entonces «de respaldo», y era la configuración del PRIMER panel: se
+// quitó con el resto de respaldos al panel seleccionado (F36.P6.T9). Todo entregable de esta
+// pantalla lleva la suya escrita (`tareasDeLosPaneles`); sin ella no hay a quién preguntar.
 //
 // El entregable llega en varias formas (la tarjeta, su detalle, ya normalizado): se normaliza aquí.
 // Sin eso la subida del archivo, que recibe la tarjeta cruda, seguía cayendo en el filtro.
@@ -2164,8 +2166,8 @@ const definicionDelEntregable = (entregable) =>
   Number(
     entregable?.processDefinitionId
     || getDeliverableSubject(entregable || {})?.processDefinitionId
-    || selectedProcessKey.value
-  );
+    || 0
+  ) || null;
 
 const fetchDeliverableFileBlob = async (payload, kind = 'best') => {
   const subject = getDeliverableSubject(payload);

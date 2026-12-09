@@ -25,7 +25,6 @@ export const RESOLUTORES_DE_REVISION = Object.freeze(['cargo_in_scope', 'specifi
 
 export function useDeliverableView({
   currentUserId,
-  selectedProcessPanel,
   startedDeliverableIds,
   unitGroups,
   userFullName,
@@ -75,11 +74,13 @@ export function useDeliverableView({
     return null;
   };
 
+  // El proceso de un entregable es el SUYO: lo trae escrito (`tareasDeLosPaneles`). Aquí caía al
+  // panel seleccionado, y el detalle decía el proceso de otra tarjeta (F36.P6.T9).
   const getDeliverableProcessLabel = (_task = null, item = null) =>
     item?.process_label
     || item?.processLabel
-    || selectedProcessPanel.value?.definition?.process_name
-    || 'Proceso';
+    || item?.process_name
+    || 'Proceso no definido';
 
   const getDeliverableUnitLabel = (item) =>
     item?.unit_label
@@ -97,15 +98,10 @@ export function useDeliverableView({
     return clean || 'Periodo no definido';
   };
 
-  // El nucleo es puro y vive en shared/utils/deliverableSubject.js; aqui solo se le sirven los dos
-  // fallbacks que dependen de esta pantalla. La firma no cambia: sus ~40 call sites siguen llamando
-  // getDeliverableSubject(payload) sin enterarse.
-  const getDeliverableSubject = (payload = {}) =>
-    buildDeliverableSubject(payload, {
-      processId:
-        selectedProcessPanel.value?.definition?.chat_context?.process_id
-        || selectedProcessPanel.value?.definition?.process_id,
-    });
+  // El nucleo es puro y vive en shared/utils/deliverableSubject.js. Aqui se le servia de respaldo
+  // el proceso del panel seleccionado; ya no: el proceso de un entregable es el que trae escrito
+  // (F36.P6.T9). Sus ~40 call sites siguen llamando getDeliverableSubject(payload).
+  const getDeliverableSubject = (payload = {}) => buildDeliverableSubject(payload);
 
   const isPdfWorkingFile = (payload) => {
     const subject = getDeliverableSubject(payload);
@@ -164,11 +160,12 @@ export function useDeliverableView({
   const getFillRequestId = (request) => Number(request?.turno_id || request?.id || 0) || null;
 
   const getDeliverableAccessSource = (payload) => {
-    const selectedAccessSource =
-      String(selectedProcessPanel.value?.definition?.access_source || '')
-        .trim()
-        .toLowerCase();
-    if (selectedAccessSource === 'flow') {
+    // Por dónde le llega a la persona el proceso DE ESTE entregable (`tareasDeLosPaneles` lo escribe
+    // de su panel). Se leía del panel seleccionado: con varios, todas las tarjetas decían lo del primero.
+    const accessSource = String(payload?.access_source || payload?.document?.access_source || '')
+      .trim()
+      .toLowerCase();
+    if (accessSource === 'flow') {
       return 'Derivado';
     }
 

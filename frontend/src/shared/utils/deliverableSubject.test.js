@@ -55,31 +55,20 @@ describe("buildDeliverableSubject", () => {
     });
   });
 
-  describe("fallbacks: la razon de ser de este modulo", () => {
-    // Eran las dos unicas lineas que ataban esta funcion a HomeView (leian el proceso seleccionado).
-    it("processId cae al fallback cuando el payload no lo trae", () => {
-      expect(buildDeliverableSubject({}, { processId: 42 }).processId).toBe(42);
+  describe("el proceso y la unidad son los que el payload trae", () => {
+    it("processId sale del payload, o de su workflow", () => {
+      expect(buildDeliverableSubject({ process_id: 7 }).processId).toBe(7);
+      expect(buildDeliverableSubject({ workflow: { process_id: 9 } }).processId).toBe(9);
     });
 
-    it("el payload gana al fallback", () => {
-      expect(buildDeliverableSubject({ process_id: 7 }, { processId: 42 }).processId).toBe(7);
+    it("scopeUnitId sale del payload", () => {
+      expect(buildDeliverableSubject({ scope_unit_id: 3 }).scopeUnitId).toBe(3);
     });
 
-    it("processId tambien se saca del workflow, antes que del fallback", () => {
-      expect(buildDeliverableSubject({ workflow: { process_id: 9 } }, { processId: 42 }).processId).toBe(9);
-    });
-
-    it("scopeUnitId cae al fallback", () => {
-      expect(buildDeliverableSubject({}, { scopeUnitId: 5 }).scopeUnitId).toBe(5);
-    });
-
-    it("el scope_unit_id del payload gana al fallback", () => {
-      expect(buildDeliverableSubject({ scope_unit_id: 3 }, { scopeUnitId: 5 }).scopeUnitId).toBe(3);
-    });
-
-    it("SIN fallbacks se queda en null, que es lo que necesita el centro documental", () => {
-      // Esa pantalla no tiene proceso seleccionado: heredar el de otra pagina seria un bug.
-      const s = buildDeliverableSubject({ id: 1 });
+    it("lo que no trae queda en null: no hay respaldo que lo rellene con el de otro entregable", () => {
+      // Hubo un segundo parametro de respaldos, que HomeView llenaba con el primer panel cargado
+      // (F36.P1.T2, F36.P6.T9). Pasarlo ya no hace nada.
+      const s = buildDeliverableSubject({ id: 1 }, { processId: 42, scopeUnitId: 5 });
       expect(s.processId).toBeNull();
       expect(s.scopeUnitId).toBeNull();
     });
