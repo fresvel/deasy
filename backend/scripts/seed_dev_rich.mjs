@@ -127,6 +127,9 @@ const main = async () => {
   const token = await tokenFor("admin");
 
   // Idempotencia: si el proceso ya está, saltamos la fase 1 pero seguimos con la 2.
+  // OJO (F36.P2.T2): desde que los datos de ejemplo del bootstrap siembran «Informe de gestión
+  // docente» con este mismo slug (`procesosDeEjemplo.js`), tras un bootstrap de ejemplo la fase 1 NO
+  // corre: el proceso ya está, vigente y sin lanzar, y se lanza a mano en el semestre de ejemplo.
   const existing = rowsOf(await get("/admin/sql/processes", { token }));
   if (existing.some((p) => p.slug === SLUG)) {
     console.log(`El proceso "${SLUG}" ya existe. Salto a la fase 2.`);

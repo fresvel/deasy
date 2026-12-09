@@ -222,7 +222,7 @@ const EXAMPLE_CONTENTS = [
   { label: "Catálogos", value: "Todos los tipos de unidad, los cargos y los tipos de periodo, más la relación orgánica entre unidades." },
   { label: "Organigrama", value: "Las unidades de demostración con sus puestos (jefaturas y docentes)." },
   { label: "Personas", value: "Una por cada puesto del organigrama, con contraseña Demo1234! y su rol de ejecución." },
-  { label: "Procesos", value: "«Actas de reunión de área», periódico (un semestre), con un acta que se repite por reunión; y «Memorando», permanente. Los dos ya lanzados." },
+  { label: "Procesos", value: "«Requerimiento docente» e «Informe de gestión docente», periódicos, listos para lanzar en el semestre de ejemplo; y «Memorando» y «Oficio», permanentes y ya lanzados." },
   { label: "Certificados de firma", value: "Uno de prueba por persona, autofirmado, con contraseña Demo1234!." }
 ];
 

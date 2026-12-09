@@ -1241,8 +1241,9 @@ export default class SystemBootstrapService {
       await ensureDefaultProcess(connection);
       // Catálogos genéricos seleccionados (idempotente).
       const seededCatalog = await seedGenericCatalog(connection, preconfig, roleIds);
-      // Los dos procesos de ejemplo (F25.P10.T11): uno periódico de emisión múltiple y recorrido fijo, y el memorando,
-      // permanente. Necesitan las unidades, los puestos y las personas de ejemplo.
+      // Los cuatro procesos de ejemplo (F36.P2.T2), uno por caso: el requerimiento docente y el informe de
+      // gestión docente, periódicos, y el memorando y el oficio, permanentes. Necesitan las unidades, los
+      // puestos y las personas de ejemplo.
       if (preconfig.example_units && preconfig.example_positions && preconfig.example_users) {
         await sembrarProcesosDeEjemplo(connection);
       }

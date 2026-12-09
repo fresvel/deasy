@@ -1,20 +1,31 @@
-// LOS PROCESOS DE LOS DATOS DE EJEMPLO (F25.P10.T11). Sin ellos no se ve nada de D-47 ni de D-48:
-// el bootstrap con datos de ejemplo dejaba un solo proceso, el «Proceso por defecto», y ningún
-// vínculo de emisión múltiple con recorrido fijo ni ningún proceso periódico (medido en F25.P10.T1).
+// LOS PROCESOS DE LOS DATOS DE EJEMPLO (F25.P10.T11, rehechos en F36.P2.T2). Sin ellos el bootstrap
+// con datos de ejemplo dejaba un solo proceso, el «Proceso por defecto», y no se veía nada de D-47
+// ni de D-54: ningún proceso periódico, ninguna emisión múltiple de recorrido fijo, ninguna única.
 //
-// Siembra DOS, uno de cada naturaleza, y los deja lanzados:
+// Siembra CUATRO, uno por caso, y los deja vigentes. Los permanentes, además, lanzados; los
+// periódicos se lanzan a mano en el semestre de ejemplo, que también se siembra:
 //
-//   «Actas de reunión de área»  PERIÓDICO (Semestre). Para los docentes de la Carrera de TI, con un
-//                               vínculo de emisión `multiple` y recorrido `fijo`: la misma obligación, tantas veces como
-//                               reuniones haya en el semestre (D-48). La entrega pasa por la
-//                               coordinación de su carrera; firma quien redacta.
-//   «Memorando»                 PERMANENTE. Cualquier cargo, en todas las unidades, con un vínculo
-//                               de emisión `multiple` y recorrido `libre`, y su propia plantilla institucional: lo permanente es un
-//                               proceso propio, no el Proceso por defecto (D-49).
+//   «Requerimiento docente»       PERIÓDICO (Semestre) · emisión `multiple` · recorrido `fijo`.
+//                                 Lo recibe la coordinación de cada carrera, que envía uno por cada
+//                                 docente que quiere contratar; al enviar no elige plantilla ni
+//                                 recorrido. Entrega la coordinación, revisa la dirección de la
+//                                 unidad de arriba (la jefatura un nivel arriba) y firman las dos.
+//   «Informe de gestión docente»  PERIÓDICO (Semestre) · emisión `unica` · recorrido `fijo`.
+//                                 Uno por docente y semestre, creado al lanzar. Entrega el docente,
+//                                 revisa la coordinación de su carrera y firman los dos.
+//   «Memorando»                   PERMANENTE · emisión `multiple` · recorrido `libre`, con su propia
+//                                 plantilla institucional: lo permanente es un proceso propio, no
+//                                 el Proceso por defecto (D-49).
+//   «Oficio»                      PERMANENTE · emisión `multiple` · recorrido `libre`. Igual que el
+//                                 memorando en forma, con su plantilla institucional.
+//
+// Los dos periódicos llevan una línea por carrera de ejemplo (Tecnologías de la Información y
+// Sistemas de Información); los dos permanentes, una sola línea para todas las unidades.
 //
 // Por SQL y dentro de la transacción del bootstrap, igual que `ensureDefaultProcess`, y por la misma
-// razón: no hay sesión ni API todavía. Las reglas que la base impone (la exclusividad de D-47, las
-// fechas de una versión, que sólo se active con ediciones publicadas) corren igual.
+// razón: no hay sesión ni API todavía. Las reglas que la base impone (la exclusividad de D-47, que
+// la emisión única sólo quepa en lo periódico, las fechas de una versión, que sólo se active con
+// ediciones publicadas) corren igual.
 //
 // Idempotente: cada pieza se busca por su código antes de crearse.
 //
@@ -68,7 +79,8 @@ const ensureVersion = async (connection, { lineaId, descripcion }) => {
 };
 
 // Una plantilla INSTITUCIONAL publicada, sin archivos: lo que se pide va en el recorrido y en las
-// instrucciones. La siembra no sube nada al almacén.
+// instrucciones. La siembra no sube nada al almacén. Su recorrido, si lo lleva, se escribe sólo al
+// crearla (`nueva`): una edición publicada no cambia de receta.
 const ensurePlantilla = async (connection, { code, nombre, descripcion }) => {
   let formato = await fetchOne(connection, "SELECT id FROM catalogo_documental WHERE code = ? LIMIT 1", [code]);
   if (!formato) {
@@ -126,10 +138,13 @@ const ensureSemestre = async (connection, termTypeId) => {
   return Number(r.insertId);
 };
 
-const activarYLanzar = async (connection, { version, termId }) => {
+const activar = async (connection, version) => {
   if (version.status !== "active") {
     await connection.query("UPDATE process_definition_versions SET status = 'active' WHERE id = ?", [version.id]);
   }
+};
+
+const lanzarEn = async (connection, { version, termId }) => {
   const term = await fetchOne(connection, "SELECT id, term_type_id, start_date, end_date FROM terms WHERE id = ? LIMIT 1", [termId]);
   return launchDefinitionInTerm(connection, {
     definition: { id: version.id, status: "active" },
@@ -145,75 +160,167 @@ const idPorCodigo = async (connection, tabla, code) => {
   return Number(fila.id);
 };
 
+// Las carreras de ejemplo que reciben los procesos periódicos: slug de la unidad y cómo se nombra.
+const CARRERAS = [
+  { slug: "E055", nombre: "Tecnologías de la Información" },
+  { slug: "E140", nombre: "Sistemas de Información" },
+];
+
+const participante = (orden, datos) => ({ orden, personaId: null, cargoId: null, slot: null, ...datos });
+
 /**
- * Siembra y lanza los dos procesos de ejemplo. Necesita lo que deja `seedGenericCatalog` con datos de
- * ejemplo (cargos, la Carrera de TI, sus puestos ocupados) y el periodo Permanente de
- * `ensureDefaultProcess`.
+ * Un proceso PERIÓDICO de recorrido fijo: su plantilla con la receta de entrega y de firma, y una
+ * línea por carrera, cada una con su versión, su vínculo y el tipo Semestre. Devuelve las versiones.
+ */
+const sembrarPeriodico = async (connection, { proceso, plantilla, receta, lineas, emision, descripcion, semestre }) => {
+  const processId = await ensureProceso(connection, proceso);
+  const edicion = await ensurePlantilla(connection, plantilla);
+  if (edicion.nueva) {
+    await reemplazarReceta(connection, { origen: "edicion", origenId: edicion.edicionId, accion: "entrega", pasos: receta.entrega });
+    await reemplazarReceta(connection, { origen: "edicion", origenId: edicion.edicionId, accion: "firma", pasos: receta.firma });
+  }
+  const versiones = [];
+  for (const linea of lineas) {
+    const lineaId = await ensureLinea(connection, { processId, ...linea });
+    const version = await ensureVersion(connection, { lineaId, descripcion });
+    await ensureVinculo(connection, { definitionId: version.id, edicionId: edicion.edicionId, emision, recorrido: "fijo" });
+    await ensureTipoDePeriodo(connection, { definitionId: version.id, termTypeId: semestre });
+    versiones.push(version);
+  }
+  return { processId, versiones };
+};
+
+/**
+ * Un proceso PERMANENTE de emisión múltiple y recorrido libre (el memorando, el oficio): una sola
+ * línea para todas las unidades y cualquier cargo, con su plantilla institucional sin receta —el
+ * recorrido lo traza quien envía, cada vez—.
+ */
+const sembrarPermanente = async (connection, { slug, nombre, descripcion, plantilla, permanente }) => {
+  const processId = await ensureProceso(connection, { slug, nombre });
+  const lineaId = await ensureLinea(connection, { processId, nombre, cargoId: null, scope: "all_units", unitId: null });
+  const version = await ensureVersion(connection, { lineaId, descripcion });
+  const edicion = await ensurePlantilla(connection, plantilla);
+  await ensureVinculo(connection, { definitionId: version.id, edicionId: edicion.edicionId, emision: "multiple", recorrido: "libre" });
+  await ensureTipoDePeriodo(connection, { definitionId: version.id, termTypeId: permanente });
+  return { processId, versiones: [version] };
+};
+
+// Pone en vigor las versiones de un proceso y, si se da un periodo, lo lanza en él.
+const ponerEnVigor = async (connection, { versiones }, termId = null) => {
+  let tareas = 0;
+  for (const version of versiones) {
+    await activar(connection, version);
+    if (termId) {
+      const lanzado = await lanzarEn(connection, { version, termId });
+      tareas += lanzado.tasks_created ?? 0;
+    }
+  }
+  return tareas;
+};
+
+/**
+ * Siembra los cuatro procesos de ejemplo. Necesita lo que deja `seedGenericCatalog` con
+ * datos de ejemplo (cargos, las dos carreras, sus puestos ocupados, la relación orgánica) y el
+ * periodo Permanente de `ensureDefaultProcess`.
  */
 export const sembrarProcesosDeEjemplo = async (connection) => {
   const docente = await idPorCodigo(connection, "cargos", "DOCENTE");
   const coordinador = await idPorCodigo(connection, "cargos", "COORDINADOR");
   const semestre = await idPorCodigo(connection, "term_types", "SEM");
   const permanente = await idPorCodigo(connection, "term_types", "PERM");
-  const carreraTi = await fetchOne(connection, "SELECT id FROM units WHERE slug = 'E055' LIMIT 1");
+  const organica = await idPorCodigo(connection, "relation_unit_types", "org");
   const periodoPermanente = await fetchOne(connection, "SELECT id FROM terms WHERE term_type_id = ? ORDER BY id LIMIT 1", [permanente]);
-  if (!carreraTi || !periodoPermanente) {
-    throw new Error("Datos de ejemplo: falta la Carrera de TI (E055) o el periodo Permanente.");
+  if (!periodoPermanente) {
+    throw new Error("Datos de ejemplo: falta el periodo Permanente.");
   }
+  const carreras = [];
+  for (const carrera of CARRERAS) {
+    const unidad = await fetchOne(connection, "SELECT id FROM units WHERE slug = ? LIMIT 1", [carrera.slug]);
+    if (!unidad) throw new Error(`Datos de ejemplo: falta la carrera «${carrera.nombre}» (${carrera.slug}).`);
+    carreras.push({ ...carrera, unitId: Number(unidad.id) });
+  }
+  const lineasDe = (prefijo, cargoId) => carreras.map((carrera) => ({
+    nombre: `${prefijo} de ${carrera.nombre}`, cargoId, scope: "unit_exact", unitId: carrera.unitId,
+  }));
 
-  // 1. LO PERIÓDICO: emisión múltiple, recorrido fijo.
-  const actas = await ensureProceso(connection, { slug: "actas-de-area", nombre: "Actas de reunión de área" });
-  const lineaActas = await ensureLinea(connection, {
-    processId: actas, nombre: "Docentes de Tecnologías de la Información",
-    cargoId: docente, scope: "unit_exact", unitId: Number(carreraTi.id),
-  });
-  const versionActas = await ensureVersion(connection, { lineaId: lineaActas, descripcion: "Un acta por cada reunión de área del semestre." });
-  const acta = await ensurePlantilla(connection, {
-    code: "acta-de-reunion", nombre: "Acta de reunión",
-    descripcion: "Acta de una reunión de área: asistentes, puntos tratados y acuerdos.",
-  });
-  if (acta.nueva) {
-    await reemplazarReceta(connection, {
-      origen: "edicion", origenId: acta.edicionId, accion: "entrega",
-      pasos: [
-        { orden: 1, code: "redactar", nombre: "Redactar el acta", participantes: [
-          { orden: 1, resolverType: "task_assignee", personaId: null, cargoId: null, slot: null },
-        ] },
-        { orden: 2, code: "revisar", nombre: "Revisión de la coordinación", participantes: [
-          { orden: 1, resolverType: "cargo_in_scope", personaId: null, cargoId: coordinador, unitScopeType: "context_exact", slot: null },
-        ] },
+  // 1. PERIÓDICO, emisión múltiple y recorrido fijo: el requerimiento docente. La dirección es la
+  //    jefatura de la unidad que está un nivel arriba de la carrera, por la relación orgánica.
+  const direccion = { resolverType: "ancestor_unit_head", relationTypeId: organica, niveles: 1 };
+  const requerimiento = await sembrarPeriodico(connection, {
+    proceso: { slug: "requerimiento-docente", nombre: "Requerimiento docente" },
+    plantilla: {
+      code: "requerimiento-docente", nombre: "Requerimiento docente",
+      descripcion: "Requerimiento de contratación de un docente para el semestre: uno por cada docente.",
+    },
+    receta: {
+      entrega: [
+        { orden: 1, code: "elaborar", nombre: "Elaborar el requerimiento", participantes: [participante(1, { resolverType: "task_assignee" })] },
+        { orden: 2, code: "revisar", nombre: "Revisión de la dirección", participantes: [participante(1, direccion)] },
       ],
-    });
-    await reemplazarReceta(connection, {
-      origen: "edicion", origenId: acta.edicionId, accion: "firma",
-      pasos: [
-        { orden: 1, code: "firma", nombre: "Firma de quien redacta", participantes: [
-          { orden: 1, resolverType: "task_assignee", personaId: null, cargoId: null, slot: "redacta" },
-        ] },
+      firma: [
+        { orden: 1, code: "firma_coordinacion", nombre: "Firma de la coordinación", participantes: [participante(1, { resolverType: "task_assignee", slot: "coordinacion" })] },
+        { orden: 2, code: "firma_direccion", nombre: "Firma de la dirección", participantes: [participante(1, { ...direccion, slot: "direccion" })] },
       ],
-    });
-  }
-  await ensureVinculo(connection, { definitionId: versionActas.id, edicionId: acta.edicionId, emision: "multiple", recorrido: "fijo" });
-  await ensureTipoDePeriodo(connection, { definitionId: versionActas.id, termTypeId: semestre });
+    },
+    lineas: lineasDe("Coordinación", coordinador),
+    emision: "multiple",
+    descripcion: "Un requerimiento por cada docente que la carrera quiere contratar en el semestre.",
+    semestre,
+  });
+
+  // 2. PERIÓDICO, emisión única y recorrido fijo: el informe de gestión de cada docente.
+  const coordinacion = { resolverType: "cargo_in_scope", cargoId: coordinador, unitScopeType: "context_exact" };
+  const informe = await sembrarPeriodico(connection, {
+    proceso: { slug: "informe-gestion-docente", nombre: "Informe de gestión docente" },
+    plantilla: {
+      code: "informe-gestion-docente", nombre: "Informe de gestión docente",
+      descripcion: "Informe semestral de gestión que elabora cada docente.",
+    },
+    receta: {
+      entrega: [
+        { orden: 1, code: "elaborar", nombre: "Elaborar el informe", participantes: [participante(1, { resolverType: "task_assignee" })] },
+        { orden: 2, code: "revisar", nombre: "Revisión de la coordinación", participantes: [participante(1, coordinacion)] },
+      ],
+      firma: [
+        { orden: 1, code: "firma_docente", nombre: "Firma del docente", participantes: [participante(1, { resolverType: "task_assignee", slot: "docente" })] },
+        { orden: 2, code: "firma_coordinacion", nombre: "Firma de la coordinación", participantes: [participante(1, { ...coordinacion, slot: "coordinacion" })] },
+      ],
+    },
+    lineas: lineasDe("Docentes", docente),
+    emision: "unica",
+    descripcion: "Informe semestral de gestión: uno por docente, que revisa y firma la coordinación de su carrera.",
+    semestre,
+  });
+  // El semestre en el que lanzarlos. No se lanzan aquí: ver abajo.
   const termSemestre = await ensureSemestre(connection, semestre);
 
-  // 2. LO PERMANENTE: el memorando, de emisión múltiple y recorrido libre, con su plantilla.
-  const memorando = await ensureProceso(connection, { slug: "memorando", nombre: "Memorando" });
-  const lineaMemorando = await ensureLinea(connection, {
-    processId: memorando, nombre: "Memorando", cargoId: null, scope: "all_units", unitId: null,
+  // 3 y 4. LO PERMANENTE: el memorando y el oficio, de emisión múltiple y recorrido libre.
+  const memorando = await sembrarPermanente(connection, {
+    slug: "memorando", nombre: "Memorando", permanente,
+    descripcion: "Comunicación interna: quien lo escribe decide a quién va y quién firma.",
+    plantilla: { code: "memorando", nombre: "Memorando", descripcion: "Memorando interno de la institución." },
   });
-  const versionMemorando = await ensureVersion(connection, { lineaId: lineaMemorando, descripcion: "Comunicación interna: quien lo escribe decide a quién va y quién firma." });
-  const plantillaMemorando = await ensurePlantilla(connection, {
-    code: "memorando", nombre: "Memorando",
-    descripcion: "Memorando interno de la institución.",
+  const oficio = await sembrarPermanente(connection, {
+    slug: "oficio", nombre: "Oficio", permanente,
+    descripcion: "Comunicación formal hacia fuera de la unidad: quien lo escribe decide a quién va y quién firma.",
+    plantilla: { code: "oficio", nombre: "Oficio", descripcion: "Oficio de la institución." },
   });
-  await ensureVinculo(connection, { definitionId: versionMemorando.id, edicionId: plantillaMemorando.edicionId, emision: "multiple", recorrido: "libre" });
-  await ensureTipoDePeriodo(connection, { definitionId: versionMemorando.id, termTypeId: permanente });
 
-  const lanzadoActas = await activarYLanzar(connection, { version: versionActas, termId: termSemestre });
-  const lanzadoMemorando = await activarYLanzar(connection, { version: versionMemorando, termId: Number(periodoPermanente.id) });
-  return {
-    actas: { process_id: actas, definition_id: versionActas.id, tasks_created: lanzadoActas.tasks_created ?? 0 },
-    memorando: { process_id: memorando, definition_id: versionMemorando.id, tasks_created: lanzadoMemorando.tasks_created ?? 0 },
-  };
+  // LOS PERMANENTES SE LANZAN AQUÍ, en el periodo Permanente: lo permanente no espera a nadie. LOS
+  // PERIÓDICOS QUEDAN VIGENTES Y SIN LANZAR: lanzar un proceso en un semestre es un acto de quien
+  // gestiona (crea las obligaciones de ese periodo), y el semestre de ejemplo queda listo para eso.
+  const resumen = {};
+  for (const [clave, sembrado, termId] of [
+    ["requerimiento_docente", requerimiento, null],
+    ["informe_gestion_docente", informe, null],
+    ["memorando", memorando, Number(periodoPermanente.id)],
+    ["oficio", oficio, Number(periodoPermanente.id)],
+  ]) {
+    resumen[clave] = {
+      process_id: sembrado.processId,
+      definition_ids: sembrado.versiones.map((version) => version.id),
+      tasks_created: await ponerEnVigor(connection, sembrado, termId),
+    };
+  }
+  return { ...resumen, semestre: { term_id: termSemestre } };
 };

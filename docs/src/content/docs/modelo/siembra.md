@@ -18,18 +18,32 @@ nada: añade el gestor, el usuario de prueba, los catálogos genéricos y el org
 demostración con sus puestos y personas; sin él se crea solo la cuenta administradora, y la pantalla pregunta si esa cuenta es también de un usuario (recibe entonces el rol Usuario además del de Administrador; el administrador de ejemplo lo lleva siempre). Todo ocurre
 dentro de **una sola transacción**: si algo falla, no queda medio sembrado.
 
-Con los datos de ejemplo se siembran además **dos procesos, uno de cada naturaleza**, y quedan
-lanzados (`services/system/procesosDeEjemplo.js`, F25.P10.T11):
+Con los datos de ejemplo se siembran además **cuatro procesos, uno por caso**, todos vigentes
+(`services/system/procesosDeEjemplo.js`, F36.P2.T2):
 
-| Proceso | Naturaleza | Línea | Vínculo | Lanzado en |
-|---|---|---|---|---|
-| «Actas de reunión de área» | periódico (Semestre) | Docentes de la Carrera de TI | emisión `multiple` y recorrido `fijo`, plantilla «Acta de reunión»: entrega en dos pasos (el docente y la coordinación de su carrera) y firma de quien redacta | «Semestre 2026-2 (ejemplo)», del 2026-09-01 al 2027-02-28 |
-| «Memorando» | permanente | cualquier cargo, todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Memorando» | Permanente |
+| Proceso | Naturaleza | Líneas | Vínculo | Recorrido de la plantilla | Lanzado |
+|---|---|---|---|---|---|
+| «Requerimiento docente» | periódico (Semestre) | una por carrera, para su coordinación: «Coordinación de Tecnologías de la Información» y «Coordinación de Sistemas de Información» | emisión `multiple` y recorrido `fijo`, plantilla «Requerimiento docente» | entrega la coordinación de la carrera; revisa la dirección de la unidad de arriba (la jefatura un nivel arriba, por la relación orgánica); firman las dos, coordinación y dirección | no: se lanza a mano en el semestre de ejemplo |
+| «Informe de gestión docente» | periódico (Semestre) | una por carrera, para sus docentes: «Docentes de Tecnologías de la Información» y «Docentes de Sistemas de Información» | emisión `unica` y recorrido `fijo`, plantilla «Informe de gestión docente» | entrega el docente; revisa la coordinación de su carrera; firman los dos, docente y coordinación | no: se lanza a mano en el semestre de ejemplo |
+| «Memorando» | permanente | una, para cualquier cargo en todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Memorando» | lo traza quien envía, cada vez | sí, en Permanente |
+| «Oficio» | permanente | una, para cualquier cargo en todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Oficio» | lo traza quien envía, cada vez | sí, en Permanente |
 
-Las fechas del semestre son fijas para que los goldens no cambien cada día. Ninguna de las dos
-plantillas trae archivo. Una emisión `multiple` no crea entregables al lanzarse: la tarea queda abierta y
-el docente hace la primera entrega. `npm run seed:dev` lanza además «Informe de Gestión Docente» en
-ese mismo semestre.
+El «Requerimiento docente» es el ejemplo de la emisión múltiple de recorrido fijo: la obligación
+llega a la coordinación de la carrera, que envía un requerimiento por cada docente que quiere
+contratar; al enviar no elige plantilla ni recorrido, y cada envío sale en su tarjeta como «1 de 2»,
+«2 de 2».
+
+Los dos periódicos **quedan vigentes y sin lanzar**: lanzar un proceso en un semestre es un acto de
+quien gestiona, y es lo que crea las obligaciones de ese periodo. Para eso se siembra también el
+periodo «Semestre 2026-2 (ejemplo)», del 2026-09-01 al 2027-02-28, con fechas fijas para que los
+goldens no cambien cada día. Al lanzar el informe nace un entregable por docente; al lanzar el
+requerimiento no nace ninguno, porque una emisión `multiple` no crea entregables al lanzarse: la
+tarea queda abierta y la coordinación hace el primer envío. Los dos permanentes se lanzan en la
+siembra, porque lo permanente no espera a nadie.
+
+Ninguna de las cuatro plantillas trae archivo: la siembra no sube nada al almacén. `npm run seed:dev`
+sólo añade a la persona de prueba un segundo puesto de docente; el «Informe de Gestión Docente» que
+creaba ya lo trae la siembra.
 
 Con los datos de ejemplo, además, **cada persona creada recibe un certificado de firma de prueba**
 (`preconfig.certificados_de_prueba`): un PKCS#12 autofirmado, con la misma contraseña que las cuentas

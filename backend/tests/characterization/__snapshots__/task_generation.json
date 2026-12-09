@@ -99,6 +99,15 @@
         {
           "active_run_id": "<normalized>",
           "definition_id": "<normalized>",
+          "launched": true,
+          "name": "Oficio · 1.0.0",
+          "proceso_rige": true,
+          "relaunched": false,
+          "run_count": 1
+        },
+        {
+          "active_run_id": "<normalized>",
+          "definition_id": "<normalized>",
           "launched": false,
           "name": "Proceso por defecto · 1.0.0",
           "proceso_rige": true,
@@ -122,6 +131,15 @@
           "definition_id": "<normalized>",
           "launched": true,
           "name": "Memorando · 1.0.0",
+          "proceso_rige": true,
+          "relaunched": false,
+          "run_count": 1
+        },
+        {
+          "active_run_id": "<normalized>",
+          "definition_id": "<normalized>",
+          "launched": true,
+          "name": "Oficio · 1.0.0",
           "proceso_rige": true,
           "relaunched": false,
           "run_count": 1

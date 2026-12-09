@@ -33,7 +33,7 @@ En pantalla se llaman igual: **Emisión** («Única» / «Múltiple») y **Recor
   no admite que una persona le añada entregas a mano.
 - **Emisión múltiple** (`multiple`) — se entrega las veces que haga falta. El lanzamiento no crea
   nada: cada entrega la crea una persona, con su etiqueta (`task_items.title`). Es el caso de «un
-  acta por cada reunión que hayas tenido». De aquí sale la serie «2 de 3» de la tarjeta.
+  requerimiento por cada docente que quieres contratar». De aquí sale la serie «2 de 3» de la tarjeta.
 - **Recorrido fijo** (`fijo`) — quién entrega y quién firma lo trazó quien configura, en la
   plantilla. Todas las entregas heredan ese recorrido. Lo que nace con recorrido fijo es una
   **obligación**.
@@ -47,9 +47,9 @@ emisión múltiple (ver [más abajo](#la-emisión-única-sólo-cabe-en-un-proces
 
 | Emisión | Recorrido | Qué es | Ejemplo |
 |---|---|---|---|
-| `unica` | `fijo` | Una entrega por puesto, creada al lanzar, con el recorrido de la plantilla | El informe que todos los coordinadores entregan igual |
-| `multiple` | `fijo` | Las entregas que cree el responsable; todas heredan el recorrido | «Actas de reunión de área» |
-| `multiple` | `libre` | Las entregas que se creen a mano; cada una con el recorrido que le dé quien envía | El «Proceso por defecto» y «Memorando» |
+| `unica` | `fijo` | Una entrega por puesto, creada al lanzar, con el recorrido de la plantilla | «Informe de gestión docente» |
+| `multiple` | `fijo` | Las entregas que cree el responsable; todas heredan el recorrido | «Requerimiento docente» |
+| `multiple` | `libre` | Las entregas que se creen a mano; cada una con el recorrido que le dé quien envía | El «Proceso por defecto», «Memorando» y «Oficio» |
 | `unica` | `libre` | Una entrega por puesto, creada al lanzar, sin recorrido trazado en la plantilla | — |
 
 ### La emisión única sólo cabe en un proceso periódico
@@ -80,7 +80,7 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
   Las opciones y la frase salen de `ejesDelVinculo.js` (`emisionesPara`, `emisionInicial`).
 - Una versión que aún no declara ningún tipo de periodo admite la emisión única: lo que no podrá es
   recibir después el tipo Permanente.
-- El «Proceso por defecto» y «Memorando», los dos permanentes, son de emisión múltiple.
+- El «Proceso por defecto», «Memorando» y «Oficio», los tres permanentes, son de emisión múltiple.
 - En las pruebas, el campo de pruebas de la emisión única es el **proceso periódico de pruebas**
   del harness (`setup/proceso_periodico.mjs`), no el «Proceso por defecto»; la regla la fija
   `…_emision_unica_solo_periodico.test.mjs`.

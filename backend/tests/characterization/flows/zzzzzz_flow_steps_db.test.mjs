@@ -284,10 +284,11 @@ after(async () => {
 // ningún flujo: es el criterio de cierre de §0.2 y §0.3, medido aquí en filas.
 // Si alguna vuelve a llenarse, es que reapareció un productor fuera del formulario.
 
-// LA UNICA EXCEPCION CON NOMBRE (F25.P10.T11): la plantilla «Acta de reunión» de los datos de ejemplo
-// trae su receta sembrada por el bootstrap, a proposito y con resolutores vigentes. Se excluye aqui y
-// se comprueba aparte, entera: cualquier otro flujo fuera del formulario sigue saliendo en rojo.
-const RECETAS_DE_EJEMPLO = ["acta-de-reunion"];
+// LAS DOS EXCEPCIONES CON NOMBRE (F25.P10.T11, F36.P2.T2): las plantillas de recorrido fijo de los
+// datos de ejemplo —«Requerimiento docente» e «Informe de gestión docente»— traen su receta sembrada
+// por el bootstrap, a proposito y con resolutores vigentes. Se excluyen aqui y se comprueban aparte,
+// enteras: cualquier otro flujo fuera del formulario sigue saliendo en rojo.
+const RECETAS_DE_EJEMPLO = ["requerimiento-docente", "informe-gestion-docente"];
 
 test("origen PLANTILLA · flujos de ENTREGA en la base", async () => {
   const flows = await readFillFlows({ runtime: false, excluirCodigos: RECETAS_DE_EJEMPLO });
@@ -304,12 +305,37 @@ test("origen PLANTILLA · flujos de FIRMA en la base", async () => {
   matchSnapshot(SUITE, "plantilla_firma", normalize(flows, MASK_OPTS));
 });
 
-test("la receta de la plantilla de ejemplo es la sembrada, con resolutores vigentes (F25.P10.T11)", async () => {
-  const entrega = await readFillFlows({ runtime: false, deliverableCode: "acta-de-reunion" });
-  const firma = await readSignatureFlows({ runtime: false, deliverableCode: "acta-de-reunion" });
+test("las recetas de las plantillas de ejemplo son las sembradas, con resolutores vigentes (F36.P2.T2)", async () => {
   const resumen = (pasos) => pasos.map((p) => [p.orden, ...p.participantes.map((pa) => `${pa.resolver_type}/${pa.unit_scope_type ?? "-"}`)]);
-  assert.deepEqual(resumen(entrega), [[1, "task_assignee/-"], [2, "cargo_in_scope/context_exact"]]);
-  assert.deepEqual(resumen(firma), [[1, "task_assignee/-"]]);
+  const receta = async (deliverableCode) => ({
+    entrega: resumen(await readFillFlows({ runtime: false, deliverableCode })),
+    firma: resumen(await readSignatureFlows({ runtime: false, deliverableCode })),
+  });
+  // Entrega la coordinación y revisa la dirección (la jefatura un nivel arriba); firman las dos.
+  assert.deepEqual(await receta("requerimiento-docente"), {
+    entrega: [[1, "task_assignee/-"], [2, "ancestor_unit_head/-"]],
+    firma: [[1, "task_assignee/-"], [2, "ancestor_unit_head/-"]],
+  });
+  // «La dirección» es la jefatura UN nivel arriba por la relación orgánica, en la entrega y en la firma.
+  const subidas = await query(
+    `SELECT pd.accion, pa.niveles, rut.code AS relacion
+       FROM participantes_declarados pa
+       INNER JOIN pasos_declarados pd ON pd.id = pa.paso_id
+       INNER JOIN ediciones e ON e.id = pd.edicion_id
+       INNER JOIN catalogo_documental cd ON cd.id = e.catalogo_documental_id
+       INNER JOIN relation_unit_types rut ON rut.id = pa.relation_type_id
+      WHERE cd.code = 'requerimiento-docente' AND pa.resolver_type = 'ancestor_unit_head'
+      ORDER BY pd.accion`,
+  );
+  assert.deepEqual(subidas, [
+    { accion: "entrega", niveles: 1, relacion: "org" },
+    { accion: "firma", niveles: 1, relacion: "org" },
+  ]);
+  // Entrega el docente y revisa la coordinación de su carrera; firman los dos.
+  assert.deepEqual(await receta("informe-gestion-docente"), {
+    entrega: [[1, "task_assignee/-"], [2, "cargo_in_scope/context_exact"]],
+    firma: [[1, "task_assignee/-"], [2, "cargo_in_scope/context_exact"]],
+  });
 });
 
 // --- 2) Origen RUNTIME: el GRUPO DE CONTROL ------------------------------------------------------
