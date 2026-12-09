@@ -1183,7 +1183,7 @@ test("la tarea es única por configuración, periodo y unidad sólo entre las la
 test("un proceso es permanente o periódico: la función y el disparador existen", () => {
   assert.match(SCHEMA, /CREATE OR REPLACE FUNCTION public\.proceso_es_permanente\(proceso INT\) RETURNS BOOLEAN/);
   assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_permanente_o_periodico\s+BEFORE INSERT OR UPDATE OF term_type_id, process_definition_id ON process_definition_period_types/);
-  assert.match(SCHEMA, /no admite un tipo de periodo periodico[\s\S]{0,80}restrict_violation/);
+  assert.match(SCHEMA, /no admite un tipo de periodo periódico[\s\S]{0,80}restrict_violation/);
 });
 
 // F36.P1.T1 (D-52, D-54): la emisión única no cabe en un proceso permanente. Dos mitades de la misma
@@ -1199,10 +1199,10 @@ const cuerpoDe = (funcion) => {
 test("emisión única sólo en lo periódico: dar Permanente a un proceso que tiene alguna se rechaza", () => {
   const cuerpo = cuerpoDe("trg_permanente_o_periodico_fn");
   assert.match(cuerpo, /IF nuevo_es_perm AND EXISTS \([\s\S]*?JOIN vinculos v ON v\.process_definition_id = pdv\.id[\s\S]*?WHERE lin\.process_id = proceso AND v\.emision = 'unica'/);
-  assert.match(cuerpo, /El proceso tiene entregables de emision unica: [^']*emision multiple\.'\s+USING ERRCODE = 'restrict_violation'/);
+  assert.match(cuerpo, /El proceso tiene entregables de emisión única: [^']*emisión múltiple\.'\s+USING ERRCODE = 'restrict_violation'/);
   // Va ANTES de la exclusividad: a un proceso periódico con entregables de emisión única se le
   // dice primero lo que no tiene arreglo quitando tipos de periodo.
-  assert.ok(cuerpo.indexOf("entregables de emision unica") < cuerpo.indexOf("IF choca > 0"));
+  assert.ok(cuerpo.indexOf("entregables de emisión única") < cuerpo.indexOf("IF choca > 0"));
   assert.doesNotMatch(cuerpo, /v\.recorrido/);
 });
 
@@ -1214,7 +1214,7 @@ test("emisión única sólo en lo periódico: el vínculo no entra en un proceso
   const cuerpo = cuerpoDe("trg_emision_unica_solo_periodico_fn");
   assert.match(cuerpo, /IF NEW\.emision IS DISTINCT FROM 'unica' THEN\s+RETURN NEW;/);
   assert.match(cuerpo, /proceso_es_permanente\(proceso\)/);
-  assert.match(cuerpo, /El proceso es permanente: un entregable de emision unica [^']*emision multiple\.'\s+USING ERRCODE = 'restrict_violation'/);
+  assert.match(cuerpo, /El proceso es permanente: un entregable de emisión única [^']*emisión múltiple\.'\s+USING ERRCODE = 'restrict_violation'/);
   assert.doesNotMatch(cuerpo, /NEW\.recorrido/);
 });
 

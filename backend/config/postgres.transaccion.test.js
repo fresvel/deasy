@@ -53,5 +53,5 @@ test("si el rollback también falla, se propaga el error ORIGINAL y se suelta la
 });
 
 test("sin pool disponible lo dice, y no intenta nada", async () => {
-  await assert.rejects(() => conTransaccion(async () => 1, null), /Conexion PostgreSQL no disponible/);
+  await assert.rejects(() => conTransaccion(async () => 1, null), /Conexión PostgreSQL no disponible/);
 });

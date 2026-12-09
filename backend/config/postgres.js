@@ -580,7 +580,7 @@ export const assertPostgresConnection = async () => {
 export const conTransaccion = async (trabajo, poolInyectado = undefined) => {
   const pool = poolInyectado === undefined ? getPostgresPool() : poolInyectado;
   if (!pool) {
-    throw new Error("Conexion PostgreSQL no disponible");
+    throw new Error("Conexión PostgreSQL no disponible");
   }
   const conexion = await pool.getConnection();
   try {

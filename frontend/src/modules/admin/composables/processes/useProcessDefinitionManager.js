@@ -260,7 +260,7 @@ export function useProcessDefinitionManager({
       return;
     }
     if (!canManageDefinitionTriggers.value) {
-      definitionTriggersError.value = "Solo puedes modificar disparadores mientras la configuracion este en draft.";
+      definitionTriggersError.value = "Solo puedes modificar disparadores mientras la configuración esté en borrador.";
       return;
     }
     definitionTriggersEditId.value = row.id ? String(row.id) : "";
@@ -278,11 +278,11 @@ export function useProcessDefinitionManager({
   const submitDefinitionTrigger = async () => {
     const definitionId = definitionTriggersContext.value?.id;
     if (!definitionId) {
-      definitionTriggersError.value = "No hay una configuracion seleccionada.";
+      definitionTriggersError.value = "No hay una configuración seleccionada.";
       return;
     }
     if (!canManageDefinitionTriggers.value) {
-      definitionTriggersError.value = "Solo puedes modificar disparadores mientras la configuracion este en draft.";
+      definitionTriggersError.value = "Solo puedes modificar disparadores mientras la configuración esté en borrador.";
       return;
     }
     if (!canSubmitDefinitionTrigger.value) {
@@ -309,10 +309,10 @@ export function useProcessDefinitionManager({
       return;
     }
     if (!canManageDefinitionTriggers.value) {
-      definitionTriggersError.value = "Solo puedes modificar disparadores mientras la configuracion este en draft.";
+      definitionTriggersError.value = "Solo puedes modificar disparadores mientras la configuración esté en borrador.";
       return;
     }
-    if (!window.confirm("¿Deseas eliminar este disparador de la configuracion?")) {
+    if (!window.confirm("¿Deseas eliminar este disparador de la configuración?")) {
       return;
     }
     definitionTriggersError.value = "";
@@ -444,11 +444,11 @@ export function useProcessDefinitionManager({
   const submitDefinitionArtifact = async () => {
     const definitionId = definitionArtifactsContext.value?.id;
     if (!definitionId) {
-      definitionArtifactsError.value = "No hay una configuracion seleccionada.";
+      definitionArtifactsError.value = "No hay una configuración seleccionada.";
       return;
     }
     if (!canManageDefinitionArtifacts.value) {
-      definitionArtifactsError.value = "Solo puedes modificar plantillas mientras la configuracion este en draft.";
+      definitionArtifactsError.value = "Solo puedes modificar plantillas mientras la configuración esté en borrador.";
       return;
     }
     if (!definitionArtifactsForm.value.edicion_id) {
@@ -479,7 +479,7 @@ export function useProcessDefinitionManager({
       return;
     }
     if (!canManageDefinitionArtifacts.value) {
-      definitionArtifactsError.value = "Solo puedes modificar plantillas mientras la configuracion este en draft.";
+      definitionArtifactsError.value = "Solo puedes modificar plantillas mientras la configuración esté en borrador.";
       return;
     }
     definitionArtifactsError.value = "";
@@ -501,10 +501,10 @@ export function useProcessDefinitionManager({
       return;
     }
     if (!canManageDefinitionArtifacts.value) {
-      definitionArtifactsError.value = "Solo puedes modificar plantillas mientras la configuracion este en draft.";
+      definitionArtifactsError.value = "Solo puedes modificar plantillas mientras la configuración esté en borrador.";
       return;
     }
-    if (!window.confirm("¿Deseas eliminar esta plantilla de la configuracion?")) {
+    if (!window.confirm("¿Deseas eliminar esta plantilla de la configuración?")) {
       return;
     }
     definitionArtifactsError.value = "";

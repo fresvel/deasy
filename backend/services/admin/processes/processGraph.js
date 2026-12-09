@@ -23,7 +23,7 @@ export default class ProcessGraphService {
 
   ensurePool() {
     if (!this.pool) {
-      throw new Error("Conexion PostgreSQL no disponible");
+      throw new Error("Conexión PostgreSQL no disponible");
     }
   }
 

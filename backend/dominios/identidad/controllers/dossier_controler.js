@@ -270,7 +270,7 @@ export const deleteInvestigacionItem = async (req, res) => {
 export const uploadDossierDocument = async (req, res) => {
   try {
     const { cedula, tipoDocumento, registroId } = req.params;
-    if (!cedula || !tipoDocumento || !registroId) return fail(res, 400, "Faltan parámetros requeridos: cedula, tipoDocumento, registroId");
+    if (!cedula || !tipoDocumento || !registroId) return fail(res, 400, "Faltan parámetros requeridos: cédula, tipoDocumento, registroId");
     if (!VALID_DOCUMENT_TYPES.includes(tipoDocumento)) return fail(res, 400, `Tipo de documento inválido. Tipos válidos: ${VALID_DOCUMENT_TYPES.join(", ")}`);
     if (!req.file) return fail(res, 400, "No se ha proporcionado ningún archivo");
     if (req.file.mimetype !== "application/pdf") return fail(res, 400, "Solo se permiten archivos PDF");
@@ -299,7 +299,7 @@ export const uploadDossierDocument = async (req, res) => {
 export const getDossierDocumentUrl = async (req, res) => {
   try {
     const { cedula, tipoDocumento, registroId } = req.params;
-    if (!cedula || !tipoDocumento || !registroId) return fail(res, 400, "Faltan parámetros requeridos: cedula, tipoDocumento, registroId");
+    if (!cedula || !tipoDocumento || !registroId) return fail(res, 400, "Faltan parámetros requeridos: cédula, tipoDocumento, registroId");
     if (!VALID_DOCUMENT_TYPES.includes(tipoDocumento)) return fail(res, 400, `Tipo de documento inválido. Tipos válidos: ${VALID_DOCUMENT_TYPES.join(", ")}`);
     // Hay que resolver el expediente para tener el id de la persona: la ruta cuelga de él, no de la
     // cédula, aunque la cédula siga siendo lo que direcciona la URL.
@@ -330,7 +330,7 @@ export const getDossierDocumentUrl = async (req, res) => {
 export const deleteDossierDocumentOnly = async (req, res) => {
   try {
     const { cedula, tipoDocumento, registroId } = req.params;
-    if (!cedula || !tipoDocumento || !registroId) return fail(res, 400, "Faltan parámetros requeridos: cedula, tipoDocumento, registroId");
+    if (!cedula || !tipoDocumento || !registroId) return fail(res, 400, "Faltan parámetros requeridos: cédula, tipoDocumento, registroId");
     if (!VALID_DOCUMENT_TYPES.includes(tipoDocumento)) return fail(res, 400, `Tipo de documento inválido. Tipos válidos: ${VALID_DOCUMENT_TYPES.join(", ")}`);
     const section = TIPO_TO_SECTION[tipoDocumento];
     const dossier = await store.findDossierByCedula(cedula);

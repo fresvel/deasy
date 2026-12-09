@@ -11,7 +11,7 @@ export default class RbacService {
 
   ensurePool() {
     if (!this.pool) {
-      throw new Error("La conexion con PostgreSQL no esta disponible.");
+      throw new Error("La conexión con PostgreSQL no está disponible.");
     }
   }
 

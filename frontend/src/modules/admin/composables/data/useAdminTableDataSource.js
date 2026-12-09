@@ -214,7 +214,7 @@ export function useAdminTableDataSource({
       );
     } catch {
       unassignedTemplateArtifactRows.value = [];
-      unassignedTemplateArtifactError.value = "No se pudo cargar los artifacts sin configuracion.";
+      unassignedTemplateArtifactError.value = "No se pudo cargar los artifacts sin configuración.";
     } finally {
       unassignedTemplateArtifactLoading.value = false;
     }
@@ -378,7 +378,7 @@ export function useAdminTableDataSource({
         }
       }
     } catch (err) {
-      error.value = err?.response?.data?.message || "No se pudo cargar la informacion.";
+      error.value = err?.response?.data?.message || "No se pudo cargar la información.";
     } finally {
       loading.value = false;
     }

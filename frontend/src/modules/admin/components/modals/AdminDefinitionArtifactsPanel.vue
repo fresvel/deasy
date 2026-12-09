@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-4">
     <AppAlert variant="success" v-if="!embedded && context">
       <div class="flex flex-wrap items-center gap-2">
-        <strong class="text-sm text-success">{{ context.name || `Configuracion #${context.id}` }}</strong>
+        <strong class="text-sm text-success">{{ context.name || `Configuración #${context.id}` }}</strong>
         <span class="inline-flex items-center rounded-xl bg-white/80 px-2 py-0.5 text-xs font-semibold text-icon ring-1 ring-line">
           {{ context.linea_nombre || "—" }}
         </span>
@@ -14,7 +14,7 @@
 
     <AppAlert v-if="error">{{ error }}</AppAlert>
     <AppAlert v-if="context && !canManage" variant="info">
-      Esta configuracion no esta en draft. Solo puedes gestionar plantillas cuando la configuracion este en draft.
+      Esta configuración no está en borrador. Solo puedes gestionar plantillas cuando la configuración esté en borrador.
     </AppAlert>
 
     <div class="flex items-center justify-between gap-3">

@@ -41,7 +41,7 @@ test("validateTableRules no hace nada con una tabla sin reglas", () => {
 test("validateTableRules exige los campos del periodo de una configuracion, en orden", () => {
   throwsWith(
     () => validateTableRules("process_definition_period_types", {}),
-    "Selecciona una configuracion de proceso.",
+    "Selecciona una configuración de proceso.",
   );
   throwsWith(
     () => validateTableRules("process_definition_period_types", { process_definition_id: 1 }),
@@ -53,7 +53,7 @@ test("validateTableRules exige los campos del periodo de una configuracion, en o
 });
 
 test("validateTableRules exige configuracion y periodo antes de mirar las fechas de la tarea", () => {
-  throwsWith(() => validateTableRules("tasks", {}), "Selecciona una configuracion de proceso.");
+  throwsWith(() => validateTableRules("tasks", {}), "Selecciona una configuración de proceso.");
   throwsWith(
     () => validateTableRules("tasks", { process_definition_id: 1 }),
     "Selecciona un periodo para la tarea.",
@@ -118,7 +118,7 @@ test("validateTableRules exige el paso y el orden en un participante declarado",
 });
 
 test("validateTableRules exige version y accion en un recorrido", () => {
-  throwsWith(() => validateTableRules("recorridos", {}), "Selecciona la version de documento.");
+  throwsWith(() => validateTableRules("recorridos", {}), "Selecciona la versión de documento.");
   throwsWith(
     () => validateTableRules("recorridos", { document_version_id: 9 }),
     "Indica si el recorrido es de entrega o de firma.",
@@ -167,7 +167,7 @@ const LINEA_BASE = { process_id: 1, nombre: "Informe de IF", effective_from: "20
 test("validateTableRules exige un alcance válido en una línea", () => {
   throwsWith(
     () => validateTableRules("lineas", { ...LINEA_BASE, unit_scope_type: "inventado" }),
-    "alcance valido",
+    "alcance válido",
   );
 });
 
@@ -182,7 +182,7 @@ test("validateTableRules exige la columna que corresponde a cada alcance", () =>
   );
   throwsWith(
     () => validateTableRules("lineas", { ...LINEA_BASE, unit_scope_type: "all_units", unit_type_id: 1 }),
-    "Solo una linea por tipo de unidad admite tipo de unidad",
+    "Solo una línea por tipo de unidad admite tipo de unidad",
   );
 });
 
@@ -341,7 +341,7 @@ test("validateTableRules exige al menos un formato disponible en el artifact", (
 // (frente 25, 2026-10-14) porque era copia de la linea, así que pedirlo obligaba a elegir el mismo
 // dato dos veces — y nada comprobaba que las dos elecciones coincidieran.
 test("process_definition_versions intercala el semver entre sus requeridos", () => {
-  throwsWith(() => validateTableRules("process_definition_versions", {}), "Selecciona la linea de la configuracion.");
+  throwsWith(() => validateTableRules("process_definition_versions", {}), "Selecciona la línea de la configuración.");
   // El semver se exige justo despues de la linea.
   throwsWith(
     () => validateTableRules("process_definition_versions", { linea_id: 1 }),
@@ -426,9 +426,9 @@ test("unit_relations solo compara padre e hija cuando llegan las dos", () => {
 });
 
 test("generadores_de_documento exige su IDENTIDAD, y nada mas", () => {
-  throwsWith(() => validateTableRules("generadores_de_documento", {}), "codigo y el nombre");
-  throwsWith(() => validateTableRules("generadores_de_documento", { code: "x" }), "codigo y el nombre");
-  throwsWith(() => validateTableRules("generadores_de_documento", { nombre: "N" }), "codigo y el nombre");
+  throwsWith(() => validateTableRules("generadores_de_documento", {}), "código y el nombre");
+  throwsWith(() => validateTableRules("generadores_de_documento", { code: "x" }), "código y el nombre");
+  throwsWith(() => validateTableRules("generadores_de_documento", { nombre: "N" }), "código y el nombre");
   assert.doesNotThrow(
     () => validateTableRules("generadores_de_documento", { code: "x", nombre: "N" })
   );
@@ -452,7 +452,7 @@ test("parseJsonObject acepta objetos y JSON de objeto, y rechaza el resto", () =
   assert.deepEqual(parseJsonObject('{"a":1}', "campo"), { a: 1 });
   assert.equal(parseJsonObject("", "campo"), null);
   assert.equal(parseJsonObject(null, "campo"), null);
-  throwsWith(() => parseJsonObject("[1,2]", "campo"), "JSON valido");
-  throwsWith(() => parseJsonObject("{roto", "campo"), "JSON valido");
-  throwsWith(() => parseJsonObject(42, "campo"), "JSON valido");
+  throwsWith(() => parseJsonObject("[1,2]", "campo"), "JSON válido");
+  throwsWith(() => parseJsonObject("{roto", "campo"), "JSON válido");
+  throwsWith(() => parseJsonObject(42, "campo"), "JSON válido");
 });

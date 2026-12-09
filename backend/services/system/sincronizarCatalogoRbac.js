@@ -108,7 +108,7 @@ const insertarLasQueFalten = async (conexion, { existentes, catalogo, insertar }
 
 export async function sincronizarCatalogoRbac(pool = getPostgresPool()) {
   if (!pool) {
-    throw new Error("Conexion PostgreSQL no disponible.");
+    throw new Error("Conexión PostgreSQL no disponible.");
   }
   const conexion = await pool.getConnection();
   try {

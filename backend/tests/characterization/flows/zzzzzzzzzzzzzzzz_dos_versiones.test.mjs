@@ -131,7 +131,7 @@ test("en un borrador sí se agrega, se cambia y se quita", async () => {
 
 test("un entregable no se mueve de una versión a otra", async () => {
   await rechaza(
-    /no se mueve de una version a otra/,
+    /no se mueve de una versión a otra/,
     "INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES (9334, 9302, '1.1.0', 'draft', DATE '2020-01-01');",
     "UPDATE vinculos SET process_definition_id = 9334 WHERE id = 9342;"
   );
@@ -145,7 +145,7 @@ test("borrar una versión se lleva sus vínculos: el candado no estorba a la cas
 
 test("una versión no admite dos ediciones del mismo formato", async () => {
   await rechaza(
-    /ya tiene una edicion de "Informe de prueba"/,
+    /ya tiene una edición de "Informe de prueba"/,
     "INSERT INTO vinculos (process_definition_id, edicion_id) VALUES (9332, 9311);"
   );
 });

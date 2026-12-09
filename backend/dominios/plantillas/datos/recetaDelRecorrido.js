@@ -31,8 +31,8 @@ const exigeVocabulario = (valor, permitidos, campo, contexto) => {
   const v = String(valor || "").trim();
   if (!permitidos.has(v)) {
     throw new Error(
-      `Receta del recorrido: ${campo} "${v}" no esta en el vocabulario (${[...permitidos].join(", ")}). `
-      + `Viene de ${contexto}. Ningun productor vivo deberia emitirlo: si esto salta, hay un escritor sin revisar.`
+      `Receta del recorrido: ${campo} "${v}" no está en el vocabulario (${[...permitidos].join(", ")}). `
+      + `Viene de ${contexto}. Ningún productor vivo debería emitirlo: si esto salta, hay un escritor sin revisar.`
     );
   }
   return v;
@@ -128,7 +128,7 @@ const ORIGENES = { edicion: "edicion_id", entregable: "task_item_id" };
 export const reemplazarReceta = async (connection, { origen, origenId, accion, pasos = [] }) => {
   const columna = ORIGENES[origen];
   if (!columna) {
-    throw new Error(`Receta del recorrido: origen desconocido "${origen}" (edicion | entregable).`);
+    throw new Error(`Receta del recorrido: origen desconocido "${origen}" (edición | entregable).`);
   }
   const id = Number(origenId);
   if (!id) {

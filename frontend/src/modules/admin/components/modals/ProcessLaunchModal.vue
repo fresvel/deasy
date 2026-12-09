@@ -181,7 +181,7 @@ const launch = async (def, relaunch) => {
     emit("notify", {
       kind: "error",
       title: relaunch ? "No se pudo relanzar" : "No se pudo lanzar",
-      message: error?.response?.data?.error || error?.response?.data?.message || "Error al lanzar la configuracion."
+      message: error?.response?.data?.error || error?.response?.data?.message || "Error al lanzar la configuración."
     });
   } finally {
     busy.value = false;

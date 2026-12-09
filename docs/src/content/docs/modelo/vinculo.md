@@ -175,8 +175,8 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
 
 | Qué se intenta | Quién lo rechaza | Frase |
 |---|---|---|
-| Enlazar una plantilla con emisión única a una versión de un proceso permanente, pasar a única un vínculo suyo o mover a él uno de emisión única | `trg_emision_unica_solo_periodico`, en `vinculos` (`BEFORE INSERT OR UPDATE OF emision, process_definition_id`) | «El proceso es permanente: un entregable de emision unica se entrega una sola vez, en un periodo, y no cabe en el. Dale emision multiple.» |
-| Dar el tipo de periodo Permanente a un proceso que tiene algún vínculo de emisión única, en cualquier versión de cualquier línea | `trg_permanente_o_periodico`, en `process_definition_period_types` | «El proceso tiene entregables de emision unica: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emision multiple.» |
+| Enlazar una plantilla con emisión única a una versión de un proceso permanente, pasar a única un vínculo suyo o mover a él uno de emisión única | `trg_emision_unica_solo_periodico`, en `vinculos` (`BEFORE INSERT OR UPDATE OF emision, process_definition_id`) | «El proceso es permanente: un entregable de emisión única se entrega una sola vez, en un periodo, y no cabe en él. Dale emisión múltiple.» |
+| Dar el tipo de periodo Permanente a un proceso que tiene algún vínculo de emisión única, en cualquier versión de cualquier línea | `trg_permanente_o_periodico`, en `process_definition_period_types` | «El proceso tiene entregables de emisión única: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emisión múltiple.» |
 
 - Es regla del eje **`emision`** y no mira `recorrido`: el recorrido no limita el periodo.
 - Los dos disparadores lanzan `restrict_violation`, y por HTTP salen como **409** con esa frase: el
@@ -214,8 +214,8 @@ revés. Lo impone `trg_permanente_o_periodico`, con una frase por sentido:
 
 | Qué se intenta | Frase |
 |---|---|
-| Dar Permanente a un proceso que ya tiene tipos periódicos | «El proceso ya tiene tipos de periodo periodicos: no puede ser tambien permanente.» |
-| Dar un tipo periódico a un proceso permanente | «El proceso es permanente: no admite un tipo de periodo periodico.» |
+| Dar Permanente a un proceso que ya tiene tipos periódicos | «El proceso ya tiene tipos de periodo periódicos: no puede ser también permanente.» |
+| Dar un tipo periódico a un proceso permanente | «El proceso es permanente: no admite un tipo de periodo periódico.» |
 
 De esa propiedad del proceso cuelgan dos cosas de esta página: qué emisión admiten sus vínculos
 (la sección anterior) y dónde ve la persona lo suyo (el tablero para lo periódico, «Bandejas» para

@@ -734,7 +734,7 @@ const fetchMeta = async () => {
       router.replace({ name: AMBITO.ruta }).catch(() => {});
     }
   } catch (error) {
-    metaError.value = error?.response?.data?.message || "No se pudo cargar el catalogo.";
+    metaError.value = error?.response?.data?.message || "No se pudo cargar el catálogo.";
   } finally {
     loadingMeta.value = false;
   }

@@ -247,7 +247,7 @@ export const launchDefinitionInTerm = async (connection, {
 };
 export const generateTasksForTerm = async (termId) => {
   const pool = getPostgresPool();
-  if (!pool) throw new Error("La conexion con PostgreSQL no esta disponible.");
+  if (!pool) throw new Error("La conexión con PostgreSQL no está disponible.");
 
   const connection = await pool.getConnection();
   try {
@@ -309,7 +309,7 @@ export const launchProcessDefinitionInTerm = async (definitionId, termId, {
   reason = null
 } = {}) => {
   const pool = getPostgresPool();
-  if (!pool) throw new Error("La conexion con PostgreSQL no esta disponible.");
+  if (!pool) throw new Error("La conexión con PostgreSQL no está disponible.");
 
   const connection = await pool.getConnection();
   try {
@@ -326,7 +326,7 @@ export const launchProcessDefinitionInTerm = async (definitionId, termId, {
       [definitionId]
     );
     const definition = defRows?.[0];
-    if (!definition) throw notFound("La configuracion de proceso no existe.");
+    if (!definition) throw notFound("La configuración de proceso no existe.");
     if (String(definition.status || "") !== "active") {
       throw new Error("Solo se pueden lanzar configuraciones activas.");
     }
@@ -339,7 +339,7 @@ export const launchProcessDefinitionInTerm = async (definitionId, termId, {
       [definitionId, term.term_type_id]
     );
     if (!periodTypeRows?.length) {
-      throw new Error("La configuracion no corre en el tipo de periodo seleccionado (revisa Periodos del proceso).");
+      throw new Error("La configuración no corre en el tipo de periodo seleccionado (revisa Periodos del proceso).");
     }
 
     const result = await launchDefinitionInTerm(connection, {
@@ -362,7 +362,7 @@ export const launchProcessDefinitionInTerm = async (definitionId, termId, {
 };
 export const getTermLaunchStatus = async (termId) => {
   const pool = getPostgresPool();
-  if (!pool) throw new Error("La conexion con PostgreSQL no esta disponible.");
+  if (!pool) throw new Error("La conexión con PostgreSQL no está disponible.");
 
   const connection = await pool.getConnection();
   try {
@@ -427,7 +427,7 @@ export const getTermLaunchStatus = async (termId) => {
 };
 export const getDefinitionLaunchInfo = async (definitionId) => {
   const pool = getPostgresPool();
-  if (!pool) throw new Error("La conexion con PostgreSQL no esta disponible.");
+  if (!pool) throw new Error("La conexión con PostgreSQL no está disponible.");
 
   const connection = await pool.getConnection();
   try {
@@ -441,7 +441,7 @@ export const getDefinitionLaunchInfo = async (definitionId) => {
         WHERE pdv.id = ? LIMIT 1`,
       [definitionId]
     );
-    if (!definition) throw notFound("La configuracion de proceso no existe.");
+    if (!definition) throw notFound("La configuración de proceso no existe.");
     definition.proceso_rige = Boolean(definition.proceso_rige);
 
     const [periodTypes] = await connection.query(

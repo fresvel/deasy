@@ -22,7 +22,7 @@ export const requestPasswordReset = async (req, res) => {
 
     return res.json({
       ok: true,
-      message: "Se ha enviado el codigo de recuperación a tu buzón de correo"
+      message: "Se ha enviado el código de recuperación a tu buzón de correo"
     });
   } catch (error) {
     console.error(error);

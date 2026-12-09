@@ -20,8 +20,8 @@
   "launch_definicion_inexistente": {
     "status": 404,
     "body": {
-      "error": "La configuracion de proceso no existe.",
-      "message": "Error al lanzar la configuracion en el periodo."
+      "error": "La configuración de proceso no existe.",
+      "message": "Error al lanzar la configuración en el periodo."
     }
   },
   "launch_info_antes": {
@@ -56,8 +56,8 @@
   "launch_info_definicion_inexistente": {
     "status": 404,
     "body": {
-      "error": "La configuracion de proceso no existe.",
-      "message": "Error al obtener la informacion de lanzamiento de la configuracion."
+      "error": "La configuración de proceso no existe.",
+      "message": "Error al obtener la información de lanzamiento de la configuración."
     }
   },
   "launch_ok": {
@@ -75,7 +75,7 @@
   "launch_sin_term": {
     "status": 400,
     "body": {
-      "message": "Se requiere un periodo (term_id) valido."
+      "message": "Se requiere un periodo (term_id) válido."
     }
   },
   "launch_sin_token": {

@@ -298,11 +298,11 @@ test("el proceso por defecto rechaza una linea con cargo o con alcance", async (
   const service = new ProcessDefinitionVersionService(procesoConSlug("default"));
   await assert.rejects(
     () => service.ensureDefaultProcessSingleLinea({ ...SIN_VARIACION, cargo_id: 4 }),
-    /solo admite la linea/
+    /solo admite la línea/
   );
   await assert.rejects(
     () => service.ensureDefaultProcessSingleLinea({ ...SIN_VARIACION, unit_scope_type: "unit_type" }),
-    /solo admite la linea/
+    /solo admite la línea/
   );
 });
 
@@ -321,6 +321,6 @@ test("una linea sin proceso NO desactiva el guardia: lo hace fallar", async () =
   });
   await assert.rejects(
     () => service.ensureDefaultProcessSingleLinea({ id: 3, cargo_id: 4, unit_scope_type: "unit_type" }),
-    /no dice de que proceso es/
+    /no dice de qué proceso es/
   );
 });

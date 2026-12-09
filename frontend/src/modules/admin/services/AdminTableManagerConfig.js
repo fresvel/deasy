@@ -67,8 +67,8 @@ export const personRoleTableFields = [
 export const personContractTableFields = [
   { name: "id", label: "ID" },
   { name: "position_id", label: "Puesto" },
-  { name: "relation_type", label: "Relacion" },
-  { name: "dedication", label: "Dedicacion" },
+  { name: "relation_type", label: "Relación" },
+  { name: "dedication", label: "Dedicación" },
   { name: "start_date", label: "Inicio" },
   { name: "end_date", label: "Fin" },
   { name: "status", label: "Estado" }
@@ -81,15 +81,15 @@ export const vacantPositionTableFields = [
   { name: "cargo_id", label: "Cargo" },
   { name: "position_type", label: "Tipo de puesto" },
   { name: "slot_no", label: "Plaza" },
-  { name: "title", label: "Titulo" }
+  { name: "title", label: "Título" }
 ];
 
 export const unassignedTemplateArtifactTableFields = [
   { name: "id", label: "ID" },
   { name: "display_name", label: "Nombre" },
   { name: "available_formats", label: "Formatos" },
-  { name: "template_code", label: "Codigo" },
-  { name: "storage_version", label: "Version" },
+  { name: "template_code", label: "Código" },
+  { name: "storage_version", label: "Versión" },
   { name: "lifecycle_state", label: "Estado" }
 ];
 

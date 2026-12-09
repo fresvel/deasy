@@ -2,7 +2,7 @@
   <AdminProcessWizardShell
     ref="modalRef"
     labelled-by="processDefinitionActivationModalLabel"
-    title="Activar configuracion"
+    title="Activar configuración"
     dialog-class="max-w-6xl"
     :steps="activationSteps"
     :current-step="view"

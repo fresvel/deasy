@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-4">
     <div v-if="!embedded && context">
-      <strong>{{ context.name || `Configuracion #${context.id}` }}</strong>
+      <strong>{{ context.name || `Configuración #${context.id}` }}</strong>
       <span class="ml-2 text-success/80">
         Variación {{ context.linea_nombre || "—" }} | Version {{ context.definition_version || "—" }} | Estado {{ context.status || "—" }}
       </span>
@@ -9,7 +9,7 @@
 
     <AppAlert v-if="error">{{ error }}</AppAlert>
     <AppAlert v-if="context && !canManage" variant="info">
-      Esta configuracion no esta en draft. Solo puedes gestionar los periodos del proceso cuando la configuracion este en draft.
+      Esta configuración no está en borrador. Solo puedes gestionar los periodos del proceso cuando la configuración esté en borrador.
     </AppAlert>
 
     <!-- Por defecto solo se ve la lista; el formulario se abre con este botón (mismo patrón que Paquetes). -->

@@ -205,7 +205,7 @@ describe("DocumentosLegales · publicar", () => {
     const base = baseFalsa([borrador()]);
     await assert.rejects(
       servicio(base, archivoFalso({ bytes: Buffer.alloc(0) })).publicar(1),
-      /esta vacio/
+      /está vacío/
     );
     assert.deepEqual(base.escrituras, []);
   });
@@ -283,7 +283,7 @@ describe("DocumentosLegales · retirar", () => {
 
   it("no se retira lo que no esta publicado", async () => {
     const base = baseFalsa([borrador()]);
-    await assert.rejects(servicio(base, archivoFalso()).retirar(1), /no esta publicado/);
+    await assert.rejects(servicio(base, archivoFalso()).retirar(1), /no está publicado/);
   });
 });
 

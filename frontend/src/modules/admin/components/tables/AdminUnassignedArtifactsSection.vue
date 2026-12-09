@@ -7,7 +7,7 @@
       <template v-if="$slots.tabs" #tabs><slot name="tabs" /></template>
       <template v-if="$slots.subtabs" #subtabs><slot name="subtabs" /></template>
       <template #filtro>
-        <AdminInputField :model-value="searchTerm" input-class="deasy-control" placeholder="Buscar plantillas sin configuracion" @update:model-value="$emit('update:search-term', $event)" @input="$emit('debounced-search')" />
+        <AdminInputField :model-value="searchTerm" input-class="deasy-control" placeholder="Buscar plantillas sin configuración" @update:model-value="$emit('update:search-term', $event)" @input="$emit('debounced-search')" />
       </template>
       <template #actions>
         <slot name="actions" />
@@ -33,9 +33,9 @@
             </div>
           </div>
 
-          <div v-if="loading" class="text-sm text-muted">Cargando plantillas sin configuracion...</div>
+          <div v-if="loading" class="text-sm text-muted">Cargando plantillas sin configuración...</div>
           <div v-else-if="error" role="alert">{{ error }}</div>
-          <AppDataTable v-else :fields="tableFields" :rows="rows" :row-key="(row) => `artifact-free-${row.id}`" empty-text="No hay plantillas sin configuracion.">
+          <AppDataTable v-else :fields="tableFields" :rows="rows" :row-key="(row) => `artifact-free-${row.id}`" empty-text="No hay plantillas sin configuración.">
             <template #cell="{ row, field }">
               <template v-if="field.name === 'available_formats'">
                 <div>

@@ -1,4 +1,5 @@
 import { getPostgresPool } from "../../config/postgres.js";
+import { etiquetaCicloVida } from "../../utils/etiquetaCicloVida.js";
 import { badRequest, conflict, notFound } from "../../errors/HttpError.js";
 import ArchivoLegal from "./ArchivoLegal.js";
 import { huellaDe } from "./huella.js";
@@ -187,7 +188,7 @@ export default class DocumentosLegales {
       [clase, version]
     );
     if (existentes?.length) {
-      throw conflict(`Ya existe la version '${version}' de '${clase}'.`);
+      throw conflict(`Ya existe la versión '${version}' de '${clase}'.`);
     }
 
     // El objeto se crea vacío ANTES de la fila: si el almacén falla, no queda una fila apuntando a un
@@ -241,7 +242,7 @@ export default class DocumentosLegales {
     if (fila.estado !== ESTADOS.BORRADOR) {
       throw conflict(
         `El documento ${id} esta '${fila.estado}' y ya no se edita: lo publicado es inmutable por ` +
-        "diseño. Para cambiar el texto se crea una version nueva."
+        "diseño. Para cambiar el texto se crea una versión nueva."
       );
     }
 
@@ -296,12 +297,12 @@ export default class DocumentosLegales {
   async publicar(id) {
     const fila = await this.#fila(id);
     if (fila.estado !== ESTADOS.BORRADOR) {
-      throw conflict(`El documento ${id} no es un borrador (esta '${fila.estado}'): no se publica dos veces.`);
+      throw conflict(`El documento ${id} no es un borrador (está en «${etiquetaCicloVida(fila.estado)}»): no se publica dos veces.`);
     }
 
     const bytes = await this.archivo.bytesDelBorrador(fila.clase, fila.version);
     if (!bytes?.length) {
-      throw badRequest(`El borrador ${id} esta vacio: publicar un texto vacio dejaria un consentimiento sin contenido.`);
+      throw badRequest(`El borrador ${id} está vacío: publicar un texto vacío dejaría un consentimiento sin contenido.`);
     }
 
     // Se archiva ANTES de abrir la transacción: es la parte que puede fallar, y no tiene sentido
@@ -343,7 +344,7 @@ export default class DocumentosLegales {
   async retirar(id) {
     const fila = await this.#fila(id);
     if (fila.estado !== ESTADOS.PUBLICADO) {
-      throw conflict(`El documento ${id} no esta publicado (esta '${fila.estado}'): no hay nada que retirar.`);
+      throw conflict(`El documento ${id} no está publicado (está en «${etiquetaCicloVida(fila.estado)}»): no hay nada que retirar.`);
     }
     await this.#pool().query(`UPDATE documentos_legales SET estado = 'retired' WHERE id = ?`, [fila.id]);
     olvidarTextos();

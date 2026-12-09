@@ -1,6 +1,6 @@
 <template>
   <AppModalShell ref="modalRef" labelled-by="sqlDeleteModalLabel" title="Eliminar registro" :imagen="ilustracionDe('advertencia')">
-    <p>Confirma la eliminacion del registro seleccionado.</p>
+    <p>Confirma la eliminación del registro seleccionado.</p>
     <template #footer>
       <AdminButton variant="danger-outline" data-modal-dismiss>Cancelar</AdminButton>
       <AdminButton variant="danger-outline" @click="$emit('confirm')">Eliminar</AdminButton>

@@ -74,9 +74,9 @@
             >
               <span class="text-icon">
                 #{{ run.id }} · {{ run.term_name || "sin periodo" }}
-                <span class="text-muted">({{ run.run_mode }}{{ run.source_run_id ? `, relanzó #${run.source_run_id}` : "" }})</span>
+                <span class="text-muted">({{ origenDeLaCorrida(run.run_mode) }}{{ run.source_run_id ? `, relanzó #${run.source_run_id}` : "" }})</span>
               </span>
-              <span :class="runStatusClass(run.status)">{{ run.status }}</span>
+              <span :class="runStatusClass(run.status)">{{ etiquetaCorrida(run.status) }}</span>
             </li>
           </ul>
         </div>
@@ -98,6 +98,8 @@ import AppModalShell from "@/shared/components/modals/AppModalShell.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import AvisoProcesoSinVigor from "@/modules/admin/components/modals/AvisoProcesoSinVigor.vue";
+import { etiquetaCorrida } from "@/shared/utils/estadoTono";
+import { adminPresentationService } from "@/modules/admin/services/AdminPresentationService";
 
 
 // Enlaza cada <label for> con su control. useId() da un prefijo distinto por
@@ -119,6 +121,11 @@ const selectedTermId = ref("");
 const relaunchReason = ref("");
 
 const selectedTerm = computed(() => terms.value.find((t) => String(t.id) === String(selectedTermId.value)) || null);
+
+/* EL HISTORIAL EN ESPAÑOL (F36.P6.T15): decía «(manual)» y «active», los códigos de
+   `process_runs.run_mode` y `.status`. Los rótulos son los que ya usa la tabla de corridas:
+   `etiquetaCorrida` y el diccionario `run_mode` del servicio de presentación. */
+const origenDeLaCorrida = (modo) => adminPresentationService.formatSelectOptionLabel({ name: "run_mode" }, modo);
 
 const runStatusClass = (status) => {
   if (status === "active") return "text-success font-medium";

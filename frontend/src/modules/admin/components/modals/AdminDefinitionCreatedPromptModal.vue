@@ -1,7 +1,7 @@
 <template>
-  <AppModalShell ref="modalRef" labelled-by="definitionArtifactsPromptModalLabel" title="Configuracion creada">
+  <AppModalShell ref="modalRef" labelled-by="definitionArtifactsPromptModalLabel" title="Configuración creada">
     <p class="mb-0 text-sm text-body">
-      La configuracion se creo correctamente.
+      La configuración se creó correctamente.
       <span v-if="context?.name">
         <strong>{{ context.name }}</strong>.
       </span>

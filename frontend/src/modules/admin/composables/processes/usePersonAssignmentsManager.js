@@ -395,7 +395,7 @@ export function usePersonAssignmentsManager({
     if (!personEditorId.value || !row?.id) {
       return;
     }
-    if (!window.confirm("¿Eliminar esta ocupacion?")) {
+    if (!window.confirm("¿Eliminar esta ocupación?")) {
       return;
     }
     personCargoError.value = "";
@@ -406,7 +406,7 @@ export function usePersonAssignmentsManager({
         resetPersonCargoForm();
       }
     } catch (error) {
-      personCargoError.value = error?.response?.data?.message || "No se pudo eliminar la ocupacion.";
+      personCargoError.value = error?.response?.data?.message || "No se pudo eliminar la ocupación.";
     }
   };
 
@@ -467,7 +467,7 @@ export function usePersonAssignmentsManager({
       await loadPersonAssignments(personEditorId.value);
       resetPersonCargoForm();
     } catch (err) {
-      personCargoError.value = err?.response?.data?.message || "No se pudo guardar la ocupacion.";
+      personCargoError.value = err?.response?.data?.message || "No se pudo guardar la ocupación.";
     }
   };
 

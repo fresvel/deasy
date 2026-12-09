@@ -41,8 +41,8 @@
       </div>
 
       <div v-if="view !== 'activate'" class="mt-3">
-        <div v-if="showMenu" class="flex flex-wrap gap-2" role="group" aria-label="Resumen de activacion">
-          <AdminButton variant="neutral-outline" icon-only title="Configuracion" aria-label="Configuracion" :class="{ active: view === 'definition' }" @click="$emit('update:view', 'definition')"><IconSettings class="h-5 w-5" /></AdminButton>
+        <div v-if="showMenu" class="flex flex-wrap gap-2" role="group" aria-label="Resumen de activación">
+          <AdminButton variant="neutral-outline" icon-only title="Configuración" aria-label="Configuración" :class="{ active: view === 'definition' }" @click="$emit('update:view', 'definition')"><IconSettings class="h-5 w-5" /></AdminButton>
           <AdminButton variant="neutral-outline" icon-only title="Periodos" aria-label="Periodos" :class="{ active: view === 'triggers' }" @click="$emit('update:view', 'triggers')"><IconCalendar class="h-5 w-5" /></AdminButton>
           <AdminButton variant="neutral-outline" icon-only title="Paquetes" aria-label="Paquetes" :class="{ active: view === 'artifacts' }" @click="$emit('update:view', 'artifacts')"><IconPackage class="h-5 w-5" /></AdminButton>
         </div>

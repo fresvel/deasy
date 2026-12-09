@@ -153,7 +153,7 @@ export class PersonAssignmentsAdminService {
       return { error: "Selecciona un puesto." };
     }
     if (!payload.relation_type || !payload.dedication || !payload.start_date) {
-      return { error: "Completa relacion, dedicacion y fecha de inicio." };
+      return { error: "Completa relación, dedicación y fecha de inicio." };
     }
 
     return { payload };

@@ -19,6 +19,7 @@ import { getPostgresPool } from "../../config/postgres.js";
 import { SQL_TABLE_MAP } from "../../config/sqlTables.js";
 import { OrgStructureService } from "../../dominios/organizacion/index.js";
 import { validateTableRules } from "./crud/validation.js";
+import { etiquetaCicloVida } from "../../utils/etiquetaCicloVida.js";
 import TemplateArtifactService from "./templates/templateArtifact.js";
 import ProcessDefinitionVersionService from "./processes/processDefinitionVersion.js";
 import TaskAssignmentService from "./org/taskAssignment.js";
@@ -133,13 +134,13 @@ const validateFieldTypes = (config, payload) => {
       continue;
     }
     if (field.type === "number" && Number.isNaN(Number(value))) {
-      throw new Error(`El campo ${field.label || field.name} debe ser numerico.`);
+      throw new Error(`El campo ${field.label || field.name} debe ser numérico.`);
     }
     if (field.type === "boolean" && ![0, 1, "0", "1", true, false].includes(value)) {
       throw new Error(`El campo ${field.label || field.name} debe ser booleano.`);
     }
     if ((field.type === "date" || field.type === "datetime") && !isValidDate(value)) {
-      throw new Error(`El campo ${field.label || field.name} debe tener una fecha valida.`);
+      throw new Error(`El campo ${field.label || field.name} debe tener una fecha válida.`);
     }
     if (field.type === "select" && field.options?.length) {
       if (!field.options.includes(value)) {
@@ -189,7 +190,7 @@ export default class SqlAdminService {
 
   ensurePool() {
     if (!this.pool) {
-      throw new Error("La conexion con PostgreSQL no esta disponible.");
+      throw new Error("La conexión con PostgreSQL no está disponible.");
     }
   }
   // --- Delegadores a ProcessDefinitionVersionService (Extract Class, cut #4) ----------------------
@@ -216,7 +217,7 @@ export default class SqlAdminService {
     this.ensurePool();
     const id = Number(edicionId);
     if (!id) {
-      throw new Error(`No se puede editar ${entityLabel}: falta la edicion a la que pertenecen.`);
+      throw new Error(`No se puede editar ${entityLabel}: falta la edición a la que pertenecen.`);
     }
     const [filas] = await this.pool.query(
       `SELECT lifecycle_state FROM ediciones WHERE id = ? LIMIT 1`,
@@ -224,12 +225,12 @@ export default class SqlAdminService {
     );
     const estado = filas?.[0]?.lifecycle_state;
     if (!estado) {
-      throw new Error(`No se puede editar ${entityLabel}: la edicion asociada no existe.`);
+      throw new Error(`No se puede editar ${entityLabel}: la edición asociada no existe.`);
     }
     if (String(estado) !== "draft") {
       throw conflict(
-        `No se puede editar ${entityLabel}: la edicion esta en '${estado}'. ` +
-        "Crea una version nueva para cambiar su recorrido."
+        `No se puede editar ${entityLabel}: la edición está en «${etiquetaCicloVida(estado)}». ` +
+        "Crea una versión nueva para cambiar su recorrido."
       );
     }
   }
@@ -676,7 +677,7 @@ export default class SqlAdminService {
     const total = Number(rows?.[0]?.total || 0);
     if (total < 1) {
       throw new Error(
-        "No se puede activar una configuracion si no tiene al menos un tipo de periodo activo en Periodos del proceso."
+        "No se puede activar una configuración si no tiene al menos un tipo de periodo activo en Periodos del proceso."
       );
     }
   }
@@ -721,20 +722,20 @@ export default class SqlAdminService {
     const draftTotal = Number(rows?.[0]?.draft_total || 0);
     if (total < 1) {
       throw new Error(
-        "No se puede activar una configuracion si no tiene al menos un paquete (plantilla) vinculado."
+        "No se puede activar una configuración si no tiene al menos un paquete (plantilla) vinculado."
       );
     }
     // Contaba `ediciones.is_active`, que no decía nada propio y mentía: rechazaba una edición
     // publicada sin re-guardar (F25.P9.T25). Lo que la regla quería decir es «publicada» (T40).
     if (publishedTotal < 1 && draftTotal < 1) {
       throw new Error(
-        "No se puede activar: la configuracion debe tener al menos una plantilla vinculada y publicada."
+        "No se puede activar: la configuración debe tener al menos una plantilla vinculada y publicada."
       );
     }
     if (draftTotal > 0) {
       const nombres = String(rows?.[0]?.draft_names || "").trim();
       throw new Error(
-        `No se puede activar: la configuracion tiene ${draftTotal} entregable(s) sin publicar${nombres ? ` (${nombres})` : ""}. Publicalos o desvinculalos antes de activar.`
+        `No se puede activar: la configuración tiene ${draftTotal} entregable(s) sin publicar${nombres ? ` (${nombres})` : ""}. Publicalos o desvinculalos antes de activar.`
       );
     }
   }
@@ -744,7 +745,7 @@ export default class SqlAdminService {
     const normalizedTermId = Number(termId);
 
     if (!normalizedDefinitionId || !normalizedTermId) {
-      throw new Error("La tarea requiere una configuracion y un periodo validos.");
+      throw new Error("La tarea requiere una configuración y un periodo válidos.");
     }
 
     const term = await this.getTermWithType(normalizedTermId, connection);
@@ -762,7 +763,7 @@ export default class SqlAdminService {
       [normalizedDefinitionId, Number(term.term_type_id)]
     );
     if (!rows?.length) {
-      throw new Error("La configuracion no corre en el tipo de periodo seleccionado (revisa Periodos del proceso).");
+      throw new Error("La configuración no corre en el tipo de periodo seleccionado (revisa Periodos del proceso).");
     }
   }
   // --- Delegadores a OrgStructureService (Extract Class, cut #2) ---------------------------------

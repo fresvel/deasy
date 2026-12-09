@@ -15,7 +15,7 @@ export default class ProcessDefinitionVersionService {
 
   ensurePool() {
     if (!this.pool) {
-      throw new Error("La conexion con PostgreSQL no esta disponible.");
+      throw new Error("La conexión con PostgreSQL no está disponible.");
     }
   }
 
@@ -48,7 +48,7 @@ export default class ProcessDefinitionVersionService {
 
     const [rows] = await this.pool.query(query, params);
     if (rows?.length) {
-      throw new Error("Ya existe una configuracion con esa version para la linea seleccionada.");
+      throw new Error("Ya existe una configuración con esa versión para la línea seleccionada.");
     }
   }
 
@@ -64,7 +64,7 @@ export default class ProcessDefinitionVersionService {
     this.ensurePool();
     const lineaId = normalizeNumericId(candidate?.linea_id);
     if (!lineaId) {
-      throw new Error("Selecciona una linea valida para la configuracion.");
+      throw new Error("Selecciona una línea válida para la configuración.");
     }
     const [rows] = await connection.query(
       `SELECT
@@ -90,17 +90,17 @@ export default class ProcessDefinitionVersionService {
     );
     const linea = rows?.[0] || null;
     if (!linea) {
-      throw new Error("La linea seleccionada no existe.");
+      throw new Error("La línea seleccionada no existe.");
     }
     // Una linea RETIRADA ya no admite configuraciones nuevas: si la obligacion paso a otras manos,
     // lo que sigue viva es su sucesora. Es la mitad en JavaScript de lo que el disparador
     // `trg_linea_anterior_retirada` impone por el otro lado.
     if (linea.effective_to) {
-      throw new Error("La linea seleccionada esta retirada y no admite configuraciones nuevas.");
+      throw new Error("La línea seleccionada está retirada y no admite configuraciones nuevas.");
     }
     const processId = normalizeNumericId(candidate?.process_id);
     if (processId && Number(linea.process_id) !== processId) {
-      throw new Error("La linea seleccionada pertenece a otro proceso.");
+      throw new Error("La línea seleccionada pertenece a otro proceso.");
     }
     return linea;
   }
@@ -121,7 +121,7 @@ export default class ProcessDefinitionVersionService {
     this.ensurePool();
     const processId = normalizeNumericId(linea?.process_id);
     if (!processId) {
-      throw new Error("La linea seleccionada no dice de que proceso es.");
+      throw new Error("La línea seleccionada no dice de qué proceso es.");
     }
     const [rows] = await connection.query(
       "SELECT slug FROM processes WHERE id = ? LIMIT 1",
@@ -133,7 +133,7 @@ export default class ProcessDefinitionVersionService {
     // «Todas» de verdad: una acotada por naturaleza ya es una variacion (frente 28).
     const sinVariacion = !linea?.cargo_id && String(linea?.unit_scope_type || "") === "all_units" && !linea?.unit_naturaleza;
     if (!sinVariacion) {
-      throw new Error("El proceso por defecto solo admite la linea \"sin variacion\" (cualquier cargo, todas las unidades). Puedes crear nuevas versiones de ella, pero no otra linea por cargo o por alcance.");
+      throw new Error("El proceso por defecto solo admite la línea \"sin variación\" (cualquier cargo, todas las unidades). Puedes crear nuevas versiones de ella, pero no otra línea por cargo o por alcance.");
     }
   }
 
@@ -368,10 +368,10 @@ export default class ProcessDefinitionVersionService {
   async ensureDraftDefinitionContext(definitionId, { connection = this.pool, entityLabel = "registros asociados" } = {}) {
     const definition = await this.getProcessDefinitionVersion(definitionId, connection);
     if (!definition) {
-      throw new Error("La configuracion de proceso seleccionada no existe.");
+      throw new Error("La configuración de proceso seleccionada no existe.");
     }
     if (String(definition.status || "") !== "draft") {
-      throw new Error(`Solo se pueden modificar ${entityLabel} cuando la configuracion esta en draft.`);
+      throw new Error(`Solo se pueden modificar ${entityLabel} cuando la configuración está en borrador.`);
     }
     return definition;
   }
@@ -394,7 +394,7 @@ export default class ProcessDefinitionVersionService {
 
     const sourceDefinition = await this.getProcessDefinitionVersion(normalizedSourceId, connection);
     if (!sourceDefinition) {
-      throw new Error("La configuracion origen para clonar no existe.");
+      throw new Error("La configuración origen para clonar no existe.");
     }
     // ESTE GUARDIA SE QUEDA, Y PROTEGE ALGO QUE NINGUN INDICE MIRA (frente 23, F1.3 — 2026-10-04).
     // Comprueba el proceso pero no la variacion, y por eso parecia un duplicado blando del guardia
@@ -417,7 +417,7 @@ export default class ProcessDefinitionVersionService {
     // Lo que diga quien llama se sigue comparando: si lo dice, tiene que coincidir tambien.
     const procesosDestino = [Number(targetDefinition?.process_id), normalizedTargetProcessId].filter(Boolean);
     if (procesosDestino.some((proceso) => proceso !== Number(sourceDefinition.process_id))) {
-      throw new Error("Solo se puede clonar desde una configuracion del mismo proceso.");
+      throw new Error("Solo se puede clonar desde una configuración del mismo proceso.");
     }
 
     // `emision` Y `recorrido` VIAJAN CON EL VÍNCULO, y no son opcionales. Las dos columnas son NOT

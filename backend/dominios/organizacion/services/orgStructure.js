@@ -65,7 +65,7 @@ export default class OrgStructureService {
 
   ensurePool() {
     if (!this.pool) {
-      throw new Error("La conexion con PostgreSQL no esta disponible.");
+      throw new Error("La conexión con PostgreSQL no está disponible.");
     }
   }
 
@@ -327,7 +327,7 @@ export default class OrgStructureService {
     this.ensurePool();
     const pid = normalizeNumericId(positionId);
     if (!pid) {
-      throw new Error("Puesto invalido.");
+      throw new Error("Puesto inválido.");
     }
 
     if (!(await existePuesto(this.pool, pid))) {

@@ -24,7 +24,7 @@ export const ROLE_CATALOG = [
   {
     code: ADMIN_ROLE_CODE,
     name: "Administrador",
-    description: "Administra el sistema: configuracion, seguridad, personas y la supervision de lo de cualquiera. No trabaja: para eso usa su rol de Usuario."
+    description: "Administra el sistema: configuración, seguridad, personas y la supervisión de lo de cualquiera. No trabaja: para eso usa su rol de Usuario."
   },
   {
     code: BASE_ROLE_CODE,
@@ -46,7 +46,7 @@ export const ACTION_CATALOG = [
   { code: "firmar", name: "Firmar", description: "Firmar documentos y gestionar los certificados propios." },
   { code: "pedir", name: "Pedir", description: "Pedir firmas a otras personas." },
   { code: "escribir", name: "Escribir", description: "Escribir mensajes." },
-  { code: "vincular", name: "Vincular", description: "Ver el codigo de vinculacion de un canal." },
+  { code: "vincular", name: "Vincular", description: "Ver el código de vinculación de un canal." },
   { code: "redactar", name: "Redactar", description: "Crear y editar borradores." },
   { code: "publicar", name: "Publicar", description: "Publicar y retirar." }
 ];
@@ -57,32 +57,32 @@ export const RESOURCE_CATALOG = [
   // ── Lo propio ────────────────────────────────────────────────────────────────────────────────
   { code: "mi_cuenta", ambito: "propio", acciones: ["leer", "editar"], name: "Mi cuenta", description: "Datos de la cuenta propia, foto y escaneo del documento propios." },
   { code: "mi_dossier", ambito: "propio", acciones: CRUD, name: "Mi expediente", description: "El expediente profesional propio y sus evidencias." },
-  { code: "mis_tareas", ambito: "propio", acciones: ["leer", "crear", "editar"], name: "Mis tareas", description: "Tareas y entregables propios: panel, envios, recibidos, entrega y llenado." },
+  { code: "mis_tareas", ambito: "propio", acciones: ["leer", "crear", "editar"], name: "Mis tareas", description: "Tareas y entregables propios: panel, envíos, recibidos, entrega y llenado." },
   { code: "mis_documentos", ambito: "propio", acciones: ["leer"], name: "Mis documentos", description: "Los documentos propios y su descarga." },
   { code: "firmas", ambito: "propio", acciones: ["leer", "firmar", "pedir"], name: "Firmas", description: "Firmar, validar, pedir firmas y los certificados propios." },
   { code: "chat", ambito: "propio", acciones: ["leer", "escribir"], name: "Chat", description: "Conversaciones de proceso y de unidad en las que participa." },
 
   // ── La configuracion, por area ───────────────────────────────────────────────────────────────
-  { code: "procesos", ambito: "configuracion", acciones: CRUD, name: "Procesos", description: "Procesos, lineas, configuraciones, vigencias y relaciones." },
+  { code: "procesos", ambito: "configuracion", acciones: CRUD, name: "Procesos", description: "Procesos, líneas, configuraciones, vigencias y relaciones." },
   // Tuvo una accion mas, `codigo` (editar las fuentes LaTeX de una plantilla), hasta el
   // 2026-12-03: se fue con el editor de codigo (F25.P7.T12).
-  { code: "plantillas", ambito: "configuracion", acciones: CRUD, name: "Plantillas", description: "Ediciones, vinculos y los pasos y participantes declarados." },
+  { code: "plantillas", ambito: "configuracion", acciones: CRUD, name: "Plantillas", description: "Ediciones, vínculos y los pasos y participantes declarados." },
   // LOS GENERADORES SON DEL ADMINISTRADOR (D-41, F25.P9.T12). Un generador es un servicio que produce
   // el documento, y lo asigna quien administra el sistema; quien configura procesos sube su plantilla
   // y no lo ve. Iba dentro de `plantillas`, que el rol Procesos tiene entero, y por eso le salian la
   // pestaña «Generadores» y la columna «Generador». Es un recurso de configuracion que la matriz no
   // le concede a Procesos: lo tiene solo el administrador. Respuesta del dueño (2026-12-04): «Si, es
   // solo del admin».
-  { code: "generadores", ambito: "configuracion", acciones: CRUD, name: "Generadores de documento", description: "Los servicios que producen un documento y a que plantilla se asigna cada uno." },
+  { code: "generadores", ambito: "configuracion", acciones: CRUD, name: "Generadores de documento", description: "Los servicios que producen un documento y a qué plantilla se asigna cada uno." },
   { code: "lanzamientos", ambito: "configuracion", acciones: ["leer", "crear"], name: "Lanzamientos", description: "Lanzar procesos y generar sus tareas en un periodo." },
   // Supervision de lo de TODOS. Sin `reconciliar`: la ruta se retiro (decision 4 de F33.P1.T6).
-  { code: "ejecucion", ambito: "configuracion", acciones: ["leer", "editar"], name: "Ejecucion", description: "Tareas, entregables, turnos, versiones y firmas de todas las personas." },
+  { code: "ejecucion", ambito: "configuracion", acciones: ["leer", "editar"], name: "Ejecución", description: "Tareas, entregables, turnos, versiones y firmas de todas las personas." },
   { code: "estructura", ambito: "configuracion", acciones: CRUD, name: "Estructura", description: "Unidades, tipos, relaciones, vigencias, equivalencias y actos." },
   // CORREGIR LA ESTRUCTURA NO ES EDITARLA (frente 27, D-05): reescribe algo que ya rigio. `crear`
   // registra una correccion; `leer` lee su bitacora. Una correccion no se edita ni se borra.
-  { code: "correcciones", ambito: "configuracion", acciones: ["leer", "crear"], name: "Correcciones de la estructura", description: "Corregir, con motivo, lo que ya rigio; y leer su bitacora." },
+  { code: "correcciones", ambito: "configuracion", acciones: ["leer", "crear"], name: "Correcciones de la estructura", description: "Corregir, con motivo, lo que ya rigió; y leer su bitácora." },
   { code: "puestos", ambito: "configuracion", acciones: CRUD, name: "Puestos", description: "Cargos, puestos y ocupaciones." },
-  { code: "personas", ambito: "configuracion", acciones: CRUD, name: "Personas", description: "Personas, correos, telefonos, direcciones y certificados de otras personas." },
+  { code: "personas", ambito: "configuracion", acciones: CRUD, name: "Personas", description: "Personas, correos, teléfonos, direcciones y certificados de otras personas." },
   // ⚠️ LOS DOS RECURSOS SENSIBLES (frente 20, P8): sus accesos van a la bitacora `accesos_sensibles`,
   // cuyo CHECK nombra estos dos codigos. No se renombran sin cambiar el CHECK.
   {
@@ -90,23 +90,23 @@ export const RESOURCE_CATALOG = [
     ambito: "configuracion",
     acciones: ["leer", "editar"],
     name: "Datos sensibles",
-    description: "Categorias especiales de la LOPDP (Art. 25): documentos de identidad, etnia, discapacidad.",
+    description: "Categorías especiales de la LOPDP (Art. 25): documentos de identidad, etnia, discapacidad.",
     sensible: true
   },
   // Reserva de `cuentas_bancarias` (P6 de persona-datos-completos-2026-09): aun no protege tablas,
   // y la bitacora ya lo admite. Decision 7 de F33.P1.T6.
   { code: "datos_pago", ambito: "configuracion", acciones: ["leer", "editar"], name: "Datos de pago", description: "Cuentas bancarias para pagos.", sensible: true },
-  { code: "bitacora", ambito: "configuracion", acciones: ["leer"], name: "Bitacora de accesos", description: "Quien leyo o cambio datos sensibles y de pago, y cuando." },
-  { code: "empleo", ambito: "configuracion", acciones: CRUD, name: "Empleo", description: "Vacantes, postulaciones, ofertas, contratos y sus origenes." },
+  { code: "bitacora", ambito: "configuracion", acciones: ["leer"], name: "Bitácora de accesos", description: "Quién leyó o cambió datos sensibles y de pago, y cuándo." },
+  { code: "empleo", ambito: "configuracion", acciones: CRUD, name: "Empleo", description: "Vacantes, postulaciones, ofertas, contratos y sus orígenes." },
   { code: "seguridad", ambito: "configuracion", acciones: CRUD, name: "Seguridad", description: "Roles, recursos, acciones, permisos y asignaciones." },
   { code: "calendario", ambito: "configuracion", acciones: CRUD, name: "Calendario", description: "Tipos de periodo y periodos." },
-  { code: "catalogos", ambito: "configuracion", acciones: CRUD, name: "Catalogos", description: "Geografia, vocabularios de persona, categorias de visa, estados de firma y la institucion." },
+  { code: "catalogos", ambito: "configuracion", acciones: CRUD, name: "Catálogos", description: "Geografía, vocabularios de persona, categorías de visa, estados de firma y la institución." },
   // `leer` ENSEÑA EL ESTADO; `vincular` ENSEÑA EL QR, y quien escanea el QR decide que cuenta de
   // WhatsApp es el canal de la institucion. Ver docs/arquitecturas/pestana-de-canales.md §7.
-  { code: "canales", ambito: "configuracion", acciones: ["leer", "vincular"], name: "Canales de mensajeria", description: "Estado de Telegram y WhatsApp, y el codigo de vinculacion." },
+  { code: "canales", ambito: "configuracion", acciones: ["leer", "vincular"], name: "Canales de mensajería", description: "Estado de Telegram y WhatsApp, y el código de vinculación." },
   // Quien redacta no publica: publicar sella el texto diez años en un bucket con retencion
   // COMPLIANCE, y retirar decide que se le ofrece a quien se registra. Un documento legal no se borra.
-  { code: "documentos_legales", ambito: "configuracion", acciones: ["leer", "redactar", "publicar"], name: "Documentos legales", description: "Terminos de uso y tratamiento de datos: borrador, publicacion y retirada." }
+  { code: "documentos_legales", ambito: "configuracion", acciones: ["leer", "redactar", "publicar"], name: "Documentos legales", description: "Términos de uso y tratamiento de datos: borrador, publicación y retirada." }
 ];
 
 export const SENSITIVE_RESOURCES = RESOURCE_CATALOG

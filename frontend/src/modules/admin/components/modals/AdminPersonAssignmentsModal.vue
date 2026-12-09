@@ -67,9 +67,9 @@
                 </AdminFieldGroup>
               </div>
               <AdminFormActions
-                :primary-label="personCargoEditId ? 'Guardar ocupacion' : 'Agregar ocupacion'"
+                :primary-label="personCargoEditId ? 'Guardar ocupación' : 'Agregar ocupación'"
                 :show-cancel="Boolean(personCargoEditId)"
-                cancel-label="Cancelar edicion"
+                cancel-label="Cancelar edición"
                 @primary="$emit('submit-person-cargo-create')"
                 @cancel="$emit('reset-person-cargo-form')"
               />
@@ -100,7 +100,7 @@
                 <template #actions="{ row }">
                   <AdminTableActions
                     edit-tooltip="Editar ocupacion"
-                    delete-message="Eliminar ocupacion"
+                    delete-message="Eliminar ocupación"
                     @view="$emit('view-person-cargo', row)"
                     @edit="$emit('start-person-cargo-edit', row)"
                     @delete="$emit('delete-person-cargo', row)"
@@ -148,7 +148,7 @@
               <AdminFormActions
                 :primary-label="personRoleEditId ? 'Guardar rol' : 'Agregar rol'"
                 :show-cancel="Boolean(personRoleEditId)"
-                cancel-label="Cancelar edicion"
+                cancel-label="Cancelar edición"
                 @primary="$emit('submit-person-role-create')"
                 @cancel="$emit('reset-person-role-form')"
               />
@@ -201,10 +201,10 @@
                     @search="$emit('open-person-contract-fk-search')"
                   />
                 </div>
-                <AdminFieldGroup label="Relacion" :label-for="fieldId('contract-relation-type')" group-class="md:col-span-4">
+                <AdminFieldGroup label="Relación" :label-for="fieldId('contract-relation-type')" group-class="md:col-span-4">
                   <AdminInputField :id="fieldId('contract-relation-type')" :model-value="personContractForm.relation_type" @update:model-value="updateContractField('relation_type', $event)" />
                 </AdminFieldGroup>
-                <AdminFieldGroup label="Dedicacion" :label-for="fieldId('contract-dedication')" group-class="md:col-span-4">
+                <AdminFieldGroup label="Dedicación" :label-for="fieldId('contract-dedication')" group-class="md:col-span-4">
                   <AdminInputField :id="fieldId('contract-dedication')" :model-value="personContractForm.dedication" @update:model-value="updateContractField('dedication', $event)" />
                 </AdminFieldGroup>
                 <AdminFieldGroup label="Inicio" :label-for="fieldId('contract-start-date')" group-class="md:col-span-4">
@@ -224,7 +224,7 @@
               <AdminFormActions
                 :primary-label="personContractEditId ? 'Guardar contrato' : 'Agregar contrato'"
                 :show-cancel="Boolean(personContractEditId)"
-                cancel-label="Cancelar edicion"
+                cancel-label="Cancelar edición"
                 @primary="$emit('submit-person-contract-create')"
                 @cancel="$emit('reset-person-contract-form')"
               />

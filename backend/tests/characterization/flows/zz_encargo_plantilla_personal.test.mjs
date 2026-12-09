@@ -361,7 +361,7 @@ test("lo que nace de un lanzamiento no puede llevar plantilla personal", async (
 
 test("una plantilla institucional no se usa directamente: va por su vínculo", async () => {
   const error = await errorDe(otroEntregable({ edicion: EDICION_INSTITUCIONAL }));
-  assert.match(error.message, /es institucional: un entregable la usa por su vinculo/);
+  assert.match(error.message, /es institucional: un entregable la usa por su vínculo/);
 });
 
 test("una plantilla personal de OTRO proceso no sirve para esta tarea", async () => {
@@ -381,7 +381,7 @@ test("una plantilla personal en uso no cambia de proceso", async () => {
     `INSERT INTO processes (id, name, slug) VALUES (9451, 'Otro proceso', 'char-otro-proceso');
      UPDATE catalogo_documental SET owner_process_id = 9451 WHERE id = ${estado.plantillaId};`
   );
-  assert.match(error.message, /ya se uso en 1 entregable\(s\)/);
+  assert.match(error.message, /ya se usó en 1 entregable\(s\)/);
 });
 
 test("ni deja de ser personal", async () => {
@@ -390,7 +390,7 @@ test("ni deja de ser personal", async () => {
         SET template_scope = 'official', owner_person_id = NULL, owner_process_id = NULL
       WHERE id = ${estado.plantillaId};`
   );
-  assert.match(error.message, /ya se uso en 1 entregable\(s\)/);
+  assert.match(error.message, /ya se usó en 1 entregable\(s\)/);
 });
 
 test("renombrarla sí se puede: el disparador sólo mira el proceso y la propiedad", async () => {

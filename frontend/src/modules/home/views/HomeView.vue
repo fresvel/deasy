@@ -1224,7 +1224,7 @@ const homeActions = computed(() => {
       // Abre «Mis procesos», donde se entrega (D-57, F36.P9.T4). Abría el centro documental filtrado.
       action: 'procesos',
       title: 'Entregas pendientes',
-      description: `${homePendingFillCount.value} entregable(s) requieren completar informacion.`,
+      description: `${homePendingFillCount.value} entregable(s) requieren completar información.`,
       ilustracion: 'tareas',
       badge: String(homePendingFillCount.value)
     });

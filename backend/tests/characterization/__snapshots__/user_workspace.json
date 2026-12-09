@@ -448,7 +448,7 @@
   "my_sends_ajeno_denegado": {
     "status": 403,
     "body": {
-      "message": "No tienes permisos para realizar esta accion."
+      "message": "No tienes permisos para realizar esta acción."
     }
   },
   "my_sends_usuario": {
@@ -484,7 +484,7 @@
   "panel_definicion_inexistente": {
     "status": 404,
     "body": {
-      "message": "La configuracion no esta activa o el usuario no tiene acceso operativo a ella."
+      "message": "La configuración no está activa o el usuario no tiene acceso operativo a ella."
     }
   },
   "panel_usuario": {

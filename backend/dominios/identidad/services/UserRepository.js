@@ -79,7 +79,7 @@ export default class UserRepository {
     }
     const paisId = await idDePaisPorIso(this.pool, iso);
     if (paisId === null) {
-      const error = new Error(`La nacionalidad '${iso}' no corresponde a ningun pais del catalogo.`);
+      const error = new Error(`La nacionalidad '${iso}' no corresponde a ningún país del catálogo.`);
       // Marca para que el transporte lo traduzca a 400 y no a 500: es dato mal enviado por el
       // cliente, no una averia. Antes `pais` era texto libre y no habia nada que validar.
       error.status = 400;

@@ -39,7 +39,7 @@ describe("useActivarDesdeElAsistente", () => {
   it("sin mensaje del servidor dice uno propio", async () => {
     const h = montar(vi.fn(async () => { throw new Error("red"); }));
     await h.activar();
-    expect(h.errorDelAsistente.value).toBe("No se pudo activar la configuracion.");
+    expect(h.errorDelAsistente.value).toBe("No se pudo activar la configuración.");
   });
 
   it("si activa, limpia el aviso, marca la versión como activa y entonces cierra", async () => {
@@ -47,7 +47,7 @@ describe("useActivarDesdeElAsistente", () => {
     await expect(h.activar()).resolves.toBe(true);
     expect(h.errorDelAsistente.value).toBe("");
     expect(h.definicion.value.status).toBe("active");
-    expect(h.showFeedbackToast).toHaveBeenCalledWith({ kind: "success", title: "Configuracion activada", message: "Se retiró la v1.0.0.", duration: 6200 });
+    expect(h.showFeedbackToast).toHaveBeenCalledWith({ kind: "success", title: "Configuración activada", message: "Se retiró la v1.0.0.", duration: 6200 });
     expect(h.alActivar).toHaveBeenCalledTimes(1);
   });
 

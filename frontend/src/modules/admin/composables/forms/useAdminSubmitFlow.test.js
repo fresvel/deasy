@@ -19,7 +19,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { ref } from "vue";
 import { useAdminSubmitFlow } from "./useAdminSubmitFlow";
 
-const CONFLICT_MESSAGE = "Una configuracion activa solo permite cambiar estado o vigencia final.";
+const CONFLICT_MESSAGE = "Una configuración activa solo permite cambiar estado o vigencia final.";
 
 function buildHarness(overrides = {}) {
   const state = {
@@ -153,7 +153,7 @@ describe("useAdminSubmitFlow / submitForm — persistencia y cierre", () => {
     await h.flow.submitForm();
     expect(h.showFeedbackToast).toHaveBeenCalledWith({
       kind: "success",
-      title: "Actualizacion aplicada",
+      title: "Actualización aplicada",
       message: "Se ajusto la vigencia",
       duration: 6200
     });

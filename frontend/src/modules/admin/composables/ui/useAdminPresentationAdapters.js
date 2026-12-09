@@ -50,8 +50,8 @@ export function useAdminPresentationAdapters({
         if (field.name === "process_definition_id") {
           expandedFields.push(
             { name: "__definition_series", label: "Variación", type: "text" },
-            { name: "__definition_version", label: "Version", type: "text" },
-            { name: "__definition_status", label: "Estado de configuracion", type: "text" }
+            { name: "__definition_version", label: "Versión", type: "text" },
+            { name: "__definition_status", label: "Estado de configuración", type: "text" }
           );
         }
       });

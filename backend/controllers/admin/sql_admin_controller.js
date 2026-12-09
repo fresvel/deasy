@@ -72,11 +72,11 @@ const buildArtifactDraftActor = (req) => {
 export const downloadTemplateArtifactArchive = async (req, res) => {
   const id = Number(req.params?.id);
   if (!id || Number.isNaN(id)) {
-    return res.status(400).json({ message: "Identificador de plantilla invalido." });
+    return res.status(400).json({ message: "Identificador de plantilla inválido." });
   }
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const artifact = await findTemplateArtifactById(pool, id);

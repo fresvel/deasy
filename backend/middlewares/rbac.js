@@ -17,7 +17,7 @@ const getAuthenticatedUserId = (req) => Number(req.user?.uid || req.auth?.userId
 const can = (access, resource, action) => rbacService().can(access, resource, action);
 const tienePermiso = (access, permissionCode) => rbacService().hasPermission(access, permissionCode);
 
-const deny = (res, message = "No tienes permisos para realizar esta accion.") =>
+const deny = (res, message = "No tienes permisos para realizar esta acción.") =>
   res.status(403).json({ message });
 
 const ensureAccessContext = async (req, res) => {
@@ -96,10 +96,10 @@ const PREFIJOS_DE_CONFIGURACION = CONFIG_RESOURCES.map((recurso) => `${recurso}.
 const permisoDeRuta = (codigo, debeSerDeConfiguracion) => {
   if (debeSerDeConfiguracion && !codigo) return null;
   if (!PERMISOS_DEL_CATALOGO.has(codigo)) {
-    throw new Error(`El permiso ${codigo} no existe en el catalogo RBAC.`);
+    throw new Error(`El permiso ${codigo} no existe en el catálogo RBAC.`);
   }
   if (debeSerDeConfiguracion && !PREFIJOS_DE_CONFIGURACION.some((prefijo) => codigo.startsWith(prefijo))) {
-    throw new Error(`Lo de otra persona se abre con un permiso de configuracion, y ${codigo} no lo es.`);
+    throw new Error(`Lo de otra persona se abre con un permiso de configuración, y ${codigo} no lo es.`);
   }
   return codigo;
 };
@@ -205,10 +205,10 @@ export const requirePerfilDeGestion = async (req, res, next) => {
       next();
       return;
     }
-    deny(res, "La API de administracion es solo para perfiles de gestion.");
+    deny(res, "La API de administración es solo para perfiles de gestión.");
   } catch (error) {
     console.error("Error validando perfil de gestion:", error);
-    res.status(500).json({ message: "No se pudo validar el perfil de gestion." });
+    res.status(500).json({ message: "No se pudo validar el perfil de gestión." });
   }
 };
 
@@ -242,7 +242,7 @@ export const requireSqlAdminPermission = (options = {}) => async (req, res, next
       return;
     }
 
-    deny(res, `No tienes permiso ${resource}.${action} para esta operacion.`);
+    deny(res, `No tienes permiso ${resource}.${action} para esta operación.`);
   } catch (error) {
     console.error("Error validando permiso SQL admin:", error);
     res.status(500).json({ message: "No se pudo validar permisos administrativos." });

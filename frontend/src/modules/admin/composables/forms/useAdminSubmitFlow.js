@@ -10,7 +10,7 @@
 const PROCESS_DEFINITION_VERSIONS = "process_definition_versions";
 // Sin la fecha de fin: las fechas de una versión las pone la base al activar y al retirar.
 const ACTIVE_DEFINITION_EDITABLE_KEYS = ["status"];
-const ACTIVE_DEFINITION_CONFLICT = "Una configuracion activa solo permite cambiar estado o vigencia final.";
+const ACTIVE_DEFINITION_CONFLICT = "Una configuración activa solo permite cambiar estado o vigencia final.";
 
 /** Un id sirve para buscar si no es nulo ni cadena vacia (0 y "0" si valen). */
 const hasIdentifier = (value) => value !== null && value !== undefined && value !== "";
@@ -173,7 +173,7 @@ export function useAdminSubmitFlow({
     if (responseNotice) {
       showFeedbackToast({
         kind: "success",
-        title: "Actualizacion aplicada",
+        title: "Actualización aplicada",
         message: responseNotice,
         duration: 6200
       });

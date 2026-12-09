@@ -64,7 +64,7 @@ class AdminRecordViewerService {
             tableMeta: sectionTableMeta,
             fields,
             rows: [],
-            error: error?.response?.data?.message || "No se pudo cargar la relacion."
+            error: error?.response?.data?.message || "No se pudo cargar la relación."
           };
         }
       })

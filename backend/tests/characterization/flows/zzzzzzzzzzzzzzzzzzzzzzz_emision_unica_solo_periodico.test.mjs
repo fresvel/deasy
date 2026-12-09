@@ -38,8 +38,8 @@ const SIN_TIPO = { proceso: 9602, version: 9612, otraVersion: 9613, vinculo: 964
 // El código que el servidor da a la plantilla del caso que la guarda: sale de su nombre.
 const PLANTILLA = { nombre: "zz char emision unica en permanente", code: "zz-char-emision-unica-en-permanente" };
 
-const FRASE_DEL_VINCULO = /^El proceso es permanente: un entregable de emision unica .* Dale emision multiple\.$/;
-const FRASE_DEL_PERIODO = /^El proceso tiene entregables de emision unica: .* Dales emision multiple\.$/;
+const FRASE_DEL_VINCULO = /^El proceso es permanente: un entregable de emisión única .* Dale emisión múltiple\.$/;
+const FRASE_DEL_PERIODO = /^El proceso tiene entregables de emisión única: .* Dales emisión múltiple\.$/;
 
 const ESCENARIO = `
   INSERT INTO processes (id, name, slug) VALUES

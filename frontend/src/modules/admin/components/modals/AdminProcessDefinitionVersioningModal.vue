@@ -2,16 +2,16 @@
   <AppModalShell
     ref="modalRef"
     labelled-by="processDefinitionVersioningModalLabel"
-    title="Crear nueva version" :imagen="ilustracionDe('advertencia')"
+    title="Crear nueva versión" :imagen="ilustracionDe('advertencia')"
     size="xl"
     close-action
     @close="$emit('close')"
   >
-    <p class="mb-2">La configuracion activa no puede modificarse directamente en sus campos funcionales.</p>
-    <p class="mb-0 text-sm text-muted">Puedes cancelar esta edicion o convertir el formulario actual en una nueva version en borrador.</p>
+    <p class="mb-2">La configuración activa no puede modificarse directamente en sus campos funcionales.</p>
+    <p class="mb-0 text-sm text-muted">Puedes cancelar esta edición o convertir el formulario actual en una nueva versión en borrador.</p>
     <template #footer>
-      <AdminButton variant="danger-outline" @click="$emit('cancel-edit')">Cancelar edicion</AdminButton>
-      <AdminButton variant="primary-outline" @click="$emit('promote')">Crear nueva version</AdminButton>
+      <AdminButton variant="danger-outline" @click="$emit('cancel-edit')">Cancelar edición</AdminButton>
+      <AdminButton variant="primary-outline" @click="$emit('promote')">Crear nueva versión</AdminButton>
     </template>
   </AppModalShell>
 </template>

@@ -51,13 +51,13 @@ export const SQL_TABLES = [
   // cambia el validador del documento nacional, su nombre local y lo que el formulario precarga.
   {
     table: "instituciones",
-    label: "Institucion",
+    label: "Institución",
     category: "Estructura",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "nombre", label: "Nombre", type: "text", required: true },
-      { name: "pais_id", label: "Pais", type: "number", required: true },
+      { name: "pais_id", label: "País", type: "number", required: true },
       // QUE PIDE ESTA INSTITUCION: el sexo, el genero, o los dos. Surte efecto en P2, cuando
       // `persons` gane esas columnas. Ver el comentario de la columna en el esquema.
       { name: "campo_sexo_genero", label: "Pide sexo/genero", type: "select", options: ["sexo", "genero", "ambos"], defaultValue: "ambos" },
@@ -74,7 +74,7 @@ export const SQL_TABLES = [
   // mantenerlos a mano: una regeneracion vuelve a poner los valores de la fuente oficial.
   {
     table: "paises",
-    label: "Paises",
+    label: "Países",
     category: "Geografia",
     primaryKeys: ["id"],
     fields: [
@@ -96,8 +96,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "pais_id", label: "Pais", type: "number", required: true },
-      { name: "dpa_code", label: "Codigo DPA", type: "text" },
+      { name: "pais_id", label: "País", type: "number", required: true },
+      { name: "dpa_code", label: "Código DPA", type: "text" },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
@@ -113,7 +113,7 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "provincia_id", label: "Provincia", type: "number", required: true },
-      { name: "dpa_code", label: "Codigo DPA", type: "text" },
+      { name: "dpa_code", label: "Código DPA", type: "text" },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
@@ -131,7 +131,7 @@ export const SQL_TABLES = [
       // `filterBy` acota el desplegable al cantón elegido: son 1 314 y ofrecerlas todas no sirve.
       // Es el mismo mecanismo que `canton_id` usa sobre la provincia.
       { name: "canton_id", label: "Cantón", type: "number", required: true },
-      { name: "dpa_code", label: "Codigo DPA", type: "text" },
+      { name: "dpa_code", label: "Código DPA", type: "text" },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "clase_id", label: "Clase", type: "number" },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -152,15 +152,15 @@ export const SQL_TABLES = [
   // tiene que servir.
   {
     table: "categorias_visa",
-    label: "Categorias de visa",
+    label: "Categorías de visa",
     category: "VocabularioPersona",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "pais_id", label: "Pais", type: "number", required: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "pais_id", label: "País", type: "number", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
-      { name: "condicion", label: "Condicion", type: "text" },
+      { name: "condicion", label: "Condición", type: "text" },
       { name: "orden", label: "Orden", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
@@ -175,8 +175,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "pais_id", label: "Pais", type: "number", required: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "pais_id", label: "País", type: "number", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "orden", label: "Orden", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -192,8 +192,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "pais_id", label: "Pais", type: "number", required: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "pais_id", label: "País", type: "number", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "orden", label: "Orden", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -209,8 +209,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "pais_id", label: "Pais", type: "number", required: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "pais_id", label: "País", type: "number", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "orden", label: "Orden", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -226,8 +226,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "pais_id", label: "Pais", type: "number", required: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "pais_id", label: "País", type: "number", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "orden", label: "Orden", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -243,8 +243,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "pais_id", label: "Pais", type: "number", required: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "pais_id", label: "País", type: "number", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "orden", label: "Orden", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -261,7 +261,7 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "pais_id", label: "País", type: "number", required: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "orden", label: "Orden", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -312,14 +312,14 @@ export const SQL_TABLES = [
   },
   {
     table: "relation_unit_types",
-    label: "Tipos de relacion",
+    label: "Tipos de relación",
     category: "Estructura",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
-      { name: "description", label: "Descripcion", type: "textarea" },
+      { name: "description", label: "Descripción", type: "textarea" },
       { name: "is_inheritance_allowed", label: "Herencia", type: "boolean", defaultValue: 0 },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "grafo", label: "Grafo compartido", type: "text" },
@@ -547,8 +547,8 @@ export const SQL_TABLES = [
       // del proceso (`process_vigencias`, la tabla de abajo) y depende del dia en que se pregunta.
       // Se puede filtrar por el.
       { name: "estado", label: "Estado", type: "select", options: ["borrador", "programado", "vigente", "suprimido"], readOnly: true, virtual: true },
-      { name: "active_definition_version", label: "Configuracion activa", type: "text", readOnly: true, virtual: true },
-      { name: "active_definition_status", label: "Estado configuracion", type: "text", readOnly: true, virtual: true },
+      { name: "active_definition_version", label: "Configuración activa", type: "text", readOnly: true, virtual: true },
+      { name: "active_definition_status", label: "Estado configuración", type: "text", readOnly: true, virtual: true },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
     searchFields: ["name", "slug"]
@@ -641,7 +641,7 @@ export const SQL_TABLES = [
   // que la pestaña presentaba el hijo antes que el padre. Lo vio el dueño.
   {
     table: "lineas",
-    label: "Lineas de proceso",
+    label: "Líneas de proceso",
     category: "Procesos",
     primaryKeys: ["id"],
     fields: [
@@ -650,11 +650,11 @@ export const SQL_TABLES = [
       // EL NOMBRE LO ESCRIBE LA PERSONA, y es el cambio que trae la linea. El `code` de la serie se
       // DERIVABA con `slugify(cargo.name)`, asi que renombrar un cargo disparaba dos cascadas y la
       // etiqueta nunca decia lo que la obligacion es: «Informe de IF · Coordinadores de Carrera».
-      { name: "nombre", label: "Nombre de la linea", type: "text", required: true },
+      { name: "nombre", label: "Nombre de la línea", type: "text", required: true },
       // LOS DOS EJES, JUNTOS. La serie admitia uno O el otro --su CHECK lo imponia-- y como los
       // cargos son genericos (`Coordinador`, no «Coordinador de Carrera»), el eje que no cabia habia
       // que ponerlo en la regla de reparto: la variacion estaba PARTIDA EN DOS TABLAS.
-      { name: "cargo_id", label: "Cargo (vacio = cualquiera)", type: "number" },
+      { name: "cargo_id", label: "Cargo (vacío = cualquiera)", type: "number" },
       // EL TERCER ESTADO DEL «QUIEN» (frente 25, P26). Vivia en `process_target_rules`, que se
       // retiro: el cargo sabe decir «este cargo» y «cualquiera», y no sabe decir «el que manda
       // aqui», porque el cargo de la jefatura varia por tipo de unidad. Con `unit_head` la base
@@ -697,7 +697,7 @@ export const SQL_TABLES = [
       },
       // EL LINAJE: si la obligacion cambia de manos es OTRA linea, y esta columna lo declara.
       // Suceder a una linea OBLIGA a haberla retirado antes, y lo impone un disparador.
-      { name: "linea_anterior_id", label: "Sucede a la linea", type: "number" },
+      { name: "linea_anterior_id", label: "Sucede a la línea", type: "number" },
       { name: "effective_from", label: "Vigencia desde", type: "date", required: true },
       { name: "effective_to", label: "Vigencia hasta", type: "date" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
@@ -714,14 +714,14 @@ export const SQL_TABLES = [
       // SIN `process_id` (frente 25, P22): era una copia de `lineas.process_id`, y la fachada la
       // declaraba `required`, asi que la pantalla OBLIGABA a escribir un dato derivable — y nada
       // comprobaba que coincidiera con el de la linea elegida.
-      { name: "linea_id", label: "Linea", type: "number", required: true },
-      { name: "definition_version", label: "Version", type: "text", required: true },
+      { name: "linea_id", label: "Línea", type: "number", required: true },
+      { name: "definition_version", label: "Versión", type: "text", required: true },
       // DERIVADO, NO COLUMNA (frente 25, P23 — 2026-10-14): `nombre_configuracion(linea, version)`.
       // Era una copia de `lineas.nombre` que se quedaba atras al renombrar la linea --y que no
       // distinguia dos versiones de la misma linea--. Se llamaba «Nombre generado» porque habia una
       // rutina que lo generaba; ya no hay rutina, hay una derivacion.
       { name: "name", label: "Nombre", type: "text", readOnly: true, virtual: true },
-      { name: "description", label: "Descripcion", type: "textarea" },
+      { name: "description", label: "Descripción", type: "textarea" },
       {
         name: "status",
         label: "Estado",
@@ -749,9 +749,9 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
-      { name: "description", label: "Descripcion", type: "textarea" },
+      { name: "description", label: "Descripción", type: "textarea" },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
       { name: "updated_at", label: "Actualizado", type: "datetime", readOnly: true }
@@ -780,7 +780,7 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "process_definition_id", label: "Configuracion", type: "number", required: true },
+      { name: "process_definition_id", label: "Configuración", type: "number", required: true },
       { name: "term_type_id", label: "Tipo de periodo", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
@@ -794,7 +794,7 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "process_definition_id", label: "Configuracion de proceso", type: "number", required: true },
+      { name: "process_definition_id", label: "Configuración de proceso", type: "number", required: true },
       { name: "term_id", label: "Periodo", type: "number" },
       {
         name: "run_mode",
@@ -827,14 +827,14 @@ export const SQL_TABLES = [
       { name: "id", label: "ID", type: "number", readOnly: true },
       {
         name: "process_definition_id",
-        label: "Configuracion de proceso",
+        label: "Configuración de proceso",
         type: "number",
         required: true
       },
       { name: "process_run_id", label: "Corrida de proceso", type: "number" },
       { name: "term_id", label: "Periodo", type: "number", required: true },
       { name: "scope_unit_id", label: "Unidad de alcance", type: "number" },
-      { name: "description", label: "Descripcion", type: "textarea" },
+      { name: "description", label: "Descripción", type: "textarea" },
       { name: "start_date", label: "Inicio", type: "date", required: true },
       { name: "end_date", label: "Fin", type: "date" },
       {
@@ -868,7 +868,7 @@ export const SQL_TABLES = [
       // La plantilla PERSONAL del entregable, cuando no llega a ella por un vinculo. Nunca van las
       // dos, y ninguna en el encargo solo con instrucciones (D-50); la resuelve la vista
       // `plantilla_del_entregable`.
-      { name: "edicion_id", label: "Plantilla personal (edicion)", type: "number", readOnly: true },
+      { name: "edicion_id", label: "Plantilla personal (edición)", type: "number", readOnly: true },
       {
         name: "origin_kind",
         label: "Origen",
@@ -876,7 +876,7 @@ export const SQL_TABLES = [
         options: ["process_defined", "user_added"],
         defaultValue: "process_defined"
       },
-      { name: "title", label: "Titulo", type: "text" },
+      { name: "title", label: "Título", type: "text" },
       { name: "sort_order", label: "Orden", type: "number", defaultValue: 1 },
       { name: "created_by_person_id", label: "Creado por", type: "number" },
       { name: "source_task_item_id", label: "Entregable origen", type: "number", readOnly: true },
@@ -916,10 +916,10 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "task_item_id", label: "Entregable", type: "number", readOnly: true },
-      { name: "person_id", label: "Responsable (vacio = abandonado)", type: "number", readOnly: true },
+      { name: "person_id", label: "Responsable (vacío = abandonado)", type: "number", readOnly: true },
       { name: "position_id", label: "En calidad de", type: "number", readOnly: true },
       { name: "started_at", label: "Desde", type: "datetime", readOnly: true },
-      { name: "ended_at", label: "Hasta (vacio = vigente)", type: "datetime", readOnly: true },
+      { name: "ended_at", label: "Hasta (vacío = vigente)", type: "datetime", readOnly: true },
       { name: "opened_by", label: "Causa", type: "text", readOnly: true },
       { name: "reason", label: "Motivo", type: "text" },
       { name: "performed_by_person_id", label: "Ejecutado por", type: "number", readOnly: true },
@@ -934,9 +934,9 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "nombre", label: "Nombre", type: "text", required: true },
-      { name: "description", label: "Descripcion", type: "textarea" },
+      { name: "description", label: "Descripción", type: "textarea" },
       // Un generador es siempre un servicio: `destino` es a quien se le pide el documento.
       { name: "destino", label: "Destino (cola o endpoint)", type: "text" },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -967,10 +967,10 @@ export const SQL_TABLES = [
       // las tiene. Editables, el editor genérico devolvía el error crudo de PostgreSQL («column
       // "template_scope" of relation "ediciones" does not exist»), medido en F25.P9.T24. Se editan por
       // el modal de la plantilla y por renombrar la personal; aquí son de sólo lectura (F25.P9.T29).
-      { name: "template_code", label: "Codigo", type: "text", readOnly: true },
+      { name: "template_code", label: "Código", type: "text", readOnly: true },
       { name: "display_name", label: "Nombre", type: "text", readOnly: true },
-      { name: "description", label: "Descripcion", type: "textarea", readOnly: true },
-      { name: "storage_version", label: "Version", type: "text", readOnly: true },
+      { name: "description", label: "Descripción", type: "textarea", readOnly: true },
+      { name: "storage_version", label: "Versión", type: "text", readOnly: true },
       {
         name: "template_scope",
         label: "Tipo de plantilla",
@@ -1002,7 +1002,7 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "process_definition_id", label: "Configuracion", type: "number", required: true },
+      { name: "process_definition_id", label: "Configuración", type: "number", required: true },
       { name: "edicion_id", label: "Plantilla documental", type: "number", required: true },
       { name: "sort_order", label: "Orden", type: "number", defaultValue: 1 },
       {
@@ -1036,7 +1036,7 @@ export const SQL_TABLES = [
       // Los datos personales del frente 20 (P2). `nacimiento_canton_id` se acota por
       // `nacimiento_pais_id`: el editor vacia el hijo cuando cambia el padre.
       { name: "fecha_nacimiento", label: "Fecha de nacimiento", type: "date" },
-      { name: "nacimiento_pais_id", label: "Pais de nacimiento", type: "number" },
+      { name: "nacimiento_pais_id", label: "País de nacimiento", type: "number" },
       { name: "nacimiento_canton_id", label: "Canton de nacimiento", type: "number", filterBy: { pais_id: "nacimiento_pais_id" }, showWhen: { field: "nacimiento_pais_id" } },
       { name: "sexo", label: "Sexo", type: "select", options: ["hombre", "mujer"] },
       { name: "estado_civil_id", label: "Estado civil", type: "number" },
@@ -1087,7 +1087,7 @@ export const SQL_TABLES = [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "person_id", label: "Persona", type: "number", required: true },
       { name: "tipo", label: "Tipo", type: "select", options: ["residencia", "trabajo"], defaultValue: "residencia" },
-      { name: "pais_id", label: "Pais", type: "number" },
+      { name: "pais_id", label: "País", type: "number" },
       // La cadena territorial. `filterBy` acota el catálogo al nivel de arriba y `showWhen` no
       // enseña el de abajo hasta que hay por dónde empezar: sin esto «Portoviejo» aparecía al
       // teclear «port» aunque el país fuera España, y también «Portovelo», que es de El Oro.
@@ -1102,7 +1102,7 @@ export const SQL_TABLES = [
       // columnas. Las dos siguen declaradas —`buildPayload` recorre los campos, así que quitar
       // `longitud` de aquí dejaría la columna sin escribirse nunca—; la segunda sólo se marca como
       // `pairedWith` para que el formulario no la pinte por su cuenta.
-      { name: "latitud", label: "Ubicacion", type: "geopoint", pair: { lat: "latitud", lng: "longitud" } },
+      { name: "latitud", label: "Ubicación", type: "geopoint", pair: { lat: "latitud", lng: "longitud" } },
       { name: "longitud", label: "Longitud", type: "number", pairedWith: "latitud" },
       { name: "principal", label: "Principal", type: "boolean", defaultValue: 0 },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
@@ -1113,15 +1113,15 @@ export const SQL_TABLES = [
   },
   {
     table: "telefonos",
-    label: "Telefonos",
+    label: "Teléfonos",
     category: "Personas",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "person_id", label: "Persona", type: "number", required: true },
       { name: "tipo", label: "Tipo", type: "select", options: ["personal", "trabajo"], defaultValue: "personal" },
-      { name: "pais_id", label: "Pais", type: "number" },
-      { name: "numero", label: "Numero", type: "text", required: true },
+      { name: "pais_id", label: "País", type: "number" },
+      { name: "numero", label: "Número", type: "text", required: true },
       { name: "principal", label: "Principal", type: "boolean", defaultValue: 0 },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
@@ -1131,12 +1131,12 @@ export const SQL_TABLES = [
   },
   {
     table: "canales_mensajeria",
-    label: "Canales de mensajeria",
+    label: "Canales de mensajería",
     category: "Personas",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
@@ -1146,12 +1146,12 @@ export const SQL_TABLES = [
   },
   {
     table: "telefono_canales",
-    label: "Canales por telefono",
+    label: "Canales por teléfono",
     category: "Personas",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "telefono_id", label: "Telefono", type: "number", required: true },
+      { name: "telefono_id", label: "Teléfono", type: "number", required: true },
       { name: "canal_id", label: "Canal", type: "number", required: true },
       { name: "verificado", label: "Verificado", type: "boolean", defaultValue: 0 },
       { name: "verificado_at", label: "Verificado el", type: "datetime", readOnly: true },
@@ -1169,7 +1169,7 @@ export const SQL_TABLES = [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "person_id", label: "Persona", type: "number", required: true },
       { name: "tipo", label: "Tipo", type: "select", options: ["personal", "institucional"], defaultValue: "institucional" },
-      { name: "direccion", label: "Direccion", type: "email", required: true },
+      { name: "direccion", label: "Dirección", type: "email", required: true },
       { name: "verificado", label: "Verificado", type: "boolean", defaultValue: 0 },
       { name: "verificado_at", label: "Verificado el", type: "datetime", readOnly: true },
       { name: "principal", label: "Principal", type: "boolean", defaultValue: 0 },
@@ -1200,7 +1200,7 @@ export const SQL_TABLES = [
         required: true
       },
       // Solo para las visas, y el CHECK del esquema lo garantiza.
-      { name: "categoria_visa_id", label: "Categoria de visa", type: "number", showWhen: { field: "tipo", equals: "visa" } },
+      { name: "categoria_visa_id", label: "Categoría de visa", type: "number", showWhen: { field: "tipo", equals: "visa" } },
       // El país emisor se pregunta para todo MENOS el nacional, que lo hereda de la institución.
       // Preguntarlo ahí invitaría a poner otro y a romper la unicidad (tipo, país, número).
       // ⚠️ NO lleva `required`, aunque en la base sea NOT NULL, y no es un descuido.
@@ -1212,8 +1212,8 @@ export const SQL_TABLES = [
       //
       // Quien lo exige es la base, que es quien sabe cuando falta de verdad — despues de que los
       // triggers hayan puesto lo suyo. El mensaje lo traduce `errors/sqlErrors.js`.
-      { name: "pais_id", label: "Pais emisor", type: "number", showWhen: { field: "tipo", not: "documento_nacional" } },
-      { name: "numero", label: "Numero", type: "text", required: true },
+      { name: "pais_id", label: "País emisor", type: "number", showWhen: { field: "tipo", not: "documento_nacional" } },
+      { name: "numero", label: "Número", type: "text", required: true },
       { name: "verificado", label: "Verificado", type: "boolean", defaultValue: 0 },
       { name: "verificado_at", label: "Verificado el", type: "datetime", readOnly: true },
       { name: "emitido_el", label: "Emitido el", type: "date" },
@@ -1247,7 +1247,7 @@ export const SQL_TABLES = [
   // aqui solo se CONSULTA quien leyo o cambio lo de quien.
   {
     table: "accesos_sensibles",
-    label: "Bitacora de accesos",
+    label: "Bitácora de accesos",
     category: "Seguridad",
     primaryKeys: ["id"],
     fields: [
@@ -1258,7 +1258,7 @@ export const SQL_TABLES = [
       { name: "recurso", label: "Recurso", type: "text", readOnly: true },
       { name: "tabla", label: "Tabla", type: "text", readOnly: true },
       { name: "registro_id", label: "Registro", type: "number", readOnly: true },
-      { name: "accion", label: "Accion", type: "text", readOnly: true },
+      { name: "accion", label: "Acción", type: "text", readOnly: true },
       { name: "detalle", label: "Detalle", type: "textarea", readOnly: true },
       { name: "ip", label: "IP", type: "text", readOnly: true }
     ],
@@ -1272,9 +1272,9 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       // El codigo lo pone el catalogo (rbacCatalog.js) y no cambia (trg_roles_codigo_fijo).
-      { name: "code", label: "Codigo", type: "text", readOnly: true },
+      { name: "code", label: "Código", type: "text", readOnly: true },
       { name: "name", label: "Nombre", type: "text", required: true },
-      { name: "description", label: "Descripcion", type: "textarea" },
+      { name: "description", label: "Descripción", type: "textarea" },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 }
     ],
     searchFields: ["code", "name"]
@@ -1298,8 +1298,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
-      { name: "description", label: "Descripcion", type: "textarea" }
+      { name: "code", label: "Código", type: "text", required: true },
+      { name: "description", label: "Descripción", type: "textarea" }
     ],
     searchFields: ["code", "description"]
   },
@@ -1325,7 +1325,7 @@ export const SQL_TABLES = [
       { name: "person_id", label: "Persona", type: "number", required: true },
       { name: "role_id", label: "Rol", type: "number", required: true },
       { name: "unit_id", label: "Unidad", type: "number", required: true },
-      { name: "derived_from_assignment_id", label: "Derivado de ocupacion", type: "number" },
+      { name: "derived_from_assignment_id", label: "Derivado de ocupación", type: "number" },
       {
         name: "source",
         label: "Origen",
@@ -1346,13 +1346,13 @@ export const SQL_TABLES = [
   },
   {
     table: "role_assignment_relation_types",
-    label: "Relaciones de asignacion de rol",
+    label: "Relaciones de asignación de rol",
     category: "Seguridad",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "relation_type_id", label: "Tipo de relacion", type: "number", required: true },
-      { name: "role_assignment_id", label: "Asignacion de rol", type: "number", required: true }
+      { name: "relation_type_id", label: "Tipo de relación", type: "number", required: true },
+      { name: "role_assignment_id", label: "Asignación de rol", type: "number", required: true }
     ],
     searchFields: []
   },
@@ -1363,9 +1363,9 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
-      { name: "description", label: "Descripcion", type: "textarea" },
+      { name: "description", label: "Descripción", type: "textarea" },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 }
     ],
     searchFields: ["code", "name"]
@@ -1380,7 +1380,7 @@ export const SQL_TABLES = [
       { name: "unit_id", label: "Unidad", type: "number", required: true },
       { name: "cargo_id", label: "Cargo", type: "number", required: true },
       { name: "slot_no", label: "Plaza", type: "number", required: true },
-      { name: "title", label: "Titulo", type: "text" },
+      { name: "title", label: "Título", type: "text" },
       { name: "profile", label: "Perfil (JSON)", type: "textarea", json: true },
       {
         name: "position_type",
@@ -1476,8 +1476,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "document_version_id", label: "Version (ronda)", type: "number", readOnly: true },
-      { name: "minor", label: "Correccion", type: "number", readOnly: true },
+      { name: "document_version_id", label: "Versión (ronda)", type: "number", readOnly: true },
+      { name: "minor", label: "Corrección", type: "number", readOnly: true },
       { name: "file_name", label: "Archivo", type: "text", readOnly: true },
       { name: "file_path", label: "Ruta", type: "text", readOnly: true },
       { name: "mime_type", label: "Tipo", type: "text", readOnly: true },
@@ -1497,9 +1497,9 @@ export const SQL_TABLES = [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "task_item_id", label: "Entregable", type: "number", required: true },
       // La RONDA. Las correcciones no se editan aqui: son filas de `document_version_uploads`.
-      { name: "version", label: "Version (ronda)", type: "number", defaultValue: "1", required: true },
-      { name: "version_minor", label: "Correccion vigente", type: "number", readOnly: true },
-      { name: "version_label", label: "Version", type: "text", readOnly: true },
+      { name: "version", label: "Versión (ronda)", type: "number", defaultValue: "1", required: true },
+      { name: "version_minor", label: "Corrección vigente", type: "number", readOnly: true },
+      { name: "version_label", label: "Versión", type: "text", readOnly: true },
       { name: "edicion_id", label: "Artifact", type: "number" },
       { name: "payload_hash", label: "Hash payload", type: "text", readOnly: true },
       { name: "payload_object_path", label: "Ruta payload", type: "text", readOnly: true },
@@ -1526,7 +1526,7 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "turno_id", label: "Turno", type: "number" },
-      { name: "document_version_id", label: "Version documento", type: "number", required: true },
+      { name: "document_version_id", label: "Versión documento", type: "number", required: true },
       { name: "signer_user_id", label: "Firmante", type: "number", required: true },
       { name: "signature_status_id", label: "Estado firma", type: "number", required: true },
       { name: "note_short", label: "Nota", type: "textarea" },
@@ -1546,11 +1546,11 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "accion", label: "Accion", type: "select", options: ["entrega", "firma"], required: true },
-      { name: "edicion_id", label: "Edicion", type: "number" },
+      { name: "accion", label: "Acción", type: "select", options: ["entrega", "firma"], required: true },
+      { name: "edicion_id", label: "Edición", type: "number" },
       { name: "task_item_id", label: "Entregable", type: "number" },
       { name: "orden", label: "Orden", type: "number", required: true },
-      { name: "code", label: "Codigo", type: "text" },
+      { name: "code", label: "Código", type: "text" },
       { name: "nombre", label: "Nombre", type: "text" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
@@ -1567,7 +1567,7 @@ export const SQL_TABLES = [
       { name: "orden", label: "Orden", type: "number", required: true, defaultValue: 1 },
       {
         name: "resolver_type",
-        label: "Resolucion",
+        label: "Resolución",
         type: "select",
         options: ["task_assignee", "specific_person", "cargo_in_scope", "ancestor_unit_head"],
         defaultValue: "task_assignee"
@@ -1584,7 +1584,7 @@ export const SQL_TABLES = [
       },
       { name: "unit_id", label: "Unidad", type: "number" },
       { name: "unit_type_id", label: "Tipo de unidad", type: "number" },
-      { name: "relation_type_id", label: "Tipo de relacion", type: "number" },
+      { name: "relation_type_id", label: "Tipo de relación", type: "number" },
       { name: "niveles", label: "Niveles hacia arriba", type: "number" },
       { name: "slot", label: "Hueco de firma", type: "text" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
@@ -1598,8 +1598,8 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "document_version_id", label: "Version documento", type: "number", required: true },
-      { name: "accion", label: "Accion", type: "select", options: ["entrega", "firma"], required: true },
+      { name: "document_version_id", label: "Versión documento", type: "number", required: true },
+      { name: "accion", label: "Acción", type: "select", options: ["entrega", "firma"], required: true },
       {
         name: "estado",
         label: "Estado",
@@ -1621,7 +1621,7 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "recorrido_id", label: "Recorrido", type: "number", required: true },
-      { name: "accion", label: "Accion", type: "select", options: ["entrega", "firma"], required: true },
+      { name: "accion", label: "Acción", type: "select", options: ["entrega", "firma"], required: true },
       { name: "participante_id", label: "Participante", type: "number", required: true },
       { name: "persona_id", label: "Persona", type: "number" },
       { name: "puesto_id", label: "Puesto desde el que se convoca", type: "number" },
@@ -1647,9 +1647,9 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "code", label: "Codigo", type: "text", required: true },
+      { name: "code", label: "Código", type: "text", required: true },
       { name: "name", label: "Nombre", type: "text", required: true },
-      { name: "description", label: "Descripcion", type: "textarea" },
+      { name: "description", label: "Descripción", type: "textarea" },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
@@ -1663,18 +1663,18 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "position_id", label: "Puesto", type: "number", required: true },
-      { name: "title", label: "Titulo", type: "text", required: true },
-      { name: "category", label: "Categoria", type: "text" },
+      { name: "title", label: "Título", type: "text", required: true },
+      { name: "category", label: "Categoría", type: "text" },
       {
         name: "dedication",
-        label: "Dedicacion",
+        label: "Dedicación",
         type: "select",
         options: ["TC", "MT", "TP"],
         required: true
       },
       {
         name: "relation_type",
-        label: "Relacion",
+        label: "Relación",
         type: "select",
         options: ["dependencia", "servicios", "promocion"],
         required: true
@@ -1715,14 +1715,14 @@ export const SQL_TABLES = [
       { name: "position_id", label: "Puesto", type: "number", required: true },
       {
         name: "relation_type",
-        label: "Relacion",
+        label: "Relación",
         type: "select",
         options: ["dependencia", "servicios", "promocion"],
         required: true
       },
       {
         name: "dedication",
-        label: "Dedicacion",
+        label: "Dedicación",
         type: "select",
         options: ["TC", "MT", "TP"],
         required: true

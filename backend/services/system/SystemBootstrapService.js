@@ -96,7 +96,7 @@ const generateUniqueTokenWithConnection = async (connection) => {
       return token;
     }
   }
-  throw buildError("No se pudo generar un token unico para el administrador.", 500);
+  throw buildError("No se pudo generar un token único para el administrador.", 500);
 };
 
 const normalizeString = (value, { lower = false } = {}) => {
@@ -117,8 +117,8 @@ const validateAdminPayload = (payload = {}) => {
   // Opcional a proposito: vacio = se sortea, que es lo que hace una instalacion de verdad.
   const signatureToken = normalizarTokenDeFirma(payload.signature_token);
 
-  if (!cedula) throw buildError("La cedula del administrador es requerida.");
-  if (cedula.length < 10) throw buildError("La cedula del administrador no es valida.");
+  if (!cedula) throw buildError("La cédula del administrador es requerida.");
+  if (cedula.length < 10) throw buildError("La cédula del administrador no es válida.");
   if (!firstName) throw buildError("Los nombres del administrador son requeridos.");
   if (!lastName) throw buildError("Los apellidos del administrador son requeridos.");
   if (!email) throw buildError("El correo del administrador es requerido.");
@@ -456,7 +456,7 @@ const seedGeographyCatalog = async (connection) => {
 
   const ecuador = await fetchOne(connection, "SELECT id FROM paises WHERE iso_alpha2 = ? LIMIT 1", ["EC"]);
   if (!ecuador) {
-    throw new Error("No se pudo sembrar la geografia: falta Ecuador en el catalogo de paises.");
+    throw new Error("No se pudo sembrar la geografía: falta Ecuador en el catálogo de países.");
   }
   const ecuadorId = Number(ecuador.id);
 
@@ -598,7 +598,7 @@ const seedInstitucion = async (connection) => {
   const pais = await fetchOne(connection, "SELECT id FROM paises WHERE iso_alpha2 = ? LIMIT 1", [INSTITUCION_PAIS_POR_DEFECTO]);
   if (!pais) {
     throw new Error(
-      `No se pudo sembrar la institucion: falta ${INSTITUCION_PAIS_POR_DEFECTO} en el catalogo de paises. ` +
+      `No se pudo sembrar la institución: falta ${INSTITUCION_PAIS_POR_DEFECTO} en el catálogo de países. ` +
       "seedGeographyCatalog tiene que correr antes."
     );
   }
@@ -1097,7 +1097,7 @@ export default class SystemBootstrapService {
 
   ensurePool() {
     if (!this.pool) {
-      throw buildError("Conexion PostgreSQL no disponible.", 500);
+      throw buildError("Conexión PostgreSQL no disponible.", 500);
     }
   }
 

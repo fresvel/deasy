@@ -34,7 +34,7 @@ const fallar = (res, error, contexto) => {
   const estado = error?.statusCode ?? 500;
   if (estado >= 500) {
     console.error(`${contexto}:`, error?.message);
-    return res.status(500).json({ message: "No se pudo completar la operacion sobre el documento legal." });
+    return res.status(500).json({ message: "No se pudo completar la operación sobre el documento legal." });
   }
   return res.status(estado).json({ message: error.message });
 };
@@ -63,7 +63,7 @@ export const crearBorrador = async (req, res) => {
   const clase = String(req.body?.clase ?? "").trim();
   const version = String(req.body?.version ?? "").trim();
   if (!clase || !version) {
-    return res.status(400).json({ message: "Hacen falta la clase y la version del documento." });
+    return res.status(400).json({ message: "Hacen falta la clase y la versión del documento." });
   }
   try {
     const fila = await documentos().crearBorrador(clase, version);

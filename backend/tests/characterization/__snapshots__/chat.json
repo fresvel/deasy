@@ -132,13 +132,13 @@
     "leer": {
       "status": 403,
       "body": {
-        "message": "No tienes permisos para realizar esta accion."
+        "message": "No tienes permisos para realizar esta acción."
       }
     },
     "escribir": {
       "status": 403,
       "body": {
-        "message": "No tienes permisos para realizar esta accion."
+        "message": "No tienes permisos para realizar esta acción."
       }
     }
   },

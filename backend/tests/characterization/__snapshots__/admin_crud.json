@@ -32,7 +32,7 @@
   "create_error_linea_sin_datos": {
     "status": 400,
     "body": {
-      "message": "Datos incompletos: Proceso, Nombre de la linea, Alcance, Vigencia desde"
+      "message": "Datos incompletos: Proceso, Nombre de la línea, Alcance, Vigencia desde"
     }
   },
   "create_error_regla_sin_configuracion": {
@@ -50,7 +50,7 @@
   "create_error_tarea_sin_configuracion": {
     "status": 403,
     "body": {
-      "message": "No tienes permiso ejecucion.crear para esta operacion."
+      "message": "No tienes permiso ejecucion.crear para esta operación."
     }
   },
   "create_error_unit_relations_consigo_misma": {
@@ -62,20 +62,20 @@
   "create_error_version_sin_linea": {
     "status": 400,
     "body": {
-      "message": "Selecciona una linea valida para la configuracion."
+      "message": "Selecciona una línea válida para la configuración."
     }
   },
   "documento_ajeno_admin_sin_alta_ni_borrado": {
     "crear": {
       "status": 403,
       "body": {
-        "message": "No tienes permiso datos_sensibles.crear para esta operacion."
+        "message": "No tienes permiso datos_sensibles.crear para esta operación."
       }
     },
     "borrar": {
       "status": 403,
       "body": {
-        "message": "No tienes permiso datos_sensibles.borrar para esta operacion."
+        "message": "No tienes permiso datos_sensibles.borrar para esta operación."
       }
     }
   },
@@ -110,7 +110,7 @@
   "graft_linea_ejes_duplicados": {
     "status": 409,
     "body": {
-      "message": "Ya existe otro registro con esa combinación de «Proceso», «Cargo (vacio = cualquiera)», «Alcance», «Tipo de unidad», «Unidad», «Solo unidades»."
+      "message": "Ya existe otro registro con esa combinación de «Proceso», «Cargo (vacío = cualquiera)», «Alcance», «Tipo de unidad», «Unidad», «Solo unidades»."
     }
   },
   "graft_linea_update": {
@@ -129,7 +129,7 @@
   "graft_pdv_create_clon": {
     "status": 200,
     "body": {
-      "__notice": "Se clonaron 0 plantillas y 1 periodos del proceso desde la configuracion origen.",
+      "__notice": "Se clonaron 0 plantillas y 1 periodos del proceso desde la configuración origen.",
       "definition_version": "2.0.0",
       "effective_from": "2026-02-01",
       "id": "<normalized>",
@@ -150,13 +150,13 @@
   "graft_pdv_update_activacion": {
     "status": 400,
     "body": {
-      "message": "No se puede activar una configuracion si no tiene al menos un paquete (plantilla) vinculado."
+      "message": "No se puede activar una configuración si no tiene al menos un paquete (plantilla) vinculado."
     }
   },
   "graft_pdv_update_serie_inmutable": {
     "status": 400,
     "body": {
-      "message": "No se puede cambiar la linea de una configuracion."
+      "message": "No se puede cambiar la línea de una configuración."
     }
   },
   "graft_period_types_create": {
@@ -620,7 +620,7 @@
   "pertenencia_vinculo_de_otro_proceso": {
     "status": 400,
     "body": {
-      "message": "El entregable \"oficio\" ya se usa en otro proceso y no se puede vincular aqui. Crea o usa un entregable propio de este proceso."
+      "message": "El entregable \"oficio\" ya se usa en otro proceso y no se puede vincular aquí. Crea o usa un entregable propio de este proceso."
     }
   },
   "principal_emails_degrada_anterior": {
@@ -803,7 +803,7 @@
   "remove_guard_configuracion_activa": {
     "status": 400,
     "body": {
-      "message": "Solo se pueden eliminar configuraciones de proceso cuando estan en draft."
+      "message": "Solo se pueden eliminar configuraciones de proceso cuando están en borrador."
     }
   },
   "remove_guard_flujo_de_firma_de_configuracion_activa": {
@@ -815,13 +815,13 @@
   "remove_guard_paso_de_recorrido_de_configuracion_activa": {
     "status": 400,
     "body": {
-      "message": "No se puede editar los pasos del recorrido: este recorrido se definio al enviar un entregable y pertenece a el, no a una edicion."
+      "message": "No se puede editar los pasos del recorrido: este recorrido se definió al enviar un entregable y pertenece a él, no a una edición."
     }
   },
   "remove_guard_plantilla_de_configuracion_activa": {
     "status": 400,
     "body": {
-      "message": "Solo se pueden modificar las plantillas de configuracion cuando la configuracion esta en draft."
+      "message": "Solo se pueden modificar las plantillas de configuración cuando la configuración está en borrador."
     }
   },
   "remove_process_definition_templates_cascada": {

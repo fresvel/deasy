@@ -107,7 +107,7 @@ describe("los cuatro middlewares aplican la misma regla", () => {
 
   test("un permiso que no existe, o un ajeno que no es de configuracion, falla al declarar la ruta", () => {
     assert.throws(() => requireRouteUserAccess({ resource: "mis_tareas", action: "manage" }), /no existe/);
-    assert.throws(() => requirePersonAccess({ resource: "mi_cuenta", action: "leer", ajeno: "mis_tareas.leer" }), /configuracion/);
+    assert.throws(() => requirePersonAccess({ resource: "mi_cuenta", action: "leer", ajeno: "mis_tareas.leer" }), /configuración/);
   });
 
   test("un permiso propio sin equivalente ajeno declara una ruta SOLO del dueño (chat)", async () => {

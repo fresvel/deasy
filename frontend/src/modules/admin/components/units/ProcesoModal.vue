@@ -158,11 +158,11 @@
           <li v-for="run in lanzamientos" :key="run.id" class="rounded-xl border border-line px-3 py-2.5">
             <div class="flex items-center gap-2">
               <span class="truncate text-sm font-semibold text-strong">{{ run.term_name || "Sin periodo" }}</span>
-              <AppTag :variant="tonoCorrida(run.status)" outlined class-name="ml-auto capitalize">{{ run.status }}</AppTag>
+              <AppTag :variant="tonoCorrida(run.status)" outlined class-name="ml-auto">{{ etiquetaCorrida(run.status) }}</AppTag>
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
               <span class="truncate">{{ run.definition_name }}</span>
-              <span class="inline-flex items-center rounded-xl bg-surface px-2 py-0.5 font-semibold text-icon ring-1 ring-line">{{ run.run_mode === "automatic" ? "Automática" : "Manual" }}</span>
+              <span class="inline-flex items-center rounded-xl bg-surface px-2 py-0.5 font-semibold text-icon ring-1 ring-line">{{ adminPresentationService.formatSelectOptionLabel({ name: "run_mode" }, run.run_mode) }}</span>
               <span v-if="run.source_run_id" class="italic text-muted">relanzamiento</span>
             </div>
           </li>
@@ -204,7 +204,8 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import ActosLista from "@/modules/admin/components/units/ActosLista.vue";
 import NodeVigenciaPanel from "./NodeVigenciaPanel.vue";
-import { tonoCorrida, tonoVigencia, etiquetaVigencia } from "@/shared/utils/estadoTono.js";
+import { tonoCorrida, etiquetaCorrida, tonoVigencia, etiquetaVigencia } from "@/shared/utils/estadoTono.js";
+import { adminPresentationService } from "@/modules/admin/services/AdminPresentationService";
 import { acotacionDeLaLinea, lineaRetirada } from "./lineaDelGrafo.js";
 
 defineProps({

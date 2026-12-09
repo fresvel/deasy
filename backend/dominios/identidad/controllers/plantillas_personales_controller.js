@@ -39,7 +39,7 @@ const contexto = (req, res) => {
   }
   const pool = getPostgresPool();
   if (!pool) {
-    res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
     return null;
   }
   return { pool, ownerPersonId: quien };

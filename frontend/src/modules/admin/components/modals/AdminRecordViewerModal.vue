@@ -20,7 +20,7 @@
 
     <div>
       <div v-if="loading" class="flex min-h-40 items-center justify-center text-sm font-medium text-muted">
-        Cargando informacion del registro...
+        Cargando información del registro...
       </div>
       <AppAlert v-else-if="error">
         {{ error }}
@@ -31,7 +31,7 @@
             <div>
               <p class="m-0 text-xs font-semibold text-muted">Detalle del registro</p>
               <h6 id="recordViewerGeneralTitle" class="deasy-title deasy-title--block mt-1">
-                Informacion general
+                Información general
               </h6>
             </div>
             <AppTag v-if="activeValue" :variant="tonoActividad(activeValue === 'Si')" outlined dot>
@@ -107,7 +107,7 @@
               @click="$emit('add-process-configuration')"
             >
               <IconPlus class="h-4 w-4" />
-              <span>Agregar configuracion</span>
+              <span>Agregar configuración</span>
             </AdminButton>
           </div>
 
@@ -134,7 +134,7 @@
             table-class="min-w-full border-separate border-spacing-0 text-sm"
             responsive-class="overflow-x-auto deasy-card"
             scroll-class=""
-            actions-label="Accion"
+            actions-label="Acción"
           >
             <template #cell="{ row: sectionRow, field }">
               {{ formatValueForTable(section.tableMeta, sectionRow[field.name], field, sectionRow) }}
@@ -152,7 +152,7 @@
         </section>
       </div>
       <AppEmpty class="min-h-40" v-else>
-        No hay informacion para visualizar.
+        No hay información para visualizar.
       </AppEmpty>
     </div>
 
@@ -250,7 +250,7 @@ const canAddProcessConfiguration = (section) =>
   props.editable && isProcessConfigurationSection(section) && props.canCreateProcessConfiguration;
 const processConfigurationEmptyText = computed(() =>
   props.editable && props.canCreateProcessConfiguration
-    ? "Agrega una configuracion para definir su variacion, vigencia, reglas, paquetes y disparadores."
+    ? "Agrega una configuración para definir su variación, vigencia, reglas, paquetes y disparadores."
     : "Las configuraciones se gestionan desde el modo editar."
 );
 const modalRef = ref(null);

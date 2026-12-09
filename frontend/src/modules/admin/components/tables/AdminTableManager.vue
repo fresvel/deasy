@@ -533,7 +533,7 @@
       v-if="!processWizardOpen"
       ref="definitionArtifactsModal"
       labelled-by="definitionArtifactsModalLabel"
-      title="Documentos de la configuracion"
+      title="Documentos de la configuración"
       size="xl"
       close-action
       @close="handleDefinitionArtifactsManagerClose"
@@ -562,7 +562,7 @@
       v-if="!processWizardOpen"
       ref="definitionTriggersModal"
       labelled-by="definitionTriggersModalLabel"
-      title="Periodos de la configuracion"
+      title="Periodos de la configuración"
       size="xl"
       close-action
       @close="closeDefinitionTriggersManager"
@@ -1763,7 +1763,7 @@ const isPositionAssignmentsTable = computed(() => props.table?.table === "positi
 const positionAssignmentsView = ref("ocupaciones");
 const positionAssignmentsTabs = computed(() => [
   { key: "ocupaciones", label: "Ocupaciones", count: rows.value?.length || 0 },
-  { key: "vacantes", label: "Puestos sin ocupacion", count: vacantPositionRows.value?.length || 0 }
+  { key: "vacantes", label: "Puestos sin ocupación", count: vacantPositionRows.value?.length || 0 }
 ]);
 
 const isProcessDefinitionTemplatesTable = computed(() => props.table?.table === "vinculos");
@@ -1772,7 +1772,7 @@ const isProcessDefinitionTemplatesTable = computed(() => props.table?.table === 
 const definitionTemplatesView = ref("plantillas");
 const definitionTemplatesTabs = computed(() => [
   { key: "plantillas", label: "Plantillas", count: rows.value?.length || 0 },
-  { key: "sin-vincular", label: "Plantillas sin configuracion", count: unassignedTemplateArtifactRows.value?.length || 0 }
+  { key: "sin-vincular", label: "Plantillas sin configuración", count: unassignedTemplateArtifactRows.value?.length || 0 }
 ]);
 
 watch(
@@ -1818,7 +1818,7 @@ const processDefinitionActivationPrimaryAction = computed(() => {
   if (processDefinitionActivationView.value === "definition") {
     return {
       type: "edit_definition",
-      label: "Editar configuracion"
+      label: "Editar configuración"
     };
   }
   if (processDefinitionActivationView.value === "triggers") {
@@ -1911,7 +1911,7 @@ const canUpdateCurrentTable = computed(() => canUpdateAdminTable(currentTableNam
 const canDeleteCurrentTable = computed(() => canDeleteAdminTable(currentTableName.value) && runtimeWriteAllowed.value && !esSoloConsulta.value);
 const processEditorConfigurationTableFields = [
   { name: "linea_nombre", label: "Línea" },
-  { name: "definition_version", label: "Version" },
+  { name: "definition_version", label: "Versión" },
   { name: "name", label: "Nombre" },
   { name: "status", label: "Estado" },
   { name: "effective_from", label: "Vigencia desde" }
@@ -3664,11 +3664,11 @@ const confirmDeleteProcessEditorConfiguration = async () => {
     processConfigurationDeleteRow.value = null;
     showFeedbackToast({
       kind: "success",
-      title: "Configuracion eliminada",
-      message: "La configuracion en borrador fue eliminada del proceso."
+      title: "Configuración eliminada",
+      message: "La configuración en borrador fue eliminada del proceso."
     });
   } catch (error) {
-    processEditorConfigurationsError.value = error?.response?.data?.message || "No se pudo eliminar la configuracion.";
+    processEditorConfigurationsError.value = error?.response?.data?.message || "No se pudo eliminar la configuración.";
     showFeedbackToast({
       kind: "error",
       title: "No se pudo eliminar",

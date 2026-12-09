@@ -9,7 +9,7 @@ export const generateTasksForTermController = async (req, res) => {
   try {
     const termId = Number(req.params.termId);
     if (!termId || Number.isNaN(termId)) {
-      return res.status(400).json({ message: "termId invalido." });
+      return res.status(400).json({ message: "termId inválido." });
     }
     const result = await generateTasksForTerm(termId);
     return res.json(result);
@@ -27,10 +27,10 @@ export const launchProcessDefinitionController = async (req, res) => {
     const definitionId = Number(req.params.definitionId);
     const termId = Number(req.body?.term_id ?? req.params.termId);
     if (!definitionId || Number.isNaN(definitionId)) {
-      return res.status(400).json({ message: "definitionId invalido." });
+      return res.status(400).json({ message: "definitionId inválido." });
     }
     if (!termId || Number.isNaN(termId)) {
-      return res.status(400).json({ message: "Se requiere un periodo (term_id) valido." });
+      return res.status(400).json({ message: "Se requiere un periodo (term_id) válido." });
     }
     const relaunch = Boolean(req.body?.relaunch);
     const reason = req.body?.reason ? String(req.body.reason) : null;
@@ -47,7 +47,7 @@ export const launchProcessDefinitionController = async (req, res) => {
     // lanzamiento que no devolvia 500 ante "no encontrado" — devolvia 400. Ni uno ni otro:
     // ahora respeta el codigo del error de negocio (404 si la configuracion no existe).
     return res.status(error.statusCode ?? 400).json({
-      message: "Error al lanzar la configuracion en el periodo.",
+      message: "Error al lanzar la configuración en el periodo.",
       error: error.message
     });
   }
@@ -58,13 +58,13 @@ export const getDefinitionLaunchInfoController = async (req, res) => {
   try {
     const definitionId = Number(req.params.definitionId);
     if (!definitionId || Number.isNaN(definitionId)) {
-      return res.status(400).json({ message: "definitionId invalido." });
+      return res.status(400).json({ message: "definitionId inválido." });
     }
     const result = await getDefinitionLaunchInfo(definitionId);
     return res.json(result);
   } catch (error) {
     return res.status(error.statusCode ?? 500).json({
-      message: "Error al obtener la informacion de lanzamiento de la configuracion.",
+      message: "Error al obtener la información de lanzamiento de la configuración.",
       error: error.message
     });
   }
@@ -75,7 +75,7 @@ export const getTermLaunchStatusController = async (req, res) => {
   try {
     const termId = Number(req.params.termId);
     if (!termId || Number.isNaN(termId)) {
-      return res.status(400).json({ message: "termId invalido." });
+      return res.status(400).json({ message: "termId inválido." });
     }
     const result = await getTermLaunchStatus(termId);
     return res.json(result);

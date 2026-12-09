@@ -199,7 +199,7 @@ export function useAdminFkSearch({
       fkRows.value = rowsData;
       await prefetchFkRowLabels(fkRows.value, fkTable.value);
     } catch (err) {
-      fkError.value = err?.response?.data?.message || "No se pudo cargar la informacion.";
+      fkError.value = err?.response?.data?.message || "No se pudo cargar la información.";
     } finally {
       fkLoading.value = false;
     }
@@ -235,7 +235,7 @@ export function useAdminFkSearch({
       return {
         rows: [],
         tableObj,
-        error: err?.response?.data?.message || "No se pudo cargar la informacion."
+        error: err?.response?.data?.message || "No se pudo cargar la información."
       };
     }
   };

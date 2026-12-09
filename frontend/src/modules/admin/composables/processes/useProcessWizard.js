@@ -562,7 +562,7 @@ export function useProcessWizard() {
       if (
         !duplicateDefinition.value?.id
         && duplicateLookupParams
-        && String(wizardError.value || "").includes("Ya existe una configuracion")
+        && String(wizardError.value || "").includes("Ya existe una configuración")
       ) {
         try {
           duplicateDefinition.value = await findExistingDefinition(duplicateLookupParams);

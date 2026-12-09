@@ -136,7 +136,7 @@
           @click="$emit('add-process-configuration')"
         >
           <font-awesome-icon icon="plus" />
-          <span>Agregar configuracion</span>
+          <span>Agregar configuración</span>
         </AdminButton>
       </div>
       <AppAlert
@@ -169,7 +169,7 @@
             :show-view="false"
             :show-edit="false"
             :show-delete="canDeleteProcessConfigurationRow(row)"
-            delete-message="Eliminar configuracion"
+            delete-message="Eliminar configuración"
             @delete="$emit('delete-process-configuration', row)"
           />
         </template>
@@ -183,10 +183,10 @@
     </section>
     <div v-if="table?.table === 'process_definition_versions'" class="mt-4">
       <div>
-        <strong>Checklist de activacion</strong>
+        <strong>Checklist de activación</strong>
         <span v-if="processDefinitionChecklistLoading" class="text-sm text-muted">Validando...</span>
         <span v-else-if="!selectedRow?.id || editorMode === 'create'" class="text-sm text-muted">
-          Disponible despues de guardar la configuracion.
+          Disponible después de guardar la configuración.
         </span>
       </div>
       <div>
@@ -242,7 +242,7 @@
         @click="$emit('submit-and-configure')"
       >
         <font-awesome-icon icon="plus" />
-        Guardar y agregar configuracion
+        Guardar y agregar configuración
       </AdminButton>
     </template>
   </AppModalShell>

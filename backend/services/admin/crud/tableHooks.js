@@ -48,6 +48,7 @@ import crypto from "node:crypto";
 import { assertPasswordPolicy } from "../../../utils/passwordPolicy.js";
 import { isUniqueViolation, violatedConstraint } from "../../../errors/sqlErrors.js";
 import { conflict, forbidden } from "../../../errors/HttpError.js";
+import { etiquetaCicloVida } from "../../../utils/etiquetaCicloVida.js";
 import {
   hydrateTaskFromDefinition,
   ensureProcessRun,
@@ -154,7 +155,7 @@ const resolveUniquePersonToken = async (pool) => {
     const [rows] = await pool.query("SELECT id FROM persons WHERE token = ? LIMIT 1", [token]);
     if (!rows?.length) return token;
   }
-  throw new Error("No se pudo generar un token unico para el usuario.");
+  throw new Error("No se pudo generar un token único para el usuario.");
 };
 
 // AQUI VIVIA `refreshSeriesNamesOnRename`, EL INJERTO COMPARTIDO DE `unit_types` Y `cargos`, y se
@@ -216,7 +217,7 @@ const definitionChildGuards = (entityLabel) => ({
   async beforeUpdate(ctx) {
     if (Object.hasOwn(ctx.updates, "process_definition_id")) {
       if (Number(ctx.updates.process_definition_id) !== Number(ctx.existing.process_definition_id)) {
-        throw new Error("No se puede cambiar la configuracion asociada de este registro.");
+        throw new Error("No se puede cambiar la configuración asociada de este registro.");
       }
       delete ctx.updates.process_definition_id;
     }
@@ -233,7 +234,7 @@ const definitionChildGuards = (entityLabel) => ({
   }
 });
 
-const TEMPLATE_CHILD_GUARDS = definitionChildGuards("las plantillas de configuracion");
+const TEMPLATE_CHILD_GUARDS = definitionChildGuards("las plantillas de configuración");
 const PERIOD_CHILD_GUARDS = definitionChildGuards("los periodos del proceso");
 
 // El remapeo de la unicidad "una sola activa por LINEA". Se compara `error.constraint`, que el
@@ -247,7 +248,7 @@ const mapOneActivePerLinea = (error) => {
     isUniqueViolation(error)
     && violatedConstraint(error) === "uq_process_definition_one_active_linea"
   ) {
-    return conflict("Solo puede existir una configuracion activa por linea.");
+    return conflict("Solo puede existir una configuración activa por línea.");
   }
   return null;
 };
@@ -281,7 +282,7 @@ const exigirRecorridoEditable = async (ctx, fila, entityLabel, { creando = false
       return;
     }
     throw new Error(
-      `No se puede editar ${entityLabel}: este recorrido se definio al enviar un entregable y pertenece a el, no a una edicion.`
+      `No se puede editar ${entityLabel}: este recorrido se definió al enviar un entregable y pertenece a él, no a una edición.`
     );
   }
   await ctx.service.ensureDraftEdicionContext(fila.edicion_id, { entityLabel });
@@ -308,10 +309,10 @@ export const TABLE_HOOKS = {
   // `AccesosSensiblesService`; modificar y borrar los rechaza ademas el trigger del esquema.
   accesos_sensibles: {
     async beforeCreate() {
-      throw forbidden("La bitacora de accesos no admite altas desde el editor.");
+      throw forbidden("La bitácora de accesos no admite altas desde el editor.");
     },
     async beforeUpdate() {
-      throw forbidden("La bitacora de accesos no se modifica.");
+      throw forbidden("La bitácora de accesos no se modifica.");
     }
   },
 
@@ -319,10 +320,10 @@ export const TABLE_HOOKS = {
   // correcciones, en la misma transaccion que la correccion. Modificar y borrar los rechaza la base.
   correcciones_de_estructura: {
     async beforeCreate() {
-      throw forbidden("La bitacora de correcciones no admite altas desde el editor.");
+      throw forbidden("La bitácora de correcciones no admite altas desde el editor.");
     },
     async beforeUpdate() {
-      throw forbidden("La bitacora de correcciones no se modifica.");
+      throw forbidden("La bitácora de correcciones no se modifica.");
     }
   },
 
@@ -513,7 +514,7 @@ export const TABLE_HOOKS = {
       if (cloneSummary.clonedTemplates || cloneSummary.clonedPeriodTypes) {
         ctx.notice =
           `Se clonaron ${cloneSummary.clonedTemplates} plantillas`
-          + ` y ${cloneSummary.clonedPeriodTypes} periodos del proceso desde la configuracion origen.`;
+          + ` y ${cloneSummary.clonedPeriodTypes} periodos del proceso desde la configuración origen.`;
       }
     },
 
@@ -563,13 +564,13 @@ export const TABLE_HOOKS = {
       // formulario del admin manda la fila entera).
       if (Object.hasOwn(updates, "definition_version")) {
         if (!isSameValue("definition_version", updates.definition_version, existing.definition_version)) {
-          throw new Error("No se puede modificar el numero de version de una configuracion.");
+          throw new Error("No se puede modificar el número de versión de una configuración.");
         }
         delete updates.definition_version;
       }
       if (Object.hasOwn(updates, "process_id")) {
         if (!isSameValue("process_id", updates.process_id, existing.process_id)) {
-          throw new Error("No se puede cambiar el proceso de una configuracion.");
+          throw new Error("No se puede cambiar el proceso de una configuración.");
         }
         delete updates.process_id;
       }
@@ -578,7 +579,7 @@ export const TABLE_HOOKS = {
           // Y esto es la decision 12 del dueño con otras palabras: si la obligacion cambia de manos
           // es OTRA LINEA, no otra version de la misma. Mover una configuracion de linea es
           // exactamente lo que producia la historia falsa que `lineas` vino a cerrar.
-          throw new Error("No se puede cambiar la linea de una configuracion.");
+          throw new Error("No se puede cambiar la línea de una configuración.");
         }
         delete updates.linea_id;
       }
@@ -604,7 +605,7 @@ export const TABLE_HOOKS = {
       };
       const currentAllowedTransitions = allowedTransitions[currentStatus] || new Set([currentStatus]);
       if (!currentAllowedTransitions.has(nextStatus)) {
-        throw new Error(`No se permite cambiar una configuracion ${currentStatus} a ${nextStatus}.`);
+        throw new Error(`No se permite cambiar una configuración de «${etiquetaCicloVida(currentStatus)}» a «${etiquetaCicloVida(nextStatus)}».`);
       }
 
       let allowed;
@@ -621,13 +622,13 @@ export const TABLE_HOOKS = {
           "description",
           "status"
         ]);
-        errorMessage = "Una configuracion en borrador solo permite cambios funcionales y de estado.";
+        errorMessage = "Una configuración en borrador solo permite cambios funcionales y de estado.";
       } else if (currentStatus === "active") {
         allowed = new Set(["status"]);
-        errorMessage = "Una configuracion activa solo permite cambiar de estado.";
+        errorMessage = "Una configuración activa solo permite cambiar de estado.";
       } else {
         allowed = new Set();
-        errorMessage = "Una configuracion retirada es de solo lectura.";
+        errorMessage = "Una configuración retirada es de solo lectura.";
       }
 
       const disallowed = Object.keys(updates).filter((key) => !allowed.has(key));
@@ -650,10 +651,10 @@ export const TABLE_HOOKS = {
     async beforeRemove(ctx) {
       const definition = await ctx.service.getProcessDefinitionVersion(ctx.keyPayload.id);
       if (!definition) {
-        throw new Error("La configuracion de proceso seleccionada no existe.");
+        throw new Error("La configuración de proceso seleccionada no existe.");
       }
       if (String(definition.status || "") !== "draft") {
-        throw new Error("Solo se pueden eliminar configuraciones de proceso cuando estan en draft.");
+        throw new Error("Solo se pueden eliminar configuraciones de proceso cuando están en borrador.");
       }
     },
 
@@ -676,7 +677,7 @@ export const TABLE_HOOKS = {
       if (retiredCount > 0) {
         // El injerto original fijaba este aviso TRAS el commit; da igual, porque si el commit falla
         // se propaga el error y la respuesta nunca se construye.
-        ctx.notice = "La configuracion activa anterior de la misma linea fue retirada automaticamente.";
+        ctx.notice = "La configuración activa anterior de la misma línea fue retirada automáticamente.";
       }
       // D-28: las ediciones que esta activacion acaba de publicar retiraron a las anteriores, y las
       // OTRAS lineas que las tenian vigentes pasan a su version siguiente en esta misma transaccion.
@@ -684,7 +685,7 @@ export const TABLE_HOOKS = {
       const arrastradas = await ctx.service.arrastrarLineasALaEdicionPublicada(ctx.connection);
       if (arrastradas.length) {
         const lista = arrastradas.map((l) => `${l.linea_nombre} (v${l.a_version})`).join(", ");
-        ctx.notice = `${ctx.notice ? `${ctx.notice} ` : ""}Tambien pasaron a una version nueva: ${lista}.`;
+        ctx.notice = `${ctx.notice ? `${ctx.notice} ` : ""}También pasaron a una versión nueva: ${lista}.`;
       }
     }
   },
@@ -767,7 +768,7 @@ export const TABLE_HOOKS = {
       await PERIOD_CHILD_GUARDS.beforeCreate(ctx);
       const definition = await ctx.service.getProcessDefinitionVersion(ctx.payload.process_definition_id);
       if (!definition) {
-        throw new Error("La configuracion de proceso seleccionada no existe.");
+        throw new Error("La configuración de proceso seleccionada no existe.");
       }
     },
 
@@ -800,7 +801,7 @@ export const TABLE_HOOKS = {
     async beforeCreate(ctx) {
       const definition = await ctx.service.getProcessDefinitionVersion(ctx.payload.process_definition_id);
       if (!definition) {
-        throw new Error("La configuracion de proceso seleccionada no existe.");
+        throw new Error("La configuración de proceso seleccionada no existe.");
       }
       if (String(definition.status || "") !== "active") {
         throw new Error("Solo se pueden instanciar tareas desde configuraciones activas.");
@@ -816,7 +817,7 @@ export const TABLE_HOOKS = {
           throw new Error("La corrida de proceso seleccionada no existe.");
         }
         if (Number(processRun.process_definition_id) !== Number(ctx.payload.process_definition_id)) {
-          throw new Error("La corrida de proceso no pertenece a la configuracion seleccionada.");
+          throw new Error("La corrida de proceso no pertenece a la configuración seleccionada.");
         }
         if (Number(processRun.term_id || 0) !== Number(ctx.payload.term_id || 0)) {
           throw new Error("La corrida de proceso no pertenece al periodo seleccionado.");
@@ -850,7 +851,7 @@ export const TABLE_HOOKS = {
 
     mapCreateError(error) {
       if (isUniqueViolation(error)) {
-        return conflict("Ya existe una instancia de tarea con esa configuracion, periodo y criterio de lanzamiento.");
+        return conflict("Ya existe una instancia de tarea con esa configuración, periodo y criterio de lanzamiento.");
       }
       return null;
     },
@@ -861,7 +862,7 @@ export const TABLE_HOOKS = {
       const { updates, existing } = ctx;
       if (Object.hasOwn(updates, "process_definition_id")) {
         if (Number(updates.process_definition_id) !== Number(existing.process_definition_id)) {
-          throw new Error("No se puede cambiar la configuracion de una tarea ya instanciada.");
+          throw new Error("No se puede cambiar la configuración de una tarea ya instanciada.");
         }
         delete updates.process_definition_id;
       }
@@ -901,7 +902,7 @@ export const TABLE_HOOKS = {
         throw new Error("La tarea seleccionada no existe.");
       }
       if (Number(task.process_definition_id) !== Number(template.process_definition_id)) {
-        throw new Error("La plantilla seleccionada no pertenece a la configuracion de proceso de la tarea.");
+        throw new Error("La plantilla seleccionada no pertenece a la configuración de proceso de la tarea.");
       }
       // Aqui se copiaba `template.edicion_id` al payload. La columna se retiro el
       // 2026-10-04 (frente 23, F2.1): el vinculo que ya lleva el payload lo dice.

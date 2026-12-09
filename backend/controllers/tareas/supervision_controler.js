@@ -47,7 +47,7 @@ export const supervisorHandoverTaskItem = async (req, res) => {
 export const supervisorResetTaskItemWorkflow = async (req, res) => {
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const personId = req.user?.uid ?? null;

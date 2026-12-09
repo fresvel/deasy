@@ -86,7 +86,7 @@ after(async () => {
 test("a mano no se puede: la base rechaza la fecha de fin mientras haya versiones sin cerrar", async () => {
   await assert.rejects(
     () => query("UPDATE lineas SET effective_to = CURRENT_DATE WHERE id = 9401"),
-    /2 version\(es\) que quedarian fuera de esa vigencia/
+    /2 versión\(es\) que quedarían fuera de esa vigencia/
   );
 });
 

@@ -42,14 +42,14 @@ export function useActivarDesdeElAsistente({
       definicion.value = { ...fila, ...devuelto, status: "active" };
       showFeedbackToast({
         kind: "success",
-        title: "Configuracion activada",
-        message: devuelto.__notice || "La configuracion del proceso fue activada.",
+        title: "Configuración activada",
+        message: devuelto.__notice || "La configuración del proceso fue activada.",
         ...(devuelto.__notice ? { duration: 6200 } : {})
       });
       await alActivar();
       return true;
     } catch (error) {
-      errorDelAsistente.value = error?.response?.data?.message || "No se pudo activar la configuracion.";
+      errorDelAsistente.value = error?.response?.data?.message || "No se pudo activar la configuración.";
       showFeedbackToast({
         kind: "error",
         title: "No se pudo activar",

@@ -1105,7 +1105,7 @@ CREATE OR REPLACE FUNCTION public.rechazar_modificacion_de_bitacora() RETURNS tr
 AS $$
 BEGIN
   -- Sirve a todas las bitacoras del esquema: la de accesos sensibles y la de correcciones.
-  RAISE EXCEPTION 'Esta bitacora solo admite altas: % no esta permitido.', TG_OP;
+  RAISE EXCEPTION 'Esta bitácora solo admite altas: % no está permitido.', TG_OP;
 END;
 $$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER trg_accesos_sensibles_solo_altas BEFORE UPDATE OR DELETE ON accesos_sensibles FOR EACH ROW EXECUTE FUNCTION rechazar_modificacion_de_bitacora();
@@ -1715,7 +1715,7 @@ BEGIN
   IF OLD.vigente_desde <= CURRENT_DATE THEN
     -- El sujeto llega como argumento del disparador: «Esta vida» si no se dice, «Esta relacion» en
     -- las aristas, que comparten la regla.
-    RAISE EXCEPTION '% ya empezo a regir el %: no se puede borrar. Para terminarla, ponle fecha de fin.',
+    RAISE EXCEPTION '% ya empezó a regir el %: no se puede borrar. Para terminarla, ponle fecha de fin.',
       COALESCE(TG_ARGV[0], 'Esta vida'), OLD.vigente_desde
       USING ERRCODE = 'restrict_violation';
   END IF;
@@ -1802,7 +1802,7 @@ BEGIN
   IF correccion_en_curso(TG_TABLE_NAME, OLD.id) THEN
     RETURN NEW;
   END IF;
-  RAISE EXCEPTION 'Esta relacion rige desde el %: no se le cambia el padre ni el hijo. Se le pone fecha de fin y se abre otra.', OLD.vigente_desde
+  RAISE EXCEPTION 'Esta relación rige desde el %: no se le cambia el padre ni el hijo. Se le pone fecha de fin y se abre otra.', OLD.vigente_desde
     USING ERRCODE = 'restrict_violation';
 END;
 $$ LANGUAGE plpgsql;
@@ -3659,16 +3659,16 @@ BEGIN
       JOIN vinculos v ON v.process_definition_id = pdv.id
      WHERE lin.process_id = proceso AND v.emision = 'unica'
   ) THEN
-    RAISE EXCEPTION 'El proceso tiene entregables de emision unica: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emision multiple.'
+    RAISE EXCEPTION 'El proceso tiene entregables de emisión única: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emisión múltiple.'
       USING ERRCODE = 'restrict_violation';
   END IF;
 
   IF choca > 0 THEN
     IF nuevo_es_perm THEN
-      RAISE EXCEPTION 'El proceso ya tiene tipos de periodo periodicos: no puede ser tambien permanente.'
+      RAISE EXCEPTION 'El proceso ya tiene tipos de periodo periódicos: no puede ser también permanente.'
         USING ERRCODE = 'restrict_violation';
     END IF;
-    RAISE EXCEPTION 'El proceso es permanente: no admite un tipo de periodo periodico.'
+    RAISE EXCEPTION 'El proceso es permanente: no admite un tipo de periodo periódico.'
       USING ERRCODE = 'restrict_violation';
   END IF;
   RETURN NEW;
@@ -3698,7 +3698,7 @@ BEGIN
     FROM process_definition_versions pdv JOIN lineas lin ON lin.id = pdv.linea_id
    WHERE pdv.id = NEW.process_definition_id;
   IF proceso IS NOT NULL AND proceso_es_permanente(proceso) THEN
-    RAISE EXCEPTION 'El proceso es permanente: un entregable de emision unica se entrega una sola vez, en un periodo, y no cabe en el. Dale emision multiple.'
+    RAISE EXCEPTION 'El proceso es permanente: un entregable de emisión única se entrega una sola vez, en un periodo, y no cabe en él. Dale emisión múltiple.'
       USING ERRCODE = 'restrict_violation';
   END IF;
   RETURN NEW;
@@ -4966,7 +4966,7 @@ BEGIN
     FROM process_definition_period_types
     WHERE process_definition_id = NEW.id AND is_active = 1;
     IF active_period_type_count < 1 THEN
-      RAISE EXCEPTION 'No se puede activar una definicion si no tiene al menos un tipo de periodo activo en Periodos del proceso.';
+      RAISE EXCEPTION 'No se puede activar una definición si no tiene al menos un tipo de periodo activo en Periodos del proceso.';
     END IF;
   END IF;
   RETURN NEW;
@@ -5038,7 +5038,7 @@ CREATE OR REPLACE FUNCTION public.rechazar_cambio_de_eslabon() RETURNS trigger
   SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
 AS $$
 BEGIN
-  RAISE EXCEPTION 'No se puede cambiar %.% una vez escrito: es un eslabon de la cadena que fija la linea y el proceso de un entregable.',
+  RAISE EXCEPTION 'No se puede cambiar %.% una vez escrito: es un eslabón de la cadena que fija la línea y el proceso de un entregable.',
     TG_TABLE_NAME, TG_ARGV[0]
     USING ERRCODE = 'restrict_violation';
 END;
@@ -5092,7 +5092,7 @@ CREATE OR REPLACE FUNCTION public.rechazar_cambio_de_codigo_de_rol() RETURNS tri
   SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
 AS $$
 BEGIN
-  RAISE EXCEPTION 'El codigo de un rol no se cambia: es como el sistema lo reconoce. Cambia su nombre.'
+  RAISE EXCEPTION 'El código de un rol no se cambia: es como el sistema lo reconoce. Cambia su nombre.'
     USING ERRCODE = 'restrict_violation';
 END;
 $$ LANGUAGE plpgsql;
@@ -5962,7 +5962,7 @@ BEGIN
      AND otro_lin.process_id <> destino_process_id;
 
   IF vinculos_de_otro_proceso > 0 THEN
-    RAISE EXCEPTION 'El entregable "%" ya se usa en otro proceso y no se puede vincular aqui. Crea o usa un entregable propio de este proceso.', entregable_code;
+    RAISE EXCEPTION 'El entregable "%" ya se usa en otro proceso y no se puede vincular aquí. Crea o usa un entregable propio de este proceso.', entregable_code;
   END IF;
 
   RETURN NEW;
@@ -6039,7 +6039,7 @@ BEGIN
   -- Si la edicion no existe, `formato_scope` sale NULL y la clave ajena rechaza la fila despues.
   -- Este disparador no es el sitio donde se comprueba que la edicion exista.
   IF formato_scope IS NOT NULL AND formato_scope <> 'official' THEN
-    RAISE EXCEPTION 'El formato "%" es personal y no puede estar detras de una obligacion institucional. Un vinculo solo admite formatos oficiales.', formato_code;
+    RAISE EXCEPTION 'El formato "%" es personal y no puede estar detrás de una obligación institucional. Un vínculo solo admite formatos oficiales.', formato_code;
   END IF;
 
   RETURN NEW;
@@ -6072,7 +6072,7 @@ BEGIN
    WHERE ta.catalogo_documental_id = NEW.id;
 
   IF vinculos_vivos > 0 THEN
-    RAISE EXCEPTION 'El formato "%" esta vinculado a % version(es) de linea y no puede pasar a personal. Desvinculalo primero.', NEW.code, vinculos_vivos;
+    RAISE EXCEPTION 'El formato "%" está vinculado a % versión(es) de línea y no puede pasar a personal. Desvincúlalo primero.', NEW.code, vinculos_vivos;
   END IF;
 
   RETURN NEW;
@@ -6136,7 +6136,7 @@ BEGIN
   END IF;
 
   IF plantilla_scope <> 'ad_hoc' THEN
-    RAISE EXCEPTION 'La plantilla "%" es institucional: un entregable la usa por su vinculo, no directamente.', plantilla_code;
+    RAISE EXCEPTION 'La plantilla "%" es institucional: un entregable la usa por su vínculo, no directamente.', plantilla_code;
   END IF;
 
   SELECT lin.process_id
@@ -6174,7 +6174,7 @@ BEGIN
    WHERE ed.catalogo_documental_id = NEW.id;
 
   IF entregables > 0 THEN
-    RAISE EXCEPTION 'La plantilla personal "%" ya se uso en % entregable(s): no puede cambiar de proceso ni dejar de ser personal.', NEW.code, entregables;
+    RAISE EXCEPTION 'La plantilla personal "%" ya se usó en % entregable(s): no puede cambiar de proceso ni dejar de ser personal.', NEW.code, entregables;
   END IF;
 
   RETURN NEW;
@@ -6227,7 +6227,7 @@ BEGIN
 
   -- Si la fila no existe, la clave ajena rechaza despues. Este disparador no comprueba eso.
   IF anterior_nombre IS NOT NULL AND anterior_hasta IS NULL THEN
-    RAISE EXCEPTION 'La linea "%" sigue vigente y no puede ser sucedida. Retirala primero poniendo su fecha de fin.', anterior_nombre;
+    RAISE EXCEPTION 'La línea "%" sigue vigente y no puede ser sucedida. Retírala primero poniendo su fecha de fin.', anterior_nombre;
   END IF;
 
   RETURN NEW;
@@ -6283,11 +6283,11 @@ BEGIN
   END IF;
 
   IF NEW.effective_from < linea_desde THEN
-    RAISE EXCEPTION 'La version no puede regir antes que su linea "%", que empieza el %.', linea_nombre, linea_desde;
+    RAISE EXCEPTION 'La versión no puede regir antes que su línea "%", que empieza el %.', linea_nombre, linea_desde;
   END IF;
 
   IF linea_hasta IS NOT NULL AND (NEW.effective_to IS NULL OR NEW.effective_to > linea_hasta) THEN
-    RAISE EXCEPTION 'La version no puede regir despues que su linea "%", que termina el %.', linea_nombre, linea_hasta;
+    RAISE EXCEPTION 'La versión no puede regir después que su línea "%", que termina el %.', linea_nombre, linea_hasta;
   END IF;
 
   RETURN NEW;
@@ -6320,7 +6320,7 @@ BEGIN
               AND (pdv.effective_to IS NULL OR pdv.effective_to > NEW.effective_to)));
 
   IF normas_fuera > 0 THEN
-    RAISE EXCEPTION 'La linea "%" tiene % version(es) que quedarian fuera de esa vigencia. Ajustalas primero.', NEW.nombre, normas_fuera;
+    RAISE EXCEPTION 'La línea "%" tiene % versión(es) que quedarían fuera de esa vigencia. Ajústalas primero.', NEW.nombre, normas_fuera;
   END IF;
 
   RETURN NEW;
@@ -6369,7 +6369,7 @@ BEGIN
 
   IF repetidos > 0 THEN
     RAISE EXCEPTION
-      'El hueco de firma "%" ya esta usado por otro firmante de este documento: dos firmas apuntarian a la misma marca del PDF.',
+      'El hueco de firma "%" ya está usado por otro firmante de este documento: dos firmas apuntarían a la misma marca del PDF.',
       NEW.slot;
   END IF;
 
@@ -6414,7 +6414,7 @@ BEGIN
       RETURN NEW;
     END IF;
     IF NEW.process_definition_id <> OLD.process_definition_id THEN
-      RAISE EXCEPTION 'Un entregable no se mueve de una version a otra: se quita de una y se agrega en la otra.';
+      RAISE EXCEPTION 'Un entregable no se mueve de una versión a otra: se quita de una y se agrega en la otra.';
     END IF;
   END IF;
 
@@ -6424,7 +6424,7 @@ BEGIN
    WHERE pdv.id = CASE WHEN TG_OP = 'DELETE' THEN OLD.process_definition_id ELSE NEW.process_definition_id END;
 
   IF estado IS NOT NULL AND estado <> 'draft' THEN
-    RAISE EXCEPTION 'La version % ya no es un borrador y sus entregables no se pueden cambiar. Prepara la version siguiente y cambialos ahi.', version_dicha;
+    RAISE EXCEPTION 'La versión % ya no es un borrador y sus entregables no se pueden cambiar. Prepara la versión siguiente y cámbialos ahí.', version_dicha;
   END IF;
 
   IF TG_OP = 'DELETE' THEN
@@ -6477,7 +6477,7 @@ BEGIN
        AND otro.id <> COALESCE(NEW.id, -1)
        AND otra_ed.catalogo_documental_id = formato_id
   ) THEN
-    RAISE EXCEPTION 'Esta version ya tiene una edicion de "%". Cambia la que tiene en vez de agregar otra.', formato_nombre;
+    RAISE EXCEPTION 'Esta versión ya tiene una edición de "%". Cambia la que tiene en vez de agregar otra.', formato_nombre;
   END IF;
 
   RETURN NEW;
@@ -6539,7 +6539,7 @@ BEGIN
   END IF;
 
   IF version_dicha IS NOT NULL THEN
-    RAISE EXCEPTION 'La linea "%" tiene vigente la version %, que usa una edicion sin publicar de "%". Una version vigente solo puede usar ediciones publicadas.', linea_nombre, version_dicha, formato_nombre;
+    RAISE EXCEPTION 'La línea "%" tiene vigente la versión %, que usa una edición sin publicar de "%". Una versión vigente solo puede usar ediciones publicadas.', linea_nombre, version_dicha, formato_nombre;
   END IF;
 
   RETURN NULL;

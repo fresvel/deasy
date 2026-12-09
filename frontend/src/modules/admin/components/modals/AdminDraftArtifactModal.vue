@@ -95,11 +95,11 @@
           @update:model-value="updateField('display_name', $event)"
  />
       </AdminFieldGroup>
-      <AdminFieldGroup label="Descripcion" :label-for="fieldId('description')" group-class="md:col-span-6">
+      <AdminFieldGroup label="Descripción" :label-for="fieldId('description')" group-class="md:col-span-6">
         <AdminInputField
           :id="fieldId('description')"
           :model-value="draftArtifactForm.description"
-          placeholder="Descripcion breve"
+          placeholder="Descripción breve"
           @update:model-value="updateField('description', $event)"
  />
       </AdminFieldGroup>

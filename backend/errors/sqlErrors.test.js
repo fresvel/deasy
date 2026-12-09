@@ -99,15 +99,15 @@ test("saca las columnas implicadas del detail", () => {
 test("el mensaje de duplicado usa la etiqueta del formulario, no el nombre de columna", () => {
   assert.equal(
     uniqueViolationMessage(uniqueError, "emails"),
-    // La etiqueta viene de `sqlTables.js`: el usuario lee «Direccion», no `direccion`.
-    "Ya existe otro registro con ese valor en «Direccion»."
+    // La etiqueta viene de `sqlTables.js`: el usuario lee «Dirección», no `direccion`.
+    "Ya existe otro registro con ese valor en «Dirección»."
   );
   assert.match(uniqueViolationMessage(compositeUniqueError, "unit_positions"), /combinación de «Unidad», «Plaza»/);
   // La regresión que este caso fija: hasta el 2026-08-28 un índice de expresión caía al mensaje
   // genérico y el usuario no sabía QUÉ estaba repetido.
   assert.equal(
     uniqueViolationMessage(expressionUniqueError, "documentos_identidad"),
-    "Ya existe otro registro con esa combinación de «Tipo», «Pais emisor», «Numero»."
+    "Ya existe otro registro con esa combinación de «Tipo», «País emisor», «Número»."
   );
   // Sin `detail` no se inventa nada.
   assert.equal(
@@ -134,7 +134,7 @@ test("un campo obligatorio que falta se dice por su ETIQUETA, no por su columna"
   assert.equal(isNotNullViolation(uniqueError), false);
   assert.equal(
     notNullViolationMessage(notNullError, "documentos_identidad"),
-    "Falta «Pais emisor»."
+    "Falta «País emisor»."
   );
   // Tabla desconocida: el nombre crudo antes que un mensaje vacío.
   assert.equal(notNullViolationMessage(notNullError, "tabla_inexistente"), "Falta «pais_id».");
@@ -147,7 +147,7 @@ test("un campo obligatorio que falta se dice por su ETIQUETA, no por su columna"
 test("el que falta un dato es 400, no 409", () => {
   const traducido = translateConstraintError(notNullError, "documentos_identidad");
   assert.equal(traducido.statusCode ?? traducido.status, 400);
-  assert.match(traducido.message, /Falta «Pais emisor»/);
+  assert.match(traducido.message, /Falta «País emisor»/);
 });
 
 test("la clave foránea distingue escribir de borrar", () => {

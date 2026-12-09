@@ -37,7 +37,7 @@ export const parseJsonObject = (value, fieldLabel) => {
     return value;
   }
   if (typeof value !== "string") {
-    throw new Error(`El campo ${fieldLabel} debe ser un JSON valido.`);
+    throw new Error(`El campo ${fieldLabel} debe ser un JSON válido.`);
   }
   try {
     const parsed = JSON.parse(value);
@@ -46,7 +46,7 @@ export const parseJsonObject = (value, fieldLabel) => {
     }
     return parsed;
   } catch {
-    throw new Error(`El campo ${fieldLabel} debe ser un JSON valido.`);
+    throw new Error(`El campo ${fieldLabel} debe ser un JSON válido.`);
   }
 };
 
@@ -124,7 +124,7 @@ const LINEA_NATURALEZAS = new Set(["jerarquica", "colegiado"]);
 
 const semanticVersionRequired = (candidate) => {
   if (!candidate.definition_version || !SEMANTIC_VERSION_REGEX.test(String(candidate.definition_version).trim())) {
-    throw new Error("La version de la configuracion debe tener formato semantico de tres segmentos (ej: 1.0.0).");
+    throw new Error("La versión de la configuración debe tener formato semántico de tres segmentos (ej: 1.0.0).");
   }
 };
 
@@ -139,7 +139,7 @@ const semanticVersionRequired = (candidate) => {
 const lineaScopeConsistent = (candidate) => {
   const scope = String(candidate.unit_scope_type || "all_units");
   if (!LINEA_UNIT_SCOPE_TYPES.has(scope)) {
-    throw new Error("Selecciona un alcance valido para la linea.");
+    throw new Error("Selecciona un alcance válido para la línea.");
   }
   const naturaleza = String(candidate.unit_naturaleza || "");
   if (naturaleza && !LINEA_NATURALEZAS.has(naturaleza)) {
@@ -149,22 +149,22 @@ const lineaScopeConsistent = (candidate) => {
     throw new Error("La naturaleza solo acota a «todas las unidades»: un tipo de unidad o una unidad concreta ya la traen.");
   }
   if (scope === "unit_type" && !candidate.unit_type_id) {
-    throw new Error("Una linea por tipo de unidad requiere seleccionar el tipo de unidad.");
+    throw new Error("Una línea por tipo de unidad requiere seleccionar el tipo de unidad.");
   }
   if (scope === "unit_exact" && !candidate.unit_id) {
-    throw new Error("Una linea de una unidad concreta requiere seleccionar la unidad.");
+    throw new Error("Una línea de una unidad concreta requiere seleccionar la unidad.");
   }
   if (scope !== "unit_type" && candidate.unit_type_id) {
-    throw new Error("Solo una linea por tipo de unidad admite tipo de unidad.");
+    throw new Error("Solo una línea por tipo de unidad admite tipo de unidad.");
   }
   if (scope !== "unit_exact" && candidate.unit_id) {
-    throw new Error("Solo una linea de una unidad concreta admite unidad.");
+    throw new Error("Solo una línea de una unidad concreta admite unidad.");
   }
   // LA JEFATURA NO LLEVA CARGO (frente 25, P26). La base lo impone con `ck_lineas_jefatura_sin_cargo`;
   // esto da el mensaje legible antes del 500. Si ya sabes el cargo no necesitas la jefatura, y pedir
   // los dos resuelve a la interseccion: casi siempre nadie.
   if (String(candidate.recipient_policy || "all_matches") === "unit_head" && candidate.cargo_id) {
-    throw new Error("Una linea dirigida a la jefatura no lleva cargo: la jefatura ya dice quien es.");
+    throw new Error("Una línea dirigida a la jefatura no lleva cargo: la jefatura ya dice quién es.");
   }
 };
 
@@ -197,7 +197,7 @@ const documentVersionNumberAndStatus = (candidate) => {
   if (candidate.version !== undefined) {
     const versionValue = Number(candidate.version);
     if (!Number.isInteger(versionValue) || versionValue < 1) {
-      throw new Error("La version (ronda) debe ser un entero mayor o igual a 1.");
+      throw new Error("La versión (ronda) debe ser un entero mayor o igual a 1.");
     }
   }
 
@@ -211,7 +211,7 @@ const documentVersionNumberAndStatus = (candidate) => {
 // semilla, y un generador es siempre un servicio.
 const generadorIdentity = (candidate) => {
   if (!candidate.code || !candidate.nombre) {
-    throw new Error("Debes registrar el codigo y el nombre del generador.");
+    throw new Error("Debes registrar el código y el nombre del generador.");
   }
 };
 
@@ -232,13 +232,13 @@ const TABLE_RULES = {
   processes: [],
   process_definition_period_types: [
     requires(
-      ["process_definition_id", "Selecciona una configuracion de proceso."],
+      ["process_definition_id", "Selecciona una configuración de proceso."],
       ["term_type_id", "Selecciona el tipo de periodo en que corre el proceso."],
     ),
   ],
   tasks: [
     requires(
-      ["process_definition_id", "Selecciona una configuracion de proceso."],
+      ["process_definition_id", "Selecciona una configuración de proceso."],
       ["term_id", "Selecciona un periodo para la tarea."],
     ),
     datesInOrder("tareas"),
@@ -265,7 +265,7 @@ const TABLE_RULES = {
   ],
   recorridos: [
     requires(
-      ["document_version_id", "Selecciona la version de documento."],
+      ["document_version_id", "Selecciona la versión de documento."],
       ["accion", "Indica si el recorrido es de entrega o de firma."],
     ),
   ],
@@ -291,7 +291,7 @@ const TABLE_RULES = {
   process_definition_versions: [
     // SIN `process_id` (frente 25, P22): la columna era copia de la linea, y exigirla aqui obligaba
     // a elegir DOS veces el mismo dato. La linea dice de que proceso es.
-    requires(["linea_id", "Selecciona la linea de la configuracion."]),
+    requires(["linea_id", "Selecciona la línea de la configuración."]),
     semanticVersionRequired,
     // SIN `effective_from` (F36.P6.T5): la pone la base al nacer y la vuelve a poner al activar
     // (`trg_fechas_de_la_version`). F25.P9.T21 quito el `required` del campo en `sqlTables.js` y
@@ -300,10 +300,10 @@ const TABLE_RULES = {
     datesInOrder("configuraciones de proceso", "effective_from", "effective_to"),
   ],
   lineas: [
-    requires(["process_id", "Selecciona el proceso de la linea."]),
-    requires(["nombre", "Escribe el nombre de la linea."]),
-    requires(["effective_from", "Selecciona la fecha de vigencia inicial de la linea."]),
-    datesInOrder("lineas de proceso", "effective_from", "effective_to"),
+    requires(["process_id", "Selecciona el proceso de la línea."]),
+    requires(["nombre", "Escribe el nombre de la línea."]),
+    requires(["effective_from", "Selecciona la fecha de vigencia inicial de la línea."]),
+    datesInOrder("líneas de proceso", "effective_from", "effective_to"),
     lineaScopeConsistent,
   ],
   task_items: [

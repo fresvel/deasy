@@ -85,7 +85,7 @@ class AdminPresentationService {
       all_matches: "Todos los puestos coincidentes",
       unit_head: "Jefatura de la unidad"
     },
-    run_mode: { automatic: "Automatica", manual: "Manual" },
+    run_mode: { automatic: "Automática", manual: "Manual" },
     origin_kind: { process_defined: "Definido por el proceso", user_added: "Añadido por el usuario" },
     template_scope: { official: "Oficial", ad_hoc: "Ad hoc" },
     emision: { unica: "Única", multiple: "Múltiple" },
@@ -291,8 +291,15 @@ class AdminPresentationService {
     if (!row) {
       return "—";
     }
+    /* EL NOMBRE YA LLEVA LA LÍNEA Y LA VERSIÓN (F36.P6.T15). `name` se deriva en el SELECT con
+       `nombre_configuracion(linea, version)` desde el frente 25 (P23), y aquí se le volvían a pegar
+       delante las dos piezas: «Memorando · 1.0.0 · Memorando · 1.0.0». Si viene, es la etiqueta; si
+       no (una fila sin derivar), se compone con las mismas dos piezas. */
     if (tableName === "process_definition_versions") {
-      const parts = [row.linea_nombre, row.definition_version, row.name]
+      if (String(row.name ?? "").trim()) {
+        return String(row.name).trim();
+      }
+      const parts = [row.linea_nombre, row.definition_version]
         .filter((part) => part !== null && part !== undefined && String(part).trim() !== "");
       if (parts.length) {
         return parts.join(" · ");

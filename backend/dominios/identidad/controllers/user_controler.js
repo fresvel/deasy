@@ -298,7 +298,7 @@ export const getUserMenu = async (req, res) => {
 
     const pool = getPostgresPool();
     if (!pool) {
-      return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+      return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
     }
 
     res.json(await buildUserMenu(pool, userId));
@@ -320,20 +320,20 @@ export const getUserProcessDefinitionPanel = async (req, res) => {
     const userId = getNumericUserId(req);
     const definitionId = Number(req.params?.definitionId);
     if (!userId || Number.isNaN(userId) || !definitionId || Number.isNaN(definitionId)) {
-      return res.status(400).json({ message: "Se requieren el usuario y la configuracion del proceso." });
+      return res.status(400).json({ message: "Se requieren el usuario y la configuración del proceso." });
     }
 
     const scopeUnitId = req.query?.scope_unit_id ? Number(req.query.scope_unit_id) : null;
 
     const pool = getPostgresPool();
     if (!pool) {
-      return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+      return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
     }
 
     const panel = await buildUserProcessDefinitionPanel(pool, userId, definitionId, scopeUnitId);
     if (!panel) {
       return res.status(404).json({
-        message: "La configuracion no esta activa o el usuario no tiene acceso operativo a ella."
+        message: "La configuración no está activa o el usuario no tiene acceso operativo a ella."
       });
     }
 
@@ -344,7 +344,7 @@ export const getUserProcessDefinitionPanel = async (req, res) => {
   } catch (error) {
     console.error("Error obteniendo panel operativo de la configuracion:", error);
     res.status(500).json({
-      message: "Error al obtener el panel operativo de la configuracion",
+      message: "Error al obtener el panel operativo de la configuración",
       error: error.message
     });
   }
@@ -363,7 +363,7 @@ export const getUserDocumentCenter = async (req, res) => {
 
     const pool = getPostgresPool();
     if (!pool) {
-      return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+      return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
     }
 
     const rows = await getUserDocumentCenterRows(pool, userId);
@@ -430,7 +430,7 @@ export const getUserGlobalSignatureCenter = async (req, res) => {
 
     const pool = getPostgresPool();
     if (!pool) {
-      return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+      return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
     }
 
     const rows = await getUserGlobalPendingSignatureRows(pool, userId);
@@ -493,24 +493,24 @@ export const createUserProcessTask = async (req, res) => {
     return res.status(403).json({ message: "No autorizado para lanzar el proceso." });
   }
   if (!userId || Number.isNaN(userId) || !definitionId || Number.isNaN(definitionId)) {
-    return res.status(400).json({ message: "Se requieren el usuario y la configuracion del proceso." });
+    return res.status(400).json({ message: "Se requieren el usuario y la configuración del proceso." });
   }
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   const accessPanel = await buildUserProcessDefinitionPanel(pool, userId, definitionId);
   if (!accessPanel) {
     return res.status(404).json({
-      message: "La configuracion no esta activa o el usuario no tiene acceso operativo a ella."
+      message: "La configuración no está activa o el usuario no tiene acceso operativo a ella."
     });
   }
 
   if (!accessPanel.permissions?.can_launch_manual) {
     return res.status(400).json({
-      message: "Esta configuracion no permite lanzarse manualmente (revisa Periodos del proceso)."
+      message: "Esta configuración no permite lanzarse manualmente (revisa Periodos del proceso)."
     });
   }
 
@@ -551,7 +551,7 @@ export const listTaskItemObservations = async (req, res) => {
   }
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const taskItem = await getAccessibleTaskItemForUser(pool, userId, definitionId, taskItemId);
@@ -603,7 +603,7 @@ export const addTaskItemObservation = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const taskItem = await getAccessibleTaskItemForUser(pool, userId, definitionId, taskItemId);
@@ -645,7 +645,7 @@ export const resolveTaskItemObservation = async (req, res) => {
   }
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const taskItem = await getAccessibleTaskItemForUser(pool, userId, definitionId, taskItemId);
@@ -692,7 +692,7 @@ export const uploadDeliverablePdf = async (req, res) => {
   const pool = getPostgresPool();
   if (!pool) {
     await fs.remove(uploadedFile.path).catch(() => {});
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -728,7 +728,7 @@ export const downloadDeliverableTemplate = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -781,7 +781,7 @@ export const downloadDeliverableFile = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -878,7 +878,7 @@ export const resetDeliverableWorkflow = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -1044,7 +1044,7 @@ export const listDeliverableHandovers = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -1074,7 +1074,7 @@ export const listDeliverableAttachments = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -1116,7 +1116,7 @@ export const uploadDeliverableAttachment = async (req, res) => {
   const pool = getPostgresPool();
   if (!pool) {
     await fs.remove(uploadedFile.path).catch(() => {});
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -1200,7 +1200,7 @@ export const deleteDeliverableAttachment = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -1242,7 +1242,7 @@ export const downloadDeliverableAttachment = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -1305,7 +1305,7 @@ export const listAddableDeliverables = async (req, res) => {
   }
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     // Por definición (proceso de envíos aunque no tenga tarea) o resuelto desde la tarea.
@@ -1332,7 +1332,7 @@ export const searchTaskRecipients = async (req, res) => {
   const q = String(req.query?.q || "").trim();
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const rows = await findRecipients(pool, q);
@@ -1352,7 +1352,7 @@ export const listFlowCatalog = async (req, res) => {
   }
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const { units, cargos } = await findFlowCatalog(pool);
@@ -1370,7 +1370,7 @@ export const listMySends = async (req, res) => {
   if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para consultar los envíos." })) return;
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const rows = await findRoutedItemsCreatedBy(pool, routeUserId);
@@ -1390,7 +1390,7 @@ export const listMyReceived = async (req, res) => {
   if (!lecturaDelTrabajo(req, res, { mensaje: "No autorizado para consultar los recibidos." })) return;
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const rows = await findRoutedItemsReceivedBy(pool, routeUserId);
@@ -1440,7 +1440,7 @@ export const createGeneralTask = async (req, res) => {
 
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
 
   try {
@@ -1466,7 +1466,7 @@ export const listMyPersonalTemplates = async (req, res) => {
   }
   const pool = getPostgresPool();
   if (!pool) {
-    return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
+    return res.status(500).json({ message: "Conexión PostgreSQL no disponible" });
   }
   try {
     const sourceTaskId = Number(req.query?.source_task_id) || null;
