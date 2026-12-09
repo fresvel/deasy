@@ -2119,7 +2119,6 @@ const {
   processDefinitionActivationHasActiveTriggers,
   processDefinitionActivationHasActiveArtifacts,
   processDefinitionActivationView,
-  processDefinitionActivationPrimaryAction,
   processDefinitionActivationTriggers,
   processDefinitionActivationArtifacts,
   definitionTriggersError,

@@ -30,11 +30,9 @@ export function useAdminModalRegistry({
   processDefinitionActivationConfirmed,
   processDefinitionActivationFromEditor,
   processDefinitionActivationChecking,
-  processDefinitionActivationHasActiveRules,
   processDefinitionActivationHasActiveTriggers,
   processDefinitionActivationHasActiveArtifacts,
   processDefinitionActivationView,
-  processDefinitionActivationRules,
   processDefinitionActivationTriggers,
   processDefinitionActivationArtifacts,
   definitionTriggersError,
@@ -137,11 +135,9 @@ export function useAdminModalRegistry({
         processDefinitionActivationConfirmed.value = false;
         processDefinitionActivationFromEditor.value = false;
         processDefinitionActivationChecking.value = false;
-        processDefinitionActivationHasActiveRules.value = true;
         processDefinitionActivationHasActiveTriggers.value = true;
         processDefinitionActivationHasActiveArtifacts.value = true;
         processDefinitionActivationView.value = "definition";
-        processDefinitionActivationRules.value = [];
         processDefinitionActivationTriggers.value = [];
         processDefinitionActivationArtifacts.value = [];
       });
