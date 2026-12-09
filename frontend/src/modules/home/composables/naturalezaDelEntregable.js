@@ -7,8 +7,8 @@
  *                persona ve—, cada una con su estado y su detalle a un clic.
  *   encargo      de dónde sale (libre o de una tarea, con la tarjeta de origen si está cargada),
  *                quién lo encargó y a quién.
- *   permanente   lo de un proceso permanente (memorando, oficio): quién lo envió y a quién, y su
- *                recorrido en una línea, quién elabora → quién firma.
+ *   permanente   lo de un proceso permanente (memorando, oficio): quién lo envió y a quién —sin
+ *                quien lo envía (F36.P10.T4)—, y su recorrido en una línea, quién elabora → quién firma.
  *
  * Una emisión única no lleva nada: es la tarjeta de siempre.
  *
@@ -38,25 +38,36 @@ const unicos = (lista) => [...new Set(lista.filter(Boolean))];
 
 const quienEs = (personaId, nombre, yo) => (mismoId(personaId, yo) ? 'Tú' : (nombre || 'Sin dato'));
 
-// Quién elabora: los pasos de entrega, en orden. Es a quien se le envía.
-const quienesElaboran = (item, yo) => {
+// Quién elabora: los pasos de entrega, en orden. Es a quien se le envía. `sin` quita a una persona
+// (la que envía, en el «Para» de un envío: F36.P10.T4).
+const quienesElaboran = (item, yo, { sin = null } = {}) => {
   const pasos = item?.workflow?.pasos_entrega?.length
     ? item.workflow.pasos_entrega
     : (item?.workflow?.recorrido_entrega?.pasos || []);
   return unicos([...pasos]
+    .filter((paso) => !mismoId(paso?.assigned_person_id, sin))
     .sort((a, b) => Number(a?.step_order || 0) - Number(b?.step_order || 0))
     .map((paso) => (mismoId(paso?.assigned_person_id, yo) ? 'Tú' : (paso?.display_label || paso?.assigned_person_name || ''))));
 };
 
 // Quién firma: los pasos de firma, en orden; «firma» y el firmante declarado o, si se resuelve al
 // abrir el turno, el nombre del paso («Firma de la coordinación»).
-const quienesFirman = (item) => unicos([...(item?.workflow?.pasos_firma || [])]
-  .sort((a, b) => Number(a?.step_order || 0) - Number(b?.step_order || 0))
+const firmantesDe = (item) => [...(item?.workflow?.pasos_firma || [])]
+  .sort((a, b) => Number(a?.step_order || 0) - Number(b?.step_order || 0));
+const quienesFirman = (item) => unicos(firmantesDe(item)
   .map((paso) => (paso?.firmantes ? `firma ${paso.firmantes}` : (paso?.name || ''))));
 
-const deYPara = (item, yo) => {
-  const para = quienesElaboran(item, yo);
-  const destino = para.length ? para.join(', ') : (item?.recorrido_por_trazar ? 'recorrido por trazar' : 'Sin dato');
+/* «De · Para». En un ENVÍO (memorando, oficio) quien envía no está en su propio «Para» (F36.P10.T4):
+   el recorrido sembrado empieza por él —elabora el paso 1— y el bloque decía «Para: Tú, Docente…».
+   Si sin él no queda nadie que elabore, «Para» son los firmantes. En un encargo no se quita: ahí
+   quien encarga suele ser un paso posterior (revisa lo que le entregan). */
+const deYPara = (item, yo, { sinQuienEnvia = false } = {}) => {
+  const para = quienesElaboran(item, yo, { sin: sinQuienEnvia ? item?.created_by_person_id : null });
+  const firmantes = unicos(firmantesDe(item).map((paso) => paso?.firmantes || paso?.name || ''));
+  let destino = 'Sin dato';
+  if (para.length) destino = para.join(', ');
+  else if (sinQuienEnvia && firmantes.length) destino = firmantes.join(', ');
+  else if (item?.recorrido_por_trazar) destino = 'recorrido por trazar';
   return `De: ${quienEs(item?.created_by_person_id, item?.created_by_person_name, yo)} · Para: ${destino}`;
 };
 
@@ -111,7 +122,7 @@ export const naturalezaDelEntregable = (item, { yo = null, entregables = [], est
       filas: [{
         clave: 'envio',
         ilustracion: 'procesos',
-        nombre: deYPara(item, yo),
+        nombre: deYPara(item, yo, { sinQuienEnvia: true }),
         detalle: lineaDelRecorrido(item, yo),
         abrir: null,
         etiqueta: '',

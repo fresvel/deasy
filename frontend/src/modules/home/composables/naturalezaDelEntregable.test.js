@@ -90,6 +90,27 @@ describe('naturalezaDelEntregable · lo permanente', () => {
     });
   });
 
+  // F36.P10.T4: el recorrido sembrado empieza por quien envía (elabora el paso 1), y el «Para» decía
+  // «Tú, Docente…». Quien envía no está en su propio «Para», lo mire él o quien lo recibe; en la
+  // línea del recorrido sí sigue, porque elabora.
+  it('quien envía no sale en su propio «Para»', () => {
+    const sembrado = { ...memorando, workflow: { ...memorando.workflow, pasos_entrega: [
+      { step_order: 1, assigned_person_id: YO, display_label: 'Coordinador E055' },
+      { step_order: 2, assigned_person_id: 33, display_label: 'Docente E055 6' },
+    ] } };
+    expect(naturalezaDelEntregable(sembrado, { yo: YO }).filas[0]).toMatchObject({
+      nombre: 'De: Tú · Para: Docente E055 6',
+      detalle: 'Elabora Tú, Docente E055 6 → firma Coordinador E055',
+    });
+    expect(naturalezaDelEntregable(sembrado, { yo: 33 }).filas[0].nombre).toBe('De: Coordinador E055 · Para: Tú');
+  });
+
+  it('si sólo elabora quien envía, «Para» son los firmantes', () => {
+    const soloYo = { ...memorando, workflow: { ...memorando.workflow, pasos_entrega: [{ step_order: 1, assigned_person_id: YO, display_label: 'Coordinador E055' }],
+      pasos_firma: [{ step_order: 1, name: 'Firma 1', firmantes: 'Director E055' }] } };
+    expect(naturalezaDelEntregable(soloYo, { yo: YO }).filas[0].nombre).toBe('De: Tú · Para: Director E055');
+  });
+
   it('sin firmante declarado dice el nombre del paso; sin pasos de firma, «sin firma»', () => {
     const conPaso = { ...memorando, workflow: { ...memorando.workflow, pasos_firma: [{ step_order: 1, name: 'Firma del docente', firmantes: null }] } };
     expect(naturalezaDelEntregable(conPaso, { yo: YO }).filas[0].detalle).toBe('Elabora Docente E055 2 → Firma del docente');

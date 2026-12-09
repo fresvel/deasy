@@ -233,7 +233,9 @@ pasos o turnos, o uno de firma.
   - **Lo de un proceso permanente** (memorando, oficio; `bandeja` sin `encargo_origen`): «De: … ·
     Para: …» y el recorrido en una línea, «Elabora … → firma …» («· sin firma» si no lleva).
     Quién firma es el firmante declarado en el paso (`firmantes` de `pasos_firma`: la persona o el
-    cargo) o, si se resuelve al abrir el turno, el nombre del paso.
+    cargo) o, si se resuelve al abrir el turno, el nombre del paso. En «Para» no sale quien lo
+    envía, aunque elabore el paso 1 (F36.P10.T4): son los demás pasos de entrega y, si no queda
+    ninguno, los firmantes. En la línea del recorrido sí sale, porque elabora.
   - **Una emisión única** no lleva bloque.
 - **«Instrucciones»**, si quien encargó escribió alguna (D-42).
 - **«Otras acciones»** (F36.P5.T3): lo que no es la acción principal, como botones-imagen
