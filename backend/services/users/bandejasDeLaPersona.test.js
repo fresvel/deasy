@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { armarBandejas } from "./bandejasDeLaPersona.js";
+import { armarBandejas, configuracionesDelTablero } from "./bandejasDeLaPersona.js";
 
 const YO = 7;
 const OTRA = 24;
@@ -122,4 +122,31 @@ test("un proceso que sólo llega por un paso abierto tiene bandeja, pero no ofre
     emisiones: [{ process_id: 3, process_definition_id: 30, source_task_id: 55, unit_id: 100, vinculo_id: 9, recorrido: "libre", nombre: "Memorando" }],
   });
   assert.deepEqual(bandejas[1].crear, []);
+});
+
+// F36.P3.T3: `con_entregables` es la otra mitad del mismo reparto.
+test("configuracionesDelTablero: sólo las que tienen algo que es del tablero, una vez cada una", () => {
+  const obligacion = (over = {}) => ({
+    id: 6, process_id: 4, process_definition_id: 40, process_name: "Actas", process_slug: "actas", proceso_permanente: false,
+    recorrido: "fijo", origin_kind: "process_defined", ...over,
+  });
+  const lista = configuracionesDelTablero({
+    procesoDeEncargosId: HOST,
+    personId: YO,
+    entregables: [
+      encargoLibre(),
+      memorando(),
+      // Un encargo salido de una tarea de «Informe»: la persona no tiene nada más ahí.
+      { id: 5, process_id: 2, process_definition_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false, recorrido: "libre", origin_kind: "user_added", created_by_person_id: OTRA },
+      obligacion(),
+      obligacion({ id: 7 }),
+      // Una emisión múltiple de recorrido fijo que la persona creó a mano: sigue siendo obligación.
+      obligacion({ id: 8, process_id: 9, process_definition_id: 90, process_name: "Requerimientos", process_slug: "req", origin_kind: "user_added", created_by_person_id: YO }),
+    ],
+  });
+  assert.deepEqual(lista, [
+    { process_definition_id: 40, process_id: 4, name: "Actas", slug: "actas" },
+    { process_definition_id: 90, process_id: 9, name: "Requerimientos", slug: "req" },
+  ]);
+  assert.deepEqual(configuracionesDelTablero({ personId: YO }), []);
 });

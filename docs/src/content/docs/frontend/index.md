@@ -69,21 +69,19 @@ Las ocho pantallas del espacio de trabajo (`/home`, `/home/procesos`, `/home/doc
 
 ## «Mis procesos»: el tablero de la persona
 
-`/home/procesos` reúne en una sola pantalla todos los entregables en los que participa la persona, de
-todos sus procesos, unidades y cargos. La pinta `HomeView`, porque las acciones de cada tarjeta
-(iniciar, subir, enviar a firma, el chat) viven allí. De arriba abajo:
+`/home/procesos` reúne en una sola pantalla los entregables **periódicos** en los que participa la
+persona —lo que tiene periodo y termina—, de todos sus procesos, unidades y cargos. La pinta
+`HomeView`, porque las acciones de cada tarjeta (iniciar, subir, enviar a firma, el chat) viven
+allí. De arriba abajo:
 
-1. **«Por qué te toca»**, tres pestañas (`deasy-inline-tab`, las de Inicio y Resumen) con su cifra de
-   pendientes. Fueron tarjetas de menú, y el dueño las pasó a pestañas porque quitaban demasiado alto
-   al tablero (2026-12-04). Reparten por la relación
-   de la persona con el entregable, que calcula el backend en el campo `relacion` de cada entregable
-   del panel (`services/users/relacionDelEntregable.js`):
-
-   | Pestaña | `relacion` | Regla |
-   |---|---|---|
-   | Obligaciones | `obligacion` | `task_items.origin_kind = 'process_defined'`: lo crea el proceso para un puesto |
-   | Encargos recibidos | `encargo_recibido` | `user_added` y lo creó otra persona |
-   | Encargos enviados | `encargo_enviado` | `user_added` y `created_by_person_id` es la persona |
+1. **Sin pestañas de relación ni botón de crear** (D-55). Hasta el 2026-12-08 el tablero tenía tres
+   pestañas —Obligaciones, Encargos recibidos, Encargos enviados— y el botón «Nueva tarea». Los
+   encargos y lo de un proceso permanente están en
+   [«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere), y ahí se crean; lo que queda en el
+   tablero es obligación. El campo `relacion` de cada entregable del panel
+   (`services/users/relacionDelEntregable.js`) sigue viajando —`obligacion`, `encargo_recibido`,
+   `encargo_enviado`—, pero el tablero ya no reparte por él: aparta lo que el servidor mandó a una
+   bandeja (`bandeja` no nulo) y pinta el resto.
 
    `assigned_person_id` no decide nada: en un encargo es
    el del dueño, que es quien lo crea.
@@ -101,18 +99,29 @@ todos sus procesos, unidades y cargos. La pinta `HomeView`, porque las acciones 
    con que existiera cualquier turno de firma para quedarse en «En firma», también al terminar.
    Cada tarjeta dice debajo del nombre de qué proceso es y, si no es tuya, de quién (F25.P12.T7).
 
-**El tablero es de lo periódico** (D-48). Lo de un proceso permanente —un memorando, una sesión, el
-encargo libre que vive en el «Proceso por defecto»— no sale en él ni cuenta en sus pestañas: tiene
-su página, [«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere). Qué es permanente lo decide el servidor con `proceso_es_permanente(proceso)`, por el tipo
-de periodo del proceso y no por el modo de emisión: el menú marca cada proceso (`permanente`) y deja
-los permanentes fuera de `con_entregables`, y el tablero no pide el panel de los marcados
-(`procesosDelTablero`). El panel de un proceso permanente sigue respondiendo a quien lo pida.
+**El tablero es de lo periódico** (D-55). Ni lo de un proceso permanente —un memorando, una sesión—
+ni ningún encargo —el libre, o el que sale de una tarea de un proceso periódico— salen en él ni
+cuentan en sus columnas: están en [«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere). El
+reparto lo hace el servidor en un solo sitio, `destinoDelEntregable`:
+
+- el menú marca cada proceso (`permanente`, de `proceso_es_permanente(proceso)`: el tipo de periodo
+  del proceso, no la emisión del vínculo) y el tablero no pide el panel de los marcados
+  (`procesosDelTablero`);
+- `con_entregables` sólo trae las configuraciones donde la persona tiene algún entregable que es del
+  tablero: una en la que sólo tiene un encargo no hace cargar su panel;
+- y de un panel periódico que traiga además un encargo salido de una de sus tareas, el tablero
+  aparta lo marcado (`entregablesDelTableroPeriodico`).
+
+Encargar desde el detalle de una tarjeta del tablero sigue existiendo. La cifra «Procesos» de la
+pestaña Resumen de `/home` cuenta también sólo lo periódico. El panel de un proceso permanente sigue
+respondiendo a quien lo pida: es el que carga su bandeja.
 
 Qué procesos carga el tablero es la unión de los del menú (`/users/:id/menu`, por las reglas de
 `lineas`) y de `con_entregables`, la lista que el mismo menú devuelve con los procesos donde la
 persona ya tiene un entregable y cuyo panel puede abrir (una tarea que pueda ver). Tener un puesto
-vigente no es condición: quien recibe un encargo sin tener cargo lo ve en el tablero y lo trabaja
-(D-44); lo único que el panel le niega es lanzar el proceso. Sin la segunda, un proceso que la regla no alcanza pero que sí le dejó un entregable no salía
+vigente no es condición: quien no tiene cargo y participa en un entregable periódico lo ve en el
+tablero y lo trabaja (D-44), y quien recibe un encargo sin tener cargo lo ve en su bandeja; lo único
+que el panel le niega es lanzar el proceso. Sin la segunda, un proceso que la regla no alcanza pero que sí le dejó un entregable no salía
 en ninguna parte. El filtro importa: quien recibe un encargo figura en él antes de que quien lo pide
 lo inicie, pero no tiene turno ni tarea hasta entonces, y su panel responde 404. Si aun así falla
 un panel, el tablero se queda con los demás. El panel de cada proceso se pide sin unidad, que es el

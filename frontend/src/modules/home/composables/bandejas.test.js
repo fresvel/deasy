@@ -130,6 +130,9 @@ describe('la bandeja de una tarjeta', () => {
       ['Encargos libres', 1],
     ]);
     expect(origenDelEncargo({ item: { encargo_origen: 'tarea' } })).toBe('De una tarea');
+    // Gana el nombre del proceso que trae el entregable sobre el de la configuración del panel.
+    expect(origenDelEncargo({ processName: 'Docentes de TI · 1.0.1', item: { encargo_origen: 'tarea', process_name: 'Actas' } }))
+      .toBe('De una tarea de «Actas»');
   });
 
   it('la de un proceso permanente no tiene carriles', () => {

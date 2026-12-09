@@ -620,45 +620,22 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
   }));
 };
 
-// LAS CONFIGURACIONES PERIODICAS EN LAS QUE LA PERSONA YA TIENE ENTREGABLES, con el predicado de participacion
-// en el entregable. ⚠️ Es MAS ANCHO que el del panel, que ademas exige ver la tarea: por eso el menu
-// filtra el resultado con `getUserAccessibleTasksForDefinition` antes de anunciarlo. «Mis procesos» carga el panel de cada una para armar su tablero, y
-// no puede fiarse sólo del menu: el menu contesta «que procesos alcanzan hoy a tus puestos», y un
-// entregable que ya existe se sigue trabajando aunque la regla no case (medido el 2026-12-04 en la
-// pila D: la persona 3 tenia un entregable de «Informe de Gestion Docente» y el menu no lo listaba).
-export const getUserDefinitionsWithDeliverables = async (pool, userId) => {
-  const [rows] = await pool.query(
-    `SELECT DISTINCT
-       pdv.id AS process_definition_id,
-       p.id AS process_id,
-       p.name AS name,
-       p.slug AS slug
-     FROM task_items ti
-     INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
-     INNER JOIN lineas lin ON lin.id = pdv.linea_id
-     INNER JOIN processes p ON p.id = lin.process_id
-     WHERE pdv.status = 'active'
-       -- SOLO LO PERIODICO (D-48, F36.P3.T3): esta lista alimenta el tablero de «Mis procesos», y
-       -- lo de un proceso permanente (memorandos, sesiones, el encargo libre del Proceso por
-       -- defecto) no va en el: tendra su pagina. Se pregunta al PROCESO, no al modo del vinculo.
-       AND NOT proceso_es_permanente(p.id)
-       AND EXISTS (
-         SELECT 1
-         FROM (${accessSubqueryCorrelated("ti")}) participantes
-         WHERE participantes.person_id = ?
-       )
-     ORDER BY p.name ASC, pdv.id ASC`,
-    [userId]
-  );
-  return rows;
-};
-
-// LO QUE VA A «BANDEJAS» (/home/bandejas, D-55): todos los entregables en los que la persona
-// participa, de configuraciones activas, cada uno con los datos con los que
-// `destinoDelEntregable` decide si es del tablero o de una bandeja, y con si ahora espera por ella.
-// Aqui no se decide nada: ni se filtra por permanente ni por encargo. Mismo predicado de
-// participacion que `getUserDefinitionsWithDeliverables`.
+// TODOS LOS ENTREGABLES EN LOS QUE LA PERSONA PARTICIPA, de configuraciones activas, cada uno con
+// los datos con los que `destinoDelEntregable` decide si es del tablero o de una bandeja (D-55), y
+// con si ahora espera por ella. Aqui no se decide nada: ni se filtra por permanente ni por encargo.
+// De esta sola lectura salen las dos listas del menu: las bandejas y `con_entregables`.
+//
+// El predicado es el de participacion EN EL ENTREGABLE, que es MAS ANCHO que el del panel —este
+// ademas exige ver la tarea—: por eso el menu filtra el resultado con
+// `getUserAccessibleTasksForDefinition` antes de anunciar una configuracion. Y no puede fiarse solo
+// de las reglas: el menu contesta «que procesos alcanzan hoy a tus puestos», y un entregable que ya
+// existe se sigue trabajando aunque la regla no case (medido el 2026-12-04 en la pila D: la persona
+// 3 tenia un entregable de «Informe de Gestion Docente» y el menu no lo listaba).
+//
+// ⚠️ AQUI AL LADO VIVIA `getUserDefinitionsWithDeliverables`, que contestaba «en que configuraciones
+// tiene entregables» con este mismo predicado y un `NOT proceso_es_permanente`. Era la segunda copia
+// del reparto: sacaba lo permanente pero no los encargos de una tarea periodica. Se fue con
+// F36.P3.T3; `con_entregables` sale ahora de estas filas y de `destinoDelEntregable`.
 export const getEntregablesParaBandejas = async (pool, userId) => {
   const [rows] = await pool.query(
     `SELECT
@@ -669,6 +646,7 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
        pdv.id AS process_definition_id,
        p.id AS process_id,
        p.name AS process_name,
+       p.slug AS process_slug,
        proceso_es_permanente(p.id) AS proceso_permanente,
        ${esperaPorLaPersonaSql("ti")} AS espera_por_mi
      FROM task_items ti

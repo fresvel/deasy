@@ -98,7 +98,10 @@ export const entregablesDeLaBandeja = (entregables = [], clave = '') => (clave
 const ORIGEN_LIBRE = 'Encargos libres';
 export const origenDelEncargo = (entregable = {}) => {
   if (entregable.item?.encargo_origen !== 'tarea') return ORIGEN_LIBRE;
-  return entregable.processName ? `De una tarea de «${entregable.processName}»` : 'De una tarea';
+  // El nombre del PROCESO, que es el que lleva la tarjeta; el del panel es el de la configuración
+  // («línea · versión») y sólo queda de respaldo.
+  const proceso = entregable.item?.process_name || entregable.processName;
+  return proceso ? `De una tarea de «${proceso}»` : 'De una tarea';
 };
 
 /**

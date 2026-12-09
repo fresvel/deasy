@@ -17,8 +17,8 @@
 import HttpError from "../../errors/HttpError.js";
 import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
 import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
-import { getUserAccessibleTasksForDefinition, getUserDefinitionsWithDeliverables } from "./UserWorkspaceRepository.js";
-import { buildBandejas } from "./bandejasDeLaPersona.js";
+import { getEntregablesParaBandejas, getUserAccessibleTasksForDefinition } from "./UserWorkspaceRepository.js";
+import { buildBandejas, configuracionesDelTablero, getProcesoDeEncargosId } from "./bandejasDeLaPersona.js";
 
 // -------------------------------------------------------------------------------------------
 // Consultas
@@ -571,15 +571,15 @@ const projectMenu = ({ unitsMap, cargoMapByUnit, groupMap, consolidatedMap }) =>
  * Lanza `HttpError(500)` si falta la relación `org`.
  */
 // Lo que el tablero de «Mis procesos» carga además de lo que dice el menú: los procesos donde ya hay
-// entregables de esta persona (getUserDefinitionsWithDeliverables), quedándose sólo con los que su
-// panel abre. El panel exige una tarea que la persona pueda ver
+// entregables de esta persona que son DEL TABLERO (`configuracionesDelTablero`: ni lo de un proceso
+// permanente ni ningún encargo, D-55), quedándose sólo con los que su panel abre. El panel exige una tarea que la persona pueda ver
 // (`getUserAccessibleTasksForDefinition`), y la participación en un entregable es más ancha: quien
 // recibe un encargo figura en él antes de que quien lo pide lo inicie, pero no tiene turno ni tarea
 // hasta entonces. Sin este filtro el menú anunciaba un proceso que el panel rechazaba con 404 y el
 // tablero se quedaba vacío (medido el 2026-12-04 con docente.ti01 en la pila D). Se reutiliza la
 // función del panel en vez de copiar su predicado.
-const procesosConEntregablesQueSeAbren = async (pool, userId) => {
-  const candidatos = await getUserDefinitionsWithDeliverables(pool, userId);
+const procesosConEntregablesQueSeAbren = async (pool, userId, destino) => {
+  const candidatos = configuracionesDelTablero({ ...destino, personId: userId });
   const abren = await Promise.all(candidatos.map(async (proceso) =>
     (await getUserAccessibleTasksForDefinition(pool, userId, proceso.process_definition_id)).length > 0));
   return candidatos.filter((_, indice) => abren[indice]);
@@ -592,11 +592,17 @@ export const buildUserMenu = async (pool, userId) => {
   // `con_entregables` NO depende de tener puesto (D-44, F36.P4.T3): quien recibe un encargo sin
   // tener cargo figura en el y su panel abre. Hasta entonces la forma corta lo devolvia vacio y el
   // tablero de «Mis procesos» no cargaba nada para esa persona.
-  const conEntregables = await procesosConEntregablesQueSeAbren(pool, userId);
+  // UNA SOLA LECTURA de los entregables de la persona, y un solo reparto (`destinoDelEntregable`):
+  // lo que es del tablero alimenta `con_entregables` y lo demás, las bandejas (D-55, F36.P3.T3).
+  const destino = {
+    entregables: await getEntregablesParaBandejas(pool, userId),
+    procesoDeEncargosId: await getProcesoDeEncargosId(pool),
+  };
+  const conEntregables = await procesosConEntregablesQueSeAbren(pool, userId, destino);
   if (!positions.length) {
     // Tampoco las bandejas dependen de tener puesto: quien recibe un encargo sin cargo lo ve en
     // «Recibidos» de la bandeja «Encargo» (D-55, F36.P3.T7).
-    const bandejas = await buildBandejas(pool, userId, { units: [] });
+    const bandejas = await buildBandejas(pool, userId, { units: [], ...destino });
     return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas };
   }
 
@@ -627,7 +633,7 @@ export const buildUserMenu = async (pool, userId) => {
 
   // «BANDEJAS» (/home/bandejas, D-55): lo que la persona inicia cuando quiere. Sale del mismo menu
   // porque parte de lo que el menu ya sabe —que procesos permanentes alcanzan a sus puestos—.
-  const bandejas = await buildBandejas(pool, userId, { units });
+  const bandejas = await buildBandejas(pool, userId, { units, ...destino });
 
   return { user_id: userId, units, unit_groups: unitGroups, consolidated, con_entregables: conEntregables, bandejas };
 };

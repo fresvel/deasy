@@ -18,7 +18,6 @@ import {
 } from "./relacionDelEntregable.js";
 import {
   getEmisionesPosiblesEnPermanentes,
-  getEntregablesParaBandejas,
   getUserAccessibleTasksForDefinition,
 } from "./UserWorkspaceRepository.js";
 
@@ -110,13 +109,35 @@ export const armarBandejas = ({ entregables = [], procesosDelMenu = [], emisione
 };
 
 /**
- * Las bandejas de la persona, ya armadas. `units` es la proyección del menú (unidad › cargo ›
- * proceso): de ahí salen los permanentes que una línea reparte a sus puestos.
+ * LAS CONFIGURACIONES QUE CARGA EL TABLERO POR SUS ENTREGABLES (`con_entregables`, F36.P3.T3): las
+ * que tienen al menos un entregable de la persona que es DEL TABLERO. Una configuración periódica en
+ * la que sólo tiene un encargo salido de una tarea no entra: ese encargo está en su bandeja. Pura;
+ * que el panel de cada una abra lo comprueba quien llama.
  */
-export const buildBandejas = async (pool, personId, { units = [] } = {}) => {
+export const configuracionesDelTablero = ({ entregables = [], procesoDeEncargosId = null, personId }) => {
+  const porDefinicion = new Map();
+  entregables.forEach((fila) => {
+    if (destinoDelEntregable(fila, personId, { procesoDeEncargosId }).bandeja) return;
+    const id = Number(fila.process_definition_id);
+    if (!porDefinicion.has(id)) {
+      porDefinicion.set(id, {
+        process_definition_id: fila.process_definition_id,
+        process_id: fila.process_id,
+        name: fila.process_name,
+        slug: fila.process_slug,
+      });
+    }
+  });
+  return Array.from(porDefinicion.values());
+};
+
+/**
+ * Las bandejas de la persona, ya armadas. `units` es la proyección del menú (unidad › cargo ›
+ * proceso): de ahí salen los permanentes que una línea reparte a sus puestos. Los entregables y el
+ * proceso de los encargos los lee el menú una vez y los comparte con `con_entregables`.
+ */
+export const buildBandejas = async (pool, personId, { units = [], entregables = [], procesoDeEncargosId = null } = {}) => {
   const procesosDelMenu = units.flatMap((unit) => (unit.cargos || []).flatMap((cargo) => cargo.processes || []));
-  const procesoDeEncargosId = await getProcesoDeEncargosId(pool);
-  const entregables = await getEntregablesParaBandejas(pool, personId);
   const emisiones = procesosDelMenu.some((proceso) => proceso.permanente)
     ? await getEmisionesPosiblesEnPermanentes(pool, personId)
     : [];

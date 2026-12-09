@@ -16,29 +16,8 @@
         <template v-if="showProcessesPanel">
           <!-- SIN CABECERA DE PORTADA (dueño, 2026-12-04): el tablero es una pantalla de trabajo y el
                título ya lo dice la barra superior. Sus dos botones van junto a los filtros. -->
-          <!-- «Por qué te toca», en pestañas: las tres tarjetas de menú quitaban demasiado alto al
-               tablero (dueño, 2026-12-04). La cifra es lo pendiente de cada relación. -->
-          <div class="deasy-inline-tabs" role="tablist" aria-label="Por qué te toca">
-            <button
-              v-for="pestana in pestanasDeRelacion"
-              :key="pestana.clave"
-              type="button"
-              role="tab"
-              class="deasy-inline-tab"
-              :class="relacionElegida === pestana.clave ? 'deasy-inline-tab--active' : ''"
-              :aria-selected="relacionElegida === pestana.clave"
-              :title="pestana.descripcion"
-              @click="elegirRelacion(pestana.clave)"
-            >
-              <component :is="pestana.icono" class="deasy-inline-tab__icon" />
-              {{ pestana.titulo }}
-              <span
-                class="deasy-inline-tab__badge"
-                :class="relacionElegida === pestana.clave ? 'deasy-inline-tab__badge--active' : ''"
-              >{{ pestana.pendientes }}</span>
-            </button>
-          </div>
-
+          <!-- SIN PESTAÑAS DE RELACIÓN NI «NUEVA TAREA» (D-55, F36.P3.T3): el tablero es de lo
+               periódico. Los encargos y lo de un proceso permanente están en «Bandejas», y ahí se crean. -->
           <div class="deasy-filter-shell deasy-filter-shell--fija">
             <div class="deasy-filter-grid">
               <FiltroMultiple
@@ -66,15 +45,11 @@
                   <option v-for="option in taskFilterYears" :key="option" :value="option">{{ option }}</option>
                 </select>
               </label>
-              <!-- Limpiar, junto a los filtros que limpia, y las dos acciones de la página. El recuento
+              <!-- Limpiar, junto a los filtros que limpia, y volver. El recuento
                    «Entregables visibles» salió (dueño, 2026-12-04): ya lo dicen las pestañas y las
                    columnas. -->
               <div class="deasy-filter-actions xl:col-span-2">
                 <AppButton variant="neutral-outline" icon-only @click="limpiarFiltrosDelTablero" title="Limpiar filtros" aria-label="Limpiar filtros"><font-awesome-icon icon="times" /></AppButton>
-                <AppButton variant="primary-outline" @click="openGeneralTaskModal('free')">
-                  <IconPlus class="h-4 w-4" />
-                  <span>Nueva tarea</span>
-                </AppButton>
                 <AppBackButton @click="cerrarMisProcesos" />
               </div>
             </div>
@@ -733,7 +708,7 @@ import {
   accionesDeCrear, armarBandeja, bandejaDeClave, entregablesDeLaBandeja, LADOS, ladoInicial,
   procesosDeLaBandeja, recibidosQueEsperan, tarjetasDeBandejas, tituloDeLaBandeja,
 } from '@/modules/home/composables/bandejas.js';
-import { armarTablero, CARRILES, COLUMNAS, procesosDelTablero, RELACIONES, relacionInicial, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
+import { armarTablero, CARRILES, COLUMNAS, entregablesDelTableroPeriodico, procesosDelTablero, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
 import { useFlowBuilder } from '@/modules/home/composables/useFlowBuilder.js';
@@ -752,7 +727,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInbox, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -772,8 +747,7 @@ const showProcessesPanel = ref(false);
 // alcance de la carga. Queda en `null` y así lo leen useProcessPanels y useGeneralTask.
 const activeConsolidatedUnitTab = ref(null);
 const selectedConsolidatedProcessIds = ref([]);
-// «Mis procesos»: la tarjeta elegida, los dos filtros y los carriles (tableroMisProcesos.js).
-const relacionElegida = ref(null);
+// «Mis procesos»: los dos filtros y los carriles (tableroMisProcesos.js).
 const filtroUnidades = ref([]);
 const filtroCargos = ref([]);
 const carrilesDelTablero = ref('unidad');
@@ -1148,10 +1122,12 @@ const homeUnitCount = computed(() => {
   return unitMap.size;
 });
 
+// «Procesos» de la portada cuenta lo que abre el tablero: sólo lo periódico (D-55, F36.P3.T3). Lo
+// permanente lo marca el menú y está en «Bandejas».
 const homeProcesses = computed(() => {
   const processMap = new Map();
   homeCargos.value.forEach((cargo) => {
-    asHomeArray(cargo?.processes).forEach((process) => {
+    asHomeArray(cargo?.processes).filter((process) => !process?.permanente).forEach((process) => {
       const key = String(process?.process_definition_id || process?.id || process?.name || processMap.size);
       if (!processMap.has(key)) {
         processMap.set(key, {
@@ -1388,11 +1364,6 @@ const abrirMisProcesos = async () => {
   selectedConsolidatedProcessIds.value = consolidatedCargoProcesses.value
     .map((p) => String(p.process_definition_id || p.id));
   await loadSelectedProcessPanels();
-  relacionElegida.value = relacionInicial(
-    route.query.vista,
-    tablero.value.pendientesPorRelacion,
-    (clave) => entregablesDelTablero.value.some((e) => (e.item.relacion || 'obligacion') === clave),
-  );
 };
 
 const cerrarMisProcesos = () => router.push({ name: 'home' });
@@ -1610,22 +1581,13 @@ const mensajeDeBandejaVacia = computed(() => (ladoElegido.value === 'enviado'
   ? 'No has enviado nada por aquí todavía.'
   : 'No has recibido nada por aquí todavía.'));
 
-const tablero = computed(() => armarTablero(entregablesDelTablero.value, {
+// Al tablero sólo va lo periódico: lo que el servidor no mandó a ninguna bandeja (D-55).
+const tablero = computed(() => armarTablero(entregablesDelTableroPeriodico(entregablesDelTablero.value), {
   estadoDe: getDeliverableCardState,
-  relacion: relacionElegida.value || 'obligacion',
   unidades: filtroUnidades.value,
   cargos: filtroCargos.value,
   carriles: carrilesDelTablero.value,
 }));
-
-// Las pestañas llevan icono de trazo, como las de Inicio y Resumen: la lista de tareas para lo que
-// pide el cargo, la bandeja para lo que te llega y el avión de papel para lo que mandaste.
-const ICONOS_DE_RELACION = { obligacion: IconListCheck, encargo_recibido: IconInbox, encargo_enviado: IconSend };
-const pestanasDeRelacion = computed(() => RELACIONES.map((relacion) => ({
-  ...relacion,
-  icono: ICONOS_DE_RELACION[relacion.clave],
-  pendientes: tablero.value.pendientesPorRelacion[relacion.clave] || 0,
-})));
 
 const limpiarFiltrosDelTablero = () => {
   filtroUnidades.value = [];
@@ -1633,21 +1595,11 @@ const limpiarFiltrosDelTablero = () => {
   taskListFilters.value = { ...taskListFilters.value, year: 'all' };
 };
 
-// Cada relación tiene sus unidades y sus cargos: un filtro heredado de otra puede dejar el tablero
-// vacío sin motivo a la vista. Al cambiar de tarjeta, los filtros vuelven a «todas».
-const elegirRelacion = (clave) => {
-  if (relacionElegida.value === clave) return;
-  relacionElegida.value = clave;
-  filtroUnidades.value = [];
-  filtroCargos.value = [];
-};
-
 const mensajeDeTableroVacio = computed(() => {
   if (filtroUnidades.value.length || filtroCargos.value.length || taskListFilters.value.year !== 'all') {
     return 'No hay entregables con estos filtros.';
   }
-  const relacion = RELACIONES.find((r) => r.clave === (relacionElegida.value || 'obligacion'));
-  return `No tienes ${relacion.titulo.toLowerCase()} por ahora.`;
+  return 'No tienes obligaciones por ahora.';
 });
 
 const loadDocumentCenterPage = async () => {

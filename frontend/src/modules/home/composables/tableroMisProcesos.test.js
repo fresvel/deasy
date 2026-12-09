@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { armarTablero, origenDe, procesosDelTablero, relacionDe, relacionInicial, tareasDeLosPaneles } from './tableroMisProcesos.js';
+import { armarTablero, entregablesDelTableroPeriodico, origenDe, procesosDelTablero, tareasDeLosPaneles } from './tableroMisProcesos.js';
 import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
 
 const entregable = (id, item) => ({ key: `t-${id}`, task: { id: 1 }, item: { id, ...item } });
 
 const ti = (id, extra = {}) => entregable(id, {
-  relacion: 'obligacion',
   responsible_unit_id: 8,
   responsible_unit_label: 'Carrera de TI',
   responsible_cargo_name: 'Docente',
@@ -15,11 +14,18 @@ const ti = (id, extra = {}) => entregable(id, {
 
 const estadoDe = (item) => item.estado;
 
-describe('relacionDe y origenDe', () => {
-  it('una relación desconocida o ausente es una obligación', () => {
-    expect(relacionDe({})).toBe('obligacion');
-    expect(relacionDe({ relacion: 'otra' })).toBe('obligacion');
-    expect(relacionDe({ relacion: 'encargo_enviado' })).toBe('encargo_enviado');
+describe('entregablesDelTableroPeriodico y origenDe', () => {
+  // D-55, F36.P3.T3: el tablero es de lo periódico. El destino lo marca el servidor en `bandeja`.
+  it('lo que el servidor mandó a una bandeja no es del tablero: ni lo permanente ni ningún encargo', () => {
+    const todos = [
+      ti(1, { bandeja: null }),
+      ti(2),
+      ti(3, { bandeja: 'encargo', relacion: 'encargo_recibido' }),
+      ti(4, { bandeja: 'encargo', relacion: 'encargo_enviado' }),
+      ti(5, { bandeja: 'proceso-3' }),
+    ];
+    expect(entregablesDelTableroPeriodico(todos).map((e) => e.item.id)).toEqual([1, 2]);
+    expect(entregablesDelTableroPeriodico()).toEqual([]);
   });
 
   it('sin puesto responsable, el origen cae a la unidad de origen y a «Sin cargo»', () => {
@@ -33,17 +39,14 @@ describe('armarTablero', () => {
     ti(1),
     ti(2, { responsible_unit_label: 'Carrera de SI', responsible_unit_id: 9, estado: 'sign' }),
     ti(3, { responsible_cargo_name: 'Coordinador', estado: 'done' }),
-    ti(4, { relacion: 'encargo_recibido', estado: 'start' }),
-    ti(5, { relacion: 'encargo_enviado', estado: 'idle' }),
     ti(6, { estado: 'raro' }),
   ];
 
-  it('cuenta lo pendiente por relación, sin lo terminado', () => {
-    const t = armarTablero(datos, { estadoDe });
-    expect(t.pendientesPorRelacion).toEqual({ obligacion: 3, encargo_recibido: 1, encargo_enviado: 1 });
+  it('ya no reparte por relación: no hay pestañas de encargos ni su cuenta', () => {
+    expect(armarTablero(datos, { estadoDe })).not.toHaveProperty('pendientesPorRelacion');
   });
 
-  it('enseña sólo la relación elegida y reparte por columnas; un estado desconocido va a «En espera»', () => {
+  it('reparte por columnas; un estado desconocido va a «En espera»', () => {
     const t = armarTablero(datos, { estadoDe, carriles: 'ninguno' });
     expect(t.total).toBe(4);
     expect(t.porColumna).toEqual({ start: 0, upload: 1, sign: 1, idle: 1, done: 1 });
@@ -57,7 +60,7 @@ describe('armarTablero', () => {
     expect(armarTablero(datos, { estadoDe, unidades: ['Carrera de SI'], cargos: ['Coordinador'] }).total).toBe(0);
   });
 
-  it('las opciones de filtro salen de la relación elegida, con su cuenta', () => {
+  it('las opciones de filtro salen de lo que hay en el tablero, con su cuenta', () => {
     const t = armarTablero(datos, { estadoDe });
     expect(t.opcionesUnidad).toEqual([
       { valor: 'Carrera de SI', nombre: 'Carrera de SI', total: 1 },
@@ -77,19 +80,6 @@ describe('armarTablero', () => {
     const t = armarTablero([], { estadoDe });
     expect(t.total).toBe(0);
     expect(t.carriles).toEqual([]);
-  });
-});
-
-describe('relacionInicial', () => {
-  it('gana la pedida por la URL si existe', () => {
-    expect(relacionInicial('encargo_enviado', { obligacion: 4 })).toBe('encargo_enviado');
-  });
-  it('si no, la primera con pendientes', () => {
-    expect(relacionInicial(undefined, { obligacion: 0, encargo_recibido: 2 })).toBe('encargo_recibido');
-  });
-  it('si nada pide nada, la primera con entregables; y si no hay ninguno, obligaciones', () => {
-    expect(relacionInicial('', { obligacion: 0 }, (c) => c === 'encargo_enviado')).toBe('encargo_enviado');
-    expect(relacionInicial('', {})).toBe('obligacion');
   });
 });
 

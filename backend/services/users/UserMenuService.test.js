@@ -12,14 +12,20 @@ const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [],
     // (dos consultas de GeneralTaskService), los entregables de la persona y lo que puede emitir.
     if (sql.includes("WHERE p.slug = ? AND pdv.status = 'active'")) return [general];
     if (sql.includes("SELECT lin.process_id")) return [general.map((fila) => ({ process_id: fila.process_id }))];
-    if (sql.includes("AS espera_por_mi")) return [paraBandejas];
+    // `conEntregables` son las configuraciones periódicas donde la persona tiene una obligación: se
+    // dan como una fila de entregable de recorrido fijo creado por el lanzamiento, que es del tablero.
+    if (sql.includes("AS espera_por_mi")) {
+      return [[...paraBandejas, ...conEntregables.map((c, indice) => ({
+        id: 9000 + indice, process_id: c.process_id, process_definition_id: c.process_definition_id,
+        process_name: c.name, process_slug: c.slug, proceso_permanente: false,
+        recorrido: "fijo", origin_kind: "process_defined", created_by_person_id: null, espera_por_mi: false,
+      }))]];
+    }
     if (sql.includes("AS source_task_id")) return [emisiones];
     // Las tareas que el panel deja ver, la misma consulta que usa el panel.
     if (sql.includes("INNER JOIN terms trm")) return [tareasVisibles];
     if (sql.includes("relation_unit_types WHERE code = 'org'")) return [org];
     if (sql.includes("operational.source_unit_type_id")) return [operational];
-    // La de «Mis procesos» también une process_definition_versions: se reconoce antes que las reglas.
-    if (sql.includes("participantes.person_id")) return [conEntregables];
     if (sql.includes("FROM position_assignments pa")) return [positions];
     if (sql.includes("FROM unit_relations ur")) return [orgTree];
     if (sql.includes("INNER JOIN process_definition_versions pdv")) return [rules];
@@ -267,7 +273,7 @@ test("con_entregables: los procesos donde ya hay entregables, aunque la regla no
 
 test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún no iniciado", async () => {
   // Quien recibe un encargo figura en él antes de tener turno; el panel le contesta 404.
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default" }];
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ positions: [position()], conEntregables, tareasVisibles: [] }), 7);
   assert.deepEqual(menu.con_entregables, []);
 });
@@ -275,13 +281,13 @@ test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún 
 // D-44 (F36.P4.T3): quien recibe un encargo sin tener cargo lo trabaja. Hasta entonces este caso
 // afirmaba lo contrario («el panel exige un puesto») y el tablero no le cargaba nada.
 test("con_entregables llega también a quien no tiene puesto vigente, si su panel abre", async () => {
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default" }];
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ conEntregables }), 7);
   assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables, bandejas: [] });
 });
 
 test("sin puesto y sin una tarea que ver, con_entregables sigue vacío", async () => {
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default" }];
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ conEntregables, tareasVisibles: [] }), 7);
   assert.deepEqual(menu.con_entregables, []);
 });
@@ -343,4 +349,26 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
     definiciones: [{ process_definition_id: 700, nombre: "El que aloja los encargos" }],
     recibidos_pendientes: 1, crear: [],
   }]);
+});
+
+// F36.P3.T3 (D-55): el tablero es sólo de lo periódico. `con_entregables` sale del mismo reparto que
+// las bandejas, así que ni lo permanente ni un encargo salido de una tarea periódica lo alimentan.
+test("con_entregables no lleva al tablero una configuración donde la persona sólo tiene un encargo", async () => {
+  const fila = (over) => ({
+    id: 1, process_id: 2, process_definition_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false,
+    recorrido: "libre", origin_kind: "user_added", created_by_person_id: 24, espera_por_mi: true, ...over,
+  });
+  const menu = await buildUserMenu(
+    makePool({
+      general: [{ id: 10, process_id: 1 }],
+      paraBandejas: [
+        fila({ id: 1 }),
+        fila({ id: 2, process_id: 3, process_definition_id: 30, process_name: "Memorando", process_slug: "memorando", proceso_permanente: true }),
+        fila({ id: 3, process_id: 4, process_definition_id: 40, process_name: "Actas", process_slug: "actas", recorrido: "fijo", origin_kind: "process_defined", created_by_person_id: null }),
+      ],
+    }),
+    7
+  );
+  assert.deepEqual(menu.con_entregables, [{ process_definition_id: 40, process_id: 4, name: "Actas", slug: "actas" }]);
+  assert.deepEqual(menu.bandejas.map((b) => [b.clave, b.recibidos_pendientes]), [["encargo", 1], ["proceso-3", 1]]);
 });
