@@ -10,7 +10,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { findDeliverableTemplateForUser } from "./UserWorkspaceRepository.js";
+import { findDeliverableTemplateForUser, getTaskItemsForTaskIds } from "./UserWorkspaceRepository.js";
 
 const conexionFalsa = (respuesta = [[]]) => {
   const llamadas = [];
@@ -74,4 +74,38 @@ test("findDeliverableTemplateForUser pasa los parámetros en el orden exacto", a
   const c = conexionFalsa([[]]);
   await findDeliverableTemplateForUser(c, { taskItemId: 9, definitionId: 4, personId: 7 });
   assert.deepEqual(c.llamadas[0].params, [9, 4, 9, 7]);
+});
+
+// D-55 (F36.P3.T5): cada entregable del panel sale marcado con su destino. La decisión es de
+// `destinoDelEntregable` y tiene sus pruebas; aquí se fija que la consulta le da los datos, que la
+// decisión viaja y que los dos datos del proceso con los que se toma NO salen al cliente.
+test("getTaskItemsForTaskIds marca cada entregable con su bandeja, su lado y si espera por la persona", async () => {
+  const fila = (over) => ({
+    id: 1, task_id: 5, origin_kind: "user_added", recorrido: "libre", created_by_person_id: 24,
+    available_formats: null, process_id: 1, proceso_permanente: true, espera_por_mi: 1, ...over,
+  });
+  const c = conexionFalsa([[
+    fila({ id: 1 }),
+    fila({ id: 2, process_id: 2, proceso_permanente: false, created_by_person_id: 7, espera_por_mi: 0 }),
+    fila({ id: 3, process_id: 2, proceso_permanente: false, origin_kind: "process_defined", recorrido: "fijo", espera_por_mi: false }),
+  ]]);
+  const items = await getTaskItemsForTaskIds(c, [5], 7, { procesoDeEncargosId: 1 });
+  assert.deepEqual(
+    items.map((i) => [i.id, i.bandeja, i.lado, i.encargo_origen, i.espera_por_mi]),
+    [
+      [1, "encargo", "recibido", "libre", true],
+      [2, "encargo", "enviado", "tarea", false],
+      [3, null, null, null, false],
+    ]
+  );
+  assert.ok(!("proceso_permanente" in items[0]) && !("process_id" in items[0]), "los datos del proceso no salen al cliente");
+  // La persona va dos veces: «espera por mí» en el SELECT, antes de las tareas, y la participación.
+  assert.deepEqual(c.llamadas[0].params, [7, 5, 7]);
+  assert.match(c.llamadas[0].sql, /AS espera_por_mi/);
+});
+
+test("getTaskItemsForTaskIds sin tareas no consulta nada", async () => {
+  const c = conexionFalsa([[]]);
+  assert.deepEqual(await getTaskItemsForTaskIds(c, [], 7), []);
+  assert.equal(c.llamadas.length, 0);
 });

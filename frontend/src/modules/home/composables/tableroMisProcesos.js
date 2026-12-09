@@ -99,6 +99,36 @@ const opcionesDe = (entregables, clave) => {
   return Array.from(vistas, ([nombre, total]) => ({ valor: nombre, nombre, total })).sort(ordenarPorNombre);
 };
 
+/* LA COLUMNA DE UN ENTREGABLE: lo que toca hacer, que sale de `getDeliverableCardState`. */
+export const columnaDe = (item, estadoDe) => {
+  const estado = estadoDe(item);
+  return CLAVES_DE_COLUMNA.has(estado) ? estado : 'idle';
+};
+
+/* COLUMNAS Y CARRILES de una lista de entregables ya anotados con su `columna`. Es lo que pinta
+   `TableroDeEntregables`, y lo comparten el tablero de «Mis procesos» y las bandejas (bandejas.js):
+   dos pantallas, una sola forma de repartir. `nombreDelCarril` dice en qué fila va cada uno; si
+   devuelve vacío, no hay carriles. */
+export const repartirEnColumnas = (anotados = [], nombreDelCarril = () => '') => {
+  const porColumna = Object.fromEntries(COLUMNAS.map((c) => [c.clave, 0]));
+  anotados.forEach((e) => { porColumna[e.columna] += 1; });
+
+  const carrilesMap = new Map();
+  anotados.forEach((e) => {
+    const nombre = nombreDelCarril(e);
+    if (!carrilesMap.has(nombre)) carrilesMap.set(nombre, []);
+    carrilesMap.get(nombre).push(e);
+  });
+  const carriles = Array.from(carrilesMap, ([nombre, items]) => ({
+    clave: nombre || 'todo',
+    nombre,
+    total: items.length,
+    columnas: COLUMNAS.map((c) => ({ ...c, items: items.filter((e) => e.columna === c.clave) })),
+  })).sort(ordenarPorNombre);
+
+  return { porColumna, total: anotados.length, carriles };
+};
+
 /**
  * @param {Array<{key, item, task}>} entregables  los del panel, ya aplanados
  * @param {object} opciones
@@ -116,11 +146,10 @@ export const armarTablero = (entregables = [], {
   carriles = 'unidad',
 } = {}) => {
   const anotados = entregables.map((entregable) => {
-    const estado = estadoDe(entregable.item);
     return {
       ...entregable,
       relacion: relacionDe(entregable.item),
-      columna: CLAVES_DE_COLUMNA.has(estado) ? estado : 'idle',
+      columna: columnaDe(entregable.item, estadoDe),
       origen: origenDe(entregable.item),
     };
   });
@@ -140,34 +169,17 @@ export const armarTablero = (entregables = [], {
     && (!cargos.length || cargos.includes(e.origen.cargo))
   );
 
-  const porColumna = Object.fromEntries(COLUMNAS.map((c) => [c.clave, 0]));
-  visibles.forEach((e) => { porColumna[e.columna] += 1; });
-
   const nombreDelCarril = (e) => {
     if (carriles === 'unidad') return e.origen.unidad;
     if (carriles === 'cargo') return e.origen.cargo;
     return '';
   };
-  const carrilesMap = new Map();
-  visibles.forEach((e) => {
-    const nombre = nombreDelCarril(e);
-    if (!carrilesMap.has(nombre)) carrilesMap.set(nombre, []);
-    carrilesMap.get(nombre).push(e);
-  });
-  const listaDeCarriles = Array.from(carrilesMap, ([nombre, items]) => ({
-    clave: nombre || 'todo',
-    nombre,
-    total: items.length,
-    columnas: COLUMNAS.map((c) => ({ ...c, items: items.filter((e) => e.columna === c.clave) })),
-  })).sort(ordenarPorNombre);
 
   return {
     pendientesPorRelacion,
     opcionesUnidad,
     opcionesCargo,
-    porColumna,
-    total: visibles.length,
-    carriles: listaDeCarriles,
+    ...repartirEnColumnas(visibles, nombreDelCarril),
   };
 };
 

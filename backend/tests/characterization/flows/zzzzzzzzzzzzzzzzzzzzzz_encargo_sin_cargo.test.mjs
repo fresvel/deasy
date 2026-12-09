@@ -101,6 +101,16 @@ test("sin cargo · el menú responde sin unidades y no lleva el encargo libre al
     !(res.body?.con_entregables || []).some((p) => Number(p.process_definition_id) === estado.definitionId),
     "🔴 lo de un proceso permanente volvió al tablero de «Mis procesos»"
   );
+  // Y lo ve en «Bandejas» (D-55, F36.P3.T7): la bandeja «Encargo» carga la configuración del
+  // encargo y cuenta lo recibido que espera por él, aunque no tenga puesto.
+  const deEncargos = (res.body?.bandejas || []).find((bandeja) => bandeja.encargo);
+  assert.ok(deEncargos, "🔴 quien no tiene cargo se quedó sin la bandeja «Encargo»");
+  assert.equal(deEncargos.clave, "encargo");
+  assert.ok(
+    deEncargos.definiciones.some((d) => Number(d.process_definition_id) === estado.definitionId),
+    "🔴 la bandeja «Encargo» no carga la configuración del encargo: no se verá en «Recibidos»"
+  );
+  assert.ok(deEncargos.recibidos_pendientes >= 1, "el encargo recién recibido espera por él y la tarjeta debe decirlo");
 });
 
 test("sin cargo · el panel abre y trae el encargo como recibido, sin permiso de lanzar", async () => {
@@ -112,6 +122,11 @@ test("sin cargo · el panel abre y trae el encargo como recibido, sin permiso de
   const mio = itemsDelPanel(res.body).find((item) => Number(item.id) === estado.itemId);
   assert.ok(mio, "el encargo no está en el panel de quien lo recibe");
   assert.equal(mio.relacion, "encargo_recibido");
+  // El destino lo marca el servidor: bandeja «Encargo», del lado de lo recibido, libre y esperándole.
+  assert.deepEqual(
+    [mio.bandeja, mio.lado, mio.encargo_origen, mio.espera_por_mi],
+    ["encargo", "recibido", "libre", true]
+  );
   assert.equal(res.body?.permissions?.can_launch_manual, false, "sin puesto no se lanza un proceso");
   const paso = (mio.workflow?.pasos_entrega || []).find((p) => Number(p.assigned_person_id) === GESTOR);
   estado.turnoId = Number(paso?.turno_id);

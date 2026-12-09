@@ -113,10 +113,31 @@
             :cargando="menuLoading"
             :desconocida="bandejaDesconocida"
             :mensaje="processActionMessage"
+            :lados="pestanasDeLaBandeja"
+            :lado="ladoElegido"
             @abrir="abrirBandeja"
             @crear="crearEnLaBandeja"
+            @lado="elegirLado"
             @volver="volverDeLaBandeja"
-          />
+          >
+            <!-- LA BANDEJA: los entregables del lado elegido, cada uno en la columna de su estado.
+                 Es el tablero de «Mis procesos» con otra lista: mismas tarjetas, mismo detalle. -->
+            <section v-if="processPanelLoading" class="bg-blue-light-50 border border-blue-light-100 text-info rounded-2xl p-5 font-semibold text-sm animate-pulse">
+              Cargando la bandeja...
+            </section>
+            <AppAlert v-else-if="processPanelError">
+              {{ processPanelError }}
+            </AppAlert>
+            <AppEmpty v-else-if="!bandejaArmada.total" class="deasy-empty--lg" :title="mensajeDeBandejaVacia" />
+            <TableroDeEntregables
+              v-else
+              :columnas="COLUMNAS"
+              :carriles="bandejaArmada.carriles"
+              :por-columna="bandejaArmada.porColumna"
+              v-bind="deliverableGridProps"
+              v-on="deliverableGridListeners"
+            />
+          </BandejasPanel>
         </template>
 
         <template v-else>
@@ -708,7 +729,10 @@ import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables.vue';
 import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
 import BandejasPanel from '@/modules/home/components/BandejasPanel.vue';
-import { accionesDeCrear, bandejaDeClave, tarjetasDeBandejas, tituloDeLaBandeja } from '@/modules/home/composables/bandejas.js';
+import {
+  accionesDeCrear, armarBandeja, bandejaDeClave, entregablesDeLaBandeja, LADOS, ladoInicial,
+  procesosDeLaBandeja, recibidosQueEsperan, tarjetasDeBandejas, tituloDeLaBandeja,
+} from '@/modules/home/composables/bandejas.js';
 import { armarTablero, CARRILES, COLUMNAS, procesosDelTablero, RELACIONES, relacionInicial, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
@@ -759,6 +783,7 @@ const procesosConEntregables = ref([]);
 // ve la página de tarjetas o una bandeja; el cliente no deduce nada (bandejas.js).
 const bandejasDelMenu = ref([]);
 const showBandejas = computed(() => route.name === 'home-bandejas');
+const hayPanelesAbiertos = computed(() => showProcessesPanel.value || Boolean(bandejaAbierta.value));
 const claveDeBandejaPedida = computed(() => (showBandejas.value ? String(route.params.bandeja || '') : ''));
 const bandejaAbierta = computed(() => bandejaDeClave(bandejasDelMenu.value, claveDeBandejaPedida.value));
 const bandejaDesconocida = computed(() => Boolean(claveDeBandejaPedida.value) && !menuLoading.value && !bandejaAbierta.value);
@@ -766,6 +791,9 @@ const tarjetasDeLasBandejas = computed(() => tarjetasDeBandejas(bandejasDelMenu.
 const accionesDeLaBandeja = computed(() => accionesDeCrear(bandejaAbierta.value));
 const abrirBandeja = (clave) => router.push({ name: 'home-bandejas', params: { bandeja: clave } });
 const volverDeLaBandeja = () => router.push({ name: 'home-bandejas' });
+// «Recibidos» o «Enviados»: el lado de la bandeja que se está viendo (F36.P3.T5).
+const ladoElegido = ref('recibido');
+const elegirLado = (clave) => { ladoElegido.value = clave; };
 
 const menuLoading = ref(false);
 const menuError = ref('');
@@ -1101,10 +1129,13 @@ const unitsPanelData = computed(() => {
 // ya tienen entregables suyos aunque el menú no los liste (`con_entregables`), sin los permanentes
 // (procesosDelTablero). Se cargan todos de una vez; el filtro de unidad y el de cargo actúan después,
 // sobre los entregables. El nombre se conserva porque useProcessPanels lo lee para cargar y refrescar.
-const consolidatedCargoProcesses = computed(() => procesosDelTablero(
-  unitsPanelData.value.flatMap((unit) => unit.processes),
-  procesosConEntregables.value,
-));
+// En «Bandejas» lo que se carga son las configuraciones de la bandeja abierta, que dice el servidor.
+const consolidatedCargoProcesses = computed(() => (showBandejas.value
+  ? procesosDeLaBandeja(bandejaAbierta.value)
+  : procesosDelTablero(
+    unitsPanelData.value.flatMap((unit) => unit.processes),
+    procesosConEntregables.value,
+  )));
 
 const homeUnitCount = computed(() => {
   const unitMap = new Map();
@@ -1232,6 +1263,7 @@ const homeStats = computed(() => [
 // completar el dossier—, cada cosa con su acción directa. «Continuar proceso» abría la vista de un
 // solo proceso y se retiró con ella (F25.P10.T17, D-51). «Centro documental»
 // estaba aquí sin ser un pendiente: repetía la entrada del aside y se retiró.
+const recibidosEnBandejas = computed(() => recibidosQueEsperan(bandejasDelMenu.value));
 const homeActions = computed(() => {
   const actions = [];
   if (homeSignatureCount.value) {
@@ -1252,6 +1284,18 @@ const homeActions = computed(() => {
       description: `${homePendingFillCount.value} entregable(s) requieren completar informacion.`,
       ilustracion: 'tareas',
       badge: String(homePendingFillCount.value)
+    });
+  }
+  // LO RECIBIDO EN LAS BANDEJAS que espera por la persona (F36.P3.T7): un encargo, o lo de un
+  // proceso permanente. La cifra la da el servidor, la misma de las tarjetas de «Bandejas».
+  if (recibidosEnBandejas.value) {
+    actions.push({
+      key: 'bandejas',
+      action: 'bandejas',
+      title: 'Recibidos en bandejas',
+      description: `${recibidosEnBandejas.value} recibido(s) en tus bandejas esperan por ti.`,
+      ilustracion: 'bandejas',
+      badge: String(recibidosEnBandejas.value)
     });
   }
   if (homeDossierCompletion.value < 100) {
@@ -1376,6 +1420,10 @@ const abrirSeccionPedida = () => {
     abrirMisProcesos();
     return;
   }
+  if (showBandejas.value) {
+    cargarBandeja();
+    return;
+  }
   const seccion = route.query.section;
   if (typeof seccion === 'string' && seccion) openWorkspaceSection(seccion);
 };
@@ -1396,6 +1444,7 @@ const {
   selectedProcessKey,
   selectedProcessPanel,
   selectedProcessPanels,
+  loadProcessPanelsForProcesses,
   loadSelectedProcessPanels,
   refreshActiveProcessPanel,
   resetProcessPanelState,
@@ -1407,8 +1456,30 @@ const {
   processPanelService,
   resetTaskListFilters,
   selectedConsolidatedProcessIds,
-  showProcessesPanel,
+  // Hay paneles abiertos en el tablero y en una bandeja: los dos se refrescan tras una acción.
+  showProcessesPanel: hayPanelesAbiertos,
 });
+
+// ABRIR UNA BANDEJA: carga los paneles de sus configuraciones, como el tablero carga los suyos, y
+// elige el lado. Se llama al montar (la bandeja va en la ruta) y después de crear algo en ella: lo
+// recién creado puede ser de una configuración que la bandeja aún no cargaba.
+const cargarBandeja = async ({ conservarLado = false } = {}) => {
+  if (!bandejaAbierta.value) return;
+  if (!conservarLado) resetProcessPanelState();
+  selectedConsolidatedProcessIds.value = consolidatedCargoProcesses.value.map((p) => String(p.process_definition_id));
+  await loadProcessPanelsForProcesses(consolidatedCargoProcesses.value, { resetFilters: !conservarLado });
+  if (!conservarLado) ladoElegido.value = ladoInicial(route.query.lado, bandejaArmada.value.totales);
+};
+// Lo que se refresca tras crear: en una bandeja, la bandeja entera, y se pasa a «Enviados», que es
+// donde está lo recién creado; en el tablero, sus paneles.
+const refrescarLoAbierto = async () => {
+  if (!bandejaAbierta.value) {
+    await refreshActiveProcessPanel();
+    return;
+  }
+  await cargarBandeja({ conservarLado: true });
+  ladoElegido.value = 'enviado';
+};
 
 const {
   canApproveFillRequestForPayload,
@@ -1528,6 +1599,17 @@ const entregablesDelTablero = computed(() =>
   )
 );
 
+// LA BANDEJA ABIERTA: de los entregables cargados, los que el servidor marcó para ella, repartidos
+// por lado y por estado. La de «Encargo» lleva el origen a la vista, en carriles (bandejas.js).
+const bandejaArmada = computed(() => armarBandeja(
+  entregablesDeLaBandeja(entregablesDelTablero.value, bandejaAbierta.value?.clave || ''),
+  { estadoDe: getDeliverableCardState, lado: ladoElegido.value, porOrigen: Boolean(bandejaAbierta.value?.encargo) },
+));
+const pestanasDeLaBandeja = computed(() => LADOS.map((lado) => ({ ...lado, cifra: bandejaArmada.value.cifras[lado.clave] || 0 })));
+const mensajeDeBandejaVacia = computed(() => (ladoElegido.value === 'enviado'
+  ? 'No has enviado nada por aquí todavía.'
+  : 'No has recibido nada por aquí todavía.'));
+
 const tablero = computed(() => armarTablero(entregablesDelTablero.value, {
   estadoDe: getDeliverableCardState,
   relacion: relacionElegida.value || 'obligacion',
@@ -1636,6 +1718,12 @@ const runHomeAction = async (target) => {
   }
   if (action === 'templates') {
     await router.push({ name: 'home-templates' });
+    return;
+  }
+  if (action === 'bandejas') {
+    // Con una sola bandeja con algo pendiente se abre ésa; con varias, la página de tarjetas.
+    const conPendientes = bandejasDelMenu.value.filter((bandeja) => Number(bandeja.recibidos_pendientes || 0) > 0);
+    await router.push({ name: 'home-bandejas', params: conPendientes.length === 1 ? { bandeja: conPendientes[0].clave } : {} });
   }
 };
 
@@ -1792,7 +1880,7 @@ const {
   activeConsolidatedUnitTab,
   loadUserMenu,
   setProcessActionInfo,
-  refreshActiveProcessPanel,
+  refreshActiveProcessPanel: refrescarLoAbierto,
   clearRecipientSearch,
   resetFlowBuilder,
   flowEntrega,

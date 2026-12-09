@@ -163,6 +163,37 @@ Pulsar una tarjeta abre su bandeja, `/home/bandejas/<clave>`, que tiene arriba s
 cada cosa que se puede emitir en un proceso permanente. Las dos abren el modal de alta que ya
 existía (`GeneralTaskModal`, `useGeneralTask`).
 
+### La bandeja de cada tarjeta
+
+`/home/bandejas/<clave>` enseña dos pestañas, **«Recibidos»** y **«Enviados»**, y debajo el mismo
+tablero de columnas por estado que «Mis procesos» (`TableroDeEntregables`, con la `DeliverableCard`
+de siempre y su detalle): cada entregable está en la columna de lo que toca hacer.
+
+A qué bandeja va cada entregable lo decide el servidor en un solo sitio, `destinoDelEntregable`
+(`services/users/relacionDelEntregable.js`), y el panel lo escribe en cada entregable:
+
+| Clave del entregable | Qué dice |
+|---|---|
+| `bandeja` | `encargo`, `proceso-<id>`, o `null` si es del tablero |
+| `lado` | `enviado` si lo creó la persona, `recibido` si lo creó otra |
+| `encargo_origen` | En la bandeja «Encargo»: `libre`, o `tarea` si salió de una tarea de otro proceso |
+| `espera_por_mi` | Si ahora le toca a la persona |
+
+La regla no nombra ningún proceso (D-55): lo que pertenece a un proceso permanente va a la bandeja
+de ese proceso; todo encargo —recorrido `libre` creado a mano por una persona— va a «Encargo», sea
+el libre o el que cuelga de una tarea de un proceso periódico; el resto es del tablero. Un memorando
+también es libre y creado a mano, y no es un encargo: lo permanente se mira antes que la forma.
+
+- La bandeja «Encargo» lleva **el origen a la vista**, en carriles: «Encargos libres» y «De una
+  tarea de «…»», con el nombre del proceso de esa tarea. La de un proceso permanente no tiene carriles.
+- La cifra de «Recibidos» es lo que espera por la persona, la misma de la tarjeta; la de «Enviados»,
+  lo que sigue en curso. Se abre en «Recibidos», salvo que sólo haya enviados; `?lado=enviado` lo fija.
+- Tras crear algo, la bandeja se recarga y pasa a «Enviados».
+- Quien recibe un encargo sin tener cargo (D-44) lo ve aquí, en «Recibidos» de «Encargo».
+- La portada de `/home` avisa de lo recibido: la tarjeta «Recibidos en bandejas» de «Acciones
+  pendientes», con la suma de `recibidos_pendientes`. Con una sola bandeja con algo pendiente abre
+  ésa; con varias, la página de tarjetas.
+
 ## La capa HTTP
 
 `src/core/services/httpClient.js` es una instancia *propia* de axios (no el singleton global; el comentario del fichero lo documenta como corrección de un bug de orden de imports) con **un solo interceptor de request**, que anade `Authorization: Bearer <localStorage.token>` si no viene ya puesta.

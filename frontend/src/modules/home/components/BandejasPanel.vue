@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { IconInbox, IconPlus } from '@tabler/icons-vue';
+import { IconInbox, IconPlus, IconSend } from '@tabler/icons-vue';
 import AppAlert from '@/shared/components/feedback/AppAlert.vue';
 import AppBackButton from '@/shared/components/buttons/AppBackButton.vue';
 import AppButton from '@/shared/components/buttons/AppButton.vue';
@@ -13,7 +13,8 @@ import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
  *
  * Sin bandeja elegida pinta las tarjetas de menú, como las de Inicio: «Encargo» y una por cada
  * proceso permanente, con la cifra de lo recibido que espera por la persona. Con una elegida pinta
- * su barra —crear y volver— y, debajo, lo que el padre ponga en el slot.
+ * sus dos pestañas —«Recibidos» y «Enviados»—, su barra —crear y volver— y, debajo, lo que el padre
+ * ponga en el slot: el tablero con los entregables de ese lado, cada uno en la columna de su estado.
  *
  * Es presentacional: qué bandejas hay y qué se puede crear en cada una lo dice el servidor
  * (bandejas.js), y los modales de crear y del entregable viven en HomeView.
@@ -25,6 +26,9 @@ const props = defineProps({
   tarjetas: { type: Array, default: () => [] },
   // La bandeja abierta, o null en la página de tarjetas.
   bandeja: { type: Object, default: null },
+  // [{ clave, titulo, descripcion, cifra }] — «Recibidos» y «Enviados», con la cifra de cada uno.
+  lados: { type: Array, default: () => [] },
+  lado: { type: String, default: '' },
   // [{ clave, rotulo, modo, contexto }]
   acciones: { type: Array, default: () => [] },
   cargando: { type: Boolean, default: false },
@@ -34,7 +38,11 @@ const props = defineProps({
   mensaje: { type: Object, default: null },
 });
 
-defineEmits(['abrir', 'crear', 'volver']);
+defineEmits(['abrir', 'crear', 'lado', 'volver']);
+
+// Icono de trazo, como las pestañas del tablero: la bandeja para lo que llega y el avión de papel
+// para lo que se mandó.
+const ICONOS_DE_LADO = { recibido: IconInbox, enviado: IconSend };
 
 const secciones = computed(() => [
   { key: 'bandejas', titulo: 'Bandejas', icono: IconInbox, items: props.tarjetas },
@@ -43,6 +51,26 @@ const secciones = computed(() => [
 
 <template>
   <template v-if="bandeja">
+    <div class="deasy-inline-tabs" role="tablist" aria-label="Recibidos o enviados">
+      <button
+        v-for="pestana in lados"
+        :key="pestana.clave"
+        type="button"
+        role="tab"
+        class="deasy-inline-tab"
+        :class="lado === pestana.clave ? 'deasy-inline-tab--active' : ''"
+        :aria-selected="lado === pestana.clave"
+        :title="pestana.descripcion"
+        @click="$emit('lado', pestana.clave)"
+      >
+        <component :is="ICONOS_DE_LADO[pestana.clave]" class="deasy-inline-tab__icon" />
+        {{ pestana.titulo }}
+        <span
+          class="deasy-inline-tab__badge"
+          :class="lado === pestana.clave ? 'deasy-inline-tab__badge--active' : ''"
+        >{{ pestana.cifra }}</span>
+      </button>
+    </div>
     <div class="deasy-filter-shell deasy-filter-shell--fija">
       <div class="deasy-filter-actions">
         <AppButton

@@ -8,6 +8,8 @@
  * (`bandejas`, backend/services/users/UserMenuService.js). El cliente no conoce el nombre ni el slug
  * de ningún proceso: la bandeja de los encargos llega marcada con `encargo`. */
 
+import { columnaDe, repartirEnColumnas } from './tableroMisProcesos.js';
+
 /* La imagen de cada tarjeta: la de los encargos y la de un proceso (claves de `ilustraciones/index.js`). */
 const ILUSTRACION_DE_ENCARGO = 'encargo';
 const ILUSTRACION_DE_PROCESO = 'procesos';
@@ -70,4 +72,64 @@ export const accionesDeCrear = (bandeja) => {
       templateName: opcion.nombre,
     },
   }));
+};
+
+/* ── LA BANDEJA DE UNA TARJETA (F36.P3.T5) ────────────────────────────────────────────────────────
+ *
+ * Cada entregable del panel llega marcado por el servidor (`relacionDelEntregable.js`,
+ * `destinoDelEntregable`): `bandeja` (a cuál va, o null si es del tablero), `lado` (`enviado` si lo
+ * creó la persona, `recibido` si lo creó otra), `encargo_origen` (`libre` o `tarea`) y
+ * `espera_por_mi`. Aquí sólo se filtra y se reparte con eso. */
+
+export const LADOS = Object.freeze([
+  { clave: 'recibido', titulo: 'Recibidos', descripcion: 'Lo que otra persona te envió. La cifra es lo que ahora espera por ti.' },
+  { clave: 'enviado', titulo: 'Enviados', descripcion: 'Lo que tú enviaste, y cómo va. La cifra es lo que sigue en curso.' },
+]);
+
+const LADO_POR_DEFECTO = 'recibido';
+const esLado = (clave) => LADOS.some((lado) => lado.clave === clave);
+
+export const entregablesDeLaBandeja = (entregables = [], clave = '') => (clave
+  ? entregables.filter((entregable) => String(entregable.item?.bandeja || '') === String(clave))
+  : []);
+
+/* De dónde sale un encargo, que es el carril de la bandeja «Encargo»: libre, o de una tarea de otro
+   proceso, con su nombre. La bandeja de un proceso permanente no tiene carriles: todo es de él. */
+const ORIGEN_LIBRE = 'Encargos libres';
+export const origenDelEncargo = (entregable = {}) => {
+  if (entregable.item?.encargo_origen !== 'tarea') return ORIGEN_LIBRE;
+  return entregable.processName ? `De una tarea de «${entregable.processName}»` : 'De una tarea';
+};
+
+/**
+ * @param {Array<{key, item, task, processName}>} entregables  los de la bandeja
+ * @param {object} opciones
+ * @param {(item) => string} opciones.estadoDe   getDeliverableCardState
+ * @param {string} opciones.lado                 'recibido' | 'enviado'
+ * @param {boolean} opciones.porOrigen           carriles por origen (la bandeja «Encargo»)
+ */
+export const armarBandeja = (entregables = [], { estadoDe, lado = LADO_POR_DEFECTO, porOrigen = false } = {}) => {
+  const anotados = entregables.map((entregable) => ({
+    ...entregable,
+    lado: esLado(entregable.item?.lado) ? entregable.item.lado : LADO_POR_DEFECTO,
+    columna: columnaDe(entregable.item, estadoDe),
+  }));
+  const deLado = (clave) => anotados.filter((e) => e.lado === clave);
+  return {
+    // Lo recibido cuenta lo que espera por la persona (la cifra de la tarjeta); lo enviado, lo que
+    // sigue en curso: de lo enviado casi nada espera por quien lo envió.
+    cifras: {
+      recibido: deLado('recibido').filter((e) => e.item.espera_por_mi).length,
+      enviado: deLado('enviado').filter((e) => e.columna !== 'done').length,
+    },
+    totales: { recibido: deLado('recibido').length, enviado: deLado('enviado').length },
+    ...repartirEnColumnas(deLado(lado), porOrigen ? origenDelEncargo : () => ''),
+  };
+};
+
+/* El lado con el que se abre: el pedido por la URL si existe; si no, «Recibidos» cuando hay algo
+   recibido o nada enviado, y «Enviados» cuando sólo hay enviados. */
+export const ladoInicial = (pedido, totales = {}) => {
+  if (esLado(pedido)) return pedido;
+  return !totales.recibido && totales.enviado ? 'enviado' : LADO_POR_DEFECTO;
 };

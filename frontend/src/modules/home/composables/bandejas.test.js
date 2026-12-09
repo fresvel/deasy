@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  armarBandeja,
+  entregablesDeLaBandeja,
+  ladoInicial,
+  origenDelEncargo,
   accionesDeCrear,
   bandejaDeClave,
   procesosDeLaBandeja,
@@ -83,5 +87,61 @@ describe('accionesDeCrear', () => {
   it('sin bandeja o sin nada que emitir no ofrece nada', () => {
     expect(accionesDeCrear(null)).toEqual([]);
     expect(accionesDeCrear({ clave: 'proceso-9', encargo: false, nombre: 'Sesiones' })).toEqual([]);
+  });
+});
+
+describe('la bandeja de una tarjeta', () => {
+  const e = (id, item, processName = 'Proceso general') => ({ key: `k-${id}`, task: { id: 1 }, processName, item: { id, ...item } });
+  const estadoDe = (item) => item.estado || 'idle';
+  const todos = [
+    e(1, { bandeja: 'encargo', lado: 'recibido', encargo_origen: 'libre', espera_por_mi: true, estado: 'start' }),
+    e(2, { bandeja: 'encargo', lado: 'recibido', encargo_origen: 'tarea', espera_por_mi: false, estado: 'idle' }, 'Actas'),
+    e(3, { bandeja: 'encargo', lado: 'enviado', encargo_origen: 'libre', espera_por_mi: false, estado: 'idle' }),
+    e(4, { bandeja: 'encargo', lado: 'enviado', encargo_origen: 'libre', espera_por_mi: false, estado: 'done' }),
+    e(5, { bandeja: 'proceso-3', lado: 'enviado', estado: 'sign' }, 'Memorando'),
+    e(6, { bandeja: null, estado: 'upload' }, 'Actas'),
+  ];
+
+  it('se queda con lo que el servidor marcó para esa bandeja', () => {
+    expect(entregablesDeLaBandeja(todos, 'encargo').map((x) => x.item.id)).toEqual([1, 2, 3, 4]);
+    expect(entregablesDeLaBandeja(todos, 'proceso-3').map((x) => x.item.id)).toEqual([5]);
+    expect(entregablesDeLaBandeja(todos, '')).toEqual([]);
+  });
+
+  it('«Recibidos» y «Enviados» se reparten por el lado, cada uno con su estado en columnas', () => {
+    const recibidos = armarBandeja(entregablesDeLaBandeja(todos, 'encargo'), { estadoDe, lado: 'recibido' });
+    expect(recibidos.total).toBe(2);
+    expect(recibidos.porColumna).toMatchObject({ start: 1, idle: 1, done: 0 });
+    const enviados = armarBandeja(entregablesDeLaBandeja(todos, 'encargo'), { estadoDe, lado: 'enviado' });
+    expect(enviados.total).toBe(2);
+    expect(enviados.porColumna).toMatchObject({ idle: 1, done: 1 });
+  });
+
+  it('la cifra de «Recibidos» es lo que espera por la persona y la de «Enviados» lo que sigue en curso', () => {
+    const bandeja = armarBandeja(entregablesDeLaBandeja(todos, 'encargo'), { estadoDe });
+    expect(bandeja.cifras).toEqual({ recibido: 1, enviado: 1 });
+    expect(bandeja.totales).toEqual({ recibido: 2, enviado: 2 });
+  });
+
+  it('la de «Encargo» lleva el origen a la vista, en carriles: los libres y los de una tarea', () => {
+    const bandeja = armarBandeja(entregablesDeLaBandeja(todos, 'encargo'), { estadoDe, lado: 'recibido', porOrigen: true });
+    expect(bandeja.carriles.map((c) => [c.nombre, c.total])).toEqual([
+      ['De una tarea de «Actas»', 1],
+      ['Encargos libres', 1],
+    ]);
+    expect(origenDelEncargo({ item: { encargo_origen: 'tarea' } })).toBe('De una tarea');
+  });
+
+  it('la de un proceso permanente no tiene carriles', () => {
+    const bandeja = armarBandeja(entregablesDeLaBandeja(todos, 'proceso-3'), { estadoDe, lado: 'enviado' });
+    expect(bandeja.carriles.map((c) => c.nombre)).toEqual(['']);
+  });
+
+  it('se abre en «Recibidos», salvo que sólo haya enviados o la URL pida otro lado', () => {
+    expect(ladoInicial(undefined, { recibido: 0, enviado: 0 })).toBe('recibido');
+    expect(ladoInicial(undefined, { recibido: 2, enviado: 5 })).toBe('recibido');
+    expect(ladoInicial(undefined, { recibido: 0, enviado: 3 })).toBe('enviado');
+    expect(ladoInicial('enviado', { recibido: 2, enviado: 0 })).toBe('enviado');
+    expect(ladoInicial('otro', { recibido: 2, enviado: 0 })).toBe('recibido');
   });
 });

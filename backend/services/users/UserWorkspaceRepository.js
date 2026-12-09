@@ -25,7 +25,7 @@ import {
 } from "../documents/DeliverableAccessService.js";
 import { hasDownloadableTemplateFile } from "../admin/templates/artifacts.js";
 import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
-import { relacionDelEntregable } from "./relacionDelEntregable.js";
+import { destinoDelEntregable, relacionDelEntregable } from "./relacionDelEntregable.js";
 import { esperaPorLaPersonaSql } from "./esperaPorLaPersona.js";
 
 export const getActiveUserPositions = async (pool, userId) => {
@@ -510,7 +510,7 @@ export const getUserAccessibleTasksForDefinition = async (pool, userId, definiti
   return rows;
 };
 
-export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
+export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeEncargosId = null } = {}) => {
   if (!taskIds.length) {
     return [];
   }
@@ -549,6 +549,12 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
        -- veía 16 tarjetas iguales, con el nombre de la plantilla y nada más.
        NULLIF(TRIM(CONCAT_WS(' ', ap.first_name, ap.last_name)), '') AS assigned_person_name,
        proc.name AS process_name,
+       -- TABLERO O BANDEJA (D-55): los dos datos del proceso con los que se decide, y si el
+       -- entregable espera ahora por esta persona. Los dos primeros no salen al cliente: lo que
+       -- sale es la decision (bandeja, lado, encargo_origen), que toma destinoDelEntregable.
+       proc.id AS process_id,
+       proceso_es_permanente(proc.id) AS proceso_permanente,
+       ${esperaPorLaPersonaSql("ti")} AS espera_por_mi,
        -- LA SERIE de una emisión múltiple (D-48, D-54): la misma entrega repetida en la tarea. Serie
        -- = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que ve la persona.
        -- Sale de la EMISIÓN y no del recorrido. La plantilla personal y el encargo sin papel no
@@ -589,14 +595,28 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
          WHERE participantes.person_id = ?
        )
      ORDER BY ti.task_id ASC, ti.sort_order ASC, ti.id ASC`,
-    // Ocho `userId` quedaron en uno: el resto los absorbió la subconsulta correlacionada.
-    [...taskIds, userId]
+    // Ocho `userId` quedaron en uno: el resto los absorbió la subconsulta correlacionada. El primero
+    // es el de «espera por mí», que va en el SELECT.
+    [userId, ...taskIds, userId]
   );
-  // Los formatos no salen al cliente: sólo si la plantilla trae un papel que bajar (D-42).
-  return rows.map(({ available_formats: availableFormats, ...row }) => ({
+  // Los formatos no salen al cliente: sólo si la plantilla trae un papel que bajar (D-42). Tampoco
+  // los dos datos del proceso con los que se decide el destino: sale la decisión.
+  return rows.map(({
+    available_formats: availableFormats,
+    process_id: processId,
+    proceso_permanente: procesoPermanente,
+    espera_por_mi: esperaPorMi,
+    ...row
+  }) => ({
     ...row,
     has_template_file: hasDownloadableTemplateFile(availableFormats),
     relacion: relacionDelEntregable(row, userId),
+    ...destinoDelEntregable(
+      { ...row, process_id: processId, proceso_permanente: procesoPermanente },
+      userId,
+      { procesoDeEncargosId }
+    ),
+    espera_por_mi: Boolean(esperaPorMi),
   }));
 };
 
