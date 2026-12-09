@@ -13,3 +13,10 @@ describe('tituloDelFormulario', () => {
     expect(tituloDelFormulario({})).toBe('Encargar');
   });
 });
+
+describe('tituloDelFormulario · «Iniciar» trazando el recorrido (F36.P8.T12)', () => {
+  it('al iniciar un entregable que ya existe dice «Iniciar: <título>», aunque su vínculo sea libre', () => {
+    expect(tituloDelFormulario({ trazarTaskItemId: 16, recorrido: 'libre', templateName: 'Informe', title: 'Informe de recorrido libre' }))
+      .toBe('Iniciar: Informe de recorrido libre');
+  });
+});

@@ -27,6 +27,7 @@ import { hasDownloadableTemplateFile } from "../admin/templates/artifacts.js";
 import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { destinoDelEntregable, relacionDelEntregable } from "./relacionDelEntregable.js";
 import { esperaPorLaPersonaSql } from "./esperaPorLaPersona.js";
+import { recorridoPorTrazarSql } from "../../dominios/tareas/index.js";
 
 export const getActiveUserPositions = async (pool, userId) => {
   const [rows] = await pool.query(
@@ -537,6 +538,8 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
        rp.title AS responsible_position_title,
        pdt.emision AS emision,
        pdt.recorrido AS recorrido,
+       -- Recorrido libre que nadie ha trazado (F36.P8.T12): lo traza quien lo recibe al iniciarlo.
+       ${recorridoPorTrazarSql("ti", "pdt")} AS recorrido_por_trazar,
        COALESCE(target_unit.label, target_unit.name) AS target_unit_label,
        -- De donde viene, para el tablero de «Mis procesos»: quien lo creo (separa el encargo
        -- enviado del recibido) y la unidad y el cargo del puesto responsable, que son sus

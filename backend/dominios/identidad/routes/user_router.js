@@ -16,6 +16,7 @@ import {
   downloadDeliverableTemplate,
   downloadDeliverableFile,
   resetDeliverableWorkflow,
+  trazarRecorridoDelEntregable,
   listDeliverableAttachments,
   listDeliverableHandovers,
   uploadDeliverableAttachment,
@@ -401,6 +402,14 @@ router.post(
   loadAccessContext,
   requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
   resetDeliverableWorkflow
+);
+// Trazar el recorrido de un entregable de recorrido libre al iniciarlo (F36.P8.T12): editar lo propio.
+router.post(
+  '/:id/process-definitions/:definitionId/task-items/:taskItemId/recorrido',
+  authMiddleware,
+  loadAccessContext,
+  requireRouteUserAccess({ resource: "mis_tareas", action: "editar" }),
+  trazarRecorridoDelEntregable
 );
 
 //perfil 

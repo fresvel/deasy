@@ -54,6 +54,14 @@ export const ensureFillFlowForDocumentVersion = async (connection, documentVersi
   }
 
   if (!receta.pasos.length) {
+    // SIN PASOS NO SIEMPRE ES «LISTO PARA FIRMA» (F36.P8.T12). Un entregable de recorrido libre que
+    // nadie ha trazado todavia —el de una emision unica, que crea el lanzamiento— no tiene pasos
+    // porque su recorrido lo traza quien lo recibe al iniciarlo. Darlo por listo para firma lo
+    // dejaba en «En espera», sin responsable y sin ninguna accion (medido el 2026-12-08 con el
+    // proceso periodico del harness). Se queda en «Borrador» hasta que lo traza.
+    if (context.recorrido_por_trazar) {
+      return null;
+    }
     await transitionDocumentVersionState(connection, Number(documentVersionId), "Listo para firma");
     await ensureSignatureFlowForDocumentVersion(connection, documentVersionId);
     return null;

@@ -227,6 +227,86 @@ export const assertFillActionAllowed = ({
   }
 };
 
+// LA ACCIÓN SOBRE UN TURNO, dentro de una transacción que abre quien llama. Es el cuerpo de
+// `updateFillRequestStatus`, separado para que «trazar el recorrido al iniciar» (F36.P8.T12) inicie
+// el primer turno con las mismas reglas y en la misma transacción que lo materializa: un solo sitio
+// decide qué es iniciar un turno.
+export const operarTurnoDeEntrega = async (connection, { user, turnoId, action, nextStatus, note = null }) => {
+  const context = await getFillRequestContext(connection, turnoId);
+  if (!context) {
+    throw notFound("Turno de entrega no encontrado.");
+  }
+
+  assertFillActionAllowed({
+    action,
+    currentStatus: context.status,
+    assignedPersonId: context.assigned_person_id,
+    currentUserId: user.id,
+    isManual: Boolean(context.is_manual),
+    stepOrder: context.step_order,
+    pasoActual: context.paso_actual,
+  });
+
+  if (action === "approve") {
+    const requiresPdf = await requiresSignaturePdfForFinalFillApproval(connection, context);
+    if (requiresPdf) {
+      // 409 y no 500: la petición está bien formada y el servidor está sano; lo que no admite la
+      // operación es el ESTADO del recurso (el archivo de trabajo no es un PDF y el último paso
+      // desemboca en firma). Mismo razonamiento —y mismo código— que el guard de "sin responsable
+      // resoluble" de justo arriba y que el de transición ilegal. 400 diría "arregla tu petición",
+      // y esta petición no tiene nada que arreglar: no lleva cuerpo, y el remedio es subir el PDF.
+      throw conflict(
+        "El último paso del flujo de entrega requiere un PDF en working para habilitar la firma."
+      );
+    }
+  }
+
+  const shouldRespondNow = nextStatus !== ESTADO_RECORRIDO.EN_PROGRESO;
+  const assignedPersonId = context.assigned_person_id || (context.is_manual ? Number(user.id) : null);
+  await responderTurno(connection, turnoId, {
+    personaId: assignedPersonId,
+    estado: nextStatus,
+    respondido: shouldRespondNow ? new Date() : null,
+    nota: note,
+  });
+
+  if (action === "return") {
+    await reactivatePreviousFillStepIfNeeded(connection, context);
+  }
+
+  // Auto-captura: una devolución/rechazo de revisión con motivo queda como observación del hilo.
+  if ((action === "return" || action === "reject") && note && context.task_item_id) {
+    await addDocumentObservation(connection, {
+      taskItemId: context.task_item_id,
+      documentVersionId: context.document_version_id,
+      turnoId,
+      phase: "review",
+      kind: action === "reject" ? "rejection_reason" : "return_reason",
+      message: note,
+      authorPersonId: user.id
+    });
+  }
+
+  if (action === "start" && context.task_item_id && !context.user_started_at) {
+    await connection.query(
+      `UPDATE task_items
+       SET user_started_at = CURRENT_TIMESTAMP
+       WHERE id = ?
+         AND user_started_at IS NULL`,
+      [Number(context.task_item_id)]
+    );
+  }
+
+  const progress = await syncDocumentProgressFromFillRequest(connection, turnoId);
+
+  return {
+    turnoId,
+    status: nextStatus,
+    documentVersionId: progress?.documentVersionId ?? Number(context.document_version_id),
+    flowStatus: progress?.flowStatus ?? null,
+  };
+};
+
 // Punto de entrada único de las cinco acciones. Devuelve el resultado de negocio; NO sabe de HTTP.
 // El segundo argumento existe para las pruebas: en producción nadie lo pasa.
 export const updateFillRequestStatus = async (
@@ -246,80 +326,9 @@ export const updateFillRequestStatus = async (
     }
 
     await connection.beginTransaction();
-    const context = await getFillRequestContext(connection, turnoId);
-    if (!context) {
-      throw notFound("Turno de entrega no encontrado.");
-    }
-
-    assertFillActionAllowed({
-      action,
-      currentStatus: context.status,
-      assignedPersonId: context.assigned_person_id,
-      currentUserId: user.id,
-      isManual: Boolean(context.is_manual),
-      stepOrder: context.step_order,
-      pasoActual: context.paso_actual,
-    });
-
-    if (action === "approve") {
-      const requiresPdf = await requiresSignaturePdfForFinalFillApproval(connection, context);
-      if (requiresPdf) {
-        // 409 y no 500: la petición está bien formada y el servidor está sano; lo que no admite la
-        // operación es el ESTADO del recurso (el archivo de trabajo no es un PDF y el último paso
-        // desemboca en firma). Mismo razonamiento —y mismo código— que el guard de "sin responsable
-        // resoluble" de justo arriba y que el de transición ilegal. 400 diría "arregla tu petición",
-        // y esta petición no tiene nada que arreglar: no lleva cuerpo, y el remedio es subir el PDF.
-        throw conflict(
-          "El último paso del flujo de entrega requiere un PDF en working para habilitar la firma."
-        );
-      }
-    }
-
-    const shouldRespondNow = nextStatus !== ESTADO_RECORRIDO.EN_PROGRESO;
-    const assignedPersonId = context.assigned_person_id || (context.is_manual ? Number(user.id) : null);
-    await responderTurno(connection, turnoId, {
-      personaId: assignedPersonId,
-      estado: nextStatus,
-      respondido: shouldRespondNow ? new Date() : null,
-      nota: note,
-    });
-
-    if (action === "return") {
-      await reactivatePreviousFillStepIfNeeded(connection, context);
-    }
-
-    // Auto-captura: una devolución/rechazo de revisión con motivo queda como observación del hilo.
-    if ((action === "return" || action === "reject") && note && context.task_item_id) {
-      await addDocumentObservation(connection, {
-        taskItemId: context.task_item_id,
-        documentVersionId: context.document_version_id,
-        turnoId,
-        phase: "review",
-        kind: action === "reject" ? "rejection_reason" : "return_reason",
-        message: note,
-        authorPersonId: user.id
-      });
-    }
-
-    if (action === "start" && context.task_item_id && !context.user_started_at) {
-      await connection.query(
-        `UPDATE task_items
-         SET user_started_at = CURRENT_TIMESTAMP
-         WHERE id = ?
-           AND user_started_at IS NULL`,
-        [Number(context.task_item_id)]
-      );
-    }
-
-    const progress = await syncDocumentProgressFromFillRequest(connection, turnoId);
+    const result = await operarTurnoDeEntrega(connection, { user, turnoId, action, nextStatus, note });
     await connection.commit();
-
-    return {
-      turnoId,
-      status: nextStatus,
-      documentVersionId: progress?.documentVersionId ?? Number(context.document_version_id),
-      flowStatus: progress?.flowStatus ?? null,
-    };
+    return result;
   } catch (error) {
     await connection.rollback();
     throw error;

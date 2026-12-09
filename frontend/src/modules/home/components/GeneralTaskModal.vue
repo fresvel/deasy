@@ -9,7 +9,9 @@
 >
   <div class="flex flex-col gap-6">
     <p class="m-0 text-sm font-medium text-muted">
-      {{ generalTaskForm.recorrido === 'libre'
+      {{ generalTaskForm.trazarTaskItemId
+        ? 'Antes de empezar, traza el recorrido de este entregable: quién lo elabora y quién lo firma. Al confirmar, el entregable se inicia.'
+        : generalTaskForm.recorrido === 'libre'
         ? 'Crea un documento de este tipo y traza su recorrido: quién lo elabora y quién lo firma.'
         : (generalTaskForm.recorrido === 'fijo'
           ? 'Crea otra entrega de esta obligación. La plantilla y el recorrido de entrega y de firma ya están configurados; sólo le pones una etiqueta para distinguirla.'
@@ -96,7 +98,7 @@
     <section v-if="isSendFlowModal" v-show="pasoActual === 'recorrido'" class="deasy-card flex flex-col gap-3 p-4">
       <div v-if="!conPasos" class="flex items-center gap-2">
         <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--primary"><IconSend class="h-4 w-4" /></span>
-        <h6 class="deasy-title deasy-title--section">Recorrido del envío</h6>
+        <h6 class="deasy-title deasy-title--section">{{ generalTaskForm.trazarTaskItemId ? 'Recorrido' : 'Recorrido del envío' }}</h6>
       </div>
       <p class="m-0 text-xs font-medium text-muted">Quién elabora el documento y quién lo firma (en orden).</p>
 
@@ -221,7 +223,9 @@
     <AppButton v-if="conPasos && indicePaso > 0" variant="neutral-outline" @click="irAlPaso(-1)">← Anterior</AppButton>
     <AppButton v-if="conPasos && !esUltimoPaso" variant="primary-outline" @click="irAlPaso(1)">Siguiente →</AppButton>
     <AppButton v-if="esUltimoPaso" variant="primary-outline" :disabled="generalTaskSubmitting || !documentoCompleto || Boolean(fechasError)" @click="$emit('submit')">
-      {{ generalTaskSubmitting
+      {{ generalTaskForm.trazarTaskItemId
+        ? (generalTaskSubmitting ? 'Iniciando…' : 'Iniciar')
+        : generalTaskSubmitting
         ? 'Creando…'
         : (generalTaskForm.recorrido === 'libre'
           ? 'Enviar'
@@ -349,6 +353,10 @@ const documentoCompleto = computed(() => {
 const fechasError = computed(() => (props.isSendFlowModal ? errorDeFechas(generalTaskForm.value) : ''));
 const pasos = computed(() => {
   const form = generalTaskForm.value || {};
+  // «Iniciar» un entregable que ya existe (F36.P8.T12): sólo falta su recorrido.
+  if (form.trazarTaskItemId) {
+    return [{ key: 'recorrido', label: 'Recorrido', completo: props.flowEntrega.length > 0 }];
+  }
   const lista = [{
     key: 'documento',
     label: 'Documento',
@@ -370,7 +378,7 @@ const irAlPaso = (delta) => {
   if (destino) pasoActual.value = destino.key;
 };
 // Abrir el modal reemplaza el formulario entero: ahí se vuelve al primer paso.
-watch(generalTaskForm, () => { pasoActual.value = 'documento'; plantillaError.value = ''; });
+watch(generalTaskForm, () => { pasoActual.value = pasos.value[0]?.key || 'documento'; plantillaError.value = ''; });
 
 const shellRef = ref(null);
 defineExpose({ get el() { return shellRef.value?.el ?? null; } });

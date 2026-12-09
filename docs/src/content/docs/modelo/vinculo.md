@@ -59,19 +59,28 @@ uno de los tres primeros ([La siembra](/modelo/siembra/)):
 | `unica` | `fijo` | Al lanzar nace una entrega por puesto, con el recorrido de la plantilla | «Informe de gestión docente»: cada docente entrega el suyo una vez por semestre; lo revisa la coordinación y firman los dos |
 | `multiple` | `fijo` | Al lanzar no nace ninguna entrega; quien responde de la obligación crea las que necesite y todas siguen el recorrido de la plantilla | «Requerimiento docente»: la coordinación de la carrera envía uno por cada docente que quiere contratar |
 | `multiple` | `libre` | Las entregas se crean a mano y cada una lleva el recorrido que le da quien la envía | «Memorando» y «Oficio», y el «Proceso por defecto» que aloja los encargos libres |
-| `unica` | `libre` | Al lanzar nace una entrega por puesto, sin recorrido escrito | Ninguno |
+| `unica` | `libre` | Al lanzar nace una entrega por puesto, sin recorrido escrito: lo traza quien la recibe al pulsar «Iniciar» | Ninguno |
 
-:::caution[Única y libre se puede configurar, pero hoy no tiene pantalla para trazar el recorrido]
+### Única y libre: quien lo recibe traza el recorrido al iniciarlo
 
-La base y las pantallas de configuración admiten la cuarta combinación en un proceso periódico, y
-la plantilla se publica (con recorrido libre no debe declarar pasos). Al lanzar, el entregable nace
-sin ningún paso, y el formulario donde se traza un recorrido sólo se abre al **crear** un entregable
-a mano: quien recibe uno creado por el lanzamiento no tiene dónde escribirlo, y el entregable queda
-sin nadie a quien le toque. Quién debe trazarlo —quien lo recibe, al abrirlo— o si la combinación
-debe dejar de ofrecerse es una **pregunta abierta** del plan (F36.P8.T9). Hasta que se conteste,
-no la uses en un proceso real.
+La cuarta combinación vale en un proceso periódico, y la plantilla se publica sin pasos (con
+recorrido libre no debe declarar ninguno). Al lanzar, el entregable nace **por trazar**: sin
+recorrido, en «Borrador» y de quien lo recibe. Lo traza esa persona al pulsar **«Iniciar»**, con el
+mismo paso «Recorrido» del formulario de encargar —ella misma como primera en elaborar, por
+defecto— (F36.P8.T12, respuesta del dueño en F36.P8.T9).
 
-:::
+- **Qué es «por trazar».** Recorrido `libre` y ningún paso propio en
+  `pasos_declarados.task_item_id`. La pregunta está escrita una vez
+  (`backend/dominios/tareas/datos/consulta/recorridoPorTrazar.js`) y la hacen tres sitios: abrir el
+  recorrido de la versión, que no lo da por «Listo para firma»; el panel de la persona, que manda
+  `recorrido_por_trazar` y la acción `can_trace_route`; y el servicio que lo traza.
+- **El camino es el del encargo.** `POST /users/:id/process-definitions/:definitionId/task-items/:taskItemId/recorrido`
+  con `{ flow }` (`services/tasks/trazarRecorrido.js`) escribe el recorrido sobre el entregable con
+  `materializeRuntimeFlowForTaskItem`, lo abre y, si el primer paso es de quien lo traza, inicia su
+  turno. Todo en una transacción. Después avanza como cualquier otro: sube el archivo, lo entrega y
+  se abre la firma.
+- **Lo que rechaza.** Que lo trace quien no responde de él (403), iniciarlo sin decir quién lo
+  elabora (400) y rehacer por esta vía un recorrido que ya existe, trazado o fijo (409).
 
 ### Qué es cada entrega para la persona: obligación, encargo o lo permanente
 

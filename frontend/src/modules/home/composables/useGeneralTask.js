@@ -9,6 +9,7 @@ import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 // y en el detalle de una tarjeta; «Nuevo: <plantilla>» en la bandeja de un proceso permanente
 // (`accionesDeCrear`, bandejas.js); «Nueva entrega» en la tira de obligaciones del tablero.
 export const tituloDelFormulario = (form = {}) => {
+  if (form.trazarTaskItemId) return `Iniciar: ${form.title}`;
   if (form.recorrido === 'fijo') return 'Nueva entrega';
   if (form.recorrido === 'libre' && form.templateName) return `Nuevo: ${form.templateName}`;
   return 'Encargar';
@@ -64,6 +65,11 @@ export function useGeneralTask({
     templateName: '',
     recipientPersonId: null,
     recipientLabel: '',
+    // «Iniciar» un entregable de recorrido libre que nadie ha trazado (F36.P8.T12): el formulario
+    // sólo traza su recorrido. Es el mismo paso «Recorrido» que el del encargo, sobre un entregable
+    // que ya existe.
+    trazarTaskItemId: null,
+    trazarDefinitionId: null,
     ...plantillaVacia(),
   });
   // Las plantillas que el encargo ofrece: las propias —del proceso del que cuelga— y, colgado de una
@@ -100,7 +106,8 @@ export function useGeneralTask({
     generalTaskError.value = '';
     clearRecipientSearch();
     generalTaskForm.value = {
-      title: '',
+      // Al iniciar un entregable que ya existe, su título es el suyo y no se edita (F36.P8.T12).
+      title: context.trazarTaskItemId ? (context.title || '') : '',
       description: '',
       // Colgado de una tarea, la unidad es la de esa tarea; el encargo libre se emite desde una de
       // las unidades de la persona.
@@ -116,6 +123,8 @@ export function useGeneralTask({
       templateName: context.templateName || '',
       recipientPersonId: null,
       recipientLabel: '',
+      trazarTaskItemId: context.trazarTaskItemId || null,
+      trazarDefinitionId: context.trazarDefinitionId || null,
       ...plantillaVacia(),
     };
     if (!context.recorrido) loadPlantillas(context.sourceTaskId || null);
@@ -138,9 +147,50 @@ export function useGeneralTask({
   });
   const generalTaskModalTitle = computed(() => tituloDelFormulario(generalTaskForm.value));
 
+  // El recorrido trazado en el formulario, con la forma que espera el servidor. Lo mandan el encargo
+  // y «Iniciar» (F36.P8.T12): un solo sitio.
+  const flowDelFormulario = () => ({
+    entrega: flowEntrega.value.map(mapSigner),
+    firma: flowFirma.value
+      .filter((s) => s.signers.length)
+      // `approval_mode` y `required_min` viajaban aquí y el backend los IGNORA desde el
+      // 2026-10-09: el cupo se retiró (§10 del plan) y el convertidor de la receta no los mira.
+      // Se dejan de enviar en el mismo commit que se quitan del formulario.
+      .map((s) => ({ signers: s.signers.map(mapSigner) })),
+  });
+
+  // «Iniciar» trazando el recorrido: el servidor lo escribe sobre el entregable e inicia el turno.
+  const trazarRecorrido = async (form) => {
+    if (!flowEntrega.value.length) {
+      generalTaskError.value = 'Indica al menos quién elabora el entregable.';
+      return;
+    }
+    generalTaskSubmitting.value = true;
+    generalTaskError.value = '';
+    try {
+      await processPanelService.trazarRecorrido(
+        currentUserId.value,
+        form.trazarDefinitionId,
+        form.trazarTaskItemId,
+        flowDelFormulario()
+      );
+      generalTaskModalInstance?.hide();
+      await refreshActiveProcessPanel();
+      setProcessActionInfo(`El entregable ${form.title} quedó iniciado con su recorrido.`, 'success');
+    } catch (error) {
+      generalTaskError.value = resolveApiErrorMessage(error, 'No se pudo iniciar el entregable.');
+    } finally {
+      generalTaskSubmitting.value = false;
+    }
+  };
+
   const submitGeneralTask = async () => {
     const form = generalTaskForm.value;
     const userId = currentUserId.value;
+    if (form.trazarTaskItemId) {
+      await trazarRecorrido(form);
+      return;
+    }
     if (!form.title.trim()) {
       generalTaskError.value = 'Debes indicar un título.';
       return;
@@ -191,17 +241,7 @@ export function useGeneralTask({
           || (conPlantilla && form.plantillaModo === 'proceso' ? form.plantillaVinculoId : null),
         // Destinatario principal (owner / "Para:") derivado del flujo; el flujo completo va en `flow`.
         recipient_person_id: primaryRecipient,
-        flow: usesRuntimeFlow
-          ? {
-              entrega: flowEntrega.value.map(mapSigner),
-              firma: flowFirma.value
-                .filter((s) => s.signers.length)
-                // `approval_mode` y `required_min` viajaban aquí y el backend los IGNORA desde el
-                // 2026-10-09: el cupo se retiró (§10 del plan) y el convertidor de la receta no los mira.
-                // Se dejan de enviar en el mismo commit que se quitan del formulario.
-                .map((s) => ({ signers: s.signers.map(mapSigner) })),
-            }
-          : null,
+        flow: usesRuntimeFlow ? flowDelFormulario() : null,
         // Las fechas son del encargo (D-52), no de un periodo. La otra entrega hereda las de su tarea.
         start_date: usesRuntimeFlow ? (form.startDate || null) : null,
         end_date: usesRuntimeFlow ? (form.endDate || null) : null,

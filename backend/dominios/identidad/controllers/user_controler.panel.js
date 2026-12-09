@@ -14,7 +14,8 @@ import {
   doesPositionMatchRule,
   buildRuleDisplayLabel,
   buildFillStepDisplayLabel,
-  canCurrentUserResetWorkflow
+  canCurrentUserResetWorkflow,
+  puedeTrazarElRecorrido
 } from "./user_controler.primitives.js";
 import {
   getActiveUserPositions,
@@ -274,6 +275,7 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
         template_artifact_name: taskItem?.template_artifact_name || null,
         emision: taskItem?.emision || null,
         recorrido: taskItem?.recorrido || null,
+        recorrido_por_trazar: Boolean(taskItem?.recorrido_por_trazar),
         recipient_name: taskItem?.recipient_name || null,
         start_date: taskItem?.start_date || null,
         end_date: taskItem?.end_date || null,
@@ -310,6 +312,8 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
           ),
           can_sign: canSign,
           can_reset_workflow: canResetWorkflow,
+          // Trazar el recorrido al iniciar (F36.P8.T12): sólo quien responde del entregable.
+          can_trace_route: puedeTrazarElRecorrido(taskItem, userId),
           can_open_process_chat: true,
           implemented: {
             upload_deliverable: false,
@@ -375,6 +379,7 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
         ),
         can_sign: canSign,
         can_reset_workflow: canResetWorkflow,
+        can_trace_route: puedeTrazarElRecorrido(item, userId),
         can_open_process_chat: true,
         implemented: {
           upload_deliverable: false,

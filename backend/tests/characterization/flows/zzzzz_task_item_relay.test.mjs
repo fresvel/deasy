@@ -232,6 +232,16 @@ test("relevo manual · traspasa el entregable, mueve al dueño del documento y d
 // llenado terminó, pero todavía no se ha convocado a nadie a firmar. Un estado más y no se movería.
 test("un entregable avanzado pero ANTES de la firma SÍ vuelve a su ocupante", async () => {
   const token = await tokenFor("admin");
+  // EL BORDE LO PONE ESTA PRUEBA (F36.P8.T12). Hasta el 2026-12-09 lo dejaba la fixture sin
+  // quererlo: los dos entregables «test IDOR» de `zz_task_generation` cuelgan de un vínculo de
+  // recorrido libre y nadie les traza recorrido, y abrir su versión los daba por «Listo para firma»
+  // —el defecto que dejaba atascada la emisión única y libre—. Hoy nacen «por trazar», en Borrador.
+  // Se lleva al borde el del usuario, que tiene el puesto ocupado: el mismo estado que tenía antes.
+  await query(
+    `WITH mio AS (SELECT id FROM task_items WHERE title = 'Mi entregable (test IDOR)')
+     UPDATE document_versions SET status = 'Listo para firma' WHERE task_item_id IN (SELECT id FROM mio)`,
+  );
+  await query(`UPDATE task_items SET document_status = 'Listo para firma' WHERE title = 'Mi entregable (test IDOR)'`);
   // El candidato necesita un puesto CON ocupante: reocuparlo es lo que dispara el relevo.
   const conOcupante = await query(
     `SELECT ti.id FROM task_items ti
