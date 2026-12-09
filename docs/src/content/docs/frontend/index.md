@@ -409,6 +409,12 @@ y deje de verse en la columna «Terminado» del tablero.
   pide al panel de su configuración con `solo_lectura=1`, que apaga en el servidor todo `can_*`
   (`soloLectura`, lo mismo que ve quien mira el trabajo de otra persona); los anexos se ven y se
   descargan, no se suben ni se borran, y las observaciones no se añaden ni se resuelven.
+- **«Atascados», una tercera pestaña sólo para jefaturas** (F36.P9.T7): la supervisión de los
+  entregables abiertos de sus unidades que no tienen responsable o cuyo titular dejó el puesto, con
+  «Reasignar» y «Rehacer el recorrido» (`SupervisorStuckPanel.vue`). Es trabajo vivo y no archivo,
+  así que no va encima de la tabla; sale sólo a quien encabeza alguna unidad, con su cifra, y en ella
+  la búsqueda y los filtros del archivo no se ven. Su sitio es provisional: el dueño la dejó aquí
+  «por ahora». La carga la hace `useSupervision` para que la página sepa si la pestaña existe.
 - Hasta el 2026-12-09 el centro listaba lo vivo y lo cerrado juntos, con un filtro «Pendiente»
   que usaba el aviso «Entregas pendientes» de Inicio; el aviso abre ahora «Mis procesos».
 

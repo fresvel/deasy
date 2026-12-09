@@ -82,7 +82,7 @@
 
 <script setup>
 import { IconRefresh, IconRepeat } from "@tabler/icons-vue";
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 // ⚠️ `AppButton` NO estaba importado, y el «↻ Actualizar» de este panel llevaba desde su nacimiento
 // renderizándose como `<appbutton>` —un elemento desconocido para el navegador: sin estilo, sin
@@ -97,11 +97,14 @@ import SSelect from "@/shared/components/forms/SSelect.vue";
 // sitio y el techo de `check:state-tone` lo vigila.
 import { tonoAtasco, etiquetaAtasco } from "@/shared/utils/estadoTono";
 
-const isSupervisor = ref(false);
-const items = ref([]);
-const staff = ref([]);
-const loading = ref(false);
-const error = ref("");
+// Los datos los carga quien monta el panel (`useSupervision`): la pestaña del centro documental
+// necesita saber si existe y cuántos hay antes de pintarlo (F36.P9.T7).
+const props = defineProps({
+  supervision: { type: Object, required: true },
+});
+// Son las refs de `useSupervision`, tal cual: el panel las lee y no las copia.
+const { isSupervisor, items, staff, loading, error } = props.supervision;
+const load = () => props.supervision.load();
 const destino = reactive({});
 const busy = ref(null);
 const mensaje = ref("");
@@ -116,21 +119,6 @@ const grouped = computed(() => {
   }
   return [...map.values()];
 });
-
-const load = async () => {
-  loading.value = true;
-  error.value = "";
-  try {
-    const { data } = await axios.get(API_ROUTES.TAREA_SUPERVISED_STUCK);
-    isSupervisor.value = Boolean(data?.is_supervisor);
-    items.value = Array.isArray(data?.items) ? data.items : [];
-    staff.value = Array.isArray(data?.staff) ? data.staff : [];
-  } catch {
-    error.value = "No se pudo cargar la supervisión.";
-  } finally {
-    loading.value = false;
-  }
-};
 
 // La gente de ESA unidad. El backend manda la plantilla de todas las unidades implicadas en una
 // sola consulta, así que aquí sólo hay que filtrar.
@@ -170,5 +158,4 @@ const reiniciar = (item) =>
     `Flujo del entregable #${item.id} reiniciado: nace una versión nueva y la anterior se conserva.`,
   );
 
-onMounted(load);
 </script>

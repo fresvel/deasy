@@ -8,9 +8,6 @@
     </template>
 
     <section class="flex flex-col gap-6">
-      <!-- Panel de supervisión (solo visible si el usuario encabeza alguna unidad). -->
-      <SupervisorStuckPanel />
-
       <!-- Fallos de descarga/vista previa. Mismo patrón que HomeView: aviso inline, no toast. -->
       <AppAlert v-if="actionError">
         {{ actionError }}
@@ -25,7 +22,8 @@
              panel desplegable (`showAdvancedFilters`), y elegir modal aqui daria **DOS patrones
              para el mismo trabajo** — justo lo que este frente lleva trece fases quitando.
              El buscador se queda en la fila; los CUATRO desplegables bajan al panel. -->
-        <AppTableToolbar title="Centro documental">
+        <!-- El buscador y los filtros son del archivo: en «Atascados» no filtran nada. -->
+        <AppTableToolbar v-if="vista === 'archivo'" title="Centro documental">
           <template #filtro>
             <input aria-label="Buscar" v-model="filters.query" type="text" placeholder="Documento, proceso, unidad o periodo" class="deasy-control" />
           </template>
@@ -45,7 +43,7 @@
         </AppTableToolbar>
 
         <!-- Los filtros de siempre menos «Pendiente» (D-57): en el archivo no queda nada pendiente. -->
-        <div v-if="showAdvancedFilters" class="deasy-filter-shell">
+        <div v-if="vista === 'archivo' && showAdvancedFilters" class="deasy-filter-shell">
           <div class="deasy-filter-grid">
             <label class="deasy-filter-field">
             <span class="sr-only">Año</span>
@@ -86,21 +84,43 @@
             type="button"
             role="tab"
             class="deasy-inline-tab"
-            :class="cierre === pestana.clave ? 'deasy-inline-tab--active' : ''"
-            :aria-selected="cierre === pestana.clave"
+            :class="vista === 'archivo' && cierre === pestana.clave ? 'deasy-inline-tab--active' : ''"
+            :aria-selected="vista === 'archivo' && cierre === pestana.clave"
             :title="pestana.descripcion"
-            @click="elegirCierre(pestana.clave)"
+            @click="verArchivo(pestana.clave)"
           >
             <component :is="ICONOS_DE_CIERRE[pestana.clave]" class="deasy-inline-tab__icon" />
             {{ pestana.titulo }}
             <span
               class="deasy-inline-tab__badge"
-              :class="cierre === pestana.clave ? 'deasy-inline-tab__badge--active' : ''"
+              :class="vista === 'archivo' && cierre === pestana.clave ? 'deasy-inline-tab__badge--active' : ''"
             >{{ pestana.cifra }}</span>
+          </button>
+          <!-- LA SUPERVISIÓN, EN SU PESTAÑA (F36.P9.T7): es trabajo vivo de jefatura y no archivo
+               (D-57), así que deja de ir encima de la tabla. «Por ahora», dijo el dueño: puede irse
+               a otro sitio en otro frente. Sólo existe para quien encabeza alguna unidad. -->
+          <button
+            v-if="supervision.isSupervisor.value"
+            type="button"
+            role="tab"
+            class="deasy-inline-tab"
+            :class="vista === 'supervision' ? 'deasy-inline-tab--active' : ''"
+            :aria-selected="vista === 'supervision'"
+            title="Entregables abiertos de tus unidades sin responsable o cuyo titular ya no ocupa el puesto"
+            @click="vista = 'supervision'"
+          >
+            <IconAlertTriangle class="deasy-inline-tab__icon" />
+            Atascados
+            <span
+              class="deasy-inline-tab__badge"
+              :class="vista === 'supervision' ? 'deasy-inline-tab__badge--active' : ''"
+            >{{ supervision.items.value.length }}</span>
           </button>
         </div>
 
-        <section v-if="loading" class="deasy-card p-5 text-sm font-bold text-icon">
+        <SupervisorStuckPanel v-if="vista === 'supervision'" :supervision="supervision" />
+
+        <section v-else-if="loading" class="deasy-card p-5 text-sm font-bold text-icon">
           Cargando centro documental...
         </section>
         <AppAlert v-else-if="error">
@@ -163,7 +183,7 @@
 
 <script setup>
 import AppTableToolbar from "@/shared/components/layout/AppTableToolbar.vue";
-import { IconChevronDown, IconCircleCheck, IconCircleX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconChevronDown, IconCircleCheck, IconCircleX } from "@tabler/icons-vue";
 
 /* El panel de filtros avanzados, igual que en admin: el buscador se queda en la barra y los
    desplegables se muestran bajo demanda. */
@@ -186,6 +206,7 @@ import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import SupervisorStuckPanel from "@/modules/home/components/SupervisorStuckPanel.vue";
 import DeliverablePreviewModal from "@/modules/home/components/DeliverablePreviewModal.vue";
 import { useDocumentCenter } from "@/modules/home/composables/useDocumentCenter.js";
+import { useSupervision } from "@/modules/home/composables/useSupervision.js";
 import DetalleDeLoCerrado from "@/modules/home/components/DetalleDeLoCerrado.vue";
 import AppBotonImagen from "@/shared/components/buttons/AppBotonImagen.vue";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
@@ -282,6 +303,17 @@ const vacio = computed(() => {
     : { titulo: "Sin resultados", texto: "Ningún documento coincide con estos filtros." };
 });
 
+/* Qué enseña la página: el archivo (sus dos pestañas de cierre) o la supervisión de atascados. */
+const vista = ref("archivo");
+const verArchivo = (clave) => {
+  vista.value = "archivo";
+  elegirCierre(clave);
+};
+const supervision = useSupervision();
+
 // El aside es del shell desde F33.P3.T4 (la navegación común): aquí estaban sus cuatro destinos.
-onMounted(load);
+onMounted(() => {
+  load();
+  supervision.load();
+});
 </script>
