@@ -4,7 +4,7 @@ import { canPreviewInline, getFileExtension, getFileNameFromPath } from '@/share
 import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
 import { formatearDiaDeCalendario as formatDate } from '@/shared/utils/fecha.js';
 import { getFillRequestStatusCode } from '@/modules/home/views/homeView.helpers.js';
-import { tonoFlujo, tonoAcceso } from '@/shared/utils/estadoTono.js';
+import { tonoFlujo } from '@/shared/utils/estadoTono.js';
 
 // VISTA del entregable: todo lo que DERIVA de un entregable para pintarlo y decidir qué se
 // puede hacer con él — su "subject" normalizado, etiquetas, tono, progreso, banderas de
@@ -469,35 +469,10 @@ export function useDeliverableView({
 
   // `getDeliverableStateIcon` y `getDeliverableHeaderActionTone` salieron el 2026-12-04 con la
   // cabecera de la tarjeta, que era lo único que los usaba: el estado lo dicen el borde y la barra.
-
-  const getDeliverableDocumentTagVariant = (subject) => {
-    if (!subject?.documentId) return 'warning';
-    return tonoFlujo(subject.documentStatus, 'info');
-  };
-
-  const getDeliverableTagGroups = (payload) => {
-    const subject = getDeliverableSubject(payload);
-    const accessSource = getDeliverableAccessSource(payload);
-    return [
-      {
-        key: 'access-source',
-        variant: tonoAcceso(accessSource),
-        label: `Acceso: ${accessSource}`
-      },
-      {
-        key: 'deliverable-status',
-        variant: tonoFlujo(subject.status || subject.documentStatus, 'neutral'),
-        label: `Entregable: ${capitalize(subject.status || subject.documentStatus || 'pendiente')}`
-      },
-      {
-        key: 'document-status',
-        variant: getDeliverableDocumentTagVariant(subject),
-        label: subject.documentId
-          ? `Documento: ${subject.documentStatus || 'Creado'}`
-          : 'Documento: sin generar'
-      }
-    ];
-  };
+  // `getDeliverableTagGroups` (las pastillas «Acceso», «Entregable», «Documento»), con su
+  // `getDeliverableDocumentTagVariant`, y los datos «Periodo» del detalle salieron el 2026-12-09
+  // (F36.P5.T2): el detalle dice el estado con la imagen de su columna y una línea de proceso,
+  // unidad y plazo.
 
   const getFillResponsibleName = (payload) => {
     const request = getCurrentFillWorkflowRequest(payload);
@@ -655,21 +630,6 @@ export function useDeliverableView({
     };
   };
 
-  const getDeliverablePeriodLabelFromSubject = (payload) => {
-    const subject = getDeliverableSubject(payload);
-    if (subject.periodLabel) return subject.periodLabel;
-    return 'Periodo no resuelto';
-  };
-
-  const getDeliverableDateRangeLabel = (payload) => {
-    const subject = getDeliverableSubject(payload);
-    const startDate = subject.itemStartDate || subject.taskStartDate || null;
-    const endDate = subject.itemEndDate || subject.taskEndDate || null;
-    if (!startDate && !endDate) return 'Sin fecha límite';
-    if (!startDate) return `Hasta el ${formatDate(endDate)}`;
-    return `${formatDate(startDate)}${endDate ? ` - ${formatDate(endDate)}` : ' · sin vencimiento'}`;
-  };
-
   const getDeliverableWorkspacePayload = (deliverable) => ({
     ...(deliverable?.item || {}),
     period_label: getDeliverablePeriodLabel(deliverable?.task),
@@ -751,15 +711,11 @@ export function useDeliverableView({
     getDeliverableCardState,
     getDeliverableIdentidad,
     getDeliverableCurrentResponsibility,
-    getDeliverableDateRangeLabel,
-    getDeliverableDocumentTagVariant,
     getDeliverableDueState,
     getDeliverablePeriodLabel,
-    getDeliverablePeriodLabelFromSubject,
     getDeliverableProcessLabel,
     getDeliverableProgress,
     getDeliverableSubject,
-    getDeliverableTagGroups,
     getDeliverableUnitLabel,
     getDeliverableWorkspacePayload,
     getFileExtension,

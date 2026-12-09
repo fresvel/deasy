@@ -173,8 +173,24 @@ en el detalle, que se abre pulsando la tarjeta.
 
 ### El detalle de una tarjeta
 
-El detalle (el modal `deliverableWorkspaceModal` de `HomeView`) tiene cuatro pestañas: **General**,
-**Recorrido**, **Anexos** e **Historial** (F36.P5.T6).
+El detalle (el modal `deliverableWorkspaceModal` de `HomeView`) abre con la cabecera del estado y
+una línea de datos (F36.P5.T2):
+
+- **La cabecera** lleva la imagen y el nombre de la columna del tablero en la que está la tarjeta
+  («Por iniciar», «Por entregar», «En firma», «En espera», «Terminado»): la misma cascada
+  (`getDeliverableCardState`) y la misma imagen que la cabecera de la columna. Debajo, el nombre
+  del entregable, sin la versión del documento. Un solo botón de cerrar, la ✕ de la cabecera.
+- **Una línea** con el proceso, la unidad y el plazo. Sustituye a las tres pastillas («Acceso»,
+  «Entregable», «Documento») y a los cuatro datos con borde (responsable, proceso, unidad, periodo).
+- **«Qué te toca»**, lo primero de General: una frase y **una sola acción principal**, en este
+  orden: Iniciar (si el turno es tuyo), Firmar, Enviar o Aprobar (con el archivo ya subido),
+  Subir el archivo, o Ver el recorrido. Si no te toca nada, la frase dice quién lo tiene. Las demás
+  acciones (cambiar el archivo, Devolver, Rechazar, el chat, ver y descargar el PDF, la plantilla,
+  Encargar, Reiniciar, e Iniciar cuando el turno es de otra persona) van debajo, en «Otras
+  acciones».
+
+Tiene cuatro pestañas: **General**, **Recorrido**, **Anexos** e **Historial** (F36.P5.T6), y abre
+siempre en General.
 
 - **Recorrido** (`DeliverableRecorridoTab`) junta lo que hasta el 2026-12-09 eran dos pestañas,
   «Entrega» y «Firmas»: una sola línea de pasos, primero los de entrega y después los de firma, en el

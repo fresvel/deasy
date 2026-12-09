@@ -217,11 +217,16 @@
       ref="deliverableWorkspaceModal"
       labelled-by="deliverable-workspace-modal-title"
       :title="deliverableWorkspaceTitle"
+      :imagen="columnaDelDetalle ? ilustracionDe(columnaDelDetalle.ilustracion) : null"
+      :rotulo="columnaDelDetalle?.titulo || ''"
       size="xl"
       content-class="shadow border-0"
       body-class="pt-4"
     >
       <div class="flex flex-col gap-6">
+        <!-- Proceso, unidad y plazo en una línea (F36.P5.T2): eran cuatro datos con borde y tres
+             pastillas («Acceso», «Entregable», «Documento») que repetían lo que dice la imagen. -->
+        <p v-if="deliverableWorkspaceSubject" class="m-0 text-sm text-muted">{{ lineaDelDetalle }}</p>
         <div
           v-if="deliverableWorkspaceSubject"
           class="deasy-inline-tabs"
@@ -286,47 +291,27 @@
 
         <template v-if="deliverableWorkspaceState.tab === 'summary'">
           <div v-if="deliverableWorkspaceSubject" class="flex flex-col gap-6">
-            <section class="deasy-card p-4">
-              <div class="flex flex-col gap-3">
-                <!-- Estado del entregable -->
-                <div class="flex flex-wrap gap-2">
-                  <AppTag
-                    v-for="tag in getDeliverableTagGroups(deliverableWorkspaceSubject)"
-                    :key="`workspace-summary-${tag.key}`"
-                    :variant="tag.variant"
-                  >
-                    {{ tag.label }}
-                  </AppTag>
-                </div>
-
-                <!-- Datos del entregable (homogéneo) -->
-                <dl class="grid gap-x-6 gap-y-3 m-0 sm:grid-cols-2 lg:grid-cols-4">
-                  <div
-                    class="flex flex-col gap-2 border-l-2 pl-3"
-                    :class="shouldShowSign(deliverableWorkspaceSubject) || hasSignatureWorkflowActivity(deliverableWorkspaceSubject) ? 'border-success' : 'border-info'"
-                  >
-                    <dt
-                      class="deasy-overline"
-                      :class="shouldShowSign(deliverableWorkspaceSubject) || hasSignatureWorkflowActivity(deliverableWorkspaceSubject) ? 'text-success' : 'text-info'"
-                    >
-                      Responsable actual
-                    </dt>
-                    <dd class="m-0 text-sm font-semibold text-strong">{{ getDeliverableCurrentResponsibility(deliverableWorkspaceSubject).name }}</dd>
-                  </div>
-                  <div class="flex flex-col gap-2 border-l-2 border-line pl-3">
-                    <dt class="deasy-overline">Proceso</dt>
-                    <dd class="m-0 text-sm font-semibold text-body">{{ getDeliverableProcessLabel(null, deliverableWorkspaceSubject) }}</dd>
-                  </div>
-                  <div class="flex flex-col gap-2 border-l-2 border-line pl-3">
-                    <dt class="deasy-overline">Unidad</dt>
-                    <dd class="m-0 text-sm font-semibold text-body">{{ getDeliverableUnitLabel(deliverableWorkspaceSubject) }}</dd>
-                  </div>
-                  <div class="flex flex-col gap-2 border-l-2 border-line pl-3">
-                    <dt class="deasy-overline">Periodo</dt>
-                    <dd class="m-0 text-sm font-semibold text-body">{{ getDeliverablePeriodLabelFromSubject(deliverableWorkspaceSubject) }}</dd>
-                    <dd class="m-0 text-xs font-medium text-muted">{{ getDeliverableDateRangeLabel(deliverableWorkspaceSubject) }}</dd>
-                  </div>
-                </dl>
+            <!-- «QUÉ TE TOCA» (F36.P5.T2): una frase y UNA acción principal. El resto de acciones va
+                 debajo, en «Otras acciones», sin cambiar (su paso a imágenes es F36.P5.T3). -->
+            <section class="deasy-card p-4" aria-labelledby="deliverable-te-toca-title">
+              <h3 id="deliverable-te-toca-title" class="deasy-title deasy-title--section">Qué te toca</h3>
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                <p class="m-0 text-sm text-body">{{ fraseQueTeToca }}</p>
+                <AppButton v-if="accionPrincipal === 'iniciar'" variant="primary-outline" :disabled="processingFillItemId === deliverableWorkspaceSubject.itemId || !canStartDeliverableAction(deliverableWorkspaceSubject)" @click="startDeliverableFlow(deliverableWorkspaceSubject)">
+                  <span class="inline-flex items-center gap-2"><IconPlayerPlayFilled class="h-4 w-4" /> {{ processingFillItemId === deliverableWorkspaceSubject.itemId ? 'Iniciando...' : 'Iniciar' }}</span>
+                </AppButton>
+                <AppButton v-else-if="accionPrincipal === 'firmar'" variant="primary-outline" :disabled="!deliverableWorkspaceSubject.actions?.implemented?.sign" @click="openDocumentSignFlow(deliverableWorkspaceSubject)">
+                  <span class="inline-flex items-center gap-2"><IconSignature class="h-4 w-4" /> Firmar</span>
+                </AppButton>
+                <AppButton v-else-if="accionPrincipal === 'aprobar'" variant="primary-outline" :disabled="fillWorkflowSubmitting" @click="submitFillWorkflowAction('approve')">
+                  <span class="inline-flex items-center gap-2"><IconCircleCheck class="h-4 w-4" /> {{ fillApproveActionLabel }}</span>
+                </AppButton>
+                <AppButton v-else-if="accionPrincipal === 'subir'" variant="primary-outline" :disabled="!deliverableWorkspaceSubject.actions?.can_upload_deliverable || isUploadingDeliverable" @click="openDeliverableUploadModal(deliverableWorkspaceSubject)">
+                  <span class="inline-flex items-center gap-2"><IconUpload class="h-4 w-4" /> {{ getUploadActionLabel(deliverableWorkspaceSubject) }}</span>
+                </AppButton>
+                <AppButton v-else-if="accionPrincipal === 'recorrido'" variant="primary-outline" @click="deliverableWorkspaceState.tab = 'recorrido'">
+                  <span class="inline-flex items-center gap-2"><IconRoute class="h-4 w-4" /> Ver el recorrido</span>
+                </AppButton>
               </div>
             </section>
 
@@ -336,27 +321,18 @@
             </section>
 
             <section class="deasy-card p-4">
-              <div class="flex items-center gap-2">
-                <h3 class="deasy-title deasy-title--section">Acciones</h3>
-                <IconInfoCircle class="h-4 w-4 text-muted" title="Todo lo que puedes hacer ahora con este entregable, en un solo lugar." />
-              </div>
+              <h3 class="deasy-title deasy-title--section">Otras acciones</h3>
               <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                <!-- Acción principal (destacada) -->
-                <AppButton v-if="shouldShowStartDeliverable(deliverableWorkspaceSubject)" variant="primary-outline" :disabled="processingFillItemId === deliverableWorkspaceSubject.itemId || !canStartDeliverableAction(deliverableWorkspaceSubject)" @click="startDeliverableFlow(deliverableWorkspaceSubject)">
+                <!-- Iniciar, cuando el turno no es tuyo: la misma función que la principal. -->
+                <AppButton v-if="accionPrincipal !== 'iniciar' && shouldShowStartDeliverable(deliverableWorkspaceSubject)" variant="neutral-soft" :disabled="processingFillItemId === deliverableWorkspaceSubject.itemId || !canStartDeliverableAction(deliverableWorkspaceSubject)" @click="startDeliverableFlow(deliverableWorkspaceSubject)">
                   <span class="inline-flex items-center gap-2"><IconPlayerPlayFilled class="h-4 w-4" /> {{ processingFillItemId === deliverableWorkspaceSubject.itemId ? 'Iniciando...' : 'Iniciar' }}</span>
                 </AppButton>
-                <AppButton v-else-if="shouldShowUploadDeliverable(deliverableWorkspaceSubject)" variant="primary-outline" :disabled="!deliverableWorkspaceSubject.actions?.can_upload_deliverable || isUploadingDeliverable" @click="openDeliverableUploadModal(deliverableWorkspaceSubject)">
+                <!-- Subir o cambiar el archivo, cuando la principal es enviarlo o aprobarlo. -->
+                <AppButton v-if="accionPrincipal !== 'subir' && shouldShowUploadDeliverable(deliverableWorkspaceSubject)" variant="neutral-soft" :disabled="!deliverableWorkspaceSubject.actions?.can_upload_deliverable || isUploadingDeliverable" @click="openDeliverableUploadModal(deliverableWorkspaceSubject)">
                   <span class="inline-flex items-center gap-2"><IconUpload class="h-4 w-4" /> {{ getUploadActionLabel(deliverableWorkspaceSubject) }}</span>
-                </AppButton>
-                <AppButton v-else-if="shouldShowSign(deliverableWorkspaceSubject)" variant="primary-outline" :disabled="!deliverableWorkspaceSubject.actions?.implemented?.sign" @click="openDocumentSignFlow(deliverableWorkspaceSubject)">
-                  <span class="inline-flex items-center gap-2"><IconSignature class="h-4 w-4" /> Firmar</span>
-                </AppButton>
-                <AppButton v-else-if="shouldShowOpenWorkspacePrimary(deliverableWorkspaceSubject)" variant="primary-outline" @click="deliverableWorkspaceState.tab = 'recorrido'">
-                  <span class="inline-flex items-center gap-2"><IconChecklist class="h-4 w-4" /> Ir al detalle</span>
                 </AppButton>
 
                 <!-- Revisión -->
-                <AppButton v-if="canApproveFillRequest" variant="success-soft" :disabled="fillWorkflowSubmitting" @click="submitFillWorkflowAction('approve')"><span class="inline-flex items-center gap-2"><IconCircleCheck class="h-4 w-4" /> {{ fillApproveActionLabel }}</span></AppButton>
                 <AppButton v-if="canReturnFillRequest" variant="warning-soft" :disabled="fillWorkflowSubmitting" @click="submitFillWorkflowAction('return')"><span class="inline-flex items-center gap-2"><IconArrowBackUp class="h-4 w-4" /> Devolver</span></AppButton>
                 <AppButton v-if="canRejectFillRequest" variant="danger-soft" :disabled="fillWorkflowSubmitting" @click="submitFillWorkflowAction('reject')"><span class="inline-flex items-center gap-2"><IconX class="h-4 w-4" /> Rechazar</span></AppButton>
 
@@ -416,9 +392,6 @@
           No hay una sección disponible para este entregable.
         </AppEmpty>
       </div>
-      <template #footer>
-        <AppCloseButton label="Cerrar" data-modal-dismiss />
-      </template>
     </AppModalShell>
 
     <GeneralTaskModal
@@ -667,7 +640,6 @@ import { computed, onMounted, onBeforeUnmount, ref, nextTick, watch } from 'vue'
 import AppContextHeader from "@/shared/components/layout/AppContextHeader.vue";
 import { useRouter, useRoute } from 'vue-router';
 import AppWorkspaceShell from '@/layouts/workspace/AppWorkspaceShell.vue';
-import AppTag from '@/shared/components/data/AppTag.vue';
 import FirmarPdf from '@/modules/firmas/components/FirmarPdf.vue';
 import UserMenuService from '@/core/services/UserMenuService.js';
 import { useCurrentUser } from '@/shared/composables/useCurrentUser.js';
@@ -959,13 +931,9 @@ let deliverableResetModalInstance = null;
 const taskListFilters = ref({ year: 'all' });
 
 const deliverableWorkspaceSubject = computed(() => fillWorkflowState.value.subject || signatureFlowState.value.subject || null);
-// Título del modal = nombre del entregable + versión del documento (fallback al título genérico).
-const deliverableWorkspaceTitle = computed(() => {
-  const subject = deliverableWorkspaceSubject.value;
-  if (!subject?.title) return 'Gestión del entregable';
-  const version = getDeliverableSubject(subject).documentVersion;
-  return version ? `${subject.title} · v${version}` : subject.title;
-});
+// Título del modal = el nombre del entregable, sin «· v1.0» (F36.P5.T2): la versión del documento
+// no es algo que quien abre el detalle necesite para saber qué le toca.
+const deliverableWorkspaceTitle = computed(() => deliverableWorkspaceSubject.value?.title || 'Gestión del entregable');
 
 const homeContextTitle = computed(() => {
   // El tablero carga los paneles de varios procesos: el título no es el del primero que llegó.
@@ -1459,14 +1427,11 @@ const {
   getDeliverableCardState,
   getDeliverableIdentidad,
   getDeliverableCurrentResponsibility,
-  getDeliverableDateRangeLabel,
   getDeliverableDueState,
   getDeliverablePeriodLabel,
-  getDeliverablePeriodLabelFromSubject,
   getDeliverableProcessLabel,
   getDeliverableProgress,
   getDeliverableSubject,
-  getDeliverableTagGroups,
   getDeliverableUnitLabel,
   getDeliverableWorkspacePayload,
   getFileExtension,
@@ -1476,8 +1441,6 @@ const {
   getUploadActionLabel,
   hasDeliverableBeenStarted,
   hasFillWorkflowActivity,
-  hasPendingFillWorkflow,
-  hasSignatureWorkflowActivity,
   isFillRequestActionableByCurrentUser,
   isPdfWorkingFile,
   isReviewFillRequestForPayload,
@@ -2022,14 +1985,51 @@ const shouldShowTemplateDownload = (payload) => {
   return Boolean(subject.actions?.can_download_template && hasDeliverableBeenStarted(payload));
 };
 
-const resolveDeliverableWorkspaceTab = (payload) => {
-  if (shouldShowStartDeliverable(payload)) return 'summary';
-  if (
-    shouldShowUploadDeliverable(payload) || hasPendingFillWorkflow(payload) || hasFillWorkflowActivity(payload) || shouldShowManageFill(payload)
-    || shouldShowSign(payload) || hasSignatureWorkflowActivity(payload) || shouldShowSignatureFlow(payload)
-  ) return 'recorrido';
-  return 'summary';
-};
+/* LA CABECERA Y «QUÉ TE TOCA» DEL DETALLE (F36.P5.T2).
+   La imagen y el rótulo son los de la columna del tablero en la que está la tarjeta: la misma
+   cascada (`getDeliverableCardState`) y la misma imagen, no una segunda decisión. */
+const columnaDelDetalle = computed(() => {
+  const subject = deliverableWorkspaceSubject.value;
+  if (!subject) return null;
+  const estado = getDeliverableCardState(subject);
+  return COLUMNAS.find((columna) => columna.clave === estado) || null;
+});
+const lineaDelDetalle = computed(() => {
+  const subject = deliverableWorkspaceSubject.value;
+  if (!subject) return '';
+  const vence = getDeliverableDueState(subject);
+  const plazo = vence.value === 'Sin vencimiento' ? vence.value : `Hasta el ${vence.value}`;
+  return [getDeliverableProcessLabel(null, subject), getDeliverableUnitLabel(subject), plazo]
+    .filter(Boolean)
+    .join(' · ');
+});
+// Una sola acción principal. Con el archivo ya subido, lo que toca es enviarlo (o aprobarlo, si es
+// una revisión); cambiarlo pasa a «Otras acciones».
+const accionPrincipal = computed(() => {
+  const subject = deliverableWorkspaceSubject.value;
+  if (!subject) return null;
+  // «Iniciar» es la principal sólo si el turno es tuyo (la columna «Por iniciar»). Si no, el botón
+  // sigue en «Otras acciones», como estaba, y la frase dice quién lo tiene.
+  if (shouldShowStartDeliverable(subject)) return columnaDelDetalle.value?.clave === 'start' ? 'iniciar' : null;
+  if (shouldShowSign(subject)) return 'firmar';
+  if (canApproveFillRequest.value) return 'aprobar';
+  if (shouldShowUploadDeliverable(subject)) return 'subir';
+  if (shouldShowOpenWorkspacePrimary(subject)) return 'recorrido';
+  return null;
+});
+const fraseQueTeToca = computed(() => {
+  const subject = deliverableWorkspaceSubject.value;
+  if (!subject) return '';
+  const frases = {
+    iniciar: 'Te toca iniciar este entregable.',
+    firmar: 'Te toca firmar el documento.',
+    aprobar: isReviewFillStep.value ? 'Te toca revisar la entrega.' : 'Te toca enviar la entrega.',
+    subir: 'Te toca subir el archivo de trabajo.',
+  };
+  if (frases[accionPrincipal.value]) return frases[accionPrincipal.value];
+  if (columnaDelDetalle.value?.clave === 'done') return 'Está terminado: no queda nada por hacer.';
+  return `Ahora no te toca nada: lo tiene ${getDeliverableCurrentResponsibility(subject).name}.`;
+});
 
 const shouldShowOpenWorkspacePrimary = (payload) => Boolean(
   !shouldShowStartDeliverable(payload)
@@ -2707,11 +2707,9 @@ const openDeliverableWorkspaceModal = async (payload) => {
   deliverableObservations.value = [];
   observationsCanAdd.value = false;
   resetSignatureFlowState();
-  deliverableWorkspaceState.value = {
-    tab: resolveDeliverableWorkspaceTab(payload)
-  };
+  // Abre siempre en General, donde está «Qué te toca» (F36.P5.T2).
+  deliverableWorkspaceState.value = { tab: 'summary' };
   loadDeliverableAttachments(payload);
-  if (deliverableWorkspaceState.value.tab === 'recorrido') cargarRecorrido();
 
   deliverableWorkspaceModalInstance = Modal.getOrCreateInstance(deliverableWorkspaceModal.value?.el);
   deliverableWorkspaceModalInstance?.show();
