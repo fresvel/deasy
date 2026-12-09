@@ -267,8 +267,16 @@ test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún 
   assert.deepEqual(menu.con_entregables, []);
 });
 
-test("con_entregables no llega a quien no tiene puesto vigente: el panel exige uno", async () => {
+// D-44 (F36.P4.T3): quien recibe un encargo sin tener cargo lo trabaja. Hasta entonces este caso
+// afirmaba lo contrario («el panel exige un puesto») y el tablero no le cargaba nada.
+test("con_entregables llega también a quien no tiene puesto vigente, si su panel abre", async () => {
   const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default", is_routed: 1 }];
   const menu = await buildUserMenu(makePool({ conEntregables }), 7);
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [{ ...conEntregables[0], is_routed: true }] });
+});
+
+test("sin puesto y sin una tarea que ver, con_entregables sigue vacío", async () => {
+  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Proceso por defecto", slug: "default", is_routed: 1 }];
+  const menu = await buildUserMenu(makePool({ conEntregables, tareasVisibles: [] }), 7);
   assert.deepEqual(menu.con_entregables, []);
 });

@@ -61,10 +61,14 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
     return null;
   }
 
+  // SIN PUESTO VIGENTE EL PANEL TAMBIEN ABRE, si la persona tiene algo que hacer en el (D-44,
+  // F36.P4.T3). Aqui habia un «sin puestos, no hay panel» que dejaba sin pantalla a quien recibe un
+  // encargo sin tener cargo: sus endpoints de trabajo (iniciar, descargar, subir) ya le contestaban
+  // 200, y el tablero no le pintaba la tarjeta. El acceso lo decide `hasOperationalAccess`, que con
+  // cero puestos se reduce a «tiene una tarea, un turno o una firma aqui»: quien no tiene relacion
+  // con nada de la configuracion sigue recibiendo `null`. La otra copia de la regla estaba en
+  // `buildUserMenu` (`con_entregables`) y se quito a la vez.
   const positions = await getActiveUserPositions(pool, userId);
-  if (!positions.length) {
-    return null;
-  }
   // UNA FILA, LA DE LA OBLIGACION (frente 25, P26): era una lista de reglas y hoy la configuracion
   // tiene exactamente un alcance, el de su linea.
   const alcance = await getDefinitionScope(pool, definitionId);
@@ -424,7 +428,9 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
   // En el modelo nuevo "poder lanzar" = la configuracion corre en al menos un tipo de periodo.
   // Ya no hay modos manual_only/manual_custom_term; los periodos custom dejaron de crearse aqui
   // (las fechas de vencimiento viven en los entregables).
-  const canLaunch = periodTypes.length > 0;
+  // Y que la persona ocupe un puesto: lanzar reparte por regla, y hasta F36.P4.T3 a quien no tiene
+  // cargo lo paraba el «sin puestos, no hay panel» de arriba. Se conserva aqui, donde se decide.
+  const canLaunch = periodTypes.length > 0 && positions.length > 0;
 
   return {
     definition: {

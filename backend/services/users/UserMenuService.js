@@ -569,7 +569,7 @@ const projectMenu = ({ unitsMap, cargoMapByUnit, groupMap, consolidatedMap }) =>
  */
 // Lo que el tablero de «Mis procesos» carga además de lo que dice el menú: los procesos donde ya hay
 // entregables de esta persona (getUserDefinitionsWithDeliverables), quedándose sólo con los que su
-// panel abre. El panel exige un puesto vigente y una tarea que la persona pueda ver
+// panel abre. El panel exige una tarea que la persona pueda ver
 // (`getUserAccessibleTasksForDefinition`), y la participación en un entregable es más ancha: quien
 // recibe un encargo figura en él antes de que quien lo pide lo inicie, pero no tiene turno ni tarea
 // hasta entonces. Sin este filtro el menú anunciaba un proceso que el panel rechazaba con 404 y el
@@ -586,10 +586,13 @@ export const buildUserMenu = async (pool, userId) => {
   await assertOrgRelationTypeExists(pool);
 
   const positions = await getUserPositions(pool, userId);
-  if (!positions.length) {
-    return { user_id: userId, units: [], consolidated: [], con_entregables: [] };
-  }
+  // `con_entregables` NO depende de tener puesto (D-44, F36.P4.T3): quien recibe un encargo sin
+  // tener cargo figura en el y su panel abre. Hasta entonces la forma corta lo devolvia vacio y el
+  // tablero de «Mis procesos» no cargaba nada para esa persona.
   const conEntregables = await procesosConEntregablesQueSeAbren(pool, userId);
+  if (!positions.length) {
+    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables };
+  }
 
   const indexes = seedMenuIndexes(positions);
 
