@@ -91,12 +91,14 @@
 //      «Pendiente de llenado» y no habría ni una solicitud, y eso se ve aquí antes que en ningún
 //      otro sitio.
 //
-// LOS DOS MODOS DEL ENDPOINT SE CUBREN, y no son variantes cosméticas del mismo camino:
-//   · `free`    — crea la TAREA entera (tarea en el periodo Permanente + entregable endosado).
-//   · `derived` — añade un entregable a una tarea que YA existe, eligiendo el vínculo `routed`.
-// Recorren dos ramas separadas de `GeneralTaskService` (`createFreeTask` / `createDerivedDeliverable`)
-// con destinatarios y resolución de unidad distintos. El `derived` se cuelga de la tarea que crea el
-// `free`, así que el orden de los casos es una dependencia real, no una preferencia.
+// LOS DOS ORÍGENES DEL ENCARGO SE CUBREN. Desde F36.P4.T1 (D-50) son UN solo camino de
+// `GeneralTaskService` (`encargar`), y lo único que cambia es de qué tarea cuelga:
+//   · «free»    — sin `source_task_id`: crea la TAREA en el Proceso por defecto (periodo Permanente).
+//   · «derived» — con `source_task_id`: cuelga de una tarea que YA existe, y aquí con el papel de un
+//     vínculo de recorrido libre de su proceso.
+// Los nombres «free» y «derived» quedan en los títulos de los casos y en las claves de los goldens;
+// el campo `mode` ya no viaja. El segundo se cuelga de la tarea que crea el primero, así que el
+// orden de los casos es una dependencia real, no una preferencia.
 //
 // SOBRE EL ENMASCARADO. Se enmascaran los ids ESTRUCTURALES (los de fila y los que cuelgan una fila
 // de otra), porque su valor depende de qué secuencias movieron los flows anteriores. Los ids con
@@ -385,7 +387,6 @@ test("free · POST /users/:id/general-tasks crea la tarea ad-hoc con su flujo de
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
-      mode: "free",
       title: FREE_TITLE,
       description: FREE_DESCRIPTION,
       unit_id: UNIT_ID,
@@ -447,7 +448,6 @@ test("free · un envio SIN flujo se rechaza: el destinatario vive en el flujo, n
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
-      mode: "free",
       title: `${FREE_TITLE} (sin flujo)`,
       // Con descripción: sin ella saldría antes el rechazo de D-42, y éste caracteriza el del flujo.
       description: FREE_DESCRIPTION,
@@ -467,7 +467,6 @@ test("free · un encargo SIN descripción se rechaza: sin archivo, es lo que lee
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
-      mode: "free",
       title: `${FREE_TITLE} (sin descripción)`,
       unit_id: UNIT_ID,
       recipient_person_id: GESTOR,
@@ -558,12 +557,12 @@ test("free · el documento lo gobierna el flujo de RUNTIME, no el predefinido de
   solicitudesParaQuienSeEligio(resultado, FREE_ENTREGA, "free");
 });
 
-// --- 2) Modo DERIVED: un entregable añadido a una tarea que ya existe ------------------------------
+// --- 2) «Derived»: un encargo que cuelga de una tarea que ya existe ---------------------------------
 //
-// La otra rama del mismo endpoint (`createDerivedDeliverable`). No es una variante del `free`: no
-// crea periodo ni tarea, elige el vínculo por id, resuelve la unidad desde la TAREA ORIGEN y deja a
-// quien lo elabora como dueño del documento. Se cuelga de la tarea que creó el caso anterior,
-// así que la dependencia de orden es real.
+// El mismo camino que el caso anterior (`encargar`), con otra ancla: no crea tarea, toma la unidad,
+// la configuración y el periodo de la TAREA ORIGEN, y su papel es el vínculo de recorrido libre que
+// se elige por id. Se cuelga de la tarea que creó el caso anterior, así que la dependencia de orden
+// es real.
 
 const DERIVED_ENTREGA = [ADMIN];
 // Un paso con DOS firmantes y `at_least` — es lo único que ejercita `approval_mode`,
@@ -579,7 +578,6 @@ test("derived · POST /users/:id/general-tasks añade el entregable routed a la 
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
-      mode: "derived",
       title: DERIVED_TITLE,
       source_task_id: estado.freeTaskId,
       vinculo_id: estado.linkId,

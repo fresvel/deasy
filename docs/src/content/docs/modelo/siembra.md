@@ -74,8 +74,11 @@ autofirmados no cuelgan de ninguna raíz de `signer/trust/`, así que el firmado
    entregable se llama «Documento libre» y su edición nace sin
    generador (`generador_id` vacío), sin archivos (`available_formats` vacío) y sin objetos en el
    almacén. Significa «documento libre, sin papel de partida». Desde el 2026-12-08 el encargo
-   sólo con instrucciones ya **no** apunta a ella (D-50): la usan el envío que elige ese vínculo
-   desde una tarea del Proceso por defecto y el alta heredada de un entregable sin vínculo.
+   sólo con instrucciones ya **no** apunta a ella (D-50), y el alta heredada desde una tarjeta, que
+   la instanciaba en tareas de otros procesos, se fundió en «Encargar». La siguen usando la siembra
+   de desarrollo (`backend/scripts/seed_dev_rich.mjs`, que forkea su edición) y el harness de
+   caracterización; como papel de un encargo sólo se alcanza por la API, eligiendo ese vínculo
+   desde una tarea del Proceso por defecto.
 5. **Vincula la configuración con esa edición** (`vinculos`) con emisión
    `multiple` y recorrido **`libre`**: quien lo use define sobre la marcha quién entrega y quién firma. Por eso este paso
    **no siembra ningún flujo**.

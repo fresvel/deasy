@@ -10,9 +10,8 @@ import {
 
 // --- parseGeneralTaskInput -------------------------------------------------------------------
 
-test("un cuerpo vacío cae en el modo libre con todo a null", () => {
+test("un cuerpo vacío es un encargo libre con todo a null", () => {
   assert.deepEqual(parseGeneralTaskInput({}), {
-    mode: "free",
     title: "",
     description: null,
     startDate: null,
@@ -44,12 +43,13 @@ test("en multipart el flujo y las fechas llegan como texto y se leen igual", () 
 });
 
 test("tolera un cuerpo ausente sin lanzar", () => {
-  assert.equal(parseGeneralTaskInput(undefined).mode, "free");
+  assert.equal(parseGeneralTaskInput(undefined).sourceTaskId, null);
   assert.equal(parseGeneralTaskInput(null).title, "");
 });
 
-test("el modo se normaliza a minúsculas y sin espacios", () => {
-  assert.equal(parseGeneralTaskInput({ mode: "  DERIVED " }).mode, "derived");
+// F36.P4.T1: de qué cuelga lo dice `source_task_id`. El `mode` de los clientes viejos se ignora.
+test("el modo que mandaban los clientes viejos no se lee", () => {
+  assert.equal("mode" in parseGeneralTaskInput({ mode: "derived" }), false);
 });
 
 test("título y descripción se recortan; una descripción vacía es null", () => {
@@ -124,7 +124,7 @@ test("sin proceso 'default' activo aborta con rollback y libera la conexión", a
   assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
 });
 
-test("en modo derivado, una tarea de origen inexistente aborta con rollback", async () => {
+test("colgado de una tarea, una tarea de origen inexistente aborta con rollback", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     if (sql.includes("FROM tasks t")) return [[]];
@@ -134,7 +134,7 @@ test("en modo derivado, una tarea de origen inexistente aborta con rollback", as
   await assert.rejects(
     () => createGeneralTaskForUser(makePool(connection), {
       authenticatedUserId: 7,
-      input: parseGeneralTaskInput({ mode: "derived", title: "Algo", source_task_id: 3 }),
+      input: parseGeneralTaskInput({ title: "Algo", source_task_id: 3 }),
     }),
     /La tarea de origen no existe/
   );
@@ -152,7 +152,7 @@ test("sin posición vigente en la unidad de la tarea origen, aborta", async () =
   await assert.rejects(
     () => createGeneralTaskForUser(makePool(connection), {
       authenticatedUserId: 7,
-      input: parseGeneralTaskInput({ mode: "derived", title: "Algo", source_task_id: 3 }),
+      input: parseGeneralTaskInput({ title: "Algo", source_task_id: 3 }),
     }),
     /No tienes una posición vigente en la unidad de la tarea origen/
   );
@@ -173,7 +173,6 @@ test("una plantilla de instancia única no admite réplicas ni envíos", async (
     () => createGeneralTaskForUser(makePool(connection), {
       authenticatedUserId: 7,
       input: parseGeneralTaskInput({
-        mode: "derived",
         title: "Algo",
         source_task_id: 3,
         vinculo_id: 44,
@@ -198,7 +197,6 @@ test("una plantilla de otro proceso se rechaza antes de mirar su modo", async ()
     () => createGeneralTaskForUser(makePool(connection), {
       authenticatedUserId: 7,
       input: parseGeneralTaskInput({
-        mode: "derived",
         title: "Algo",
         source_task_id: 3,
         vinculo_id: 44,
@@ -227,7 +225,6 @@ test("recorrido libre SIN FLUJO se rechaza, y ya no vale traer solo el destinata
     () => createGeneralTaskForUser(makePool(connection), {
       authenticatedUserId: 7,
       input: parseGeneralTaskInput({
-        mode: "derived",
         title: "Algo",
         source_task_id: 3,
         vinculo_id: 44,
@@ -253,7 +250,6 @@ test("recorrido libre con un destinatario que no existe se rechaza", async () =>
     () => createGeneralTaskForUser(makePool(connection), {
       authenticatedUserId: 7,
       input: parseGeneralTaskInput({
-        mode: "derived",
         title: "Algo",
         source_task_id: 3,
         vinculo_id: 44,
@@ -264,7 +260,7 @@ test("recorrido libre con un destinatario que no existe se rechaza", async () =>
   );
 });
 
-test("en modo libre, sin unidad no hay posición y la tarea no se crea", async () => {
+test("en el encargo libre, sin unidad no hay posición y la tarea no se crea", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
@@ -280,7 +276,7 @@ test("en modo libre, sin unidad no hay posición y la tarea no se crea", async (
   assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
 });
 
-test("en modo libre, sin el periodo Permanente la tarea no se crea", async () => {
+test("en el encargo libre, sin el periodo Permanente la tarea no se crea", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
@@ -472,4 +468,104 @@ test("con una plantilla propia el entregable lleva su edición y NINGÚN víncul
   assert.equal(inserciones.length, 1);
   const [taskId, vinculoId, edicionId] = inserciones[0];
   assert.deepEqual([taskId, vinculoId, edicionId], [80, null, 17]);
+});
+
+// --- Un solo camino para encargar (D-50, F36.P4.T1) --------------------------------------------
+
+// La conexión de un encargo que cuelga de la tarea 3 (configuración 42, unidad 100, periodo 9).
+// `vinculo` es la fila del vínculo pedido; `entregableDeLaTarea` dice si el de origen es suyo.
+const conexionDesdeUnaTarea = ({ vinculo = null, entregableDeLaTarea = true, inserciones = [] } = {}) =>
+  makeConnection((sql, params) => {
+    if (sql.includes("WHERE p.slug = ?")) throw new Error("colgado de una tarea no se busca el Proceso por defecto");
+    if (sql.includes("INSERT INTO tasks")) throw new Error("colgado de una tarea no se crea ninguna tarea");
+    if (sql.includes("FROM tasks t")) {
+      return [[{ id: 3, process_definition_id: 42, term_id: 9, scope_unit_id: 100, start_date: "2026-09-01", end_date: "2027-01-31" }]];
+    }
+    if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
+    if (sql.includes("ti.id = ? AND ti.task_id = ?")) {
+      assert.deepEqual(params, [12, 3], "el entregable de origen se busca dentro de la tarea");
+      return [entregableDeLaTarea ? [{ id: 12 }] : []];
+    }
+    if (sql.includes("emision, recorrido, process_definition_id")) return [vinculo ? [vinculo] : []];
+    if (sql.includes("INSERT INTO task_items")) {
+      inserciones.push(params);
+      throw new Error("corte de la prueba");
+    }
+    throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
+  });
+
+test("encargar desde una tarjeta cuelga de su tarea, enlazado a su entregable, con las fechas del formulario", async () => {
+  const inserciones = [];
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(conexionDesdeUnaTarea({ inserciones })), {
+      authenticatedUserId: 7,
+      input: parseGeneralTaskInput({
+        title: "Anexo", description: "Lo que se pide.", source_task_id: 3, source_task_item_id: 12,
+        start_date: "2026-12-10", end_date: "2026-12-20",
+        flow: { entrega: [{ person_id: 8 }], firma: [] },
+      }),
+    }),
+    /corte de la prueba/
+  );
+  assert.deepEqual(inserciones, [[
+    3, null, null, "Anexo", "Lo que se pide.", 999, 7, 12, 100, 55, 7, "2026-12-10", "2026-12-20",
+  ]]);
+});
+
+test("un entregable de origen que no es de la tarea se rechaza", async () => {
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(conexionDesdeUnaTarea({ entregableDeLaTarea: false })), {
+      authenticatedUserId: 7,
+      input: parseGeneralTaskInput({
+        title: "Anexo", description: "Algo", source_task_id: 3, source_task_item_id: 12,
+        flow: { entrega: [{ person_id: 8 }], firma: [] },
+      }),
+    }),
+    /El entregable de origen no pertenece a la tarea indicada/
+  );
+});
+
+test("colgado de una tarea, un encargo sin flujo se rechaza igual que el libre", async () => {
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(conexionDesdeUnaTarea()), {
+      authenticatedUserId: 7,
+      input: parseGeneralTaskInput({ title: "Anexo", description: "Algo", source_task_id: 3 }),
+    }),
+    /necesita su flujo/
+  );
+});
+
+// D-48: la otra entrega de una obligación de emisión múltiple y recorrido fijo NO es un encargo.
+test("otra entrega de recorrido fijo no pide flujo y hereda las fechas de la tarea", async () => {
+  const inserciones = [];
+  const vinculo = { id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", process_definition_id: 42 };
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(conexionDesdeUnaTarea({ vinculo, inserciones })), {
+      authenticatedUserId: 7,
+      input: parseGeneralTaskInput({ title: "Requerimiento — Pérez", source_task_id: 3, vinculo_id: 44, start_date: "2026-12-10" }),
+    }),
+    /corte de la prueba/
+  );
+  assert.deepEqual(inserciones, [[
+    3, 44, null, "Requerimiento — Pérez", null, 999, 7, null, 100, 55, 7, "2026-09-01", "2027-01-31",
+  ]]);
+});
+
+test("un vínculo de recorrido fijo sin tarea de origen no es un encargo libre", async () => {
+  const connection = makeConnection((sql) => {
+    if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
+    if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
+    if (sql.includes("FROM terms trm")) return [[{ id: 1 }]];
+    if (sql.includes("emision, recorrido, process_definition_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", process_definition_id: 42 }]];
+    }
+    throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
+  });
+  await assert.rejects(
+    () => createGeneralTaskForUser(makePool(connection), {
+      authenticatedUserId: 7,
+      input: parseGeneralTaskInput({ title: "Algo", unit_id: 100, vinculo_id: 44 }),
+    }),
+    /Otra entrega de una obligación se agrega en la tarea de esa obligación/
+  );
 });

@@ -677,11 +677,17 @@ const PERMANENT_TERM_NAME = "Permanente";
 const PERMANENT_TERM_START = "1900-01-01";
 const PERMANENT_TERM_END = "9999-12-31";
 
-// EL «DOCUMENTO LIBRE» Y SU VINCULO SE QUEDAN (F36.P4.T2, D-50). El encargo solo con instrucciones
-// ya no apunta a el --no apunta a ninguna plantilla--, pero aun lo usan: el envio que elige este
-// vinculo desde una tarea del Proceso por defecto (`addable-catalogo_documental`), el alta derivada
-// sin vinculo de `GeneralTaskService` (camino heredado, lo funde F36.P4.T1) y la siembra de
-// desarrollo, que lo forkea. Se retira del bootstrap cuando nada de eso lo use.
+// EL «DOCUMENTO LIBRE» Y SU VINCULO SE QUEDAN (F36.P4.T2 y F36.P4.T1, D-50). Ningun encargo lo
+// necesita ya: el que solo trae instrucciones no apunta a ninguna plantilla, y el alta heredada
+// desde una tarjeta --la que lo instanciaba sobre tareas de OTROS procesos-- se fundio en
+// «Encargar» (F36.P4.T1). Lo que aun lo usa, medido el 2026-12-08:
+//   - la siembra de desarrollo (`backend/scripts/seed_dev_rich.mjs`), que forkea su edicion;
+//   - el harness de caracterizacion: `setup/seed_execution.mjs` y varios flujos cuelgan sus
+//     entregables de prueba de este vinculo, y `zz_default_process_routed` lo elige como «la
+//     plantilla de un vinculo de recorrido libre del proceso» desde una tarea del Proceso por
+//     defecto (`addable-catalogo_documental`), que es el unico uso de producto que le queda y no
+//     tiene pantalla.
+// Se retira del bootstrap cuando la siembra y el harness dejen de apoyarse en el.
 const DEFAULT_TEMPLATE_CODE = "tpl_documento_libre";
 const DEFAULT_TEMPLATE_DISPLAY = "Documento libre";
 // El prefijo es obligatorio en la columna y dice donde irian sus objetos; hoy no hay ninguno.

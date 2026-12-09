@@ -75,7 +75,6 @@ test("sin cargo · alguien con cargo le encarga algo al gestor", async () => {
   const res = await post(`/users/${estado.encargaId}/general-tasks`, {
     token: sesion.body.token,
     body: {
-      mode: "free",
       title: TITULO,
       description: "Instrucciones del encargo.",
       unit_id: Number(quien.unit_id),

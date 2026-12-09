@@ -70,7 +70,6 @@ async function main() {
   const task = await post(`/users/${USUARIO_PERSON_ID}/general-tasks`, {
     token: usuario,
     body: {
-      mode: "free",
       title: "Informe de evento (characterization seed)",
       description: "Tarea ad-hoc determinista para golden-master.",
       unit_id: UNIT_ID,

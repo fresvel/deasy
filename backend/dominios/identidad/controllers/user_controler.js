@@ -1436,12 +1436,13 @@ export const createGeneralTask = async (req, res) => {
   if (!input.title) {
     return res.status(400).json({ message: "Debes indicar un título para la tarea." });
   }
-  if (input.mode === "derived" && (!input.sourceTaskId || Number.isNaN(input.sourceTaskId))) {
-    return res.status(400).json({ message: "Se requiere la tarea de origen para agregar el entregable." });
+  // De qué cuelga lo dice `source_task_id` (D-50, F36.P4.T1): con él, de esa tarea; sin él, de una
+  // tarea nueva del Proceso por defecto. Un id que no es un número no es ninguna de las dos cosas.
+  if (Number.isNaN(input.sourceTaskId) || Number.isNaN(input.sourceTaskItemId)) {
+    return res.status(400).json({ message: "La tarea de origen no es válida." });
   }
   // La plantilla personal del encargo (D-40, F25.P3.T10): un archivo que se sube ahora, o una propia
-  // ya creada. Son dos caminos excluyentes, y sólo del encargo libre: el entregable que se añade a
-  // una tarea de otro proceso lleva la plantilla de su vínculo.
+  // ya creada. Son dos caminos excluyentes entre sí y con el vínculo del proceso: el papel es uno.
   // El nombre del fichero llega en latin1 —así lo entrega quien parte el formulario—, y de él sale
   // el nombre de la plantilla: sin esto «Acta de reunión» se guardaba «Acta de reuniÃ³n». Mismo
   // arreglo que el adjunto de un acto (`acto_adjunto_controller.js`).
@@ -1452,8 +1453,8 @@ export const createGeneralTask = async (req, res) => {
   if (plantillaFile && input.plantillaEdicionId) {
     return res.status(400).json({ message: "Sube un archivo o elige una plantilla tuya, no las dos cosas." });
   }
-  if (conPlantillaPersonal && (input.mode === "derived" || input.processDefinitionTemplateId)) {
-    return res.status(400).json({ message: "Una plantilla propia sólo se usa en un encargo libre." });
+  if (conPlantillaPersonal && input.processDefinitionTemplateId) {
+    return res.status(400).json({ message: "Elige una plantilla tuya o la del proceso, no las dos." });
   }
   // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin vínculo y sin plantilla
   // personal no hay papel: el entregable no apunta a ninguna plantilla (D-50), y la descripción
@@ -1478,7 +1479,8 @@ export const createGeneralTask = async (req, res) => {
   }
 };
 
-// «Mis plantillas» del encargo libre: las que la persona creó subiendo un archivo al encargar.
+// «Mis plantillas» al encargar: las que la persona creó subiendo un archivo, del proceso del que
+// cuelga el encargo (`?source_task_id=`, la tarea de la tarjeta; sin él, el Proceso por defecto).
 // SÓLO SU DUEÑO las ve —ni siquiera quien puede leer el trabajo ajeno (`ejecucion.leer`)—, porque
 // lo que se lista es lo que se puede volver a usar, y sólo el dueño puede.
 export const listMyPersonalTemplates = async (req, res) => {
@@ -1492,7 +1494,8 @@ export const listMyPersonalTemplates = async (req, res) => {
     return res.status(500).json({ message: "Conexion PostgreSQL no disponible" });
   }
   try {
-    const plantillas = await listPersonalTemplatesForFreeTask(pool, { personId: authenticatedUserId });
+    const sourceTaskId = Number(req.query?.source_task_id) || null;
+    const plantillas = await listPersonalTemplatesForFreeTask(pool, { personId: authenticatedUserId, sourceTaskId });
     return res.json({ plantillas });
   } catch (error) {
     console.error("Error listando plantillas personales:", error);

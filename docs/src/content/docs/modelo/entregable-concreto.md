@@ -267,13 +267,40 @@ nadie puede usarlo.
 |---|---|
 | `POST /users/:id/general-tasks` en multipart, con el archivo de la plantilla | Encarga subiendo la plantilla. El flujo y el periodo viajan como texto JSON |
 | `POST /users/:id/general-tasks` con la edición de una plantilla propia | Encarga con una plantilla propia. Se rechaza con 400 si no es de quien encarga, si está retirada o si no es del proceso del encargo |
-| `GET /users/:id/plantillas-personales` | Las plantillas propias del Proceso por defecto que se pueden usar: edición, nombre, formatos y fecha. Sólo las ve su dueño |
+| `GET /users/:id/plantillas-personales` | Las plantillas propias que se pueden usar en el encargo libre: edición, nombre, formatos y fecha. Con `?source_task_id=`, las del proceso de esa tarea. Sólo las ve su dueño |
 
 Crear el encargo lo protege el permiso de siempre, el de crear las tareas propias, y leer la lista,
 el de leerlas; no hay permiso propio de plantillas para quien encarga.
 
-El entregable que se **añade a una tarea que ya existe** no admite plantilla propia: lleva la de su
-vínculo, y la API rechaza con 400 el intento.
+El papel se elige igual **cuelgue de donde cuelgue el encargo** (D-50): el que sale de la tarea de
+una tarjeta también admite una plantilla propia. Una plantilla personal es de su dueño y de un
+proceso, así que la que se sube al encargar desde una tarea nace para el proceso de esa tarea, y la
+de otro proceso se rechaza con 400. Tampoco se admiten a la vez una plantilla propia y la de un
+vínculo del proceso: el papel es uno.
+
+### Un solo camino para encargar
+
+`POST /users/:id/general-tasks` atiende todo lo que una persona crea a mano
+(`backend/services/tasks/GeneralTaskService.js`). El encargo tiene un solo camino, y lo único que
+cambia es **de qué tarea cuelga**:
+
+| Petición | De qué cuelga | Periodo y unidad |
+|---|---|---|
+| Sin `source_task_id` | De una tarea nueva del Proceso por defecto: el encargo libre | Periodo Permanente; la unidad que se pide, donde quien encarga ocupa un puesto |
+| Con `source_task_id` (y `source_task_item_id`) | De esa tarea, enlazado al entregable del que sale | Los de la tarea; quien encarga tiene que ocupar un puesto en su unidad |
+
+Todo lo demás es igual en los dos: el destinatario se comprueba, las fechas son las que trae la
+petición (sin inicio, hoy; sin vencimiento, queda sin fecha de fin), el recorrido que se trazó al
+enviar es obligatorio y se materializa sobre el entregable, y el papel es uno de tres: ninguno
+(sólo instrucciones, y entonces el entregable no apunta a ninguna plantilla), una plantilla
+personal, o `vinculo_id` con un vínculo de emisión múltiple y **recorrido libre** del proceso de la
+tarea. El entregable de origen tiene que ser de la tarea indicada. La respuesta trae
+`source_task_item_id` y `term_id` en los dos casos, y ya no trae `mode`: el campo `mode` que
+mandaban los clientes se ignora.
+
+Si el `vinculo_id` es de **recorrido fijo**, lo que se pide no es un encargo sino otra entrega de
+esa obligación (D-48): exige la tarea de origen, no pide recorrido ni destinatario, hereda las
+fechas de la tarea y el entregable es de quien lo crea. Un vínculo de emisión única se rechaza.
 
 ### Mis plantillas: descargar, renombrar, retirar y restaurar
 

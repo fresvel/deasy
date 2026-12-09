@@ -552,11 +552,15 @@ export function useDeliverableView({
   };
 
   /* DE QUÉ PROCESO Y DE QUIÉN (F25.P12.T7): quien firma o revisa los informes de 16 docentes veía 16
-     tarjetas iguales. El dueño sólo se dice si no eres tú. */
+     tarjetas iguales. El dueño sólo se dice si no eres tú.
+     UN ENCARGO DICE SU ORIGEN (F36.P4.T1): el libre vive en un proceso que sólo existe para alojarlo
+     y su nombre no le dice nada a nadie, así que dice «Encargo libre»; el que sale de una tarea dice
+     el proceso de esa tarea. Qué es cada uno lo marca el servidor (`encargo_origen`). */
   const getDeliverableIdentidad = (payload) => {
     const item = payload || {};
     const esMio = Number(item.assigned_person_id || 0) === Number(currentUserId.value || 0);
-    return [item.process_name, esMio ? null : item.assigned_person_name].filter(Boolean).join(' · ');
+    const origen = item.encargo_origen === 'libre' ? 'Encargo libre' : item.process_name;
+    return [origen, esMio ? null : item.assigned_person_name].filter(Boolean).join(' · ');
   };
 
   const getDeliverableCurrentResponsibility = (payload) => {

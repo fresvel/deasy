@@ -45,7 +45,6 @@ const RECHAZO = "La plantilla elegida no es tuya, está retirada o no pertenece 
 const estado = {};
 
 const encargoConArchivo = (nombre, titulo) => ({
-  mode: "free",
   title: titulo,
   unit_id: UNIT_ID,
   recipient_person_id: GESTOR,
@@ -54,7 +53,6 @@ const encargoConArchivo = (nombre, titulo) => ({
 });
 
 const encargoConPropia = (edicionId, titulo) => ({
-  mode: "free",
   title: titulo,
   unit_id: UNIT_ID,
   recipient_person_id: GESTOR,

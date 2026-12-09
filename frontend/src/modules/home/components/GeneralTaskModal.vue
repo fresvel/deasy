@@ -13,8 +13,8 @@
         ? 'Crea un envío de este entregable y elige a la persona que lo recibe y firma.'
         : (generalTaskForm.recorrido === 'fijo'
           ? 'Crea una réplica de este entregable. Hereda su recorrido de entrega y de firma; solo cambia la etiqueta.'
-          : (generalTaskForm.mode === 'derived'
-            ? 'Agrega un entregable adicional dentro de la tarea seleccionada. Heredará su unidad de contexto.'
+          : (generalTaskForm.sourceTaskItemId
+            ? 'Encarga algo a otra persona desde esta tarjeta. Define quién lo elabora y quién lo firma: lo verás en «Enviados» de la bandeja «Encargo».'
             : 'Crea un documento ad-hoc y endósalo a una persona (que puede ser tú). Define quién lo elabora y quién lo firma.')) }}
     </p>
 
@@ -38,8 +38,9 @@
         <span class="deasy-form-label">{{ generalTaskForm.recorrido ? 'Etiqueta *' : 'Título *' }}</span>
         <input v-model="generalTaskForm.title" type="text" maxlength="180" :placeholder="generalTaskForm.recorrido ? 'Ej. Requerimiento docente — Prof. Pérez' : 'Ej. Memorando interno, solicitud de equipo…'" class="deasy-control" />
       </label>
-      <!-- La plantilla del encargo libre (F25.P3.T10): ninguna, un archivo que se sube ahora —de él
-           nace una plantilla propia— o una de las que la persona ya subió. Tres caminos excluyentes. -->
+      <!-- La plantilla del encargo (F25.P3.T10, D-50): ninguna, un archivo que se sube ahora —de él
+           nace una plantilla propia—, una de las que la persona ya subió o, colgado de una tarea, una
+           de recorrido libre de su proceso. Caminos excluyentes. -->
       <div v-if="ofrecePlantilla" class="flex flex-col gap-2">
         <span class="deasy-form-label">Plantilla</span>
         <div class="deasy-section-nav-group self-start">
@@ -71,6 +72,15 @@
         >
           <option :value="null" disabled>Elige una de tus plantillas…</option>
           <option v-for="plantilla in misPlantillas" :key="plantilla.edicion_id" :value="plantilla.edicion_id">{{ rotulosDeMisPlantillas.get(plantilla.edicion_id) }}</option>
+        </select>
+        <select
+          v-else-if="generalTaskForm.plantillaModo === 'proceso'"
+          v-model="generalTaskForm.plantillaVinculoId"
+          aria-label="Plantilla del proceso"
+          class="deasy-control deasy-control--select"
+        >
+          <option :value="null" disabled>Elige una plantilla del proceso…</option>
+          <option v-for="plantilla in plantillasDelProceso" :key="plantilla.vinculo_id" :value="plantilla.vinculo_id">{{ plantilla.nombre }}</option>
         </select>
         <span v-if="plantillaError" class="text-theme-xs font-medium text-danger">{{ plantillaError }}</span>
         <span v-else class="text-theme-xs text-muted">{{ ayudaDePlantilla }}</span>
@@ -170,7 +180,7 @@
     </section>
 
     <!-- Destino y plazo -->
-    <section v-if="generalTaskForm.mode === 'free'" v-show="pasoActual === 'destino'" class="deasy-card flex flex-col gap-3 p-4">
+    <section v-if="isSendFlowModal" v-show="pasoActual === 'destino'" class="deasy-card flex flex-col gap-3 p-4">
       <div v-if="!conPasos" class="flex items-center gap-2">
         <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--primary"><IconBuildingMonument class="h-4 w-4" /></span>
         <h6 class="deasy-title deasy-title--section">Destino y plazo</h6>
@@ -202,7 +212,7 @@
       </div>
       <p v-if="fechasError" class="m-0 text-theme-xs font-medium text-danger">{{ fechasError }}</p>
       <p v-else class="m-0 text-theme-xs font-medium text-muted">
-        Se emite<template v-if="senderUnitName"> desde <strong class="font-semibold text-muted">{{ senderUnitName }}</strong></template>. El vencimiento es opcional: sin él, el encargo queda sin fecha límite.
+        Se emite<template v-if="senderUnitName"> desde <strong class="font-semibold text-muted">{{ senderUnitName }}</strong></template>. El vencimiento es opcional: sin él, queda sin fecha límite.
       </p>
     </section>
   </div>
@@ -215,17 +225,17 @@
         ? 'Creando…'
         : (generalTaskForm.recorrido === 'libre'
           ? 'Enviar'
-          : (generalTaskForm.recorrido === 'fijo'
-            ? 'Agregar réplica'
-            : (generalTaskForm.mode === 'derived' ? 'Crear entregable' : 'Encargar'))) }}
+          : (generalTaskForm.recorrido === 'fijo' ? 'Agregar réplica' : 'Encargar')) }}
     </AppButton>
   </template>
 </AppModalShell>
 </template>
 
 <script setup>
-// Modal "Nueva tarea / Enviar entregable": formulario + flow-builder del recorrido libre + buscador de
-// destinatarios. Extraido de HomeView.vue en la Fase C (paso 2). La LOGICA vive en el composable
+// Modal «Encargar» (y «Enviar entregable» / otra entrega): formulario + flow-builder del recorrido
+// libre + buscador de destinatarios. Es el MISMO formulario desde la bandeja «Encargo» y desde el
+// detalle de una tarjeta (D-50, F36.P4.T1): de qué cuelga lo trae `generalTaskForm.sourceTaskId`.
+// Extraido de HomeView.vue en la Fase C (paso 2). La LOGICA vive en el composable
 // useGeneralTask (paso 1); este componente es PRESENTACIONAL.
 //
 // El AppModalShell se queda AQUI y su ref (que controla el show/hide via Bootstrap) se recibe
@@ -258,8 +268,10 @@ const props = defineProps({
   generalTaskModalTitle: { type: String, default: '' },
   generalTaskError: { type: String, default: '' },
   generalTaskSubmitting: { type: Boolean, default: false },
-  // Las plantillas propias que el encargo libre ofrece reutilizar: [{ edicion_id, nombre, formatos, creada_en }]
+  // Las plantillas propias que el encargo ofrece reutilizar: [{ edicion_id, nombre, formatos, creada_en }]
   misPlantillas: { type: Array, default: () => [] },
+  // Las de recorrido libre del proceso de la tarea de la que cuelga: [{ vinculo_id, nombre }]
+  plantillasDelProceso: { type: Array, default: () => [] },
   flowEntrega: { type: Array, default: () => [] },
   flowFirma: { type: Array, default: () => [] },
   flowPickerTarget: { type: [String, null], default: null },
@@ -289,20 +301,23 @@ defineEmits(['submit']);
 // bloquea, porque el orden ayuda a llenar pero no hay dato de un paso que dependa del anterior.
 const pasoActual = ref('documento');
 
-// LA PLANTILLA DEL ENCARGO LIBRE. Sólo se ofrece ahí: el entregable que se añade a una tarea de
-// otro proceso lleva la plantilla de su configuración. «Una de las mías» aparece cuando hay alguna.
-const ofrecePlantilla = computed(() => generalTaskForm.value?.mode === 'free' && !generalTaskForm.value?.recorrido);
+// LA PLANTILLA DEL ENCARGO. Se ofrece siempre que el formulario no llegue ya con su vínculo
+// (`recorrido`): el papel se elige igual cuelgue de donde cuelgue. «Una de las mías» y «Una del
+// proceso» aparecen cuando hay alguna.
+const ofrecePlantilla = computed(() => !generalTaskForm.value?.recorrido);
 const rotulosDeMisPlantillas = computed(() => rotulosDePlantillas(props.misPlantillas));
 const conPlantilla = computed(() => ofrecePlantilla.value && tienePlantilla(generalTaskForm.value));
 const caminosDePlantilla = computed(() => [
   { key: 'ninguna', label: 'Sin plantilla' },
   { key: 'subir', label: 'Subir un archivo' },
   ...(props.misPlantillas.length ? [{ key: 'propia', label: 'Una de las mías' }] : []),
+  ...(props.plantillasDelProceso.length ? [{ key: 'proceso', label: 'Una del proceso' }] : []),
 ]);
 const AYUDA_DE_PLANTILLA = {
   ninguna: 'Sin plantilla, quien reciba el encargo parte de tus instrucciones.',
   subir: 'El archivo queda guardado como plantilla tuya, para volver a usarla.',
   propia: 'Las que subiste en encargos anteriores.',
+  proceso: 'Las plantillas de recorrido libre del proceso de esta tarea.',
 };
 const ayudaDePlantilla = computed(() => AYUDA_DE_PLANTILLA[generalTaskForm.value?.plantillaModo] || AYUDA_DE_PLANTILLA.ninguna);
 const plantillaError = ref('');
@@ -329,8 +344,9 @@ const documentoCompleto = computed(() => {
     && (form.recorrido || conPlantilla.value || String(form.description || '').trim())
   );
 });
-// El vencimiento no puede ser anterior al inicio. Sólo el encargo libre lleva fechas propias.
-const fechasError = computed(() => (generalTaskForm.value?.mode === 'free' ? errorDeFechas(generalTaskForm.value) : ''));
+// El vencimiento no puede ser anterior al inicio. La otra entrega de recorrido fijo no lleva fechas
+// propias: hereda las de su tarea.
+const fechasError = computed(() => (props.isSendFlowModal ? errorDeFechas(generalTaskForm.value) : ''));
 const pasos = computed(() => {
   const form = generalTaskForm.value || {};
   const lista = [{
@@ -341,8 +357,8 @@ const pasos = computed(() => {
   if (props.isSendFlowModal) {
     lista.push({ key: 'recorrido', label: 'Recorrido', completo: props.flowEntrega.length > 0 });
   }
-  if (form.mode === 'free') {
-    lista.push({ key: 'destino', label: 'Destino y plazo', completo: Boolean(form.unitId) && !fechasError.value });
+  if (props.isSendFlowModal) {
+    lista.push({ key: 'destino', label: 'Destino y plazo', completo: Boolean(form.unitId || form.sourceTaskId) && !fechasError.value });
   }
   return lista;
 });

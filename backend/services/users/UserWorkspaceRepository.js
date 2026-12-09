@@ -669,7 +669,7 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
 
 // LO QUE LA PERSONA PUEDE EMITIR EN UN PROCESO PERMANENTE: cada vinculo de emision multiple de la
 // version activa, en la tarea de cada unidad donde ocupa un puesto. Es lo que pide el alta
-// (`GeneralTaskService`, modo derivado): una tarea de origen en una unidad donde la persona tiene
+// (`GeneralTaskService`, colgado de una tarea de origen): una tarea de origen en una unidad donde la persona tiene
 // puesto, y un vinculo que no sea de emision unica. Si hay varias tareas del proceso en la unidad
 // —una por lanzamiento—, la ultima. Que la linea alcance a ese puesto lo comprueba quien llama, con
 // el menu: aqui solo se listan candidatos.

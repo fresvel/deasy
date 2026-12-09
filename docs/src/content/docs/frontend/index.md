@@ -168,9 +168,41 @@ Qué tarjetas hay lo dice el servidor, en el mismo menú (`/users/:id/menu`, cla
   misma pregunta que el centro documental y el de firmas).
 
 Pulsar una tarjeta abre su bandeja, `/home/bandejas/<clave>`, que tiene arriba su acción de crear:
-«Encargar» en la de encargos (el alta libre, que traza su recorrido al enviar) y «Nuevo: …» por
-cada cosa que se puede emitir en un proceso permanente. Las dos abren el modal de alta que ya
-existía (`GeneralTaskModal`, `useGeneralTask`).
+«Encargar» en la de encargos (el encargo libre) y «Nuevo: …» por cada cosa que se puede emitir en
+un proceso permanente. Las dos abren el mismo formulario (`GeneralTaskModal`, `useGeneralTask`).
+
+### «Encargar»: una acción, un formulario
+
+Pedir algo a otra persona es una sola acción (D-50), con dos entradas que abren el mismo
+formulario y llegan al mismo camino del servidor:
+
+| Desde | De qué cuelga el encargo | Dónde se ve |
+|---|---|---|
+| La bandeja «Encargo», botón **«Encargar»** | De una tarea nueva del proceso que aloja los encargos libres | «Enviados» de «Encargo», carril «Encargos libres» |
+| El detalle de una tarjeta del tablero, botón **«Encargar»** | De la tarea de esa tarjeta, enlazado a su entregable (`source_task_item_id`) | «Enviados» de «Encargo», carril «De una tarea de «proceso»» |
+
+En los dos casos quien lo recibe lo ve en «Recibidos» de su bandeja «Encargo». El formulario pide
+lo mismo en tres pasos: el **documento** (título y papel: sólo instrucciones, un archivo que se
+sube y queda como plantilla propia, una plantilla propia ya subida o, colgado de una tarea, una
+plantilla de recorrido libre de su proceso si la hay), el **recorrido** (quién elabora y quién
+firma) y el **destino y plazo** (las dos fechas; la unidad emisora sólo se elige en el encargo
+libre, porque colgado de una tarea es la de la tarea). El cliente no manda ningún modo: de qué
+cuelga lo dice la tarea de origen.
+
+El botón «Encargar» del detalle sólo sale en una tarjeta del tablero. Lo que ya está en una bandeja
+—un encargo, o lo de un proceso permanente— no lo ofrece. Hasta el 2026-12-08 ese botón se llamaba
+«Agregar entregable» y era un camino aparte: creaba un entregable de recorrido fijo, asignado a
+quien lo pulsaba y sin destinatario.
+
+La tarjeta de un encargo dice su origen bajo el nombre: «Encargo libre», o el nombre del proceso de
+la tarea de la que sale (`encargo_origen`, que manda el servidor). No dice el nombre del proceso
+que aloja los encargos libres.
+
+**Lo que no es un encargo.** La otra entrega de una obligación de emisión múltiple y recorrido
+fijo (D-48) —el coordinador que envía un requerimiento por docente— no elige destinatario, papel ni
+recorrido. El servidor la atiende por su propia función y la deja en el tablero. En pantalla sólo
+tiene entrada en un proceso permanente («Nuevo: …» en su bandeja); en uno periódico el tablero no
+tiene hoy ningún botón para ella, desde que se retiró la vista de un solo proceso (D-51).
 
 ### La bandeja de cada tarjeta
 

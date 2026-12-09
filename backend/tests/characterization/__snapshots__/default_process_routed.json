@@ -36,7 +36,7 @@
       "sort_order": 999,
       "source_task_item_id": "<normalized>",
       "start_date": "<normalized>",
-      "target_unit_id": null,
+      "target_unit_id": 8,
       "task_id": "<normalized>",
       "title": "zz char routed derivado",
       "user_started_at": null,
@@ -140,13 +140,14 @@
     "body": {
       "definition_id": 1,
       "emision": "multiple",
-      "mode": "derived",
       "recipient_person_id": 1,
       "recorrido": "libre",
       "responsible_position_id": 25,
       "result": "ok",
+      "source_task_item_id": "<normalized>",
       "task_id": "<normalized>",
       "task_item_id": "<normalized>",
+      "term_id": "<normalized>",
       "unit_id": 8
     }
   },
@@ -289,10 +290,12 @@
     "status": 200,
     "body": {
       "definition_id": 1,
-      "mode": "free",
+      "emision": "multiple",
       "recipient_person_id": 2,
+      "recorrido": "libre",
       "responsible_position_id": 25,
       "result": "ok",
+      "source_task_item_id": "<normalized>",
       "task_id": "<normalized>",
       "task_item_id": "<normalized>",
       "term_id": "<normalized>",

@@ -1,25 +1,31 @@
-// GeneralTaskService — alta de tareas sueltas y de entregables añadidos por el usuario.
+// GeneralTaskService — «Encargar» y «otra entrega»: lo que una persona crea a mano.
 //
 // Extraído de `controllers/users/user_controler.js::createGeneralTask` (362 L, CC 75) en la
 // Fase D del plan de calidad. Los controllers son transporte: aquí viven la transacción, la
-// resolución de la plantilla ligada, la emisión y el recorrido de su vínculo (D-54) y la
-// materialización del flujo de runtime.
+// resolución del papel, la emisión y el recorrido (D-54) y la materialización del flujo de runtime.
 //
-// Un mismo endpoint cubre DOS altas distintas, y por eso la entrada es común:
-//   - mode="derived": añade un ENTREGABLE a una tarea que ya existe (réplica auto-asignada, o
-//     envío de recorrido libre a otra persona).
-//   - mode="free": crea una TAREA suelta bajo el "Proceso por defecto" (el comodín de recorrido libre de
-//     las tareas ad-hoc), con un único entregable endosado. Pertenece al periodo Permanente y
-//     lleva sus propias fechas (D-52): no crea ningún periodo.
+// UN SOLO CAMINO PARA ENCARGAR (D-50, F36.P4.T1). Pedir algo a otra persona es siempre lo mismo:
+// mismo destinatario, mismo papel, mismo recorrido trazado al enviar, mismas fechas. Lo único que
+// cambia es DE QUÉ TAREA CUELGA, y eso lo resuelve `resolverAncla`:
+//   - sin `source_task_id`: de una tarea NUEVA del «Proceso por defecto», en el periodo Permanente
+//     (D-52). Es el encargo libre, el de la bandeja «Encargo».
+//   - con `source_task_id`: de esa tarea, enlazado al entregable del que sale por
+//     `source_task_item_id`. Es el «Encargar» del detalle de una tarjeta, y también lo que una
+//     persona emite en un proceso permanente de recorrido libre (un memorando).
+// El papel se elige igual en los dos (`resolverPapel`): sólo instrucciones —no apunta a ninguna
+// plantilla—, una plantilla personal (D-40), o la plantilla de un vínculo de recorrido libre del
+// proceso de la tarea, si lo hay.
 //
-// Desde el 2026-12-04 (F25.P3.T10) el encargo libre puede llevar una PLANTILLA PERSONAL: un archivo
-// que sube quien encarga —de él nace la plantilla, suya y del proceso del encargo— o una propia
-// que ya tenía. El entregable llega a ella directamente, sin vínculo (D-40). El modo derivado no
-// cambia: el controller rechaza una plantilla personal en él.
+// Hasta F36.P4.T1 eran dos modos (`free` y `derived`) con dos funciones, y el derivado sin vínculo
+// era un camino heredado: creaba con recorrido fijo, asignado a quien lo pulsaba, sobre el vínculo
+// del «Documento libre» del Proceso por defecto. Ese camino ya no existe.
 //
-// Los errores de negocio se lanzan como `Error` a secas, igual que antes: el controller los
-// traduce todos a 400. No se ha introducido `HttpError` aquí porque eso cambiaría el contrato
-// de error caracterizado, y esto es un refactor, no un arreglo.
+// LO QUE NO ES UN ENCARGO: la «otra entrega» de una obligación de emisión múltiple y recorrido
+// FIJO (D-48). No elige destinatario, papel ni recorrido —los trazó quien configura—, así que tiene
+// su función, `crearOtraEntrega`. Entra por el mismo endpoint porque es la misma petición con el
+// vínculo de esa obligación; lo que la distingue es el `recorrido` del vínculo, un dato declarado.
+//
+// Los errores de negocio se lanzan como `Error` a secas: el controller los traduce todos a 400.
 
 import {
   ensureDocumentForTaskItem,
@@ -109,8 +115,8 @@ export const resolveUserPositionInUnit = async (conn, personId, unitId) => {
 
 /**
  * Normaliza el cuerpo de la petición. Lo consume el controller para sus guards de entrada
- * (título obligatorio, tarea de origen en modo derivado) ANTES de abrir ninguna conexión, así
- * que el orden de los guards no cambia.
+ * (título obligatorio, papel o instrucciones) ANTES de abrir ninguna conexión. El campo `mode`
+ * que mandaban los clientes viejos se ignora: de qué cuelga lo dice `source_task_id`.
  */
 // Un encargo con archivo llega como `multipart/form-data`, y ahí todo campo es texto: el
 // flujo viaja serializado. Sin archivo sigue llegando como objeto, en JSON.
@@ -128,10 +134,9 @@ const objetoDe = (valor) => {
 export const parseGeneralTaskInput = (body) => {
   const source = body || {};
   return {
-    mode: String(source.mode || "free").trim().toLowerCase(), // 'free' | 'derived'
     title: String(source.title || "").trim(),
     description: String(source.description || "").trim() || null,
-    // Las fechas del encargo libre: son suyas, no de un periodo (D-52).
+    // Las fechas del encargo: son suyas, no de un periodo (D-52).
     startDate: String(source.start_date || "").trim() || null,
     endDate: String(source.end_date || "").trim() || null,
     sourceTaskId: source.source_task_id
@@ -139,7 +144,8 @@ export const parseGeneralTaskInput = (body) => {
       : (source.parent_task_id ? Number(source.parent_task_id) : null),
     sourceTaskItemId: source.source_task_item_id ? Number(source.source_task_item_id) : null,
     requestedUnitId: source.unit_id ? Number(source.unit_id) : null,
-    // Plantilla ligada a instanciar a mano (emisión múltiple). Sin ella = alta genérica legacy.
+    // El vínculo de emisión múltiple a instanciar: de recorrido libre (papel de un encargo) o fijo
+    // (otra entrega de esa obligación). Sin él, el encargo lleva plantilla personal o ninguna.
     processDefinitionTemplateId: source.vinculo_id
       ? Number(source.vinculo_id)
       : null,
@@ -155,43 +161,10 @@ export const parseGeneralTaskInput = (body) => {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Piezas compartidas por los dos modos
+// De qué tarea cuelga: el ancla
 // ---------------------------------------------------------------------------------------------
 
-/** Destinatario existente y activo. Mismo contrato de error en los dos modos. */
-const assertRecipientExists = async (connection, recipientPersonId) => {
-  const [recipRows] = await connection.query(
-    `SELECT id FROM persons WHERE id = ? AND is_active = 1 LIMIT 1`,
-    [recipientPersonId]
-  );
-  if (!recipRows?.length) {
-    throw new Error("El destinatario no es válido.");
-  }
-};
-
-/**
- * Primera plantilla ligada de una configuración de proceso, en el orden que declara la propia
- * configuración. Devuelve la fila cruda: cada modo aplica DESPUÉS sus propias comprobaciones y
- * su propio mensaje. Sólo la usa ya el alta derivada sin vínculo (legacy): el encargo libre sin
- * papel dejó de apuntar a esta plantilla (D-50, F36.P4.T2).
- */
-const getFirstProcessTemplate = async (connection, definitionId) => {
-  const [rows] = await connection.query(
-    `SELECT id, edicion_id
-     FROM vinculos
-     WHERE process_definition_id = ?
-     ORDER BY sort_order ASC, id ASC
-     LIMIT 1`,
-    [definitionId]
-  );
-  return rows?.[0] || null;
-};
-
-// ---------------------------------------------------------------------------------------------
-// Modo "derived": entregable añadido a una tarea existente
-// ---------------------------------------------------------------------------------------------
-
-const loadSourceTask = async (connection, sourceTaskId) => {
+const cargarTareaDeOrigen = async (connection, sourceTaskId) => {
   const [sourceRows] = await connection.query(
     `SELECT
        t.id,
@@ -205,255 +178,246 @@ const loadSourceTask = async (connection, sourceTaskId) => {
      LIMIT 1`,
     [sourceTaskId]
   );
-  const sourceTask = sourceRows?.[0];
-  if (!sourceTask) {
-    throw new Error("La tarea de origen no existe.");
+  return sourceRows?.[0] || null;
+};
+
+/** El entregable del que sale el encargo tiene que ser de la tarea de la que cuelga. */
+const assertEntregableDeLaTarea = async (connection, { sourceTaskItemId, taskId }) => {
+  const [rows] = await connection.query(
+    `SELECT ti.id FROM task_items ti WHERE ti.id = ? AND ti.task_id = ? LIMIT 1`,
+    [sourceTaskItemId, taskId]
+  );
+  if (!rows?.length) {
+    throw new Error("El entregable de origen no pertenece a la tarea indicada.");
   }
-  return sourceTask;
 };
 
 /**
- * Plantilla a instanciar, con la emisión y el recorrido de su vínculo (D-54).
- * - Con `vinculo_id`: la instancia hereda la config de la plantilla ligada del proceso origen, y
- *   se rechaza la emisión `unica` (la crea el lanzamiento, no admite más entregas). Aquí se
- *   pregunta CUÁNTAS VECES se entrega; el recorrido no decide esto.
- * - Sin él: alta genérica legacy contra la plantilla base del proceso por defecto, que se trata
- *   como de recorrido `fijo` (auto-asignada al creador, sin flujo de runtime), diga lo que diga
- *   su vínculo.
+ * DE QUÉ CUELGA LO QUE SE CREA — lo único que distingue un encargo de otro (D-50).
+ *
+ * Con tarea de origen: esa tarea, su configuración, su periodo y su unidad; quien encarga tiene
+ * que ocupar un puesto vigente en esa unidad. Sin ella: una tarea NUEVA del «Proceso por defecto»,
+ * en el periodo Permanente y en la unidad desde la que la persona emite; esa tarea se inserta
+ * después, cuando todo lo demás ya se comprobó (`crearTareaDelAncla`).
+ *
+ * Devuelve siempre la misma forma: `taskId` es NULL mientras la tarea no exista.
  */
-const resolveDeliverableTemplate = async (
-  connection,
-  { processDefinitionTemplateId, sourceTask, definitionId }
-) => {
-  if (processDefinitionTemplateId) {
+const resolverAncla = async (connection, { authenticatedUserId, input }) => {
+  if (input.sourceTaskId) {
+    const sourceTask = await cargarTareaDeOrigen(connection, input.sourceTaskId);
+    if (!sourceTask) {
+      throw new Error("La tarea de origen no existe.");
+    }
+    const unitId = sourceTask.scope_unit_id || input.requestedUnitId || null;
+    const responsiblePositionId = await resolveUserPositionInUnit(connection, authenticatedUserId, unitId);
+    if (!responsiblePositionId) {
+      throw new Error("No tienes una posición vigente en la unidad de la tarea origen.");
+    }
+    if (input.sourceTaskItemId) {
+      await assertEntregableDeLaTarea(connection, {
+        sourceTaskItemId: input.sourceTaskItemId,
+        taskId: Number(sourceTask.id),
+      });
+    }
+    return {
+      tareaNueva: false,
+      taskId: Number(sourceTask.id),
+      definitionId: Number(sourceTask.process_definition_id),
+      termId: sourceTask.term_id ? Number(sourceTask.term_id) : null,
+      unitId: unitId ? Number(unitId) : null,
+      responsiblePositionId,
+      sourceTaskItemId: input.sourceTaskItemId || null,
+      sourceTask,
+      // Lo añadido a una tarea que ya tiene los suyos va al final.
+      sortOrder: 999,
+    };
+  }
+
+  const definitionId = await getActiveGeneralDefinition(connection);
+  if (!definitionId) {
+    throw new Error("El proceso General no está disponible. Ejecuta el seed correspondiente.");
+  }
+  const unitId = input.requestedUnitId;
+  const responsiblePositionId = await resolveUserPositionInUnit(connection, authenticatedUserId, unitId);
+  if (!responsiblePositionId) {
+    throw new Error("No tienes una posición vigente en la unidad indicada para crear esta tarea.");
+  }
+  // El encargo libre pertenece al periodo Permanente y no crea ninguno (D-52).
+  const termId = await getPermanentTermId(connection);
+  if (!termId) {
+    throw new Error("No existe el periodo Permanente.");
+  }
+  return {
+    tareaNueva: true,
+    taskId: null,
+    definitionId,
+    termId,
+    unitId,
+    responsiblePositionId,
+    sourceTaskItemId: null,
+    sourceTask: null,
+    sortOrder: 1,
+  };
+};
+
+/** La tarea del encargo libre. Se inserta cuando ya no queda nada por comprobar. */
+const crearTareaDelAncla = async (connection, ancla, { input, startDate, endDate }) => {
+  if (!ancla.tareaNueva) return ancla.taskId;
+  const composedTitle = input.description ? `${input.title}\n\n${input.description}` : input.title;
+  const [taskResult] = await connection.query(
+    `INSERT INTO tasks (
+       process_definition_id, term_id, scope_unit_id,
+       description, start_date, end_date, status
+     ) VALUES (?, ?, ?, ?, ?, ?, 'pendiente')`,
+    [ancla.definitionId, ancla.termId, ancla.unitId, composedTitle, startDate, endDate]
+  );
+  return Number(taskResult.insertId);
+};
+
+// ---------------------------------------------------------------------------------------------
+// El papel
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A QUÉ PLANTILLA LLEGA EL ENTREGABLE. Se resuelve igual cuelgue de donde cuelgue (D-50), contra
+ * el proceso del ancla. Cuatro casos, excluyentes:
+ *   - un vínculo           → el de emisión múltiple de ESE proceso. Si su recorrido es `libre` es el
+ *     papel de un encargo; si es `fijo`, lo que se pide es otra entrega de esa obligación. La
+ *     emisión `unica` se rechaza: la crea el lanzamiento y no admite más entregas.
+ *   - se subió un archivo  → nace la plantilla personal, de quien encarga y de ese proceso;
+ *   - se eligió una propia → se comprueba que es suya y de ese proceso;
+ *   - ninguna de las tres  → a NINGUNA: un encargo sólo con instrucciones no apunta a ninguna
+ *     plantilla. Las instrucciones son obligatorias en ese caso (D-42): lo exige el controller al
+ *     entrar y la base al guardar.
+ * Devuelve `{ vinculoId, edicionId, emision, recorrido }`: nunca vínculo y edición a la vez. Sin
+ * vínculo no hay nadie de la institución que trazara nada: emisión `multiple` y recorrido `libre`,
+ * lo mismo que dice la vista `plantilla_del_entregable`.
+ */
+const SIN_VINCULO = Object.freeze({ vinculoId: null, emision: "multiple", recorrido: "libre" });
+
+const resolverPapel = async (connection, { authenticatedUserId, input, ancla, plantillaSubida }) => {
+  if (input.processDefinitionTemplateId) {
     const [tplRows] = await connection.query(
       `SELECT id, edicion_id, emision, recorrido, process_definition_id
        FROM vinculos
        WHERE id = ?
        LIMIT 1`,
-      [processDefinitionTemplateId]
+      [input.processDefinitionTemplateId]
     );
     const tpl = tplRows?.[0];
     if (!tpl) {
       throw new Error("La plantilla del entregable no existe.");
     }
-    if (Number(tpl.process_definition_id) !== Number(sourceTask.process_definition_id)) {
+    if (Number(tpl.process_definition_id) !== Number(ancla.definitionId)) {
       throw new Error("La plantilla no pertenece al proceso de la tarea origen.");
     }
     if (String(tpl.emision || "unica") === "unica") {
       throw new Error("Este entregable es de instancia única: no admite réplicas ni envíos.");
     }
     return {
-      definitionTemplateId: Number(tpl.id),
-      templateArtifactId: Number(tpl.edicion_id),
+      vinculoId: Number(tpl.id),
+      edicionId: null,
       emision: "multiple",
       recorrido: String(tpl.recorrido || "fijo"),
     };
   }
 
-  // Legacy: entregable genérico del proceso default, auto-asignado al creador.
-  const defaultTemplate = await getFirstProcessTemplate(connection, definitionId);
-  const templateArtifactId = defaultTemplate?.edicion_id
-    ? Number(defaultTemplate.edicion_id)
-    : null;
-  const definitionTemplateId = defaultTemplate?.id ? Number(defaultTemplate.id) : null;
-  if (!templateArtifactId || !definitionTemplateId) {
-    throw new Error("El proceso default no tiene una plantilla base para entregables agregados.");
+  if (plantillaSubida || input.plantillaEdicionId) {
+    const processId = await getProcessOfDefinition(connection, ancla.definitionId);
+    if (plantillaSubida) {
+      const edicionId = await registrarPlantillaPersonal(connection, {
+        subida: plantillaSubida,
+        ownerPersonId: authenticatedUserId,
+        ownerProcessId: processId,
+      });
+      return { ...SIN_VINCULO, edicionId };
+    }
+    const propia = await buscarPlantillaPersonalUsable(connection, {
+      edicionId: input.plantillaEdicionId,
+      ownerPersonId: authenticatedUserId,
+      processId,
+    });
+    if (!propia) {
+      throw new Error("La plantilla elegida no es tuya, está retirada o no pertenece a este proceso.");
+    }
+    return { ...SIN_VINCULO, edicionId: propia.edicion_id };
   }
-  return { definitionTemplateId, templateArtifactId, emision: "multiple", recorrido: "fijo" };
+
+  return { ...SIN_VINCULO, edicionId: null };
+};
+
+// ---------------------------------------------------------------------------------------------
+// Piezas comunes a «encargar» y a «otra entrega»
+// ---------------------------------------------------------------------------------------------
+
+/** Destinatario existente y activo. */
+const assertRecipientExists = async (connection, recipientPersonId) => {
+  const [recipRows] = await connection.query(
+    `SELECT id FROM persons WHERE id = ? AND is_active = 1 LIMIT 1`,
+    [recipientPersonId]
+  );
+  if (!recipRows?.length) {
+    throw new Error("El destinatario no es válido.");
+  }
 };
 
 /**
- * Destinatario / dueño según el RECORRIDO del vínculo:
- *  - fijo: auto-asignado al creador (target = creador → dueño = creador).
- *  - libre: el destinatario elegido es el dueño/firmante; el creador queda como autor (assignee).
+ * El entregable que crea una persona. `vinculo_id` y `edicion_id` nunca van los dos
+ * (`ck_task_items_vinculo_o_edicion`): el vínculo, la edición de la plantilla personal (D-40) o
+ * ninguno, cuando sólo trae instrucciones (D-50). Quien lo crea es su dueño (`assigned_person_id`)
+ * y su autor; a quién va dirigido lo dice el recorrido, no una columna.
  */
-const resolveDerivedTarget = async (
-  connection,
-  { recorrido, recipientPersonId, runtimeFlow, authenticatedUserId, responsiblePositionId, sourceUnitId }
-) => {
-  if (recorrido !== "libre") {
-    // Recorrido fijo: el entregable es del creador. Antes esto devolvia ademas un «destino» que era
-    // copia de `created_by_person_id` y de `responsible_position_id` — tres columnas para el mismo
-    // dato. Con los destinos retirados (2026-08-23) solo queda la unidad, que si es propia.
-    return { targetUnitId: sourceUnitId };
-  }
-
-  if (recipientPersonId) {
-    await assertRecipientExists(connection, recipientPersonId);
-  }
-
-  // ── UN ENVIO ROUTED EXIGE SU FLUJO. Cerrado el 2026-08-23 ──────────────────────────────
-  // Antes se admitia el envio SIN flujo si traia un destinatario, y entonces no se materializaba
-  // ningun flujo de firma: el unico rastro de a quien iba dirigido era la columna
-  // `target_person_id`. Esa rama era el motivo por el que esa columna no se podia retirar.
-  //
-  // Decision del dueño (2026-08-23): ese caso NO EXISTE en la institucion. Solo hay una forma de
-  // enviar —diciendo quien elabora y quien firma— y de ese flujo se deriva el destinatario.
-  // Medido: la interfaz ya lo hacia asi (`useGeneralTask.js:110`), asi que esto formaliza lo que
-  // ya ocurre.
-  //
-  // VA EL ULTIMO de los guards a proposito (regla 6 del metodo: el orden es contrato). Un
-  // destinatario invalido sigue dando su propio error, como antes; el flujo que falta es lo que
-  // se comprueba cuando lo demas ya esta bien.
-  if (!runtimeFlow) {
-    const error = new Error(
-      "Un envío necesita su flujo: indica al menos quién elabora el entregable y quién lo firma."
-    );
-    error.statusCode = 400;
-    throw error;
-  }
-  // El destinatario NO se guarda: es el flujo. Se comprueba que exista si viene —el cliente lo
-  // sigue mandando como cortesia— pero no se persiste en ninguna columna.
-  return { targetUnitId: null };
-};
-
-const insertDerivedTaskItem = async (connection, {
-  sourceTaskId,
-  definitionTemplateId,
-  itemTitle,
-  instructions,
-  authenticatedUserId,
-  sourceTaskItemId,
-  targetUnitId,
-  responsiblePositionId,
-  sourceTask,
+const insertarEntregable = async (connection, {
+  taskId, papel, ancla, input, authenticatedUserId, startDate, endDate,
 }) => {
   const [itemResult] = await connection.query(
-    // `edicion_id` salia de aqui hasta el 2026-10-04 (frente 23, F2.1). Era la copia de
-    // `vinculos.edicion_id` del vinculo de la linea de arriba.
     `INSERT INTO task_items (
-       task_id,
-       vinculo_id,
-       origin_kind,
-       title,
-       instructions,
-       sort_order,
-       created_by_person_id,
-       source_task_item_id,
-       target_unit_id,
-       responsible_position_id,
-       assigned_person_id,
-       start_date,
-       end_date
-     ) VALUES (?, ?, 'user_added', ?, ?, 999, ?, ?, ?, ?, ?, ?, ?)`,
+       task_id, vinculo_id, edicion_id, origin_kind, title, instructions,
+       sort_order, created_by_person_id, source_task_item_id, target_unit_id,
+       responsible_position_id, assigned_person_id, start_date, end_date
+     ) VALUES (?, ?, ?, 'user_added', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      sourceTaskId,
-      definitionTemplateId,
-      itemTitle,
-      instructions || null,
+      taskId,
+      papel.vinculoId,
+      papel.edicionId,
+      // El título es siempre la etiqueta limpia. Lo que se pide va aparte, en `instructions`
+      // (D-42): pegado al título no cabía en sus 180 caracteres.
+      input.title,
+      input.description || null,
+      ancla.sortOrder,
       authenticatedUserId,
-      sourceTaskItemId || null,
-      targetUnitId,
-      responsiblePositionId,
+      ancla.sourceTaskItemId,
+      ancla.unitId,
+      ancla.responsiblePositionId,
       authenticatedUserId,
-      sourceTask.start_date,
-      sourceTask.end_date || null,
+      startDate,
+      endDate,
     ]
   );
   return Number(itemResult.insertId);
 };
 
-/**
- * Fila que consume `ensureDocumentForTaskItem` en el modo derivado. Lleva
- * `template_artifact_name` — la tarea libre NO lo selecciona, y esa asimetría es del código
- * original: no la unifiques sin comprobar qué hace el nombre aguas abajo.
- */
-const loadDerivedTaskItemRow = async (connection, taskItemId) => {
-  const [taskItemRows] = await connection.query(
-    `SELECT
-       ti.id,
-       ti.task_id,
-       pdt.edicion_id,
-       ti.assigned_person_id,
-       ti.target_unit_id,
-       ti.responsible_position_id,
-       COALESCE(ti.title, tar_dl.display_name) AS template_artifact_name
+/** La fila que consume `ensureDocumentForTaskItem`. */
+const cargarEntregableCreado = async (connection, taskItemId) => {
+  const [rows] = await connection.query(
+    `SELECT ti.id, ti.task_id, pdt.edicion_id, ti.assigned_person_id, ti.target_unit_id,
+            ti.responsible_position_id
      FROM task_items ti
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
- LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
-     WHERE ti.id = ?
-     LIMIT 1`,
+     WHERE ti.id = ? LIMIT 1`,
     [taskItemId]
   );
-  return taskItemRows[0];
-};
-
-const createDerivedDeliverable = async (connection, { authenticatedUserId, input, definitionId }) => {
-  const sourceTask = await loadSourceTask(connection, input.sourceTaskId);
-
-  const sourceUnitId = sourceTask.scope_unit_id || input.requestedUnitId || null;
-  const responsiblePositionId = await resolveUserPositionInUnit(connection, authenticatedUserId, sourceUnitId);
-  if (!responsiblePositionId) {
-    throw new Error("No tienes una posición vigente en la unidad de la tarea origen.");
-  }
-
-  const { definitionTemplateId, emision, recorrido } = await resolveDeliverableTemplate(connection, {
-    processDefinitionTemplateId: input.processDefinitionTemplateId,
-    sourceTask,
-    definitionId,
-  });
-
-  const { targetUnitId } = await resolveDerivedTarget(connection, {
-    recorrido,
-    recipientPersonId: input.recipientPersonId,
-    runtimeFlow: input.runtimeFlow,
-    authenticatedUserId,
-    responsiblePositionId,
-    sourceUnitId,
-  });
-
-  const taskItemId = await insertDerivedTaskItem(connection, {
-    sourceTaskId: input.sourceTaskId,
-    definitionTemplateId,
-    // El título es siempre la etiqueta limpia. Lo que se pide va aparte, en `instructions`
-    // (D-42): pegado al título no cabía en sus 180 caracteres.
-    itemTitle: input.title,
-    instructions: input.description,
-    authenticatedUserId,
-    sourceTaskItemId: input.sourceTaskItemId,
-    targetUnitId,
-    responsiblePositionId,
-    sourceTask,
-  });
-
-  const taskItemRow = await loadDerivedTaskItemRow(connection, taskItemId);
-
-  // Recorrido libre: si el usuario definió el flujo al enviar, se materializa POR INSTANCIA
-  // (specific_person).
-  if (recorrido === "libre" && input.runtimeFlow) {
-    // `processDefinitionTemplateId` ya no viaja: lo necesitaban las cabeceras viejas, que se
-    // retiraron en el paso 4 de la fase 4 del frente 24. La receta de runtime cuelga del ENTREGABLE.
-    await materializeRuntimeFlowForTaskItem(connection, { taskItemId, flow: input.runtimeFlow });
-  }
-  await ensureDocumentForTaskItem(connection, taskItemRow);
-
-  return {
-    result: "ok",
-    mode: input.mode,
-    emision,
-    recorrido,
-    // El destinatario ya no se guarda: vive en el flujo. Se devuelve lo que mando el cliente para
-    // que su pantalla no cambie de forma mientras se rediseña la vista de los envíos de recorrido libre.
-    recipient_person_id: recorrido === "libre" ? (input.recipientPersonId || null) : null,
-    task_id: input.sourceTaskId,
-    task_item_id: taskItemId,
-    definition_id: sourceTask.process_definition_id,
-    unit_id: sourceUnitId,
-    responsible_position_id: responsiblePositionId,
-  };
+  return rows[0];
 };
 
 // ---------------------------------------------------------------------------------------------
-// Modo "free": tarea suelta bajo el proceso por defecto
+// Encargar
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Las fechas del encargo libre, ya normalizadas. Son de la tarea y de su entregable (D-52): el
- * periodo al que pertenece, Permanente, no las da. Sin inicio vale hoy. Sin vencimiento el encargo
- * queda SIN fecha de fin (NULL en la tarea y en el entregable): no «vence el día en que empieza».
- * El vencimiento no puede ser anterior al inicio.
+ * Las fechas del encargo, ya normalizadas. Son de la tarea y de su entregable (D-52): el periodo al
+ * que pertenece no las da. Sin inicio vale hoy. Sin vencimiento el encargo queda SIN fecha de fin
+ * (NULL): no «vence el día en que empieza». El vencimiento no puede ser anterior al inicio.
  */
 const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 const esFechaValida = (valor) => FECHA_ISO.test(valor) && !Number.isNaN(Date.parse(`${valor}T00:00:00Z`));
@@ -474,122 +438,23 @@ export const fechasDelEncargo = (input, hoy = new Date().toISOString().slice(0, 
 };
 
 /**
- * Destinatario del entregable endosado. Endosarse a uno mismo no valida nada: el creador ya
- * está autenticado.
+ * EL ENCARGO, por su único camino. Cuelgue de donde cuelgue: el destinatario se comprueba, las
+ * fechas son las del formulario, el recorrido es el que se trazó al enviar y se materializa POR
+ * INSTANCIA sobre el entregable.
+ *
+ * ── UN ENCARGO EXIGE SU FLUJO (cerrado el 2026-08-23) ───────────────────────────────────────────
+ * Sólo hay una forma de enviar —diciendo quién elabora y quién firma— y de ese flujo se deriva el
+ * destinatario, que no se guarda en ninguna columna. VA EL ÚLTIMO de los guards a propósito: sin
+ * unidad, sin periodo, con un papel o un destinatario inválidos o con fechas imposibles, esos
+ * errores salen primero, que es lo que sus pruebas fijan.
  */
-const resolveFreeRecipient = async (connection, authenticatedUserId, recipientPersonId) => {
-  if (!recipientPersonId || recipientPersonId === authenticatedUserId) {
-    return authenticatedUserId;
-  }
-  await assertRecipientExists(connection, recipientPersonId);
-  return recipientPersonId;
-};
-
-const insertFreeTaskItem = async (connection, {
-  taskId,
-  vinculoId,
-  edicionId,
-  itemTitle,
-  instructions,
-  authenticatedUserId,
-  unitId,
-  responsiblePositionId,
-  startDate,
-  endDate,
-}) => {
-  const [freeItemResult] = await connection.query(
-    // El encargo libre NO LLEVA VINCULO (`ck_task_items_vinculo_o_edicion`): o la edicion de la
-    // plantilla personal, cuando trae papel (D-40), o ninguna de las dos, cuando solo trae
-    // instrucciones (D-50, F36.P4.T2). `vinculo_id` viaja siempre NULL; la columna se nombra para
-    // que la fila diga lo que es.
-    `INSERT INTO task_items (
-       task_id, vinculo_id, edicion_id, origin_kind, title, instructions,
-       sort_order, created_by_person_id, target_unit_id,
-       responsible_position_id, assigned_person_id, start_date, end_date
-     ) VALUES (?, ?, ?, 'user_added', ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
-    [
-      taskId,
-      vinculoId,
-      edicionId,
-      itemTitle,
-      instructions || null,
-      authenticatedUserId,
-      unitId,
-      responsiblePositionId,
-      authenticatedUserId,
-      startDate,
-      endDate,
-    ]
-  );
-  return Number(freeItemResult.insertId);
-};
-
-const loadFreeTaskItemRow = async (connection, freeItemId) => {
-  const [freeItemRows] = await connection.query(
-    `SELECT ti.id, ti.task_id, pdt.edicion_id, ti.assigned_person_id, ti.target_unit_id,
-            ti.responsible_position_id
-     FROM task_items ti
-     LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
-     WHERE ti.id = ? LIMIT 1`,
-    [freeItemId]
-  );
-  return freeItemRows[0];
-};
-
-/**
- * A qué plantilla llega el entregable de un encargo libre. Tres casos, excluyentes:
- *   - se subió un archivo  → nace la plantilla personal, de quien encarga y de este proceso;
- *   - se eligió una propia → se comprueba que es suya y de este proceso;
- *   - ninguna de las dos   → a NINGUNA: un encargo sólo con instrucciones no apunta a ninguna
- *     plantilla (D-50). Las instrucciones son obligatorias en ese caso (D-42): lo exige el
- *     controller al entrar y la base al guardar.
- * Devuelve `{ vinculoId, edicionId }`: nunca los dos, y ninguno en el encargo sin papel.
- */
-const resolveFreeTemplate = async (connection, { authenticatedUserId, input, definitionId, plantillaSubida }) => {
-  if (plantillaSubida || input.plantillaEdicionId) {
-    const processId = await getProcessOfDefinition(connection, definitionId);
-    if (plantillaSubida) {
-      const edicionId = await registrarPlantillaPersonal(connection, {
-        subida: plantillaSubida,
-        ownerPersonId: authenticatedUserId,
-        ownerProcessId: processId,
-      });
-      return { vinculoId: null, edicionId };
-    }
-    const propia = await buscarPlantillaPersonalUsable(connection, {
-      edicionId: input.plantillaEdicionId,
-      ownerPersonId: authenticatedUserId,
-      processId,
-    });
-    if (!propia) {
-      throw new Error("La plantilla elegida no es tuya, está retirada o no pertenece a este proceso.");
-    }
-    return { vinculoId: null, edicionId: propia.edicion_id };
-  }
-
-  return { vinculoId: null, edicionId: null };
-};
-
-const createFreeTask = async (connection, { authenticatedUserId, input, definitionId, plantillaSubida }) => {
-  // Resolver unidad de contexto para tarea suelta.
-  const unitId = input.requestedUnitId;
-
-  // Posición del creador en la unidad (responsable de la nueva tarea).
-  const responsiblePositionId = await resolveUserPositionInUnit(connection, authenticatedUserId, unitId);
-  if (!responsiblePositionId) {
-    throw new Error("No tienes una posición vigente en la unidad indicada para crear esta tarea.");
-  }
-
-  // El encargo libre pertenece al periodo Permanente y no crea ninguno (D-52).
-  const termId = await getPermanentTermId(connection);
-  if (!termId) {
-    throw new Error("No existe el periodo Permanente.");
+const encargar = async (connection, { authenticatedUserId, input, ancla, papel }) => {
+  // Endosarse a uno mismo no valida nada: quien encarga ya está autenticado.
+  const recipientPersonId = input.recipientPersonId || authenticatedUserId;
+  if (recipientPersonId !== authenticatedUserId) {
+    await assertRecipientExists(connection, recipientPersonId);
   }
   const { startDate, endDate } = fechasDelEncargo(input);
-
-  // Una tarea libre EXIGE su flujo, por el mismo motivo que el envio de recorrido libre (ver el comentario de
-  // `resolveDerivedTarget`). Y tambien el ULTIMO: sin unidad o sin el periodo Permanente, esos errores
-  // siguen saliendo primero, que es lo que sus pruebas fijan.
   if (!input.runtimeFlow) {
     const error = new Error(
       "Un envío necesita su flujo: indica al menos quién elabora el entregable y quién lo firma."
@@ -598,69 +463,70 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
     throw error;
   }
 
-  const composedTitle = input.description ? `${input.title}\n\n${input.description}` : input.title;
-
-  const [taskResult] = await connection.query(
-    `INSERT INTO tasks (
-       process_definition_id, term_id, scope_unit_id,
-       description, start_date, end_date, status
-     ) VALUES (?, ?, ?, ?, ?, ?, 'pendiente')`,
-    [
-      definitionId,
-      termId,
-      unitId,
-      composedTitle,
-      startDate,
-      endDate,
-    ]
-  );
-  const taskId = Number(taskResult.insertId);
-
-  // Proceso por defecto = comodín de recorrido libre: se crea UN entregable endosado a la persona
-  // elegida. El destinatario ya no se guarda —vive en el flujo—; el dueño del
-  // documento resuelve al destinatario, que es quien realiza/atiende la tarea (paso de
-  // llenado `document_owner`); el creador queda como autor/delegador.
-  const { vinculoId, edicionId } = await resolveFreeTemplate(connection, {
-    authenticatedUserId,
-    input,
-    definitionId,
-    plantillaSubida,
+  const taskId = await crearTareaDelAncla(connection, ancla, { input, startDate, endDate });
+  const taskItemId = await insertarEntregable(connection, {
+    taskId, papel, ancla, input, authenticatedUserId, startDate, endDate,
   });
-
-  const freeTargetPersonId = await resolveFreeRecipient(connection, authenticatedUserId, input.recipientPersonId);
-
-  const freeItemId = await insertFreeTaskItem(connection, {
-    taskId,
-    vinculoId,
-    edicionId,
-    itemTitle: input.title,
-    instructions: input.description,
-    authenticatedUserId,
-    unitId,
-    responsiblePositionId,
-    startDate,
-    endDate,
-  });
-  const freeItemRow = await loadFreeTaskItemRow(connection, freeItemId);
-
-  // Proceso por defecto (recorrido libre): flujo definido al enviar → materializado POR INSTANCIA.
-  if (input.runtimeFlow) {
-    await materializeRuntimeFlowForTaskItem(connection, { taskItemId: freeItemId, flow: input.runtimeFlow });
-  }
-  await ensureDocumentForTaskItem(connection, freeItemRow);
+  const taskItemRow = await cargarEntregableCreado(connection, taskItemId);
+  // La receta de runtime cuelga del ENTREGABLE (specific_person / por cargo).
+  await materializeRuntimeFlowForTaskItem(connection, { taskItemId, flow: input.runtimeFlow });
+  await ensureDocumentForTaskItem(connection, taskItemRow);
 
   return {
     result: "ok",
-    mode: input.mode,
+    emision: papel.emision,
+    recorrido: papel.recorrido,
     task_id: taskId,
-    task_item_id: freeItemId,
-    term_id: termId,
-    definition_id: definitionId,
-    unit_id: unitId,
-    recipient_person_id: freeTargetPersonId,
-    responsible_position_id: responsiblePositionId,
+    task_item_id: taskItemId,
+    // De qué entregable sale: sólo cuando cuelga de la tarea de una tarjeta.
+    source_task_item_id: ancla.sourceTaskItemId,
+    term_id: ancla.termId,
+    definition_id: ancla.definitionId,
+    unit_id: ancla.unitId,
+    recipient_person_id: recipientPersonId,
+    responsible_position_id: ancla.responsiblePositionId,
     // Sólo cuando el encargo lleva plantilla personal: sin ella la respuesta no cambia de forma.
-    ...(edicionId ? { plantilla_edicion_id: edicionId } : {}),
+    ...(papel.edicionId ? { plantilla_edicion_id: papel.edicionId } : {}),
+  };
+};
+
+// ---------------------------------------------------------------------------------------------
+// Otra entrega de una obligación de emisión múltiple y recorrido fijo (D-48): NO es un encargo
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * La misma obligación, otra vez: el coordinador que envía un requerimiento por docente. No elige
+ * destinatario, papel ni recorrido —son los del vínculo, que trazó quien configura—, no traza
+ * flujo de runtime y hereda las fechas de la tarea de la obligación. El entregable es de quien lo
+ * crea.
+ */
+const crearOtraEntrega = async (connection, { authenticatedUserId, input, ancla, papel }) => {
+  if (ancla.tareaNueva) {
+    throw new Error("Otra entrega de una obligación se agrega en la tarea de esa obligación.");
+  }
+  const taskItemId = await insertarEntregable(connection, {
+    taskId: ancla.taskId,
+    papel,
+    ancla,
+    input,
+    authenticatedUserId,
+    startDate: ancla.sourceTask.start_date,
+    endDate: ancla.sourceTask.end_date || null,
+  });
+  await ensureDocumentForTaskItem(connection, await cargarEntregableCreado(connection, taskItemId));
+
+  return {
+    result: "ok",
+    emision: papel.emision,
+    recorrido: papel.recorrido,
+    task_id: ancla.taskId,
+    task_item_id: taskItemId,
+    source_task_item_id: ancla.sourceTaskItemId,
+    term_id: ancla.termId,
+    definition_id: ancla.definitionId,
+    unit_id: ancla.unitId,
+    recipient_person_id: null,
+    responsible_position_id: ancla.responsiblePositionId,
   };
 };
 
@@ -669,7 +535,7 @@ const createFreeTask = async (connection, { authenticatedUserId, input, definiti
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Crea la tarea (o el entregable) y devuelve el payload de respuesta ya montado.
+ * Crea el encargo (o la otra entrega) y devuelve el payload de respuesta ya montado.
  *
  * Posee la transacción entera: abre la conexión, la revierte ante cualquier error y la libera
  * siempre. Relanza el error tal cual y el controller decide el código HTTP: 400 por defecto, o el
@@ -699,14 +565,11 @@ export const createGeneralTaskForUser = async (pool, { authenticatedUserId, inpu
   try {
     await connection.beginTransaction();
 
-    const definitionId = await getActiveGeneralDefinition(connection);
-    if (!definitionId) {
-      throw new Error("El proceso General no está disponible. Ejecuta el seed correspondiente.");
-    }
-
-    const payload = input.mode === "derived"
-      ? await createDerivedDeliverable(connection, { authenticatedUserId, input, definitionId })
-      : await createFreeTask(connection, { authenticatedUserId, input, definitionId, plantillaSubida });
+    const ancla = await resolverAncla(connection, { authenticatedUserId, input });
+    const papel = await resolverPapel(connection, { authenticatedUserId, input, ancla, plantillaSubida });
+    const payload = papel.recorrido === "fijo"
+      ? await crearOtraEntrega(connection, { authenticatedUserId, input, ancla, papel })
+      : await encargar(connection, { authenticatedUserId, input, ancla, papel });
 
     await connection.commit();
     return payload;
@@ -720,11 +583,15 @@ export const createGeneralTaskForUser = async (pool, { authenticatedUserId, inpu
 };
 
 /**
- * Las plantillas propias que una persona puede volver a usar en un encargo libre: las suyas, del
- * Proceso por defecto. Sólo lo mínimo para elegir: edición, nombre, formatos y fecha.
+ * Las plantillas propias que una persona puede volver a usar al encargar: las suyas y del proceso
+ * del que cuelga el encargo —el de la tarea de origen, o el «Proceso por defecto» si es libre—,
+ * porque una plantilla personal es de su dueño y de un proceso (D-40). Sólo lo mínimo para elegir:
+ * edición, nombre, formatos y fecha.
  */
-export const listPersonalTemplatesForFreeTask = async (connection, { personId }) => {
-  const definitionId = await getActiveGeneralDefinition(connection);
+export const listPersonalTemplatesForFreeTask = async (connection, { personId, sourceTaskId = null }) => {
+  const definitionId = sourceTaskId
+    ? (await cargarTareaDeOrigen(connection, sourceTaskId))?.process_definition_id
+    : await getActiveGeneralDefinition(connection);
   if (!definitionId) return [];
   const processId = await getProcessOfDefinition(connection, definitionId);
   if (!processId) return [];

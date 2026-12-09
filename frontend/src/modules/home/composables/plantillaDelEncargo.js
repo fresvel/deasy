@@ -1,9 +1,10 @@
 import { formatearFecha } from '@/shared/utils/fecha.js';
 
-// LA PLANTILLA DE UN ENCARGO LIBRE (F25.P3.T10). Quien encarga puede no usar ninguna, subir un
-// archivo —de él nace una plantilla suya— o elegir una de las que ya subió. Son tres caminos
-// excluyentes y viven en el formulario como `plantillaModo`, `plantillaArchivo` y
-// `plantillaEdicionId`. Aquí está lo que el modal y el envío tienen que decidir igual.
+// LA PLANTILLA DE UN ENCARGO (F25.P3.T10; D-50, F36.P4.T1). Quien encarga puede no usar ninguna,
+// subir un archivo —de él nace una plantilla suya—, elegir una de las que ya subió o, si el proceso
+// de la tarea de la que cuelga tiene alguna de recorrido libre, la del proceso. Son caminos
+// excluyentes y viven en el formulario como `plantillaModo`, `plantillaArchivo`,
+// `plantillaEdicionId` y `plantillaVinculoId`. Aquí está lo que el modal y el envío deciden igual.
 
 // Los cuatro formatos que admite una plantilla. Manda el servidor (`artifacts.js`): esto sólo evita
 // subir un archivo que va a rechazar.
@@ -21,12 +22,14 @@ export const plantillaVacia = () => ({
   plantillaModo: 'ninguna',
   plantillaArchivo: null,
   plantillaEdicionId: null,
+  plantillaVinculoId: null,
 });
 
-/** Si el encargo lleva plantilla: un archivo que se sube ahora o una propia ya elegida. */
+/** Si el encargo lleva plantilla: un archivo que se sube ahora, una propia o la del proceso. */
 export const tienePlantilla = (form) => {
   if (form?.plantillaModo === 'subir') return Boolean(form.plantillaArchivo);
   if (form?.plantillaModo === 'propia') return Boolean(form.plantillaEdicionId);
+  if (form?.plantillaModo === 'proceso') return Boolean(form.plantillaVinculoId);
   return false;
 };
 

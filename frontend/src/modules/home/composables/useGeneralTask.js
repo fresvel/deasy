@@ -5,9 +5,16 @@ import { plantillaVacia, tienePlantilla } from './plantillaDelEncargo.js';
 import { errorDeFechas, hoyISO } from './fechasDelEncargo.js';
 import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 
-// Concepto "TAREA/ENVÍO ad-hoc": formulario, apertura del modal (con contexto por modo),
-// validación, envío y los computeds derivados (título del modal, unidad emisora, etc.).
+// «ENCARGAR» Y «OTRA ENTREGA»: formulario, apertura del modal, validación, envío y los computeds
+// derivados (título del modal, unidad emisora, etc.).
 // Extraído de HomeView.vue en la Fase C (paso 1: consolidar la lógica antes del componente).
+//
+// UN SOLO FORMULARIO PARA ENCARGAR (D-50, F36.P4.T1). Desde la bandeja «Encargo» o desde el detalle
+// de una tarjeta del tablero es el mismo: destinatario, papel, recorrido y fechas. Lo único que
+// cambia es de qué cuelga, y lo dice el contexto con que se abre: sin `sourceTaskId`, de una tarea
+// nueva (el encargo libre); con él, de esa tarea, enlazado a `sourceTaskItemId`. No hay modos.
+// Lo que NO es un encargo es la otra entrega de una obligación de recorrido `fijo` (D-48): llega con
+// su vínculo y sólo pide la etiqueta.
 //
 // Es el concepto MÁS entrelazado de HomeView: orquesta el flow-builder (resetFlowBuilder,
 // flowEntrega/flowFirma, primaryRecipientFromFlow), la búsqueda (clearRecipientSearch), la
@@ -32,15 +39,17 @@ export function useGeneralTask({
   const generalTaskSubmitting = ref(false);
   const generalTaskError = ref('');
   const generalTaskForm = ref({
-    mode: 'free',
     title: '',
     description: '',
     unitId: null,
+    // De qué cuelga: la tarea de origen y, si se encarga desde una tarjeta, su entregable.
     sourceTaskId: null,
+    sourceTaskItemId: null,
     startDate: '',
     endDate: '',
     // Con plantilla configurada (un vínculo de emisión múltiple): el recorrido de ese vínculo,
-    // `fijo` (réplica, hereda el recorrido) o `libre` (envío, lo define quien envía). Vacío = sin vínculo.
+    // `fijo` (otra entrega, hereda el recorrido) o `libre` (envío, lo define quien envía). Vacío = sin
+    // vínculo: el encargo, que elige su papel en el formulario.
     recorrido: '',
     processDefinitionTemplateId: null,
     templateName: '',
@@ -48,31 +57,49 @@ export function useGeneralTask({
     recipientLabel: '',
     ...plantillaVacia(),
   });
-  // Las plantillas propias que el encargo libre ofrece reutilizar. Se piden al abrir el modal: si
-  // la lectura falla, el encargo sigue pudiéndose hacer sin plantilla o subiendo un archivo.
+  // Las plantillas que el encargo ofrece: las propias —del proceso del que cuelga— y, colgado de una
+  // tarea, las de recorrido libre de su proceso, si las hay. Se piden al abrir el modal: si la
+  // lectura falla, el encargo sigue pudiéndose hacer sin plantilla o subiendo un archivo.
   const misPlantillas = ref([]);
-  const loadMisPlantillas = async () => {
+  const plantillasDelProceso = ref([]);
+  const loadPlantillas = async (sourceTaskId) => {
+    misPlantillas.value = [];
+    plantillasDelProceso.value = [];
+    const sigueAbierto = () => String(generalTaskForm.value.sourceTaskId || '') === String(sourceTaskId || '');
     try {
-      const data = await processPanelService.listPersonalTemplates(currentUserId.value);
-      misPlantillas.value = Array.isArray(data?.plantillas) ? data.plantillas : [];
+      const data = await processPanelService.listPersonalTemplates(currentUserId.value, { sourceTaskId });
+      if (sigueAbierto()) misPlantillas.value = Array.isArray(data?.plantillas) ? data.plantillas : [];
     } catch {
       misPlantillas.value = [];
     }
+    if (!sourceTaskId) return;
+    try {
+      const data = await processPanelService.listAddableDeliverables(currentUserId.value, { taskId: sourceTaskId });
+      if (sigueAbierto()) {
+        plantillasDelProceso.value = (Array.isArray(data?.catalogo_documental) ? data.catalogo_documental : [])
+          .filter((vinculo) => vinculo.recorrido === 'libre')
+          .map((vinculo) => ({ vinculo_id: vinculo.id, nombre: vinculo.name || '' }));
+      }
+    } catch {
+      plantillasDelProceso.value = [];
+    }
   };
 
-  const openGeneralTaskModal = (mode = 'free', context = {}) => {
+  const openGeneralTaskModal = (context = {}) => {
     // Hoy en la fecha LOCAL: con `toISOString` (UTC) el formulario abría «mañana» por la tarde.
     const today = hoyISO();
     generalTaskError.value = '';
     clearRecipientSearch();
     generalTaskForm.value = {
-      mode,
       title: '',
       description: '',
-      unitId: mode === 'free'
-        ? (activeConsolidatedUnitTab.value || unitsPanelData.value[0]?.id || null)
-        : (context.unitId || null),
+      // Colgado de una tarea, la unidad es la de esa tarea; el encargo libre se emite desde una de
+      // las unidades de la persona.
+      unitId: context.sourceTaskId
+        ? (context.unitId || null)
+        : (activeConsolidatedUnitTab.value || unitsPanelData.value[0]?.id || null),
       sourceTaskId: context.sourceTaskId || null,
+      sourceTaskItemId: context.sourceTaskItemId || null,
       startDate: today,
       endDate: '',
       recorrido: context.recorrido || '',
@@ -82,19 +109,20 @@ export function useGeneralTask({
       recipientLabel: '',
       ...plantillaVacia(),
     };
-    if (mode === 'free') loadMisPlantillas();
-    // recorrido libre / proceso por defecto (free): el usuario define el flujo al enviar. Entrega arranca con "Tú".
-    const usesRuntimeFlow = mode === 'free' || context.recorrido === 'libre';
-    resetFlowBuilder(usesRuntimeFlow);
+    if (!context.recorrido) loadPlantillas(context.sourceTaskId || null);
+    // Todo lo que no es otra entrega de recorrido fijo traza su recorrido al enviar. Entrega arranca con "Tú".
+    resetFlowBuilder(context.recorrido !== 'fijo');
     generalTaskModalInstance = Modal.getOrCreateInstance(generalTaskModal.value?.el);
     generalTaskModalInstance?.show();
   };
 
-  const isSendFlowModal = computed(() => generalTaskForm.value.recorrido === 'libre' || generalTaskForm.value.mode === 'free');
-  // Unidad emisora del alta libre: con una sola unidad se auto-usa (preseleccionada en openGeneralTaskModal) y se
+  // Traza recorrido y lleva fechas propias todo lo que no es otra entrega de recorrido fijo.
+  const isSendFlowModal = computed(() => generalTaskForm.value.recorrido !== 'fijo');
+  // Unidad emisora del encargo libre: con una sola unidad se auto-usa (preseleccionada en openGeneralTaskModal) y se
   // oculta el selector; con varias se muestra para elegir en representación de cuál se emite.
+  // Colgado de una tarea no se elige: es la de la tarea.
   const senderUnits = computed(() => unitsPanelData.value || []);
-  const showSenderUnitSelect = computed(() => senderUnits.value.length > 1);
+  const showSenderUnitSelect = computed(() => !generalTaskForm.value.sourceTaskId && senderUnits.value.length > 1);
   const senderUnitName = computed(() => {
     const id = generalTaskForm.value.unitId;
     return senderUnits.value.find((u) => String(u.id) === String(id))?.name || '';
@@ -103,8 +131,7 @@ export function useGeneralTask({
     const f = generalTaskForm.value;
     if (f.recorrido === 'libre') return 'Enviar entregable';
     if (f.recorrido === 'fijo') return 'Agregar réplica';
-    if (f.mode === 'derived') return 'Agregar entregable';
-    // El alta libre es el encargo (D-55): se abre con «Encargar» desde la bandeja «Encargo».
+    // El encargo (D-50, D-55): desde la bandeja «Encargo» o desde el detalle de una tarjeta.
     return 'Encargar';
   });
 
@@ -118,21 +145,21 @@ export function useGeneralTask({
     // Un encargo lleva siempre un archivo o unas instrucciones (D-42). Sin plantilla configurada
     // (`recorrido` vacío) y sin plantilla propia no hay papel: la descripción es lo que lee quien lo
     // recibe.
-    const conPlantilla = form.mode === 'free' && tienePlantilla(form);
+    const conPlantilla = !form.recorrido && tienePlantilla(form);
     if (!form.recorrido && !conPlantilla && !form.description.trim()) {
       generalTaskError.value = 'Describe lo que pides: es lo que leerá quien reciba el encargo.';
       return;
     }
-    if (form.mode === 'free' && !form.unitId) {
+    if (!form.sourceTaskId && !form.unitId) {
       generalTaskError.value = 'Debes seleccionar una unidad.';
       return;
     }
-    const fechasError = form.mode === 'free' ? errorDeFechas(form) : '';
+    const usesRuntimeFlow = form.recorrido !== 'fijo';
+    const fechasError = usesRuntimeFlow ? errorDeFechas(form) : '';
     if (fechasError) {
       generalTaskError.value = fechasError;
       return;
     }
-    const usesRuntimeFlow = form.recorrido === 'libre' || form.mode === 'free';
     if (usesRuntimeFlow && !flowEntrega.value.length) {
       generalTaskError.value = 'Indica al menos quién elabora el entregable.';
       return;
@@ -149,12 +176,16 @@ export function useGeneralTask({
     generalTaskError.value = '';
     try {
       const payload = {
-        mode: form.mode,
         title: form.title.trim(),
         description: form.description.trim() || null,
         unit_id: form.unitId || null,
+        // De qué cuelga: sin tarea de origen, de una tarea nueva del encargo libre.
         source_task_id: form.sourceTaskId || null,
-        vinculo_id: form.processDefinitionTemplateId || null,
+        source_task_item_id: form.sourceTaskItemId || null,
+        // El vínculo con el que se abrió (lo de un proceso permanente, otra entrega) o la plantilla
+        // del proceso elegida como papel del encargo.
+        vinculo_id: form.processDefinitionTemplateId
+          || (conPlantilla && form.plantillaModo === 'proceso' ? form.plantillaVinculoId : null),
         // Destinatario principal (owner / "Para:") derivado del flujo; el flujo completo va en `flow`.
         recipient_person_id: primaryRecipient,
         flow: usesRuntimeFlow
@@ -168,9 +199,9 @@ export function useGeneralTask({
                 .map((s) => ({ signers: s.signers.map(mapSigner) })),
             }
           : null,
-        // Las fechas son del encargo (D-52): pertenece al periodo Permanente y no crea ninguno.
-        start_date: form.startDate || null,
-        end_date: form.endDate || null,
+        // Las fechas son del encargo (D-52), no de un periodo. La otra entrega hereda las de su tarea.
+        start_date: usesRuntimeFlow ? (form.startDate || null) : null,
+        end_date: usesRuntimeFlow ? (form.endDate || null) : null,
         // Una plantilla propia ya creada; el archivo de una nueva viaja aparte, como fichero.
         plantilla_edicion_id: conPlantilla && form.plantillaModo === 'propia' ? form.plantillaEdicionId : null,
       };
@@ -198,6 +229,7 @@ export function useGeneralTask({
     generalTaskSubmitting,
     generalTaskError,
     misPlantillas,
+    plantillasDelProceso,
     isSendFlowModal,
     senderUnits,
     showSenderUnitSelect,

@@ -95,6 +95,7 @@ Quién mira cada eje:
 |---|---|---|
 | El lanzamiento (`generation/taskitems.js`) | si crea el entregable | `emision` |
 | El alta a mano (`GeneralTaskService`, `findAddableDeliverables`) | si la plantilla admite otra entrega | `emision` |
+| El alta a mano (`GeneralTaskService`) | si es el papel de un encargo (`libre`) u otra entrega de la obligación (`fijo`) | `recorrido` |
 | La tarjeta del entregable | si enseña la serie: la marca de «una de varias» y «n de m» | `emision` |
 | `relacionDelEntregable` | obligación o encargo | `recorrido` (y quién creó la fila) |
 | El envío (`GeneralTaskService`) | si exige y materializa el recorrido que trae quien envía | `recorrido` |

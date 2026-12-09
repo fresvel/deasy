@@ -66,15 +66,14 @@ describe('recibidosQueEsperan', () => {
 });
 
 describe('accionesDeCrear', () => {
-  it('la de los encargos abre el alta libre', () => {
-    expect(accionesDeCrear(encargo)).toEqual([{ clave: 'encargo', rotulo: 'Encargar', modo: 'free', contexto: {} }]);
+  it('la de los encargos abre «Encargar» sin tarea de origen', () => {
+    expect(accionesDeCrear(encargo)).toEqual([{ clave: 'encargo', rotulo: 'Encargar', contexto: {} }]);
   });
 
   it('la de un proceso ofrece lo que el servidor dice que se puede emitir, colgado de su tarea', () => {
     expect(accionesDeCrear(memorando)).toEqual([{
       clave: '9-30',
       rotulo: 'Nuevo: Memorando',
-      modo: 'derived',
       contexto: { sourceTaskId: 9, unitId: 5, recorrido: 'libre', processDefinitionTemplateId: 30, templateName: 'Memorando' },
     }]);
   });

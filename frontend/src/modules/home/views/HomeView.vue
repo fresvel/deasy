@@ -374,7 +374,9 @@
                 <AppButton v-if="getDeliverableSubject(deliverableWorkspaceSubject).preloadFilePath" variant="neutral-soft" @click="previewDeliverableFile(deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconEye class="h-4 w-4" /> Ver PDF</span></AppButton>
                 <AppButton v-if="getDeliverableSubject(deliverableWorkspaceSubject).preloadFilePath" variant="neutral-soft" @click="downloadDeliverableFile(deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconDownload class="h-4 w-4" /> Descargar</span></AppButton>
                 <AppButton v-if="shouldShowTemplateDownload(deliverableWorkspaceSubject)" variant="neutral-soft" :disabled="!deliverableWorkspaceSubject.actions?.can_download_template" @click="handleDeliverableFutureAction('download_template', deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconFileDescription class="h-4 w-4" /> Plantilla</span></AppButton>
-                <AppButton v-if="deliverableWorkspaceSubject" variant="neutral-soft" @click="openDerivedTaskFromWorkspace"><span class="inline-flex items-center gap-2"><IconPlus class="h-4 w-4" /> Agregar entregable</span></AppButton>
+                <!-- «Encargar» desde una tarjeta del tablero (D-50, D-55): el mismo formulario que en
+                     «Bandejas», colgado de la tarea de esta tarjeta y enlazado a su entregable. -->
+                <AppButton v-if="puedeEncargarDesdeLaTarjeta" variant="neutral-soft" @click="encargarDesdeLaTarjeta"><span class="inline-flex items-center gap-2"><IconSend class="h-4 w-4" /> Encargar</span></AppButton>
 
                 <!-- Destructiva -->
                 <AppButton v-if="shouldShowResetWorkflow(deliverableWorkspaceSubject)" variant="danger-soft" :disabled="deliverableResetState.submitting" @click="openDeliverableResetModal(deliverableWorkspaceSubject)"><span class="inline-flex items-center gap-2"><IconMinus class="h-4 w-4" /> Reiniciar</span></AppButton>
@@ -446,6 +448,7 @@
       :general-task-error="generalTaskError"
       :general-task-submitting="generalTaskSubmitting"
       :mis-plantillas="misPlantillas"
+      :plantillas-del-proceso="plantillasDelProceso"
       :flow-entrega="flowEntrega"
       :flow-firma="flowFirma"
       :flow-picker-target="flowPickerTarget"
@@ -727,7 +730,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconPlus, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -1681,15 +1684,20 @@ const runHomeAction = async (target) => {
 
 const handleHomeDossierUpdated = () => loadHomeDossier();
 
-const openDerivedTaskFromWorkspace = () => {
+// «ENCARGAR» DESDE EL DETALLE DE UNA TARJETA (D-50, D-55, F36.P4.T1). Sólo desde una tarjeta del
+// tablero —lo que el servidor no manda a ninguna bandeja—: lo que ya está en una bandeja es un
+// encargo o lo de un proceso permanente, y de ahí no cuelga otro.
+const puedeEncargarDesdeLaTarjeta = computed(() => Boolean(deliverableWorkspaceSubject.value) && !deliverableWorkspaceSubject.value.bandeja);
+const encargarDesdeLaTarjeta = () => {
   const subject = deliverableWorkspaceSubject.value ? getDeliverableSubject(deliverableWorkspaceSubject.value) : null;
   if (!subject?.taskId) {
-    setProcessActionInfo('No se pudo resolver la tarea de origen para agregar el entregable.', 'error');
+    setProcessActionInfo('No se pudo resolver la tarea de esta tarjeta para encargar.', 'error');
     return;
   }
   deliverableWorkspaceModalInstance?.hide();
-  openGeneralTaskModal('derived', {
+  openGeneralTaskModal({
     sourceTaskId: subject.taskId,
+    sourceTaskItemId: subject.itemId,
     unitId: subject.scopeUnitId || subject.originUnitId || null,
   });
 };
@@ -1823,6 +1831,7 @@ const {
   senderUnitName,
   generalTaskModalTitle,
   misPlantillas,
+  plantillasDelProceso,
   openGeneralTaskModal,
   submitGeneralTask,
 } = useGeneralTask({
@@ -1840,9 +1849,9 @@ const {
   primaryRecipientFromFlow,
 });
 
-// Crear desde una bandeja abre el alta que ya existe, con el modo y el contexto que dice la acción
+// Crear desde una bandeja abre el mismo formulario, con el contexto que dice la acción
 // (bandejas.js): el encargo libre, o lo de un proceso permanente colgado de la tarea de la unidad.
-const crearEnLaBandeja = (accion) => openGeneralTaskModal(accion.modo, accion.contexto);
+const crearEnLaBandeja = (accion) => openGeneralTaskModal(accion.contexto);
 
 /* UN SOLO AVISO POR ACCIÓN (F25.P12.T8): iniciar, subir y enviar o aprobar daban este modal Y la
    línea de aviso del panel con el mismo texto. El de éxito es el modal; la línea queda para errores. */

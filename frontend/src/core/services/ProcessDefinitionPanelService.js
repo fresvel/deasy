@@ -76,14 +76,28 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  // Las plantillas que la persona creó subiendo un archivo al encargar: sólo las ve su dueño.
-  async listPersonalTemplates(userId) {
+  // Las plantillas que la persona creó subiendo un archivo al encargar: sólo las ve su dueño. Son
+  // de un proceso: con `sourceTaskId`, las del proceso de esa tarea; sin él, las del encargo libre.
+  async listPersonalTemplates(userId, { sourceTaskId = null } = {}) {
     if (!userId) {
       throw new Error("Se requiere usuario.");
     }
     const { data } = await axios.get(
       API_ROUTES.USERS_PLANTILLAS_PERSONALES(userId),
-      { headers: { ...this.getAuthHeaders() } }
+      { headers: { ...this.getAuthHeaders() }, params: sourceTaskId ? { source_task_id: sourceTaskId } : {} }
+    );
+    return data;
+  }
+
+  // Los vínculos de emisión múltiple del proceso de una tarea: de ahí salen las plantillas de
+  // recorrido libre que un encargo colgado de esa tarea puede llevar (D-50).
+  async listAddableDeliverables(userId, { taskId } = {}) {
+    if (!userId || !taskId) {
+      throw new Error("Se requieren usuario y tarea.");
+    }
+    const { data } = await axios.get(
+      API_ROUTES.USERS_ADDABLE_DELIVERABLES(userId),
+      { headers: { ...this.getAuthHeaders() }, params: { task_id: taskId } }
     );
     return data;
   }

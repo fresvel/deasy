@@ -57,7 +57,6 @@ const archivo = (filename = `${NOMBRE}.pdf`, contentType = "application/pdf") =>
 
 // Un encargo con archivo viaja en multipart, donde todo campo es texto: el flujo va serializado.
 const encargoConArchivo = (extra = {}) => ({
-  mode: "free",
   title: TITULO,
   unit_id: UNIT_ID,
   recipient_person_id: GESTOR,
@@ -272,7 +271,6 @@ test("un segundo encargo la reutiliza, sin subir nada y sin instrucciones", asyn
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
-      mode: "free",
       title: `${TITULO} (segundo)`,
       unit_id: UNIT_ID,
       recipient_person_id: GESTOR,
@@ -312,7 +310,6 @@ test("la plantilla de otra persona no se puede reutilizar", async () => {
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
-      mode: "free",
       title: `${TITULO} (ajena)`,
       unit_id: UNIT_ID,
       recipient_person_id: GESTOR,
@@ -330,7 +327,7 @@ test("sin archivo, sin plantilla propia y sin instrucciones no hay encargo (D-42
   const token = await tokenFor("usuario");
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
-    body: { mode: "free", title: `${TITULO} (vacío)`, unit_id: UNIT_ID, recipient_person_id: GESTOR, flow: FLUJO },
+    body: { title: `${TITULO} (vacío)`, unit_id: UNIT_ID, recipient_person_id: GESTOR, flow: FLUJO },
   });
   assert.equal(res.status, 400);
   assert.equal(res.body?.message, "Describe lo que pides: es lo que leerá quien reciba el encargo.");
@@ -347,19 +344,49 @@ test("subir un archivo Y elegir una propia a la vez se rechaza: son dos caminos"
   assert.equal((await plantillasDe(USUARIO)).length, 1);
 });
 
-test("el entregable que se añade a una tarea existente no admite plantilla propia", async () => {
+// F36.P4.T1 (D-50): el papel se elige igual cuelgue de donde cuelgue el encargo, así que una
+// plantilla propia ya no es «sólo del encargo libre». Lo que sigue en pie es que es de su dueño y
+// de UN proceso (D-40): colgado de una tarea de otro proceso, la de éste no vale.
+test("colgado de una tarea de otro proceso, la plantilla propia de éste no vale", async () => {
+  const [ajena] = await query(
+    `SELECT t.id
+       FROM tasks t
+       INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+       INNER JOIN lineas lin ON lin.id = pdv.linea_id
+       INNER JOIN processes p ON p.id = lin.process_id
+      WHERE p.slug <> 'default' AND t.scope_unit_id = $1
+      ORDER BY t.id ASC LIMIT 1`,
+    [UNIT_ID],
+  );
+  assert.ok(ajena, "el fixture no tiene una tarea de otro proceso en la unidad del usuario");
   const token = await tokenFor("usuario");
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
-      mode: "derived",
-      title: `${TITULO} (derivado)`,
+      title: `${TITULO} (otra tarea)`,
+      source_task_id: Number(ajena.id),
+      plantilla_edicion_id: estado.edicionId,
+      recipient_person_id: GESTOR,
+      flow: FLUJO,
+    },
+  });
+  assert.equal(res.status, 400);
+  assert.equal(res.body?.message, "La plantilla elegida no es tuya, está retirada o no pertenece a este proceso.");
+});
+
+test("una plantilla propia y la de un vínculo del proceso, a la vez, se rechazan", async () => {
+  const token = await tokenFor("usuario");
+  const res = await post(`/users/${USUARIO}/general-tasks`, {
+    token,
+    body: {
+      title: `${TITULO} (dos papeles)`,
       source_task_id: estado.tareaId,
+      vinculo_id: 1,
       plantilla_edicion_id: estado.edicionId,
     },
   });
   assert.equal(res.status, 400);
-  assert.equal(res.body?.message, "Una plantilla propia sólo se usa en un encargo libre.");
+  assert.equal(res.body?.message, "Elige una plantilla tuya o la del proceso, no las dos.");
 });
 
 // ─── 6. Todo o nada ───────────────────────────────────────────────────────────────────────────

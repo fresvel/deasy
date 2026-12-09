@@ -51,19 +51,20 @@ export const procesosDeLaBandeja = (bandeja) =>
 export const recibidosQueEsperan = (bandejas = []) =>
   (Array.isArray(bandejas) ? bandejas : []).reduce((total, bandeja) => total + Number(bandeja.recibidos_pendientes || 0), 0);
 
-/* CREAR DESDE UNA BANDEJA. La de los encargos abre el alta libre, que traza su recorrido al enviar.
+/* CREAR DESDE UNA BANDEJA. La de los encargos abre «Encargar» sin tarea de origen: el encargo libre.
+   Cada acción lleva el contexto con el que se abre el formulario (`useGeneralTask`); de qué cuelga
+   lo dice `sourceTaskId`, no un modo.
    La de un proceso permanente ofrece lo que el servidor dice que la persona puede emitir ahí
    (`crear`): cada opción es un vínculo de emisión múltiple en la tarea de una de sus unidades. Con
    varias unidades el rótulo dice desde cuál. */
 export const accionesDeCrear = (bandeja) => {
   if (!bandeja) return [];
-  if (bandeja.encargo) return [{ clave: 'encargo', rotulo: 'Encargar', modo: 'free', contexto: {} }];
+  if (bandeja.encargo) return [{ clave: 'encargo', rotulo: 'Encargar', contexto: {} }];
   const opciones = Array.isArray(bandeja.crear) ? bandeja.crear : [];
   const variasUnidades = new Set(opciones.map((opcion) => String(opcion.unit_id))).size > 1;
   return opciones.map((opcion) => ({
     clave: `${opcion.source_task_id}-${opcion.vinculo_id}`,
     rotulo: `Nuevo: ${opcion.nombre}${variasUnidades && opcion.unit_label ? ` · ${opcion.unit_label}` : ''}`,
-    modo: 'derived',
     contexto: {
       sourceTaskId: opcion.source_task_id,
       unitId: opcion.unit_id,
