@@ -32,7 +32,7 @@ El disparo es idempotente en los tres niveles, y cada uno lo consigue de una man
 
 `normalized_scope_unit_id` es una columna **generada** (`COALESCE(scope_unit_id, 0)`) que existe solo
 para que ese índice funcione. Hoy es casi redundante: `scope_unit_id` pasó a `NOT NULL` el
-2026-08-23, porque los dos escritores de tareas —el lanzamiento y la tarea ad hoc— la rellenan
+2026-08-23, porque los dos escritores de tareas —el lanzamiento y el encargo libre— la rellenan
 siempre.
 
 El índice sólo cuenta las tareas **con corrida** (`WHERE process_run_id IS NOT NULL`), que son las
@@ -72,7 +72,7 @@ dirigirse, lo que falta es una regla de alcance o un puesto ocupado, no un entre
 Tres columnas murieron el 2026-08-23 y conviene saberlo porque aparecen en documentación antigua:
 
 - `created_by_user_id` — estaba vacía en 12 de 13 tareas: el lanzamiento automático no la rellenaba,
-  y quien lanza una corrida ya consta en `process_runs`. En la tarea ad hoc el dato vive más fino, en
+  y quien lanza una corrida ya consta en `process_runs`. En el encargo el dato vive más fino, en
   `task_items.created_by_person_id`.
 - `responsible_position_id` — no era un responsable: el lanzamiento la ponía como el puesto de menor
   `slot_no` de la unidad, determinista pero arbitrario, y sus lecturas se unían con `unit_positions`
@@ -84,7 +84,7 @@ Tres columnas murieron el 2026-08-23 y conviene saberlo porque aparecen en docum
 :::caution[`tasks.status` existe, pero no avanza]
 
 Es `VARCHAR(30) NOT NULL DEFAULT 'pendiente'` y **no tiene catálogo declarado en la base**: ningún
-`CHECK` la cubre. Sus dos escritores —el lanzamiento y la tarea ad hoc— la insertan literalmente como
+`CHECK` la cubre. Sus dos escritores —el lanzamiento y el encargo libre— la insertan literalmente como
 `'pendiente'`, y **no hay un solo `UPDATE` en el backend que la mueva**. Lo que de verdad avanza es
 el estado del documento, en `task_items.document_status`.
 

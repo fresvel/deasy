@@ -1,5 +1,5 @@
 ---
-title: "Modos de emisión y plantillas"
+title: "Emisión, recorrido y plantillas"
 description: "La emisión y el recorrido del vínculo, y el modelo «libro y ediciones» de las plantillas."
 sidebar:
   order: 2
@@ -13,13 +13,13 @@ Son dos columnas de `vinculos`, es decir, **del vinculo plantilla-proceso**, no 
 | `recorrido` | `fijo`     | El flujo (entrega y firma) lo trazó quien configura, en la plantilla; todas las entregas lo **heredan**. Por defecto |
 | `recorrido` | `libre`    | **Ningún flujo en la plantilla**: lo define quien envía **al instanciar** (en tiempo de ejecución)                 |
 
-Las cuatro combinaciones valen. Única y fijo: el Informe de Investigación Formativa. Múltiple y fijo: un requerimiento por cada docente nuevo. Múltiple y libre: las tareas ad-hoc. Hasta el 2026-12-08 esto era una sola columna de tres valores, que no podía decir «única y libre».
+Las cuatro combinaciones valen en un proceso periódico; en uno permanente sólo las dos de emisión múltiple, y lo impone la base. Única y fijo: el «Informe de gestión docente». Múltiple y fijo: el «Requerimiento docente», uno por cada docente que la coordinación quiere contratar. Múltiple y libre: «Memorando», «Oficio» y los encargos. Única y libre se puede configurar, pero hoy ninguna pantalla deja trazar el recorrido de un entregable que creó el lanzamiento (pregunta abierta, F36.P8.T9). Las reglas, con sus mensajes, están en [El vínculo](/modelo/vinculo/). Hasta el 2026-12-08 esto era una sola columna de tres valores, que no podía decir «única y libre».
 
 Truco de implementación para distinguir los flujos en la base de datos: los flujos *de plantilla* tienen `task_item_id IS NULL`; los flujos creados en tiempo de ejecución tienen `task_item_id != NULL`. Los materializa `materializeRuntimeFlowForTaskItem`.
 
-Las entregas que añade una persona son `task_items` con `origin_kind=’user_added’` enlazadas por `source_task_item_id` al original.
+Las entregas que añade una persona son `task_items` con `origin_kind=’user_added’`. El encargo que sale del detalle de una tarjeta queda además enlazado a ese entregable por `source_task_item_id`.
 
-El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es un comodin de emisión `multiple` y recorrido `libre` para tareas ad-hoc que no pertenecen a ningun proceso (por ejemplo, “haz el informe de este evento”). El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar. El encargo sólo con instrucciones ya no apunta a ella: desde el 2026-12-08 no apunta a ninguna plantilla (D-50), y lo que se pide viaja en `task_items.instructions`, obligatorias cuando el encargo no lleva archivo.
+El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es el proceso permanente, de emisión `multiple` y recorrido `libre`, que aloja los **encargos libres**: lo que una persona pide a otra sin que pertenezca a ningún proceso (por ejemplo, “haz el informe de este evento”). En pantalla no aparece con su nombre: es la bandeja «Encargo» de `/home/bandejas`. El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar. El encargo sólo con instrucciones ya no apunta a ella: desde el 2026-12-08 no apunta a ninguna plantilla (D-50), y lo que se pide viaja en `task_items.instructions`, obligatorias cuando el encargo no lleva archivo.
 
 La emisión y el recorrido de un entregable no se leen de `vinculos` directamente: los da la vista `plantilla_del_entregable`, junto con su edición. Un entregable de plantilla **personal** no tiene vínculo —apunta a su edición en `task_items.edicion_id`— y es siempre de emisión `multiple` y recorrido `libre`: quien encarga define entrega y firma al enviar. El detalle está en [el entregable concreto](/modelo/entregable-concreto/#cómo-llega-un-entregable-a-su-plantilla).
 
@@ -82,4 +82,4 @@ El paquete «informe-general» (plantillas `.tex.j2`, `schema.json`, `defaults.y
 
 ### Ciclo de vida y versionado
 
-`ediciones.lifecycle_state` admite `draft`, `published` y `retired`, y **por defecto `draft`**: una edición nace sin publicar y hay que publicarla explícitamente. El versionado es **por linaje**: una fila nueva con `storage_version` nuevo y `parent_version_id` apuntando a la anterior. `templateLifecycle.js` retira la versión publicada previa del mismo código al publicar, y válida que haya al menos un paso de entrega. **Y desde el 2026-10-11 esa retirada ya no es sólo una cortesía del código**: `uq_ediciones_una_publicada` —un único sobre la columna generada `publicada_flag`, que vale `1` sólo si está publicada y `NULL` si no— hace que la base **rechace** una segunda publicada del mismo entregable. La versión lleva además un `CHECK` de semver de tres segmentos. Ese último requisito **se relaja para `routed`**, que por definición no autora flujo.
+`ediciones.lifecycle_state` admite `draft`, `published` y `retired`, y **por defecto `draft`**: una edición nace sin publicar y hay que publicarla explícitamente. El versionado es **por linaje**: una fila nueva con `storage_version` nuevo y `parent_version_id` apuntando a la anterior. `templateLifecycle.js` retira la versión publicada previa del mismo código al publicar, y exige que los pasos de la edición digan lo mismo que el recorrido de sus vínculos: con recorrido `fijo`, al menos un paso de entrega; con recorrido `libre`, ninguno, ni de entrega ni de firma (la regla es una, `reglaDelRecorrido.js`, y está contada en [El vínculo](/modelo/vinculo/#la-regla-del-recorrido-los-pasos-de-la-plantilla-dicen-lo-mismo-que-el-vínculo)). **Y desde el 2026-10-11 esa retirada ya no es sólo una cortesía del código**: `uq_ediciones_una_publicada` —un único sobre la columna generada `publicada_flag`, que vale `1` sólo si está publicada y `NULL` si no— hace que la base **rechace** una segunda publicada del mismo entregable. La versión lleva además un `CHECK` de semver de tres segmentos.

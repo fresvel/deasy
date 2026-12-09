@@ -336,12 +336,13 @@ Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y 
 perfil» del menú de la cuenta.
 
 **`/home`** es igual para las tres cuentas que tienen espacio de usuario: la pestaña Inicio enseña
-sólo lo pendiente (firmas, entregas, completar el dossier), cada cosa con su
+sólo lo pendiente (firmas, entregas, lo recibido en las bandejas, las obligaciones de varias entregas que aún no tienen ninguna y completar el dossier), cada cosa con su
 acción, y la pestaña Resumen las estadísticas. «Entregas pendientes» abre el Centro documental con el
 filtro «Por entregar» (`/home/documentos?pendiente=entrega`). Cuenta, por documento, los turnos **de la persona** sin responder en el paso por el que va su recorrido: lo que de verdad le toca (F25.P9.T41); hasta el 2026-12-05 sumaba los de todos los participantes. Las tarjetas de Mis procesos, Centro de
 firmas, Centro documental y Mi dossier se retiraron de la portada porque repetían el aside
-(F32.P4.T8). «Mis procesos» es su propia página, `/home/procesos`: el tablero de todo lo de la
-persona ([cómo se reparte](/frontend/#mis-procesos-el-tablero-de-la-persona)). Junto a lo pendiente hay un panel «Accesos» con una tarjeta, «Mis plantillas», que
+(F32.P4.T8). «Mis procesos» es su propia página, `/home/procesos`: el tablero de las obligaciones periódicas de la
+persona; los encargos y lo de un proceso permanente están en «Bandejas», `/home/bandejas`
+([cómo se reparte](/frontend/#lo-que-una-persona-tiene-entre-manos-tres-naturalezas-dos-pantallas)). Junto a lo pendiente hay un panel «Accesos» con una tarjeta, «Mis plantillas», que
 abre `/home/plantillas`: las plantillas que la persona creó al encargar
 ([descargar, renombrar, retirar y restaurar](/modelo/entregable-concreto/#mis-plantillas-descargar-renombrar-retirar-y-restaurar)).
 La tarjeta «Continuar proceso» y la vista de un solo proceso que abría (con sus «Dependencias de la

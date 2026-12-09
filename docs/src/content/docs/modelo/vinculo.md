@@ -17,8 +17,14 @@ edición (`edicion_id`), guarda el **orden** en que aparecen los documentos de u
 
 ## Los dos ejes: cuántas veces se entrega y quién traza el recorrido
 
-Son dos preguntas distintas y cada una tiene su columna, con un `CHECK` de dos valores. Las dos se
-**declaran**; ninguna se deduce de la otra ni de los pasos que tenga la edición (decisión D-54).
+Al enlazar una plantilla con un proceso, quien configura contesta dos preguntas, y cada una tiene su
+columna:
+
+1. **¿Cuántas veces se entrega este documento?** Una sola vez en cada periodo, o las veces que haga
+   falta. Es la **emisión**.
+2. **¿Quién decide por qué manos pasa?** El **recorrido** de un documento es la lista de quién lo
+   elabora, quién lo revisa y quién lo firma. Puede dejarlo escrito quien configura, en la
+   plantilla, o puede escribirlo quien envía el documento, cada vez. Es el **recorrido**.
 
 | Columna | Pregunta | Valores | Por defecto |
 |---|---|---|---|
@@ -26,38 +32,136 @@ Son dos preguntas distintas y cada una tiene su columna, con un `CHECK` de dos v
 | `recorrido` | ¿Quién traza el recorrido de entrega y de firma? | `fijo` · `libre` | `fijo` |
 
 En pantalla se llaman igual: **Emisión** («Única» / «Múltiple») y **Recorrido** («Fijo» / «Libre»).
+Cada columna tiene un `CHECK` con sus dos valores. Las dos se **declaran**: ninguna se deduce de la
+otra ni de los pasos que tenga la edición (decisión D-54).
 
-- **Emisión única** (`unica`) — se entrega una vez. Al dispararse el proceso aparece *un* entregable
-  por puesto alcanzado. **Es la única emisión que el lanzamiento materializa solo**:
-  `ensureTaskItemsForTaskTargets()` filtra por `emision === 'unica'`, y un vínculo de emisión única
-  no admite que una persona le añada entregas a mano.
+- **Emisión única** (`unica`) — se entrega una vez por periodo. Al lanzarse el proceso aparece *un*
+  entregable por cada puesto al que alcanza. Es la única emisión que el lanzamiento crea solo
+  (`ensureTaskItemsForTaskTargets()` filtra por `emision === 'unica'`), y nadie puede añadirle
+  entregas a mano.
 - **Emisión múltiple** (`multiple`) — se entrega las veces que haga falta. El lanzamiento no crea
-  nada: cada entrega la crea una persona, con su etiqueta (`task_items.title`). Es el caso de «un
-  requerimiento por cada docente que quieres contratar». De aquí sale la serie «2 de 3» de la tarjeta.
-- **Recorrido fijo** (`fijo`) — quién entrega y quién firma lo trazó quien configura, en la
-  plantilla. Todas las entregas heredan ese recorrido. Lo que nace con recorrido fijo es una
-  **obligación**.
-- **Recorrido libre** (`libre`) — no hay recorrido trazado en la plantilla: lo define **quien
-  envía, cada vez**. Es lo que permite «hazme el informe de este evento y que lo firme el decano»
-  sin que nadie haya configurado nada antes. Lo que una persona crea a mano con recorrido libre es
-  un **encargo**; si lo creó el lanzamiento, sigue siendo una obligación.
+  ningún entregable: cada entrega la crea una persona, con su etiqueta (`task_items.title`). Es el
+  caso de «un requerimiento por cada docente que quieres contratar». De aquí sale la marca «2 de 3»
+  de la tarjeta.
+- **Recorrido fijo** (`fijo`) — quién entrega y quién firma lo dejó escrito quien configura, en los
+  pasos de la plantilla. Todas las entregas siguen ese recorrido.
+- **Recorrido libre** (`libre`) — la plantilla no trae pasos: los escribe **quien envía, cada vez**.
+  Es lo que permite «hazme el informe de este evento y que lo firme el decano» sin que nadie haya
+  configurado nada antes.
 
-Las cuatro combinaciones valen en un proceso **periódico**; en uno **permanente** sólo las dos de
-emisión múltiple (ver [más abajo](#la-emisión-única-sólo-cabe-en-un-proceso-periódico)):
+### Las cuatro combinaciones
 
-| Emisión | Recorrido | Qué es | Ejemplo |
+Dos preguntas de dos respuestas dan cuatro casos. Los datos de ejemplo siembran un proceso por cada
+uno de los tres primeros ([La siembra](/modelo/siembra/)):
+
+| Emisión | Recorrido | Qué pasa | Ejemplo de la siembra |
 |---|---|---|---|
-| `unica` | `fijo` | Una entrega por puesto, creada al lanzar, con el recorrido de la plantilla | «Informe de gestión docente» |
-| `multiple` | `fijo` | Las entregas que cree el responsable; todas heredan el recorrido | «Requerimiento docente» |
-| `multiple` | `libre` | Las entregas que se creen a mano; cada una con el recorrido que le dé quien envía | El «Proceso por defecto», «Memorando» y «Oficio» |
-| `unica` | `libre` | Una entrega por puesto, creada al lanzar, sin recorrido trazado en la plantilla | — |
+| `unica` | `fijo` | Al lanzar nace una entrega por puesto, con el recorrido de la plantilla | «Informe de gestión docente»: cada docente entrega el suyo una vez por semestre; lo revisa la coordinación y firman los dos |
+| `multiple` | `fijo` | Al lanzar no nace ninguna entrega; quien responde de la obligación crea las que necesite y todas siguen el recorrido de la plantilla | «Requerimiento docente»: la coordinación de la carrera envía uno por cada docente que quiere contratar |
+| `multiple` | `libre` | Las entregas se crean a mano y cada una lleva el recorrido que le da quien la envía | «Memorando» y «Oficio», y el «Proceso por defecto» que aloja los encargos libres |
+| `unica` | `libre` | Al lanzar nace una entrega por puesto, sin recorrido escrito | Ninguno |
 
-### La emisión única sólo cabe en un proceso periódico
+:::caution[Única y libre se puede configurar, pero hoy no tiene pantalla para trazar el recorrido]
+
+La base y las pantallas de configuración admiten la cuarta combinación en un proceso periódico, y
+la plantilla se publica (con recorrido libre no debe declarar pasos). Al lanzar, el entregable nace
+sin ningún paso, y el formulario donde se traza un recorrido sólo se abre al **crear** un entregable
+a mano: quien recibe uno creado por el lanzamiento no tiene dónde escribirlo, y el entregable queda
+sin nadie a quien le toque. Quién debe trazarlo —quien lo recibe, al abrirlo— o si la combinación
+debe dejar de ofrecerse es una **pregunta abierta** del plan (F36.P8.T9). Hasta que se conteste,
+no la uses en un proceso real.
+
+:::
+
+### Qué es cada entrega para la persona: obligación, encargo o lo permanente
+
+De los dos ejes y de la clase de proceso sale lo que la persona ve, que son tres cosas distintas:
+
+| Naturaleza | Cuándo | Dónde la ve la persona |
+|---|---|---|
+| **Obligación** | El proceso es periódico y el entregable no es un encargo: recorrido fijo, lo cree el lanzamiento (emisión única) o la propia persona (emisión múltiple) | En el tablero «Mis procesos» |
+| **Encargo** | Recorrido libre y creado a mano por una persona, que pide algo a otra | En la bandeja «Encargo» de «Bandejas» |
+| **Lo permanente** | El entregable es de un proceso permanente, sea cual sea su recorrido | En la bandeja de ese proceso, en «Bandejas» |
+
+- La emisión no decide la naturaleza: una obligación lo es se entregue una vez o varias.
+- Un memorando es de recorrido libre y lo crea una persona, igual que un encargo, y aun así no es
+  un encargo: es de su proceso. Lo permanente se mira antes que la forma del entregable.
+- Un entregable de recorrido libre que creó el lanzamiento (la cuarta combinación) cuenta como
+  obligación.
+
+La regla está escrita una vez, en `backend/services/users/relacionDelEntregable.js`
+(`relacionDelEntregable` y `destinoDelEntregable`), y las pantallas están contadas en
+[«Mis procesos» y «Bandejas»](/frontend/#lo-que-una-persona-tiene-entre-manos-tres-naturalezas-dos-pantallas).
+
+## La regla del recorrido: los pasos de la plantilla dicen lo mismo que el vínculo
+
+Los pasos de entrega y de firma se escriben en la **edición** de la plantilla; el recorrido se
+declara en el **vínculo**. Tienen que decir lo mismo, y lo exige una sola regla, escrita en un
+sitio (`backend/services/admin/templates/reglaDelRecorrido.js`):
+
+| El vínculo dice | La edición tiene que | Si no, el mensaje dice |
+|---|---|---|
+| Recorrido `fijo` | declarar **al menos un paso de entrega** | «…la plantilla debe definir al menos un paso de flujo de entrega.» |
+| Recorrido `libre` | **no declarar ningún paso**, ni de entrega ni de firma: los traza quien envía | «…está enlazada con recorrido libre y declara pasos de entrega o de firma. Quita los pasos o cambia el recorrido a fijo.» |
+| `fijo` en una configuración y `libre` en otra | — no hay pasos que cumplan las dos mitades: **no se publica** | «…está enlazada con recorrido fijo en una configuración y libre en otra, y sus pasos son los mismos para las dos. Deja el mismo recorrido en todas.» |
+
+Los pasos de firma son opcionales con recorrido fijo: una plantilla sin ellos es un documento que
+no se firma.
+
+**Cuándo se aplica.** La llaman los tres caminos que publican —publicar una edición, activar una
+versión y la actualización guiada— y la creación de un borrador que nace ya enlazado, que juzga lo
+que trae la petición.
+
+**Qué vínculos mira.** Todos los de la edición en versiones que no estén retiradas, porque los pasos
+son de la edición y publicarla la publica para todos sus vínculos a la vez. Una edición sin ningún
+vínculo se trata como de recorrido fijo.
+
+**Activar una versión juzga todas sus ediciones, no sólo las que publica.** El recorrido se cambia
+en el borrador de una versión sin tocar la edición, así que una edición ya publicada puede llegar a
+la activación con un recorrido que sus pasos no cumplen: publicada con pasos y enlazada ahora como
+`libre`, o publicada sin paso de entrega y enlazada ahora como `fijo`. La activación se rechaza con
+el mismo mensaje y no deja nada a medias. Como una edición publicada no se edita, la salida es
+devolver el recorrido al que sus pasos cumplen o enlazar otra edición.
+
+Al activar, la versión vigente de la **misma línea** no cuenta: esa activación la retira en la misma
+transacción, y una versión retirada no obliga. Las versiones de otras líneas sí cuentan, vigentes o
+en borrador.
+
+:::caution[El caso límite: la misma edición, fija en una versión y libre en otra]
+
+Si la misma edición está enlazada con recorrido `fijo` en una versión y `libre` en otra, las dos
+mitades de la regla piden cosas contrarias a los mismos pasos —al menos uno de entrega, y ninguno—,
+así que **la edición no se publica**. La regla no elige qué vínculo gana: lo dice con su propio
+mensaje y quien configura decide, dejando el mismo recorrido en todas o usando otra edición.
+
+Cambiar el recorrido de un vínculo cuya edición ya está publicada no publica nada, así que esa
+escritura no pasa por la regla: se comprueba cuando la versión se **activa**, que es cuando el
+vínculo empieza a valer. Una edición publicada que dos versiones de líneas distintas enlazan con
+recorridos distintos tampoco deja activar la segunda.
+
+:::
+
+**Guardar un borrador declara su receta entera.** El guardado de una edición en borrador
+(`PUT /admin/sql/ediciones/draft/:id`) reescribe los dos lados —entrega y firma— con lo que trae la
+petición: el lado que no trae pasos queda sin pasos, también cuando no los trae ninguno. El editor
+envía siempre los dos, vacíos si hace falta, y así se quita el último paso de firma o de entrega.
+
+Si la edición está enlazada **sólo** con recorrido `libre`, se guarda sin pasos, traiga lo que traiga
+la petición: lo decide la misma regla, sobre los mismos vínculos. El formulario lo avisa antes con
+una línea («al guardar se retiran los N pasos que esta plantilla tiene»), y si la petición traía
+pasos la respuesta lo dice en su aviso. Con vínculos de las dos clases la regla no elige y se guarda
+lo que llega. Una edición publicada no se guarda: es inmutable, y sus pasos sólo cambian en una
+edición nueva.
+
+## La emisión única sólo cabe en un proceso periódico
 
 Un entregable de emisión única lo crea el lanzamiento, **una vez por periodo**. Un proceso
 permanente no tiene periodos que lo repitan —se lanza una sola vez, en el periodo «Permanente»—,
-así que en él una emisión única se entregaría una vez en toda la vida del proceso. La base no deja
-llegar a esa combinación (decisiones D-52 y D-54), y la vigila por los dos lados desde los que se
+así que en él una emisión única se entregaría una vez en toda la vida del proceso. Por eso las
+cuatro combinaciones valen en un proceso **periódico** y en uno **permanente** sólo las dos de
+emisión múltiple.
+
+La base no deja llegar a la combinación prohibida, y la vigila por los dos lados desde los que se
 llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única pregunta:
 
 | Qué se intenta | Quién lo rechaza | Frase |
@@ -80,16 +184,35 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
   Las opciones y la frase salen de `ejesDelVinculo.js` (`emisionesPara`, `emisionInicial`).
 - Una versión que aún no declara ningún tipo de periodo admite la emisión única: lo que no podrá es
   recibir después el tipo Permanente.
-- El «Proceso por defecto», «Memorando» y «Oficio», los tres permanentes, son de emisión múltiple.
+- El «Proceso por defecto», «Memorando» y «Oficio», los tres procesos permanentes de la siembra,
+  son de emisión múltiple.
 - En las pruebas, el campo de pruebas de la emisión única es el **proceso periódico de pruebas**
   del harness (`setup/proceso_periodico.mjs`), no el «Proceso por defecto»; la regla la fija
   `…_emision_unica_solo_periodico.test.mjs`.
 
-Hasta el 2026-12-08 esto era **una** columna, un enumerado de tres valores que contestaba las dos
-preguntas a la vez y sólo podía decir tres de las cuatro casillas. Se partió en dos y la columna
-vieja no existe.
+## Un proceso es permanente o periódico, nunca las dos cosas
 
-Quién mira cada eje:
+La regla anterior se apoya en otra, que es del proceso y no del vínculo: **un proceso es permanente
+o es periódico** (D-47). Un proceso **periódico** se repite por ciclos —se lanza en cada semestre,
+trimestre o intensivo— y lo suyo termina con el periodo. Uno **permanente** se lanza una vez, en el
+periodo «Permanente», y queda abierto: no pide nada por sí solo, y cada persona emite en él cuando
+lo necesita.
+
+Qué es cada proceso lo dicen los tipos de periodo que declaran sus versiones
+(`process_definition_period_types`). La base no deja mezclarlos: si alguna versión de alguna línea
+del proceso corre en el tipo Permanente (`PERM`), ninguna puede correr en un tipo periódico, y al
+revés. Lo impone `trg_permanente_o_periodico`, con una frase por sentido:
+
+| Qué se intenta | Frase |
+|---|---|
+| Dar Permanente a un proceso que ya tiene tipos periódicos | «El proceso ya tiene tipos de periodo periodicos: no puede ser tambien permanente.» |
+| Dar un tipo periódico a un proceso permanente | «El proceso es permanente: no admite un tipo de periodo periodico.» |
+
+De esa propiedad del proceso cuelgan dos cosas de esta página: qué emisión admiten sus vínculos
+(la sección anterior) y dónde ve la persona lo suyo (el tablero para lo periódico, «Bandejas» para
+lo permanente). El detalle de los tipos de periodo está en [El proceso](/modelo/proceso/).
+
+## Quién mira cada eje
 
 | Quién | Qué decide | Eje |
 |---|---|---|
@@ -100,6 +223,18 @@ Quién mira cada eje:
 | `relacionDelEntregable` | obligación o encargo | `recorrido` (y quién creó la fila) |
 | El envío (`GeneralTaskService`) | si exige y materializa el recorrido que trae quien envía | `recorrido` |
 | Publicar una edición o activar una versión | si exige paso de entrega o si exige que no haya pasos | `recorrido` |
+| Los dos disparadores de la emisión única | si el vínculo cabe en el proceso | `emision` (y la clase de proceso) |
+
+:::note[Hasta el 2026-12-08 esto era una sola columna]
+
+Los dos ejes vivían en **una** columna, un enumerado de tres valores que contestaba las dos
+preguntas a la vez y sólo podía decir tres de las cuatro casillas. Se partió en dos y la columna
+vieja no existe, ni en el esquema ni en el código. La historia está en
+`docs/arquitecturas/modelo-emision-entregables.md`.
+
+:::
+
+## Qué puede unir un vínculo y qué no
 
 :::note[Los dos ejes son del vínculo, no de la plantilla]
 
@@ -201,60 +336,9 @@ que se acaba de quitar dos veces.
 
 :::
 
-## Dos consecuencias de los ejes que no se ven en la tabla
+## Los dos ejes viajan con el clon
 
-**Publicar exige que los pasos digan lo mismo que el recorrido.** Es una regla, escrita en un sitio
-(`backend/services/admin/templates/reglaDelRecorrido.js`), y la llaman los tres caminos que publican
-—publicar una edición, activar una versión y la actualización guiada— y la creación de un borrador:
-
-- una edición enlazada con recorrido `fijo` y **sin paso de entrega** no se publica;
-- una edición enlazada con recorrido `libre` que **declara algún paso**, de entrega o de firma,
-  tampoco: con recorrido libre los pasos los traza quien envía.
-
-Se miran **todos** los vínculos de la edición en versiones que no estén retiradas, porque los pasos
-son de la edición y publicarla la publica para todos a la vez. Una edición sin ningún vínculo se
-trata como de recorrido fijo.
-
-**Activar una versión juzga todas sus ediciones, no sólo las que publica.** El recorrido es del
-vínculo y se cambia en el borrador de versión sin tocar la edición, así que una edición ya publicada
-puede llegar a la activación con un recorrido que sus pasos no cumplen: publicada con pasos y
-enlazada ahora como `libre`, o publicada sin paso de entrega y enlazada ahora como `fijo`. La
-activación se rechaza con el mismo mensaje y no deja nada a medias. Como una edición publicada no se
-edita, la salida es devolver el recorrido al que sus pasos cumplen o enlazar otra edición.
-
-Al activar, la versión vigente de la **misma línea** no cuenta: esa activación la retira en la misma
-transacción, y una versión retirada no obliga. Las versiones de otras líneas sí cuentan, vigentes o
-en borrador.
-
-**Guardar un borrador declara su receta entera.** El guardado de una edición en borrador
-(`PUT /admin/sql/ediciones/draft/:id`) reescribe los dos lados —entrega y firma— con lo que trae la
-petición: el lado que no trae pasos queda sin pasos, también cuando no los trae ninguno. El editor
-envía siempre los dos, vacíos si hace falta, y así se quita el último paso de firma o de entrega.
-
-Si la edición está enlazada **sólo** con recorrido `libre`, se guarda sin pasos, traiga lo que traiga
-la petición: lo decide la misma regla, sobre los mismos vínculos. El formulario lo avisa antes con
-una línea («al guardar se retiran los N pasos que esta plantilla tiene»), y si la petición traía
-pasos la respuesta lo dice en su aviso. Con vínculos de las dos clases la regla no elige y se guarda
-lo que llega. Una edición publicada no se guarda: es inmutable, y sus pasos sólo cambian en una
-edición nueva.
-
-:::caution[El caso límite: la misma edición, fija en una versión y libre en otra]
-
-Los pasos cuelgan de la **edición** y el recorrido es del **vínculo**. Si la misma edición está
-enlazada con recorrido `fijo` en una versión y `libre` en otra, las dos mitades de la regla piden
-cosas contrarias a los mismos pasos —al menos uno de entrega, y ninguno—, así que no hay pasos que
-la cumplan y **la edición no se publica**. La regla no elige qué vínculo gana: lo dice con su propio
-mensaje («enlazada con recorrido fijo en una configuración y libre en otra») y quien configura
-decide, dejando el mismo recorrido en todas o usando otra edición.
-
-Cambiar el recorrido de un vínculo cuya edición ya está publicada no publica nada, así que esa
-escritura no pasa por la regla: se comprueba cuando la versión se **activa**, que es cuando el
-vínculo empieza a valer. Una edición publicada que dos versiones de líneas distintas enlazan con
-recorridos distintos tampoco deja activar la segunda.
-
-:::
-
-**Los dos ejes viajan con el clon, y hubo que arreglarlo.** Versionar una configuración copia sus
+Versionar una configuración copia sus
 vínculos, y las dos columnas son `NOT NULL` con valor por defecto: dejarlas fuera de la copia no da
 error, convierte en única y fija —en silencio— toda entrega múltiple o de recorrido libre. Como
 clonar es lo que hace la actualización guiada de plantillas, cada actualización deshacía lo

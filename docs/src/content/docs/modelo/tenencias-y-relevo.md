@@ -57,8 +57,8 @@ bitácora una causa que no ocurrió. En una tabla de auditoría eso es lo único
 
 ## La tenencia se abre sola
 
-Hay cinco caminos que insertan en `task_items` —dos del lanzamiento automático, dos de la tarea ad hoc
-y las réplicas—, y parchear los cinco es exactamente como se perdió el dato antes: uno se olvida. Por
+Hay cinco caminos que insertan en `task_items` —dos del lanzamiento automático, dos del encargo
+y la entrega que se añade a una obligación de emisión múltiple—, y parchear los cinco es exactamente como se perdió el dato antes: uno se olvida. Por
 eso el turno inicial lo abre un trigger `AFTER INSERT` sobre `task_items`, y ahí no puede olvidarse
 ninguno.
 

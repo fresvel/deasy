@@ -118,7 +118,7 @@ Nombraba **una plaza**, y tres cosas lo condenaban:
    El único cargo con varias plazas en la misma unidad es el de Docente — y el número de plaza es un
    número, no una función: «la plaza 3» no dice qué se debe.
 3. **Era nombrar a alguien dentro de una norma.** Eso ya tiene camino y no es una obligación del
-   puesto: la **tarea ad-hoc**, que admite persona concreta y se revoca sin versionar nada. Es la
+   puesto: el **encargo**, que admite persona concreta y se revoca sin versionar nada. Es la
    misma razón por la que los resolutores de flujo perdieron «elegir a mano».
 
 :::

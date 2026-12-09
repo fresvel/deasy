@@ -225,7 +225,9 @@ de sus líneas corre en `PERM`, ninguna puede correr en un tipo periódico, y al
 disparador `trg_permanente_o_periodico`, y el asistente sólo ofrece los tipos compatibles con los
 que la versión ya tiene. Lo permanente es así una propiedad del **proceso**, y se pregunta en un solo
 sitio, `proceso_es_permanente(proceso)`: de eso depende que lo suyo vaya al tablero de «Mis
-procesos» o a la página de lo permanente.
+procesos» o a su bandeja en «Bandejas» (`/home/bandejas`); la regla, con sus dos frases, está en
+[El vínculo](/modelo/vinculo/#un-proceso-es-permanente-o-periódico-nunca-las-dos-cosas) y las
+pantallas en [el frontend](/frontend/#lo-que-una-persona-tiene-entre-manos-tres-naturalezas-dos-pantallas).
 
 Lo permanente limita además la **emisión** de sus plantillas: un proceso permanente no admite
 vínculos de emisión única, y a un proceso que tiene alguno no se le puede dar el tipo Permanente.

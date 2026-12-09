@@ -36,9 +36,9 @@ Un entregable nace de una de dos formas, y lo dice `origin_kind`, que tiene `CHE
 
 - **`process_defined`** — lo creó el disparo, a partir de un vínculo de emisión `unica`. Es el valor por
   defecto.
-- **`user_added`** — lo añadió una persona: una entrega más de un vínculo de emisión `multiple`, o una
-  tarea suelta. Guarda quién lo añadió (`created_by_person_id`) y, si es una copia, de cuál desciende
-  (`source_task_item_id`). Ese enlace **no cambia una vez escrito** —lo impone la base, y en `/admin`
+- **`user_added`** — lo añadió una persona: una entrega más de un vínculo de emisión `multiple`, o un
+  encargo. Guarda quién lo añadió (`created_by_person_id`) y, si es un encargo que salió de la tarjeta
+  de otro entregable, de cuál (`source_task_item_id`). Ese enlace **no cambia una vez escrito** —lo impone la base, y en `/admin`
   es de sólo lectura—, y un entregable no desciende de sí mismo.
 
 Sólo un entregable `user_added` puede usar una plantilla personal. Lo que nace de un disparo es una
@@ -98,7 +98,7 @@ responsible_position_key)` se aplique **únicamente a lo que genera el proceso**
 real:
 
 > **El disparo no puede crear dos veces el mismo entregable para el mismo puesto, pero una persona sí
-> puede crear tantas réplicas como necesite.**
+> puede crear tantas entregas como necesite.**
 
 ## De qué línea y de qué proceso es un entregable, y por qué no puede cambiar
 
@@ -119,7 +119,7 @@ escrito…»*.
 
 Importa porque de esa cadena depende **a qué proceso pertenece cada documento**. Antes, mover una
 configuración de línea reclasificaba de golpe todos los entregables de todas sus tareas, hacia atrás
-y sin dejar rastro. Ningún código de la aplicación lo hacía —el disparo y la tarea suelta sólo
+y sin dejar rastro. Ningún código de la aplicación lo hacía —el disparo y el alta a mano sólo
 escriben esas claves al crear—, pero nada lo impedía.
 
 Tres cosas que conviene saber:
@@ -209,7 +209,7 @@ Sin vínculo tampoco hay serie: la tarjeta de un encargo sin papel no dice «n d
 **Nadie lee esas dos columnas para saber la plantilla.** La pregunta «qué edición, qué emisión y qué recorrido tiene
 este entregable» se contesta en un solo sitio, la vista `plantilla_del_entregable`, que da una fila
 por entregable con `task_item_id`, `vinculo_id`, `edicion_id`, `emision` y `recorrido`. Por ella pasan el
-panel, las bandejas de enviados y recibidos, la descarga de la plantilla, la apertura del recorrido
+panel, las bandejas («Recibidos» y «Enviados»), la descarga de la plantilla, la apertura del recorrido
 de entrega y la del de firma. Una consulta que una `task_items` con `vinculos` por su cuenta deja
 fuera, sin error, a los entregables de plantilla personal; una prueba de
 `backend/database/postgres_schema.test.js` recorre el backend y falla si aparece una.
@@ -319,8 +319,8 @@ en la unidad de la tarea.
 ### Mis plantillas: descargar, renombrar, retirar y restaurar
 
 Lo que una persona hace después con sus plantillas está en **«Mis plantillas»**, `/home/plantillas`,
-a la que se llega por la tarjeta del mismo nombre de la portada de `/home` y por la entrada de
-«Mi espacio» en el menú lateral. Lista **todas** las suyas, de todos sus procesos, con su formato,
+a la que se llega por la tarjeta del mismo nombre de la portada de `/home`; no tiene entrada en el
+menú lateral. Lista **todas** las suyas, de todos sus procesos, con su formato,
 el proceso al que pertenece, la fecha y cuántos entregables la usan. Las retiradas se enseñan
 aparte, debajo de las vigentes.
 
@@ -397,7 +397,7 @@ erDiagram
   persons ||--o{ task_items : "lo anadio"
   units ||--o{ task_items : "unidad destino"
   units ||--o{ task_items : "unidad de origen"
-  task_items ||--o{ task_items : "replica de"
+  task_items ||--o{ task_items : "encargo que sale de"
   task_items ||--o{ document_versions : "produce rondas"
 
   task_items {
@@ -406,11 +406,11 @@ erDiagram
     int vinculo_id FK "plantilla institucional -- o este..."
     int edicion_id FK "...o plantilla personal: exactamente uno"
     text origin_kind "process_defined, user_added"
-    varchar title "etiqueta propia de la replica"
+    varchar title "etiqueta propia de la entrega"
     text instructions "lo que pide quien encarga, sin archivo"
     int sort_order
     int created_by_person_id FK
-    int source_task_item_id FK "de que entregable es replica"
+    int source_task_item_id FK "de que entregable sale el encargo"
     int target_unit_id FK
     int process_definition_template_key "GENERADA, solo si process_defined"
     int responsible_position_id FK "EL PUESTO, NOT NULL"

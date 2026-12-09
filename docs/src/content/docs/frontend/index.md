@@ -59,13 +59,51 @@ Como el usuario esta en `localStorage` y no en un store reactivo, **los cambios 
 
 ## El armazón: `AppWorkspaceShell`
 
-Las ocho pantallas del espacio de trabajo (`/home`, `/home/procesos`, `/home/documentos`, `/home/firmas`, `/home/plantillas`, `/perfil`, `/admin` y `/procesos`) se pintan dentro de `layouts/workspace/AppWorkspaceShell.vue`. Desde el 2026-12-01 el shell hace él solo todo lo que no es de la pantalla: la vista le pasa la foto, el nombre y el subtítulo, y rellena la cabecera (`#header`) y el contenido.
+Las nueve pantallas del espacio de trabajo (`/home`, `/home/procesos`, `/home/bandejas`, `/home/documentos`, `/home/firmas`, `/home/plantillas`, `/perfil`, `/admin` y `/procesos`) se pintan dentro de `layouts/workspace/AppWorkspaceShell.vue`. Desde el 2026-12-01 el shell hace él solo todo lo que no es de la pantalla: la vista le pasa la foto, el nombre y el subtítulo, y rellena la cabecera (`#header`) y el contenido.
 
 - **El aside.** Una sola definición, `layouts/menus/navegacion.js`, con cuatro grupos estables: *Mi espacio*, *Mi perfil*, *Gestión de procesos* y *Gestión del sistema*. Firmas no es un grupo: es una entrada de *Mi espacio* (Mis procesos · Bandejas · Firmas · Centro documental) que abre la página de firmas, `/home/firmas`, cuyas tarjetas son su menú. «Mis procesos» abre `/home/procesos` (antes `/home?section=processes`, que sigue llevando allí) y «Bandejas», `/home/bandejas`. «Mis plantillas» (`/home/plantillas`) no tiene entrada en el aside: se llega por su tarjeta de la portada de `/home`. Los grupos sólo llevan secciones, no su portada: `/home` se abre con el logo y `/perfil` (el dossier y, debajo, los cargos) con «Mi perfil» del menú de la cuenta. *Mi perfil* lleva las seis secciones del dossier (Formación · Experiencia · Referencias · Capacitación · Certificación · Investigación). Cada entrada sale si la cuenta tiene el permiso que abre su destino (`puede` de `accessControl.js`), cada grupo si tiene el perfil que abre su ruta, y un grupo sin entradas no aparece. Los dos de gestión enseñan los grupos de tablas de su ámbito que la cuenta puede escribir (en el del sistema cuenta también la trazabilidad que lee), con la misma lista que la pantalla de gestión (`modules/admin/gruposDeGestion.js`). *Gestión del sistema* lleva los siete grupos (Institución · Procesos · Tareas · Documentos · Usuarios · Contratos · Seguridad); *Gestión de procesos* sólo sale a quien gestiona procesos **sin** administrar el sistema (F33.P3.T9). Está abierto el grupo de la pantalla en curso y los demás plegados. Ninguna vista rellena el aside: el slot `#sidebar` ya no existe.
 - **La barra superior no lleva menú.** Tiene el logo (enlace a `/home`), el botón que abre el aside (sólo en móvil, F33.P3.T15: en escritorio el aside se pliega con un clic fuera y se despliega al pasar el ratón), el acceso rápido a Firmas (un icono, sólo con `firmas.leer`), las notificaciones y el menú de la cuenta. Hasta el 2026-12-01 llevaba además Inicio · Procesos · Documentos · Firmas · Sistema, que repetía los destinos del aside.
 - **Las anclas.** Ninguna entrada del aside es un ancla. Al llegar con un `#`, el shell se desplaza a él: lo usan las anclas viejas de `/home/firmas` y el botón de Firmas cuando ya estás en esa página.
 - **El chat, la firma y las notificaciones.** El shell monta `WorkspaceChatLauncher` si la cuenta tiene `chat.leer`, lleva al centro de firmas desde el botón de la barra y abre la campana. Lo hacía cada vista por su lado, y dos de las seis no tenían chat.
 - **La barra lateral** es estado del shell (`useWorkspaceChrome`): en escritorio (desde 1280 px) arranca abierta, un clic fuera la pliega a la columna de iconos (88 px) y pasar el ratón o el foco la despliega encima del contenido; en móvil cerrada, la abre el botón de la cabecera y la cierran el velo o un cambio de pantalla.
+
+## Lo que una persona tiene entre manos: tres naturalezas, dos pantallas
+
+Todo lo que una persona tiene que entregar, lo que pide y lo que le piden es un **entregable**: un
+documento que se debe, con su responsable y su estado. Los entregables son de tres naturalezas, y
+de cuál sea depende en qué pantalla salen:
+
+| Naturaleza | Qué es | Ejemplo de la siembra | Dónde sale |
+|---|---|---|---|
+| **Obligación** | Lo que un proceso periódico pide a un cargo. Tiene periodo y termina. Puede entregarse una vez (emisión única) o varias (emisión múltiple) | «Informe de gestión docente» (una vez por docente y semestre) y «Requerimiento docente» (uno por cada docente que la coordinación quiere contratar) | El tablero **«Mis procesos»**, `/home/procesos` |
+| **Encargo** | Lo que una persona pide a otra cuando quiere, trazando ella quién lo elabora y quién lo firma | «Hazme el informe de este evento» | La bandeja **«Encargo»** de **«Bandejas»**, `/home/bandejas/encargo` |
+| **Lo permanente** | Lo que se emite en un proceso permanente: no espera a ningún periodo y el proceso nunca se da por terminado; lo que avanza y termina es cada emisión | «Memorando» y «Oficio» | La bandeja de ese proceso en **«Bandejas»**, `/home/bandejas/proceso-<id>` |
+
+El reparto lo hace el servidor en un solo sitio, `destinoDelEntregable`
+(`backend/services/users/relacionDelEntregable.js`), y no nombra ningún proceso (D-55). Mira estas
+cosas, y se queda con la primera que se cumple:
+
+1. Si el entregable es del proceso que aloja los encargos libres, va a la bandeja «Encargo».
+2. Si no, y su proceso es **permanente**, va a la bandeja de ese proceso.
+3. Si no, y es un **encargo** —recorrido libre y creado a mano por una persona—, va a la bandeja
+   «Encargo»: es el que sale de una tarea de un proceso periódico.
+4. Todo lo demás es del tablero.
+
+Lo permanente se mira antes que la forma del entregable: un memorando también es de recorrido libre
+y lo crea una persona, y va a la bandeja de «Memorando», no a la de encargos. De dónde salen la
+emisión y el recorrido está en [El vínculo](/modelo/vinculo/).
+
+En el menú lateral las dos pantallas son las dos primeras entradas de *Mi espacio*: «Mis procesos»
+y «Bandejas», con el mismo permiso: el de leer las tareas propias. La portada de `/home` (Inicio) no las repite
+como tarjetas de acceso; lo que enseña en «Acciones pendientes» es lo que espera por la persona,
+con su cifra, y sólo cuando la hay:
+
+| Tarjeta de Inicio | Qué cuenta | A dónde lleva |
+|---|---|---|
+| «Firmas pendientes» | Documentos que esperan la firma de la persona | El centro de firmas |
+| «Entregas pendientes» | Entregables en los que le toca su paso de entrega | El centro documental, filtrado |
+| «Recibidos en bandejas» | Lo recibido en sus bandejas —un encargo, o algo de un proceso permanente— que ahora espera por ella | Esa bandeja si es una sola; si son varias, `/home/bandejas` |
+| «Obligaciones sin entregas» | Obligaciones de emisión múltiple en las que aún no ha creado ninguna entrega | El tablero |
 
 ## «Mis procesos»: el tablero de la persona
 
@@ -74,17 +112,17 @@ persona —lo que tiene periodo y termina—, de todos sus procesos, unidades y 
 `HomeView`, porque las acciones de cada tarjeta (iniciar, subir, enviar a firma, el chat) viven
 allí. De arriba abajo:
 
-1. **Sin pestañas de relación ni botón de crear** (D-55). Hasta el 2026-12-08 el tablero tenía tres
-   pestañas —Obligaciones, Encargos recibidos, Encargos enviados— y el botón «Nueva tarea». Los
-   encargos y lo de un proceso permanente están en
-   [«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere), y ahí se crean; lo que queda en el
-   tablero es obligación. El campo `relacion` de cada entregable del panel
-   (`services/users/relacionDelEntregable.js`) sigue viajando —`obligacion`, `encargo_recibido`,
-   `encargo_enviado`—, pero el tablero ya no reparte por él: aparta lo que el servidor mandó a una
-   bandeja (`bandeja` no nulo) y pinta el resto.
+1. **Sin pestañas ni botón de crear** (D-55). Todo lo que hay en el tablero es obligación, así que
+   no hay nada que repartir por pestañas, y lo que se crea a mano se crea en otro sitio: un encargo,
+   en [«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere) o desde el detalle de una tarjeta;
+   otra entrega de una obligación, en [la tira de arriba](#las-obligaciones-de-varias-entregas).
+   El campo `relacion` de cada entregable del panel (`relacionDelEntregable`: `obligacion`,
+   `encargo_recibido`, `encargo_enviado`) sigue viajando, pero el tablero no reparte por él: aparta
+   lo que el servidor mandó a una bandeja (`bandeja` no nulo) y pinta el resto.
+   `assigned_person_id` no decide nada: en un encargo es el del dueño, que es quien lo crea.
 
-   `assigned_person_id` no decide nada: en un encargo es
-   el del dueño, que es quien lo crea.
+   Hasta el 2026-12-08 el tablero tenía tres pestañas —Obligaciones, Encargos recibidos, Encargos
+   enviados— y el botón «Nueva tarea».
 2. **Filtros**: unidad y cargo, de selección múltiple e **independientes**. Los cargos son simbólicos
    y se combinan entre unidades (se puede ser Docente en dos Carreras y Coordinador en una), así que
    ninguno de los dos cuelga del otro. Salen del puesto responsable del entregable
@@ -164,7 +202,7 @@ tarjeta de siempre, con la marca y «n de m» en su propia línea —encima de q
 fecha, que solas ocupan la fila—, y la acción sigue a la vista.
 
 «Nueva entrega» abre el formulario de `GeneralTaskModal` con el vínculo de esa obligación
-(`recorrido: 'fijo'`): pide sólo una **etiqueta** para distinguir la entrega —el nombre del
+(`recorrido: 'fijo'`), con el título «Nueva entrega» y el botón «Crear entrega»: pide sólo una **etiqueta** para distinguir la entrega —el nombre del
 docente—. No se elige plantilla, destinatario ni recorrido, y las fechas son las de la tarea. Lo
 crea `crearOtraEntrega` (`services/tasks/GeneralTaskService.js`, `POST /users/:id/general-tasks` con
 `source_task_id` y `vinculo_id`), y el entregable nace en «Por iniciar», de quien lo crea. El
@@ -205,7 +243,9 @@ Qué tarjetas hay lo dice el servidor, en el mismo menú (`/users/:id/menu`, cla
 
 Pulsar una tarjeta abre su bandeja, `/home/bandejas/<clave>`, que tiene arriba su acción de crear:
 «Encargar» en la de encargos (el encargo libre) y «Nuevo: …» por cada cosa que se puede emitir en
-un proceso permanente. Las dos abren el mismo formulario (`GeneralTaskModal`, `useGeneralTask`).
+un proceso permanente. Las dos abren el mismo formulario (`GeneralTaskModal`, `useGeneralTask`). En
+un proceso permanente, si el recorrido del vínculo es libre el formulario se titula «Enviar
+entregable» y pide trazarlo en ese momento; si es fijo se titula «Nueva entrega» y no lo pregunta.
 
 ### «Encargar»: una acción, un formulario
 
@@ -234,11 +274,18 @@ La tarjeta de un encargo dice su origen bajo el nombre: «Encargo libre», o el 
 la tarea de la que sale (`encargo_origen`, que manda el servidor). No dice el nombre del proceso
 que aloja los encargos libres.
 
+**Las dos fechas.** Un encargo lleva las suyas, que no salen de ningún periodo (D-52): la **fecha
+de inicio**, que por defecto es hoy, y la **fecha de vencimiento**, que es opcional y no puede ser
+anterior a la de inicio. Sin vencimiento el encargo queda sin fecha de fin, y la tarjeta lo dice:
+«sin vencimiento». La regla está en `composables/fechasDelEncargo.js` y el servidor la repite.
+
 **Lo que no es un encargo.** La otra entrega de una obligación de emisión múltiple y recorrido
-fijo (D-48) —el coordinador que envía un requerimiento por docente— no elige destinatario, papel ni
-recorrido. El servidor la atiende por su propia función y la deja en el tablero. En pantalla sólo
-tiene entrada en un proceso permanente («Nuevo: …» en su bandeja); en uno periódico el tablero no
-tiene hoy ningún botón para ella, desde que se retiró la vista de un solo proceso (D-51).
+fijo (D-48) —la coordinación que envía un requerimiento por docente— no elige destinatario, papel ni
+recorrido, y sus fechas son las de la tarea. Usa el mismo formulario reducido a una etiqueta, el
+servidor la atiende por su propia función (`crearOtraEntrega`) y tiene dos entradas, según la clase
+de proceso: en uno periódico, el botón «Nueva entrega» de
+[la tira del tablero](#las-obligaciones-de-varias-entregas), y la entrega se queda en el tablero; en
+uno permanente, «Nuevo: …» en la bandeja de ese proceso.
 
 ### La bandeja de cada tarjeta
 
