@@ -28,6 +28,10 @@ import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js"
 import { destinoDelEntregable, relacionDelEntregable } from "./relacionDelEntregable.js";
 import { esperaPorLaPersonaSql } from "./esperaPorLaPersona.js";
 import { recorridoPorTrazarSql } from "../../dominios/tareas/index.js";
+import { ESTADO_RECORRIDO } from "../documents/DocumentWorkflowCatalog.js";
+
+// El estado del documento que dice «terminado» en el centro documental (D-57).
+const DOCUMENTO_TERMINADO = "Final";
 
 export const getActiveUserPositions = async (pool, userId) => {
   const [rows] = await pool.query(
@@ -86,9 +90,13 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
        -- El año es el de la TAREA (D-52): el periodo es pertenencia, y en Permanente empieza en 1900.
        YEAR(t.start_date) AS term_year,
        COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name,
-       COALESCE(fill_stats.pending_fill_count, 0) AS pending_fill_count,
-       COALESCE(signature_stats.pending_signature_count, 0) AS pending_signature_count,
-       COALESCE(t.start_date, t.created_at) AS sort_date
+       -- COMO SE CERRO (D-57, F36.P9.T2): «terminado» si el documento llego a «Final» —entregado y,
+       -- si llevaba firma, firmado: sin pasos de firma termina en «Final» al aprobarse la entrega
+       -- (F25.P9.T45)—; si no, «rechazado», que es lo unico que deja pasar el WHERE.
+       CASE WHEN ti.document_status = ? THEN 'terminado' ELSE 'rechazado' END AS cierre,
+       -- Cuando: la ultima vez que se movio un recorrido de esa version (trg_recorridos_set_updated_at).
+       -- Un documento cerrado sin recorrido no existe: «Final» y «rechazado» los escribe un recorrido.
+       COALESCE(cierre.cerrado_el, dv.created_at) AS cerrado_el
      FROM task_items ti
      INNER JOIN (
        SELECT dv1.*
@@ -116,39 +124,33 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
      LEFT JOIN units origin_unit ON origin_unit.id = ti.origin_unit_id
      LEFT JOIN unit_positions scope_position ON scope_position.id = ti.responsible_position_id
      LEFT JOIN units scope_unit ON scope_unit.id = scope_position.unit_id
-     -- LO QUE TE TOCA ENTREGAR (F25.P9.T41): tus turnos sin responder en el paso por el que va el
-     -- recorrido. Sumaba los de TODOS los participantes: con tres encargos de dos pasos, cada uno veia
-     -- 6 «Entregas pendientes» teniendo 3, y quien encargaba, sin ningun turno, tambien 6 (F25.P9.T5).
+     -- EL CENTRO DOCUMENTAL ES EL ARCHIVO DE LO CERRADO (D-57): aqui estaban los dos
+     -- contadores de pendientes, el de «te toca entregar» y el de firmas sin responder. Lo vivo se
+     -- atiende en «Mis procesos» y «Bandejas»; lo que queda es si algun recorrido de la ultima
+     -- version esta rechazado y cuando se movio por ultima vez.
      LEFT JOIN (
        SELECT
          r.document_version_id,
-         SUM(CASE WHEN t.respondido IS NULL AND t.persona_id = ? AND p.orden = r.paso_actual THEN 1 ELSE 0 END) AS pending_fill_count
+         BOOL_OR(r.estado = ?) AS rechazado,
+         MAX(r.updated_at) AS cerrado_el
        FROM recorridos r
-       LEFT JOIN turnos t ON t.recorrido_id = r.id
-       LEFT JOIN participantes_declarados pa ON pa.id = t.participante_id
-       LEFT JOIN pasos_declarados p ON p.id = pa.paso_id
-       WHERE r.accion = 'entrega'
        GROUP BY r.document_version_id
-     ) fill_stats ON fill_stats.document_version_id = dv.id
-     LEFT JOIN (
-       SELECT
-         r.document_version_id,
-         SUM(CASE WHEN t.respondido IS NULL THEN 1 ELSE 0 END) AS pending_signature_count
-       FROM recorridos r
-       LEFT JOIN turnos t ON t.recorrido_id = r.id
-       WHERE r.accion = 'firma'
-       GROUP BY r.document_version_id
-     ) signature_stats ON signature_stats.document_version_id = dv.id
-     WHERE EXISTS (
+     ) cierre ON cierre.document_version_id = dv.id
+     WHERE (ti.document_status = ? OR COALESCE(cierre.rechazado, FALSE))
+       -- QUIEN LO VE: quien participo (lo tiene, tuvo un turno de entrega o de firma) y quien lo
+       -- encargo (created_by_person_id). Es el mismo predicado que el guard del documento: el
+       -- archivo no ensena nada que la persona no pudiera ya abrir.
+       AND EXISTS (
        -- Sexta y ultima copia del predicado de participacion. El IDOR que llevaba dentro se
        -- midio en su dia aqui: 15 de 18 documentos del Centro Documental eran ajenos.
        SELECT 1
        FROM (${accessSubqueryCorrelated("ti")}) participantes
        WHERE participantes.person_id = ?
      )
-     ORDER BY sort_date DESC, p.name ASC, ti.id DESC`,
-    // Seis `userId` en uno, más el de «lo que te toca entregar» (fill_stats), que va antes.
-    [userId, userId]
+     ORDER BY cerrado_el DESC, p.name ASC, ti.id DESC`,
+    // En el orden en que salen: el «Final» del CASE, el rechazo del recorrido, el «Final» del WHERE y
+    // la persona del predicado de participacion (seis `userId` en uno).
+    [DOCUMENTO_TERMINADO, ESTADO_RECORRIDO.RECHAZADO, DOCUMENTO_TERMINADO, userId]
   );
   return rows;
 };
@@ -651,7 +653,9 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
        p.name AS process_name,
        p.slug AS process_slug,
        proceso_es_permanente(p.id) AS proceso_permanente,
-       ${esperaPorLaPersonaSql("ti")} AS espera_por_mi
+       ${esperaPorLaPersonaSql("ti")} AS espera_por_mi,
+       -- Sólo la entrega: la cifra de «Entregas pendientes» en Inicio (D-57, F36.P9.T2).
+       ${esperaPorLaPersonaSql("ti", { soloEntrega: true })} AS te_toca_entregar
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
      INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
@@ -665,7 +669,8 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
          WHERE participantes.person_id = ?
        )
      ORDER BY p.name ASC, pdv.id ASC, ti.id ASC`,
-    [userId, userId]
+    // La persona tres veces: «espera por mí», «te toca entregar» y la participación.
+    [userId, userId, userId]
   );
   return rows;
 };

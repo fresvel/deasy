@@ -104,7 +104,7 @@ test("sin la relación 'org' lanza un error de configuración con statusCode 500
 
 test("sin puestos vigentes devuelve la forma corta, SIN unit_groups", async () => {
   const menu = await buildUserMenu(makePool({ positions: [] }), 7);
-  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [], bandejas: [], emisiones_multiples: [] });
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [], bandejas: [], emisiones_multiples: [], entregas_pendientes: 0 });
   assert.equal("unit_groups" in menu, false);
 });
 
@@ -285,7 +285,7 @@ test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún 
 test("con_entregables llega también a quien no tiene puesto vigente, si su panel abre", async () => {
   const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ conEntregables }), 7);
-  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables, bandejas: [], emisiones_multiples: [] });
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables, bandejas: [], emisiones_multiples: [], entregas_pendientes: 0 });
 });
 
 test("sin puesto y sin una tarea que ver, con_entregables sigue vacío", async () => {

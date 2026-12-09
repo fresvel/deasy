@@ -19,7 +19,7 @@ import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
 import { claveDeAlcance, dondeLaLineaAlcanza, procesosDelMenu } from "./alcanceDeLaPersona.js";
 import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { getEntregablesParaBandejas, getUserAccessibleTasksForDefinition } from "./UserWorkspaceRepository.js";
-import { buildBandejas, configuracionesDelTablero, getProcesoDeEncargosId } from "./bandejasDeLaPersona.js";
+import { buildBandejas, configuracionesDelTablero, entregasPendientesDelTablero, getProcesoDeEncargosId } from "./bandejasDeLaPersona.js";
 import { buildEmisionesMultiples } from "./emisionesMultiplesDeLaPersona.js";
 
 // -------------------------------------------------------------------------------------------
@@ -645,12 +645,17 @@ export const buildUserMenu = async (pool, userId) => {
     procesoDeEncargosId: await getProcesoDeEncargosId(pool),
   };
   const conEntregables = await procesosConEntregablesQueSeAbren(pool, userId, destino);
+  // La cifra del aviso «Entregas pendientes» de Inicio, que abre «Mis procesos» (D-57).
+  const entregasPendientes = entregasPendientesDelTablero({ ...destino, personId: userId });
   if (!positions.length) {
     // Tampoco las bandejas dependen de tener puesto: quien recibe un encargo sin cargo lo ve en
     // «Recibidos» de la bandeja «Encargo» (D-55, F36.P3.T7).
     const bandejas = await buildBandejas(pool, userId, { units: [], ...destino });
     // Sin puesto no hay obligación que emitir: la emisión múltiple llega por el cargo (D-48).
-    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas, emisiones_multiples: [] };
+    return {
+      user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas, emisiones_multiples: [],
+      entregas_pendientes: entregasPendientes,
+    };
   }
 
   const { units, unitGroups, consolidated } = await menuDeLosPuestos(pool, userId, positions);
@@ -667,5 +672,6 @@ export const buildUserMenu = async (pool, userId) => {
   return {
     user_id: userId, units, unit_groups: unitGroups, consolidated,
     con_entregables: conEntregables, bandejas, emisiones_multiples: emisionesMultiples,
+    entregas_pendientes: entregasPendientes,
   };
 };

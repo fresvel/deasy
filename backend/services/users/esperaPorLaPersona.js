@@ -14,7 +14,12 @@
 //
 // Devuelve una expresión booleana correlacionada con el alias del entregable. Lleva UN parámetro,
 // la persona.
-export const esperaPorLaPersonaSql = (entregable = "ti") => `EXISTS (
+//
+// Con `soloEntrega` mira sólo la rama de la entrega: es «te toca entregar», la cifra del aviso
+// «Entregas pendientes» de Inicio. Hasta D-57 (F36.P9.T2) la daba el centro documental
+// (`pending_fill_count`) con este mismo predicado; el centro pasó a ser el archivo de lo cerrado y
+// lo pendiente ya no se cuenta allí. Lo que espera tu firma tiene su aviso propio, «Firmas pendientes».
+export const esperaPorLaPersonaSql = (entregable = "ti", { soloEntrega = false } = {}) => `EXISTS (
          SELECT 1
          FROM document_versions dv_esp
          INNER JOIN recorridos r_esp ON r_esp.document_version_id = dv_esp.id
@@ -28,10 +33,10 @@ export const esperaPorLaPersonaSql = (entregable = "ti") => `EXISTS (
            AND tu_esp.persona_id = ?
            AND tu_esp.respondido IS NULL
            AND (
-             (r_esp.accion = 'entrega' AND pd_esp.orden = r_esp.paso_actual)
+             (r_esp.accion = 'entrega' AND pd_esp.orden = r_esp.paso_actual)${soloEntrega ? "" : `
              OR (
                r_esp.accion = 'firma'
                AND LOWER(COALESCE(dv_esp.status, '')) IN ('listo para firma', 'pendiente de firma', 'firmado parcial')
-             )
+             )`}
            )
        )`;

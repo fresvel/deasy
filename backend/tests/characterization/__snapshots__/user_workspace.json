@@ -273,6 +273,7 @@
         }
       ],
       "emisiones_multiples": [],
+      "entregas_pendientes": 0,
       "unit_groups": [
         {
           "id": "<normalized>",

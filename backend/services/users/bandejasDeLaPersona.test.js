@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { armarBandejas, configuracionesDelTablero } from "./bandejasDeLaPersona.js";
+import { armarBandejas, configuracionesDelTablero, entregasPendientesDelTablero } from "./bandejasDeLaPersona.js";
 
 const YO = 7;
 const OTRA = 24;
@@ -149,4 +149,22 @@ test("configuracionesDelTablero: sólo las que tienen algo que es del tablero, u
     { process_definition_id: 90, process_id: 9, name: "Requerimientos", slug: "req" },
   ]);
   assert.deepEqual(configuracionesDelTablero({ personId: YO }), []);
+});
+
+// «Entregas pendientes» de Inicio (D-57, F36.P9.T2): sólo lo del tablero en que te toca entregar.
+// Lo de una bandeja tiene su aviso y lo que espera tu firma, el suyo.
+test("entregasPendientesDelTablero cuenta lo del tablero en que te toca entregar, no lo de las bandejas", () => {
+  const delTablero = (over = {}) => ({
+    id: 9, process_id: 5, process_definition_id: 50, process_name: "Informe", proceso_permanente: false,
+    recorrido: "fijo", origin_kind: "process_defined", created_by_person_id: null, te_toca_entregar: true, ...over,
+  });
+  const entregables = [
+    delTablero({ id: 1 }),
+    delTablero({ id: 2, te_toca_entregar: false }),
+    delTablero({ id: 3, te_toca_entregar: 1 }),
+    encargoLibre({ id: 4, te_toca_entregar: true }),
+    memorando({ id: 5, te_toca_entregar: true }),
+  ];
+  assert.equal(entregasPendientesDelTablero({ entregables, procesoDeEncargosId: HOST, personId: YO }), 2);
+  assert.equal(entregasPendientesDelTablero({ procesoDeEncargosId: HOST, personId: YO }), 0);
 });

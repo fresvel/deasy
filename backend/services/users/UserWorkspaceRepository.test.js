@@ -10,7 +10,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { findDeliverableTemplateForUser, getTaskItemsForTaskIds } from "./UserWorkspaceRepository.js";
+import { findDeliverableTemplateForUser, getTaskItemsForTaskIds, getUserDocumentCenterRows } from "./UserWorkspaceRepository.js";
 
 const conexionFalsa = (respuesta = [[]]) => {
   const llamadas = [];
@@ -108,4 +108,41 @@ test("getTaskItemsForTaskIds sin tareas no consulta nada", async () => {
   const c = conexionFalsa([[]]);
   assert.deepEqual(await getTaskItemsForTaskIds(c, [], 7), []);
   assert.equal(c.llamadas.length, 0);
+});
+
+// ── EL CENTRO DOCUMENTAL ES EL ARCHIVO DE LO CERRADO (D-57, F36.P9.T2) ─────────────────────────
+// Sólo lo terminado («Final») y lo rechazado (un recorrido de la última versión en `rechazado`), con
+// cómo y cuándo se cerró. El golden lo fija por HTTP; aquí, la forma de la consulta.
+test("getUserDocumentCenterRows sólo trae lo terminado o rechazado, con su cierre", async () => {
+  const c = conexionFalsa([[]]);
+  await getUserDocumentCenterRows(c, 7);
+  const { sql, params } = c.llamadas[0];
+  assert.match(sql, /WHERE \(ti\.document_status = \? OR COALESCE\(cierre\.rechazado, FALSE\)\)/);
+  assert.match(sql, /CASE WHEN ti\.document_status = \? THEN 'terminado' ELSE 'rechazado' END AS cierre/);
+  assert.match(sql, /BOOL_OR\(r\.estado = \?\) AS rechazado/);
+  assert.match(sql, /AS cerrado_el/);
+  assert.match(sql, /ORDER BY cerrado_el DESC/);
+  // El orden de los parámetros es el del SQL: el CASE, el rechazo, el WHERE y la persona.
+  assert.deepEqual(params, ["Final", "rechazado", "Final", 7]);
+});
+
+test("getUserDocumentCenterRows ya no cuenta pendientes", async () => {
+  const c = conexionFalsa([[]]);
+  await getUserDocumentCenterRows(c, 7);
+  const { sql } = c.llamadas[0];
+  for (const fuera of ["pending_fill_count", "pending_signature_count", "fill_stats", "signature_stats"]) {
+    assert.ok(!sql.includes(fuera), `sigue en la consulta: ${fuera}`);
+  }
+});
+
+// Quién lo ve: el MISMO predicado que el guard del documento —participó o lo encargó—, no una copia.
+test("getUserDocumentCenterRows filtra con la subconsulta de participación compartida", async () => {
+  const c = conexionFalsa([[]]);
+  await getUserDocumentCenterRows(c, 7);
+  const { sql } = c.llamadas[0];
+  assert.match(sql, /\) participantes WHERE participantes\.person_id = \?/);
+  for (const fuente of ["entregable_asignado", "entregable_creador", "flujo_entrega", "flujo_firma"]) {
+    assert.ok(sql.includes(fuente), `falta la fuente de participación '${fuente}'`);
+  }
+  assert.ok(!sql.includes("tarea_participante"), "la fuente ancha (sólo del hilo) no da acceso al archivo");
 });

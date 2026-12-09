@@ -133,6 +133,18 @@ export const configuracionesDelTablero = ({ entregables = [], procesoDeEncargosI
 };
 
 /**
+ * «ENTREGAS PENDIENTES» DE INICIO (D-57, F36.P9.T2): los entregables DEL TABLERO de «Mis procesos»
+ * en los que le toca entregar a la persona, que es adonde lleva el aviso. Lo de las bandejas tiene su
+ * aviso («Recibidos en bandejas») y lo que espera su firma, el suyo. Hasta D-57 la cifra salía del
+ * centro documental, que contaba turnos de todos los procesos; el centro es ahora el archivo de lo
+ * cerrado. Pura: cuenta lo que ya se leyó.
+ */
+export const entregasPendientesDelTablero = ({ entregables = [], procesoDeEncargosId = null, personId }) =>
+  entregables.filter((fila) =>
+    Boolean(fila.te_toca_entregar) && !destinoDelEntregable(fila, personId, { procesoDeEncargosId }).bandeja
+  ).length;
+
+/**
  * Las bandejas de la persona, ya armadas. `units` es la proyección del menú (unidad › cargo ›
  * proceso): de ahí salen los permanentes que una línea reparte a sus puestos. Los entregables y el
  * proceso de los encargos los lee el menú una vez y los comparte con `con_entregables`.

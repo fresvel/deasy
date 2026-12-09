@@ -399,8 +399,10 @@ export const getUserDocumentCenter = async (req, res) => {
         final_file_path: row.final_file_path || null,
         preloadFilePath,
         preloadPdfPath,
-        pending_fill_count: Number(row.pending_fill_count || 0),
-        pending_signature_count: Number(row.pending_signature_count || 0),
+        // El archivo de lo cerrado (D-57): cómo y cuándo se cerró. Los contadores de pendientes
+        // que iban aquí se fueron con lo vivo.
+        cierre: row.cierre,
+        cerrado_el: row.cerrado_el || null,
       };
     });
 
