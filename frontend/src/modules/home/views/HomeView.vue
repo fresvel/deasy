@@ -223,7 +223,7 @@
     >
       <div class="flex flex-col gap-6">
         <div
-          v-if="fillWorkflowState.subject || signatureFlowState.subject"
+          v-if="deliverableWorkspaceSubject"
           class="deasy-inline-tabs"
           role="tablist"
           aria-label="Secciones del entregable"
@@ -241,31 +241,19 @@
             <IconInfoCircle class="deasy-inline-tab__icon" />
             General
           </button>
+          <!-- «Recorrido» junta lo que eran «Entrega» y «Firmas» (F36.P5.T6). -->
           <button
-            v-if="fillWorkflowState.subject && hasFillWorkflowActivity(fillWorkflowState.subject)"
+            v-if="tieneRecorrido"
             type="button"
             role="tab"
-            :aria-selected="deliverableWorkspaceState.tab === 'fill'"
-            :tabindex="deliverableWorkspaceState.tab === 'fill' ? 0 : -1"
+            :aria-selected="deliverableWorkspaceState.tab === 'recorrido'"
+            :tabindex="deliverableWorkspaceState.tab === 'recorrido' ? 0 : -1"
             class="deasy-inline-tab"
-            :class="{ 'deasy-inline-tab--active': deliverableWorkspaceState.tab === 'fill' }"
-            @click="deliverableWorkspaceState.tab = 'fill'"
+            :class="{ 'deasy-inline-tab--active': deliverableWorkspaceState.tab === 'recorrido' }"
+            @click="deliverableWorkspaceState.tab = 'recorrido'"
           >
-            <IconSend class="deasy-inline-tab__icon" />
-            Entrega
-          </button>
-          <button
-            v-if="signatureFlowState.subject && shouldShowSignatureFlow(signatureFlowState.subject)"
-            type="button"
-            role="tab"
-            :aria-selected="deliverableWorkspaceState.tab === 'signature'"
-            :tabindex="deliverableWorkspaceState.tab === 'signature' ? 0 : -1"
-            class="deasy-inline-tab"
-            :class="{ 'deasy-inline-tab--active': deliverableWorkspaceState.tab === 'signature' }"
-            @click="deliverableWorkspaceState.tab = 'signature'"
-          >
-            <IconSignature class="deasy-inline-tab__icon" />
-            Firmas
+            <IconRoute class="deasy-inline-tab__icon" />
+            Recorrido
           </button>
           <button
             v-if="deliverableWorkspaceSubject"
@@ -363,7 +351,7 @@
                 <AppButton v-else-if="shouldShowSign(deliverableWorkspaceSubject)" variant="primary-outline" :disabled="!deliverableWorkspaceSubject.actions?.implemented?.sign" @click="openDocumentSignFlow(deliverableWorkspaceSubject)">
                   <span class="inline-flex items-center gap-2"><IconSignature class="h-4 w-4" /> Firmar</span>
                 </AppButton>
-                <AppButton v-else-if="shouldShowOpenWorkspacePrimary(deliverableWorkspaceSubject)" variant="primary-outline" @click="deliverableWorkspaceState.tab = shouldShowManageFill(deliverableWorkspaceSubject) ? 'fill' : 'signature'">
+                <AppButton v-else-if="shouldShowOpenWorkspacePrimary(deliverableWorkspaceSubject)" variant="primary-outline" @click="deliverableWorkspaceState.tab = 'recorrido'">
                   <span class="inline-flex items-center gap-2"><IconChecklist class="h-4 w-4" /> Ir al detalle</span>
                 </AppButton>
 
@@ -388,33 +376,22 @@
           </div>
         </template>
 
-        <template v-else-if="deliverableWorkspaceState.tab === 'fill'">
-          <DeliverableFillTab
-      :fill-workflow-state="fillWorkflowState"
-      :observations="fillObservations"
-      :observations-loading="observationsLoading"
-      :observations-can-add="observationsCanAdd"
-      :submitting-observation="submittingObservation"
-      :resolving-observation-id="resolvingObservationId"
-      @add-observation="submitDeliverableObservation"
-      @resolve-observation="resolveDeliverableObservation"
- />
-        </template>
-
-        <template v-else-if="deliverableWorkspaceState.tab === 'signature'">
-          <DeliverableSignatureTab
-      :signature-flow-state="signatureFlowState"
-      :observations="signatureObservations"
-      :observations-loading="observationsLoading"
-      :observations-can-add="observationsCanAdd"
-      :submitting-observation="submittingObservation"
-      :resolving-observation-id="resolvingObservationId"
-      :capitalize="capitalize"
-      :get-current-signature-step-order="getCurrentSignatureStepOrder"
-      :get-signature-step-assigned-summary="getSignatureStepAssignedSummary"
-      @add-observation="submitDeliverableObservation"
-      @resolve-observation="resolveDeliverableObservation"
- />
+        <template v-else-if="deliverableWorkspaceState.tab === 'recorrido'">
+          <DeliverableRecorridoTab
+            :fill-workflow-state="fillWorkflowState"
+            :signature-flow-state="signatureFlowState"
+            :mostrar-firmas="shouldShowSignatureFlow(deliverableWorkspaceSubject)"
+            :fill-observations="fillObservations"
+            :signature-observations="signatureObservations"
+            :observations-loading="observationsLoading"
+            :observations-can-add="observationsCanAdd"
+            :submitting-observation="submittingObservation"
+            :resolving-observation-id="resolvingObservationId"
+            :get-current-signature-step-order="getCurrentSignatureStepOrder"
+            :get-signature-step-assigned-summary="getSignatureStepAssignedSummary"
+            @add-observation="submitDeliverableObservation"
+            @resolve-observation="resolveDeliverableObservation"
+          />
         </template>
         <template v-else-if="deliverableWorkspaceState.tab === 'attachments'">
           <DeliverableAttachmentsTab
@@ -726,8 +703,7 @@ import { useGeneralTask } from '@/modules/home/composables/useGeneralTask.js';
 import GeneralTaskModal from '@/modules/home/components/GeneralTaskModal.vue';
 import DeliverableAttachmentsTab from '@/modules/home/components/DeliverableAttachmentsTab.vue';
 import DeliverableHistoryTab from '@/modules/home/components/DeliverableHistoryTab.vue';
-import DeliverableFillTab from '@/modules/home/components/DeliverableFillTab.vue';
-import DeliverableSignatureTab from '@/modules/home/components/DeliverableSignatureTab.vue';
+import DeliverableRecorridoTab from '@/modules/home/components/DeliverableRecorridoTab.vue';
 import { RESOLUTORES_DE_REVISION, useDeliverableView } from '@/modules/home/composables/useDeliverableView.js';
 import { useDeliverableFilePreview } from '@/modules/home/composables/useDeliverableFilePreview.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
@@ -735,7 +711,7 @@ import {
   getFillRequestStatusCode,
 } from '@/modules/home/views/homeView.helpers.js';
 
-import { IconAlertTriangle, IconArrowBackUp, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
+import { IconAlertTriangle, IconArrowBackUp, IconBriefcase, IconChartBar, IconChartPie, IconChecklist, IconCircleCheck, IconDownload, IconEye, IconFileCheck, IconFileDescription, IconFiles, IconHistory, IconHome2, IconInfoCircle, IconListCheck, IconMessages, IconMinus, IconPaperclip, IconPlayerPlayFilled, IconRoute, IconSend, IconSignature, IconTemplate, IconUpload, IconUserCheck, IconX } from "@tabler/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -1476,7 +1452,6 @@ const {
   canRejectFillRequestForPayload,
   canReturnFillRequestForPayload,
   canStartDeliverableAction,
-  capitalize,
   currentUserCanOperateFillStep,
   getCurrentFillWorkflowRequest,
   getCurrentSignatureRequestsFromSubject,
@@ -2049,8 +2024,10 @@ const shouldShowTemplateDownload = (payload) => {
 
 const resolveDeliverableWorkspaceTab = (payload) => {
   if (shouldShowStartDeliverable(payload)) return 'summary';
-  if (shouldShowUploadDeliverable(payload) || hasPendingFillWorkflow(payload) || hasFillWorkflowActivity(payload) || shouldShowManageFill(payload)) return 'fill';
-  if (shouldShowSign(payload) || hasSignatureWorkflowActivity(payload) || shouldShowSignatureFlow(payload)) return 'signature';
+  if (
+    shouldShowUploadDeliverable(payload) || hasPendingFillWorkflow(payload) || hasFillWorkflowActivity(payload) || shouldShowManageFill(payload)
+    || shouldShowSign(payload) || hasSignatureWorkflowActivity(payload) || shouldShowSignatureFlow(payload)
+  ) return 'recorrido';
   return 'summary';
 };
 
@@ -2724,30 +2701,41 @@ const resolveDeliverableObservation = async (observation) => {
 };
 
 const openDeliverableWorkspaceModal = async (payload) => {
-  const canReviewSignatureFlow = shouldShowSignatureFlow(payload);
-
   loadFillWorkflowState(payload);
-  loadDeliverableObservations(payload);
+  // Las observaciones y el recorrido de firma se piden al abrir «Recorrido», no aquí (F36.P5.T6).
+  recorridoCargado.value = false;
+  deliverableObservations.value = [];
+  observationsCanAdd.value = false;
+  resetSignatureFlowState();
   deliverableWorkspaceState.value = {
     tab: resolveDeliverableWorkspaceTab(payload)
   };
   loadDeliverableAttachments(payload);
-
-  if (canReviewSignatureFlow) {
-    await loadSignatureFlowState(payload);
-  } else {
-    signatureFlowState.value = {
-      loading: false,
-      error: '',
-      subject: null,
-      documentVersionId: null,
-      snapshot: null
-    };
-  }
+  if (deliverableWorkspaceState.value.tab === 'recorrido') cargarRecorrido();
 
   deliverableWorkspaceModalInstance = Modal.getOrCreateInstance(deliverableWorkspaceModal.value?.el);
   deliverableWorkspaceModalInstance?.show();
 };
+
+/* «RECORRIDO» CARGA AL ABRIRSE (F36.P5.T6): las observaciones y, si el entregable tiene un tramo de
+   firma que esta persona puede consultar, su recorrido de firma. Una vez por apertura del detalle. */
+const recorridoCargado = ref(false);
+const tieneRecorrido = computed(() => {
+  const subject = deliverableWorkspaceSubject.value;
+  return Boolean(subject) && (hasFillWorkflowActivity(subject) || shouldShowSignatureFlow(subject));
+});
+const cargarRecorrido = async () => {
+  const subject = fillWorkflowState.value.subject;
+  if (!subject || recorridoCargado.value) return;
+  recorridoCargado.value = true;
+  loadDeliverableObservations(subject);
+  if (shouldShowSignatureFlow(subject)) {
+    await loadSignatureFlowState(subject);
+  }
+};
+watch(() => deliverableWorkspaceState.value.tab, (tab) => {
+  if (tab === 'recorrido') cargarRecorrido();
+});
 
 const closeDeliverableWorkspaceModal = () => {
   deliverableWorkspaceModalInstance?.hide();

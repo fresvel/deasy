@@ -171,6 +171,19 @@ botones, que son ilustraciones de la colección (iniciar, subir, firmar, abrir, 
 plantilla, ver PDF y chat). La unidad, el periodo, los anexos, la versión y las instrucciones están
 en el detalle, que se abre pulsando la tarjeta.
 
+### El detalle de una tarjeta
+
+El detalle (el modal `deliverableWorkspaceModal` de `HomeView`) tiene cuatro pestañas: **General**,
+**Recorrido**, **Anexos** e **Historial** (F36.P5.T6).
+
+- **Recorrido** (`DeliverableRecorridoTab`) junta lo que hasta el 2026-12-09 eran dos pestañas,
+  «Entrega» y «Firmas»: una sola línea de pasos, primero los de entrega y después los de firma, en el
+  orden en que ocurren, y debajo las observaciones de cada tramo. Sus datos —las observaciones y el
+  recorrido de firma— se piden al abrir la pestaña, no al abrir el detalle. Quien no participa en la
+  firma (quien revisa la entrega) ve «Sin acceso» en la parte de la firma, no un error.
+- **Historial** sigue aparte: no es la historia de los pasos sino la de los responsables (por qué
+  el entregable cambió de manos), casi siempre vacía, y pide sus datos sólo al abrirse.
+
 El tablero es la única vista de los procesos en `/home`. La tarjeta «Continuar proceso» de la
 portada abría, sin cambiar de ruta, la vista de un solo proceso: la lista de sus entregables con
 filtros y la caja «Agregar entregable» (réplicas y envíos), o un panel de envíos y recibidos si el

@@ -99,6 +99,17 @@
     .deasy-flow-step--salmon  .deasy-flow-step__accent { @apply bg-linear-to-r from-orange-300 via-orange-400 to-orange-300; }
     .deasy-flow-step--warning .deasy-flow-step__accent { @apply bg-linear-to-r from-warning-300 via-warning-400 to-warning-300; }
     .deasy-flow-step--neutral .deasy-flow-step__accent { @apply bg-linear-to-r from-gray-200 via-line-strong to-gray-200; }
+
+    /* LA LÍNEA DEL RECORRIDO del detalle del entregable (F36.P5.T6): los pasos de entrega y después
+       los de firma, en una fila horizontal. Cada paso con el mismo ancho; si no caben, siguen en la
+       fila de abajo. Sin `overflow-x-auto`: recortaba la sombra de los pasos en una franja gris. */
+    .deasy-recorrido-linea {
+        @apply flex flex-wrap gap-4;
+    }
+
+    .deasy-recorrido-linea > .deasy-flow-step {
+        @apply w-72 shrink-0;
+    }
 }
 
 /* ══ LOS CURSORES DE ARRASTRE — capados el 2026-08-17 (F6.L7) ══════════════════════════════

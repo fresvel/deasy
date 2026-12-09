@@ -56,8 +56,8 @@ import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 // SOLO ESCRITURA — cero `SELECT` en todo el repositorio— y además solo registraba el traspaso manual;
 // los relevos automáticos, que son la mayoría, no dejaban rastro.
 //
-// ⚠️ ES AUTOCONTENIDA A PROPÓSITO, y ahí se aparta de sus hermanas. `DeliverableAttachmentsTab`,
-// `DeliverableFillTab` y `DeliverableSignatureTab` son PRESENTACIONALES: reciben todo por props y su
+// ⚠️ ES AUTOCONTENIDA A PROPÓSITO, y ahí se aparta de sus hermanas. `DeliverableAttachmentsTab` y
+// `DeliverableRecorridoTab` son PRESENTACIONALES: reciben todo por props y su
 // lógica vive en `HomeView.vue`. Seguir ese patrón aquí habría añadido estado y una petición más a un
 // componente de 5.130 líneas que el **frente 3 del plan maestro** quiere partir. Así `HomeView` solo
 // paga el import y el montaje.
