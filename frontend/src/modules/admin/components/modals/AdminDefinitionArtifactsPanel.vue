@@ -39,6 +39,7 @@
       table-class="min-w-full border-separate border-spacing-0 text-sm"
       responsive-class="mt-3 overflow-x-auto deasy-card"
       scroll-class=""
+      body-cell-class="align-top"
     >
       <template #cell="{ row, field }">
         <template v-if="field.name === 'edicion_id'">
@@ -55,6 +56,7 @@
             <option v-for="opcion in RECORRIDOS" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
           </select>
           <span v-else class="text-xs font-semibold text-icon">{{ rotuloDeRecorrido(row) }}</span>
+          <p class="mt-1 m-0 text-theme-xs leading-tight text-muted">{{ ayudaDeRecorrido(row) }}</p>
         </template>
         <template v-else>
           {{ row[field.name] ?? "—" }}
@@ -84,6 +86,7 @@ import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import {
   EMISIONES,
   RECORRIDOS,
+  ayudaDeRecorrido,
   emisionDe,
   recorridoDe,
   rotuloDeEmision,

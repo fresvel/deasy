@@ -155,6 +155,7 @@
         >
           <option v-for="opcion in RECORRIDOS" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
         </AdminSelectField>
+        <p class="mt-1 m-0 text-xs text-muted">{{ ayudaDeRecorrido(draftArtifactForm) }}</p>
       </AdminFieldGroup>
     </div>
 
@@ -504,7 +505,7 @@
 
 <script setup>
 import { IconArrowLeft } from "@tabler/icons-vue";
-import { EMISIONES, RECORRIDOS, emisionDe, recorridoDe, esRecorridoLibre } from "@/modules/admin/services/ejesDelVinculo";
+import { EMISIONES, RECORRIDOS, ayudaDeRecorrido, emisionDe, recorridoDe, esRecorridoLibre } from "@/modules/admin/services/ejesDelVinculo";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
@@ -698,6 +699,8 @@ watch(() => props.newProcessDefinitionId, async (id) => {
 // Flujo guiado: datos generales → documento de referencia → entrega → firmas.
 const TAB_KEYS = ["general", "formatos", "entrega", "firmas"];
 // Un recorrido libre no se traza aquí (lo define quien envía) → se ocultan las pestañas de entrega y firmas.
+// Al crear, el recorrido es el que se elige en General; al editar, el del vínculo desde el que se abrió
+// (si se abrió desde uno: ver `openDraftArtifactModal`).
 const recorridoLibre = computed(() => esRecorridoLibre(props.draftArtifactForm));
 const visibleTabKeys = computed(() =>
   (recorridoLibre.value ? TAB_KEYS.filter((key) => key !== "entrega" && key !== "firmas") : TAB_KEYS)

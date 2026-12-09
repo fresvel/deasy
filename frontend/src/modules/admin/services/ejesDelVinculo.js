@@ -14,9 +14,10 @@ export const EMISIONES = [
   { value: "multiple", label: "Múltiple" }
 ];
 
+// `ayuda` es la línea que acompaña al valor elegido: dice quién traza el recorrido.
 export const RECORRIDOS = [
-  { value: "fijo", label: "Fijo" },
-  { value: "libre", label: "Libre" }
+  { value: "fijo", label: "Fijo", ayuda: "lo trazas tú en las pestañas Entrega y Firmas" },
+  { value: "libre", label: "Libre", ayuda: "lo traza quien envía, cada vez" }
 ];
 
 export const EMISION_POR_DEFECTO = "unica";
@@ -33,3 +34,9 @@ export const rotuloDeEmision = (vinculo) => rotuloDe(EMISIONES, emisionDe(vincul
 export const rotuloDeRecorrido = (vinculo) => rotuloDe(RECORRIDOS, recorridoDe(vinculo));
 
 export const esRecorridoLibre = (vinculo) => recorridoDe(vinculo) === "libre";
+
+// «Fijo: lo trazas tú en las pestañas Entrega y Firmas» / «Libre: lo traza quien envía, cada vez».
+export const ayudaDeRecorrido = (vinculo) => {
+  const opcion = RECORRIDOS.find((candidata) => candidata.value === recorridoDe(vinculo));
+  return `${opcion.label}: ${opcion.ayuda}`;
+};

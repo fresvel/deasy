@@ -2738,8 +2738,8 @@ const openDefinitionArtifactTemplateEditor = async (row, { fromPackages = true }
     draftArtifactReturnToPackages.value = false;
   }
   // force: estamos en el contexto de process_definition_versions, no de ediciones; sin force el
-  // editor abortaría por el guard de tabla.
-  await openDraftArtifactModal(artifactRow, { force: true });
+  // editor abortaría por el guard de tabla. El recorrido es el del vínculo de la fila, si la fila es uno.
+  await openDraftArtifactModal(artifactRow, { force: true, recorrido: row?.recorrido || "" });
 };
 
 // Click en un nodo de entregable en el grafo → abre el editor del entregable directamente (no el wizard de config).

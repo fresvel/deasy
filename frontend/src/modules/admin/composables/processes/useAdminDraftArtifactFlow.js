@@ -61,7 +61,10 @@ export function useAdminDraftArtifactFlow({
 
   const getDraftArtifactInstance = () => draftArtifactInstance;
 
-  const openDraftArtifactModal = async (row = null, { force = false, show = true, preselectDefinitionId = "", cloneFrom = null } = {}) => {
+  // `recorrido`: el del vínculo desde el que se abre una plantilla que ya existe (D-54). Con él el
+  // modal sabe si tiene que ocultar las pestañas Entrega y Firmas; sin él (se abrió sin vínculo de
+  // por medio) las enseña.
+  const openDraftArtifactModal = async (row = null, { force = false, show = true, preselectDefinitionId = "", cloneFrom = null, recorrido = "" } = {}) => {
     if (!force && (!props.table || props.table.table !== "ediciones")) {
       return;
     }
@@ -83,6 +86,7 @@ export function useAdminDraftArtifactFlow({
         lifecycle_state: row.lifecycle_state ? String(row.lifecycle_state) : "published",
         // El tipo no se cambia al editar: define el almacenamiento y las opciones de autoría. Se muestra como tag.
         template_scope: row.template_scope === "ad_hoc" ? "ad_hoc" : "official",
+        ...(recorrido ? { recorrido: String(recorrido) } : {}),
       };
       draftArtifactExistingFiles.value = {
         pdf: getFileNameFromObjectKey(availableFormats?.pdf?.entry_object_key),
