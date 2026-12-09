@@ -90,7 +90,7 @@ test("tarjeta · los dos procesos periódicos de ejemplo se lanzan y dejan su ta
     `SELECT ti.id, ti.assigned_person_id, em.direccion
        FROM task_items ti
        INNER JOIN emails em ON em.person_id = ti.assigned_person_id
-      WHERE ti.task_id = $1 AND ti.origin_kind = 'process_defined' AND em.direccion LIKE 'docente.%'
+      WHERE ti.task_id = $1 AND ti.origen = 'lanzamiento' AND em.direccion LIKE 'docente.%'
       ORDER BY ti.id ASC LIMIT 1`,
     [informe.taskId]
   );
@@ -136,7 +136,7 @@ test("tarjeta · encargar cuelga de la tarea de la tarjeta, enlazado a su entreg
   estado.encargoId = Number(res.body.task_item_id);
 
   const [fila] = await query(
-    `SELECT ti.task_id, ti.vinculo_id, ti.edicion_id, ti.origin_kind, ti.source_task_item_id,
+    `SELECT ti.task_id, ti.vinculo_id, ti.edicion_id, ti.origen, ti.source_task_item_id,
             ti.created_by_person_id, ti.instructions,
             to_char(ti.start_date, 'YYYY-MM-DD') AS inicio, to_char(ti.end_date, 'YYYY-MM-DD') AS fin
        FROM task_items ti WHERE ti.id = $1`,
@@ -146,7 +146,7 @@ test("tarjeta · encargar cuelga de la tarea de la tarjeta, enlazado a su entreg
     task_id: taskId,
     vinculo_id: null,
     edicion_id: null,
-    origin_kind: "user_added",
+    origen: "persona",
     source_task_item_id: itemId,
     created_by_person_id: personId,
     instructions: "Envíame el anexo del informe.",

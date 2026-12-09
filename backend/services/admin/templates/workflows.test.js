@@ -103,12 +103,12 @@ test("los cinco resolutores/ambitos retirados ya no estan en ningun catalogo", (
 });
 
 test("los que SI tienen productor se quedan: specific_person y all_units", () => {
-  // `specific_person` se retiraba solo «en plantillas official», y eso lo decide el gating por scope,
-  // no el catalogo: en `ad_hoc` la web sí lo autora. `all_units` no lo ofrece el formulario, pero
+  // `specific_person` se retiraba solo «en plantillas institucional», y eso lo decide el gating por scope,
+  // no el catalogo: en `personal` la web sí lo autora. `all_units` no lo ofrece el formulario, pero
   // `materializeRuntimeFlowForTaskItem` lo deriva en el flujo de runtime.
   assert.equal(FILL_RESOLVER_TYPES.has("specific_person"), true);
-  assert.equal(webFillResolverTypesForScope("ad_hoc").has("specific_person"), true);
-  assert.equal(webFillResolverTypesForScope("official").has("specific_person"), false);
+  assert.equal(webFillResolverTypesForScope("personal").has("specific_person"), true);
+  assert.equal(webFillResolverTypesForScope("institucional").has("specific_person"), false);
   assert.equal(FILL_UNIT_SCOPE_TYPES.has("all_units"), true);
 });
 
@@ -431,33 +431,33 @@ test("collectAuthoredWorkflowIssues: el orden debe ser entero >= 1 y sin repetir
 
 test("collectAuthoredWorkflowIssues: el tipo de responsable depende del ámbito de la plantilla", () => {
   const steps = [fillStep({ resolver_type: "specific_person", person_id: 1 })];
-  // `specific_person` solo existe en plantillas ad_hoc.
-  const oficial = collect({ fillWorkflow: { steps }, templateScope: "official" });
+  // `specific_person` solo existe en plantillas personal.
+  const oficial = collect({ fillWorkflow: { steps }, propiedad: "institucional" });
   assert.match(oficial.errors[0], /responsable no permitido/);
   assert.match(oficial.errors[0], /"Responsable del entregable", "Por cargo" o "La jefatura de una unidad superior"/);
 
-  const adHoc = collect({
+  const personal = collect({
     fillWorkflow: { steps },
-    templateScope: "ad_hoc",
+    propiedad: "personal",
     referenceIds: { personIds: new Set([1]) },
   });
-  assert.deepEqual(adHoc.errors, []);
+  assert.deepEqual(personal.errors, []);
 });
 
 test("collectAuthoredWorkflowIssues: el ámbito de unidad también depende del tipo de plantilla", () => {
   const steps = [fillStep({ resolver_type: "cargo_in_scope", cargo_id: 7, unit_scope_type: "unit_type", unit_type_id: 3 })];
-  // `unit_type` vale en official pero no en ad_hoc.
+  // `unit_type` vale en institucional pero no en personal.
   assert.deepEqual(
-    collect({ fillWorkflow: { steps }, templateScope: "official", referenceIds: { unitTypeIds: new Set([3]) } }).errors,
+    collect({ fillWorkflow: { steps }, propiedad: "institucional", referenceIds: { unitTypeIds: new Set([3]) } }).errors,
     []
   );
-  const adHoc = collect({ fillWorkflow: { steps }, templateScope: "ad_hoc" });
-  assert.match(adHoc.errors[0], /ámbito no permitido/);
+  const personal = collect({ fillWorkflow: { steps }, propiedad: "personal" });
+  assert.match(personal.errors[0], /ámbito no permitido/);
 });
 
 test("collectAuthoredWorkflowIssues: valida que las referencias existan, pero solo si se le dio el catálogo", () => {
   const steps = [fillStep({ resolver_type: "specific_person", person_id: 99 })];
-  const base = { fillWorkflow: { steps }, templateScope: "ad_hoc" };
+  const base = { fillWorkflow: { steps }, propiedad: "personal" };
 
   // Con catálogo poblado y la persona fuera: error.
   const conCatalogo = collect({ ...base, referenceIds: { personIds: new Set([1, 2]) } });
@@ -469,7 +469,7 @@ test("collectAuthoredWorkflowIssues: valida que las referencias existan, pero so
   // Y sin persona seleccionada, el error es de campo obligatorio.
   const sinPersona = collect({
     fillWorkflow: { steps: [fillStep({ resolver_type: "specific_person" })] },
-    templateScope: "ad_hoc",
+    propiedad: "personal",
   });
   assert.match(sinPersona.errors[0], /requiere seleccionar una persona/);
 });
@@ -533,7 +533,7 @@ test("collectAuthoredWorkflowIssues: firma valida el modo de aprobación y cada 
       }],
     },
     processScope: { has_rules: true },
-    templateScope: "official",
+    propiedad: "institucional",
   });
   assert.equal(multi.errors.length, 1, JSON.stringify(multi));
   assert.match(multi.errors[0], /firmante 2: firmante no permitido/);
@@ -571,7 +571,7 @@ test("collectAuthoredWorkflowIssues: acepta el responsable anidado además del p
   // El formulario web manda los campos planos; la forma anidada se admite por robustez.
   const anidado = collect({
     fillWorkflow: { steps: [{ order: 1, resolver: { type: "specific_person", person_id: 99 } }] },
-    templateScope: "ad_hoc",
+    propiedad: "personal",
     referenceIds: { personIds: new Set([1]) },
   });
   assert.match(anidado.errors[0], /la persona seleccionada \(99\) no existe/);
@@ -624,10 +624,10 @@ test("collectAuthoredWorkflowIssues: la jefatura superior es de plantilla instit
   );
 
   // No en la personal: ni en entrega ni en firma.
-  const personal = collect({ fillWorkflow: { steps: [paso()] }, templateScope: "ad_hoc", referenceIds });
+  const personal = collect({ fillWorkflow: { steps: [paso()] }, propiedad: "personal", referenceIds });
   assert.match(personal.errors[0], /responsable no permitido/);
   const personalFirma = collect({
-    signatureWorkflow: { steps: [{ order: 1, signers: [paso()] }] }, templateScope: "ad_hoc", referenceIds,
+    signatureWorkflow: { steps: [{ order: 1, signers: [paso()] }] }, propiedad: "personal", referenceIds,
   });
   assert.match(personalFirma.errors[0], /firmante no permitido/);
 

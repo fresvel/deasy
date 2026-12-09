@@ -9,11 +9,11 @@ const HOST = 1;
 
 const encargoLibre = (over = {}) => ({
   id: 1, process_id: HOST, process_definition_id: 10, process_name: "Proceso general", proceso_permanente: true,
-  recorrido: "libre", origin_kind: "user_added", created_by_person_id: OTRA, espera_por_mi: false, ...over,
+  recorrido: "libre", origen: "persona", created_by_person_id: OTRA, espera_por_mi: false, ...over,
 });
 const memorando = (over = {}) => ({
   id: 2, process_id: 3, process_definition_id: 30, process_name: "Memorando", proceso_permanente: true,
-  recorrido: "libre", origin_kind: "user_added", created_by_person_id: OTRA, espera_por_mi: false, ...over,
+  recorrido: "libre", origen: "persona", created_by_person_id: OTRA, espera_por_mi: false, ...over,
 });
 const delMenu = (over = {}) => ({
   id: 3, name: "Memorando", process_definition_id: 30, unit_id: 100, permanente: true, access_source: "process", ...over,
@@ -50,9 +50,9 @@ test("la bandeja «Encargo» reúne los libres y los de una tarea periódica, y 
     personId: YO,
     entregables: [
       encargoLibre({ id: 1, espera_por_mi: true }),
-      { id: 5, process_id: 2, process_definition_id: 20, process_name: "Informe", proceso_permanente: false, recorrido: "libre", origin_kind: "user_added", created_by_person_id: OTRA, espera_por_mi: true },
+      { id: 5, process_id: 2, process_definition_id: 20, process_name: "Informe", proceso_permanente: false, recorrido: "libre", origen: "persona", created_by_person_id: OTRA, espera_por_mi: true },
       // Una obligación del mismo proceso periódico: es del tablero, no cuenta ni suma configuración.
-      { id: 6, process_id: 4, process_definition_id: 40, process_name: "Actas", proceso_permanente: false, recorrido: "fijo", origin_kind: "process_defined", espera_por_mi: true },
+      { id: 6, process_id: 4, process_definition_id: 40, process_name: "Actas", proceso_permanente: false, recorrido: "fijo", origen: "lanzamiento", espera_por_mi: true },
     ],
   });
   assert.equal(bandejas.length, 1);
@@ -128,7 +128,7 @@ test("un proceso que sólo llega por un paso abierto tiene bandeja, pero no ofre
 test("configuracionesDelTablero: sólo las que tienen algo que es del tablero, una vez cada una", () => {
   const obligacion = (over = {}) => ({
     id: 6, process_id: 4, process_definition_id: 40, process_name: "Actas", process_slug: "actas", proceso_permanente: false,
-    recorrido: "fijo", origin_kind: "process_defined", ...over,
+    recorrido: "fijo", origen: "lanzamiento", ...over,
   });
   const lista = configuracionesDelTablero({
     procesoDeEncargosId: HOST,
@@ -137,11 +137,11 @@ test("configuracionesDelTablero: sólo las que tienen algo que es del tablero, u
       encargoLibre(),
       memorando(),
       // Un encargo salido de una tarea de «Informe»: la persona no tiene nada más ahí.
-      { id: 5, process_id: 2, process_definition_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false, recorrido: "libre", origin_kind: "user_added", created_by_person_id: OTRA },
+      { id: 5, process_id: 2, process_definition_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false, recorrido: "libre", origen: "persona", created_by_person_id: OTRA },
       obligacion(),
       obligacion({ id: 7 }),
       // Una emisión múltiple de recorrido fijo que la persona creó a mano: sigue siendo obligación.
-      obligacion({ id: 8, process_id: 9, process_definition_id: 90, process_name: "Requerimientos", process_slug: "req", origin_kind: "user_added", created_by_person_id: YO }),
+      obligacion({ id: 8, process_id: 9, process_definition_id: 90, process_name: "Requerimientos", process_slug: "req", origen: "persona", created_by_person_id: YO }),
     ],
   });
   assert.deepEqual(lista, [
@@ -156,7 +156,7 @@ test("configuracionesDelTablero: sólo las que tienen algo que es del tablero, u
 test("entregasPendientesDelTablero cuenta lo del tablero en que te toca entregar, no lo de las bandejas", () => {
   const delTablero = (over = {}) => ({
     id: 9, process_id: 5, process_definition_id: 50, process_name: "Informe", proceso_permanente: false,
-    recorrido: "fijo", origin_kind: "process_defined", created_by_person_id: null, te_toca_entregar: true, ...over,
+    recorrido: "fijo", origen: "lanzamiento", created_by_person_id: null, te_toca_entregar: true, ...over,
   });
   const entregables = [
     delTablero({ id: 1 }),

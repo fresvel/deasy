@@ -32,16 +32,16 @@ con dos pasos nombraba al aprobador intermedio.
 
 ## De dónde puede venir un entregable
 
-Un entregable nace de una de dos formas, y lo dice `origin_kind`, que tiene `CHECK` con dos valores:
+Un entregable nace de una de dos formas, y lo dice `origen`, que tiene `CHECK` con dos valores:
 
-- **`process_defined`** — lo creó el disparo, a partir de un vínculo de emisión `unica`. Es el valor por
+- **`lanzamiento`** — lo creó el disparo, a partir de un vínculo de emisión `unica`. Es el valor por
   defecto.
-- **`user_added`** — lo añadió una persona: una entrega más de un vínculo de emisión `multiple`, o un
+- **`persona`** — lo añadió una persona: una entrega más de un vínculo de emisión `multiple`, o un
   encargo. Guarda quién lo añadió (`created_by_person_id`) y, si es un encargo que salió de la tarjeta
   de otro entregable, de cuál (`source_task_item_id`). Ese enlace **no cambia una vez escrito** —lo impone la base, y en `/admin`
   es de sólo lectura—, y un entregable no desciende de sí mismo.
 
-Sólo un entregable `user_added` puede usar una plantilla personal. Lo que nace de un disparo es una
+Sólo un entregable `persona` puede usar una plantilla personal. Lo que nace de un disparo es una
 obligación de la institución y lleva la plantilla de la institución; lo impone un `CHECK`
 (`ck_task_items_plantilla_personal_solo_en_encargo`).
 
@@ -90,7 +90,7 @@ Su lista de valores válidos **vive en el código, no en la base**: no hay `CHEC
 
 `process_definition_template_key` y `responsible_position_key` **no son copias de seguridad**: son
 columnas `GENERATED ALWAYS AS … STORED` que valen el identificador original *solo si*
-`origin_kind = 'process_defined'`, y `NULL` si lo añadió una persona.
+`origen = 'lanzamiento'`, y `NULL` si lo añadió una persona.
 
 Existen para que `uq_task_items_defined_target (task_id, process_definition_template_key,
 responsible_position_key)` se aplique **únicamente a lo que genera el proceso**. En PostgreSQL los
@@ -193,7 +193,7 @@ Un `CHECK` (`ck_task_items_vinculo_o_edicion`) exige exactamente una de las dos 
 sola salvedad: admite **ninguna** cuando el entregable es un **encargo sin papel**. La base lo
 reconoce por dos hechos de la propia fila, sin nombrar ningún proceso ni ninguna plantilla:
 
-- lo añadió una persona (`origin_kind = 'user_added'`), y
+- lo añadió una persona (`origen = 'persona'`), y
 - lleva escrito lo que se pide (`instructions` con texto).
 
 Lo que nace de un disparo sigue exigiendo su vínculo, y un entregable sin plantilla y sin
@@ -244,7 +244,7 @@ caminos excluyentes:
 
 Lo que nace al subir el archivo:
 
-- una fila de `formatos` con `template_scope = 'ad_hoc'`, **quien encarga** como
+- una fila de `formatos` con `propiedad = 'personal'`, **quien encarga** como
   `owner_person_id` y el **proceso del encargo** como `owner_process_id`. Su nombre es el del
   archivo sin la extensión, que es por lo que se la reconoce al reutilizarla; su `code` lo genera
   el servidor (`personal_<persona>_<nombre>_<sufijo>`), con un sufijo al azar que lo hace único;
@@ -407,16 +407,16 @@ erDiagram
     int task_id FK
     int vinculo_id FK "plantilla institucional -- o este..."
     int edicion_id FK "...o plantilla personal: exactamente uno"
-    text origin_kind "process_defined, user_added"
+    text origen "lanzamiento, persona"
     varchar title "etiqueta propia de la entrega"
     text instructions "lo que pide quien encarga, sin archivo"
     int sort_order
     int created_by_person_id FK
     int source_task_item_id FK "de que entregable sale el encargo"
     int target_unit_id FK
-    int process_definition_template_key "GENERADA, solo si process_defined"
+    int process_definition_template_key "GENERADA, solo si lanzamiento"
     int responsible_position_id FK "EL PUESTO, NOT NULL"
-    int responsible_position_key "GENERADA, solo si process_defined"
+    int responsible_position_key "GENERADA, solo si lanzamiento"
     int assigned_person_id FK "CACHE del ocupante vigente"
     varchar document_status "sin CHECK, la escribe transitionDocumentState"
     int origin_unit_id FK

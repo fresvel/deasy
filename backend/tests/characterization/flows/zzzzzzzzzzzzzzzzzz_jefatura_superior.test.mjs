@@ -351,10 +351,10 @@ const armarConfiguracion = async () => {
 const generarDocumento = async (puestoId, orden) => {
   const [fila] = await query(
     `INSERT INTO task_items (task_id, vinculo_id, start_date, responsible_position_id, assigned_person_id,
-                             origin_kind, sort_order, title)
+                             origen, sort_order, title)
      VALUES ($1, $2, DATE '2026-01-01', $3,
              (SELECT person_id FROM position_assignments WHERE position_id = $3 AND is_current = 1),
-             'process_defined', $4, $5)
+             'lanzamiento', $4, $5)
      RETURNING id`,
     [TAREA, VINCULO, puestoId, orden, `Jefatura superior (prueba ${orden})`]
   );

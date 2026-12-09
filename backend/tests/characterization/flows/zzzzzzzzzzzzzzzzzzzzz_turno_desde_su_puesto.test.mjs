@@ -209,8 +209,8 @@ before(async () => {
 
   const [fila] = await query(
     `INSERT INTO task_items (task_id, vinculo_id, start_date, responsible_position_id, assigned_person_id,
-                             origin_kind, sort_order, title)
-     VALUES ($1, $2, DATE '2026-01-01', $3, $4, 'process_defined', 1, 'Turno desde su puesto (prueba)')
+                             origen, sort_order, title)
+     VALUES ($1, $2, DATE '2026-01-01', $3, $4, 'lanzamiento', 1, 'Turno desde su puesto (prueba)')
      RETURNING id`,
     [TAREA, VINCULO, gente.docente.puesto, gente.docente.id]
   );

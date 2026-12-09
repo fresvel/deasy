@@ -23,10 +23,10 @@ import {
 // LOS SEIS RETIRADOS (decisión 1 del §0.8, sub-paso 8). Criterio del dueño: **lo que la web no
 // autora, no existe**. El `meta.yaml` era el único sitio del que podían salir `document_owner`,
 // `position`, `manual_pick`, `context_subtree`, `context_ancestor_type` y `specific_person` en
-// plantillas *official*; retirado el YAML se quedaron sin productor.
+// plantillas *institucional*; retirado el YAML se quedaron sin productor.
 //
 // `specific_person` NO sale de este catálogo, y no es una excepción: su retirada era «en plantillas
-// *official*», y eso ya lo decide `WEB_FILL_RESOLVER_TYPES_BY_SCOPE`, que solo lo admite en *ad_hoc*
+// *institucional*», y eso ya lo decide `WEB_FILL_RESOLVER_TYPES_BY_SCOPE`, que solo lo admite en *personal*
 // —donde sí se autora desde la web y desde el editor de runtime—.
 //
 // ⚠️ EL ORDEN DE ESTA RETIRADA IMPORTA y por eso llega la última: mientras hubiera un productor,
@@ -44,8 +44,8 @@ export const FILL_RESOLVER_TYPES = new Set([
 ]);
 
 export const WEB_FILL_RESOLVER_TYPES_BY_SCOPE = {
-  official: new Set(["task_assignee", "cargo_in_scope", "ancestor_unit_head"]),
-  ad_hoc: new Set(["task_assignee", "cargo_in_scope", "specific_person"])
+  institucional: new Set(["task_assignee", "cargo_in_scope", "ancestor_unit_head"]),
+  personal: new Set(["task_assignee", "cargo_in_scope", "specific_person"])
 };
 
 // El techo de la subida. Es el mismo número que `ck_participantes_niveles` en el esquema: aquí da el
@@ -53,15 +53,15 @@ export const WEB_FILL_RESOLVER_TYPES_BY_SCOPE = {
 export const NIVELES_DE_SUBIDA_MAX = 10;
 
 export const WEB_FILL_UNIT_SCOPE_TYPES_BY_SCOPE = {
-  official: new Set(["context_exact", "unit_exact", "unit_type"]),
-  ad_hoc: new Set(["context_exact", "unit_exact"])
+  institucional: new Set(["context_exact", "unit_exact", "unit_type"]),
+  personal: new Set(["context_exact", "unit_exact"])
 };
 
 export const webFillResolverTypesForScope = (scope) =>
-  WEB_FILL_RESOLVER_TYPES_BY_SCOPE[scope === "ad_hoc" ? "ad_hoc" : "official"];
+  WEB_FILL_RESOLVER_TYPES_BY_SCOPE[scope === "personal" ? "personal" : "institucional"];
 
 export const webFillUnitScopeTypesForScope = (scope) =>
-  WEB_FILL_UNIT_SCOPE_TYPES_BY_SCOPE[scope === "ad_hoc" ? "ad_hoc" : "official"];
+  WEB_FILL_UNIT_SCOPE_TYPES_BY_SCOPE[scope === "personal" ? "personal" : "institucional"];
 
 // `context_subtree` y `context_ancestor_type` salen con los seis retirados: solo el `meta.yaml`
 // podía escribirlos. `all_units` SE QUEDA aunque el formulario no lo ofrezca, porque tiene otro
@@ -499,7 +499,7 @@ const normalizeAuthoringContext = ({
   referenceIds,
   processScope,
   resolvableCargoIds,
-  templateScope,
+  propiedad,
 }) => ({
   cargoCodeMap: cargoCodeMap instanceof Map ? cargoCodeMap : new Map(),
   personIds: asSet(referenceIds?.personIds),
@@ -512,7 +512,7 @@ const normalizeAuthoringContext = ({
   // "misma unidad"); byUnit = mapa unidad→Set de cargos (para "unidad específica"). Si no se pasan, no se valida.
   resolvableCtxCargoIds: resolvableCargoIds?.ctx instanceof Set ? resolvableCargoIds.ctx : null,
   resolvableCargoIdsByUnit: resolvableCargoIds?.byUnit instanceof Map ? resolvableCargoIds.byUnit : null,
-  templateScope,
+  propiedad,
 });
 
 const checkStepOrders = (collector, steps, label) => {
@@ -634,16 +634,16 @@ const checkResolverRefs = (collector, context, resolver, type, label, fallbackCa
 
 const collectFillStepIssues = (collector, context, fillSteps) => {
   checkStepOrders(collector, fillSteps, "Paso de entrega");
-  const allowedResolverTypes = webFillResolverTypesForScope(context.templateScope);
-  const allowedUnitScopeTypes = webFillUnitScopeTypesForScope(context.templateScope);
-  const isAdHocScope = String(context.templateScope) === "ad_hoc";
+  const allowedResolverTypes = webFillResolverTypesForScope(context.propiedad);
+  const allowedUnitScopeTypes = webFillUnitScopeTypesForScope(context.propiedad);
+  const isPersonalScope = String(context.propiedad) === "personal";
 
   fillSteps.forEach((step, index) => {
     const label = `Paso de entrega ${index + 1}`;
     const resolver = readStepResolver(step);
     const type = String(resolver.type || "task_assignee");
     if (!allowedResolverTypes.has(type)) {
-      const allowed = isAdHocScope
+      const allowed = isPersonalScope
         ? '"Responsable del entregable", "Por cargo" o "Persona concreta"'
         : '"Responsable del entregable", "Por cargo" o "La jefatura de una unidad superior"';
       collector.error(`${label}: responsable no permitido para este tipo de plantilla. Usa ${allowed}.`);
@@ -653,7 +653,7 @@ const collectFillStepIssues = (collector, context, fillSteps) => {
     if (type === "cargo_in_scope") {
       const scope = String(resolver.unit_scope_type || "context_exact");
       if (!allowedUnitScopeTypes.has(scope)) {
-        const allowed = isAdHocScope
+        const allowed = isPersonalScope
           ? "la unidad del entregable o una unidad específica"
           : "la unidad del entregable, una unidad específica o un tipo de unidad";
         collector.error(`${label}: ámbito no permitido para este tipo de plantilla. Usa ${allowed}.`);
@@ -692,9 +692,9 @@ const checkSignatureStepSlots = (collector, steps) => {
 const collectSignatureStepIssues = (collector, context, signatureSteps) => {
   checkStepOrders(collector, signatureSteps, "Paso de firma");
   checkSignatureStepSlots(collector, signatureSteps);
-  // Mismo gating por tipo de plantilla que llenado (official: +tipo de unidad, sin persona; ad_hoc: +persona).
-  const allowedResolverTypes = webFillResolverTypesForScope(context.templateScope);
-  const allowedUnitScopeTypes = webFillUnitScopeTypesForScope(context.templateScope);
+  // Mismo gating por tipo de plantilla que llenado (institucional: +tipo de unidad, sin persona; personal: +persona).
+  const allowedResolverTypes = webFillResolverTypesForScope(context.propiedad);
+  const allowedUnitScopeTypes = webFillUnitScopeTypesForScope(context.propiedad);
 
   signatureSteps.forEach((step, index) => {
     const label = `Paso de firma ${index + 1}`;
@@ -738,7 +738,7 @@ export const collectAuthoredWorkflowIssues = ({
   referenceIds = {},
   processScope = null,
   resolvableCargoIds = null,
-  templateScope = "official"
+  propiedad = "institucional"
 } = {}) => {
   const collector = createIssueCollector();
   const context = normalizeAuthoringContext({
@@ -746,7 +746,7 @@ export const collectAuthoredWorkflowIssues = ({
     referenceIds,
     processScope,
     resolvableCargoIds,
-    templateScope,
+    propiedad,
   });
 
   const fillSteps = authoredSteps(fillWorkflow);

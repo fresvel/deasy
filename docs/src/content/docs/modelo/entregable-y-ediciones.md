@@ -114,8 +114,8 @@ La regla y su caso límite están en [el vínculo](/modelo/vinculo/).
 
 ## El ámbito: oficial o personal
 
-Un entregable declara en `template_scope` si es **oficial** (`official`) —de la institución— o
-**personal** (`ad_hoc`), creado por alguien para su propio uso.
+Un entregable declara en `propiedad` si es **institucional** (`institucional`) —de la institución— o
+**personal** (`personal`), creado por alguien para su propio uso.
 
 **Un entregable personal tiene siempre dueño y proceso; uno oficial, ninguno de los dos.** El
 personal nace perteneciendo a una persona (`owner_person_id`) y a un proceso (`owner_process_id`),
@@ -152,8 +152,8 @@ con el formato de la institución o con el suyo; un formato privado nunca detrá
 institucional.
 
 El ámbito no es decorativo tampoco para el flujo: **decide qué resolutores puede usar el que se
-autora sobre sus ediciones**. En `official` se admiten `task_assignee` («el responsable del entregable»),
-`cargo_in_scope` («por cargo») y `ancestor_unit_head` («la jefatura de una unidad superior»); `ad_hoc`
+autora sobre sus ediciones**. En `institucional` se admiten `task_assignee` («el responsable del entregable»),
+`cargo_in_scope` («por cargo») y `ancestor_unit_head` («la jefatura de una unidad superior»); `personal`
 admite los dos primeros y `specific_person`, o sea nombrar a una persona concreta, pero no la
 jefatura superior. La lista vive en `WEB_FILL_RESOLVER_TYPES_BY_SCOPE`
 (`backend/services/admin/templates/workflows.js`), y por debajo el `CHECK` de
@@ -251,7 +251,7 @@ erDiagram
     varchar code "identificador estable, unico"
     varchar display_name "nombre visible"
     varchar description
-    text template_scope "official, ad_hoc"
+    text propiedad "institucional, personal"
     int owner_person_id FK "solo si es personal"
     int owner_process_id FK "solo si es personal"
     timestamp created_at

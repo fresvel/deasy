@@ -241,7 +241,7 @@ export async function cleanupGeneralTaskGraphByItemTitlePrefix(prefix) {
 export async function findDeliverableByCode(code) {
   const rows = await query(
     `SELECT d.code,
-            d.template_scope,
+            d.propiedad,
             (SELECT COUNT(*)
                FROM ediciones ta
                INNER JOIN vinculos pdt ON pdt.edicion_id = ta.id

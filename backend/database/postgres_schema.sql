@@ -3357,7 +3357,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_generadores_de_documento_code ON generadore
 -- ENTREGABLE (el "libro"): la IDENTIDAD ESTABLE de un documento, la que sobrevive a las versiones
 -- de su plantilla. Sin ella, la v1 y la v2 serian dos cosas sin relacion.
 -- Sus VERSIONES viven en ediciones (ediciones.formato_id -> formatos.id).
--- template_scope ('official'|'ad_hoc') es un atributo del entregable (permisos/edición).
+-- propiedad ('institucional'|'personal') es un atributo del entregable (permisos/edición).
 --
 -- A QUE LINEA PERTENECE NO SE GUARDA AQUI, Y ES EL CAMBIO DEL 2026-10-04 (frente 23, F1.2).
 -- `owner_process_id` y `owner_variation_key` vivieron aqui, con su clave ajena a `processes` y el
@@ -3378,18 +3378,18 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_generadores_de_documento_code ON generadore
 -- retiro —el clon, los scripts y un INSERT a mano no pasaban por el—, y no necesita que el dato
 -- este copiado aqui para comprobarlo.
 --
--- `owner_person_id` SE QUEDA, y no es lo mismo: es la persona dueña de un entregable `ad_hoc` —el
+-- `owner_person_id` SE QUEDA, y no es lo mismo: es la persona dueña de un entregable `personal` —el
 -- que alguien crea para si, fuera de toda configuracion—, no la linea de proceso a la que sirve.
 --
 -- `owner_process_id` VUELVE el 2026-12-04 (frente 25, D-40), Y NO ES LA COLUMNA QUE SE RETIRO. La de
 -- entonces la llevaban TODAS las plantillas y repetia lo que ya decia su vinculo. La de ahora la
 -- lleva SOLO la plantilla personal, que es justo la que no tiene vinculo ni puede tenerlo
--- (`trg_vinculo_solo_formato_oficial`): no hay nada que duplicar, y sin ella una plantilla personal
+-- (`trg_vinculo_solo_formato_institucional`): no hay nada que duplicar, y sin ella una plantilla personal
 -- no perteneceria a ningun proceso. Apunta al PROCESO y no a una configuracion porque la
 -- pertenencia sobrevive a las versiones de configuracion.
 --
--- LA REGLA, que impone el CHECK de abajo y no un servicio: una plantilla personal (`ad_hoc`) tiene
--- SIEMPRE dueño y proceso; una institucional (`official`) NINGUNO de los dos, porque su proceso lo
+-- LA REGLA, que impone el CHECK de abajo y no un servicio: una plantilla personal (`personal`) tiene
+-- SIEMPRE dueño y proceso; una institucional (`institucional`) NINGUNO de los dos, porque su proceso lo
 -- dicen sus vinculos y no es de nadie. Hasta ese dia nada relacionaba las columnas, y el cliente de
 -- /admin escribia como dueño de cada plantilla institucional a quien la creaba.
 CREATE TABLE IF NOT EXISTS plantillas.formatos (
@@ -3397,15 +3397,15 @@ CREATE TABLE IF NOT EXISTS plantillas.formatos (
   code VARCHAR(180) NOT NULL,
   display_name VARCHAR(180) NOT NULL,
   description VARCHAR(255) NULL,
-  template_scope TEXT CHECK (template_scope IN ('official','ad_hoc')) NOT NULL DEFAULT 'official',
+  propiedad TEXT CHECK (propiedad IN ('institucional','personal')) NOT NULL DEFAULT 'institucional',
   owner_person_id INT NULL,
   owner_process_id INT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_formatos_owner_person FOREIGN KEY (owner_person_id) REFERENCES persons(id),
   CONSTRAINT fk_formatos_owner_process FOREIGN KEY (owner_process_id) REFERENCES processes(id),
   CONSTRAINT ck_formatos_personal_con_dueno_y_proceso CHECK (
-    (template_scope = 'ad_hoc' AND owner_person_id IS NOT NULL AND owner_process_id IS NOT NULL)
-    OR (template_scope = 'official' AND owner_person_id IS NULL AND owner_process_id IS NULL)
+    (propiedad = 'personal' AND owner_person_id IS NOT NULL AND owner_process_id IS NOT NULL)
+    OR (propiedad = 'institucional' AND owner_person_id IS NULL AND owner_process_id IS NULL)
   )
 );
 -- SIN `template_seed_id` (frente 23, F3.1/F3.2 — 2026-10-04). Apuntaba a la semilla de la que nacio
@@ -3422,7 +3422,7 @@ CREATE INDEX IF NOT EXISTS idx_formatos_owner_process ON formatos (owner_process
 
 
 -- ediciones = una EDICIÓN/versión de un entregable. La identidad (código, nombre, descripción),
--- el scope (official/ad_hoc) y la persona propietaria viven en `formatos` (modelo
+-- el scope (institucional/personal) y la persona propietaria viven en `formatos` (modelo
 -- "libro/ediciones"); esta tabla guarda el estado/almacenamiento de la versión y QUIÉN produce su
 -- PDF (`generador_id`). A QUE LINEA DE PROCESO SIRVE esta edición no se guarda en ninguna de las
 -- dos desde el 2026-10-04: lo dice su vínculo en `vinculos`, y lo impone el
@@ -3795,7 +3795,7 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   --                      dice el vinculo de la configuracion. Es el caso de todo lo que nace de un lanzamiento
   --                      y del encargo que usa la plantilla de la institucion.
   --   · `edicion_id`  -> plantilla PERSONAL. No tiene vinculo ni puede tenerlo
-  --                      (`trg_vinculo_solo_formato_oficial`), asi que el entregable apunta a la
+  --                      (`trg_vinculo_solo_formato_institucional`), asi que el entregable apunta a la
   --                      edicion sin intermediario.
   --
   -- QUE CAMBIO RESPECTO DEL FRENTE 23, que el 2026-10-04 hizo `vinculo_id` NOT NULL y retiro de aqui
@@ -3819,7 +3819,7 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   -- impone `trg_task_items_plantilla_personal` (regla 14, al final del fichero).
   vinculo_id INT NULL,
   edicion_id INT NULL,
-  origin_kind TEXT CHECK (origin_kind IN ('process_defined','user_added')) NOT NULL DEFAULT 'process_defined',
+  origen TEXT CHECK (origen IN ('lanzamiento','persona')) NOT NULL DEFAULT 'lanzamiento',
   title VARCHAR(180) NULL,
   -- Lo que quien encarga pide de este entregable, en sus palabras (D-42, 2026-12-03). Es
   -- obligatorio en el encargo sin papel: ese entregable no apunta a ninguna plantilla (D-50), y
@@ -3839,7 +3839,7 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   -- desde el 2026-08-23 un envio EXIGE su flujo, asi que ese dato siempre esta. Guardarlo aparte
   -- era mantener a mano un resumen del flujo que ademas podia mentir — el cliente lo calculaba
   -- como «el PRIMER firmante», asi que con dos pasos nombraba al aprobador intermedio.
-  process_definition_template_key INT GENERATED ALWAYS AS (CASE WHEN origin_kind = 'process_defined' THEN vinculo_id ELSE NULL END) STORED,
+  process_definition_template_key INT GENERATED ALWAYS AS (CASE WHEN origen = 'lanzamiento' THEN vinculo_id ELSE NULL END) STORED,
   -- OBLIGATORIO desde el 2026-08-23. Es el ANCLA del entregable: el PUESTO que responde de el, que
   -- es lo durable —un puesto sobrevive a quien lo ocupa— y el punto por el que enganchan los cuatro
   -- caminos de relevo y su tenencia. Sin el, un entregable no se lo debe nadie.
@@ -3853,7 +3853,7 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   -- «un entregable por persona que lo entrega», que es lo que el dueño decidio el 2026-08-23.
   -- El `COALESCE(responsible_position_id, 0)` que llevaba dentro sobra desde que la columna es
   -- NOT NULL: estaba para que un entregable sin puesto no rompiera la unicidad colandose como NULL.
-  responsible_position_key INT GENERATED ALWAYS AS (CASE WHEN origin_kind = 'process_defined' THEN responsible_position_id ELSE NULL END) STORED,
+  responsible_position_key INT GENERATED ALWAYS AS (CASE WHEN origen = 'lanzamiento' THEN responsible_position_id ELSE NULL END) STORED,
   assigned_person_id INT NULL,
   -- LAS DOS COLUMNAS QUE ERAN DE `documents`, mudadas el 2026-08-23 (paso 6a de la fusion).
   --
@@ -3887,22 +3887,22 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   CONSTRAINT fk_task_items_edicion FOREIGN KEY (edicion_id) REFERENCES ediciones(id),
   -- UNA DE LAS DOS, O NINGUNA SI ES UN ENCARGO SIN PAPEL (D-50, F36.P4.T2). Lo que identifica al
   -- encargo sin papel son dos hechos de la propia fila, no un nombre: lo creo una persona
-  -- (`origin_kind = 'user_added'`) y lleva escrito lo que se pide (`instructions`). Un encargo lleva
+  -- (`origen = 'persona'`) y lleva escrito lo que se pide (`instructions`). Un encargo lleva
   -- siempre un archivo o unas instrucciones (D-42): sin plantilla, las instrucciones son el papel.
   -- Lo que nace de un lanzamiento sigue exigiendo su vinculo, y nunca van las dos.
   CONSTRAINT ck_task_items_vinculo_o_edicion CHECK (
     num_nonnulls(vinculo_id, edicion_id) = 1
     OR (
       num_nonnulls(vinculo_id, edicion_id) = 0
-      AND origin_kind = 'user_added'
+      AND origen = 'persona'
       AND NULLIF(btrim(instructions), '') IS NOT NULL
     )
   ),
   -- LA CASILLA (3) DE LA MATRIZ SIGUE CERRADA POR ESTE LADO. Lo que nace de un lanzamiento es una
   -- obligacion institucional y lleva la plantilla de la institucion, o sea su vinculo. Sin esto la
-  -- casilla prohibida se alcanzaria sin tocar `vinculos`, y ademas un `process_defined` sin vinculo
+  -- casilla prohibida se alcanzaria sin tocar `vinculos`, y ademas un `lanzamiento` sin vinculo
   -- dejaria en NULL `process_definition_template_key` y se saldria de `uq_task_items_defined_target`.
-  CONSTRAINT ck_task_items_plantilla_personal_solo_en_encargo CHECK (edicion_id IS NULL OR origin_kind = 'user_added'),
+  CONSTRAINT ck_task_items_plantilla_personal_solo_en_encargo CHECK (edicion_id IS NULL OR origen = 'persona'),
   CONSTRAINT fk_task_items_created_by FOREIGN KEY (created_by_person_id) REFERENCES persons(id),
   CONSTRAINT ck_task_items_no_viene_de_si_mismo CHECK (id IS DISTINCT FROM source_task_item_id),
   CONSTRAINT fk_task_items_source FOREIGN KEY (source_task_item_id) REFERENCES task_items(id),
@@ -3913,7 +3913,7 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_task_items_defined_target ON task_items (task_id, process_definition_template_key, responsible_position_key);
 CREATE INDEX IF NOT EXISTS idx_task_items_task ON task_items (task_id, sort_order);
-CREATE INDEX IF NOT EXISTS idx_task_items_origin ON task_items (origin_kind);
+CREATE INDEX IF NOT EXISTS idx_task_items_origen ON task_items (origen);
 CREATE INDEX IF NOT EXISTS idx_task_items_definition_template ON task_items (vinculo_id);
 -- Lo lee el disparador que impide que una plantilla personal en uso cambie de proceso o deje de
 -- ser personal: busca los entregables que apuntan a sus ediciones.
@@ -4274,7 +4274,7 @@ CREATE TABLE IF NOT EXISTS firmas.signature_statuses (
 -- Se unifico en CHECK, y no por gusto: es la decision que este repositorio ya habia tomado y
 -- escrito en `DocumentoIdentidadService` --«con el vocabulario cerrado en un CHECK, validar es
 -- comparar contra tres cadenas: sin red, sin base y sin poder equivocarse de catalogo»--, y es lo
--- que ya hacen `emision`, `recorrido`, `lifecycle_state`, `template_scope`, `resolver_type` y
+-- que ya hacen `emision`, `recorrido`, `lifecycle_state`, `propiedad`, `resolver_type` y
 -- `unit_scope_type`. Cada lectura del estado de una firma costaba una CONSULTA al catalogo.
 --
 -- ⚠️ NO CONFUNDIR CON `signature_statuses`, que sigue viva arriba y NO se toca: esa es el estado del
@@ -5979,16 +5979,16 @@ FOR EACH ROW EXECUTE FUNCTION trg_vinculo_formato_un_proceso_fn();
 -- La regla, con las palabras del dueño sobre esa combinacion: «esto no debe ser permitido». Y lo que
 -- se prohibe es exactamente una de las cuatro casillas de la matriz de los dos ejes:
 --
---                         | formatos.template_scope
---   task_items.origin_kind|  official                     | ad_hoc
+--                         | formatos.propiedad
+--   task_items.origen|  institucional                     | personal
 --   ----------------------+-------------------------------+---------------------------------
---   process_defined       |  (1) la institucion obliga    |  (3) PROHIBIDA por este disparador
+--   lanzamiento       |  (1) la institucion obliga    |  (3) PROHIBIDA por este disparador
 --                         |      con su formato           |
---   user_added            |  (2) alguien encarga con el   |  (4) alguien encarga con el suyo
+--   persona            |  (2) alguien encarga con el   |  (4) alguien encarga con el suyo
 --                         |      formato de la institucion|      (la abre P14)
 --
 -- POR QUE IMPORTA, y no es teorico: la casilla (3) era ALCANZABLE y no la validaba nadie. Provocado
--- el 2026-10-11 en una transaccion revertida —un `formatos` con `template_scope='ad_hoc'`,
+-- el 2026-10-11 en una transaccion revertida —un `formatos` con `propiedad='personal'`,
 -- su edicion, y un vinculo de esa edicion a una configuracion institucional— y paso sin un solo
 -- error: ni CHECK, ni disparador, ni guardia de JavaScript. `trg_vinculo_formato_un_proceso` comprueba la LINEA,
 -- no de quien es el formato, asi que son dos garantias independientes sobre la misma tabla.
@@ -5998,24 +5998,23 @@ FOR EACH ROW EXECUTE FUNCTION trg_vinculo_formato_un_proceso_fn();
 -- obligacion institucional se queda sin papel.
 --
 -- SON DOS DISPARADORES Y HACEN FALTA LOS DOS, porque la prohibicion tiene dos lados y uno solo se
--- rodea trivialmente: crear el formato como `official`, vincularlo, y DESPUES hacerle un
--- `UPDATE ... SET template_scope = 'ad_hoc'`. Esa escritura no toca `vinculos`, asi que el primer
+-- rodea trivialmente: crear el formato como `institucional`, vincularlo, y DESPUES hacerle un
+-- `UPDATE ... SET propiedad = 'personal'`. Esa escritura no toca `vinculos`, asi que el primer
 -- disparador no la ve. El segundo cierra ese camino.
 --
 -- POR QUE UN DISPARADOR Y NO UN CHECK. La regla cruza dos tablas: el vinculo apunta a una EDICION y
--- la propiedad vive en su CATALOGO. Un CHECK solo ve su propia fila. Y copiar `template_scope` a
+-- la propiedad vive en su CATALOGO. Un CHECK solo ve su propia fila. Y copiar `propiedad` a
 -- `ediciones` para poder exigirlo con una clave ajena compuesta es justo la duplicacion que el frente
 -- 23 quito (`owner_process_id`) y que este frente esta quitando (`variation_key`): la copia obliga a
 -- un guardia que compruebe que coincide, y el guardia acaba siendo su unico lector.
 --
 -- HOY NO RECHAZA NI UNA FILA, y es a proposito: medido el 2026-10-11, no existe ni un formato
--- `ad_hoc` en el sistema —ningun camino lo crea— y cero vinculos apuntan a uno. Entra sin migrar
+-- `personal` en el sistema —ningun camino lo crea— y cero vinculos apuntan a uno. Entra sin migrar
 -- nada. Lo que cambia es que el dia que P14 abra la casilla (4), la (3) ya estara cerrada.
 --
--- ⚠️ CUANDO P15 RENOMBRE los cuatro valores (`template_scope`->`propiedad`, con
--- `institucional`|`personal`), estos dos disparadores y sus mensajes se renombran con ellos. El
--- nombre dice `oficial` porque hoy el valor es `official`.
-CREATE OR REPLACE FUNCTION public.trg_vinculo_solo_formato_oficial_fn() RETURNS trigger
+-- Los dos disparadores dicen `institucional` desde que `template_scope` paso a ser `propiedad`
+-- (`institucional`|`personal`, D-20, F38.P1.T2): se renombraron con el valor.
+CREATE OR REPLACE FUNCTION public.trg_vinculo_solo_formato_institucional_fn() RETURNS trigger
   -- Un disparador no puede depender del search_path de quien lo dispara.
   SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
 AS $$
@@ -6030,7 +6029,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  SELECT d.code, d.template_scope
+  SELECT d.code, d.propiedad
     INTO formato_code, formato_scope
     FROM ediciones ta
     INNER JOIN formatos d ON d.id = ta.formato_id
@@ -6038,21 +6037,21 @@ BEGIN
 
   -- Si la edicion no existe, `formato_scope` sale NULL y la clave ajena rechaza la fila despues.
   -- Este disparador no es el sitio donde se comprueba que la edicion exista.
-  IF formato_scope IS NOT NULL AND formato_scope <> 'official' THEN
-    RAISE EXCEPTION 'El formato "%" es personal y no puede estar detrás de una obligación institucional. Un vínculo solo admite formatos oficiales.', formato_code;
+  IF formato_scope IS NOT NULL AND formato_scope <> 'institucional' THEN
+    RAISE EXCEPTION 'El formato "%" es personal y no puede estar detrás de una obligación institucional. Un vínculo solo admite formatos institucionales.', formato_code;
   END IF;
 
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE TRIGGER trg_vinculo_solo_formato_oficial
+CREATE OR REPLACE TRIGGER trg_vinculo_solo_formato_institucional
 BEFORE INSERT OR UPDATE ON vinculos
-FOR EACH ROW EXECUTE FUNCTION trg_vinculo_solo_formato_oficial_fn();
+FOR EACH ROW EXECUTE FUNCTION trg_vinculo_solo_formato_institucional_fn();
 
 -- El otro lado: un formato que YA esta vinculado no puede volverse personal. Sin esto, la
 -- prohibicion de arriba se rodea en dos pasos.
-CREATE OR REPLACE FUNCTION public.trg_formato_vinculado_sigue_oficial_fn() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.trg_formato_vinculado_sigue_institucional_fn() RETURNS trigger
   -- Un disparador no puede depender del search_path de quien lo dispara.
   SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
 AS $$
@@ -6061,7 +6060,7 @@ DECLARE
 BEGIN
   -- Solo se vigila el cambio que quita la condicion de oficial. Volverse oficial no rompe nada, y
   -- un UPDATE que no toca la columna tampoco.
-  IF NEW.template_scope IS NOT DISTINCT FROM OLD.template_scope OR NEW.template_scope = 'official' THEN
+  IF NEW.propiedad IS NOT DISTINCT FROM OLD.propiedad OR NEW.propiedad = 'institucional' THEN
     RETURN NEW;
   END IF;
 
@@ -6079,9 +6078,9 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE TRIGGER trg_formato_vinculado_sigue_oficial
+CREATE OR REPLACE TRIGGER trg_formato_vinculado_sigue_institucional
 BEFORE UPDATE ON formatos
-FOR EACH ROW EXECUTE FUNCTION trg_formato_vinculado_sigue_oficial_fn();
+FOR EACH ROW EXECUTE FUNCTION trg_formato_vinculado_sigue_institucional_fn();
 
 -- 14) UN ENTREGABLE SOLO LLEGA DIRECTO A UNA PLANTILLA PERSONAL, Y DE SU MISMO PROCESO
 --     (frente 25, D-40 — 2026-12-04). Va aqui, junto a la regla 7, porque es su otra mitad.
@@ -6090,7 +6089,7 @@ FOR EACH ROW EXECUTE FUNCTION trg_formato_vinculado_sigue_oficial_fn();
 -- cosas tienen que ser ciertas de la edicion a la que apunta, y ninguna cabe en un CHECK porque
 -- cruzan tablas:
 --
---   a) su plantilla es PERSONAL (`ad_hoc`). Una institucional se usa por su vinculo: si se pudiera
+--   a) su plantilla es PERSONAL (`personal`). Una institucional se usa por su vinculo: si se pudiera
 --      apuntar directo, el entregable se saltaria la emision, el recorrido y la regla «un formato no
 --      cruza de proceso», que viven en el vinculo.
 --   b) el PROCESO de esa plantilla es el de la tarea. La plantilla personal pertenece a un proceso
@@ -6124,7 +6123,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  SELECT d.code, d.template_scope, d.owner_process_id
+  SELECT d.code, d.propiedad, d.owner_process_id
     INTO plantilla_code, plantilla_scope, plantilla_process_id
     FROM ediciones ed
     INNER JOIN formatos d ON d.id = ed.formato_id
@@ -6135,7 +6134,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF plantilla_scope <> 'ad_hoc' THEN
+  IF plantilla_scope <> 'personal' THEN
     RAISE EXCEPTION 'La plantilla "%" es institucional: un entregable la usa por su vínculo, no directamente.', plantilla_code;
   END IF;
 
@@ -6182,9 +6181,9 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE OR REPLACE TRIGGER trg_plantilla_personal_en_uso
-BEFORE UPDATE OF template_scope, owner_process_id ON formatos
+BEFORE UPDATE OF propiedad, owner_process_id ON formatos
 FOR EACH ROW
-WHEN (OLD.template_scope IS DISTINCT FROM NEW.template_scope
+WHEN (OLD.propiedad IS DISTINCT FROM NEW.propiedad
       OR OLD.owner_process_id IS DISTINCT FROM NEW.owner_process_id)
 EXECUTE FUNCTION trg_plantilla_personal_en_uso_fn();
 

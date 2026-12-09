@@ -85,8 +85,8 @@ const ensurePlantilla = async (connection, { code, nombre, descripcion }) => {
   let formato = await fetchOne(connection, "SELECT id FROM formatos WHERE code = ? LIMIT 1", [code]);
   if (!formato) {
     const [r] = await connection.query(
-      `INSERT INTO formatos (code, display_name, description, template_scope, owner_person_id)
-       VALUES (?, ?, ?, 'official', NULL)`,
+      `INSERT INTO formatos (code, display_name, description, propiedad, owner_person_id)
+       VALUES (?, ?, ?, 'institucional', NULL)`,
       [code, nombre, descripcion]
     );
     formato = { id: r.insertId };

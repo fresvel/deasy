@@ -375,10 +375,10 @@ const insertarEntregable = async (connection, {
 }) => {
   const [itemResult] = await connection.query(
     `INSERT INTO task_items (
-       task_id, vinculo_id, edicion_id, origin_kind, title, instructions,
+       task_id, vinculo_id, edicion_id, origen, title, instructions,
        sort_order, created_by_person_id, source_task_item_id, target_unit_id,
        responsible_position_id, assigned_person_id, start_date, end_date
-     ) VALUES (?, ?, ?, 'user_added', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     ) VALUES (?, ?, ?, 'persona', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       taskId,
       papel.vinculoId,

@@ -48,7 +48,7 @@ class AdminPresentationService {
    *
    * Hasta el 2026-08-20 esto era una cadena de cuatro `if` y conocia **4 de los 20 campos de
    * clasificacion** que declara `sqlTables.js`: los otros 16 salian en `snake_case` INGLES en
-   * la tabla de admin (`auto_one`, `task_assignee`, `process_defined`, `at_least`…).
+   * la tabla de admin (`auto_one`, `task_assignee`, `lanzamiento`, `at_least`…).
    * No se noto mientras eran texto plano; al pasar a pastilla se ve, que es justo lo que una
    * pastilla hace bien.
    *
@@ -86,8 +86,8 @@ class AdminPresentationService {
       unit_head: "Jefatura de la unidad"
     },
     run_mode: { automatic: "Automática", manual: "Manual" },
-    origin_kind: { process_defined: "Definido por el proceso", user_added: "Añadido por el usuario" },
-    template_scope: { official: "Oficial", ad_hoc: "Ad hoc" },
+    origen: { lanzamiento: "Creado al lanzar", persona: "Añadido por una persona" },
+    propiedad: { institucional: "Institucional", personal: "Personal" },
     emision: { unica: "Única", multiple: "Múltiple" },
     recorrido: { fijo: "Fijo", libre: "Libre" },
     source: { manual: "Manual", derived: "Derivado" },

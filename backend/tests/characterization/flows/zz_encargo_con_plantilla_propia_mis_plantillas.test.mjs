@@ -62,7 +62,7 @@ const encargoConPropia = (edicionId, titulo) => ({
 
 const filaDe = async (edicionId) => {
   const [fila] = await query(
-    `SELECT cd.code, cd.display_name, cd.template_scope, cd.owner_person_id, cd.owner_process_id,
+    `SELECT cd.code, cd.display_name, cd.propiedad, cd.owner_person_id, cd.owner_process_id,
             ed.lifecycle_state, ed.base_object_prefix
        FROM ediciones ed
        INNER JOIN formatos cd ON cd.id = ed.formato_id
@@ -84,18 +84,18 @@ const limpiar = async () => {
     `SELECT ed.base_object_prefix
        FROM ediciones ed
        INNER JOIN formatos cd ON cd.id = ed.formato_id
-      WHERE cd.template_scope = 'ad_hoc' AND (cd.code LIKE $1 OR cd.code = $2)`,
+      WHERE cd.propiedad = 'personal' AND (cd.code LIKE $1 OR cd.code = $2)`,
     [CODIGOS, CODIGO_AJENA]
   );
   await query(
     `DELETE FROM ediciones
       WHERE formato_id IN (
-        SELECT id FROM formatos WHERE template_scope = 'ad_hoc' AND (code LIKE $1 OR code = $2)
+        SELECT id FROM formatos WHERE propiedad = 'personal' AND (code LIKE $1 OR code = $2)
       )`,
     [CODIGOS, CODIGO_AJENA]
   );
   await query(
-    "DELETE FROM formatos WHERE template_scope = 'ad_hoc' AND (code LIKE $1 OR code = $2)",
+    "DELETE FROM formatos WHERE propiedad = 'personal' AND (code LIKE $1 OR code = $2)",
     [CODIGOS, CODIGO_AJENA]
   );
   for (const { base_object_prefix: prefijo } of prefijos) {
@@ -126,8 +126,8 @@ before(async () => {
   // La de OTRA persona, a mano por el mismo motivo que en el flow hermano: el gestor de la fixture
   // no tiene puesto desde el que encargar.
   const [ajena] = await query(
-    `INSERT INTO formatos (code, display_name, template_scope, owner_person_id, owner_process_id)
-     VALUES ($1, 'Plantilla del gestor', 'ad_hoc', $2, $3)
+    `INSERT INTO formatos (code, display_name, propiedad, owner_person_id, owner_process_id)
+     VALUES ($1, 'Plantilla del gestor', 'personal', $2, $3)
      RETURNING id`,
     [CODIGO_AJENA, GESTOR, PROCESS_ID]
   );
@@ -210,7 +210,7 @@ test("una plantilla institucional no se toca por aquí aunque se sepa su edició
   const [oficial] = await query(
     `SELECT ed.id FROM ediciones ed
       INNER JOIN formatos cd ON cd.id = ed.formato_id
-      WHERE cd.template_scope = 'official' ORDER BY ed.id LIMIT 1`
+      WHERE cd.propiedad = 'institucional' ORDER BY ed.id LIMIT 1`
   );
   assert.ok(oficial, "la fixture no trae ninguna plantilla institucional");
   const res = await post(`/users/${USUARIO}/plantillas-personales/${oficial.id}/retirar`, {

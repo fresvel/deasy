@@ -33,7 +33,7 @@ export function useAdminDraftArtifactFlow({
       display_name: "",
       description: "",
       process_definition_id: "",
-      template_scope: "official",
+      propiedad: "institucional",
       fill_workflow: { required: true, steps: [] },
       signature_workflow: { required: true, steps: [] }
     };
@@ -85,7 +85,7 @@ export function useAdminDraftArtifactFlow({
         // Ciclo de vida de la versión (draft/published/retired): gobierna edición y acciones del strip.
         lifecycle_state: row.lifecycle_state ? String(row.lifecycle_state) : "published",
         // El tipo no se cambia al editar: define el almacenamiento y las opciones de autoría. Se muestra como tag.
-        template_scope: row.template_scope === "ad_hoc" ? "ad_hoc" : "official",
+        propiedad: row.propiedad === "personal" ? "personal" : "institucional",
         ...(recorrido ? { recorrido: String(recorrido) } : {}),
       };
       draftArtifactExistingFiles.value = {
@@ -112,7 +112,7 @@ export function useAdminDraftArtifactFlow({
         display_name: cloneFrom.display_name ? `${cloneFrom.display_name} (copia)` : "",
         description: cloneFrom.description ? String(cloneFrom.description) : "",
         process_definition_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
-        template_scope: "official",
+        propiedad: "institucional",
         fill_workflow: { required: true, steps: [] },
         signature_workflow: { required: true, steps: [] }
       };
@@ -133,8 +133,8 @@ export function useAdminDraftArtifactFlow({
         // Preselecciona la configuración de origen cuando la plantilla se crea desde la edición de una config
         // (el modo embebido del picker no dispara shown.bs.modal, así que se fija aquí al construir el form).
         process_definition_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
-        // En admin solo se CREAN plantillas oficiales (de proceso). Las ad_hoc nacen en runtime del usuario.
-        template_scope: "official",
+        // En admin solo se CREAN plantillas oficiales (de proceso). Las personal nacen en runtime del usuario.
+        propiedad: "institucional",
         fill_workflow: { required: true, steps: [] },
         signature_workflow: { required: true, steps: [] }
       };
@@ -179,7 +179,7 @@ export function useAdminDraftArtifactFlow({
       const form = new FormData();
       form.append("display_name", draftArtifactForm.value.display_name || "");
       form.append("description", draftArtifactForm.value.description || "");
-      form.append("template_scope", draftArtifactForm.value.template_scope || "official");
+      form.append("propiedad", draftArtifactForm.value.propiedad || "institucional");
       // La receta viaja SIEMPRE y entera (F36.P8.T11): un lado sin pasos viaja vacío, y con recorrido
       // libre viajan vacíos los dos (D-54). Qué viaja lo decide `recetaQueViaja`, al crear y al editar.
       const receta = recetaQueViaja(draftArtifactForm.value);

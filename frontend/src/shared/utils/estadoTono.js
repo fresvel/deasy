@@ -177,11 +177,11 @@ export const tonoOrigen = (valor) => ORIGEN[valor] ?? TONOS.NEUTRAL;
 
 /* ── ÁMBITO DE UNA PLANTILLA (`AdminDraftArtifactModal`) ────────────────────────────────
  *
- * `ad_hoc` era ámbar, que pasaría a decir «retirado». Va a INFO: no es un aviso, es una
+ * `personal` era ámbar, que pasaría a decir «retirado». Va a INFO: no es un aviso, es una
  * clasificación. */
 const AMBITO = Object.freeze({
-  official: TONOS.PRIMARY,
-  ad_hoc: TONOS.INFO
+  institucional: TONOS.PRIMARY,
+  personal: TONOS.INFO
 });
 
 export const tonoAmbito = (valor) => AMBITO[valor] ?? TONOS.NEUTRAL;
@@ -635,16 +635,16 @@ export const tonoDeBooleano = (tabla, columna, valor) =>
  *     emision— **todos toman NEUTRAL**, y lo que aporta la pastilla es AGRUPACION, no color.
  *   · Cuando uno lo pone el SISTEMA y otro lo pone una PERSONA, el del sistema toma PRIMARY y
  *     el de la persona INFO. No es una escala de valor: es procedencia, y es exactamente la
- *     distincion que `tonoAmbito` (official/ad_hoc) y `tonoOrigen` ya hacian.
+ *     distincion que `tonoAmbito` (institucional/personal) y `tonoOrigen` ya hacian.
  *
  * `null` significa «vocabulario par»: todos sus valores a NEUTRAL. */
 const PROCEDENCIA_SISTEMA = Object.freeze({ automatic: TONOS.PRIMARY, manual: TONOS.INFO });
 
 const CLASIFICACION = Object.freeze({
   "process_runs.run_mode": PROCEDENCIA_SISTEMA,
-  "task_items.origin_kind": { process_defined: TONOS.PRIMARY, user_added: TONOS.INFO },
+  "task_items.origen": { lanzamiento: TONOS.PRIMARY, persona: TONOS.INFO },
   "role_assignments.source": { derived: TONOS.PRIMARY, manual: TONOS.INFO },
-  "ediciones.template_scope": { official: TONOS.PRIMARY, ad_hoc: TONOS.INFO },
+  "ediciones.propiedad": { institucional: TONOS.PRIMARY, personal: TONOS.INFO },
   /* Las dos entradas de `selection_mode` se fueron con la columna (§10 del plan): `auto_one` era
      «el id mas bajo» y `manual` no lo creaba ninguna pantalla, asi que quedaba un solo valor. */
 

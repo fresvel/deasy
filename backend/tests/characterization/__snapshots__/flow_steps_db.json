@@ -121,7 +121,7 @@
   "plantilla_firma": [],
   "runtime_anclas": [
     {
-      "origin_kind": "user_added",
+      "origen": "persona",
       "task_item_id": "<normalized>",
       "title": "Informe de evento (characterization seed)"
     }

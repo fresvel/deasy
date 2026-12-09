@@ -529,7 +529,7 @@ test("un segmento con punto pero sin extensión al final NO cuenta", () => {
 // (`ck_formatos_personal_con_dueno_y_proceso`). Hasta ese dia el cliente de /admin
 // mandaba como dueño a quien la creaba y estos dos escritores lo guardaban.
 
-// `_resolveDraftOwner` se retiro el 2026-12-04 (F25.P3.T10) con la rama `ad_hoc` de este guardado:
+// `_resolveDraftOwner` se retiro el 2026-12-04 (F25.P3.T10) con la rama `personal` de este guardado:
 // una plantilla personal nace al encargar un trabajo (`plantillaPersonal.js`), no en este editor.
 
 test("el guardado de borradores rechaza una plantilla personal antes de consultar nada", async () => {
@@ -540,7 +540,7 @@ test("el guardado de borradores rechaza una plantilla personal antes de consulta
   );
 
   await assert.rejects(
-    service.saveTemplateArtifactDraft(null, { display_name: "Mio", template_scope: "ad_hoc", process_definition_id: 1 }, {}),
+    service.saveTemplateArtifactDraft(null, { display_name: "Mio", propiedad: "personal", process_definition_id: 1 }, {}),
     /Una plantilla personal no se crea ni se edita aquí: nace al encargar un trabajo/
   );
   assert.deepEqual(consultas, [], "se rechaza en la entrada: ni base ni almacen");
@@ -552,7 +552,7 @@ test("la copia para una configuracion nace institucional y sin dueño", async ()
     query: async (sql, params) => {
       const texto = String(sql).replace(/\s+/g, " ").trim();
       if (/FROM ediciones ta LEFT JOIN formatos/i.test(texto)) {
-        return [[{ id: 3, template_code: "informe", display_name: "Informe", description: null, template_scope: "official" }]];
+        return [[{ id: 3, template_code: "informe", display_name: "Informe", description: null, propiedad: "institucional" }]];
       }
       if (/^INSERT INTO formatos/i.test(texto)) {
         inserts.push({ texto, params });
@@ -570,7 +570,7 @@ test("la copia para una configuracion nace institucional y sin dueño", async ()
 
   assert.equal(inserts.length, 1);
   assert.doesNotMatch(inserts[0].texto, /owner_person_id|owner_process_id/);
-  assert.match(inserts[0].texto, /VALUES \(\?, \?, \?, 'official'\)/);
+  assert.match(inserts[0].texto, /VALUES \(\?, \?, \?, 'institucional'\)/);
   assert.deepEqual(inserts[0].params, ["informe__titulacion", "Informe", null]);
 });
 
@@ -581,7 +581,7 @@ test("una plantilla personal no se copia a una configuracion", async () => {
       const texto = String(sql).replace(/\s+/g, " ").trim();
       sentencias.push(texto);
       if (/FROM ediciones ta LEFT JOIN formatos/i.test(texto)) {
-        return [[{ id: 3, template_code: "mio", display_name: "Mio", template_scope: "ad_hoc" }]];
+        return [[{ id: 3, template_code: "mio", display_name: "Mio", propiedad: "personal" }]];
       }
       return [[]];
     },

@@ -26,7 +26,7 @@ export const leerPlantillasPersonalesDe = async (connection, { ownerPersonId }) 
      FROM formatos cd
      INNER JOIN ediciones ed ON ed.formato_id = cd.id
      INNER JOIN processes pr ON pr.id = cd.owner_process_id
-     WHERE cd.template_scope = 'ad_hoc'
+     WHERE cd.propiedad = 'personal'
        AND cd.owner_person_id = ?
      ORDER BY (ed.lifecycle_state = 'published') DESC, cd.created_at DESC, ed.id DESC`,
     [ownerPersonId]

@@ -155,7 +155,7 @@
       "edicion_id",
       "end_date",
       "id",
-      "origin_kind",
+      "origen",
       "origin_unit_id",
       "responsible_position_id",
       "sort_order",

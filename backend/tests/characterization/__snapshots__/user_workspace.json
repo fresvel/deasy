@@ -983,7 +983,7 @@
               "id": "<normalized>",
               "instructions": "Tarea ad-hoc determinista para golden-master.",
               "lado": "enviado",
-              "origin_kind": "user_added",
+              "origen": "persona",
               "origin_unit_id": "<normalized>",
               "participation": {
                 "has_past_fill": false,

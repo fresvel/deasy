@@ -183,7 +183,7 @@
 <text text-anchor="start" x="439.93" y="-1078.44" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">varchar(255)</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="158.27,-997.24 158.27,-1057.24 632.27,-1057.24 632.27,-997.24 158.27,-997.24"/>
 <polygon fill="none" stroke="#29235c" points="158.27,-997.24 158.27,-1057.24 632.27,-1057.24 632.27,-997.24 158.27,-997.24"/>
-<text text-anchor="start" x="169.27" y="-1017.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">template_scope &#160;&#160;&#160;</text>
+<text text-anchor="start" x="169.27" y="-1017.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">propiedad &#160;&#160;&#160;</text>
 <text text-anchor="start" x="530.61" y="-1018.44" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">text</text>
 <text text-anchor="start" x="582.18" y="-1018.44" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
 <text text-anchor="start" x="591.07" y="-1018.44" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>

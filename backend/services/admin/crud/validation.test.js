@@ -251,7 +251,7 @@ test("process_target_rules ya no esta en las reglas de validacion", () => {
 // --- task_items: el entregable NO depende del origen -------------------------
 //
 // Esta prueba decia lo contrario hasta el 2026-10-04 («solo si el item nace del proceso») y fijaba
-// `origin_kind: "ad_hoc"` como la excusa para no traer el vinculo. Era la misma creencia falsa que
+// `origen: "personal"` como la excusa para no traer el vinculo. Era la misma creencia falsa que
 // el frente 23 midio: las tareas ad-hoc cuelgan del Proceso por defecto y SI traen vinculo. Hoy la
 // columna es NOT NULL para todas las filas, asi que el requisito no tiene condicion.
 
@@ -261,10 +261,10 @@ test("validateTableRules exige el vinculo venga el item de donde venga", () => {
     () => validateTableRules("task_items", { ...base }),
     "entregable definido por proceso",
   );
-  // Y `origin_kind` ya no lo libera: un entregable anadido por el usuario tambien cuelga de un
+  // Y `origen` ya no lo libera: un entregable anadido por el usuario tambien cuelga de un
   // vinculo, el de la configuracion activa del proceso por defecto.
   throwsWith(
-    () => validateTableRules("task_items", { ...base, origin_kind: "ad_hoc" }),
+    () => validateTableRules("task_items", { ...base, origen: "personal" }),
     "entregable definido por proceso",
   );
   assert.doesNotThrow(
@@ -377,7 +377,7 @@ test("task_items pide la tarea, luego el vinculo, y solo despues mira las fechas
     () =>
       validateTableRules("task_items", {
         task_id: 1,
-        origin_kind: "ad_hoc",
+        origen: "personal",
         start_date: "2026-06-01",
         end_date: "2026-01-01",
       }),
@@ -387,7 +387,7 @@ test("task_items pide la tarea, luego el vinculo, y solo despues mira las fechas
     () =>
       validateTableRules("task_items", {
         task_id: 1,
-        origin_kind: "ad_hoc",
+        origen: "personal",
         vinculo_id: 3,
         start_date: "2026-06-01",
         end_date: "2026-01-01",

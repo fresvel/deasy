@@ -236,7 +236,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `code` | varchar(180) | sí | — | — |
 | `display_name` | varchar(180) | sí | — | — |
 | `description` | varchar(255) | no | — | — |
-| `template_scope` | text | sí | — | `official` · `ad_hoc` |
+| `propiedad` | text | sí | — | `institucional` · `personal` |
 | `owner_person_id` | int | no | `persons.id` · impide borrar | — |
 | `owner_process_id` | int | no | `processes.id` · impide borrar | — |
 | `created_at` | timestamp | sí | — | — |
@@ -321,8 +321,8 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `id` | int | sí | — | — |
 | `task_id` | int | sí | `tasks.id` · impide borrar | — |
 | `vinculo_id` | int | no | `vinculos.id` · impide borrar | — |
-| `edicion_id` | int | no | `ediciones.id` · impide borrar | `user_added` |
-| `origin_kind` | text | sí | — | `process_defined` · `user_added` |
+| `edicion_id` | int | no | `ediciones.id` · impide borrar | `persona` |
+| `origen` | text | sí | — | `lanzamiento` · `persona` |
 | `title` | varchar(180) | no | — | — |
 | `instructions` | text | no | — | — |
 | `sort_order` | int | sí | — | — |

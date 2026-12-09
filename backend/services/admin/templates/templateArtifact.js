@@ -54,7 +54,7 @@ export default class TemplateArtifactService {
          d.code AS template_code,
          d.display_name,
          ta.version,
-         d.template_scope
+         d.propiedad
        FROM ediciones ta
        LEFT JOIN formatos d ON d.id = ta.formato_id
        WHERE ta.id = ?
@@ -73,7 +73,7 @@ export default class TemplateArtifactService {
     if (!code) return [];
     const [rows] = await this.pool.query(
       `SELECT ta.id, d.code AS template_code, d.display_name, ta.version, ta.lifecycle_state,
-              ta.parent_version_id, d.template_scope, ta.created_at
+              ta.parent_version_id, d.propiedad, ta.created_at
          FROM ediciones ta
          INNER JOIN formatos d ON d.id = ta.formato_id
         WHERE d.code = ?
@@ -412,7 +412,7 @@ export default class TemplateArtifactService {
       template_code: templateCode,
       version: nextVersion,
       base_object_prefix: newPrefix,
-      template_scope: artifact.template_scope || "official",
+      propiedad: artifact.propiedad || "institucional",
       lifecycle_state: "draft",
       parent_version_id: Number(artifactId),
       __notice: `Nueva versión ${nextVersion} creada (en borrador). Publícala cuando esté lista.`,

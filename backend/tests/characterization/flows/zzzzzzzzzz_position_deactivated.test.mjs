@@ -72,10 +72,10 @@ test("desactivar un puesto deja huérfanos SÓLO los entregables que aún no lle
   await query(
     // Sin `edicion_id`: retirada el 2026-10-04 (frente 23, F2.1). El vinculo la dice.
     `INSERT INTO task_items
-       (task_id, vinculo_id, origin_kind, title,
+       (task_id, vinculo_id, origen, title,
         sort_order, created_by_person_id, responsible_position_id, assigned_person_id,
         document_status, start_date, end_date)
-     SELECT $1, $2, 'user_added', 'zz char puesto desactivado (en firma)', 90, 24, $3, 3,
+     SELECT $1, $2, 'persona', 'zz char puesto desactivado (en firma)', 90, 24, $3, 3,
             'Pendiente de firma', $4, $5`,
     [origen[0].task_id, origen[0].vinculo_id,
      PUESTO, origen[0].start_date, origen[0].end_date],

@@ -438,7 +438,7 @@ export default class TemplateLifecycleService {
     const srcId = Number(sourceArtifactId);
     const defId = Number(definitionId);
     const [srcRows] = await this.pool.query(
-      `SELECT ta.*, d.code AS template_code, d.display_name, d.description, d.template_scope
+      `SELECT ta.*, d.code AS template_code, d.display_name, d.description, d.propiedad
          FROM ediciones ta LEFT JOIN formatos d ON d.id = ta.formato_id
         WHERE ta.id = ? LIMIT 1`,
       [srcId]
@@ -447,9 +447,9 @@ export default class TemplateLifecycleService {
     if (!src) throw new Error("La versión de origen no existe.");
     // La copia nace para colgar de una configuracion, o sea institucional: sin dueño ni proceso
     // propio (D-40). Una plantilla personal no puede estar detras de un vinculo
-    // (`trg_vinculo_solo_formato_oficial`), y pasarla a institucional es otra decision; se dice
+    // (`trg_vinculo_solo_formato_institucional`), y pasarla a institucional es otra decision; se dice
     // aqui, antes de copiar nada al almacen, en vez de dejar que lo rechace la base a medias.
-    if (String(src.template_scope || "official") !== "official") {
+    if (String(src.propiedad || "institucional") !== "institucional") {
       throw new Error("Una plantilla personal no se puede llevar a una configuración.");
     }
     // EL PROCESO SALE DE LA LINEA (frente 25, P22): la configuracion llevaba su copia.
@@ -477,8 +477,8 @@ export default class TemplateLifecycleService {
     // (frente 23, F1.2 — 2026-10-04): lo dice el vínculo que esta misma operación re-apunta.
     const [delivIns] = await this.pool.query(
       `INSERT INTO formatos
-         (code, display_name, description, template_scope)
-       VALUES (?, ?, ?, 'official')`,
+         (code, display_name, description, propiedad)
+       VALUES (?, ?, ?, 'institucional')`,
       // El nombre del origen salvo que se dé otro: la siembra de desarrollo forkea «Documento libre» para
       // su informe y la tarjeta decía «Documento libre» (F25.P12.T7).
       [code, newDisplayName || src.display_name, src.description]
@@ -785,7 +785,7 @@ export default class TemplateLifecycleService {
     return this.saveTemplateArtifactDraft(artifactId, data, files, actor);
   }
 
-  // AQUI SE RESOLVIA EL DUEÑO DEL BORRADOR (`_resolveDraftOwner`), para la rama `ad_hoc` de este
+  // AQUI SE RESOLVIA EL DUEÑO DEL BORRADOR (`_resolveDraftOwner`), para la rama `personal` de este
   // guardado. Se retiro el 2026-12-04 (F25.P3.T10): una plantilla personal no nace en este editor
   // sino al encargar un trabajo (`plantillaPersonal.js`), con quien encarga como dueño, y este
   // camino solo crea plantillas institucionales, que no son de nadie (D-40).
@@ -796,7 +796,7 @@ export default class TemplateLifecycleService {
   async _validateAuthoredWorkflows({
     fillWorkflow = null,
     signatureWorkflow = null,
-    templateScope = "official",
+    propiedad = "institucional",
     processDefinitionId = null,
     existingArtifactId = null
   } = {}) {
@@ -857,7 +857,7 @@ export default class TemplateLifecycleService {
       referenceIds,
       processScope,
       resolvableCargoIds,
-      templateScope
+      propiedad
     });
     if (workflowErrors.length) {
       const error = new Error(`El flujo definido tiene errores:\n- ${workflowErrors.join("\n- ")}`);
@@ -994,12 +994,12 @@ export default class TemplateLifecycleService {
     if (existingArtifact?.formato_id) {
       await connection.query(
         `UPDATE formatos
-         SET display_name = ?, description = ?, template_scope = ?, owner_person_id = ?
+         SET display_name = ?, description = ?, propiedad = ?, owner_person_id = ?
          WHERE id = ?`,
         [
           identidad.displayName,
           identidad.description,
-          identidad.templateScope,
+          identidad.propiedad,
           identidad.ownerPersonId,
           existingArtifact.formato_id
         ]
@@ -1030,13 +1030,13 @@ export default class TemplateLifecycleService {
     if (!deliverableId) {
       const [delivIns] = await connection.query(
         `INSERT INTO formatos
-           (code, display_name, description, template_scope, owner_person_id)
+           (code, display_name, description, propiedad, owner_person_id)
          VALUES (?, ?, ?, ?, ?)`,
         [
           identidad.templateCode,
           identidad.displayName,
           identidad.description,
-          identidad.templateScope,
+          identidad.propiedad,
           identidad.ownerPersonId
         ]
       );
@@ -1196,7 +1196,7 @@ export default class TemplateLifecycleService {
     // trabajo, ya publicada y con su dueño y su proceso (D-40, F25.P3.T10): aqui no tiene borrador
     // que editar —una edicion publicada la rechaza la guarda de mas abajo— ni configuracion a la
     // que enlazarse.
-    if (String(data.template_scope || "").trim() === "ad_hoc") {
+    if (String(data.propiedad || "").trim() === "personal") {
       throw new Error("Una plantilla personal no se crea ni se edita aquí: nace al encargar un trabajo.");
     }
 
@@ -1283,7 +1283,7 @@ export default class TemplateLifecycleService {
   // ademas dos ficheros junto al contenido: el `schema.json` de campos y un `manifest.json` de
   // archivos protegidos, que nadie leia. Se fueron con la pestaña «Campos» y el editor de codigo.
   async _writeDraftPackage({ draftDir, data, archivos, identidad, existingArtifactId }) {
-    const { templateScope } = identidad;
+    const { propiedad } = identidad;
 
     // Flujos definidos desde el editor web (fill/signatures). Si no llegan, se usa el contrato vacío.
     const fillWorkflow = parseWorkflowPayload(data.fill_workflow);
@@ -1297,7 +1297,7 @@ export default class TemplateLifecycleService {
       ? await this._validateAuthoredWorkflows({
           fillWorkflow,
           signatureWorkflow,
-          templateScope,
+          propiedad,
           processDefinitionId: data.process_definition_id,
           existingArtifactId
         })
@@ -1347,7 +1347,7 @@ export default class TemplateLifecycleService {
     } = await this._resolveDraftRequest(artifactId, data, files);
 
     // Siempre institucional y sin dueño: la entrada ya rechazo lo personal.
-    const templateScope = "official";
+    const propiedad = "institucional";
     const ownerPersonId = null;
     const baseSlug = slugify(displayName) || "artifact";
     // EL CÓDIGO NACE SIN `draft_` (F25.P9.T19, respuesta del dueño del 2026-12-04). Era
@@ -1365,7 +1365,7 @@ export default class TemplateLifecycleService {
     const baseObjectPrefix = String(existingArtifact?.base_object_prefix || defaultBaseObjectPrefix);
     const draftDir = path.join(
       TEMPLATE_DRAFT_STAGING_ROOT,
-      templateScope,
+      propiedad,
       templateCode,
       version
     );
@@ -1389,7 +1389,7 @@ export default class TemplateLifecycleService {
       draftDir,
       data,
       archivos,
-      identidad: { templateScope },
+      identidad: { propiedad },
       existingArtifactId: isEdit ? existingArtifact?.id : null
     });
 
@@ -1412,7 +1412,7 @@ export default class TemplateLifecycleService {
         version, baseObjectPrefix, archivos, generadorId, contentHash
       };
       const identidad = {
-        templateCode, displayName, description, templateScope, ownerPersonId
+        templateCode, displayName, description, propiedad, ownerPersonId
       };
 
       // Todo lo que va a la base, en UNA transacción (ver `_persistDraftToDatabase`).
@@ -1451,7 +1451,7 @@ export default class TemplateLifecycleService {
         display_name: displayName,
         description,
         version: version,
-        template_scope: templateScope,
+        propiedad: propiedad,
         base_object_prefix: baseObjectPrefix,
         archivos: archivos,
         content_hash: contentHash,

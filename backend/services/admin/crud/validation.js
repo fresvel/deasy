@@ -92,7 +92,7 @@ const requires = (...pairs) => (candidate) => {
 // La misma regla que `ck_task_items_vinculo_o_edicion`: sin vínculo y sin plantilla personal sólo
 // vale el encargo sin papel, que es el que añadió una persona y lleva sus instrucciones (D-50).
 const esEncargoSinPapel = (candidate) =>
-  candidate.origin_kind === "user_added" && Boolean(String(candidate.instructions || "").trim());
+  candidate.origen === "persona" && Boolean(String(candidate.instructions || "").trim());
 
 const taskItemTienePlantilla = (candidate) => {
   if (!candidate.vinculo_id && !candidate.edicion_id && !esEncargoSinPapel(candidate)) {
@@ -174,7 +174,7 @@ const lineaScopeConsistent = (candidate) => {
 // el que puede contradecirse.
 
 // `processDefinedNeedsTemplate` VIVIO AQUI hasta el 2026-10-04 (frente 23, F2.1). Exigia el vinculo
-// SOLO cuando `origin_kind = 'process_defined'`, porque se creia que un entregable `user_added`
+// SOLO cuando `origen = 'lanzamiento'`, porque se creia que un entregable `persona`
 // podia no tenerlo. No es asi: las tareas ad-hoc cuelgan del Proceso por defecto y sus dos caminos
 // de alta toman el vinculo de la configuracion activa de ese proceso. Hoy la columna es NOT NULL
 // para todas las filas, asi que la regla es un `requires` sin condicion — y el mensaje se conserva.

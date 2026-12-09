@@ -269,7 +269,7 @@ export const getExistingTaskItemTemplateIds = async (connection, taskId) => {
     `SELECT vinculo_id
      FROM task_items
      WHERE task_id = ?
-       AND origin_kind = 'process_defined'
+       AND origen = 'lanzamiento'
        AND responsible_position_id IS NULL`,
     [taskId]
   );
@@ -286,7 +286,7 @@ export const getExistingTaskItemTargetKeys = async (connection, taskId) => {
        COALESCE(responsible_position_id, 0) AS responsible_position_id
      FROM task_items
      WHERE task_id = ?
-       AND origin_kind = 'process_defined'`,
+       AND origen = 'lanzamiento'`,
     [taskId]
   );
   return new Set(rows.map((row) => [

@@ -74,7 +74,7 @@ lo encargó una persona). Cruzadas dan cuatro casillas:
 |---|---|---|---|
 | ① | institucional | lanzado | el caso de siempre |
 | ② | institucional | encargado | necesaria: una obligación de la institución se puede encargar a mano con su formato |
-| ③ | personal | lanzado | prohibida: un formato personal nunca va detrás de una obligación institucional (`trg_vinculo_solo_formato_oficial` y `trg_formato_vinculado_sigue_oficial`) |
+| ③ | personal | lanzado | prohibida: un formato personal nunca va detrás de una obligación institucional (`trg_vinculo_solo_formato_institucional` y `trg_formato_vinculado_sigue_institucional`) |
 | ④ | personal | encargado | abierta: es la plantilla personal |
 
 **Lo descartado.**
@@ -119,11 +119,10 @@ quedaba con dato, `recipient_policy` (todos los que ocupan el cargo, o sólo la 
 
 ## Lo que queda
 
-**Los nombres (D-20).** Desde el frente 38 (F38.P1.T1) las tablas y columnas llevan su nombre
-nuevo: el catálogo de formatos es `formatos`, los archivos de una edición son `ediciones.archivos`,
-su número es `ediciones.version` y las versiones de un proceso viven en `ediciones_de_proceso`. Las
-claves ajenas a esa tabla (`process_definition_id` y las dos de chat) conservan su nombre mientras
-se decide el suyo. Quedan los valores: `origin_kind` y `template_scope` pasan a
-`origen (lanzamiento, persona)` y `propiedad (institucional, personal)`. El origen dice sólo quién
-creó el entregable: una «nueva entrega» de una obligación de emisión múltiple la crea una persona
-y no es un encargo.
+**Los nombres (D-20).** Desde el frente 38 las tablas y columnas llevan su nombre nuevo: el
+catálogo de formatos es `formatos`, los archivos de una edición son `ediciones.archivos`, su número
+es `ediciones.version` y las versiones de un proceso viven en `ediciones_de_proceso` (F38.P1.T1). Las claves ajenas a esa tabla (`process_definition_id` y
+las dos de chat) conservan su nombre mientras se decide el suyo.
+Los valores también (F38.P1.T2): `formatos.propiedad` es `institucional` o `personal`, y
+`task_items.origen` es `lanzamiento` o `persona`. El origen dice sólo quién creó el entregable: una
+«nueva entrega» de una obligación de emisión múltiple la crea una persona y no es un encargo.

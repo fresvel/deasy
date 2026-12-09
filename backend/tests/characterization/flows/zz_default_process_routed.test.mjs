@@ -197,7 +197,7 @@ async function readEntregable(taskItemId) {
   // se mueva es justo la prueba de que la columna era una copia.
   const [item] = await query(
     `SELECT ti.id, ti.task_id, ti.vinculo_id, pdt.edicion_id,
-            ti.origin_kind, ti.title,
+            ti.origen, ti.title,
             ti.sort_order, ti.created_by_person_id, ti.source_task_item_id, ti.target_unit_id,
             ti.responsible_position_id, ti.assigned_person_id, ti.document_status, ti.origin_unit_id,
             ti.start_date, ti.end_date, ti.user_started_at
@@ -507,10 +507,10 @@ test("free · el entregable resultante: documento, versión y solicitudes de lle
   assert.equal(resultado.task_item.edicion_id, null, "free: ni edición");
   assert.equal(resultado.versions[0].edicion_id, null, "free: y su versión no nace de ninguna plantilla");
   const [fila] = await query(
-    "SELECT origin_kind, instructions FROM task_items WHERE id = $1",
+    "SELECT origen, instructions FROM task_items WHERE id = $1",
     [estado.freeItemId],
   );
-  assert.equal(fila.origin_kind, "user_added", "free: lo creó una persona");
+  assert.equal(fila.origen, "persona", "free: lo creó una persona");
   assert.equal(fila.instructions, FREE_DESCRIPTION, "free: y lo que se pide son sus instrucciones");
   // EL DOCUMENTO YA NO TIENE PROPIETARIO PROPIO, y la historia de esa columna cabe en dos pasos.
   // Primero dejó de ser el destinatario: su cascada empezaba en el «Para:», o sea que respondía del
@@ -637,7 +637,7 @@ test("derived · el flujo de FIRMA conserva los DOS firmantes del paso y su modo
 test("derived · el entregable resultante: documento, versión y solicitudes de llenado", async () => {
   assert.ok(estado.derivedItemId, "depende del paso anterior");
   const resultado = await readEntregable(estado.derivedItemId);
-  assert.equal(resultado.task_item.origin_kind, "user_added", "el entregable es añadido por el usuario");
+  assert.equal(resultado.task_item.origen, "persona", "el entregable es añadido por el usuario");
   assert.equal(Number(resultado.task_item.created_by_person_id), USUARIO, "el creador queda como autor");
   // EL DOCUMENTO YA NO TIENE PROPIETARIO PROPIO, y la historia de esa columna cabe en dos pasos.
   // Primero dejó de ser el destinatario: su cascada empezaba en el «Para:», o sea que respondía del

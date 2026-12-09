@@ -17,7 +17,7 @@ Las cuatro combinaciones valen en un proceso periódico; en uno permanente sólo
 
 Truco de implementación para distinguir los flujos en la base de datos: los flujos *de plantilla* tienen `task_item_id IS NULL`; los flujos creados en tiempo de ejecución tienen `task_item_id != NULL`. Los materializa `materializeRuntimeFlowForTaskItem`.
 
-Las entregas que añade una persona son `task_items` con `origin_kind=’user_added’`. El encargo que sale del detalle de una tarjeta queda además enlazado a ese entregable por `source_task_item_id`.
+Las entregas que añade una persona son `task_items` con `origen=’persona’`. El encargo que sale del detalle de una tarjeta queda además enlazado a ese entregable por `source_task_item_id`.
 
 El **“Proceso por defecto”** (slug `default`, sembrado por el bootstrap) es el proceso permanente, de emisión `multiple` y recorrido `libre`, que aloja los **encargos libres**: lo que una persona pide a otra sin que pertenezca a ningún proceso (por ejemplo, “haz el informe de este evento”). En pantalla no aparece con su nombre: es la bandeja «Encargo» de `/home/bandejas`. El `CLAUDE.md` insiste: **no es “memorandums”**. Su plantilla es un documento libre, sin papel que descargar. El encargo sólo con instrucciones ya no apunta a ella: desde el 2026-12-08 no apunta a ninguna plantilla (D-50), y lo que se pide viaja en `task_items.instructions`, obligatorias cuando el encargo no lleva archivo.
 
@@ -25,7 +25,7 @@ La emisión y el recorrido de un entregable no se leen de `vinculos` directament
 
 :::note[Resolutores de flujo autorables]
 
-`task_assignee` (“Responsable del entregable”), `cargo_in_scope` (“Por cargo”) y `ancestor_unit_head` (“La jefatura de una unidad superior”, N niveles arriba de la unidad del documento) en plantillas *official*; en *ad_hoc*, los dos primeros y `specific_person`. `document_owner`, `position` y `manual_pick` están **retirados**: ya no son una deprecación blanda de la autoría web, sino que **salieron del `CHECK`** de `participantes_declarados.resolver_type`, que hoy solo admite esos cuatro valores.
+`task_assignee` (“Responsable del entregable”), `cargo_in_scope` (“Por cargo”) y `ancestor_unit_head` (“La jefatura de una unidad superior”, N niveles arriba de la unidad del documento) en plantillas *institucional*; en *personal*, los dos primeros y `specific_person`. `document_owner`, `position` y `manual_pick` están **retirados**: ya no son una deprecación blanda de la autoría web, sino que **salieron del `CHECK`** de `participantes_declarados.resolver_type`, que hoy solo admite esos cuatro valores.
 
 Y desde el 2026-10-09 **no hay por dónde colarlos**: sobrevivieron un año en el código porque el lado de la firma guardaba sus firmantes en un JSONB que ningún `CHECK` cubría, y al pasarlos a filas el valor retirado no se puede ni insertar.
 
@@ -39,7 +39,7 @@ El criterio que los mató, y que conviene tener presente al añadir cualquier co
 %% diagrama 09 — plantillas: el generador, el libro (formatos) y sus ediciones
 flowchart TD
     GEN["generadores_de_documento<br/>(quien produce el PDF: un servicio,<br/>destino; nace vacío)"]
-    DEL["formatos — EL LIBRO<br/>code UNIQUE, display_name, description,<br/>template_scope (official / ad_hoc),<br/>owner_person_id y owner_process_id (solo si es personal)"]
+    DEL["formatos — EL LIBRO<br/>code UNIQUE, display_name, description,<br/>propiedad (institucional / personal),<br/>owner_person_id y owner_process_id (solo si es personal)"]
     ART["ediciones — LA EDICION<br/>version, lifecycle_state, base_object_prefix,<br/>archivos, generador_id, content_hash,<br/>parent_version_id (autorreferencial = linaje)"]
 
     DEL -->|"1:N"| ART

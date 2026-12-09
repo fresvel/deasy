@@ -29,7 +29,7 @@ const UN_PROCESO = "(SELECT MIN(id) FROM processes)";
 const FIN = `DO $$ BEGIN RAISE EXCEPTION 'fin_de_prueba'; END $$;`;
 
 const plantilla = ({ id = 9401, scope, dueno = "NULL", proceso = "NULL" }) =>
-  `INSERT INTO formatos (id, code, display_name, template_scope, owner_person_id, owner_process_id)
+  `INSERT INTO formatos (id, code, display_name, propiedad, owner_person_id, owner_process_id)
    VALUES (${id}, 'personal-prueba-${id}', 'Plantilla de prueba', '${scope}', ${dueno}, ${proceso});`;
 
 // Ejecuta las sentencias en una transacción implícita y devuelve el error que la deshizo. Siempre
@@ -52,34 +52,34 @@ const entro = (error) => assert.equal(error.message, "fin_de_prueba");
 const CK_PLANTILLA = "ck_formatos_personal_con_dueno_y_proceso";
 
 test("una plantilla personal con dueño y proceso entra", async () => {
-  entro(await errorDe(plantilla({ scope: "ad_hoc", dueno: UNA_PERSONA, proceso: UN_PROCESO })));
+  entro(await errorDe(plantilla({ scope: "personal", dueno: UNA_PERSONA, proceso: UN_PROCESO })));
 });
 
 test("una plantilla personal sin dueño se rechaza", async () => {
-  esRechazoDelCheck(await errorDe(plantilla({ scope: "ad_hoc", proceso: UN_PROCESO })), CK_PLANTILLA);
+  esRechazoDelCheck(await errorDe(plantilla({ scope: "personal", proceso: UN_PROCESO })), CK_PLANTILLA);
 });
 
 test("una plantilla personal sin proceso se rechaza", async () => {
-  esRechazoDelCheck(await errorDe(plantilla({ scope: "ad_hoc", dueno: UNA_PERSONA })), CK_PLANTILLA);
+  esRechazoDelCheck(await errorDe(plantilla({ scope: "personal", dueno: UNA_PERSONA })), CK_PLANTILLA);
 });
 
 test("una plantilla institucional sin dueño ni proceso entra", async () => {
-  entro(await errorDe(plantilla({ scope: "official" })));
+  entro(await errorDe(plantilla({ scope: "institucional" })));
 });
 
 test("una plantilla institucional con dueño se rechaza", async () => {
-  esRechazoDelCheck(await errorDe(plantilla({ scope: "official", dueno: UNA_PERSONA })), CK_PLANTILLA);
+  esRechazoDelCheck(await errorDe(plantilla({ scope: "institucional", dueno: UNA_PERSONA })), CK_PLANTILLA);
 });
 
 test("una plantilla institucional con proceso propio se rechaza", async () => {
-  esRechazoDelCheck(await errorDe(plantilla({ scope: "official", proceso: UN_PROCESO })), CK_PLANTILLA);
+  esRechazoDelCheck(await errorDe(plantilla({ scope: "institucional", proceso: UN_PROCESO })), CK_PLANTILLA);
 });
 
 test("una plantilla institucional no pasa a personal sin recibir dueño y proceso", async () => {
   esRechazoDelCheck(
     await errorDe(
-      plantilla({ scope: "official" }),
-      "UPDATE formatos SET template_scope = 'ad_hoc' WHERE id = 9401;"
+      plantilla({ scope: "institucional" }),
+      "UPDATE formatos SET propiedad = 'personal' WHERE id = 9401;"
     ),
     CK_PLANTILLA
   );
@@ -89,7 +89,7 @@ test("ninguna plantilla sembrada tiene dueño ni proceso propio: todas son insti
   const filas = await query(
     `SELECT COUNT(*)::int AS con_dueno
        FROM formatos
-      WHERE owner_person_id IS NOT NULL OR owner_process_id IS NOT NULL OR template_scope <> 'official'`
+      WHERE owner_person_id IS NOT NULL OR owner_process_id IS NOT NULL OR propiedad <> 'institucional'`
   );
   assert.equal(filas[0].con_dueno, 0);
 });

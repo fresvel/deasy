@@ -385,7 +385,7 @@ erDiagram
     varchar code UK
     varchar display_name
     varchar description
-    text template_scope
+    text propiedad
     int owner_person_id FK
     int owner_process_id FK
     timestamp created_at
@@ -509,7 +509,7 @@ erDiagram
     int task_id FK
     int vinculo_id FK
     int edicion_id FK
-    text origin_kind
+    text origen
     varchar title
     text instructions
     int sort_order

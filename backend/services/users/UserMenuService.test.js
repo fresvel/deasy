@@ -18,7 +18,7 @@ const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [],
       return [[...paraBandejas, ...conEntregables.map((c, indice) => ({
         id: 9000 + indice, process_id: c.process_id, process_definition_id: c.process_definition_id,
         process_name: c.name, process_slug: c.slug, proceso_permanente: false,
-        recorrido: "fijo", origin_kind: "process_defined", created_by_person_id: null, espera_por_mi: false,
+        recorrido: "fijo", origen: "lanzamiento", created_by_person_id: null, espera_por_mi: false,
       }))]];
     }
     // Las obligaciones de emisión múltiple del tablero (emisionesMultiplesDeLaPersona.js).
@@ -340,7 +340,7 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
     makePool({
       general: [{ id: 700, process_id: 1 }],
       paraBandejas: [
-        { id: 40, process_id: 1, process_definition_id: 700, process_name: "El que aloja los encargos", proceso_permanente: true, recorrido: "libre", origin_kind: "user_added", created_by_person_id: 24, espera_por_mi: true },
+        { id: 40, process_id: 1, process_definition_id: 700, process_name: "El que aloja los encargos", proceso_permanente: true, recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true },
       ],
     }),
     7
@@ -358,7 +358,7 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
 test("con_entregables no lleva al tablero una configuración donde la persona sólo tiene un encargo", async () => {
   const fila = (over) => ({
     id: 1, process_id: 2, process_definition_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false,
-    recorrido: "libre", origin_kind: "user_added", created_by_person_id: 24, espera_por_mi: true, ...over,
+    recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true, ...over,
   });
   const menu = await buildUserMenu(
     makePool({
@@ -366,7 +366,7 @@ test("con_entregables no lleva al tablero una configuración donde la persona s�
       paraBandejas: [
         fila({ id: 1 }),
         fila({ id: 2, process_id: 3, process_definition_id: 30, process_name: "Memorando", process_slug: "memorando", proceso_permanente: true }),
-        fila({ id: 3, process_id: 4, process_definition_id: 40, process_name: "Actas", process_slug: "actas", recorrido: "fijo", origin_kind: "process_defined", created_by_person_id: null }),
+        fila({ id: 3, process_id: 4, process_definition_id: 40, process_name: "Actas", process_slug: "actas", recorrido: "fijo", origen: "lanzamiento", created_by_person_id: null }),
       ],
     }),
     7

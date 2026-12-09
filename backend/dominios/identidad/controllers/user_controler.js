@@ -1297,7 +1297,7 @@ export const downloadDeliverableAttachment = async (req, res) => {
 // ──────────────────────────────────────────────────────────────────────────
 // Fase B: tareas sueltas (proceso default) y entregables agregados.
 // - Libre: tarea del proceso default, en el periodo Permanente y con sus propias fechas.
-// - Derivada: agrega un task_item.user_added en la tarea origen; no crea tarea hija.
+// - Derivada: agrega un task_item.persona en la tarea origen; no crea tarea hija.
 // ──────────────────────────────────────────────────────────────────────────
 
 // Plantillas del proceso de una tarea que admiten alta on-demand (emisión múltiple).

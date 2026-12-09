@@ -518,7 +518,7 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
        ti.task_id,
        ti.vinculo_id,
        pdt.edicion_id,
-       ti.origin_kind,
+       ti.origen,
        ti.title,
        ti.instructions,
        tar.generador_id,
@@ -648,7 +648,7 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
   const [rows] = await pool.query(
     `SELECT
        ti.id,
-       ti.origin_kind,
+       ti.origen,
        ti.created_by_person_id,
        pdt.recorrido AS recorrido,
        pdv.id AS process_definition_id,
@@ -877,7 +877,7 @@ export const getAccessibleTaskItemForUser = async (pool, userId, definitionId, t
        t.term_id,
        ti.vinculo_id,
        pdt.edicion_id,
-       ti.origin_kind,
+       ti.origen,
        ti.target_unit_id,
        ti.start_date,
        ti.end_date,

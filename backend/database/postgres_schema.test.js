@@ -411,8 +411,8 @@ test("una plantilla personal tiene dueño y proceso, y una institucional ninguno
   assert.ok(
     create.includes(
       "CONSTRAINT ck_formatos_personal_con_dueno_y_proceso CHECK ( "
-        + "(template_scope = 'ad_hoc' AND owner_person_id IS NOT NULL AND owner_process_id IS NOT NULL) "
-        + "OR (template_scope = 'official' AND owner_person_id IS NULL AND owner_process_id IS NULL) )"
+        + "(propiedad = 'personal' AND owner_person_id IS NOT NULL AND owner_process_id IS NOT NULL) "
+        + "OR (propiedad = 'institucional' AND owner_person_id IS NULL AND owner_process_id IS NULL) )"
     ),
     "el CHECK tiene que cubrir las dos ramas: sin la segunda, una institucional vuelve a tener dueño"
   );
@@ -1078,7 +1078,7 @@ test("task_items lleva el vinculo O la edicion directa, nunca los dos; y ninguno
   assert.match(create, /CONSTRAINT fk_task_items_edicion FOREIGN KEY \(edicion_id\) REFERENCES ediciones\(id\)/);
   // D-50 (F36.P4.T2): un encargo solo con instrucciones no apunta a ninguna plantilla. Lo que lo
   // identifica son dos hechos de la fila --lo creo una persona y lleva instrucciones--, no un nombre.
-  const check = /CONSTRAINT ck_task_items_vinculo_o_edicion CHECK \(\s*num_nonnulls\(vinculo_id, edicion_id\) = 1\s+OR \(\s*num_nonnulls\(vinculo_id, edicion_id\) = 0\s+AND origin_kind = 'user_added'\s+AND NULLIF\(btrim\(instructions\), ''\) IS NOT NULL\s*\)\s*\),/;
+  const check = /CONSTRAINT ck_task_items_vinculo_o_edicion CHECK \(\s*num_nonnulls\(vinculo_id, edicion_id\) = 1\s+OR \(\s*num_nonnulls\(vinculo_id, edicion_id\) = 0\s+AND origen = 'persona'\s+AND NULLIF\(btrim\(instructions\), ''\) IS NOT NULL\s*\)\s*\),/;
   assert.match(
     create,
     check,
@@ -1088,10 +1088,10 @@ test("task_items lleva el vinculo O la edicion directa, nunca los dos; y ninguno
 
 test("lo que nace de un lanzamiento lleva vinculo: la plantilla personal solo cabe en un encargo", () => {
   // La casilla (3) de la matriz. Y sin esto `process_definition_template_key` quedaria NULL en un
-  // `process_defined` sin vinculo, que se saldria de `uq_task_items_defined_target`.
+  // `lanzamiento` sin vinculo, que se saldria de `uq_task_items_defined_target`.
   assert.match(
     bloqueRecorrido("task_items"),
-    /CONSTRAINT ck_task_items_plantilla_personal_solo_en_encargo CHECK \(edicion_id IS NULL OR origin_kind = 'user_added'\)/
+    /CONSTRAINT ck_task_items_plantilla_personal_solo_en_encargo CHECK \(edicion_id IS NULL OR origen = 'persona'\)/
   );
 });
 
@@ -1115,7 +1115,7 @@ test("la edicion directa se vigila por los dos lados: el entregable y la plantil
   );
   assert.match(
     SIN_COMENTARIOS,
-    /CREATE OR REPLACE TRIGGER trg_plantilla_personal_en_uso\s+BEFORE UPDATE OF template_scope, owner_process_id ON formatos\s+FOR EACH ROW\s+WHEN \(OLD\.template_scope IS DISTINCT FROM NEW\.template_scope\s+OR OLD\.owner_process_id IS DISTINCT FROM NEW\.owner_process_id\)\s+EXECUTE FUNCTION trg_plantilla_personal_en_uso_fn\(\);/
+    /CREATE OR REPLACE TRIGGER trg_plantilla_personal_en_uso\s+BEFORE UPDATE OF propiedad, owner_process_id ON formatos\s+FOR EACH ROW\s+WHEN \(OLD\.propiedad IS DISTINCT FROM NEW\.propiedad\s+OR OLD\.owner_process_id IS DISTINCT FROM NEW\.owner_process_id\)\s+EXECUTE FUNCTION trg_plantilla_personal_en_uso_fn\(\);/
   );
 });
 

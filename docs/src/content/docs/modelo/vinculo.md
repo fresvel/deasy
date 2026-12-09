@@ -314,7 +314,7 @@ siga uniendo versiones y no identidades. La única columna de proceso que el for
 :::caution[Y nunca a un formato PERSONAL: eso lo impiden otros dos disparadores]
 
 Desde el **2026-10-11** un vínculo sólo admite un entregable **oficial**. Si su
-`formatos.template_scope` es `ad_hoc`, el `INSERT` muere:
+`formatos.propiedad` es `personal`, el `INSERT` muere:
 *«El formato "X" es personal y no puede estar detrás de una obligación institucional. Un vínculo
 sólo admite formatos oficiales.»*
 
@@ -325,7 +325,7 @@ documento cuyo papel es de alguien, que puede cambiarlo, versionarlo o perder el
 
 **Son dos disparadores y hacen falta los dos**, porque con uno solo la prohibición se rodea en dos
 pasos: crear el formato como oficial, vincularlo, y después cambiarlo a personal — una escritura que
-no toca esta tabla. Así que `trg_formato_vinculado_sigue_oficial` cierra el otro lado: un formato ya
+no toca esta tabla. Así que `trg_formato_vinculado_sigue_institucional` cierra el otro lado: un formato ya
 vinculado **no puede volverse personal** sin desvincularlo primero. Uno sin vínculos sí puede, y
 entonces tiene que recibir en la misma escritura su dueño y su proceso: un formato personal los
 lleva siempre en su propia fila (`owner_person_id` y `owner_process_id`), y uno oficial nunca.
@@ -340,7 +340,7 @@ JavaScript—, lo que se comprobó provocándola.
 
 **Por qué disparadores y no un `CHECK`.** La regla cruza dos tablas: el vínculo apunta a una
 **edición** y la propiedad vive en su **catálogo**, y un `CHECK` sólo ve su propia fila. Copiar
-`template_scope` a `ediciones` para exigirlo con una clave ajena compuesta sería la misma duplicación
+`propiedad` a `ediciones` para exigirlo con una clave ajena compuesta sería la misma duplicación
 que se acaba de quitar dos veces.
 
 :::

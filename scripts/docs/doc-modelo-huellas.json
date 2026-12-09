@@ -516,7 +516,7 @@
     ]
   },
   "formatos": {
-    "huella": "2d0a7e02c2978c94",
+    "huella": "e650a54e9d697784",
     "paginas": [
       "confusiones.md",
       "datos/index.md",
@@ -1036,7 +1036,7 @@
     ]
   },
   "task_items": {
-    "huella": "7159270f92aca7f2",
+    "huella": "61dc3f0b8961d67f",
     "paginas": [
       "complemento/expediente.md",
       "confusiones.md",
@@ -1051,6 +1051,7 @@
       "modelo/entregable-concreto.md",
       "modelo/entregable-y-ediciones.md",
       "modelo/flujo-de-entrega.md",
+      "modelo/formato-y-configuracion.md",
       "modelo/lo-que-no-cierra.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",

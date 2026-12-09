@@ -672,7 +672,7 @@ Table "formatos" {
   "code" varchar(180) [unique, not null]
   "display_name" varchar(180) [not null]
   "description" varchar(255)
-  "template_scope" text [not null, check: `template_scope = ANY (ARRAY['official'::text, 'ad_hoc'::text])`, default: 'official']
+  "propiedad" text [not null, check: `propiedad = ANY (ARRAY['institucional'::text, 'personal'::text])`, default: 'institucional']
   "owner_person_id" int4
   "owner_process_id" int4 [note: '''El proceso al que pertenece una plantilla PERSONAL, junto a su dueño (`owner_person_id`). Solo la lleva la personal, que no puede tener vinculo; una institucional la tiene vacia y su proceso lo dicen sus vinculos. Lo impone el CHECK de la tabla. No es la columna del mismo nombre que se retiro en el frente 23: aquella la llevaban todas y repetia al vinculo.''']
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
@@ -1261,7 +1261,7 @@ Table "task_items" {
   "task_id" int4 [not null]
   "vinculo_id" int4 [note: '''Como llega el entregable a una plantilla INSTITUCIONAL: por el vinculo de su configuracion. Vacia si la plantilla es personal, y entonces va rellena `edicion_id`; y vacias las dos en el encargo solo con instrucciones, que no apunta a ninguna plantilla (D-50). Nunca van las dos. Para saber la edicion o el modo no se lee esta columna: se lee la vista `plantilla_del_entregable`.''']
   "edicion_id" int4 [note: '''Como llega el entregable a una plantilla PERSONAL: directo a su edicion, porque una personal no tiene vinculo. No es la columna del mismo nombre que se retiro el 2026-10-04: aquella la llevaban todas las filas y repetia al vinculo; esta existe solo cuando no hay vinculo. La base exige que la plantilla sea personal y del mismo proceso que la tarea.''']
-  "origin_kind" text [not null, check: `origin_kind = ANY (ARRAY['process_defined'::text, 'user_added'::text])`, default: 'process_defined']
+  "origen" text [not null, check: `origen = ANY (ARRAY['lanzamiento'::text, 'persona'::text])`, default: 'lanzamiento']
   "title" varchar(180)
   "instructions" text
   "sort_order" int4 [not null, default: 1]
@@ -1285,7 +1285,7 @@ Table "task_items" {
     (start_date, end_date) [type: btree, name: "idx_task_items_dates"]
     vinculo_id [type: btree, name: "idx_task_items_definition_template"]
     edicion_id [type: btree, name: "idx_task_items_edicion"]
-    origin_kind [type: btree, name: "idx_task_items_origin"]
+    origen [type: btree, name: "idx_task_items_origen"]
     source_task_item_id [type: btree, name: "idx_task_items_source"]
     target_unit_id [type: btree, name: "idx_task_items_target_unit"]
     (task_id, sort_order) [type: btree, name: "idx_task_items_task"]

@@ -85,14 +85,14 @@ export const ensureTaskItemsForTaskTargets = async (
         `INSERT INTO task_items (
            task_id,
            vinculo_id,
-           origin_kind,
+           origen,
            sort_order,
            target_unit_id,
            responsible_position_id,
            assigned_person_id,
            start_date,
            end_date
-         ) VALUES (?, ?, 'process_defined', ?, ?, ?, ?, ?, ?)`,
+         ) VALUES (?, ?, 'lanzamiento', ?, ?, ?, ?, ?, ?)`,
         [
           taskId,
           template.id,

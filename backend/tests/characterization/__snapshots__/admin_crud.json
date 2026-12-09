@@ -313,8 +313,8 @@
       "owner_person_id",
       "owner_process_id",
       "parent_version_id",
+      "propiedad",
       "template_code",
-      "template_scope",
       "version"
     ]
   },
@@ -493,7 +493,7 @@
       "edicion_id",
       "end_date",
       "id",
-      "origin_kind",
+      "origen",
       "origin_unit_id",
       "responsible_position_id",
       "sort_order",

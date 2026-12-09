@@ -66,11 +66,11 @@ const encargoConArchivo = (extra = {}) => ({
 });
 
 const plantillasDe = (personId) => query(
-  `SELECT cd.id, cd.code, cd.display_name, cd.template_scope, cd.owner_person_id, cd.owner_process_id,
+  `SELECT cd.id, cd.code, cd.display_name, cd.propiedad, cd.owner_person_id, cd.owner_process_id,
           ed.id AS edicion_id, ed.lifecycle_state, ed.version, ed.base_object_prefix, ed.archivos
      FROM formatos cd
      INNER JOIN ediciones ed ON ed.formato_id = cd.id
-    WHERE cd.template_scope = 'ad_hoc' AND cd.owner_person_id = $1 AND cd.display_name = $2
+    WHERE cd.propiedad = 'personal' AND cd.owner_person_id = $1 AND cd.display_name = $2
     ORDER BY cd.id`,
   [personId, NOMBRE]
 );
@@ -83,18 +83,18 @@ const limpiar = async () => {
     `SELECT ed.base_object_prefix
        FROM ediciones ed
        INNER JOIN formatos cd ON cd.id = ed.formato_id
-      WHERE cd.template_scope = 'ad_hoc' AND (cd.display_name = $1 OR cd.code = $2)`,
+      WHERE cd.propiedad = 'personal' AND (cd.display_name = $1 OR cd.code = $2)`,
     [NOMBRE, CODIGO_AJENA]
   );
   await query(
     `DELETE FROM ediciones
       WHERE formato_id IN (
-        SELECT id FROM formatos WHERE template_scope = 'ad_hoc' AND (display_name = $1 OR code = $2)
+        SELECT id FROM formatos WHERE propiedad = 'personal' AND (display_name = $1 OR code = $2)
       )`,
     [NOMBRE, CODIGO_AJENA]
   );
   await query(
-    "DELETE FROM formatos WHERE template_scope = 'ad_hoc' AND (display_name = $1 OR code = $2)",
+    "DELETE FROM formatos WHERE propiedad = 'personal' AND (display_name = $1 OR code = $2)",
     [NOMBRE, CODIGO_AJENA]
   );
   for (const { base_object_prefix: prefijo } of prefijos) {
@@ -112,8 +112,8 @@ before(async () => {
   // fixture no tiene puesto en una unidad desde el que encargar, y lo que se prueba es que el
   // usuario no puede usarla, no cómo nació.
   const [ajena] = await query(
-    `INSERT INTO formatos (code, display_name, template_scope, owner_person_id, owner_process_id)
-     VALUES ($1, 'Plantilla del gestor', 'ad_hoc', $2, $3)
+    `INSERT INTO formatos (code, display_name, propiedad, owner_person_id, owner_process_id)
+     VALUES ($1, 'Plantilla del gestor', 'personal', $2, $3)
      RETURNING id`,
     [CODIGO_AJENA, GESTOR, PROCESS_ID]
   );
@@ -150,7 +150,7 @@ test("nace UNA plantilla personal: de quien encarga, del proceso del encargo y y
   assert.equal(plantillas.length, 1);
   const [plantilla] = plantillas;
   assert.equal(Number(plantilla.edicion_id), estado.edicionId);
-  assert.equal(plantilla.template_scope, "ad_hoc");
+  assert.equal(plantilla.propiedad, "personal");
   assert.equal(Number(plantilla.owner_person_id), USUARIO);
   assert.equal(Number(plantilla.owner_process_id), PROCESS_ID);
   assert.equal(plantilla.lifecycle_state, "published", "se usa en el mismo acto: no tiene borrador");
@@ -179,7 +179,7 @@ test("una plantilla personal no se enlaza a ninguna configuración", async () =>
 
 test("el entregable la usa directamente: con edición y SIN vínculo", async () => {
   const [entregable] = await query(
-    `SELECT ti.vinculo_id, ti.edicion_id, ti.origin_kind, ti.instructions, ti.created_by_person_id,
+    `SELECT ti.vinculo_id, ti.edicion_id, ti.origen, ti.instructions, ti.created_by_person_id,
             pe.edicion_id AS edicion_resuelta, pe.emision, pe.recorrido
        FROM task_items ti
        INNER JOIN plantilla_del_entregable pe ON pe.task_item_id = ti.id
@@ -191,7 +191,7 @@ test("el entregable la usa directamente: con edición y SIN vínculo", async () 
   assert.equal(Number(entregable.edicion_resuelta), estado.edicionId);
   assert.equal(entregable.recorrido, "libre");
   assert.equal(entregable.emision, "multiple");
-  assert.equal(entregable.origin_kind, "user_added");
+  assert.equal(entregable.origen, "persona");
   assert.equal(entregable.instructions, null, "con archivo las instrucciones son opcionales (D-42)");
   assert.equal(Number(entregable.created_by_person_id), USUARIO);
 });

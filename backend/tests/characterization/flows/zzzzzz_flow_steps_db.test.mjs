@@ -254,7 +254,7 @@ const readSignatureFlows = (opciones) => readReceta({ ...opciones, accion: "firm
 // identidad legible para que el golden diga de QUE entregable es.
 async function readRuntimeAnchors() {
   return query(
-    `SELECT ti.id AS task_item_id, ti.title, ti.origin_kind
+    `SELECT ti.id AS task_item_id, ti.title, ti.origen
        FROM task_items ti
       WHERE EXISTS (SELECT 1 FROM pasos_declarados p WHERE p.task_item_id = ti.id)
       ORDER BY ti.id`,

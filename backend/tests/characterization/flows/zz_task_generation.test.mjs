@@ -235,8 +235,8 @@ test("un usuario NO puede acceder al entregable de otro dentro de su misma tarea
   const crearItem = async (responsiblePositionId, titulo, sortOrder) => {
     const [fila] = await query(
       `INSERT INTO task_items (task_id, vinculo_id, start_date, end_date, responsible_position_id,
-                               origin_kind, sort_order, title)
-       VALUES ($1, 1, '2026-01-01', $2, $3, 'process_defined', $4, $5)
+                               origen, sort_order, title)
+       VALUES ($1, 1, '2026-01-01', $2, $3, 'lanzamiento', $4, $5)
        RETURNING id`,
       [tarea.id, tarea.end_date ?? null, responsiblePositionId, sortOrder, titulo]
     );

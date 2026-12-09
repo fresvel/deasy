@@ -103,13 +103,13 @@
           @update:model-value="updateField('description', $event)"
  />
       </AdminFieldGroup>
-      <!-- Badge de solo lectura: redundante al crear (desde admin siempre es oficial). Solo en edición/consulta. -->
+      <!-- Badge de solo lectura: redundante al crear (desde admin siempre es institucional). Solo en edición/consulta. -->
       <AdminFieldGroup v-if="draftArtifactEditId" label="Tipo de plantilla" group-class="md:col-span-12">
         <template #labelSuffix>
-          <AppInfoTip>{{ isAdHoc ? "Extensión puntual de usuario: permite persona concreta; sin tipo de unidad." : "Desde admin solo se crean oficiales: permiten tipo de unidad; sin persona concreta." }}</AppInfoTip>
+          <AppInfoTip>{{ isPersonal ? "Extensión puntual de usuario: permite persona concreta; sin tipo de unidad." : "Desde admin solo se crean institucionales: permiten tipo de unidad; sin persona concreta." }}</AppInfoTip>
         </template>
-        <AppTag :variant="tonoAmbito(isAdHoc ? 'ad_hoc' : 'official')" dot>
-          {{ isAdHoc ? "De usuario (ad-hoc)" : "De proceso (oficial)" }}
+        <AppTag :variant="tonoAmbito(isPersonal ? 'personal' : 'institucional')" dot>
+          {{ isPersonal ? "Personal (de usuario)" : "Institucional (de proceso)" }}
         </AppTag>
       </AdminFieldGroup>
       <!-- El vínculo a proceso se gestiona DESDE el proceso: no se muestra si viene por contexto ni al editar
@@ -256,8 +256,8 @@
                 <select :id="fieldId(`fill-who-mode-${index}`)" :value="stepWhoMode(step)" class="deasy-control deasy-control--select" @change="updateFillStepWho(index, $event.target.value)">
                   <option value="task_assignee">Responsable del entregable</option>
                   <option value="scope">Por cargo</option>
-                  <option v-if="!isAdHoc" value="ancestor">La jefatura de una unidad superior</option>
-                  <option v-if="isAdHoc" value="person">Persona concreta</option>
+                  <option v-if="!isPersonal" value="ancestor">La jefatura de una unidad superior</option>
+                  <option v-if="isPersonal" value="person">Persona concreta</option>
                 </select>
               </div>
             </div>
@@ -268,7 +268,7 @@
                 <select :id="fieldId(`fill-unit-scope-type-${index}`)" :value="step.unit_scope_type" class="deasy-control deasy-control--select" @change="updateFillStepUbicacion(index, $event.target.value)">
                   <option value="context_exact" :disabled="!mismaUnidadDisponible">En la misma unidad del entregable{{ mismaUnidadDisponible ? "" : " — requiere reglas" }}</option>
                   <option value="unit_exact">En una unidad específica…</option>
-                  <option v-if="!isAdHoc" value="unit_type">En un tipo de unidad…</option>
+                  <option v-if="!isPersonal" value="unit_type">En un tipo de unidad…</option>
                 </select>
               </div>
               <template v-if="fillStepNeedsUnit(step)">
@@ -412,8 +412,8 @@
                   <select :id="fieldId(`signer-who-mode-${index}-${si}`)" :value="stepWhoMode(signer)" class="deasy-control deasy-control--select" @change="updateSignatureWho(index, si, $event.target.value)">
                     <option value="task_assignee">Responsable del entregable</option>
                     <option value="scope">Por cargo</option>
-                    <option v-if="!isAdHoc" value="ancestor">La jefatura de una unidad superior</option>
-                    <option v-if="isAdHoc" value="person">Persona concreta</option>
+                    <option v-if="!isPersonal" value="ancestor">La jefatura de una unidad superior</option>
+                    <option v-if="isPersonal" value="person">Persona concreta</option>
                   </select>
                 </div>
                 <div v-if="stepSigners(step).length > 1" class="col-span-1 flex items-center justify-end pb-1">
@@ -426,7 +426,7 @@
                   <select :id="fieldId(`signer-unit-scope-type-${index}-${si}`)" :value="signer.unit_scope_type" class="deasy-control deasy-control--select" @change="updateSignatureUbicacion(index, si, $event.target.value)">
                     <option value="context_exact" :disabled="!mismaUnidadDisponible">En la misma unidad del entregable{{ mismaUnidadDisponible ? "" : " — requiere reglas" }}</option>
                     <option value="unit_exact">En una unidad específica…</option>
-                    <option v-if="!isAdHoc" value="unit_type">En un tipo de unidad…</option>
+                    <option v-if="!isPersonal" value="unit_type">En un tipo de unidad…</option>
                   </select>
                 </div>
                 <template v-if="fillStepNeedsUnit(signer)">
@@ -674,9 +674,9 @@ const isReadOnly = computed(() => !!props.draftArtifactEditId && lifecycleState.
 const modalRef = ref(null);
 const shellComponent = computed(() => (props.embedded ? AppInlineShell : AppModalShell));
 
-// Tipo de plantilla: 'official' (de proceso) | 'ad_hoc' (de usuario). Gatea las opciones de autoría de pasos.
-const templateScope = computed(() => (String(props.draftArtifactForm.template_scope || "official") === "ad_hoc" ? "ad_hoc" : "official"));
-const isAdHoc = computed(() => templateScope.value === "ad_hoc");
+// Tipo de plantilla: 'institucional' (de proceso) | 'personal' (de usuario). Gatea las opciones de autoría de pasos.
+const propiedad = computed(() => (String(props.draftArtifactForm.propiedad || "institucional") === "personal" ? "personal" : "institucional"));
+const isPersonal = computed(() => propiedad.value === "personal");
 
 // Cada vez que el modal se muestra, refresca las configuraciones (para incluir borradores recién creados)
 // y, si se abrió desde el flujo de edición de una configuración, la preselecciona en el select.
@@ -952,7 +952,7 @@ const onStepDrop = (kind, index) => {
 // "Quién hace el paso": 'task_assignee' (responsable del entregable) | 'scope' (cargo por ubicación) |
 // 'ancestor' (la jefatura de la unidad N niveles arriba, SOLO en plantillas institucionales) |
 // 'person' (persona concreta, SOLO en plantillas de usuario/ad-hoc). El conjunto de opciones lo gatea el
-// tipo de plantilla (template_scope), tanto en front como en back.
+// tipo de plantilla (propiedad), tanto en front como en back.
 // Una relación ya guardada que dejó de estar activa o de ser de herencia se sigue viendo: si no, el
 // campo saldría vacío en silencio. El guardado la valida en el servidor.
 const relationTypeOptionsFor = (obj) => {

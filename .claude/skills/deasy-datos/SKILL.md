@@ -241,7 +241,7 @@ No existen `task_assignments`, `task_item_handovers` ni `documents`.
    nunca por los dos. Un `JOIN vinculos … = ti.vinculo_id` deja fuera, sin error, al de plantilla
    personal; lo vigila una prueba de `postgres_schema.test.js`. El **encargo sólo con instrucciones**
    no apunta a ninguna plantilla (D-50): las dos columnas van vacías, y la base lo admite sólo si la
-   fila es `user_added` y lleva `instructions`. En la vista sale con `edicion_id` NULL, emisión
+   fila es `persona` y lleva `instructions`. En la vista sale con `edicion_id` NULL, emisión
    `multiple` y recorrido `libre`: un `INNER JOIN ediciones` lo deja fuera, sin error.
 
 El diseño y las decisiones, en

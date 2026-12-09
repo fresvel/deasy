@@ -134,8 +134,8 @@ export const descartarPlantillaSubida = async (subida) => {
 export const registrarPlantillaPersonal = async (connection, { subida, ownerPersonId, ownerProcessId }) => {
   const [catalogo] = await connection.query(
     `INSERT INTO formatos
-       (code, display_name, template_scope, owner_person_id, owner_process_id)
-     VALUES (?, ?, 'ad_hoc', ?, ?)`,
+       (code, display_name, propiedad, owner_person_id, owner_process_id)
+     VALUES (?, ?, 'personal', ?, ?)`,
     [subida.code, subida.displayName, ownerPersonId, ownerProcessId]
   );
   const [edicion] = await connection.query(
@@ -169,7 +169,7 @@ export const listarPlantillasPersonales = async (connection, { ownerPersonId, pr
     `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.archivos, cd.created_at AS creada_en
      FROM formatos cd
      INNER JOIN ediciones ed ON ed.formato_id = cd.id
-     WHERE cd.template_scope = 'ad_hoc'
+     WHERE cd.propiedad = 'personal'
        AND cd.owner_person_id = ?
        AND cd.owner_process_id = ?
        AND ed.lifecycle_state = 'published'
@@ -190,7 +190,7 @@ export const buscarPlantillaPersonalUsable = async (connection, { edicionId, own
      FROM formatos cd
      INNER JOIN ediciones ed ON ed.formato_id = cd.id
      WHERE ed.id = ?
-       AND cd.template_scope = 'ad_hoc'
+       AND cd.propiedad = 'personal'
        AND cd.owner_person_id = ?
        AND cd.owner_process_id = ?
        AND ed.lifecycle_state = 'published'
@@ -264,7 +264,7 @@ export const buscarMiPlantilla = async (connection, { edicionId, ownerPersonId }
      FROM formatos cd
      INNER JOIN ediciones ed ON ed.formato_id = cd.id
      WHERE ed.id = ?
-       AND cd.template_scope = 'ad_hoc'
+       AND cd.propiedad = 'personal'
        AND cd.owner_person_id = ?
      LIMIT 1`,
     [edicionId, ownerPersonId]
@@ -287,7 +287,7 @@ export const renombrarMiPlantilla = async (connection, { edicionId, ownerPersonI
        FROM ediciones ed
       WHERE ed.formato_id = cd.id
         AND ed.id = ?
-        AND cd.template_scope = 'ad_hoc'
+        AND cd.propiedad = 'personal'
         AND cd.owner_person_id = ?`,
     [limpio, edicionId, ownerPersonId]
   );
@@ -306,7 +306,7 @@ const leerUsoDeMiPlantilla = async (connection, { edicionId, ownerPersonId }) =>
        FROM ediciones ed
        INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE ed.id = ?
-        AND cd.template_scope = 'ad_hoc'
+        AND cd.propiedad = 'personal'
         AND cd.owner_person_id = ?
       LIMIT 1`,
     [edicionId, ownerPersonId]

@@ -152,8 +152,8 @@ const accion = async (persona, turnoId, cual, body = {}) =>
 const generarDocumento = async (persona, orden) => {
   const [fila] = await query(
     `INSERT INTO task_items (task_id, vinculo_id, start_date, responsible_position_id, assigned_person_id,
-                             origin_kind, sort_order, title)
-     VALUES ($1, $2, DATE '2026-01-01', $3, $4, 'process_defined', $5, $6)
+                             origen, sort_order, title)
+     VALUES ($1, $2, DATE '2026-01-01', $3, $4, 'lanzamiento', $5, $6)
      RETURNING id`,
     [TAREA, VINCULO, persona.puesto, persona.id, orden, `Turno desde otra unidad (prueba ${orden})`]
   );

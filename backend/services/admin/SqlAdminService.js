@@ -36,11 +36,11 @@ import { conflict } from "../../errors/HttpError.js";
 
 const DEFAULT_LIMIT = 50;
 
-// Opciones de autoría de pasos de llenado SEGÚN el tipo de plantilla (template_scope):
-// - 'official' (de proceso): responsable | cargo en {misma unidad, unidad específica, TIPO de unidad}.
+// Opciones de autoría de pasos de llenado SEGÚN el tipo de plantilla (propiedad):
+// - 'institucional' (de proceso): responsable | cargo en {misma unidad, unidad específica, TIPO de unidad}.
 //   El tipo de unidad permite disparar la revisión a un cargo en muchas unidades (p. ej. todas las carreras).
 //   SIN persona concreta (frágil ante rotación en algo durable que corre en muchas unidades).
-// - 'ad_hoc' (de usuario, extensión puntual): responsable | cargo en {misma unidad, unidad específica} |
+// - 'personal' (de usuario, extensión puntual): responsable | cargo en {misma unidad, unidad específica} |
 //   persona concreta. SIN tipo de unidad (no hay distribución masiva en una extensión puntual).
 // Autoría web de ENTREGA: 'manual' no está implementado en el resolvedor de llenado (se comporta como 'todas')
 // → se excluye para no engañar. El enum/runtime mantiene 'manual' por compatibilidad de seeds.
@@ -309,7 +309,7 @@ export default class SqlAdminService {
       template_code: "d.code",
       display_name: "d.display_name",
       description: "d.description",
-      template_scope: "d.template_scope",
+      propiedad: "d.propiedad",
       owner_person_id: "d.owner_person_id",
       owner_process_id: "d.owner_process_id"
     };
@@ -469,7 +469,7 @@ export default class SqlAdminService {
       // LAS PERSONALES, SOLO A QUIEN VE LO DE OTROS (F25.P9.T35). El controlador lo decide por
       // permiso (`veLoDeOtros`); quien llama sin decirlo —el propio servicio, los tests— las ve.
       if (!conPlantillasPersonales) {
-        conditions.push(`d.template_scope = 'official'`);
+        conditions.push(`d.propiedad = 'institucional'`);
       }
       // Filtro "por proceso al que pertenece": plantillas vinculadas a ese proceso vía vinculos.
       const processFilter = normalizedFilters.process_id;
@@ -547,7 +547,7 @@ export default class SqlAdminService {
         `SELECT ta.id, ta.version, ta.lifecycle_state, ta.base_object_prefix,
                 ta.archivos, ta.generador_id, ta.content_hash,
                 ta.parent_version_id, ta.formato_id, ta.created_at,
-                d.code AS template_code, d.display_name, d.description, d.template_scope,
+                d.code AS template_code, d.display_name, d.description, d.propiedad,
                 d.owner_person_id, d.owner_process_id
            FROM ediciones ta
            LEFT JOIN formatos d ON d.id = ta.formato_id

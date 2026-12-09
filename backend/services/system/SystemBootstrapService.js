@@ -795,8 +795,8 @@ export const ensureDefaultProcess = async (connection) => {
   if (!deliverable) {
     const [r] = await connection.query(
       `INSERT INTO formatos
-        (code, display_name, description, template_scope, owner_person_id)
-       VALUES (?, ?, ?, 'official', NULL)`,
+        (code, display_name, description, propiedad, owner_person_id)
+       VALUES (?, ?, ?, 'institucional', NULL)`,
       [
         DEFAULT_TEMPLATE_CODE,
         DEFAULT_TEMPLATE_DISPLAY,

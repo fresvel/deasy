@@ -105,7 +105,7 @@ export default class ProcessGraphService {
     // --la vigente, y si no hay, el borrador--, y eso lo decide quien dibuja con «mostrada_id».
     const [templates] = await this.pool.query(
       `SELECT pdt.id, pdt.process_definition_id AS definition_id, pdv.linea_id, lin.process_id,
-              pdt.edicion_id, pdt.emision, pdt.recorrido, d.code AS template_code, d.display_name, d.template_scope,
+              pdt.edicion_id, pdt.emision, pdt.recorrido, d.code AS template_code, d.display_name, d.propiedad,
               ta.version, ta.lifecycle_state,
               (SELECT COUNT(*) FROM ediciones tav WHERE tav.formato_id = ta.formato_id) AS version_count
          FROM vinculos pdt

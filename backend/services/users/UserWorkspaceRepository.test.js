@@ -81,13 +81,13 @@ test("findDeliverableTemplateForUser pasa los parámetros en el orden exacto", a
 // decisión viaja y que los dos datos del proceso con los que se toma NO salen al cliente.
 test("getTaskItemsForTaskIds marca cada entregable con su bandeja, su lado y si espera por la persona", async () => {
   const fila = (over) => ({
-    id: 1, task_id: 5, origin_kind: "user_added", recorrido: "libre", created_by_person_id: 24,
+    id: 1, task_id: 5, origen: "persona", recorrido: "libre", created_by_person_id: 24,
     archivos: null, process_id: 1, proceso_permanente: true, espera_por_mi: 1, ...over,
   });
   const c = conexionFalsa([[
     fila({ id: 1 }),
     fila({ id: 2, process_id: 2, proceso_permanente: false, created_by_person_id: 7, espera_por_mi: 0 }),
-    fila({ id: 3, process_id: 2, proceso_permanente: false, origin_kind: "process_defined", recorrido: "fijo", espera_por_mi: false }),
+    fila({ id: 3, process_id: 2, proceso_permanente: false, origen: "lanzamiento", recorrido: "fijo", espera_por_mi: false }),
   ]]);
   const items = await getTaskItemsForTaskIds(c, [5], 7, { procesoDeEncargosId: 1 });
   assert.deepEqual(

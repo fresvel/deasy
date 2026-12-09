@@ -870,11 +870,11 @@ export const SQL_TABLES = [
       // `plantilla_del_entregable`.
       { name: "edicion_id", label: "Plantilla personal (edición)", type: "number", readOnly: true },
       {
-        name: "origin_kind",
+        name: "origen",
         label: "Origen",
         type: "select",
-        options: ["process_defined", "user_added"],
-        defaultValue: "process_defined"
+        options: ["lanzamiento", "persona"],
+        defaultValue: "lanzamiento"
       },
       { name: "title", label: "Título", type: "text" },
       { name: "sort_order", label: "Orden", type: "number", defaultValue: 1 },
@@ -965,18 +965,18 @@ export const SQL_TABLES = [
       // LAS CUATRO DE ABAJO SON DEL FORMATO (`formatos`), no de la edición: la lista las trae
       // por JOIN (`TA_DELIV_COLS` en SqlAdminService), pero `update()` escribe en `ediciones`, que no
       // las tiene. Editables, el editor genérico devolvía el error crudo de PostgreSQL («column
-      // "template_scope" of relation "ediciones" does not exist»), medido en F25.P9.T24. Se editan por
+      // "propiedad" of relation "ediciones" does not exist»), medido en F25.P9.T24. Se editan por
       // el modal de la plantilla y por renombrar la personal; aquí son de sólo lectura (F25.P9.T29).
       { name: "template_code", label: "Código", type: "text", readOnly: true },
       { name: "display_name", label: "Nombre", type: "text", readOnly: true },
       { name: "description", label: "Descripción", type: "textarea", readOnly: true },
       { name: "version", label: "Versión", type: "text", readOnly: true },
       {
-        name: "template_scope",
+        name: "propiedad",
         label: "Tipo de plantilla",
         type: "select",
-        options: ["official", "ad_hoc"],
-        defaultValue: "official",
+        options: ["institucional", "personal"],
+        defaultValue: "institucional",
         readOnly: true
       },
       {

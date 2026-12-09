@@ -74,8 +74,8 @@ before(async () => {
 
   // La plantilla personal: de una persona y de un proceso, el «Proceso por defecto».
   const [plantilla] = await query(
-    `INSERT INTO formatos (code, display_name, template_scope, owner_person_id, owner_process_id)
-     VALUES ($1, 'Mi plantilla de prueba', 'ad_hoc', $2, $3)
+    `INSERT INTO formatos (code, display_name, propiedad, owner_person_id, owner_process_id)
+     VALUES ($1, 'Mi plantilla de prueba', 'personal', $2, $3)
      RETURNING id`,
     [CODIGO, USUARIO, PROCESS_ID]
   );
@@ -123,9 +123,9 @@ before(async () => {
   // EL ENTREGABLE: sin vínculo, con la edición de la plantilla personal.
   const [entregable] = await query(
     `INSERT INTO task_items (
-       task_id, vinculo_id, edicion_id, origin_kind, title, sort_order, created_by_person_id,
+       task_id, vinculo_id, edicion_id, origen, title, sort_order, created_by_person_id,
        target_unit_id, responsible_position_id, assigned_person_id, start_date
-     ) VALUES ($1, NULL, $2, 'user_added', $3, 1, $4, $5, $6, $4, CURRENT_DATE)
+     ) VALUES ($1, NULL, $2, 'persona', $3, 1, $4, $5, $6, $4, CURRENT_DATE)
      RETURNING id`,
     [tarea.id, estado.edicionId, TITULO, USUARIO, UNIT_ID, puesto.id]
   );
@@ -313,8 +313,8 @@ const esRechazoDelCheck = (error, restriccion) => {
   assert.equal(error.constraint, restriccion);
 };
 
-const otroEntregable = ({ vinculo = "NULL", edicion = "NULL", origen = "user_added", instrucciones = "NULL" }) =>
-  `INSERT INTO task_items (task_id, vinculo_id, edicion_id, origin_kind, title, instructions, responsible_position_id, start_date)
+const otroEntregable = ({ vinculo = "NULL", edicion = "NULL", origen = "persona", instrucciones = "NULL" }) =>
+  `INSERT INTO task_items (task_id, vinculo_id, edicion_id, origen, title, instructions, responsible_position_id, start_date)
    SELECT task_id, ${vinculo}, ${edicion}, '${origen}', 'zz regla', ${instrucciones}, responsible_position_id, start_date
      FROM task_items WHERE id = ${estado.entregableId};`;
 
@@ -340,7 +340,7 @@ test("un encargo sólo con instrucciones entra sin vínculo y sin edición", asy
 
 test("lo que nace de un lanzamiento no entra sin vínculo, aunque lleve instrucciones", async () => {
   esRechazoDelCheck(
-    await errorDe(otroEntregable({ origen: "process_defined", instrucciones: "'Lo que se pide.'" })),
+    await errorDe(otroEntregable({ origen: "lanzamiento", instrucciones: "'Lo que se pide.'" })),
     "ck_task_items_vinculo_o_edicion"
   );
 });
@@ -354,7 +354,7 @@ test("un entregable con vínculo Y con edición se rechaza: nunca los dos", asyn
 
 test("lo que nace de un lanzamiento no puede llevar plantilla personal", async () => {
   esRechazoDelCheck(
-    await errorDe(otroEntregable({ edicion: estado.edicionId, origen: "process_defined" })),
+    await errorDe(otroEntregable({ edicion: estado.edicionId, origen: "lanzamiento" })),
     "ck_task_items_plantilla_personal_solo_en_encargo"
   );
 });
@@ -367,8 +367,8 @@ test("una plantilla institucional no se usa directamente: va por su vínculo", a
 test("una plantilla personal de OTRO proceso no sirve para esta tarea", async () => {
   const error = await errorDe(
     `INSERT INTO processes (id, name, slug) VALUES (9451, 'Otro proceso', 'char-otro-proceso');
-     INSERT INTO formatos (id, code, display_name, template_scope, owner_person_id, owner_process_id)
-     VALUES (9452, 'char-personal-de-otro', 'De otro proceso', 'ad_hoc', ${USUARIO}, 9451);
+     INSERT INTO formatos (id, code, display_name, propiedad, owner_person_id, owner_process_id)
+     VALUES (9452, 'char-personal-de-otro', 'De otro proceso', 'personal', ${USUARIO}, 9451);
      INSERT INTO ediciones (id, formato_id, version, base_object_prefix, archivos)
      VALUES (9453, 9452, '1.0.0', 'Users/x/', '{}'::jsonb);`,
     otroEntregable({ edicion: 9453 })
@@ -387,7 +387,7 @@ test("una plantilla personal en uso no cambia de proceso", async () => {
 test("ni deja de ser personal", async () => {
   const error = await errorDe(
     `UPDATE formatos
-        SET template_scope = 'official', owner_person_id = NULL, owner_process_id = NULL
+        SET propiedad = 'institucional', owner_person_id = NULL, owner_process_id = NULL
       WHERE id = ${estado.plantillaId};`
   );
   assert.match(error.message, /ya se usó en 1 entregable\(s\)/);

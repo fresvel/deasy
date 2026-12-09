@@ -29,7 +29,7 @@ describe("el vocabulario es cerrado", () => {
     for (const fn of funciones) {
       for (const entrada of ["draft", "active", "retired", "published", "pending", "completed",
                              "cancelled", "added", "changed", "removed", "unchanged",
-                             "direct", "global", "official", "ad_hoc"]) {
+                             "direct", "global", "institucional", "personal"]) {
         expect(todos).toContain(fn(entrada));
       }
     }
@@ -406,7 +406,7 @@ describe("la clasificación — no tiene eje bueno/malo, y su paleta lo respeta"
       expect(esColumnaClasificacion(tabla, columna)).toBe(true);
       /* Se prueba con los valores reales de esa columna Y con uno inventado: ninguno puede
          salir verde ni rojo. Pintar `TC`/`MT`/`TP` de verde y rojo inventaría significado. */
-      for (const v of ["automatic", "manual", "official", "single", "routed", "TC", "at_least",
+      for (const v of ["automatic", "manual", "institucional", "single", "routed", "TC", "at_least",
                        "task_assignee", "auto_one", "real", "unit_exact", "jerarquica", "colegiado",
                        "valor-inventado"]) {
         expect(PROHIBIDOS).not.toContain(tonoClasificacion(tabla, columna, v));
@@ -417,9 +417,9 @@ describe("la clasificación — no tiene eje bueno/malo, y su paleta lo respeta"
   it("cuando uno lo pone el SISTEMA y otro una PERSONA, se distinguen — y sólo entonces", () => {
     expect(tonoClasificacion("process_runs", "run_mode", "automatic")).toBe(TONOS.PRIMARY);
     expect(tonoClasificacion("process_runs", "run_mode", "manual")).toBe(TONOS.INFO);
-    expect(tonoClasificacion("task_items", "origin_kind", "process_defined")).toBe(TONOS.PRIMARY);
+    expect(tonoClasificacion("task_items", "origen", "lanzamiento")).toBe(TONOS.PRIMARY);
     expect(tonoClasificacion("role_assignments", "source", "derived")).toBe(TONOS.PRIMARY);
-    expect(tonoClasificacion("ediciones", "template_scope", "official")).toBe(TONOS.PRIMARY);
+    expect(tonoClasificacion("ediciones", "propiedad", "institucional")).toBe(TONOS.PRIMARY);
   });
 
   it("un vocabulario de valores PARES sale entero en neutral: la pastilla agrupa, no puntúa", () => {

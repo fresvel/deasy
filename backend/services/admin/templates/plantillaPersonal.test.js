@@ -70,7 +70,7 @@ test("registrar escribe el catálogo personal con dueño y proceso, y la edició
 
   assert.equal(edicionId, 41);
   assert.equal(conexion.consultas.length, 2);
-  assert.match(conexion.consultas[0].texto, /^INSERT INTO formatos .* VALUES \(\?, \?, 'ad_hoc', \?, \?\)$/);
+  assert.match(conexion.consultas[0].texto, /^INSERT INTO formatos .* VALUES \(\?, \?, 'personal', \?, \?\)$/);
   assert.deepEqual(conexion.consultas[0].params, ["personal_3_formato_ab12cd34", "Formato", 3, 1]);
   assert.match(conexion.consultas[1].texto, /^INSERT INTO ediciones .* VALUES \(\?, \?, 'published', \?, \?, \?\)$/);
   assert.deepEqual(conexion.consultas[1].params, [
@@ -92,7 +92,7 @@ test("la lista filtra por dueño y proceso y devuelve sólo lo que hace falta pa
 
   assert.deepEqual(plantillas, [{ edicion_id: 41, nombre: "Formato", archivos: ["docx"], creada_en: creada }]);
   assert.deepEqual(conexion.consultas[0].params, [3, 1]);
-  assert.match(conexion.consultas[0].texto, /cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \? AND cd\.owner_process_id = \?/);
+  assert.match(conexion.consultas[0].texto, /cd\.propiedad = 'personal' AND cd\.owner_person_id = \? AND cd\.owner_process_id = \?/);
   assert.match(conexion.consultas[0].texto, /ed\.lifecycle_state = 'published' ORDER/);
 });
 
@@ -106,7 +106,7 @@ test("una plantilla ajena, de otro proceso o retirada no es usable", async () =>
   assert.deepEqual(conexion.consultas[0].params, [41, 2, 1]);
   assert.match(
     conexion.consultas[0].texto,
-    /WHERE ed\.id = \? AND cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \? AND cd\.owner_process_id = \? AND ed\.lifecycle_state = 'published' LIMIT/
+    /WHERE ed\.id = \? AND cd\.propiedad = 'personal' AND cd\.owner_person_id = \? AND cd\.owner_process_id = \? AND ed\.lifecycle_state = 'published' LIMIT/
   );
 });
 
@@ -151,7 +151,7 @@ test("«mis plantillas» trae todas las propias, con su estado, su proceso y cu�
     { edicion_id: 40, nombre: "Vieja", archivos: ["pdf"], estado: "retirada", proceso_id: 7, proceso: "Proceso por defecto", encargo_libre: false, entregables: 0 },
   ]);
   assert.deepEqual(conexion.consultas[0].params, [3]);
-  assert.match(conexion.consultas[0].texto, /cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \?/);
+  assert.match(conexion.consultas[0].texto, /cd\.propiedad = 'personal' AND cd\.owner_person_id = \?/);
   assert.doesNotMatch(conexion.consultas[0].texto, /WHERE.*lifecycle_state = 'published' ORDER/, "no filtra por estado");
   assert.doesNotMatch(conexion.consultas[0].texto, /owner_process_id = \?/, "ni por proceso");
 });
@@ -192,7 +192,7 @@ test("renombrar escribe sólo el nombre visible, y sólo en la plantilla persona
 
   assert.match(
     conexion.consultas[0].texto,
-    /^UPDATE formatos cd SET display_name = \? FROM ediciones ed WHERE ed\.formato_id = cd\.id AND ed\.id = \? AND cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \?$/
+    /^UPDATE formatos cd SET display_name = \? FROM ediciones ed WHERE ed\.formato_id = cd\.id AND ed\.id = \? AND cd\.propiedad = 'personal' AND cd\.owner_person_id = \?$/
   );
   assert.deepEqual(conexion.consultas[0].params, ["Acta", 41, 3]);
   assert.equal(plantilla.nombre, "Acta");
@@ -221,7 +221,7 @@ test("retirar una plantilla que se usa la deja retirada y no borra nada", async 
   const conexion = conexionQueRegistra([[[usoDe()]], [{ affectedRows: 1 }], [[filaDeEdicion({ lifecycle_state: "retired" })]]]);
   const resultado = await retirarMiPlantilla(conexion, { edicionId: 41, ownerPersonId: 3 });
 
-  assert.match(conexion.consultas[0].texto, /cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \?/);
+  assert.match(conexion.consultas[0].texto, /cd\.propiedad = 'personal' AND cd\.owner_person_id = \?/);
   assert.deepEqual(conexion.consultas[0].params, [41, 3]);
   assert.equal(conexion.consultas[1].texto, "UPDATE ediciones SET lifecycle_state = 'retired' WHERE id = ?");
   assert.equal(resultado.borrada, false);

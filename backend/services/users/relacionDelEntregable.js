@@ -6,14 +6,14 @@
 //   obligacion        recorrido `fijo`: lo que el proceso pide por el cargo, una vez o n veces en el
 //                     periodo. Da igual quién creó la fila: una entrega múltiple la crea a mano
 //                     quien entrega, y sigue siendo la misma obligación repetida.
-//   encargo_enviado   recorrido `libre` creado a mano (`user_added`) por esta persona: la extensión
+//   encargo_enviado   recorrido `libre` creado a mano (`persona`) por esta persona: la extensión
 //                     de una tarea que envió a otra
 //   encargo_recibido  recorrido `libre` creado a mano por otra persona
 //
-// Un recorrido `libre` que creó el lanzamiento (`process_defined`) es una obligación: el gestor lo
+// Un recorrido `libre` que creó el lanzamiento (`lanzamiento`) es una obligación: el gestor lo
 // configuró así (D-54). Una plantilla personal llega sin vínculo y la vista la da como `libre`.
 //
-// ⚠️ HASTA F36.P2.T1 SE MIRABA SÓLO `origin_kind`, y `GeneralTaskService` graba como `user_added`
+// ⚠️ HASTA F36.P2.T1 SE MIRABA SÓLO `origen`, y `GeneralTaskService` graba como `persona`
 // tanto la réplica como el envío: una réplica de recorrido fijo salía en «Encargos enviados» (medido
 // en F25.P10.T1).
 // Si el entregable va al tablero o a una bandeja lo decide `destinoDelEntregable`, más abajo (D-55).
@@ -31,7 +31,7 @@ export const RELACIONES = Object.freeze({
 const mismoId = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b);
 
 export const relacionDelEntregable = (item, personId) => {
-  const esEncargo = item?.recorrido === "libre" && item?.origin_kind === "user_added";
+  const esEncargo = item?.recorrido === "libre" && item?.origen === "persona";
   if (!esEncargo) return RELACIONES.OBLIGACION;
   return mismoId(item.created_by_person_id, personId) ? RELACIONES.ENCARGO_ENVIADO : RELACIONES.ENCARGO_RECIBIDO;
 };
@@ -51,7 +51,7 @@ export const relacionDelEntregable = (item, personId) => {
 // el mismo dato con el que se crean (`getActiveGeneralDefinition` de GeneralTaskService)—, y aquí
 // llega como un id. Sin él, ese proceso se trataría como un permanente más.
 //
-// Un memorando también es `libre` + `user_added`, y no es un encargo: es de su proceso. Por eso lo
+// Un memorando también es `libre` + `persona`, y no es un encargo: es de su proceso. Por eso lo
 // permanente se mira ANTES que la forma del entregable.
 //
 // En una bandeja la persona está de un lado o del otro: `enviado` si lo creó ella, `recibido` si
@@ -79,7 +79,7 @@ export const esDelProcesoDeEncargos = (processId, procesoDeEncargosId) => mismoI
 
 export const destinoDelEntregable = (item, personId, { procesoDeEncargosId = null } = {}) => {
   const alojaLosEncargos = esDelProcesoDeEncargos(item?.process_id, procesoDeEncargosId);
-  const esEncargo = item?.recorrido === "libre" && item?.origin_kind === "user_added";
+  const esEncargo = item?.recorrido === "libre" && item?.origen === "persona";
   let bandeja = null;
   if (alojaLosEncargos) bandeja = BANDEJA_DE_ENCARGOS;
   else if (item?.proceso_permanente) bandeja = claveDeBandejaDeProceso(item.process_id);

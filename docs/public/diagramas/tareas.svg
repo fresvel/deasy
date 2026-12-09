@@ -819,7 +819,7 @@
 <text text-anchor="start" x="2376.84" y="-3314.18" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">int4</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="1865.41,-3232.98 1865.41,-3292.98 2439.41,-3292.98 2439.41,-3232.98 1865.41,-3232.98"/>
 <polygon fill="none" stroke="#29235c" points="1865.41,-3232.98 1865.41,-3292.98 2439.41,-3292.98 2439.41,-3232.98 1865.41,-3232.98"/>
-<text text-anchor="start" x="1876.41" y="-3253.18" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">origin_kind &#160;&#160;&#160;</text>
+<text text-anchor="start" x="1876.41" y="-3253.18" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">origen &#160;&#160;&#160;</text>
 <text text-anchor="start" x="2337.75" y="-3254.18" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">text</text>
 <text text-anchor="start" x="2389.32" y="-3254.18" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
 <text text-anchor="start" x="2398.21" y="-3254.18" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
