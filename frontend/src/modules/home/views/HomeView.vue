@@ -163,7 +163,8 @@
             <!-- SÓLO LO PENDIENTE (F32.P4.T8, dueño 2026-12-02): el panel «Accesos» que iba a la
                  derecha se retiró porque sus cuatro tarjetas (Mis procesos, Centro de firmas, Centro
                  documental, Mi dossier) repetían entradas del aside. Cada pendiente lleva a su
-                 trabajo: «Entregas pendientes» abre el Centro documental ya filtrado. -->
+                 trabajo: «Entregas pendientes» abre «Mis procesos» (D-57, F36.P9.T4); el Centro
+                 documental es el archivo de lo cerrado. -->
             <AppPanelesConPestana v-if="homeDashTab === 'inicio'" :secciones="seccionesDeInicio">
               <template #default="{ item }">
                 <AppNavCard
@@ -721,6 +722,9 @@ const obligacionesMultiples = computed(() => filasDeObligaciones(emisionesMultip
 // «BANDEJAS» (/home/bandejas, D-55): las que el menú dice que tiene la persona. La ruta decide si se
 // ve la página de tarjetas o una bandeja; el cliente no deduce nada (bandejas.js).
 const bandejasDelMenu = ref([]);
+// «ENTREGAS PENDIENTES» (D-57, F36.P9.T4): lo del tablero de «Mis procesos» en que te toca entregar.
+// La cifra la da el menú (`entregas_pendientes`); hasta D-57 salía del centro documental.
+const entregasPendientes = ref(0);
 const showBandejas = computed(() => route.name === 'home-bandejas');
 const hayPanelesAbiertos = computed(() => showProcessesPanel.value || Boolean(bandejaAbierta.value));
 const claveDeBandejaPedida = computed(() => (showBandejas.value ? String(route.params.bandeja || '') : ''));
@@ -1141,10 +1145,11 @@ const homeDossierCompletion = computed(() => {
   return Math.round((completedSections / totalSections) * 100);
 });
 
+// El centro documental es el archivo de lo cerrado (D-57): su tarjeta cuenta lo terminado y lo
+// rechazado. Lo pendiente de entregar ya no sale de aquí: lo da el menú (`entregasPendientes`).
 const homeDocumentCount = computed(() => documentCenterItems.value.length);
-const homePendingFillCount = computed(() =>
-  documentCenterItems.value.reduce((total, item) => total + Number(item?.pending_fill_count || 0), 0)
-);
+const homeClosedCount = (cierre) => documentCenterItems.value.filter((item) => item?.cierre === cierre).length;
+const homePendingFillCount = computed(() => entregasPendientes.value);
 const homeSignatureCount = computed(() => homeSignatureItems.value.length);
 
 const homeErrorMessage = computed(() =>
@@ -1173,7 +1178,7 @@ const homeStats = computed(() => [
   {
     label: 'Documentos',
     value: homeDocumentCount.value,
-    detail: homePendingFillCount.value ? `${homePendingFillCount.value} pendiente(s) de entrega` : 'Centro documental al dia',
+    detail: `${homePlural(homeClosedCount('terminado'), 'terminado')} · ${homePlural(homeClosedCount('rechazado'), 'rechazado')}`,
     ilustracion: 'centro-documental',
     abrir: () => navigateToDocumentCenterPage()
   },
@@ -1214,7 +1219,8 @@ const homeActions = computed(() => {
   if (homePendingFillCount.value) {
     actions.push({
       key: 'documents-fill',
-      action: 'documents',
+      // Abre «Mis procesos», donde se entrega (D-57, F36.P9.T4). Abría el centro documental filtrado.
+      action: 'procesos',
       title: 'Entregas pendientes',
       description: `${homePendingFillCount.value} entregable(s) requieren completar informacion.`,
       ilustracion: 'tareas',
@@ -1621,11 +1627,6 @@ const runHomeAction = async (target) => {
     await navigateToGlobalSignaturePage();
     return;
   }
-  if (action === 'documents') {
-    // Abre el centro con sólo lo que falta entregar (F32.P4.T8).
-    await router.push({ name: 'home-documents', query: { pendiente: 'entrega' } });
-    return;
-  }
   if (action === 'profile') {
     navigateTo('perfil');
     return;
@@ -1683,6 +1684,7 @@ const loadUserMenu = async () => {
     procesosConEntregables.value = Array.isArray(data?.con_entregables) ? data.con_entregables : [];
     bandejasDelMenu.value = Array.isArray(data?.bandejas) ? data.bandejas : [];
     emisionesMultiples.value = Array.isArray(data?.emisiones_multiples) ? data.emisiones_multiples : [];
+    entregasPendientes.value = Number(data?.entregas_pendientes || 0);
 
     if (!unitGroups.value.length && userUnits.value.length) {
       unitGroups.value = [

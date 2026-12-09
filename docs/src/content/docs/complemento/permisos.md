@@ -337,8 +337,7 @@ perfil» del menú de la cuenta.
 
 **`/home`** es igual para las tres cuentas que tienen espacio de usuario: la pestaña Inicio enseña
 sólo lo pendiente (firmas, entregas, lo recibido en las bandejas, las obligaciones de varias entregas que aún no tienen ninguna y completar el dossier), cada cosa con su
-acción, y la pestaña Resumen las estadísticas. «Entregas pendientes» abre el Centro documental con el
-filtro «Por entregar» (`/home/documentos?pendiente=entrega`). Cuenta, por documento, los turnos **de la persona** sin responder en el paso por el que va su recorrido: lo que de verdad le toca (F25.P9.T41); hasta el 2026-12-05 sumaba los de todos los participantes. Las tarjetas de Mis procesos, Centro de
+acción, y la pestaña Resumen las estadísticas. «Entregas pendientes» abre «Mis procesos» (`/home/procesos`, D-57): cuenta los entregables del tablero en los que **a la persona** le toca el paso por el que va su recorrido (`entregas_pendientes` del menú). Hasta el 2026-12-09 abría el Centro documental filtrado; el centro es ahora el archivo de lo cerrado ([el centro documental](/frontend/#el-centro-documental-el-archivo-de-lo-cerrado)). Las tarjetas de Mis procesos, Centro de
 firmas, Centro documental y Mi dossier se retiraron de la portada porque repetían el aside
 (F32.P4.T8). «Mis procesos» es su propia página, `/home/procesos`: el tablero de las obligaciones periódicas de la
 persona; los encargos y lo de un proceso permanente están en «Bandejas», `/home/bandejas`
