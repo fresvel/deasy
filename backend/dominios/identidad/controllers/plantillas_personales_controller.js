@@ -18,6 +18,7 @@ import {
   retirarMiPlantilla,
   restaurarMiPlantilla
 } from "../../../services/admin/templates/plantillaPersonal.js";
+import { getProcesoDeEncargosId } from "../../../services/users/bandejasDeLaPersona.js";
 import { ALMACEN_TEMPLATES_BUCKET, collectDeliverableTemplateResources } from "./user_controler.storage.js";
 
 const entero = (valor) => {
@@ -61,7 +62,9 @@ export const listarTodasMisPlantillas = async (req, res) => {
   const ctx = contexto(req, res);
   if (!ctx) return undefined;
   try {
-    const plantillas = await listarMisPlantillas(ctx.pool, { ownerPersonId: ctx.ownerPersonId });
+    // El proceso que aloja los encargos libres, resuelto como en el panel y el menú (F36.P10.T2).
+    const procesoDeEncargosId = await getProcesoDeEncargosId(ctx.pool);
+    const plantillas = await listarMisPlantillas(ctx.pool, { ownerPersonId: ctx.ownerPersonId, procesoDeEncargosId });
     return res.json({ plantillas });
   } catch (error) {
     return responderError(res, error, "No se pudieron cargar tus plantillas.");

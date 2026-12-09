@@ -321,7 +321,9 @@ en la unidad de la tarea.
 Lo que una persona hace después con sus plantillas está en **«Mis plantillas»**, `/home/plantillas`,
 a la que se llega por la tarjeta del mismo nombre de la portada de `/home`; no tiene entrada en el
 menú lateral. Lista **todas** las suyas, de todos sus procesos, con su formato,
-el proceso al que pertenece, la fecha y cuántos entregables la usan. Las retiradas se enseñan
+el proceso al que pertenece —«Encargo libre» si es del proceso que aloja los encargos libres: lo
+marca el servidor (`encargo_libre`), por el id de ese proceso y no por su nombre (F36.P10.T2)—, la
+fecha y cuántos entregables la usan. Las retiradas se enseñan
 aparte, debajo de las vigentes.
 
 | Acción | Qué cambia | Qué no cambia |

@@ -236,14 +236,21 @@ export const nombreParaRenombrar = (nombre) => {
   return limpio;
 };
 
-/** Todas las plantillas personales de una persona, vigentes y retiradas, con su proceso y su uso. */
-export const listarMisPlantillas = async (connection, { ownerPersonId }) => {
+/** Todas las plantillas personales de una persona, vigentes y retiradas, con su proceso y su uso.
+ *
+ * `encargo_libre` dice si la plantilla es del proceso que aloja los encargos libres (F36.P10.T2):
+ * «Mis plantillas» decía «Proceso por defecto», que no le dice nada a nadie, y la tarjeta del
+ * encargo ya dice «Encargo libre». Cuál es ese proceso lo dice quien llama
+ * (`getProcesoDeEncargosId`, el mismo dato del panel); aquí no se mira ni su nombre ni su slug.
+ */
+export const listarMisPlantillas = async (connection, { ownerPersonId, procesoDeEncargosId = null }) => {
   const filas = await leerPlantillasPersonalesDe(connection, { ownerPersonId });
   return filas.map((fila) => ({
     ...filaAPlantilla(fila),
     estado: estadoDe(fila),
     proceso_id: Number(fila.proceso_id),
     proceso: fila.proceso,
+    encargo_libre: procesoDeEncargosId !== null && Number(fila.proceso_id) === Number(procesoDeEncargosId),
     entregables: Number(fila.entregables) || 0
   }));
 };

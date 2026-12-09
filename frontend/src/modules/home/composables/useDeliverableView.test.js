@@ -39,6 +39,12 @@ describe("useDeliverableView · lo que es del entregable sale del entregable", (
     expect(getDeliverableProcessLabel(null, { process_label: "Verificación P6T4" })).toBe("Verificación P6T4");
     expect(getDeliverableProcessLabel(null, { process_name: "Informe de gestión docente" })).toBe("Informe de gestión docente");
     expect(getDeliverableProcessLabel(null, {})).toBe("Proceso no definido");
+    // F36.P10.T2: un encargo libre dice «Encargo libre», aunque el tablero le haya escrito el
+    // nombre del proceso que lo aloja; el de una tarea sigue diciendo su proceso.
+    expect(getDeliverableProcessLabel(null, { encargo_origen: "libre", process_label: "Proceso por defecto · 1.0.0", process_name: "Proceso por defecto" }))
+      .toBe("Encargo libre");
+    expect(getDeliverableProcessLabel(null, { encargo_origen: "tarea", process_name: "Informe de gestión docente" }))
+      .toBe("Informe de gestión docente");
     expect(getDeliverableWorkspacePayload({ task: {}, item: { id: 1, process_label: "Verificación P6T4" } }).process_label)
       .toBe("Verificación P6T4");
   });

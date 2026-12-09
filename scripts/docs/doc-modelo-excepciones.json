@@ -1199,6 +1199,13 @@
         "frontend/index.md"
       ]
     },
+    "encargo_libre": {
+      "motivo": "MIS PLANTILLAS (2026-12-09, F36.P10.T2) · NO ES COLUMNA: es la clave que `listarMisPlantillas` (`services/admin/templates/plantillaPersonal.js`) escribe en cada plantilla personal: si es del proceso que aloja los encargos libres, por su id (`getProcesoDeEncargosId`). La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md",
+        "modelo/entregable-concreto.md"
+      ]
+    },
     "encargo_origen": {
       "motivo": "BANDEJAS (2026-12-08, D-55) · NO ES COLUMNA: es la clave que el panel escribe en cada entregable de la bandeja «Encargo» con su origen, `libre` o `tarea` (`destinoDelEntregable`, `services/users/relacionDelEntregable.js`). La pagina la cita para que se pueda buscar en el codigo.",
       "paginas": [

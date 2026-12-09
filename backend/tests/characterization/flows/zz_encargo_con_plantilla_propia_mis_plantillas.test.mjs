@@ -153,8 +153,11 @@ test("«mis plantillas» trae todas las propias, con proceso, estado y cuántos 
   const [b, a] = mias;
   assert.deepEqual(
     Object.keys(a).sort(),
-    ["creada_en", "edicion_id", "entregables", "estado", "formatos", "nombre", "proceso", "proceso_id"]
+    ["creada_en", "edicion_id", "encargo_libre", "entregables", "estado", "formatos", "nombre", "proceso", "proceso_id"]
   );
+  // F36.P10.T2: nació en un encargo libre, así que es del proceso que los aloja y la pantalla dice
+  // «Encargo libre» en vez de su nombre.
+  assert.equal(a.encargo_libre, true);
   assert.equal(a.nombre, NOMBRE_A);
   assert.deepEqual(a.formatos, ["pdf"]);
   assert.equal(a.estado, "vigente");

@@ -70,8 +70,13 @@ export function useDeliverableView({
 
   // El proceso de un entregable es el SUYO: lo trae escrito (`tareasDeLosPaneles`). Aquí caía al
   // panel seleccionado, y el detalle decía el proceso de otra tarjeta (F36.P6.T9).
+  // UN ENCARGO LIBRE DICE «Encargo libre» (F36.P10.T2), como su tarjeta: el proceso que lo aloja
+  // sólo existe para eso y su nombre no le dice nada a nadie. Va antes que `process_label`, que el
+  // tablero rellena con el nombre del proceso. Qué es un encargo libre lo marca el servidor
+  // (`encargo_origen`); aquí no se mira ni el nombre ni el slug del proceso.
   const getDeliverableProcessLabel = (_task = null, item = null) =>
-    item?.process_label
+    (item?.encargo_origen === 'libre' ? 'Encargo libre' : '')
+    || item?.process_label
     || item?.processLabel
     || item?.process_name
     || 'Proceso no definido';
@@ -534,7 +539,7 @@ export function useDeliverableView({
   const getDeliverableIdentidad = (payload) => {
     const item = payload || {};
     const esMio = Number(item.assigned_person_id || 0) === Number(currentUserId.value || 0);
-    const origen = item.encargo_origen === 'libre' ? 'Encargo libre' : item.process_name;
+    const origen = item.encargo_origen === 'libre' ? getDeliverableProcessLabel(null, item) : item.process_name;
     return [origen, esMio ? null : item.assigned_person_name].filter(Boolean).join(' · ');
   };
 

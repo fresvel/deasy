@@ -192,7 +192,8 @@ una línea de datos (F36.P5.T2):
   (`getDeliverableCardState`) y la misma imagen que la cabecera de la columna, así que un rechazado
   lleva la de «Terminado». Debajo, el nombre del entregable, sin la versión del documento. Un solo
   botón de cerrar, la ✕ de la cabecera.
-- **Una línea** con el proceso, la unidad y el plazo («Hasta el …» o «Sin vencimiento»). El plazo
+- **Una línea** con el proceso —«Encargo libre» si lo es, como su tarjeta (F36.P10.T2)—, la unidad
+  y el plazo («Hasta el …» o «Sin vencimiento»). El plazo
   es el del entregable (`task_items.end_date`), el mismo que dice su tarjeta: hasta F36.P5.T13 caía
   a la fecha de fin de la tarea y un encargo sin vencimiento decía «Hasta el …» en el detalle. Sustituye
   a las tres pastillas («Acceso», «Entregable», «Documento») y a los cuatro datos con borde
@@ -370,7 +371,9 @@ quien lo pulsaba y sin destinatario.
 
 La tarjeta de un encargo dice su origen bajo el nombre: «Encargo libre», o el nombre del proceso de
 la tarea de la que sale (`encargo_origen`, que manda el servidor). No dice el nombre del proceso
-que aloja los encargos libres.
+que aloja los encargos libres, y tampoco lo dicen la línea de su detalle (abierto o cerrado:
+`getDeliverableProcessLabel`) ni «Mis plantillas», cuyas filas dicen «Encargo libre» por la marca
+`encargo_libre` que manda el servidor (F36.P10.T2).
 
 **Las dos fechas.** Un encargo lleva las suyas, que no salen de ningún periodo (D-52): la **fecha
 de inicio**, que por defecto es hoy, y la **fecha de vencimiento**, que es opcional y no puede ser

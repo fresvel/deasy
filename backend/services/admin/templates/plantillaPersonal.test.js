@@ -147,13 +147,26 @@ test("«mis plantillas» trae todas las propias, con su estado, su proceso y cu�
   const plantillas = await listarMisPlantillas(conexion, { ownerPersonId: 3 });
 
   assert.deepEqual(plantillas.map(({ creada_en: _fecha, ...resto }) => resto), [
-    { edicion_id: 41, nombre: "Formato", formatos: ["pdf"], estado: "vigente", proceso_id: 7, proceso: "Proceso por defecto", entregables: 2 },
-    { edicion_id: 40, nombre: "Vieja", formatos: ["pdf"], estado: "retirada", proceso_id: 7, proceso: "Proceso por defecto", entregables: 0 },
+    { edicion_id: 41, nombre: "Formato", formatos: ["pdf"], estado: "vigente", proceso_id: 7, proceso: "Proceso por defecto", encargo_libre: false, entregables: 2 },
+    { edicion_id: 40, nombre: "Vieja", formatos: ["pdf"], estado: "retirada", proceso_id: 7, proceso: "Proceso por defecto", encargo_libre: false, entregables: 0 },
   ]);
   assert.deepEqual(conexion.consultas[0].params, [3]);
   assert.match(conexion.consultas[0].texto, /cd\.template_scope = 'ad_hoc' AND cd\.owner_person_id = \?/);
   assert.doesNotMatch(conexion.consultas[0].texto, /WHERE.*lifecycle_state = 'published' ORDER/, "no filtra por estado");
   assert.doesNotMatch(conexion.consultas[0].texto, /owner_process_id = \?/, "ni por proceso");
+});
+
+// F36.P10.T2: la plantilla del proceso que aloja los encargos libres sale marcada, por su id y no
+// por su nombre; la de otro proceso, no.
+test("«mis plantillas» marca las del proceso de los encargos libres", async () => {
+  const conexion = conexionQueRegistra([[[
+    filaDeEdicion({ proceso_id: "7", proceso: "Proceso por defecto", entregables: "1" }),
+    filaDeEdicion({ edicion_id: "40", proceso_id: "9", proceso: "Informe de gestión docente", entregables: "0" }),
+  ]]]);
+
+  const plantillas = await listarMisPlantillas(conexion, { ownerPersonId: 3, procesoDeEncargosId: 7 });
+
+  assert.deepEqual(plantillas.map((p) => [p.edicion_id, p.encargo_libre]), [[41, true], [40, false]]);
 });
 
 // Lo dice el estado y nada más: la bandera `is_active` que podía contradecirlo se retiró (F25.P9.T40).

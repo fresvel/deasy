@@ -56,6 +56,13 @@ describe('mis plantillas: lo que la fila enseña', () => {
     expect(partes[3]).toBe('La usan 2 entregables');
     expect(detalleDePlantilla({ formatos: [], entregables: 0 })).toBe('Ningún entregable la usa');
   });
+
+  // F36.P10.T2: la del proceso que aloja los encargos libres dice «Encargo libre», como la tarjeta.
+  it('la de un encargo libre dice «Encargo libre», no el nombre de su proceso', () => {
+    const partes = detalleDePlantilla(plantilla({ encargo_libre: true })).split(' · ');
+    expect(partes[1]).toBe('Encargo libre');
+    expect(detalleDePlantilla(plantilla({ encargo_libre: true }))).not.toContain('Proceso por defecto');
+  });
 });
 
 describe('mis plantillas: vigentes y retiradas', () => {
