@@ -293,7 +293,10 @@ const TABLE_RULES = {
     // a elegir DOS veces el mismo dato. La linea dice de que proceso es.
     requires(["linea_id", "Selecciona la linea de la configuracion."]),
     semanticVersionRequired,
-    requires(["effective_from", "Selecciona la fecha de vigencia inicial de la configuracion."]),
+    // SIN `effective_from` (F36.P6.T5): la pone la base al nacer y la vuelve a poner al activar
+    // (`trg_fechas_de_la_version`). F25.P9.T21 quito el `required` del campo en `sqlTables.js` y
+    // dejo de mandarla desde la pantalla, pero la regla seguia escrita AQUI, la segunda copia: desde
+    // entonces preparar una version daba 400. Al actualizar no hace falta: la fila ya la trae.
     datesInOrder("configuraciones de proceso", "effective_from", "effective_to"),
   ],
   lineas: [

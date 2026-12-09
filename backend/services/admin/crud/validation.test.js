@@ -342,14 +342,26 @@ test("validateTableRules exige al menos un formato disponible en el artifact", (
 // dato dos veces — y nada comprobaba que las dos elecciones coincidieran.
 test("process_definition_versions intercala el semver entre sus requeridos", () => {
   throwsWith(() => validateTableRules("process_definition_versions", {}), "Selecciona la linea de la configuracion.");
-  // El semver se exige ANTES que effective_from, aunque este también falte.
+  // El semver se exige justo despues de la linea.
   throwsWith(
     () => validateTableRules("process_definition_versions", { linea_id: 1 }),
     "tres segmentos",
   );
-  throwsWith(
+});
+
+// F36.P6.T5. La fecha de inicio de una version la pone la base (`trg_fechas_de_la_version`): al
+// nacer y otra vez al activar. La pantalla dejo de mandarla en F25.P9.T21 y esta regla la seguia
+// pidiendo, asi que «Cambiar lo que entrega» y «Versionar» daban 400.
+test("process_definition_versions no exige effective_from: la pone la base al nacer", () => {
+  assert.doesNotThrow(
     () => validateTableRules("process_definition_versions", { linea_id: 1, definition_version: "1.0.0" }),
-    "Selecciona la fecha de vigencia inicial",
+  );
+  // Si llegan las dos fechas, su orden se sigue comprobando.
+  throwsWith(
+    () => validateTableRules("process_definition_versions", {
+      linea_id: 1, definition_version: "1.0.0", effective_from: "2026-02-01", effective_to: "2026-01-01",
+    }),
+    "configuraciones de proceso",
   );
 });
 
