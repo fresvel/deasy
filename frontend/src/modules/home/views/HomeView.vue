@@ -676,7 +676,7 @@ import GeneralTaskModal from '@/modules/home/components/GeneralTaskModal.vue';
 import DeliverableAttachmentsTab from '@/modules/home/components/DeliverableAttachmentsTab.vue';
 import DeliverableHistoryTab from '@/modules/home/components/DeliverableHistoryTab.vue';
 import DeliverableRecorridoTab from '@/modules/home/components/DeliverableRecorridoTab.vue';
-import { RESOLUTORES_DE_REVISION, useDeliverableView } from '@/modules/home/composables/useDeliverableView.js';
+import { useDeliverableView } from '@/modules/home/composables/useDeliverableView.js';
 import { useDeliverableFilePreview } from '@/modules/home/composables/useDeliverableFilePreview.js';
 import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import {
@@ -2039,10 +2039,8 @@ const shouldShowOpenWorkspacePrimary = (payload) => Boolean(
   && (shouldShowManageFill(payload) || shouldShowSignatureFlow(payload))
 );
 
-const isReviewFillStep = computed(() => {
-  const resolver = String(fillWorkflowState.value.request?.resolver_type || '').trim().toLowerCase();
-  return RESOLUTORES_DE_REVISION.includes(resolver);
-});
+// Quién revisa, devuelve y rechaza lo manda el servidor (D-56): una sola lectura, la de la vista.
+const isReviewFillStep = computed(() => isReviewFillRequestForPayload(fillWorkflowState.value.subject));
 const fillApproveActionLabel = computed(() => (isReviewFillStep.value ? 'Aprobar' : 'Enviar'));
 
 const canOperateCurrentFillRequest = computed(() =>
@@ -2055,16 +2053,8 @@ const canApproveFillRequest = computed(() => {
     && ['pendiente', 'en_progreso'].includes(code)
     && subjectHasWorkingArtifact(fillWorkflowState.value.subject);
 });
-const canReturnFillRequest = computed(() =>
-  canOperateCurrentFillRequest.value
-  && isReviewFillStep.value
-  && ['pendiente', 'en_progreso'].includes(getFillRequestStatusCode(fillWorkflowState.value.request))
-);
-const canRejectFillRequest = computed(() =>
-  canOperateCurrentFillRequest.value
-  && isReviewFillStep.value
-  && ['pendiente', 'en_progreso'].includes(getFillRequestStatusCode(fillWorkflowState.value.request))
-);
+const canReturnFillRequest = computed(() => canReturnFillRequestForPayload(fillWorkflowState.value.subject));
+const canRejectFillRequest = computed(() => canRejectFillRequestForPayload(fillWorkflowState.value.subject));
 const canReplacePreviewFillFile = computed(() =>
   Boolean(deliverablePreviewSource.value)
   && shouldShowUploadDeliverable(deliverablePreviewSource.value)

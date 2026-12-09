@@ -373,6 +373,11 @@ const subir = async (persona, taskItemId) => {
 
 test("el responsable sube y envía; la jefatura lo ve en su panel y aprueba su paso", async () => {
   const delDocente = await turnoDe(estado.A, gente.docenteA.id);
+  // D-56: quien entrega el paso 1 no puede devolver ni rechazar, ni en el panel ni por API.
+  const delPaso1 = (await panel(gente.docenteA, FIXTURE.unitId)).body.tasks[0].items.find((i) => Number(i.id) === estado.A);
+  assert.equal(delPaso1.actions.can_return, false, "quien entrega el paso 1 no ve Devolver");
+  assert.equal(delPaso1.actions.can_reject, false, "ni Rechazar");
+  assert.equal((await accion(gente.docenteA, delDocente.id, "reject", { note: "no" })).status, 403);
   const subida = await subir(gente.docenteA, estado.A);
   assert.equal(subida.status, 200, `subir: ${JSON.stringify(subida.body)}`);
   const envio = await accion(gente.docenteA, delDocente.id, "approve");
@@ -385,6 +390,9 @@ test("el responsable sube y envía; la jefatura lo ve en su panel y aprueba su p
   const mio = tarjeta.workflow.pasos_entrega.find((p) => Number(p.assigned_person_id) === gente.jefatura.id);
   assert.equal(mio.step_order, 2);
   assert.equal(mio.responded_at, null);
+  // D-56: devolver y rechazar los manda el servidor, y son de quien tiene el turno del paso 2.
+  assert.equal(tarjeta.actions.can_return, true, "la jefatura, en el paso 2, puede devolver");
+  assert.equal(tarjeta.actions.can_reject, true, "y rechazar");
 
   const visto = await accion(gente.jefatura, mio.turno_id, "approve");
   assert.equal(visto.status, 200, `aprobar: ${JSON.stringify(visto.body)}`);

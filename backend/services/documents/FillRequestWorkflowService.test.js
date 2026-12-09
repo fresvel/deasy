@@ -65,7 +65,10 @@ test("una transición ilegal es 409 y NOMBRA estado y acción (contrato del fron
 test("start solo sale de pending; approve/return/reject/cancel salen también de in_progress", () => {
   const desde = (currentStatus, action) => {
     try {
-      assertFillActionAllowed({ action, currentStatus, assignedPersonId: 9, currentUserId: 9, isManual: false });
+      // Paso 2 de 2: devolver y rechazar sólo existen fuera del primer paso (D-56).
+      assertFillActionAllowed({
+        action, currentStatus, assignedPersonId: 9, currentUserId: 9, isManual: false, stepOrder: 2, pasoActual: 2,
+      });
       return true;
     } catch {
       return false;
@@ -123,6 +126,39 @@ test("en el paso actual se responde, y start no mira el paso", () => {
   const base = { currentStatus: PENDING, assignedPersonId: 9, currentUserId: 9, isManual: false };
   assert.doesNotThrow(() => assertFillActionAllowed({ ...base, action: "approve", stepOrder: 2, pasoActual: 2 }));
   assert.doesNotThrow(() => assertFillActionAllowed({ ...base, action: "start", stepOrder: 2, pasoActual: 1 }));
+});
+
+// D-56 (F36.P5.T11): devolver y rechazar son de quien tiene el turno de un paso posterior al primero.
+for (const action of ["return", "reject"]) {
+  test(`${action} en el paso 1 es un 403 aunque el turno sea tuyo y esté abierto`, () => {
+    for (const currentStatus of [PENDING, IN_PROGRESS]) {
+      assert.throws(
+        () => assertFillActionAllowed({
+          action, currentStatus, assignedPersonId: 9, currentUserId: 9, isManual: false, stepOrder: 1, pasoActual: 1,
+        }),
+        (error) => error.statusCode === 403 && /posterior al primero/.test(error.message),
+        currentStatus,
+      );
+    }
+  });
+
+  test(`${action} en el paso 2, con el turno vigente propio, pasa`, () => {
+    assert.doesNotThrow(() => assertFillActionAllowed({
+      action, currentStatus: IN_PROGRESS, assignedPersonId: 9, currentUserId: 9, isManual: false, stepOrder: 2, pasoActual: 2,
+    }));
+  });
+
+  test(`${action}: un turno manual sin persona conserva lo de antes en el paso 2 y se cierra en el 1`, () => {
+    const manual = { action, currentStatus: PENDING, assignedPersonId: null, currentUserId: 9, isManual: true };
+    assert.doesNotThrow(() => assertFillActionAllowed({ ...manual, stepOrder: 2, pasoActual: 2 }));
+    assert.throws(() => assertFillActionAllowed({ ...manual, stepOrder: 1, pasoActual: 1 }), (error) => error.statusCode === 403);
+  });
+}
+
+test("aprobar y cancelar en el paso 1 siguen permitidos: D-56 sólo toca devolver y rechazar", () => {
+  const base = { currentStatus: PENDING, assignedPersonId: 9, currentUserId: 9, isManual: false, stepOrder: 1, pasoActual: 1 };
+  assert.doesNotThrow(() => assertFillActionAllowed({ ...base, action: "approve" }));
+  assert.doesNotThrow(() => assertFillActionAllowed({ ...base, action: "cancel" }));
 });
 
 // --- reactivatePreviousFillStepIfNeeded: la rama que la fixture NO alcanza ----------------------
@@ -376,13 +412,27 @@ test("in_progress no sella responded_at; los estados de respuesta sí", async ()
   const updateEnCurso = enCurso.queries.find((q) => q.sql.includes("UPDATE turnos"));
   assert.equal(updateEnCurso.params[2], null);
 
-  const rechazo = conexionDeFlujo(contextoDe());
+  // Rechazar sólo existe fuera del paso 1 (D-56).
+  const rechazo = conexionDeFlujo(contextoDe({ step_order: 2, paso_actual: 2 }));
   await updateFillRequestStatus(
     { userId: 9, requestId: 1, action: "reject", nextStatus: "rechazado" },
     { pool: poolCon(rechazo), findUserById: usuario },
   );
   const updateRechazo = rechazo.queries.find((q) => q.sql.includes("UPDATE turnos"));
   assert.ok(updateRechazo.params[2] instanceof Date);
+});
+
+test("rechazar en el paso 1 es 403 por la orquestación entera: no escribe nada y deshace", async () => {
+  const connection = conexionDeFlujo(contextoDe({ step_order: 1, paso_actual: 1 }));
+  await assert.rejects(
+    () => updateFillRequestStatus(
+      { userId: 9, requestId: 1, action: "reject", nextStatus: "rechazado", note: "no" },
+      { pool: poolCon(connection), findUserById: usuario },
+    ),
+    (error) => error.statusCode === 403,
+  );
+  assert.ok(!connection.queries.some((q) => q.sql.includes("UPDATE")), "no escribe nada");
+  assert.deepEqual(connection.queries.at(-2).sql, "ROLLBACK");
 });
 
 test("una solicitud manual sin responsable se auto-asigna a quien la opera", async () => {

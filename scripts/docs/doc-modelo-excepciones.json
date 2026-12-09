@@ -174,9 +174,10 @@
       ]
     },
     "can_reject": {
-      "motivo": "FRENTE 24, FASE 4, PASO 4 (2026-10-09) · MENCION HISTORICA. retirada por DERIVADA Y MUERTA: se escribia como `orden > 1` en tres sitios y no la leia nadie. La pagina lo nombra para contar POR QUE se fue, que es lo que impide que vuelva por inercia; si alguna vez se reintroduce con ese nombre, esta excepcion deja de valer y hay que quitarla de aqui.",
+      "motivo": "FRENTE 24, FASE 4, PASO 4 (2026-10-09) · MENCION HISTORICA en modelo/flujo-de-entrega.md: la COLUMNA se retiro por DERIVADA Y MUERTA (se escribia como `orden > 1` en tres sitios y no la leia nadie); la pagina lo nombra para contar POR QUE se fue. Y DESDE D-56 (2026-12-09, F36.P5.T11) · NO ES COLUMNA: es tambien la clave que el panel escribe en `actions` de cada entregable con si la persona puede rechazar (`services/documents/reglaDeRevision.js`, calculada al servir, no guardada). Las paginas la citan para que se pueda buscar en el codigo. Si vuelve a ser columna, esta excepcion deja de valer.",
       "paginas": [
-        "modelo/flujo-de-entrega.md"
+        "modelo/flujo-de-entrega.md",
+        "frontend/index.md"
       ]
     },
     "cargo_parentesco": {
@@ -1245,6 +1246,13 @@
       "motivo": "TRAZAR AL INICIAR (2026-12-09, F36.P8.T12) · NO ES COLUMNA: es la clave que el panel escribe en cada entregable con si es de recorrido libre y aun no tiene pasos propios (`recorridoPorTrazarSql`, `dominios/tareas/datos/consulta/recorridoPorTrazar.js`). La pagina la cita para que se pueda buscar en el codigo.",
       "paginas": [
         "modelo/vinculo.md"
+      ]
+    },
+    "can_return": {
+      "motivo": "D-56 (2026-12-09, F36.P5.T11) · NO ES COLUMNA: es la clave que el panel escribe en `actions` de cada entregable con si la persona puede devolver: turno vigente propio en un paso de entrega posterior al primero (`services/documents/reglaDeRevision.js`, calculada al servir, no guardada). Las paginas la citan para que se pueda buscar en el codigo.",
+      "paginas": [
+        "modelo/flujo-de-entrega.md",
+        "frontend/index.md"
       ]
     }
   },

@@ -192,7 +192,9 @@ una línea de datos (F36.P5.T2):
   Subir el archivo, o Ver el recorrido. Si no te toca nada, la frase dice quién lo tiene. Las demás
   acciones (cambiar el archivo, Devolver, Rechazar, el chat, ver y descargar el PDF, la plantilla,
   Encargar, Reiniciar, e Iniciar cuando el turno es de otra persona) van debajo, en «Otras
-  acciones».
+  acciones». Devolver y Rechazar, y el rótulo Enviar o Aprobar, no los deduce la pantalla: los
+  lee de `actions.can_return` y `actions.can_reject`, que manda el servidor (D-56, ver
+  [quién devuelve y quién rechaza](/modelo/flujo-de-entrega/#quién-devuelve-y-quién-rechaza)).
 
 Tiene cuatro pestañas: **General**, **Recorrido**, **Anexos** e **Historial** (F36.P5.T6), y abre
 siempre en General.

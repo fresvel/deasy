@@ -95,3 +95,35 @@ describe("useDeliverableView · recorrido libre por trazar", () => {
     expect(shouldShowStartDeliverable(ajeno)).toBe(false);
   });
 });
+
+// D-56 (F36.P5.T11): Devolver, Rechazar y el rótulo «Aprobar»/«Enviar» leen el dato del servidor.
+// Antes decidía la clase de resolutor del paso, y a quien recibe un encargo (`specific_person` en el
+// paso 1) le salían los dos botones.
+describe("useDeliverableView · devolver y rechazar los manda el servidor", () => {
+  const paso1DeUnEncargo = {
+    id: 1,
+    actions: { can_return: false, can_reject: false },
+    workflow: { turnos_entrega: [{ step_order: 1, resolver_type: "specific_person", assigned_person_id: 1, estado: "en_progreso" }] },
+  };
+
+  it("en el paso 1, aunque el resolutor sea una persona concreta, no hay Devolver ni Rechazar y se Envía", () => {
+    const v = vista();
+    expect(v.canReturnFillRequestForPayload(paso1DeUnEncargo)).toBe(false);
+    expect(v.canRejectFillRequestForPayload(paso1DeUnEncargo)).toBe(false);
+    expect(v.getFillApproveActionLabelForPayload(paso1DeUnEncargo)).toBe("Enviar");
+  });
+
+  it("con el dato del servidor, Devolver, Rechazar y Aprobar", () => {
+    const v = vista();
+    const revisa = { ...paso1DeUnEncargo, actions: { can_return: true, can_reject: true } };
+    expect(v.canReturnFillRequestForPayload(revisa)).toBe(true);
+    expect(v.canRejectFillRequestForPayload(revisa)).toBe(true);
+    expect(v.getFillApproveActionLabelForPayload(revisa)).toBe("Aprobar");
+  });
+
+  it("sin acciones (un entregable sin panel) no se ofrece nada", () => {
+    const v = vista();
+    expect(v.canReturnFillRequestForPayload({ id: 2 })).toBe(false);
+    expect(v.canRejectFillRequestForPayload({ id: 2 })).toBe(false);
+  });
+});

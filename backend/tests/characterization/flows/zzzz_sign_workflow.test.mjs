@@ -14,7 +14,8 @@
 //   5. el actor no es el asignado              -> 403  "No puedes operar una solicitud ... otro usuario."
 //   6. sin responsable y no manual             -> 409  "...no tiene un responsable resoluble."
 //   7. la transición no está permitida         -> 409  "La solicitud no puede pasar de X usando Y."
-//   8. (solo approve) falta el PDF en working  -> 409  "El último paso ... requiere un PDF ..."
+//   8. (return, reject) el paso es el primero  -> 403  "Sólo quien revisa, en un paso posterior al primero..." (D-56)
+//   9. (solo approve) falta el PDF en working  -> 409  "El último paso ... requiere un PDF ..."
 // El 404 va ANTES del 403: una solicitud inexistente y una ajena se distinguen por el código.
 //
 // ⚠️ PREFIJO "zzzz_" DELIBERADO, y este es el flow MÁS destructivo del harness. Corre el último de
@@ -32,8 +33,10 @@
 //     bootstrap lo tiene, así que ninguna identidad sembrada puede rebotar en ese middleware. El
 //     403 que sí se fija aquí es el de PROPIEDAD, que vive dentro del controller.
 //   · `reactivatePreviousFillStepIfNeeded` (devolver reactiva el paso ANTERIOR). Los flujos de la
-//     fixture tienen UN solo paso, así que la rama `step_order > 1` nunca se ejecuta. Cubrirla
-//     exigiría sembrar un flujo de entrega de dos pasos.
+//     fixture tienen UN solo paso. Para probar D-56 la §2 mueve ese paso detrás del último
+//     (`llevarTurnoAUnPasoDeRevision`), así que el turno está en un «paso 2» sin nadie en el 1: la
+//     rama `step_order > 1` se ejecuta pero no encuentra turnos que reabrir. Cubrir la reapertura
+//     exigiría sembrar un flujo de entrega de dos pasos con turnos en los dos.
 //
 // ✅ DEFECTO 1, ARREGLADO EL 2026-08-09 (se deja escrito porque el método vale para los que quedan):
 //   `return` estaba ROTO EN POSTGRESQL. `DocumentProgressService.syncDocumentProgressFromFillRequest`
@@ -73,7 +76,13 @@ import { tokenFor } from "../lib/auth.mjs";
 import { snapshotShape } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
-import { captureFillRequestFixture, restoreFillRequestFixture, closeDb } from "../lib/db.mjs";
+import {
+  captureFillRequestFixture,
+  restoreFillRequestFixture,
+  llevarTurnoAUnPasoDeRevision,
+  restaurarPasoDelTurno,
+  closeDb,
+} from "../lib/db.mjs";
 import { FIXTURE } from "../config.mjs";
 
 const SUITE = "sign_workflow";
@@ -90,6 +99,7 @@ const USUARIO_ID = FIXTURE.usuarioPersonId;
 
 let miSolicitud = null;
 let estadoOriginal = null;
+let pasoOriginal = null;
 
 const ruta = (id, accion) => `/sign/fill-requests/${id}/${accion}`;
 
@@ -132,6 +142,7 @@ before(async () => {
 });
 
 after(async () => {
+  await restaurarPasoDelTurno(pasoOriginal);
   await restoreFillRequestFixture(estadoOriginal);
   await closeDb();
 });
@@ -208,24 +219,43 @@ test("en_progreso -> start -> 409 (no 500): la transición no existe", async () 
   matchSnapshot(SUITE, "start_repetido_409", snapshotShape(res, OBJ_OPTS));
 });
 
+// D-56 (F36.P5.T11): DEVOLVER Y RECHAZAR SON DE QUIEN REVISA, en un paso de entrega posterior al
+// primero. Hasta entonces esta sección los probaba en el paso 1 de la fixture y daban 200: quien
+// entregaba podía rechazar su propia entrega, y quien recibe un encargo, anularlo. Ahora el paso 1 es
+// 403 (y no cambia nada), y el 200 se fija con el turno llevado a un paso de revisión.
+for (const accion of ["return", "reject"]) {
+  test(`en_progreso en el paso 1 -> ${accion} -> 403: el primer paso entrega, no revisa`, async () => {
+    const token = await tokenFor("usuario");
+    const res = await post(ruta(miSolicitud, accion), { token, body: { note: "no debería quedar" } });
+    assert.equal(res.status, 403, `${accion} en el paso 1 debe ser 403: ${JSON.stringify(res.body)}`);
+    matchSnapshot(SUITE, `${accion}_paso1_403`, snapshotShape(res, OBJ_OPTS));
+  });
+}
+
+test("el 403 del paso 1 no tocó la solicitud: sigue en curso y sin motivo", async () => {
+  const fila = await estadoActual();
+  matchSnapshot(SUITE, "paso1_sin_efecto", {
+    status: fila?.estado ?? null,
+    response_note: fila?.nota_respuesta ?? null,
+  });
+});
+
 // ✅ Antes DEFECTO 1 (arreglado el 2026-08-09). `syncDocumentProgressFromFillRequest` usaba
 // `UPDATE ... INNER JOIN ... SET`, multi-tabla de MySQL, y PostgreSQL respondía 500
 // `syntax error at or near "INNER"`. El diff de estos dos goldens (500 -> 200) FUE la prueba del
-// arreglo. Ahora sí hay `assert`: el contrato dejó de ser "revienta" y pasó a ser observable.
-test("en_progreso -> return con motivo -> 200", async () => {
+// arreglo. Desde D-56 se prueban en un paso de revisión.
+test("en un paso de revisión, en_progreso -> return con motivo -> 200", async () => {
+  pasoOriginal = await llevarTurnoAUnPasoDeRevision(miSolicitud);
   const token = await tokenFor("usuario");
   const res = await post(ruta(miSolicitud, "return"), {
     token,
     body: { note: "faltan datos en el formulario" },
   });
-  assert.equal(res.status, 200);
+  assert.equal(res.status, 200, `return en un paso de revisión debe funcionar: ${JSON.stringify(res.body)}`);
   matchSnapshot(SUITE, "return_ok", snapshotShape(res, OBJ_OPTS));
 });
 
-// Devolver NO deja la solicitud en `devuelto`: con un flujo de UN paso, la reactivación de
-// `syncDocumentProgressFromFillRequest` la devuelve a `pendiente` para que se pueda rehacer. Esa es
-// justo la rama que el defecto impedía ejecutar, así que aquí es donde se ve que funciona.
-test("tras el return, el paso se reactiva y el motivo queda guardado", async () => {
+test("tras el return, el estado del turno y el motivo guardado", async () => {
   const fila = await estadoActual();
   matchSnapshot(SUITE, "return_efecto", {
     status: fila?.estado ?? null,
@@ -233,7 +263,8 @@ test("tras el return, el paso se reactiva y el motivo queda guardado", async () 
   });
 });
 
-test("en_progreso -> reject con motivo -> 200 rechazado (flowStatus=rechazado)", async () => {
+test("en un paso de revisión, en_progreso -> reject con motivo -> 200 rechazado (flowStatus=rechazado)", async () => {
+  await ponerEnEstado({ estado: "en_progreso", respondido: null, nota_respuesta: null });
   const token = await tokenFor("usuario");
   const res = await post(ruta(miSolicitud, "reject"), {
     token,
@@ -253,6 +284,9 @@ for (const accion of ACCIONES) {
 }
 
 test("pendiente -> cancel -> 200 cancelado (y el flujo del documento vuelve a pendiente)", async () => {
+  // El resto del fichero vuelve al paso 1 de la fixture, como antes de D-56.
+  await restaurarPasoDelTurno(pasoOriginal);
+  pasoOriginal = null;
   await ponerEnEstado({ estado: "pendiente", respondido: null, nota_respuesta: null });
   const token = await tokenFor("usuario");
   const res = await post(ruta(miSolicitud, "cancel"), { token });

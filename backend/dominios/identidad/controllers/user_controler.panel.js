@@ -10,6 +10,7 @@
 // estuvo devolviendo 500 hasta el commit a199a28 y hoy tiene golden-master
 // (flows/user_workspace.test.mjs). No la toques sin correr test:char:run.
 import { isDocumentPending } from "../../../services/documents/DocumentStateService.js";
+import { puedeDevolverORechazarEnElRecorrido } from "../../../services/documents/reglaDeRevision.js";
 import {
   doesPositionMatchRule,
   buildRuleDisplayLabel,
@@ -56,6 +57,47 @@ import { getProcesoDeEncargosId } from "../../../services/users/bandejasDeLaPers
 // ⚠️ LAS CLAVES DE CADA FILA NO SE TOCAN --`step_order`, `assigned_person_id`, `responded_at`...--,
 // y la linea esta donde debe: esas nombran un hecho (el orden de un paso, a quien se le asigno), no
 // una tabla muerta. Renombrarlas es otra decision, y mas grande.
+
+// LAS ACCIONES DE UN ENTREGABLE, en un solo sitio. Estaban escritas DOS veces en este fichero —la del
+// documento y la de respaldo del entregable sin documento—, idénticas salvo de dónde leían la
+// plantilla; la segunda copia es justo donde se olvida añadir una acción nueva (F36.P5.T11).
+//
+// `can_return` y `can_reject` son la regla de D-56 (`reglaDeRevision.js`): turno vigente propio en
+// un paso de entrega de orden mayor que 1. Van las dos aunque hoy valgan lo mismo: son dos acciones
+// y la pantalla pregunta por cada una. `soloLectura` las apaga como a cualquier otro `can_*`.
+export const construirAcciones = ({
+  userId, documentId, edicionId, hasTemplateFile, totalSignatureCount,
+  fillRequests, fillWorkflow, signatureSteps, signatureRequests, userSignatures, taskItem = null,
+}) => {
+  const puedeRevisar = puedeDevolverORechazarEnElRecorrido({ recorrido: fillWorkflow, userId });
+  return {
+    // Todo entregable de proceso admite carga manual (usage_role deprecado, siempre 'primary').
+    can_upload_deliverable: true,
+    can_download_template: Boolean(edicionId && hasTemplateFile),
+    can_manage_fill: Boolean(documentId || fillRequests.length || fillWorkflow.pasos.length),
+    can_review_signature_flow: Boolean(
+      signatureSteps.length
+      || Number(totalSignatureCount || 0) > 0
+      || signatureRequests.length
+    ),
+    can_sign: userSignatures.some((request) => !request.responded_at),
+    can_reset_workflow: canCurrentUserResetWorkflow({ userId, fillWorkflow, signatureRequests }),
+    can_return: puedeRevisar,
+    can_reject: puedeRevisar,
+    // Trazar el recorrido al iniciar (F36.P8.T12): sólo quien responde del entregable.
+    can_trace_route: taskItem ? puedeTrazarElRecorrido(taskItem, userId) : false,
+    can_open_process_chat: true,
+    implemented: {
+      upload_deliverable: false,
+      download_template: false,
+      manage_fill: false,
+      review_signature_flow: false,
+      sign: true,
+      reset_workflow: true,
+      process_chat: true
+    }
+  };
+};
 
 export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId, scopeUnitId = null) => {
   const definition = await getDefinitionContext(pool, definitionId);
@@ -256,15 +298,6 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
         paso_actual: null,
         pasos: []
       };
-      const canManageFill = Boolean(item.document_id || relatedFillRequests.length || fillWorkflow.pasos.length);
-      const canSign = relatedUserSignatures.some((request) => !request.responded_at);
-      // Todo entregable de proceso admite carga manual (usage_role deprecado, siempre 'primary').
-      const canUploadDeliverable = true;
-      const canResetWorkflow = canCurrentUserResetWorkflow({
-        userId,
-        fillWorkflow,
-        signatureRequests: relatedSignatureRequests,
-      });
       return {
         document_id: item.document_id,
         task_id: taskItem?.task_id || null,
@@ -301,30 +334,19 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
           paso_actual_entrega: fillWorkflow.paso_actual || relatedFillRequests[0]?.step_order || null,
           paso_actual_firma: currentSignatureStepOrder
         },
-        actions: {
-          can_upload_deliverable: canUploadDeliverable,
-          can_download_template: Boolean(taskItem?.edicion_id && taskItem?.has_template_file),
-          can_manage_fill: canManageFill,
-          can_review_signature_flow: Boolean(
-            relatedSignatureSteps.length
-            || Number(item.total_signature_count || 0) > 0
-            || relatedSignatureRequests.length
-          ),
-          can_sign: canSign,
-          can_reset_workflow: canResetWorkflow,
-          // Trazar el recorrido al iniciar (F36.P8.T12): sólo quien responde del entregable.
-          can_trace_route: puedeTrazarElRecorrido(taskItem, userId),
-          can_open_process_chat: true,
-          implemented: {
-            upload_deliverable: false,
-            download_template: false,
-            manage_fill: false,
-            review_signature_flow: false,
-            sign: true,
-            reset_workflow: true,
-            process_chat: true
-          }
-        }
+        actions: construirAcciones({
+          userId,
+          documentId: item.document_id,
+          edicionId: taskItem?.edicion_id,
+          hasTemplateFile: taskItem?.has_template_file,
+          totalSignatureCount: item.total_signature_count,
+          fillRequests: relatedFillRequests,
+          fillWorkflow,
+          signatureSteps: relatedSignatureSteps,
+          signatureRequests: relatedSignatureRequests,
+          userSignatures: relatedUserSignatures,
+          taskItem,
+        })
       };
     });
   // El estado del documento por entregable: es lo que decide si algo sigue pendiente desde que
@@ -359,39 +381,19 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
       const fillWorkflow = documentVersionId
         ? (fillWorkflowByDocumentVersion.get(documentVersionId) || { estado: null, paso_actual: null, pasos: [] })
         : { estado: null, paso_actual: null, pasos: [] };
-      const canManageFill = Boolean(item.document_id || relatedFillRequests.length || fillWorkflow.pasos.length);
-      const canSign = relatedUserSignatures.some((request) => !request.responded_at);
-      // Todo entregable de proceso admite carga manual (usage_role deprecado, siempre 'primary').
-      const canUploadDeliverable = true;
-      const canResetWorkflow = canCurrentUserResetWorkflow({
+      const actions = relatedDocument?.actions || construirAcciones({
         userId,
+        documentId: item.document_id,
+        edicionId: item.edicion_id,
+        hasTemplateFile: item.has_template_file,
+        totalSignatureCount: item.total_signature_count,
+        fillRequests: relatedFillRequests,
         fillWorkflow,
+        signatureSteps: relatedSignatureSteps,
         signatureRequests: relatedSignatureRequests,
+        userSignatures: relatedUserSignatures,
+        taskItem: item,
       });
-      const fallbackActions = {
-        can_upload_deliverable: canUploadDeliverable,
-        can_download_template: Boolean(item.edicion_id && item.has_template_file),
-        can_manage_fill: canManageFill,
-        can_review_signature_flow: Boolean(
-          relatedSignatureSteps.length
-          || Number(item.total_signature_count || 0) > 0
-          || relatedSignatureRequests.length
-        ),
-        can_sign: canSign,
-        can_reset_workflow: canResetWorkflow,
-        can_trace_route: puedeTrazarElRecorrido(item, userId),
-        can_open_process_chat: true,
-        implemented: {
-          upload_deliverable: false,
-          download_template: false,
-          manage_fill: false,
-          review_signature_flow: false,
-          sign: true,
-          reset_workflow: true,
-          process_chat: true
-        }
-      };
-      const actions = relatedDocument?.actions || fallbackActions;
       return {
         ...item,
         start_date: relatedDocument?.start_date ?? item.start_date ?? null,

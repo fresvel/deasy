@@ -18,11 +18,6 @@ import { tonoFlujo } from '@/shared/utils/estadoTono.js';
 // panel/contexto activos, y hacerla pura habría exigido cambiar su firma en los 53 call sites
 // (con el riesgo de olvidar uno). En vez de eso el composable RECIBE esos refs (patrón admin) y
 // devuelve las funciones con su firma INTACTA: ningún call site se toca.
-/* LOS RESOLUTORES CUYO PASO ES UNA REVISIÓN («Aprobar») y no un envío («Enviar»). La lista estaba
-   escrita dos veces —aquí y en `HomeView.vue`— y las dos conservaban `position`, retirado del
-   catálogo (F25.P9.T27). `task_assignee` no está: quien responde de la tarea envía, no revisa. */
-export const RESOLUTORES_DE_REVISION = Object.freeze(['cargo_in_scope', 'specific_person', 'ancestor_unit_head']);
-
 export function useDeliverableView({
   currentUserId,
   startedDeliverableIds,
@@ -277,10 +272,12 @@ export function useDeliverableView({
     );
   };
 
-  const isReviewFillRequestForPayload = (payload) => {
-    const resolver = String(getCurrentFillWorkflowRequest(payload)?.resolver_type || '').trim().toLowerCase();
-    return RESOLUTORES_DE_REVISION.includes(resolver);
-  };
+  /* QUIÉN REVISA LO DICE EL SERVIDOR (D-56, F36.P5.T11): `actions.can_return` es «tienes el turno
+     vigente de un paso de entrega posterior al primero». Aquí había una lista de resolutores
+     (`RESOLUTORES_DE_REVISION`) y con ella a quien recibe un encargo —`specific_person` también en el
+     paso 1— le salían Devolver y Rechazar. El rótulo «Aprobar»/«Enviar» lee el mismo dato: el paso 1
+     envía, los siguientes aprueban. */
+  const isReviewFillRequestForPayload = (payload) => Boolean(getDeliverableSubject(payload).actions?.can_return);
 
   const canApproveFillRequestForPayload = (payload) => {
     const code = getFillRequestStatusCode(getCurrentFillWorkflowRequest(payload));
@@ -290,21 +287,11 @@ export function useDeliverableView({
       && subjectHasWorkingArtifact(payload);
   };
 
-  const canReturnFillRequestForPayload = (payload) => {
-    const code = getFillRequestStatusCode(getCurrentFillWorkflowRequest(payload));
-    return !isSignaturePhaseDocumentStatus(payload)
-      && currentUserCanOperateFillStep(payload)
-      && isReviewFillRequestForPayload(payload)
-      && ['pendiente', 'en_progreso', 'devuelto'].includes(code);
-  };
+  // Devolver y Rechazar: el dato del servidor, sin deducir nada (D-56). Turno, estado y orden ya van
+  // dentro; la copia que había aquí aceptaba además «devuelto», que el servidor rechaza con 409.
+  const canReturnFillRequestForPayload = (payload) => Boolean(getDeliverableSubject(payload).actions?.can_return);
 
-  const canRejectFillRequestForPayload = (payload) => {
-    const code = getFillRequestStatusCode(getCurrentFillWorkflowRequest(payload));
-    return !isSignaturePhaseDocumentStatus(payload)
-      && currentUserCanOperateFillStep(payload)
-      && isReviewFillRequestForPayload(payload)
-      && ['pendiente', 'en_progreso', 'devuelto'].includes(code);
-  };
+  const canRejectFillRequestForPayload = (payload) => Boolean(getDeliverableSubject(payload).actions?.can_reject);
 
   const getFillApproveActionLabelForPayload = (payload) => (
     isReviewFillRequestForPayload(payload) ? 'Aprobar' : 'Enviar'

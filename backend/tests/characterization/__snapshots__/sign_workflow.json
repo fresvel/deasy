@@ -144,6 +144,10 @@
     "reclamada_por_el_gestor": true,
     "status": "en_progreso"
   },
+  "paso1_sin_efecto": {
+    "status": "en_progreso",
+    "response_note": null
+  },
   "reject_ok": {
     "status": 200,
     "body": {
@@ -152,6 +156,12 @@
       "message": "Turno de entrega actualizado.",
       "status": "rechazado",
       "turnoId": "<normalized>"
+    }
+  },
+  "reject_paso1_403": {
+    "status": 403,
+    "body": {
+      "error": "Sólo quien revisa, en un paso posterior al primero, puede devolver o rechazar la entrega."
     }
   },
   "return_efecto": {
@@ -166,6 +176,12 @@
       "message": "Turno de entrega actualizado.",
       "status": "devuelto",
       "turnoId": "<normalized>"
+    }
+  },
+  "return_paso1_403": {
+    "status": 403,
+    "body": {
+      "error": "Sólo quien revisa, en un paso posterior al primero, puede devolver o rechazar la entrega."
     }
   },
   "sin_responsable_gestor": {

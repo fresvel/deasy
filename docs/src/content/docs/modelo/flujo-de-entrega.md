@@ -201,7 +201,7 @@ autoraba la web. `unit_subtree` sigue fuera.
 |---|---|
 | `selection_mode` | sus tres valores se fueron. `auto_one` era «quédate con UNO», implementado como `ORDER BY person_id` + quedarse el primero: o sea **el id más bajo**, que no es una regla de negocio. `manual` no lo podía crear ninguna pantalla. Con los dos fuera quedaba un valor, y una columna con un valor no es una columna |
 | `is_required` | sus dos valores no eran «obligatorio / opcional». Con `1` el recorrido no abre y lo dice; con `0` abría y el paso quedaba **aparcado** esperando a alguien que nadie podía resolver — un bloqueo silencioso y más tarde. Queda el comportamiento de `1` para todo paso |
-| `can_reject` | **derivada y muerta**: se escribía como `orden > 1` en tres sitios y no la leía nadie. Había tres reglas para la misma idea y ninguna era la otra: la columna, el guard (que no mira ni el orden ni la columna) y el frontend (que decide por `resolver_type`) |
+| `can_reject` | **derivada y muerta**: se escribía como `orden > 1` en tres sitios y no la leía nadie. Había tres reglas para la misma idea y ninguna era la otra: la columna, el guard (que no mira ni el orden ni la columna) y el frontend (que decide por `resolver_type`). Desde D-56 la regla vuelve a ser el orden, pero calculada al servir el entregable, no guardada (ver [quién devuelve y quién rechaza](#quién-devuelve-y-quién-rechaza)) |
 
 :::
 
@@ -213,6 +213,25 @@ se crean al ponerse en marcha, así que tener un turno no es que te toque: aprob
 rechazar un paso al que el recorrido aún no ha llegado lo rechaza el servidor con un 409, igual que
 firmar fuera de turno. Un índice único sobre
 `(document_version_id, accion)` garantiza **un solo recorrido de cada acción por ronda**.
+
+### Quién devuelve y quién rechaza
+
+El primer paso de la entrega **entrega**; los siguientes **revisan** lo entregado. Devolver reabre
+el paso anterior y rechazar cierra el recorrido, así que las dos acciones son sólo de **quien tiene
+el turno vigente de un paso de entrega posterior al primero**, con ese turno pendiente o en curso
+(D-56). Quien entrega el paso 1 —también quien recibe un encargo— envía, y no puede rechazar su
+propia entrega ni anular el encargo.
+
+La regla la calcula el servidor en un solo sitio (`backend/services/documents/reglaDeRevision.js`)
+y la usa dos veces: la manda con cada entregable en `actions.can_return` y `actions.can_reject`,
+que es lo que lee la pantalla para ofrecer los botones y para rotular la acción principal
+(«Enviar» en el paso 1, «Aprobar» en los demás); y `assertFillActionAllowed` responde **403** a
+devolver o rechazar en el paso 1 aunque se pida por API. Hasta el 2026-12-09 la pantalla lo
+deducía por la clase de resolutor del paso, en dos copias que no coincidían, y el servidor dejaba
+hacer las dos cosas en el paso 1.
+
+Un turno **manual sin persona** sigue operándolo cualquiera que lo vea —el mismo «auto-reclamo»
+que al iniciarlo—, ahora sólo fuera del paso 1. Qué debe pasar con él está pendiente de decidir.
 
 Cada participante del paso genera uno o varios **turnos** (`turnos`) dirigidos a una persona. Y un
 turno apunta al **participante** que lo produjo, no sólo al paso: así se sabe de qué declaración

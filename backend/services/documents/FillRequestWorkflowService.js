@@ -11,6 +11,7 @@
 //   pool caído (500) -> actor inválido (500) -> id inválido (400) -> no existe (404) ->
 //   no es tuya (403) -> sin responsable resoluble (409) -> transición ilegal (409) ->
 //   (approve, return, reject) el recorrido aún no ha llegado a ese paso (409) ->
+//   (return, reject) el paso no es de revisión: es el primero (403, D-56) ->
 //   (solo approve) falta el PDF en working (409).
 //
 // Los errores de NEGOCIO llevan `statusCode` (ver `errors/HttpError.js`); los que no lo llevan son
@@ -25,6 +26,7 @@ import { getPostgresPool } from "../../config/postgres.js";
 import { ESTADO_RECORRIDO } from "./DocumentWorkflowCatalog.js";
 import { syncDocumentProgressFromFillRequest } from "./DocumentProgressService.js";
 import { addDocumentObservation } from "./DocumentObservationService.js";
+import { puedeDevolverORechazar } from "./reglaDeRevision.js";
 
 let _userRepository = null;
 const userRepository = () => (_userRepository ??= new UserRepository());
@@ -195,6 +197,9 @@ const ALLOWED_STATUSES_BY_ACTION = new Map([
 // sobre el documento.
 const ACCIONES_QUE_RESPONDEN = new Set(["approve", "return", "reject"]);
 
+// Las dos que sólo tiene quien revisa (D-56).
+const ACCIONES_DE_REVISION = new Set(["return", "reject"]);
+
 export const assertFillActionAllowed = ({
   action, currentStatus, assignedPersonId, currentUserId, isManual, stepOrder = null, pasoActual = null,
 }) => {
@@ -224,6 +229,20 @@ export const assertFillActionAllowed = ({
   // `turnoAbiertoDelUsuarioEnPasoActual` para la firma (F25.P9.T1).
   if (ACCIONES_QUE_RESPONDEN.has(action) && Number(pasoActual) > 0 && Number(stepOrder) > Number(pasoActual)) {
     throw conflict(`El recorrido de entrega está en el paso ${Number(pasoActual)} y aún no ha llegado al paso ${Number(stepOrder)}.`);
+  }
+
+  // DEVOLVER Y RECHAZAR SON DE QUIEN REVISA (D-56, F36.P5.T11): turno vigente propio en un paso de
+  // entrega de orden mayor que 1. La regla es la misma que el panel manda en `can_return` y
+  // `can_reject` (`reglaDeRevision.js`); aquí se aplica aunque la pantalla no ofrezca el botón.
+  // Propiedad, estado y paso ya los han filtrado los guards de arriba con su código: lo que queda
+  // por decir es «este paso no es de revisión», y eso es un permiso (403), como operar un turno
+  // ajeno. Antes de D-56 devolver y rechazar en el paso 1 daban 200.
+  if (ACCIONES_DE_REVISION.has(action) && !puedeDevolverORechazar({
+    turno: { step_order: stepOrder, estado: normalizedStatus, assigned_person_id: assignedPersonId, is_manual: isManual },
+    userId: currentUserId,
+    pasoActual,
+  })) {
+    throw forbidden("Sólo quien revisa, en un paso posterior al primero, puede devolver o rechazar la entrega.");
   }
 };
 

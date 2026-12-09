@@ -345,6 +345,44 @@ export async function restoreFillRequestFixture(snapshot) {
 }
 
 
+// --- Un turno en un paso de revisión (D-56, F36.P5.T11) ------------------------------------------
+//
+// Devolver y rechazar sólo existen en un paso de entrega de orden mayor que 1, y los recorridos de la
+// fixture tienen UN paso. En vez de sembrar un segundo recorrido, se mueve el paso declarado del turno
+// detrás del último de su origen (orden = máximo + 1, para no chocar con los índices únicos) y el
+// recorrido a ese paso. El turno queda solo en un «paso 2» sin nadie en el 1: devolver no reabre nada.
+// Devuelve lo necesario para deshacerlo con `restaurarPasoDelTurno`.
+export async function llevarTurnoAUnPasoDeRevision(turnoId) {
+  const [antes] = await query(
+    `SELECT p.id AS paso_id, p.orden, r.id AS recorrido_id, r.paso_actual
+       FROM turnos tu
+       INNER JOIN recorridos r ON r.id = tu.recorrido_id
+       INNER JOIN participantes_declarados pa ON pa.id = tu.participante_id
+       INNER JOIN pasos_declarados p ON p.id = pa.paso_id
+      WHERE tu.id = $1`,
+    [turnoId],
+  );
+  if (!antes) throw new Error(`El turno ${turnoId} no tiene paso declarado.`);
+  const [{ orden }] = await query(
+    `SELECT COALESCE(MAX(otro.orden), 0) + 1 AS orden
+       FROM pasos_declarados p
+       INNER JOIN pasos_declarados otro
+               ON otro.accion = p.accion
+              AND (otro.edicion_id = p.edicion_id OR otro.task_item_id = p.task_item_id)
+      WHERE p.id = $1`,
+    [antes.paso_id],
+  );
+  await query("UPDATE pasos_declarados SET orden = $2 WHERE id = $1", [antes.paso_id, orden]);
+  await query("UPDATE recorridos SET paso_actual = $2 WHERE id = $1", [antes.recorrido_id, orden]);
+  return { ...antes, orden_de_revision: Number(orden) };
+}
+
+export async function restaurarPasoDelTurno(previo) {
+  if (!previo) return;
+  await query("UPDATE pasos_declarados SET orden = $2 WHERE id = $1", [previo.paso_id, previo.orden]);
+  await query("UPDATE recorridos SET paso_actual = $2 WHERE id = $1", [previo.recorrido_id, previo.paso_actual]);
+}
+
 // --- La versión en la que una prueba puede colgar una plantilla ---------------------------------
 //
 // Desde F25.P4.T8 una plantilla sólo se enlaza a una versión en BORRADOR: la vigente es una foto y
