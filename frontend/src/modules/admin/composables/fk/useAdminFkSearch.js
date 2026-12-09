@@ -275,7 +275,7 @@ export function useAdminFkSearch({
         await loadFkUnitOptions();
       }
     }
-    if (tableName === "process_definition_versions" || tableName === "ediciones") {
+    if (tableName === "ediciones_de_proceso" || tableName === "ediciones") {
       await loadFkProcessDefinitionProcessOptions();
     }
     await fetchFkRows();

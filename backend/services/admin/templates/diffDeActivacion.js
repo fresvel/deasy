@@ -11,7 +11,7 @@
 // que lo trae); el rótulo con el que se lee lo pone la pantalla (`cambiosDeActivacion.js`).
 
 const CAMPOS_COMPARADOS = [
-  { campo: "version", columna: "storage_version" },
+  { campo: "version", columna: "version" },
   { campo: "emision", columna: "emision" },
   { campo: "recorrido", columna: "recorrido" }
 ];
@@ -31,8 +31,8 @@ export const filaDelResumen = (code, vigente, nuevo) => {
     return {
       template_code: code,
       display_name: nuevo.display_name,
-      from_version: vigente.storage_version,
-      to_version: nuevo.storage_version,
+      from_version: vigente.version,
+      to_version: nuevo.version,
       to_state: nuevo.lifecycle_state,
       change: cambios.length ? "changed" : "unchanged",
       cambios
@@ -41,11 +41,11 @@ export const filaDelResumen = (code, vigente, nuevo) => {
   if (nuevo) {
     return {
       template_code: code, display_name: nuevo.display_name, from_version: null,
-      to_version: nuevo.storage_version, to_state: nuevo.lifecycle_state, change: "added", cambios: []
+      to_version: nuevo.version, to_state: nuevo.lifecycle_state, change: "added", cambios: []
     };
   }
   return {
-    template_code: code, display_name: vigente.display_name, from_version: vigente.storage_version,
+    template_code: code, display_name: vigente.display_name, from_version: vigente.version,
     to_version: null, change: "removed", cambios: []
   };
 };

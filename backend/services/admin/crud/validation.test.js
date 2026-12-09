@@ -211,23 +211,23 @@ test("validateTableRules acepta las líneas bien formadas", () => {
   assert.doesNotThrow(() => validateTableRules("lineas", { ...LINEA_BASE, cargo_id: null, unit_scope_type: "all_units" }));
 });
 
-// --- process_definition_versions: semver de tres segmentos -------------------
+// --- ediciones_de_proceso: semver de tres segmentos -------------------
 
 test("validateTableRules exige un semver de tres segmentos en la configuración", () => {
   const base = { process_id: 1, linea_id: 1, effective_from: "2026-01-01" };
   throwsWith(
-    () => validateTableRules("process_definition_versions", { ...base, definition_version: "1.0" }),
+    () => validateTableRules("ediciones_de_proceso", { ...base, definition_version: "1.0" }),
     "tres segmentos",
   );
   assert.doesNotThrow(() =>
-    validateTableRules("process_definition_versions", { ...base, definition_version: "1.0.0" }),
+    validateTableRules("ediciones_de_proceso", { ...base, definition_version: "1.0.0" }),
   );
 });
 
 test("validateTableRules valida el orden de las fechas de vigencia", () => {
   throwsWith(
     () =>
-      validateTableRules("process_definition_versions", {
+      validateTableRules("ediciones_de_proceso", {
         process_id: 1,
         linea_id: 1,
         definition_version: "1.0.0",
@@ -320,13 +320,13 @@ test("la versión documental es la RONDA: un entero mayor o igual a 1", () => {
 
 test("validateTableRules exige al menos un formato disponible en el artifact", () => {
   throwsWith(
-    () => validateTableRules("ediciones", { base_object_prefix: "x", available_formats: "{}" }),
+    () => validateTableRules("ediciones", { base_object_prefix: "x", archivos: "{}" }),
     "al menos un formato",
   );
   assert.doesNotThrow(() =>
     validateTableRules("ediciones", {
       base_object_prefix: "x",
-      available_formats: '{"pdf":"x/doc.pdf"}',
+      archivos: '{"pdf":"x/doc.pdf"}',
     }),
   );
 });
@@ -340,11 +340,11 @@ test("validateTableRules exige al menos un formato disponible en el artifact", (
 // ⚠️ EXIGIA DOS: «un proceso base» y «la linea». El proceso salio de la configuracion con `P22`
 // (frente 25, 2026-10-14) porque era copia de la linea, así que pedirlo obligaba a elegir el mismo
 // dato dos veces — y nada comprobaba que las dos elecciones coincidieran.
-test("process_definition_versions intercala el semver entre sus requeridos", () => {
-  throwsWith(() => validateTableRules("process_definition_versions", {}), "Selecciona la línea de la configuración.");
+test("ediciones_de_proceso intercala el semver entre sus requeridos", () => {
+  throwsWith(() => validateTableRules("ediciones_de_proceso", {}), "Selecciona la línea de la configuración.");
   // El semver se exige justo despues de la linea.
   throwsWith(
-    () => validateTableRules("process_definition_versions", { linea_id: 1 }),
+    () => validateTableRules("ediciones_de_proceso", { linea_id: 1 }),
     "tres segmentos",
   );
 });
@@ -352,13 +352,13 @@ test("process_definition_versions intercala el semver entre sus requeridos", () 
 // F36.P6.T5. La fecha de inicio de una version la pone la base (`trg_fechas_de_la_version`): al
 // nacer y otra vez al activar. La pantalla dejo de mandarla en F25.P9.T21 y esta regla la seguia
 // pidiendo, asi que «Cambiar lo que entrega» y «Versionar» daban 400.
-test("process_definition_versions no exige effective_from: la pone la base al nacer", () => {
+test("ediciones_de_proceso no exige effective_from: la pone la base al nacer", () => {
   assert.doesNotThrow(
-    () => validateTableRules("process_definition_versions", { linea_id: 1, definition_version: "1.0.0" }),
+    () => validateTableRules("ediciones_de_proceso", { linea_id: 1, definition_version: "1.0.0" }),
   );
   // Si llegan las dos fechas, su orden se sigue comprobando.
   throwsWith(
-    () => validateTableRules("process_definition_versions", {
+    () => validateTableRules("ediciones_de_proceso", {
       linea_id: 1, definition_version: "1.0.0", effective_from: "2026-02-01", effective_to: "2026-01-01",
     }),
     "configuraciones de proceso",
@@ -398,7 +398,7 @@ test("task_items pide la tarea, luego el vinculo, y solo despues mira las fechas
 
 test("ediciones exige el prefijo base antes de mirar los formatos", () => {
   throwsWith(
-    () => validateTableRules("ediciones", { available_formats: "{}" }),
+    () => validateTableRules("ediciones", { archivos: "{}" }),
     "Debes registrar el prefijo base del artifact.",
   );
   throwsWith(

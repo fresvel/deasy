@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { useMisPlantillas } from './useMisPlantillas.js';
 
-const VIGENTE = { edicion_id: 41, nombre: 'Acta', formatos: ['pdf'], estado: 'vigente', entregables: 1 };
-const RETIRADA = { edicion_id: 40, nombre: 'Vieja', formatos: ['docx'], estado: 'retirada', entregables: 0 };
+const VIGENTE = { edicion_id: 41, nombre: 'Acta', archivos: ['pdf'], estado: 'vigente', entregables: 1 };
+const RETIRADA = { edicion_id: 40, nombre: 'Vieja', archivos: ['docx'], estado: 'retirada', entregables: 0 };
 
 const montar = (servicio = {}) => {
   const completo = {

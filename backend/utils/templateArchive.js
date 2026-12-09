@@ -33,12 +33,12 @@ export const listAlmacenObjects = (bucket, prefix, recursive = true) =>
     stream.on("end", () => resolve(entries));
   });
 
-// Construye la lista de recursos descargables desde el JSON available_formats. Cada formato apunta a un
+// Construye la lista de recursos descargables desde el JSON archivos. Cada formato apunta a un
 // prefijo (entry_object_key) cuyos objetos se incluyen con su ruta relativa.
-export const collectFormatResources = async (availableFormats, { bucket = TEMPLATES_BUCKET } = {}) => {
+export const collectFormatResources = async (archivos, { bucket = TEMPLATES_BUCKET } = {}) => {
   const resources = [];
-  // available_formats es plano: { <format>: { entry_object_key } }.
-  for (const [format, formatEntry] of Object.entries(availableFormats || {})) {
+  // archivos es plano: { <format>: { entry_object_key } }.
+  for (const [format, formatEntry] of Object.entries(archivos || {})) {
     if (!formatEntry || typeof formatEntry !== "object" || Array.isArray(formatEntry)) {
       continue;
     }

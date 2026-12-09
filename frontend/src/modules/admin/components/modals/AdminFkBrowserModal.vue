@@ -222,11 +222,11 @@
         <template v-if="field.name === '__primary'">
           {{ formatFkPrimaryCell(row) }}
         </template>
-        <template v-else-if="field.name === 'available_formats'">
+        <template v-else-if="field.name === 'archivos'">
           <div>
-            <template v-if="getAvailableFormatSections(row[field.name]).length">
+            <template v-if="getArchivoSections(row[field.name]).length">
               <div
-                v-for="section in getAvailableFormatSections(row[field.name])"
+                v-for="section in getArchivoSections(row[field.name])"
                 :key="section.mode"
                 :class="{ 'is-inline': section.mode === 'reference' }"
               >
@@ -359,7 +359,7 @@ const props = defineProps({
   formatSelectOptionLabel: { type: Function, required: true },
   formatFkPrimaryCell: { type: Function, required: true },
   formatFkListCell: { type: Function, required: true },
-  getAvailableFormatSections: { type: Function, required: true },
+  getArchivoSections: { type: Function, required: true },
 });
 
 const emit = defineEmits([

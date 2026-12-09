@@ -2,7 +2,7 @@
 // (frente 25, D-40).
 //
 // ── Por qué asierta contra SQL ────────────────────────────────────────────────────────────
-// La regla es un CHECK de `catalogo_documental`, justamente para que valga por CUALQUIER vía de
+// La regla es un CHECK de `formatos`, justamente para que valga por CUALQUIER vía de
 // escritura. Por HTTP sólo se llega a los escritores que ya la cumplen, así que la respuesta no
 // diría si la base sabe defenderse sola. El oráculo es la base.
 //
@@ -29,7 +29,7 @@ const UN_PROCESO = "(SELECT MIN(id) FROM processes)";
 const FIN = `DO $$ BEGIN RAISE EXCEPTION 'fin_de_prueba'; END $$;`;
 
 const plantilla = ({ id = 9401, scope, dueno = "NULL", proceso = "NULL" }) =>
-  `INSERT INTO catalogo_documental (id, code, display_name, template_scope, owner_person_id, owner_process_id)
+  `INSERT INTO formatos (id, code, display_name, template_scope, owner_person_id, owner_process_id)
    VALUES (${id}, 'personal-prueba-${id}', 'Plantilla de prueba', '${scope}', ${dueno}, ${proceso});`;
 
 // Ejecuta las sentencias en una transacción implícita y devuelve el error que la deshizo. Siempre
@@ -49,7 +49,7 @@ const esRechazoDelCheck = (error, restriccion) => {
 };
 const entro = (error) => assert.equal(error.message, "fin_de_prueba");
 
-const CK_PLANTILLA = "ck_catalogo_documental_personal_con_dueno_y_proceso";
+const CK_PLANTILLA = "ck_formatos_personal_con_dueno_y_proceso";
 
 test("una plantilla personal con dueño y proceso entra", async () => {
   entro(await errorDe(plantilla({ scope: "ad_hoc", dueno: UNA_PERSONA, proceso: UN_PROCESO })));
@@ -79,7 +79,7 @@ test("una plantilla institucional no pasa a personal sin recibir dueño y proces
   esRechazoDelCheck(
     await errorDe(
       plantilla({ scope: "official" }),
-      "UPDATE catalogo_documental SET template_scope = 'ad_hoc' WHERE id = 9401;"
+      "UPDATE formatos SET template_scope = 'ad_hoc' WHERE id = 9401;"
     ),
     CK_PLANTILLA
   );
@@ -88,7 +88,7 @@ test("una plantilla institucional no pasa a personal sin recibir dueño y proces
 test("ninguna plantilla sembrada tiene dueño ni proceso propio: todas son institucionales", async () => {
   const filas = await query(
     `SELECT COUNT(*)::int AS con_dueno
-       FROM catalogo_documental
+       FROM formatos
       WHERE owner_person_id IS NOT NULL OR owner_process_id IS NOT NULL OR template_scope <> 'official'`
   );
   assert.equal(filas[0].con_dueno, 0);

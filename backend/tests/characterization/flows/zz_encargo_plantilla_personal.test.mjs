@@ -53,10 +53,10 @@ const limpiar = async () => {
   await cleanupGeneralTaskGraphByItemTitlePrefix(TITULO);
   await query(
     `DELETE FROM ediciones
-      WHERE catalogo_documental_id IN (SELECT id FROM catalogo_documental WHERE code = $1)`,
+      WHERE formato_id IN (SELECT id FROM formatos WHERE code = $1)`,
     [CODIGO]
   );
-  await query("DELETE FROM catalogo_documental WHERE code = $1", [CODIGO]);
+  await query("DELETE FROM formatos WHERE code = $1", [CODIGO]);
   await removeAlmacenPrefix(ALMACEN_TEMPLATES_BUCKET, PREFIJO).catch(() => {});
 };
 
@@ -74,13 +74,13 @@ before(async () => {
 
   // La plantilla personal: de una persona y de un proceso, el «Proceso por defecto».
   const [plantilla] = await query(
-    `INSERT INTO catalogo_documental (code, display_name, template_scope, owner_person_id, owner_process_id)
+    `INSERT INTO formatos (code, display_name, template_scope, owner_person_id, owner_process_id)
      VALUES ($1, 'Mi plantilla de prueba', 'ad_hoc', $2, $3)
      RETURNING id`,
     [CODIGO, USUARIO, PROCESS_ID]
   );
   const [edicion] = await query(
-    `INSERT INTO ediciones (catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats)
+    `INSERT INTO ediciones (formato_id, version, lifecycle_state, base_object_prefix, archivos)
      VALUES ($1, '1.0.0', 'published', $2, $3::jsonb)
      RETURNING id`,
     [plantilla.id, PREFIJO, FORMATOS]
@@ -91,7 +91,7 @@ before(async () => {
   // La tarea, en la configuración vigente del Proceso por defecto y en el periodo Permanente (D-52).
   const [definicion] = await query(
     `SELECT pdv.id
-       FROM process_definition_versions pdv
+       FROM ediciones_de_proceso pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
       WHERE lin.process_id = $1 AND pdv.status = 'active'
       ORDER BY pdv.id DESC LIMIT 1`,
@@ -367,9 +367,9 @@ test("una plantilla institucional no se usa directamente: va por su vínculo", a
 test("una plantilla personal de OTRO proceso no sirve para esta tarea", async () => {
   const error = await errorDe(
     `INSERT INTO processes (id, name, slug) VALUES (9451, 'Otro proceso', 'char-otro-proceso');
-     INSERT INTO catalogo_documental (id, code, display_name, template_scope, owner_person_id, owner_process_id)
+     INSERT INTO formatos (id, code, display_name, template_scope, owner_person_id, owner_process_id)
      VALUES (9452, 'char-personal-de-otro', 'De otro proceso', 'ad_hoc', ${USUARIO}, 9451);
-     INSERT INTO ediciones (id, catalogo_documental_id, storage_version, base_object_prefix, available_formats)
+     INSERT INTO ediciones (id, formato_id, version, base_object_prefix, archivos)
      VALUES (9453, 9452, '1.0.0', 'Users/x/', '{}'::jsonb);`,
     otroEntregable({ edicion: 9453 })
   );
@@ -379,14 +379,14 @@ test("una plantilla personal de OTRO proceso no sirve para esta tarea", async ()
 test("una plantilla personal en uso no cambia de proceso", async () => {
   const error = await errorDe(
     `INSERT INTO processes (id, name, slug) VALUES (9451, 'Otro proceso', 'char-otro-proceso');
-     UPDATE catalogo_documental SET owner_process_id = 9451 WHERE id = ${estado.plantillaId};`
+     UPDATE formatos SET owner_process_id = 9451 WHERE id = ${estado.plantillaId};`
   );
   assert.match(error.message, /ya se usó en 1 entregable\(s\)/);
 });
 
 test("ni deja de ser personal", async () => {
   const error = await errorDe(
-    `UPDATE catalogo_documental
+    `UPDATE formatos
         SET template_scope = 'official', owner_person_id = NULL, owner_process_id = NULL
       WHERE id = ${estado.plantillaId};`
   );
@@ -395,7 +395,7 @@ test("ni deja de ser personal", async () => {
 
 test("renombrarla sí se puede: el disparador sólo mira el proceso y la propiedad", async () => {
   const error = await errorDe(
-    `UPDATE catalogo_documental SET display_name = 'Otro nombre' WHERE id = ${estado.plantillaId};`
+    `UPDATE formatos SET display_name = 'Otro nombre' WHERE id = ${estado.plantillaId};`
   );
   assert.equal(error.message, "fin_de_prueba");
 });

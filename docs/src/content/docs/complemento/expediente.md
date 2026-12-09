@@ -662,7 +662,7 @@ La regla es **retirar y crear, nunca renombrar**, y `vigente_hasta DATE NULL` la
 |---|---|---|
 | Sólo la norma escrita | 0 | Se incumple el día que alguien corrija una tilde |
 | **`is_active` + `vigente_hasta`** | 3 columnas | El retiro, y **cuándo** ocurrió |
-| Versionar el catálogo, como `process_definition_versions` | Alto | Sobra: ahí una corrida se ancla a la versión vigente al dispararse, y **un título no se ejecuta** |
+| Versionar el catálogo, como `ediciones_de_proceso` | Alto | Sobra: ahí una corrida se ancla a la versión vigente al dispararse, y **un título no se ejecuta** |
 
 ### Por qué el nivel vive en `carreras` y no en el asiento
 

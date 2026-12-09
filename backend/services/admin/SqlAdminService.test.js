@@ -53,7 +53,7 @@ test("el mensaje del rechazo nombra TODOS los borradores que quedan", async () =
   );
 });
 
-// `draft_names` es NULL cuando el LEFT JOIN a `catalogo_documental` no resuelve el nombre. El mensaje debe
+// `draft_names` es NULL cuando el LEFT JOIN a `formatos` no resuelve el nombre. El mensaje debe
 // seguir siendo legible, sin un "()" vacío colgando.
 test("sin nombres resolubles, el mensaje no arrastra un parentesis vacio", async () => {
   await assert.rejects(
@@ -112,7 +112,7 @@ test("la lista de versiones dice si su proceso es permanente, con la funcion del
       return [[{ id: 1, proceso_es_permanente: true }]];
     },
   });
-  const filas = await conPool.list("process_definition_versions", { limit: 1 });
+  const filas = await conPool.list("ediciones_de_proceso", { limit: 1 });
   assert.equal(filas[0].proceso_es_permanente, true);
   assert.match(emitidas.join("\n"), /proceso_es_permanente\(lin_pdv\.process_id\) AS proceso_es_permanente/);
 });
@@ -140,7 +140,7 @@ test("el listado de configuraciones proyecta el nombre del proceso, derivado de 
       return [[]];
     },
   });
-  await conPool.list("process_definition_versions", {});
+  await conPool.list("ediciones_de_proceso", {});
   const listado = consultas.find((sql) => sql.includes("AS linea_nombre"));
   assert.ok(listado, "no se lanzó el listado de configuraciones");
   assert.match(listado, /lin_pdv\.process_id AS process_id/);

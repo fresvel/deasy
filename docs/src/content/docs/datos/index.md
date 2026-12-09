@@ -19,12 +19,12 @@ No hay `ALTER TABLE` evolutivo, y es deliberado desde el 2026-08-24. Antes los h
 | **Termino**          | **Que es en Deasy**                                                                                                                                       | **Donde vive**                             |
 |:---------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------|:-------------------------------------------|
 | **Proceso**          | El tramite institucional en abstracto (“Informe de Gestion Docente”). Es solo un nombre y una jerarquía; el comportamiento esta en sus *configuraciones*. | `processes`                                |
-| **Configuración**    | La versión vigente del proceso: a quien alcanza, en que periodos corre, que entregables produce. Se activa y se retira.                                   | `process_definition_versions`              |
+| **Configuración**    | La versión vigente del proceso: a quien alcanza, en que periodos corre, que entregables produce. Se activa y se retira.                                   | `ediciones_de_proceso`              |
 | **Línea**            | La **obligación**: qué documento, **de quién** (un cargo, o cualquiera) y **dónde** (todas las unidades, un tipo de unidad, o una concreta). Los dos ejes juntos, con nombre propio, vigencia y linaje.          | `lineas`                                   |
 | **Corrida (run)**    | El acto de *lanzar* la configuración en un periodo. Genera las tareas.                                                                                    | `process_runs`                             |
 | **Tarea**            | La instancia del proceso para un ámbito concreto (una unidad, un periodo). Es el contenedor.                                                              | `tasks`                                    |
 | **Entregable**       | Cada documento concreto a producir dentro de la tarea, con responsable, vencimiento y estado.                                                             | `task_items`                               |
-| **Plantilla**        | El *molde* del documento: los archivos ofimáticos que sube quien configura (Word, Excel, PowerPoint o PDF), versionados y guardados en el almacén. **Son tres tablas, no una**: ver abajo. | `catalogo_documental` + `ediciones` + `vinculos` |
+| **Plantilla**        | El *molde* del documento: los archivos ofimáticos que sube quien configura (Word, Excel, PowerPoint o PDF), versionados y guardados en el almacén. **Son tres tablas, no una**: ver abajo. | `formatos` + `ediciones` + `vinculos` |
 | **Recorrido**        | Cadena de pasos “quien llena, quien aprueba y quien firma”, con su ejecucion. **Uno para los dos lados**, con una columna `accion`.                        | `pasos_declarados` + `participantes_declarados` + `recorridos` + `turnos` |
 | **Firma**            | Firma electronica PAdES sobre el PDF, con certificado `.p12` del firmante.                                                                                | `document_signatures` + `signature_statuses` |
 | **Dossier**          | El **expediente o CV personal** (titulos, experiencia, publicaciones). *No* es el expediente de un proceso.                                               | `dossiers` + `dossier_items`               |
@@ -38,15 +38,16 @@ fecha lo usa.
 
 | **Tabla** | **Que es** | **Se llamaba** |
 |:---|:---|:---|
-| `catalogo_documental` | El entregable como **tipo**: su identidad institucional y su codigo. *No es un archivo*, y desde el 2026-10-04 tampoco lleva escrito a que linea de proceso sirve: eso lo dice su vinculo. La plantilla personal, que no tiene vinculo, lleva en su fila su dueño y su proceso. | `deliverables` |
+| `formatos` | El entregable como **tipo**: su identidad institucional y su codigo. *No es un archivo*, y desde el 2026-10-04 tampoco lleva escrito a que linea de proceso sirve: eso lo dice su vinculo. La plantilla personal, que no tiene vinculo, lleva en su fila su dueño y su proceso. | `deliverables` |
 | `ediciones` | Una **edicion** de ese tipo, con sus ficheros en el almacén y su ciclo de vida (`draft` / `published` / `retired`). | `template_artifacts`, que el codigo abreviaba `artifact` |
 | `vinculos` | El **vinculo** entre una configuracion de proceso y una edicion. **Aqui viven `emision` y `recorrido`**: por eso la misma edicion puede emitirse de maneras distintas segun a que proceso este enlazada. | `process_definition_templates` |
 | `task_items` | La **instancia con dueno**: lo que una persona concreta tiene que entregar. Es la tarjeta que el usuario ve en su Home. | — |
 
-⚠️ **Por que no se llaman `documentos_tipo` ni `formatos`**, que fueron las dos primeras propuestas:
-`tipo` ya significa la clase de un documento de identidad (`documentos_identidad.tipo`, con su
-`CHECK`), y `formato` ya significa pdf/docx (`ediciones.available_formats`). Un nombre que colisiona
-con otro que ya existe no resuelve una confusion: la mueve.
+⚠️ **Por que `formatos` y no `documentos_tipo`.** `tipo` ya significa la clase de un documento de
+identidad (`documentos_identidad.tipo`, con su `CHECK`). `formatos` se descarto al principio porque
+la columna de los ficheros de una edicion se llamaba «formatos disponibles» y «formato» habria
+significado pdf/docx; desde D-20 (frente 38) esa columna es `ediciones.archivos`, y el nombre quedo
+libre. Un nombre que colisiona con otro que ya existe no resuelve una confusion: la mueve.
 
 Y un quinto eslabon al lado de la edicion, el **generador** (`generadores_de_documento`): **quien
 produce el PDF**. Lo declara `ediciones.generador_id`, que queda vacio en una plantilla: el
@@ -55,7 +56,7 @@ llamaba `template_seed` y era *el* mecanismo —un paquete LaTeX que se copiaba 
 plantilla—; desde el 2026-12-03 el sistema no sube ni copia ese paquete. La cadena completa, de
 molde a documento firmado:
 
-`catalogo_documental` → `ediciones` (← `generador`) → `vinculos` → `task_items` → `document_versions` → `document_version_uploads`
+`formatos` → `ediciones` (← `generador`) → `vinculos` → `task_items` → `document_versions` → `document_version_uploads`
 
 Un entregable de plantilla **personal** se salta el vínculo: va de `ediciones` a `task_items`
 directamente, porque una plantilla personal no se exige al lanzar.

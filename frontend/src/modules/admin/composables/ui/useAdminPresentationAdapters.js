@@ -20,7 +20,7 @@ export function useAdminPresentationAdapters({
   formatPositionType,
   formatSelectOptionLabel,
   hasSelectOptionLabels,
-  formatAvailableFormatsSummary
+  formatArchivosSummary
 }) {
   const getViewerFieldsForTable = (tableMeta, { includeVirtual = true } = {}) => {
     if (!tableMeta?.fields) {
@@ -40,7 +40,7 @@ export function useAdminPresentationAdapters({
     if (tableMeta.table === "ediciones") {
       return fields.map((field) => formatTemplateArtifactFieldLabel(field));
     }
-    if (tableMeta.table === "process_definition_versions") {
+    if (tableMeta.table === "ediciones_de_proceso") {
       return fields.filter((field) => !PROCESS_DEFINITION_HIDDEN_FIELDS.has(field.name));
     }
     if (tableMeta.table === "vinculos" && includeVirtual) {
@@ -161,7 +161,7 @@ export function useAdminPresentationAdapters({
     if (field?.type === "datetime") {
       return formatDateTimeHour(value);
     }
-    if (tableMeta?.table === "process_definition_versions" && fieldName === "linea_id") {
+    if (tableMeta?.table === "ediciones_de_proceso" && fieldName === "linea_id") {
       // La fila ya trae el nombre por JOIN; la caché de claves ajenas es el respaldo.
       if (row?.linea_nombre) {
         return row.linea_nombre;
@@ -183,8 +183,8 @@ export function useAdminPresentationAdapters({
     if (hasSelectOptionLabels(fieldName)) {
       return formatSelectOptionLabel(field, value);
     }
-    if (fieldName === "available_formats") {
-      return formatAvailableFormatsSummary(value);
+    if (fieldName === "archivos") {
+      return formatArchivosSummary(value);
     }
     if (field.type === "boolean") {
       return etiquetaBooleano(value);   /* «Si» llevaba cuatro meses sin tilde */

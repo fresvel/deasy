@@ -223,7 +223,7 @@ export const TABLE_RESOURCE_MAP = {
   processes: "procesos",
   lineas: "procesos",
   process_definition_period_types: "procesos",
-  process_definition_versions: "procesos",
+  ediciones_de_proceso: "procesos",
   process_vigencias: "procesos",
   process_relations: "procesos",
   process_equivalencias: "procesos",

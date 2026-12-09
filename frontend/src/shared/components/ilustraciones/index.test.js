@@ -21,7 +21,7 @@ describe("el registro de ilustraciones", () => {
 
   it("una tabla se resuelve por su nombre, y gana la regla más específica", () => {
     expect(ilustracionDeTabla("document_signatures")).toBe(ilustracionDe("firmas"));
-    expect(ilustracionDeTabla("process_definition_versions")).not.toBe(ilustracionDeTabla("processes"));
+    expect(ilustracionDeTabla("ediciones_de_proceso")).not.toBe(ilustracionDeTabla("processes"));
     expect(ilustracionDeTabla("cargo_role_map")).toBe(ilustracionDeTabla("roles"));
     expect(ilustracionDeTabla("tabla_que_no_existe")).toBe(ILUSTRACION_POR_DEFECTO);
   });

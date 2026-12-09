@@ -124,8 +124,8 @@ Ref "fk_chat_notif_message":"chat_messages"."id" ?<? "chat_notifications"."messa
 // ── Relaciones con otros dominios (no se dibujan aquí) ──
 //   persons -> chat_conversations   [identidad]
 //   processes -> chat_conversations   [procesos]
-//   process_definition_versions -> chat_conversations   [procesos]
-//   process_definition_versions -> chat_conversations   [procesos]
+//   ediciones_de_proceso -> chat_conversations   [procesos]
+//   ediciones_de_proceso -> chat_conversations   [procesos]
 //   processes -> chat_conversations   [procesos]
 //   units -> chat_conversations   [organizacion]
 //   persons -> chat_messages   [identidad]

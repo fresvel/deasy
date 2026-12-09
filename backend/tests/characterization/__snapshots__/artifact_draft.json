@@ -1,7 +1,7 @@
 {
   "crear_efectos": {
     "lifecycle_state": "draft",
-    "storage_version": "1.0.0",
+    "version": "1.0.0",
     "vinculado_al_proceso": true,
     "emision": "unica",
     "recorrido": "fijo"
@@ -10,7 +10,7 @@
     "status": 200,
     "body": {
       "__notice": "La plantilla de documento fue cargada correctamente en el almacén y registrada en el sistema.",
-      "available_formats": {
+      "archivos": {
         "pdf": {
           "entry_object_key": "System/zzz-char-draft/1.0.0/template/pdf/"
         }
@@ -22,9 +22,9 @@
       "generador_id": null,
       "id": "<normalized>",
       "owner_person_id": null,
-      "storage_version": "1.0.0",
       "template_code": "zzz-char-draft",
-      "template_scope": "official"
+      "template_scope": "official",
+      "version": "1.0.0"
     }
   },
   "defecto_deliverable_huerfano": {
@@ -38,7 +38,7 @@
     "status": 200,
     "body": {
       "__notice": "La plantilla de documento fue actualizada y cargada correctamente en el almacén.",
-      "available_formats": {
+      "archivos": {
         "pdf": {
           "entry_object_key": "System/zzz-char-draft/1.0.0/template/pdf/"
         }
@@ -50,9 +50,9 @@
       "generador_id": null,
       "id": "<normalized>",
       "owner_person_id": null,
-      "storage_version": "1.0.0",
       "template_code": "zzz-char-draft",
-      "template_scope": "official"
+      "template_scope": "official",
+      "version": "1.0.0"
     }
   },
   "error_artifact_inexistente": {
@@ -109,7 +109,7 @@
     "status": 200,
     "body": {
       "__notice": "La plantilla de documento fue cargada correctamente en el almacén y registrada en el sistema.",
-      "available_formats": {
+      "archivos": {
         "pdf": {
           "entry_object_key": "System/zzz-char-routed/1.0.0/template/pdf/"
         }
@@ -121,9 +121,9 @@
       "generador_id": null,
       "id": "<normalized>",
       "owner_person_id": null,
-      "storage_version": "1.0.0",
       "template_code": "zzz-char-routed",
-      "template_scope": "official"
+      "template_scope": "official",
+      "version": "1.0.0"
     }
   }
 }

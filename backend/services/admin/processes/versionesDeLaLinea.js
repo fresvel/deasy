@@ -1,6 +1,6 @@
 // LAS VERSIONES DE UNA LINEA, RESUMIDAS (frente 25, P5).
 //
-// El mapa de procesos dibujaba un nodo por cada fila de `process_definition_versions`, asi que la
+// El mapa de procesos dibujaba un nodo por cada fila de `ediciones_de_proceso`, asi que la
 // linea --la obligacion, que es lo que una persona reconoce-- no aparecia: la del «Proceso por
 // defecto» salia dos veces (una por version) y las lineas sin version no salian. Aqui se dobla la
 // lista de versiones sobre su linea: cual rige, cual se prepara y cuantas quedaron atras.

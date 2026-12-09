@@ -50,10 +50,10 @@ export default class ProcessGraphService {
               -- EL PROCESO DE UNA CONFIGURACION SALE DE SU LINEA (frente 25, P22): la columna
               -- process_id de la configuracion era una copia que nada comprobaba. En una
               -- correlacionada el precio es un JOIN dentro de la subconsulta, que es donde mas se nota.
-              (SELECT COUNT(*) FROM process_definition_versions pdv
+              (SELECT COUNT(*) FROM ediciones_de_proceso pdv
                  INNER JOIN lineas lin ON lin.id = pdv.linea_id
                 WHERE lin.process_id = p.id) AS definitions_count,
-              (SELECT COUNT(*) FROM process_definition_versions pdv
+              (SELECT COUNT(*) FROM ediciones_de_proceso pdv
                  INNER JOIN lineas lin ON lin.id = pdv.linea_id
                 WHERE lin.process_id = p.id AND pdv.status = 'active') AS active_count
          FROM processes p
@@ -77,7 +77,7 @@ export default class ProcessGraphService {
         estado: node.relacion_estado
       }));
     // LAS LINEAS, QUE SON EL NODO (frente 25, P5). Aqui salia una fila por cada VERSION
-    // (process_definition_versions) y el mapa dibujaba un nodo por cada una: la linea --la obligacion,
+    // (ediciones_de_proceso) y el mapa dibujaba un nodo por cada una: la linea --la obligacion,
     // que es lo que una persona reconoce-- no aparecia, y la que no tenia ninguna version no salia.
     // Ahora sale cada linea, con el resumen de sus versiones doblado encima: cual rige, cual se
     // prepara y cuantas quedaron atras. Las fechas van como TEXTO: son dias, no instantes.
@@ -97,7 +97,7 @@ export default class ProcessGraphService {
     const [versiones] = await this.pool.query(
       `SELECT pdv.id, pdv.linea_id, pdv.definition_version, pdv.status,
               pdv.effective_from::text AS effective_from
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
         ORDER BY pdv.linea_id, pdv.id`
     );
     // Los formatos que entrega cada version, para el tercer nivel del mapa. Una misma edicion puede
@@ -106,13 +106,13 @@ export default class ProcessGraphService {
     const [templates] = await this.pool.query(
       `SELECT pdt.id, pdt.process_definition_id AS definition_id, pdv.linea_id, lin.process_id,
               pdt.edicion_id, pdt.emision, pdt.recorrido, d.code AS template_code, d.display_name, d.template_scope,
-              ta.storage_version, ta.lifecycle_state,
-              (SELECT COUNT(*) FROM ediciones tav WHERE tav.catalogo_documental_id = ta.catalogo_documental_id) AS version_count
+              ta.version, ta.lifecycle_state,
+              (SELECT COUNT(*) FROM ediciones tav WHERE tav.formato_id = ta.formato_id) AS version_count
          FROM vinculos pdt
-         INNER JOIN process_definition_versions pdv ON pdv.id = pdt.process_definition_id
+         INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
          INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
-         INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+         INNER JOIN formatos d ON d.id = ta.formato_id
         ORDER BY pdt.process_definition_id, pdt.sort_order ASC`
     );
     return {
@@ -238,11 +238,11 @@ export default class ProcessGraphService {
   }
 
   // Detalle de un proceso para el cockpit del grafo de procesos: el registro en sí (+ nombre del padre),
-  // sus configuraciones (process_definition_versions agrupadas por serie/variación, con estado y conteos de
+  // sus configuraciones (ediciones_de_proceso agrupadas por serie/variación, con estado y conteos de
   // reglas/plantillas/corridas), sus sub-procesos (sus hijos en process_relations) y sus corridas (process_runs).
 
   // Detalle de un proceso para el cockpit del grafo de procesos: el registro en sí (+ nombre del padre),
-  // sus configuraciones (process_definition_versions agrupadas por serie/variación, con estado y conteos de
+  // sus configuraciones (ediciones_de_proceso agrupadas por serie/variación, con estado y conteos de
   // reglas/plantillas/corridas), sus sub-procesos (sus hijos en process_relations) y sus corridas (process_runs).
   async getProcessDetail(processId) {
     this.ensurePool();
@@ -287,7 +287,7 @@ export default class ProcessGraphService {
               sut.name AS linea_unit_type_name,
               (SELECT COUNT(*) FROM vinculos pdt WHERE pdt.process_definition_id = pdv.id) AS templates_count,
               (SELECT COUNT(*) FROM process_runs pr WHERE pr.process_definition_id = pdv.id) AS runs_count
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
          LEFT JOIN cargos sc ON sc.id = lin.cargo_id
          LEFT JOIN unit_types sut ON sut.id = lin.unit_type_id
@@ -299,10 +299,10 @@ export default class ProcessGraphService {
 
     const [children] = await this.pool.query(
       `SELECT c.id, c.name, c.slug, COALESCE(vc.estado, 'borrador') AS estado,
-              (SELECT COUNT(*) FROM process_definition_versions pdv
+              (SELECT COUNT(*) FROM ediciones_de_proceso pdv
                  INNER JOIN lineas lin ON lin.id = pdv.linea_id
                 WHERE lin.process_id = c.id) AS definitions_count,
-              (SELECT COUNT(*) FROM process_definition_versions pdv
+              (SELECT COUNT(*) FROM ediciones_de_proceso pdv
                  INNER JOIN lineas lin ON lin.id = pdv.linea_id
                 WHERE lin.process_id = c.id AND pdv.status = 'active') AS active_count
          FROM process_relacion_actual relc
@@ -354,7 +354,7 @@ export default class ProcessGraphService {
               t.id AS term_id, t.name AS term_name,
               tt.code AS term_type_code, tt.name AS term_type_name
          FROM process_runs pr
-         INNER JOIN process_definition_versions pdv ON pdv.id = pr.process_definition_id
+         INNER JOIN ediciones_de_proceso pdv ON pdv.id = pr.process_definition_id
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
          LEFT JOIN terms t ON t.id = pr.term_id
          LEFT JOIN term_types tt ON tt.id = t.term_type_id
@@ -439,18 +439,18 @@ export default class ProcessGraphService {
       `SELECT pdv.id, pdv.linea_id, pdv.definition_version, pdv.status, pdv.description,
               pdv.effective_from::text AS effective_from, pdv.effective_to::text AS effective_to,
               (SELECT COUNT(*) FROM process_runs pr WHERE pr.process_definition_id = pdv.id) AS corridas
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
         WHERE pdv.linea_id = ?
         ORDER BY pdv.id`,
       [id]
     );
     const [vinculos] = await this.pool.query(
       `SELECT pdt.id, pdt.process_definition_id, pdt.edicion_id, pdt.sort_order, pdt.emision, pdt.recorrido,
-              d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state
+              d.code AS template_code, d.display_name, ta.version, ta.lifecycle_state
          FROM vinculos pdt
-         INNER JOIN process_definition_versions pdv ON pdv.id = pdt.process_definition_id
+         INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
          INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
-         INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+         INNER JOIN formatos d ON d.id = ta.formato_id
         WHERE pdv.linea_id = ?
         ORDER BY pdt.process_definition_id, pdt.sort_order ASC, pdt.id ASC`,
       [id]
@@ -459,7 +459,7 @@ export default class ProcessGraphService {
       `SELECT ppt.id, ppt.process_definition_id, ppt.term_type_id, ppt.is_active,
               tt.code, tt.name
          FROM process_definition_period_types ppt
-         INNER JOIN process_definition_versions pdv ON pdv.id = ppt.process_definition_id
+         INNER JOIN ediciones_de_proceso pdv ON pdv.id = ppt.process_definition_id
          INNER JOIN term_types tt ON tt.id = ppt.term_type_id
         WHERE pdv.linea_id = ?
         ORDER BY ppt.process_definition_id, tt.name ASC`,
@@ -519,7 +519,7 @@ export default class ProcessGraphService {
       const [versiones] = await conexion.query(
         `SELECT pdv.id, pdv.definition_version, pdv.status,
                 pdv.effective_from::text AS effective_from, pdv.effective_to::text AS effective_to
-           FROM process_definition_versions pdv
+           FROM ediciones_de_proceso pdv
           WHERE pdv.linea_id = ?`,
         [id]
       );
@@ -533,20 +533,20 @@ export default class ProcessGraphService {
       const vigentes = versiones.filter((version) => version.status === "active");
       if (borradores.length) {
         await conexion.query(
-          `DELETE FROM process_definition_versions WHERE linea_id = ? AND status = 'draft'`,
+          `DELETE FROM ediciones_de_proceso WHERE linea_id = ? AND status = 'draft'`,
           [id]
         );
       }
       const aFuturo = retiroEsFuturo(hasta, linea.hoy);
       if (vigentes.length && aFuturo) {
         await conexion.query(
-          `UPDATE process_definition_versions SET effective_to = ?
+          `UPDATE ediciones_de_proceso SET effective_to = ?
             WHERE linea_id = ? AND status = 'active'`,
           [hasta, id]
         );
       } else if (vigentes.length) {
         await conexion.query(
-          `UPDATE process_definition_versions SET status = 'retired', effective_to = ?
+          `UPDATE ediciones_de_proceso SET status = 'retired', effective_to = ?
             WHERE linea_id = ? AND status = 'active'`,
           [hasta, id]
         );

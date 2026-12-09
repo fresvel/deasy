@@ -37,10 +37,10 @@
           <div v-else-if="error" role="alert">{{ error }}</div>
           <AppDataTable v-else :fields="tableFields" :rows="rows" :row-key="(row) => `artifact-free-${row.id}`" empty-text="No hay plantillas sin configuración.">
             <template #cell="{ row, field }">
-              <template v-if="field.name === 'available_formats'">
+              <template v-if="field.name === 'archivos'">
                 <div>
-                  <template v-if="getAvailableFormatSections(row.available_formats).length">
-                    <div v-for="section in getAvailableFormatSections(row.available_formats)" :key="section.mode" :class="{ 'is-inline': section.mode === 'reference' }">
+                  <template v-if="getArchivoSections(row.archivos).length">
+                    <div v-for="section in getArchivoSections(row.archivos)" :key="section.mode" :class="{ 'is-inline': section.mode === 'reference' }">
                       <span>{{ section.label }}</span>
                       <div>
                         <AppTag v-for="entry in section.entries" :key="`${section.mode}-${entry.format}`" variant="neutral" outlined>
@@ -89,7 +89,7 @@ const props = defineProps({
   error: { type: String, default: "" },
   rows: { type: Array, default: () => [] },
   tableFields: { type: Array, default: () => [] },
-  getAvailableFormatSections: { type: Function, required: true },
+  getArchivoSections: { type: Function, required: true },
   canLink: { type: Boolean, default: true }
 });
 

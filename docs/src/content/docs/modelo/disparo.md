@@ -95,12 +95,12 @@ algo, apóyate en el del documento.
 
 ```mermaid
 erDiagram
-  process_definition_versions ||--o{ process_runs : "se lanza en"
+  ediciones_de_proceso ||--o{ process_runs : "se lanza en"
   terms ||--o{ process_runs : "para este periodo"
   persons ||--o{ process_runs : "lanzada por"
   process_runs ||--o{ process_runs : "relanzamiento de"
   process_runs ||--o{ tasks : "produce"
-  process_definition_versions ||--o{ tasks : "segun estas reglas"
+  ediciones_de_proceso ||--o{ tasks : "segun estas reglas"
   terms ||--o{ tasks : "en este periodo"
   units ||--o{ tasks : "para esta unidad"
   tasks ||--o{ task_items : "contiene"

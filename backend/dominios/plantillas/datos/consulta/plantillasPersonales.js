@@ -3,7 +3,7 @@
 //
 // Está en `consulta/` porque cruza: el nombre del proceso es de `procesos` y cuántos entregables
 // la usan es de `tareas`. Las escrituras (renombrar, retirar) no viven aquí: `ediciones` y
-// `catalogo_documental` las escribe `services/admin/templates/` hasta F7.5.
+// `formatos` las escribe `services/admin/templates/` hasta F7.5.
 //
 // A diferencia de la lista del encargo (`listarPlantillasPersonales`), ésta no filtra por proceso
 // ni por estado: trae también las retiradas, que la pantalla enseña aparte. Las vigentes van
@@ -17,14 +17,14 @@ export const leerPlantillasPersonalesDe = async (connection, { ownerPersonId }) 
   const [filas] = await connection.query(
     `SELECT ed.id AS edicion_id,
             cd.display_name AS nombre,
-            ed.available_formats,
+            ed.archivos,
             cd.created_at AS creada_en,
             ed.lifecycle_state,
             pr.id AS proceso_id,
             pr.name AS proceso,
             (SELECT COUNT(*) FROM task_items ti WHERE ti.edicion_id = ed.id) AS entregables
-     FROM catalogo_documental cd
-     INNER JOIN ediciones ed ON ed.catalogo_documental_id = cd.id
+     FROM formatos cd
+     INNER JOIN ediciones ed ON ed.formato_id = cd.id
      INNER JOIN processes pr ON pr.id = cd.owner_process_id
      WHERE cd.template_scope = 'ad_hoc'
        AND cd.owner_person_id = ?

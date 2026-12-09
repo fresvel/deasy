@@ -25,7 +25,7 @@
 // corren en orden alfabético con --test-concurrency=1 y la colación del contenedor es POSIX (byte a
 // byte: '_' 0x5F < 'z' 0x7A), así que "zzzzz_task_item_relay" < "zzzzzz_flow_steps_db" y este corre
 // el ÚLTIMO. Tiene que ser el último por dos razones independientes:
-//   · ESCRIBE: autorar un borrador con flujo inserta en catalogo_documental, ediciones,
+//   · ESCRIBE: autorar un borrador con flujo inserta en formatos, ediciones,
 //     vinculos y las cuatro tablas de flujo, y mueve sus secuencias. Corriendo
 //     antes movería las huellas `list_*` de admin_crud y los ids de los flows que escriben.
 //   · LEE EL ESTADO ACUMULADO: el golden de plantilla incluye lo que dejan `zz_template_lifecycle`
@@ -57,10 +57,10 @@
 //
 // SOBRE EL ENMASCARADO. Se enmascaran los ids ESTRUCTURALES (el `id` de la propia fila y los que la
 // cuelgan de otra: `fill_flow_template_id`, `template_id`,
-// `task_item_id`, `edicion_id`, `catalogo_documental_id`), porque su valor depende del orden de
+// `task_item_id`, `edicion_id`, `formato_id`), porque su valor depende del orden de
 // siembra y de qué secuencias movieron los flows anteriores, no del comportamiento. En su lugar cada
 // plantilla de flujo lleva su identidad de NEGOCIO (`process_definition_id`, `deliverable_code`,
-// `storage_version`, `lifecycle_state`, `emision`, `recorrido`), que sí es estable y además se lee.
+// `version`, `lifecycle_state`, `emision`, `recorrido`), que sí es estable y además se lee.
 // Los ids con significado de negocio NO se enmascaran — `assigned_person_id`, `unit_id`,
 // `unit_type_id`, `relation_type_id`, `cargo_id`, `position_id`, `required_cargo_id` y los del JSONB
 // `signers` (en sus DOS convenciones de nombre; ver `MASK_OPTS`): **esos SON el «quién»**, y el
@@ -191,7 +191,7 @@ const PASO_COLUMNAS = `
   pdt.emision,
   pdt.recorrido,
   d.code AS deliverable_code,
-  ta.storage_version,
+  ta.version,
   ta.lifecycle_state`;
 
 const PARTICIPANTE_COLUMNAS = `
@@ -212,12 +212,12 @@ async function readReceta({ runtime, accion, deliverableCode = null, excluirCodi
        LEFT JOIN vinculos pdt ON pdt.id = ti.vinculo_id
        LEFT JOIN ediciones ta
               ON ta.id = COALESCE(pdt.edicion_id, p.edicion_id)
-       LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+       LEFT JOIN formatos d ON d.id = ta.formato_id
       WHERE p.accion = $1::text
         AND p.task_item_id IS ${runtime ? "NOT NULL" : "NULL"}
         AND ($2::text IS NULL OR d.code = $2::text)
         AND (d.code IS NULL OR NOT (d.code = ANY($3::text[])))
-      ORDER BY d.code, ta.storage_version, pdt.process_definition_id, p.orden, p.id`,
+      ORDER BY d.code, ta.version, pdt.process_definition_id, p.orden, p.id`,
     [accion, deliverableCode, excluirCodigos],
   );
   const ids = pasos.map((row) => row.id);
@@ -322,7 +322,7 @@ test("las recetas de las plantillas de ejemplo son las sembradas, con resolutore
        FROM participantes_declarados pa
        INNER JOIN pasos_declarados pd ON pd.id = pa.paso_id
        INNER JOIN ediciones e ON e.id = pd.edicion_id
-       INNER JOIN catalogo_documental cd ON cd.id = e.catalogo_documental_id
+       INNER JOIN formatos cd ON cd.id = e.formato_id
        INNER JOIN relation_unit_types rut ON rut.id = pa.relation_type_id
       WHERE cd.code = 'requerimiento-docente' AND pa.resolver_type = 'ancestor_unit_head'
       ORDER BY pd.accion`,
@@ -533,13 +533,13 @@ test("versionado · POST /ediciones/:id/version sobre la plantilla autorada -> 2
 //
 // ⚠️ SE AGRUPA POR VERSIÓN, y antes no hacía falta: cada versión tenía SU cabecera, así que la lista
 // traía dos elementos y bastaba desempaquetarlos. Sin cabeceras la lista son pasos de las dos
-// versiones mezclados, ordenados por `storage_version`, y hay que separarlos por ella.
+// versiones mezclados, ordenados por `version`, y hay que separarlos por ella.
 const copiaFiel = (pasos, lado) => {
-  const versiones = [...new Set(pasos.map((paso) => paso.storage_version))].sort();
+  const versiones = [...new Set(pasos.map((paso) => paso.version))].sort();
   assert.equal(versiones.length, 2, `${lado}: el padre y la hija, dos versiones`);
   const [vPadre, vHija] = versiones;
-  const delPadre = pasos.filter((paso) => paso.storage_version === vPadre);
-  const deLaHija = pasos.filter((paso) => paso.storage_version === vHija);
+  const delPadre = pasos.filter((paso) => paso.version === vPadre);
+  const deLaHija = pasos.filter((paso) => paso.version === vHija);
 
   for (const paso of deLaHija) {
     assert.ok(!("vinculo_id" in paso), `${lado}: la hija cuelga de SU edición, y de nada más`);
@@ -550,7 +550,7 @@ const copiaFiel = (pasos, lado) => {
   // distinguir «copiado» de «compartido»— y es justo la propiedad que la copia promete. Y ahora
   // alcanza a los PARTICIPANTES, que es donde vive el «quién»: antes el de firma viajaba dentro de un
   // JSONB que el lector de copia releía tal cual, así que una copia que lo perdiera habría pasado.
-  const sinIds = (lista) => lista.map(({ id: _id, storage_version: _v, participantes, ...resto }) => ({
+  const sinIds = (lista) => lista.map(({ id: _id, version: _v, participantes, ...resto }) => ({
     ...resto,
     participantes: participantes.map(({ id: _pid, ...parte }) => parte),
   }));
@@ -571,7 +571,7 @@ test("versionado · la hija hereda los pasos de ENTREGA como filas propias", asy
   // CUATRO PASOS Y NO DOS CABECERAS: dos del padre y dos de la hija. La cuenta cambia de unidad
   // --pasos en vez de cabeceras-- pero dice lo mismo: la copia existe y es de la version nueva.
   assert.equal(pasos.length, 4, "los dos pasos del padre y sus dos copias en la hija");
-  assert.ok(pasos.some((paso) => paso.storage_version === "1.1.0"), "la version nueva tiene los suyos");
+  assert.ok(pasos.some((paso) => paso.version === "1.1.0"), "la version nueva tiene los suyos");
   copiaFiel(pasos, "entrega");
   matchSnapshot(SUITE, "versionado_entrega", normalize(pasos, MASK_OPTS));
 });

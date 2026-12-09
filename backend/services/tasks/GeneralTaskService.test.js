@@ -396,7 +396,7 @@ const conexionDeEncargoLibre = ({ plantilla, inserciones = [] }) => makeConnecti
   if (sql.includes("INSERT INTO terms")) throw new Error("un encargo libre no crea periodos (D-52)");
   if (sql.includes("INSERT INTO tasks")) return [{ insertId: 80 }];
   if (sql.includes("SELECT lin.process_id")) return [[{ process_id: 1 }]];
-  if (sql.includes("FROM catalogo_documental cd")) {
+  if (sql.includes("FROM formatos cd")) {
     assert.deepEqual(params, [17, 7, 1], "se busca por edición, DUEÑO y proceso");
     return [plantilla ? [plantilla] : []];
   }
@@ -454,7 +454,7 @@ test("sin plantilla el entregable no lleva vínculo ni edición, y lleva sus ins
 test("con una plantilla propia el entregable lleva su edición y NINGÚN vínculo", async () => {
   const inserciones = [];
   const connection = conexionDeEncargoLibre({
-    plantilla: { edicion_id: 17, nombre: "Formato", available_formats: { pdf: {} }, creada_en: null },
+    plantilla: { edicion_id: 17, nombre: "Formato", archivos: { pdf: {} }, creada_en: null },
     inserciones,
   });
 

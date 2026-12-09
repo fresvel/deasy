@@ -43,7 +43,7 @@ export function useAdminEditorFlow({
       artifacts: false
     };
     modalError.value = "";
-    if (props.table?.table === "process_definition_versions" && typeof openProcessWizardFromScratch === "function") {
+    if (props.table?.table === "ediciones_de_proceso" && typeof openProcessWizardFromScratch === "function") {
       await openProcessWizardFromScratch();
       return { redirected: true };
     }
@@ -82,7 +82,7 @@ export function useAdminEditorFlow({
       await openDraftArtifactModal(row);
       return { redirected: true };
     }
-    if (props.table?.table === "process_definition_versions" && typeof openProcessDefinitionWizard === "function") {
+    if (props.table?.table === "ediciones_de_proceso" && typeof openProcessDefinitionWizard === "function") {
       closeProcessDefinitionVersioningModal();
       processDefinitionCloneSourceId.value = "";
       editorMode.value = "edit";
@@ -101,7 +101,7 @@ export function useAdminEditorFlow({
     modalError.value = "";
     buildFormFromRow(row);
     await refreshFormFkDisplayLabels();
-    if (props.table?.table === "process_definition_versions") {
+    if (props.table?.table === "ediciones_de_proceso") {
       await refreshProcessDefinitionChecklist(row);
     }
     ensureEditorInstance();
@@ -142,7 +142,7 @@ export function useAdminEditorFlow({
     if (!row) {
       return;
     }
-    if (props.table?.table === "process_definition_versions" && typeof openProcessDefinitionVersionWizard === "function") {
+    if (props.table?.table === "ediciones_de_proceso" && typeof openProcessDefinitionVersionWizard === "function") {
       closeProcessDefinitionVersioningModal();
       modalError.value = "";
       await openProcessDefinitionVersionWizard(row);

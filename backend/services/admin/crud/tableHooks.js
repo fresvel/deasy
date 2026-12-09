@@ -463,7 +463,7 @@ export const TABLE_HOOKS = {
   // su identidad son sus dos ejes, impuestos por `uq_lineas_identidad` con `NULLS NOT DISTINCT`:
   // ningun hook hace falta para sostener eso.
 
-  process_definition_versions: {
+  ediciones_de_proceso: {
     async beforeCreate(ctx) {
       // Se captura ANTES de nada porque es un campo virtual del request (no de la tabla) que el
       // hook transaccional necesita después.
@@ -695,7 +695,7 @@ export const TABLE_HOOKS = {
       await TEMPLATE_CHILD_GUARDS.beforeCreate(ctx);
       // AQUI LLAMABA A `assertDeliverableBelongsToConfigLine` —"la pared"— hasta el 2026-10-04
       // (frente 23, F1.3). Rechazaba con 422 el vinculo cuyo entregable fuera de otra linea,
-      // comparando `catalogo_documental.owner_process_id` / `owner_variation_key` con la definicion. Esas
+      // comparando `formatos.owner_process_id` / `owner_variation_key` con la definicion. Esas
       // dos columnas se retiraron en F1.2 porque este guardia era su UNICO lector, asi que la
       // comprobacion se va con ellas.
       //

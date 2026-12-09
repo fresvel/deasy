@@ -211,7 +211,7 @@ export function useProcessWizard() {
     if (!lineaId || !definitionVersion) {
       return null;
     }
-    const response = await adminSqlService.list("process_definition_versions", {
+    const response = await adminSqlService.list("ediciones_de_proceso", {
       filter_linea_id: Number(lineaId),
       filter_definition_version: String(definitionVersion),
       limit: 25
@@ -531,7 +531,7 @@ export function useProcessWizard() {
       // SIN `process_id` (frente 25, P22): la columna era una copia de `lineas.process_id`, así que
       // el asistente enviaba un dato que la línea ya dice. Desde `P23` tampoco lo pide el
       // formulario, así que no hay ninguna pareja (proceso, línea) que pueda contradecirse.
-      const definitionRes = await adminSqlService.create("process_definition_versions", {
+      const definitionRes = await adminSqlService.create("ediciones_de_proceso", {
         linea_id: Number(linea.id),
         definition_version: definitionVersion,
         description: form.description ? String(form.description) : null,

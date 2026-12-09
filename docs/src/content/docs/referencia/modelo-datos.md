@@ -61,7 +61,7 @@ cosas. **<!-- gen:tablas-dominio:procesos -->10<!-- /gen --> tablas.**
 
 ## Plantillas y entregables
 
-El modelo «libro y ediciones»: `catalogo_documental` porta la identidad estable y `ediciones`
+El modelo «libro y ediciones»: `formatos` porta la identidad estable y `ediciones`
 las versiones. Aquí vive también la autoría del flujo de llenado. **<!-- gen:tablas-dominio:plantillas -->5<!-- /gen --> tablas.**
 
 ![Diagrama del dominio de plantillas](/diagramas/plantillas.svg)
@@ -98,7 +98,7 @@ Aquí ponía que no tenía ninguna: que `chat_conversation_participants.person_i
 sin restricción, y que lo mismo pasaba con `dossiers.person_id`. **Dejó de ser verdad con TD7-c3**
 (2026-08-24), que les puso clave ajena. Hoy el chat tiene
 **<!-- gen:relaciones-fuera:chat -->10<!-- /gen --> relaciones con otros dominios** —hacia `persons`, `units`,
-`processes` y `process_definition_versions`—, y `dossiers.person_id` también tiene la suya.
+`processes` y `ediciones_de_proceso`—, y `dossiers.person_id` también tiene la suya.
 
 Lo único que sigue sin restricción, a propósito, es `chat_conversations.last_message_id`: con clave
 ajena habría un ciclo entre la conversación y su último mensaje.

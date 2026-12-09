@@ -10,7 +10,7 @@ Un **proceso** (`processes`) es apenas un nombre: «Evaluación docente», «Inf
 contiene reglas. Puede colgar de otro proceso, formando un árbol: de cuál, y desde cuándo, lo dice
 `process_relations` (ver [De qué proceso cuelga](#de-qué-proceso-cuelga-y-desde-cuándo)).
 
-Las reglas viven un piso más abajo, en la **configuración** (`process_definition_versions`). Y aquí
+Las reglas viven un piso más abajo, en la **configuración** (`ediciones_de_proceso`). Y aquí
 está la primera decisión de diseño importante: **una configuración no se edita, se versiona**. Cuando
 cambian las reglas nace una versión nueva y la anterior se retira. La retirada no se borra: se queda
 como registro de cómo se hacían las cosas entonces.
@@ -25,7 +25,7 @@ nuevo es la base quien lo garantiza: la columna generada `active_series_flag` m�
 Son dos mecanismos distintos, y conviene no confundirlos.
 
 **La base** impone la unicidad de la activa (índice), y **un trigger**
-(`trg_process_definition_versions_before_update`) impide pasar a `active` una configuración que no
+(`trg_ediciones_de_proceso_before_update`) impide pasar a `active` una configuración que no
 tenga al menos una regla de alcance activa *y* un tipo de periodo activo — con mensaje de error en
 español.
 
@@ -140,7 +140,7 @@ copia `variation_key`. El detalle medido está en el frente 25 del plan.
 
 En el mapa de procesos de `/admin` **el nodo es la línea**, no la configuración. Una persona reconoce
 «el informe del coordinador de carrera»; no reconoce «la 1.1.0». Hasta el **2026-12-02** el mapa
-dibujaba un nodo por cada fila de `process_definition_versions`: la línea del «Proceso por defecto»
+dibujaba un nodo por cada fila de `ediciones_de_proceso`: la línea del «Proceso por defecto»
 salía dos veces —una por versión— y una línea sin ninguna versión no salía.
 
 La configuración se ve **dentro** del nodo, como lo que es: **la versión** de la línea. El nodo dice
@@ -371,12 +371,12 @@ erDiagram
   processes ||--o{ process_relations : "hijo"
   process_vigencias ||--o{ process_equivalencias : "la vida que termina"
   processes ||--o{ process_equivalencias : "lo sucede"
-  lineas ||--o{ process_definition_versions : "LA IDENTIDAD de una configuracion"
+  lineas ||--o{ ediciones_de_proceso : "LA IDENTIDAD de una configuracion"
   lineas ||--o{ lineas : "EL LINAJE: sucede a otra"
   unit_types ||--o{ lineas : "el DONDE por tipo"
   units ||--o{ lineas : "el DONDE, una unidad"
   cargos ||--o{ lineas : "el QUIEN"
-  process_definition_versions ||--o{ process_definition_period_types : "corre en estos tipos de periodo"
+  ediciones_de_proceso ||--o{ process_definition_period_types : "corre en estos tipos de periodo"
   term_types ||--o{ process_definition_period_types : "tipo de periodo"
   term_types ||--o{ terms : "clasifica"
 
@@ -432,7 +432,7 @@ erDiagram
     date effective_to
     timestamp created_at
   }
-  process_definition_versions {
+  ediciones_de_proceso {
     int id PK "LA CONFIGURACION"
     int linea_id FK "LA IDENTIDAD: la linea a la que pertenece, y de donde sale su proceso"
     varchar definition_version "1.0.0"

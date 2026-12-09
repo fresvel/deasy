@@ -13,7 +13,7 @@ export function useAdminDraftArtifactFlow({
   draftArtifactFiles,
   fetchRows,
   showFeedbackToast,
-  normalizeAvailableFormats,
+  normalizeArchivos,
   getFileNameFromObjectKey,
   resolveModalElement
 }) {
@@ -77,11 +77,11 @@ export function useAdminDraftArtifactFlow({
       pptx: ""
     };
     if (row) {
-      const availableFormats = normalizeAvailableFormats(row.available_formats) || {};
+      const archivos = normalizeArchivos(row.archivos) || {};
       draftArtifactForm.value = {
         display_name: row.display_name ? String(row.display_name) : "",
         description: row.description ? String(row.description) : "",
-        storage_version: row.storage_version ? String(row.storage_version) : "",
+        version: row.version ? String(row.version) : "",
         // Ciclo de vida de la versión (draft/published/retired): gobierna edición y acciones del strip.
         lifecycle_state: row.lifecycle_state ? String(row.lifecycle_state) : "published",
         // El tipo no se cambia al editar: define el almacenamiento y las opciones de autoría. Se muestra como tag.
@@ -89,10 +89,10 @@ export function useAdminDraftArtifactFlow({
         ...(recorrido ? { recorrido: String(recorrido) } : {}),
       };
       draftArtifactExistingFiles.value = {
-        pdf: getFileNameFromObjectKey(availableFormats?.pdf?.entry_object_key),
-        docx: getFileNameFromObjectKey(availableFormats?.docx?.entry_object_key),
-        xlsx: getFileNameFromObjectKey(availableFormats?.xlsx?.entry_object_key),
-        pptx: getFileNameFromObjectKey(availableFormats?.pptx?.entry_object_key)
+        pdf: getFileNameFromObjectKey(archivos?.pdf?.entry_object_key),
+        docx: getFileNameFromObjectKey(archivos?.docx?.entry_object_key),
+        xlsx: getFileNameFromObjectKey(archivos?.xlsx?.entry_object_key),
+        pptx: getFileNameFromObjectKey(archivos?.pptx?.entry_object_key)
       };
       // Carga el recorrido actual de entrega y firma para edición.
       try {

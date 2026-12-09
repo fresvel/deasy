@@ -179,7 +179,7 @@ const main = async () => {
   // SIN `process_id`: lo dice la línea (frente 25, P22). Y SIN `name`: lo dice la línea más la
   // versión, derivado al leer (frente 25, P23) — aquí se escribía EL MISMO literal que el nombre de
   // la línea de arriba, copiado a mano, que es la copia en su forma más desnuda.
-  const definitionId = await create("process_definition_versions", {
+  const definitionId = await create("ediciones_de_proceso", {
     linea_id: lineaId,
     definition_version: "1.0.0",
     description: "Informe semestral de gestión que elabora cada docente y firma su coordinador.",
@@ -221,7 +221,7 @@ const main = async () => {
     newCode: "tpl_informe_gestion_docente",
     newDisplayName: "Informe de Gestión Docente",
   });
-  console.log(`  ✔ entregable #${fork.catalogo_documental_id}, artefacto #${fork.artifact_id} (${fork.base_object_prefix})`);
+  console.log(`  ✔ entregable #${fork.formato_id}, artefacto #${fork.artifact_id} (${fork.base_object_prefix})`);
 
   // 6. Plantilla vinculada con emisión única y recorrido fijo: 1 instancia al lanzar, con flujo predefinido.
   const pdtId = await create("vinculos", {
@@ -311,7 +311,7 @@ const main = async () => {
   // 10. ACTIVAR la definición: ya tiene plantilla, flujos y regla. Hasta ahora era draft.
   console.log("Activando la definición...");
   // La ruta es PUT /:table (sin :id): la fila se identifica con `keys` en el cuerpo.
-  const act = await put("/admin/sql/process_definition_versions", {
+  const act = await put("/admin/sql/ediciones_de_proceso", {
     token,
     body: { keys: { id: definitionId }, data: { status: "active" } },
   });

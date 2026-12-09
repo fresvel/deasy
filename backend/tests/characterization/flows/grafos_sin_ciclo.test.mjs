@@ -154,7 +154,7 @@ test("líneas: el enlace se corrige y se quita mientras no cierre un círculo", 
 // Dos corridas y dos mensajes sobre filas de la fixture: lo que escribe el programa no cambia.
 const CORRIDAS = `
   INSERT INTO process_runs (id, process_definition_id, source_run_id)
-  SELECT 9000 + g, (SELECT MIN(id) FROM process_definition_versions), CASE WHEN g = 2 THEN 9001 END
+  SELECT 9000 + g, (SELECT MIN(id) FROM ediciones_de_proceso), CASE WHEN g = 2 THEN 9001 END
     FROM generate_series(1, 3) g;
 `;
 const MENSAJES = `
@@ -175,7 +175,7 @@ test("linajes del programa: el origen de una corrida no cambia, ni para quitarlo
 
 test("linajes del programa: una fila no viene de sí misma", async () => {
   const error = await errorDe(
-    "INSERT INTO process_runs (id, process_definition_id, source_run_id) VALUES (9009, (SELECT MIN(id) FROM process_definition_versions), 9009);"
+    "INSERT INTO process_runs (id, process_definition_id, source_run_id) VALUES (9009, (SELECT MIN(id) FROM ediciones_de_proceso), 9009);"
   );
   assert.equal(error.code, "23514");
   assert.equal(error.constraint, "ck_process_runs_no_viene_de_si_misma");

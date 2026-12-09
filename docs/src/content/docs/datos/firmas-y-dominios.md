@@ -123,7 +123,7 @@ Como subdominio propio esta la **contratación** —`vacancies`, `aplications`, 
 
 **`chat_conversations.last_message_id` no lleva clave foránea**, y es a propósito: `chat_conversations` → `chat_messages` → `chat_conversations` sería un ciclo a nivel de tabla, y el esquema no tiene ninguno. Es una caché para ordenar la lista de conversaciones sin tocar los mensajes.
 
-⚠️ **Aquí ponía que `person_id`, `process_id` y `unit_id` del chat eran «claves foráneas lógicas sin constraint, para no acoplar». Dejó de ser cierto en `TD7-c3` (2026-08-24)**: hoy el catálogo devuelve **once claves foráneas reales** de `chat_*` y `dossiers` hacia `persons`, `units`, `processes` y `process_definition_versions`. Y la premisa que las justificaba era falsa desde antes: `ChatAuthorizationService` ya resolvía los permisos con `INNER JOIN` contra esas mismas tablas.
+⚠️ **Aquí ponía que `person_id`, `process_id` y `unit_id` del chat eran «claves foráneas lógicas sin constraint, para no acoplar». Dejó de ser cierto en `TD7-c3` (2026-08-24)**: hoy el catálogo devuelve **once claves foráneas reales** de `chat_*` y `dossiers` hacia `persons`, `units`, `processes` y `ediciones_de_proceso`. Y la premisa que las justificaba era falsa desde antes: `ChatAuthorizationService` ya resolvía los permisos con `INNER JOIN` contra esas mismas tablas.
 
 :::
 

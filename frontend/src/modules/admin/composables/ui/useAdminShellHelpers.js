@@ -123,7 +123,7 @@ export function useAdminShellHelpers({
     fkFiltersRef.value = {
       ...fkFiltersRef.value,
       template_code: "",
-      storage_version: "",
+      version: "",
       lifecycle_state: ""
     };
     await fetchFkRowsRef();

@@ -49,7 +49,7 @@ const sesionDe = async (email) => {
 const lanzar = async (nombre) => {
   const candidatas = await query(
     `SELECT pdv.id
-       FROM process_definition_versions pdv
+       FROM ediciones_de_proceso pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
       WHERE p.name = $1 AND pdv.status = 'active'
@@ -65,7 +65,7 @@ const lanzar = async (nombre) => {
   const [tarea] = await query(
     `SELECT t.id, t.process_definition_id
        FROM tasks t
-       INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
       WHERE p.name = $1 AND t.scope_unit_id = $2 AND t.term_id = $3

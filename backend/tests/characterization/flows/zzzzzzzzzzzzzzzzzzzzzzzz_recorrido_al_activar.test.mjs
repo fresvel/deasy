@@ -29,17 +29,17 @@ import { FIXTURE } from "../config.mjs";
 const PROCESO = String(FIXTURE.periodicProcessId);
 const SEMESTRE = "(SELECT id FROM term_types WHERE code = 'SEM')";
 const LIMPIEZA = `
-  DELETE FROM process_definition_versions WHERE linea_id IN (9501, 9502, 9503);
+  DELETE FROM ediciones_de_proceso WHERE linea_id IN (9501, 9502, 9503);
   DELETE FROM lineas WHERE id IN (9501, 9502, 9503);
   DELETE FROM pasos_declarados WHERE edicion_id IN (9511, 9521);
-  DELETE FROM ediciones WHERE catalogo_documental_id IN (9510, 9520);
-  DELETE FROM catalogo_documental WHERE id IN (9510, 9520);
+  DELETE FROM ediciones WHERE formato_id IN (9510, 9520);
+  DELETE FROM formatos WHERE id IN (9510, 9520);
 `;
 const ESCENARIO = `
-  INSERT INTO catalogo_documental (id, code, display_name) VALUES
+  INSERT INTO formatos (id, code, display_name) VALUES
     (9510, 'recorrido-al-activar-informe', 'Informe con pasos'),
     (9520, 'recorrido-al-activar-nota', 'Nota sin pasos');
-  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats) VALUES
+  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
     (9511, 9510, '1.0.0', 'published', 'pruebas/recorrido-al-activar/informe/1.0.0/', '{}'),
     (9521, 9520, '1.0.0', 'published', 'pruebas/recorrido-al-activar/nota/1.0.0/', '{}');
   INSERT INTO pasos_declarados (id, accion, edicion_id, orden) VALUES
@@ -53,28 +53,28 @@ const ESCENARIO = `
     (9501, ${PROCESO}, 'Recorrido al activar · A', NULL, 'jerarquica', DATE '2020-01-01'),
     (9502, ${PROCESO}, 'Recorrido al activar · B', NULL, 'colegiado',  DATE '2020-01-01'),
     (9503, ${PROCESO}, 'Recorrido al activar · C', (SELECT id FROM cargos ORDER BY id LIMIT 1), 'jerarquica', DATE '2020-01-01');
-  INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
     (9531, 9501, '1.0.0', 'draft', DATE '2020-01-01'),
     (9532, 9501, '1.1.0', 'draft', DATE '2020-01-01'),
     (9533, 9502, '1.0.0', 'draft', DATE '2020-01-01'),
     (9534, 9503, '1.0.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
-  SELECT id, ${SEMESTRE} FROM process_definition_versions WHERE id IN (9531, 9532, 9533, 9534);
+  SELECT id, ${SEMESTRE} FROM ediciones_de_proceso WHERE id IN (9531, 9532, 9533, 9534);
   INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
     (9541, 9531, 9511, 'multiple', 'fijo'),
     (9542, 9532, 9511, 'multiple', 'fijo'),
     (9543, 9533, 9511, 'multiple', 'fijo'),
     (9544, 9534, 9521, 'multiple', 'libre');
-  UPDATE process_definition_versions SET status = 'active' WHERE id = 9531;
+  UPDATE ediciones_de_proceso SET status = 'active' WHERE id = 9531;
 `;
 
 const activar = async (versionId) =>
-  put("/admin/sql/process_definition_versions", {
+  put("/admin/sql/ediciones_de_proceso", {
     token: await tokenFor("admin"),
     body: { keys: { id: versionId }, data: { status: "active" } },
   });
 const estadoDe = async (versionId) =>
-  (await query("SELECT status FROM process_definition_versions WHERE id = $1", [versionId]))[0]?.status;
+  (await query("SELECT status FROM ediciones_de_proceso WHERE id = $1", [versionId]))[0]?.status;
 const recorrido = (vinculoId, valor) =>
   query("UPDATE vinculos SET recorrido = $2 WHERE id = $1", [vinculoId, valor]);
 
@@ -92,7 +92,7 @@ after(async () => {
 
 test("edición publicada con pasos y vínculo pasado a libre: activar se rechaza", async () => {
   // Sin la línea B: su borrador enlaza la misma edición como fija, y eso es el caso límite de abajo.
-  await query("DELETE FROM process_definition_versions WHERE id = 9533");
+  await query("DELETE FROM ediciones_de_proceso WHERE id = 9533");
   await recorrido(9542, "libre");
   const res = await activar(9532);
 

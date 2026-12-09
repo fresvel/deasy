@@ -68,13 +68,13 @@ async function main() {
        VALUES (${LINEA}, ${PROCESO}, 'Proceso periódico de pruebas',
                (SELECT id FROM cargos WHERE code = '${CARGO}'), 'unit_exact', ${UNIDAD}, DATE '2020-01-01')
        ON CONFLICT (id) DO NOTHING;
-     INSERT INTO process_definition_versions (id, linea_id, definition_version, description, status, effective_from)
+     INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, description, status, effective_from)
        VALUES (${VERSION}, ${LINEA}, '1.0.0', 'Campo de pruebas periódico del harness.', 'draft', DATE '2020-01-01')
        ON CONFLICT (id) DO NOTHING;
      INSERT INTO process_definition_period_types (id, process_definition_id, term_type_id)
        VALUES (${VERSION}, ${VERSION}, (SELECT id FROM term_types WHERE code = 'SEM'))
        ON CONFLICT (id) DO NOTHING;
-     UPDATE process_definition_versions SET status = 'active' WHERE id = ${VERSION} AND status = 'draft';`,
+     UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ${VERSION} AND status = 'draft';`,
   );
   console.log("[periodico] proceso %s, línea %s, versión %s (Semestre)", PROCESO, LINEA, VERSION);
 

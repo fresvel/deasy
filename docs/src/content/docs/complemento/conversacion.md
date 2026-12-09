@@ -121,7 +121,7 @@ Hasta el 2026-08-27, [Firmas y resto del esquema](/datos/firmas-y-dominios/) dec
 `person_id`, `process_id` y `unit_id` eran **«claves foráneas lógicas sin constraint, para no
 acoplar»**. Dejó de ser cierto en `TD7-c3` (2026-08-24): el catálogo devuelve **once claves foráneas
 reales** de `chat_*` y `dossiers` hacia `persons`, `units`, `processes` y
-`process_definition_versions`.
+`ediciones_de_proceso`.
 
 Y la premisa que las justificaba era falsa desde antes: `ChatAuthorizationService` ya resolvía los
 permisos con `INNER JOIN` contra esas mismas tablas, así que el desacoplamiento no existía — sólo
@@ -148,7 +148,7 @@ erDiagram
   persons ||--o{ chat_conversations : "la creo"
   processes ||--o{ chat_conversations : "hilo del proceso"
   units ||--o{ chat_conversations : "ambito unidad"
-  process_definition_versions ||--o{ chat_conversations : "version de origen Y actual"
+  ediciones_de_proceso ||--o{ chat_conversations : "version de origen Y actual"
   chat_conversations ||--o{ chat_conversation_participants : "quien esta dentro"
   persons ||--o{ chat_conversation_participants : "participa"
 

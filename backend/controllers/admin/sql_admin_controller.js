@@ -2,7 +2,7 @@ import SqlAdminService from "../../services/admin/SqlAdminService.js";
 import SqlAdminConBitacora from "../../services/admin/SqlAdminConBitacora.js";
 import CorreccionesDeEstructura from "../../services/estructura/CorreccionesDeEstructura.js";
 import { tablasLegibles, veLoDeOtros } from "../../services/admin/tablasLegibles.js";
-import { parseAvailableFormats } from "../../services/admin/templates/artifacts.js";
+import { parseArchivos } from "../../services/admin/templates/artifacts.js";
 import { getPostgresPool } from "../../config/postgres.js";
 import { conNombresEnUtf8 } from "../../middlewares/nombreDeSubida.js";
 import {
@@ -83,8 +83,8 @@ export const downloadTemplateArtifactArchive = async (req, res) => {
     if (!artifact) {
       return res.status(404).json({ message: "No se encontro el paquete de plantilla." });
     }
-    const availableFormats = parseAvailableFormats(artifact.available_formats);
-    const resources = await collectFormatResources(availableFormats, { bucket: TEMPLATES_BUCKET });
+    const archivos = parseArchivos(artifact.archivos);
+    const resources = await collectFormatResources(archivos, { bucket: TEMPLATES_BUCKET });
     if (!resources.length) {
       return res.status(404).json({ message: "El paquete no tiene archivos publicados en el almacén para descargar." });
     }

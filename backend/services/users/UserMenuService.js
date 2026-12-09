@@ -118,7 +118,7 @@ const getProcessTargetRuleRows = async (pool) => {
        ON lin.process_id = p.id
       AND lin.effective_from <= CURDATE()
       AND (lin.effective_to IS NULL OR lin.effective_to >= CURDATE())
-     INNER JOIN process_definition_versions pdv
+     INNER JOIN ediciones_de_proceso pdv
        ON pdv.linea_id = lin.id
       AND pdv.status = 'active'
       AND pdv.effective_from <= CURDATE()
@@ -181,7 +181,7 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
         AND latest_fill_dv.max_version = dv.version
        INNER JOIN task_items ti ON ti.id = dv.task_item_id
        INNER JOIN tasks t ON t.id = ti.task_id
-       INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
        LEFT JOIN (
@@ -246,7 +246,7 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
         AND latest_signature_dv.max_version = dv.version
        INNER JOIN task_items ti ON ti.id = dv.task_item_id
        INNER JOIN tasks t ON t.id = ti.task_id
-       INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
        LEFT JOIN (

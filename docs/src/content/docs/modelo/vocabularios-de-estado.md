@@ -13,9 +13,9 @@ primero que hay que tener claro, así que va explícita.
 
 | Qué describe | Columna | Valores | ¿`CHECK` en la base? |
 |---|---|---|---|
-| Configuración | `process_definition_versions.status` | `draft` · `active` · `retired` | **Sí** |
+| Configuración | `ediciones_de_proceso.status` | `draft` · `active` · `retired` | **Sí** |
 | Edición de plantilla | `ediciones.lifecycle_state` | `draft` · `published` · `retired` | **Sí** |
-| Ámbito del entregable | `catalogo_documental.template_scope` | `official` · `ad_hoc` | **Sí** |
+| Ámbito del entregable | `formatos.template_scope` | `official` · `ad_hoc` | **Sí** |
 | Corrida | `process_runs.status` | `pending` · `active` · `completed` · `cancelled` | **Sí** |
 | Emisión del vínculo | `vinculos.emision` | `unica` · `multiple` | **Sí** |
 | Recorrido del vínculo | `vinculos.recorrido` | `fijo` · `libre` | **Sí** |

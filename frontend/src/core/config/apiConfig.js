@@ -57,7 +57,7 @@ export const API_ROUTES = {
     `${API_PREFIX}/users/${userId}/process-definitions/${definitionId}/task-items/${taskItemId}/recorrido`,
   USERS_GENERAL_TASKS: (userId) => `${API_PREFIX}/users/${userId}/general-tasks`,
   USERS_PLANTILLAS_PERSONALES: (userId) => `${API_PREFIX}/users/${userId}/plantillas-personales`,
-  USERS_ADDABLE_DELIVERABLES: (userId) => `${API_PREFIX}/users/${userId}/addable-catalogo_documental`,
+  USERS_ADDABLE_DELIVERABLES: (userId) => `${API_PREFIX}/users/${userId}/addable-formatos`,
   USERS_PLANTILLAS_PERSONALES_TODAS: (userId) => `${API_PREFIX}/users/${userId}/plantillas-personales/todas`,
   USERS_PLANTILLA_PERSONAL: (userId, edicionId) => `${API_PREFIX}/users/${userId}/plantillas-personales/${edicionId}`,
   USERS_PLANTILLA_PERSONAL_ARCHIVO: (userId, edicionId) => `${API_PREFIX}/users/${userId}/plantillas-personales/${edicionId}/archivo`,

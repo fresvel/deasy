@@ -47,11 +47,11 @@
             >
               <dt class="mb-1 text-xs font-semibold text-muted">{{ row.label }}</dt>
               <dd class="m-0 min-w-0 text-sm font-semibold leading-6 text-strong">
-              <template v-if="row.field.name === 'available_formats'">
+              <template v-if="row.field.name === 'archivos'">
                 <div class="space-y-3">
-                  <template v-if="getAvailableFormatSections(recordViewerRow[row.field.name]).length">
+                  <template v-if="getArchivoSections(recordViewerRow[row.field.name]).length">
                     <div
-                      v-for="section in getAvailableFormatSections(recordViewerRow[row.field.name])"
+                      v-for="section in getArchivoSections(recordViewerRow[row.field.name])"
                       :key="section.mode"
                       class="space-y-2"
                     >
@@ -188,7 +188,7 @@ import AdminTableActions from "@/modules/admin/components/tables/AdminTableActio
 const ARCHIVE_DOWNLOADABLE_TABLES = new Set(["ediciones"]);
 const MAX_RELATED_FIELDS = 6;
 const RELATED_FIELD_PRIORITY = {
-  process_definition_versions: ["linea_id", "definition_version", "name", "status", "effective_from"],
+  ediciones_de_proceso: ["linea_id", "definition_version", "name", "status", "effective_from"],
   vinculos: ["edicion_id", "sort_order"],
   process_target_rules: ["unit_scope_type", "unit_id", "unit_type_id", "cargo_id", "position_id", "is_active"],
   process_definition_period_types: ["term_type_id", "is_active"],
@@ -231,7 +231,7 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   canCreateProcessConfiguration: { type: Boolean, default: false },
   formatRecordViewerValue: { type: Function, required: true },
-  getAvailableFormatSections: { type: Function, required: true },
+  getArchivoSections: { type: Function, required: true },
   rowKeyForTable: { type: Function, required: true },
   formatValueForTable: { type: Function, required: true }
 });
@@ -301,7 +301,7 @@ const activeValue = computed(() => {
 
 const isProcessConfigurationSection = (section) => (
   props.recordViewerTable?.table === "processes"
-  && section?.key === "process_definition_versions"
+  && section?.key === "ediciones_de_proceso"
 );
 
 const sectionEyebrow = (section) => (

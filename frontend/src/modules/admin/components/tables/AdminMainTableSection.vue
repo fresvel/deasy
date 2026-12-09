@@ -185,10 +185,10 @@
           <div v-else-if="error" role="alert">{{ error }}</div>
           <AppDataTable v-else :fields="tableListFields" :rows="rows" :row-key="rowKey">
             <template #cell="{ row, field }">
-              <template v-if="field.name === 'available_formats'">
+              <template v-if="field.name === 'archivos'">
                 <div>
-                  <template v-if="getAvailableFormatSections(row[field.name]).length">
-                    <div v-for="section in getAvailableFormatSections(row[field.name])" :key="section.mode" :class="{ 'is-inline': section.mode === 'reference' }">
+                  <template v-if="getArchivoSections(row[field.name]).length">
+                    <div v-for="section in getArchivoSections(row[field.name])" :key="section.mode" :class="{ 'is-inline': section.mode === 'reference' }">
                       <span>{{ section.label }}</span>
                       <div>
                         <AppTag v-for="entry in section.entries" :key="`${section.mode}-${entry.format}`" variant="neutral" outlined>
@@ -246,7 +246,7 @@
               >
                 <template #between>
                   <AdminButton
-                    v-if="canUpdate && table?.table === 'process_definition_versions'"
+                    v-if="canUpdate && table?.table === 'ediciones_de_proceso'"
                     variant="primary-soft"
                     icon-only
                     title="Versionar"
@@ -256,7 +256,7 @@
                     <font-awesome-icon icon="rotate-right" />
                   </AdminButton>
                   <AdminButton
-                    v-if="canUpdate && table?.table === 'process_definition_versions' && String(row?.status || '') === 'draft'"
+                    v-if="canUpdate && table?.table === 'ediciones_de_proceso' && String(row?.status || '') === 'draft'"
                     variant="success-soft"
                     icon-only
                     title="Activar"
@@ -266,7 +266,7 @@
                     <font-awesome-icon icon="check" />
                   </AdminButton>
                   <AdminButton
-                    v-if="canUpdate && table?.table === 'process_definition_versions' && String(row?.status || '') === 'active'"
+                    v-if="canUpdate && table?.table === 'ediciones_de_proceso' && String(row?.status || '') === 'active'"
                     variant="warning-soft"
                     icon-only
                     title="Retirar (desactivar)"
@@ -286,7 +286,7 @@
                     <font-awesome-icon icon="rocket" />
                   </AdminButton>
                   <AdminButton
-                    v-if="canUpdate && table?.table === 'process_definition_versions' && String(row?.status || '') === 'active'"
+                    v-if="canUpdate && table?.table === 'ediciones_de_proceso' && String(row?.status || '') === 'active'"
                     variant="success-soft"
                     icon-only
                     title="Lanzar en un periodo"
@@ -398,7 +398,7 @@ const props = defineProps({
   rowKey: { type: Function, required: true },
   formatFkOptionLabel: { type: Function, required: true },
   formatCell: { type: Function, required: true },
-  getAvailableFormatSections: { type: Function, required: true },
+  getArchivoSections: { type: Function, required: true },
   canUpdate: { type: Boolean, default: true },
   canDelete: { type: Boolean, default: true }
 });
@@ -437,11 +437,11 @@ const showAdvancedFilters = ref(false);
 
 // Las configuraciones de proceso solo se editan/eliminan en borrador: activas y retiradas son
 // inmutables (las activas solo se pueden retirar; las retiradas son de solo lectura).
-const isProcessDefinitionVersionsTable = computed(() => props.table?.table === "process_definition_versions");
+const isEdicionesDeProcesoTable = computed(() => props.table?.table === "ediciones_de_proceso");
 const isRowEditable = (row) =>
-  !isProcessDefinitionVersionsTable.value || String(row?.status || "").toLowerCase() === "draft";
+  !isEdicionesDeProcesoTable.value || String(row?.status || "").toLowerCase() === "draft";
 const isRowDeletable = (row) =>
-  !isProcessDefinitionVersionsTable.value || String(row?.status || "").toLowerCase() === "draft";
+  !isEdicionesDeProcesoTable.value || String(row?.status || "").toLowerCase() === "draft";
 
 
 const hasExpandableFilters = computed(() =>
@@ -462,7 +462,7 @@ const resetGenericSearch = () => {
 
 /* `isDefinitionStatusField` murio el 2026-08-20. Habilitaba la pastilla en DOS columnas y su
    comentario daba el resto por deliberado: «el resto de columnas status siguen como texto
-   plano». Lo que eso producia, medido en pantalla, es que `process_definition_versions` pintaba
+   plano». Lo que eso producia, medido en pantalla, es que `ediciones_de_proceso` pintaba
    «Retirada» en pastilla y en español mientras `ediciones` pintaba el MISMO ciclo de
    vida en texto plano y en INGLES CRUDO.
 

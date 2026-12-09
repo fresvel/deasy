@@ -128,7 +128,7 @@ export const descargarPlantillaPersonal = async (req, res) => {
   try {
     const plantilla = await buscarMiPlantilla(ctx.pool, { edicionId, ownerPersonId: ctx.ownerPersonId });
     if (!plantilla) return res.status(404).json({ message: "La plantilla no existe o no es tuya." });
-    const [recurso] = await collectDeliverableTemplateResources(plantilla.available_formats);
+    const [recurso] = await collectDeliverableTemplateResources(plantilla.archivos_en_almacen);
     if (!recurso) return res.status(404).json({ message: "La plantilla no tiene un archivo en el almacén." });
     const stream = await getAlmacenObjectStream(ALMACEN_TEMPLATES_BUCKET, recurso.objectName);
     res.attachment(`${nombreDeArchivo(plantilla.nombre)}${path.extname(recurso.objectName)}`);

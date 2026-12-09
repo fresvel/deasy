@@ -87,9 +87,9 @@ export const vacantPositionTableFields = [
 export const unassignedTemplateArtifactTableFields = [
   { name: "id", label: "ID" },
   { name: "display_name", label: "Nombre" },
-  { name: "available_formats", label: "Formatos" },
+  { name: "archivos", label: "Formatos" },
   { name: "template_code", label: "Código" },
-  { name: "storage_version", label: "Versión" },
+  { name: "version", label: "Versión" },
   { name: "lifecycle_state", label: "Estado" }
 ];
 
@@ -136,7 +136,7 @@ export const FK_TABLE_MAP = {
   // a pelo. Lo vio el dueño. Que el ID sea lo que se guarda no quiere decir que sea lo que se
   // pregunta: el buscador lo resuelve igual que para cualquier otra clave ajena del admin.
   linea_anterior_id: "lineas",
-  process_definition_id: "process_definition_versions",
+  process_definition_id: "ediciones_de_proceso",
   process_run_id: "process_runs",
   source_run_id: "process_runs",
   vinculo_id: "vinculos",
@@ -246,9 +246,9 @@ export const RELATED_RECORD_CONFIG = {
     { table: "contracts", label: "Contratos", foreignKey: "person_id", orderBy: "start_date", order: "desc" }
   ],
   processes: [
-    { table: "process_definition_versions", label: "Configuraciones", foreignKey: "process_id", orderBy: "effective_from", order: "desc" }
+    { table: "ediciones_de_proceso", label: "Configuraciones", foreignKey: "process_id", orderBy: "effective_from", order: "desc" }
   ],
-  process_definition_versions: [
+  ediciones_de_proceso: [
     { table: "process_definition_period_types", label: "Periodos del proceso", foreignKey: "process_definition_id", orderBy: "created_at", order: "desc" },
     { table: "vinculos", label: "Plantillas", foreignKey: "process_definition_id", orderBy: "sort_order", order: "asc" },
     { table: "process_runs", label: "Corridas", foreignKey: "process_definition_id", orderBy: "created_at", order: "desc" },
@@ -296,7 +296,7 @@ export const RELATED_RECORD_CONFIG = {
 };
 
 export const formatTemplateArtifactFieldLabel = (field) => {
-  if (!field || field.name !== "available_formats") {
+  if (!field || field.name !== "archivos") {
     return field;
   }
   return {

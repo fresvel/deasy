@@ -173,7 +173,7 @@ describe("los ejes nuevos tampoco dejan una pastilla sin tono", () => {
    prueba es la que impide que añadir un `status` nuevo a una tabla pase desapercibido. */
 describe("las columnas `Estado` de admin están cubiertas ENTERAS", () => {
   const VOCABULARIOS = {
-    "process_definition_versions.status": [tonoCicloVida, ["draft", "active", "retired"]],
+    "ediciones_de_proceso.status": [tonoCicloVida, ["draft", "active", "retired"]],
     "ediciones.lifecycle_state": [tonoCicloVida, ["draft", "published", "retired"]],
     "process_runs.status": [tonoCorrida, ["pending", "active", "completed", "cancelled"]],
     "tasks.status": [tonoTarea, ["pendiente", "en_proceso", "completada", "cancelada"]],
@@ -340,12 +340,12 @@ describe("el registro de columnas de admin — qué celda es una pastilla", () =
   });
 
   it("EL DEFECTO QUE ABRIÓ ESTO: las dos tablas del ciclo de vida ya dicen lo mismo", () => {
-    /* `process_definition_versions` pintaba «Retirada» en pastilla y en español;
+    /* `ediciones_de_proceso` pintaba «Retirada» en pastilla y en español;
        `ediciones` pintaba `retired` en texto plano y en inglés crudo. */
     expect(etiquetaDeColumna("ediciones", "lifecycle_state", "retired")).toBe("Retirada");
-    expect(etiquetaDeColumna("process_definition_versions", "status", "retired")).toBe("Retirada");
+    expect(etiquetaDeColumna("ediciones_de_proceso", "status", "retired")).toBe("Retirada");
     expect(tonoDeColumna("ediciones", "lifecycle_state", "retired"))
-      .toBe(tonoDeColumna("process_definition_versions", "status", "retired"));
+      .toBe(tonoDeColumna("ediciones_de_proceso", "status", "retired"));
     expect(etiquetaDeColumna("ediciones", "lifecycle_state", "published")).toBe("Publicada");
   });
 

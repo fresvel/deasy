@@ -6,7 +6,7 @@
 
 export const SEMANTIC_VERSION_REGEX = /^\d+\.\d+\.\d+$/;
 
-export const STORAGE_VERSION_BUMP_LEVELS = new Set(["patch", "minor", "major"]);
+export const VERSION_BUMP_LEVELS = new Set(["patch", "minor", "major"]);
 
 // Los dos ejes del vínculo plantilla↔proceso (D-54): cuántas veces se entrega
 // (vinculos.emision) y quién traza el recorrido de entrega y firma (vinculos.recorrido).
@@ -18,7 +18,7 @@ export const RECORRIDOS = ["fijo", "libre"];
 // cambio elegido por el usuario al crear una nueva versión. La primera es 1.0.0.
 // Un nivel desconocido se trata como "minor"; una versión ilegible reinicia en 1.0.0.
 export const bumpSemanticVersion = (current, level = "minor") => {
-  const safeLevel = STORAGE_VERSION_BUMP_LEVELS.has(String(level)) ? String(level) : "minor";
+  const safeLevel = VERSION_BUMP_LEVELS.has(String(level)) ? String(level) : "minor";
   const match = String(current || "").trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
   if (!match) {
     return "1.0.0";

@@ -23,8 +23,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.0.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.0.0"
     },
     {
       "accion": "entrega",
@@ -49,8 +49,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.0.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.0.0"
     }
   ],
   "autorado_firma": [
@@ -77,8 +77,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.0.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.0.0"
     },
     {
       "accion": "firma",
@@ -113,8 +113,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.0.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.0.0"
     }
   ],
   "plantilla_entrega": [],
@@ -150,8 +150,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": null,
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": null
     }
   ],
   "runtime_firma": [
@@ -178,8 +178,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": null,
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": null
     }
   ],
   "versionado_entrega": [
@@ -206,8 +206,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.0.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.0.0"
     },
     {
       "accion": "entrega",
@@ -232,8 +232,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.0.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.0.0"
     },
     {
       "accion": "entrega",
@@ -258,8 +258,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.1.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.1.0"
     },
     {
       "accion": "entrega",
@@ -284,8 +284,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.1.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.1.0"
     }
   ],
   "versionado_firma": [
@@ -312,8 +312,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.0.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.0.0"
     },
     {
       "accion": "firma",
@@ -348,8 +348,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.0.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.0.0"
     },
     {
       "accion": "firma",
@@ -374,8 +374,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.1.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.1.0"
     },
     {
       "accion": "firma",
@@ -410,8 +410,8 @@
       ],
       "process_definition_id": null,
       "recorrido": null,
-      "storage_version": "1.1.0",
-      "task_item_id": "<normalized>"
+      "task_item_id": "<normalized>",
+      "version": "1.1.0"
     }
   ]
 }

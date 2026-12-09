@@ -13,10 +13,33 @@
 
 Project plantillas {
   database_type: 'PostgreSQL'
-  Note: '''Plantillas y entregables — El modelo \'libro y ediciones\': `catalogo_documental` porta la identidad y `ediciones` las versiones, que declaran su generador. Aquí vive también la autoría del flujo de llenado.'''
+  Note: '''Plantillas y entregables — El modelo \'libro y ediciones\': `formatos` porta la identidad y `ediciones` las versiones, que declaran su generador. Aquí vive también la autoría del flujo de llenado.'''
 }
 
-Table "catalogo_documental" {
+Table "ediciones" {
+  "id" int4 [pk, not null, increment]
+  "formato_id" int4 [not null]
+  "version" varchar(20) [not null, check: `(version)::text ~ '^[0-9]+\.[0-9]+\.[0-9]+$'::text`]
+  "lifecycle_state" text [not null, check: `lifecycle_state = ANY (ARRAY['draft'::text, 'published'::text, 'retired'::text])`, default: 'draft']
+  "base_object_prefix" varchar(255) [not null]
+  "archivos" jsonb [not null]
+  "generador_id" int4 [note: '''QUIEN produce el PDF de esta edicion. Estaba en `formatos.template_seed_id` y se movio aqui, no se duplico: la fachada del admin ya lo listaba como campo de `ediciones` y lo traia por JOIN. NO sustituye a `document_versions.render_engine`, que dice con que motor se renderizo UNA ronda concreta —un hecho de la ejecucion, no una declaracion de la plantilla.''']
+  "content_hash" varchar(64)
+  "parent_version_id" int4
+  "publicada_flag" int2 [note: "columna generada (STORED)"]
+  "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (formato_id, publicada_flag) [type: btree, unique, name: "uq_ediciones_una_publicada"]
+    (formato_id, version) [type: btree, unique, name: "uq_ediciones_version"]
+    formato_id [type: btree, name: "idx_ediciones_formato"]
+    lifecycle_state [type: btree, name: "idx_ediciones_state"]
+  }
+
+  Note: '''Las EDICIONES de un entregable, versionadas. Cuelgan de `formatos`, que es quien porta la identidad.'''
+}
+
+Table "formatos" {
   "id" int4 [pk, not null, increment]
   "code" varchar(180) [unique, not null]
   "display_name" varchar(180) [not null]
@@ -27,34 +50,11 @@ Table "catalogo_documental" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    owner_person_id [type: btree, name: "idx_catalogo_documental_owner_person"]
-    owner_process_id [type: btree, name: "idx_catalogo_documental_owner_process"]
+    owner_person_id [type: btree, name: "idx_formatos_owner_person"]
+    owner_process_id [type: btree, name: "idx_formatos_owner_process"]
   }
 
   Note: '''El ENTREGABLE como identidad estable (el \'libro\'). Sus versiones son `ediciones` (las \'ediciones\'): la identidad vive aquí y sólo aquí.'''
-}
-
-Table "ediciones" {
-  "id" int4 [pk, not null, increment]
-  "catalogo_documental_id" int4 [not null]
-  "storage_version" varchar(20) [not null, check: `(storage_version)::text ~ '^[0-9]+\.[0-9]+\.[0-9]+$'::text`]
-  "lifecycle_state" text [not null, check: `lifecycle_state = ANY (ARRAY['draft'::text, 'published'::text, 'retired'::text])`, default: 'draft']
-  "base_object_prefix" varchar(255) [not null]
-  "available_formats" jsonb [not null]
-  "generador_id" int4 [note: '''QUIEN produce el PDF de esta edicion. Estaba en `catalogo_documental.template_seed_id` y se movio aqui, no se duplico: la fachada del admin ya lo listaba como campo de `ediciones` y lo traia por JOIN. NO sustituye a `document_versions.render_engine`, que dice con que motor se renderizo UNA ronda concreta —un hecho de la ejecucion, no una declaracion de la plantilla.''']
-  "content_hash" varchar(64)
-  "parent_version_id" int4
-  "publicada_flag" int2 [note: "columna generada (STORED)"]
-  "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
-
-  Indexes {
-    (catalogo_documental_id, storage_version) [type: btree, unique, name: "uq_ediciones_storage"]
-    (catalogo_documental_id, publicada_flag) [type: btree, unique, name: "uq_ediciones_una_publicada"]
-    catalogo_documental_id [type: btree, name: "idx_ediciones_catalogo"]
-    lifecycle_state [type: btree, name: "idx_ediciones_state"]
-  }
-
-  Note: '''Las EDICIONES de un entregable, versionadas. Cuelgan de `catalogo_documental`, que es quien porta la identidad.'''
 }
 
 Table "generadores_de_documento" {
@@ -109,16 +109,16 @@ Table "pasos_declarados" {
   Note: '''LA RECETA: un paso del recorrido documental, de ENTREGA o de FIRMA segun su `accion`. Sustituye a las cuatro tablas de receta que habia --dos cabeceras y dos de pasos-- y no tiene cabecera: el paso lleva su propio ORIGEN, que es o la edicion que lo autora (`edicion_id`) o el entregable que lo definio al enviar (`task_item_id`, modo `routed`), con un CHECK que exige exactamente uno.'''
 }
 
-Ref "fk_ediciones_catalogo":"catalogo_documental"."id" <? "ediciones"."catalogo_documental_id"
+Ref "fk_ediciones_formato":"formatos"."id" <? "ediciones"."formato_id"
 Ref "fk_ediciones_generador":"generadores_de_documento"."id" ?<? "ediciones"."generador_id"
 Ref "fk_ediciones_parent":"ediciones"."id" ?<? "ediciones"."parent_version_id"
 Ref "fk_participantes_declarados_paso":"pasos_declarados"."id" <? "participantes_declarados"."paso_id" [delete: cascade]
 Ref "fk_pasos_declarados_edicion":"ediciones"."id" ?<? "pasos_declarados"."edicion_id"
 
 // ── Relaciones con otros dominios (no se dibujan aquí) ──
-//   persons -> catalogo_documental   [identidad]
-//   processes -> catalogo_documental   [procesos]
 //   ediciones -> document_versions   [tareas]
+//   persons -> formatos   [identidad]
+//   processes -> formatos   [procesos]
 //   cargos -> participantes_declarados   [identidad]
 //   persons -> participantes_declarados   [identidad]
 //   relation_unit_types -> participantes_declarados   [organizacion]

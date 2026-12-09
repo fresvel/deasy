@@ -65,7 +65,7 @@ const filaDe = async (edicionId) => {
     `SELECT cd.code, cd.display_name, cd.template_scope, cd.owner_person_id, cd.owner_process_id,
             ed.lifecycle_state, ed.base_object_prefix
        FROM ediciones ed
-       INNER JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
+       INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE ed.id = $1`,
     [edicionId]
   );
@@ -83,19 +83,19 @@ const limpiar = async () => {
   const prefijos = await query(
     `SELECT ed.base_object_prefix
        FROM ediciones ed
-       INNER JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
+       INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE cd.template_scope = 'ad_hoc' AND (cd.code LIKE $1 OR cd.code = $2)`,
     [CODIGOS, CODIGO_AJENA]
   );
   await query(
     `DELETE FROM ediciones
-      WHERE catalogo_documental_id IN (
-        SELECT id FROM catalogo_documental WHERE template_scope = 'ad_hoc' AND (code LIKE $1 OR code = $2)
+      WHERE formato_id IN (
+        SELECT id FROM formatos WHERE template_scope = 'ad_hoc' AND (code LIKE $1 OR code = $2)
       )`,
     [CODIGOS, CODIGO_AJENA]
   );
   await query(
-    "DELETE FROM catalogo_documental WHERE template_scope = 'ad_hoc' AND (code LIKE $1 OR code = $2)",
+    "DELETE FROM formatos WHERE template_scope = 'ad_hoc' AND (code LIKE $1 OR code = $2)",
     [CODIGOS, CODIGO_AJENA]
   );
   for (const { base_object_prefix: prefijo } of prefijos) {
@@ -126,13 +126,13 @@ before(async () => {
   // La de OTRA persona, a mano por el mismo motivo que en el flow hermano: el gestor de la fixture
   // no tiene puesto desde el que encargar.
   const [ajena] = await query(
-    `INSERT INTO catalogo_documental (code, display_name, template_scope, owner_person_id, owner_process_id)
+    `INSERT INTO formatos (code, display_name, template_scope, owner_person_id, owner_process_id)
      VALUES ($1, 'Plantilla del gestor', 'ad_hoc', $2, $3)
      RETURNING id`,
     [CODIGO_AJENA, GESTOR, PROCESS_ID]
   );
   const [edicionAjena] = await query(
-    `INSERT INTO ediciones (catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats)
+    `INSERT INTO ediciones (formato_id, version, lifecycle_state, base_object_prefix, archivos)
      VALUES ($1, '1.0.0', 'published', 'Characterization/ajena-mis-plantillas/', '{}'::jsonb)
      RETURNING id`,
     [ajena.id]
@@ -153,13 +153,13 @@ test("«mis plantillas» trae todas las propias, con proceso, estado y cuántos 
   const [b, a] = mias;
   assert.deepEqual(
     Object.keys(a).sort(),
-    ["creada_en", "edicion_id", "encargo_libre", "entregables", "estado", "formatos", "nombre", "proceso", "proceso_id"]
+    ["archivos", "creada_en", "edicion_id", "encargo_libre", "entregables", "estado", "nombre", "proceso", "proceso_id"]
   );
   // F36.P10.T2: nació en un encargo libre, así que es del proceso que los aloja y la pantalla dice
   // «Encargo libre» en vez de su nombre.
   assert.equal(a.encargo_libre, true);
   assert.equal(a.nombre, NOMBRE_A);
-  assert.deepEqual(a.formatos, ["pdf"]);
+  assert.deepEqual(a.archivos, ["pdf"]);
   assert.equal(a.estado, "vigente");
   assert.equal(Number(a.proceso_id), PROCESS_ID);
   const [proceso] = await query("SELECT name FROM processes WHERE id = $1", [PROCESS_ID]);
@@ -209,7 +209,7 @@ test("y desde la cuenta propia, la plantilla de otro no existe: 404", async () =
 test("una plantilla institucional no se toca por aquí aunque se sepa su edición", async () => {
   const [oficial] = await query(
     `SELECT ed.id FROM ediciones ed
-      INNER JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
+      INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE cd.template_scope = 'official' ORDER BY ed.id LIMIT 1`
   );
   assert.ok(oficial, "la fixture no trae ninguna plantilla institucional");

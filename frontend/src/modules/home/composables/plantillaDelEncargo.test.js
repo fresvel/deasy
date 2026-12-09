@@ -40,20 +40,20 @@ describe('la plantilla de un encargo libre', () => {
   });
 
   it('el rótulo dice nombre, formato y fecha, y calla lo que falte', () => {
-    expect(rotuloDePlantilla({ nombre: 'Formato de informe', formatos: ['docx'], creada_en: '2026-12-04T15:00:00' }))
+    expect(rotuloDePlantilla({ nombre: 'Formato de informe', archivos: ['docx'], creada_en: '2026-12-04T15:00:00' }))
       .toMatch(/^Formato de informe · Word · 4 dic 2026$/);
-    expect(rotuloDePlantilla({ nombre: 'Acta', formatos: [], creada_en: null })).toBe('Acta');
-    expect(rotuloDePlantilla({ nombre: 'Hoja', formatos: ['xlsx', 'otro'] })).toBe('Hoja · Excel, otro');
+    expect(rotuloDePlantilla({ nombre: 'Acta', archivos: [], creada_en: null })).toBe('Acta');
+    expect(rotuloDePlantilla({ nombre: 'Hoja', archivos: ['xlsx', 'otro'] })).toBe('Hoja · Excel, otro');
   });
 });
 
 describe('dos plantillas del mismo nombre (F25.P9.T31)', () => {
-  const acta = (edicion_id, creada_en) => ({ edicion_id, nombre: 'Acta', formatos: ['pdf'], creada_en });
+  const acta = (edicion_id, creada_en) => ({ edicion_id, nombre: 'Acta', archivos: ['pdf'], creada_en });
   it('llevan la hora, y las demás no cambian', () => {
-    const rotulos = rotulosDePlantillas([acta(1, '2026-12-04T15:05:00Z'), acta(2, '2026-12-04T17:40:00Z'), { edicion_id: 3, nombre: 'Informe', formatos: ['docx'], creada_en: '2026-12-04T15:05:00Z' }]);
+    const rotulos = rotulosDePlantillas([acta(1, '2026-12-04T15:05:00Z'), acta(2, '2026-12-04T17:40:00Z'), { edicion_id: 3, nombre: 'Informe', archivos: ['docx'], creada_en: '2026-12-04T15:05:00Z' }]);
     expect(rotulos.get(1)).not.toBe(rotulos.get(2));
     expect(rotulos.get(1)).toMatch(/:/);
-    expect(rotulos.get(3)).toBe(rotuloDePlantilla({ nombre: 'Informe', formatos: ['docx'], creada_en: '2026-12-04T15:05:00Z' }));
+    expect(rotulos.get(3)).toBe(rotuloDePlantilla({ nombre: 'Informe', archivos: ['docx'], creada_en: '2026-12-04T15:05:00Z' }));
   });
   it('subidas en el mismo minuto se distinguen por un ordinal', () => {
     const rotulos = rotulosDePlantillas([acta(1, '2026-12-04T15:05:01Z'), acta(2, '2026-12-04T15:05:02Z')]);

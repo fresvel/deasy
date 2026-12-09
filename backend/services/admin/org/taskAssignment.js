@@ -109,7 +109,7 @@ export default class TaskAssignmentService {
               lin.unit_type_id    AS linea_unit_type_id,
               lin.unit_naturaleza AS linea_unit_naturaleza,
               lin.cargo_id        AS linea_cargo_id
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ?`,
       [defId]
@@ -241,7 +241,7 @@ export default class TaskAssignmentService {
     const [versiones] = await connection.query(
       `SELECT MAX(pdv.id) AS definicion_id
          FROM vinculos v
-         INNER JOIN process_definition_versions pdv ON pdv.id = v.process_definition_id
+         INNER JOIN ediciones_de_proceso pdv ON pdv.id = v.process_definition_id
         WHERE v.edicion_id = ?
         GROUP BY pdv.linea_id`,
       [edicion]

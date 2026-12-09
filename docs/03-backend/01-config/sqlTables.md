@@ -34,7 +34,7 @@ Las siguientes tablas están definidas en la configuración:
 - `position_assignments`: Ocupaciones
 ### Procesos
 - `processes`: Procesos
-- `process_definition_versions`: Definicion de procesos
+- `ediciones_de_proceso`: Definicion de procesos
 - `process_definition_series`: Variantes de procesos definidos
 - `process_target_rules`: Reglas de alcance
 - `process_definition_triggers`: Disparadores de definiciones

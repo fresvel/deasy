@@ -50,7 +50,7 @@ import {
 } from "../../../services/storage/almacen_service.js";
 import { sendResourcesAsZip } from "../../../utils/templateArchive.js";
 import { transitionDocumentVersionState } from "../../../services/documents/DocumentStateService.js";
-import { parseAvailableFormats } from "../../../services/admin/templates/artifacts.js";
+import { parseArchivos } from "../../../services/admin/templates/artifacts.js";
 import {
   buildCanonicalDocumentVersionBasePath,
   buildAttachmentObjectPath,
@@ -756,8 +756,8 @@ export const downloadDeliverableTemplate = async (req, res) => {
         message: "Este encargo no tiene plantilla: lo que se pide está en sus instrucciones."
       });
     }
-    const availableFormats = parseAvailableFormats(target.available_formats);
-    const resources = await collectDeliverableTemplateResources(availableFormats);
+    const archivos = parseArchivos(target.archivos);
+    const resources = await collectDeliverableTemplateResources(archivos);
 
     if (!resources.length) {
       return res.status(404).json({
@@ -1325,7 +1325,7 @@ export const listAddableDeliverables = async (req, res) => {
       return res.status(404).json({ message: "Configuración no encontrada." });
     }
     const rows = await findAddableDeliverables(pool, definitionId);
-    return res.json({ result: "ok", task_id: taskId, definition_id: definitionId, catalogo_documental: rows });
+    return res.json({ result: "ok", task_id: taskId, definition_id: definitionId, formatos: rows });
   } catch (error) {
     console.error("listAddableDeliverables error:", error);
     return res.status(500).json({ message: "No se pudieron cargar los entregables agregables." });

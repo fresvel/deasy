@@ -28,7 +28,7 @@
       <div class="flex items-center gap-3">
         <span class="deasy-overline">Estado</span>
         <span class="inline-flex items-center rounded-full bg-white px-3 py-1 text-sm font-bold" :class="lifecycleBadgeClass">{{ lifecycleLabel }}</span>
-        <span v-if="draftArtifactForm.storage_version" class="text-xs font-medium text-muted">· {{ draftArtifactForm.storage_version }}</span>
+        <span v-if="draftArtifactForm.version" class="text-xs font-medium text-muted">· {{ draftArtifactForm.version }}</span>
         <span v-if="guidedConfigId" class="text-xs font-medium text-primary">· Actualización guiada: al publicar se activa la nueva configuración</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -49,7 +49,7 @@
       @close="showVersionDialog = false"
     >
       <p class="mb-3 mt-0 text-sm text-icon">
-        Elige el tipo de cambio. La nueva versión nace <strong>inactiva</strong>, clonada de la versión actual<span v-if="draftArtifactForm.storage_version"> ({{ draftArtifactForm.storage_version }})</span>.
+        Elige el tipo de cambio. La nueva versión nace <strong>inactiva</strong>, clonada de la versión actual<span v-if="draftArtifactForm.version"> ({{ draftArtifactForm.version }})</span>.
       </p>
       <div class="flex flex-col gap-2">
         <label
@@ -559,7 +559,7 @@ const fieldId = (name) => `${uid}-${name}`;
 const processDefinitionOptions = ref([]);
 const loadProcessDefinitionOptions = async () => {
   try {
-    const { data } = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("process_definition_versions"), {
+    const { data } = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("ediciones_de_proceso"), {
       params: { orderBy: "name", order: "asc", limit: 500 },
     });
     const rows = Array.isArray(data) ? data : (data?.rows || data?.data || []);

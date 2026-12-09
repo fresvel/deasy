@@ -7,7 +7,7 @@ import { procesoQueSeLee } from './encargoLibre.js';
 //     entregables }.
 // `encargo_libre` lo marca el servidor: la plantilla es del proceso que aloja los encargos libres.
 
-// El tope de `catalogo_documental.display_name`. Manda el servidor: esto evita el viaje.
+// El tope de `formatos.display_name`. Manda el servidor: esto evita el viaje.
 export const LARGO_DEL_NOMBRE = 180;
 
 const ROTULO_DE_FORMATO = { pdf: 'PDF', docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint' };
@@ -20,9 +20,9 @@ const IMAGEN_DE_FORMATO = {
 };
 
 /** La imagen de la fila: la de su formato; si no se conoce, la de «mis plantillas». */
-export const imagenDePlantilla = (plantilla) => IMAGEN_DE_FORMATO[plantilla?.formatos?.[0]] || 'mis-plantillas';
+export const imagenDePlantilla = (plantilla) => IMAGEN_DE_FORMATO[plantilla?.archivos?.[0]] || 'mis-plantillas';
 
-export const formatoDePlantilla = (plantilla) => (plantilla?.formatos || [])
+export const formatoDePlantilla = (plantilla) => (plantilla?.archivos || [])
   .map((formato) => ROTULO_DE_FORMATO[formato] || formato)
   .join(', ');
 

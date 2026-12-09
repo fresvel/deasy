@@ -216,7 +216,7 @@ cuenta en [La organización](/modelo/organizacion/). `signature_batch_jobs` tien
 
 Las flechas que el dibujo **no** enseña son las que salen de la conversación hacia la cadena:
 `chat_conversations` apunta a `processes`, a `units` y **dos veces** a
-`process_definition_versions` — de dónde nació el hilo y a qué versión corresponde ahora. Eso es lo
+`ediciones_de_proceso` — de dónde nació el hilo y a qué versión corresponde ahora. Eso es lo
 que hace que versionar un proceso no parta su conversación en dos, y está contado en
 [La conversación](/complemento/conversacion/).
 

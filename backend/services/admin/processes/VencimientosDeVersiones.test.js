@@ -23,7 +23,7 @@ test("retira sólo lo que sigue vigente con el último día ya pasado, y no toca
   assert.deepEqual(await retirarVersionesVencidas(pool), []);
   assert.equal(pool.llamadas.length, 1);
   const [sql] = pool.llamadas;
-  assert.match(sql, /UPDATE process_definition_versions SET status = 'retired' WHERE status = 'active'/);
+  assert.match(sql, /UPDATE ediciones_de_proceso SET status = 'retired' WHERE status = 'active'/);
   // El último día todavía rige: anterior a hoy, no «hasta hoy».
   assert.match(sql, /effective_to IS NOT NULL AND effective_to < CURRENT_DATE/);
   assert.doesNotMatch(sql, /effective_to <= CURRENT_DATE/);

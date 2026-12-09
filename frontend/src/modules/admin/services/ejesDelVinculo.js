@@ -28,7 +28,7 @@ export const RECORRIDO_POR_DEFECTO = "fijo";
 
 // LA EMISIÓN ÚNICA NO SE OFRECE EN UN PROCESO PERMANENTE (F36.P8.T7). Si el proceso lo es no se
 // calcula aquí: lo dice el servidor con la función del esquema (`proceso_es_permanente`), en el
-// campo del mismo nombre de la versión (`/admin/sql/process_definition_versions`) y de la línea
+// campo del mismo nombre de la versión (`/admin/sql/ediciones_de_proceso`) y de la línea
 // (`/admin/sql/lineas/:id/detail`). Un proceso que aún no declara tipo de periodo no es permanente
 // y admite las dos, igual que en la base.
 export const MOTIVO_SIN_EMISION_UNICA = "En un proceso permanente sólo cabe la emisión múltiple.";

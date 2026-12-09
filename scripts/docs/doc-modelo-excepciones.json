@@ -31,8 +31,8 @@
     "source_task_id": {
       "motivo": "ENCARGO (2026-12-09, F36.P4.T1) · NO ES TABLA NI COLUMNA: es el campo de la peticion `POST /users/:id/general-tasks` (y el parametro de `GET /users/:id/plantillas-personales`) que dice de que tarea cuelga un encargo. En la base ese dato es `task_items.task_id`; la pagina cita el campo para que se pueda buscar en el codigo.",
       "paginas": [
-        "modelo/entregable-concreto.md",
-        "frontend/index.md"
+        "frontend/index.md",
+        "modelo/entregable-concreto.md"
       ]
     },
     "codigo_de_rechazo": {
@@ -182,8 +182,8 @@
     "can_reject": {
       "motivo": "FRENTE 24, FASE 4, PASO 4 (2026-10-09) · MENCION HISTORICA en modelo/flujo-de-entrega.md: la COLUMNA se retiro por DERIVADA Y MUERTA (se escribia como `orden > 1` en tres sitios y no la leia nadie); la pagina lo nombra para contar POR QUE se fue. Y DESDE D-56 (2026-12-09, F36.P5.T11) · NO ES COLUMNA: es tambien la clave que el panel escribe en `actions` de cada entregable con si la persona puede rechazar (`services/documents/reglaDeRevision.js`, calculada al servir, no guardada). Las paginas la citan para que se pueda buscar en el codigo. Si vuelve a ser columna, esta excepcion deja de valer.",
       "paginas": [
-        "modelo/flujo-de-entrega.md",
-        "frontend/index.md"
+        "frontend/index.md",
+        "modelo/flujo-de-entrega.md"
       ]
     },
     "cargo_parentesco": {
@@ -317,8 +317,10 @@
         "backend/index.md",
         "complemento/permisos.md",
         "datos/index.md",
+        "frontend/index.md",
         "modelo/documento.md",
         "modelo/entregable-concreto.md",
+        "modelo/flujo-de-entrega.md",
         "modelo/flujo-de-firma.md",
         "modelo/lo-que-no-cierra.md",
         "modelo/mapa-completo.md",
@@ -1092,8 +1094,8 @@
     "variation_key": {
       "motivo": "FRENTE 25, P2-bis (2026-10-11) · MENCION HISTORICA. Era una COPIA del `code` de la serie, con dos indices UNICOS encima y una cascada no transaccional que la arrastraba. La pagina la nombra para contar que la identidad de una configuracion es hoy su LINEA, y que la copia ya estaba derivada en el 100 % de las filas.",
       "paginas": [
-        "modelo/proceso.md",
-        "modelo/formato-y-configuracion.md"
+        "modelo/formato-y-configuracion.md",
+        "modelo/proceso.md"
       ]
     },
     "unit_subtree": {
@@ -1106,8 +1108,8 @@
       "motivo": "FRENTE 25, P26 (2026-10-15) · MENCION HISTORICA. La tabla del reparto se retiro entera, y las dos paginas la nombran para CONTAR su final, que es lo que impide que vuelva por inercia: nacio cuando la regla ERA la declaracion, `P8` le subio los dos ejes a `lineas`, `P10` le quito las cuatro copias y `priority`, `P18-d` su vigencia y su interruptor, y `P25` el puesto exacto. Lo que quedaba era UNA columna con DOS valores que decian «quien» -- que es lo que la obligacion ya declara--, y ni siquiera se podian combinar, porque `unit_head` esta contenido en `all_matches`. La columna vive hoy en `lineas.recipient_policy`. En `modelo/reparto.md` la mencion es la que cuenta la retirada y su porque; en `datos/motor-de-procesos.md`, la que explica por que el disparador de activacion dejo de contar reglas.",
       "paginas": [
         "datos/motor-de-procesos.md",
-        "modelo/reparto.md",
-        "modelo/formato-y-configuracion.md"
+        "modelo/formato-y-configuracion.md",
+        "modelo/reparto.md"
       ]
     },
     "exact_position": {
@@ -1242,12 +1244,6 @@
         "frontend/index.md"
       ]
     },
-    "ediciones_de_proceso": {
-      "motivo": "FRENTE 25, D-20 · NOMBRE FUTURO. Es el nombre que `process_definition_versions` recibira en F25.P6.T2, despues del frente 36. La pagina de cierre del frente lo cita para contar que el renombre espera, no porque exista ya.",
-      "paginas": [
-        "modelo/formato-y-configuracion.md"
-      ]
-    },
     "can_trace_route": {
       "motivo": "TRAZAR AL INICIAR (2026-12-09, F36.P8.T12) · NO ES COLUMNA: es la accion que el panel da al entregable de recorrido libre sin trazar cuando la persona es quien responde de el (`puedeTrazarElRecorrido`, `user_controler.primitives.js`). La pagina la cita para que se pueda buscar en el codigo.",
       "paginas": [
@@ -1264,8 +1260,8 @@
     "can_return": {
       "motivo": "D-56 (2026-12-09, F36.P5.T11) · NO ES COLUMNA: es la clave que el panel escribe en `actions` de cada entregable con si la persona puede devolver: turno vigente propio en un paso de entrega posterior al primero (`services/documents/reglaDeRevision.js`, calculada al servir, no guardada). Las paginas la citan para que se pueda buscar en el codigo.",
       "paginas": [
-        "modelo/flujo-de-entrega.md",
-        "frontend/index.md"
+        "frontend/index.md",
+        "modelo/flujo-de-entrega.md"
       ]
     },
     "entregas_pendientes": {

@@ -35,7 +35,7 @@ export default class ProcessDefinitionVersionService {
     const params = [lineaId, definitionVersion];
     let query = `
       SELECT id
-      FROM process_definition_versions
+      FROM ediciones_de_proceso
       WHERE linea_id = ?
         AND definition_version = ?`;
 
@@ -166,7 +166,7 @@ export default class ProcessDefinitionVersionService {
 
     const [activeRows] = await connection.query(
       `SELECT id
-       FROM process_definition_versions
+       FROM ediciones_de_proceso
        WHERE linea_id = ?
          AND status = 'active'${excludeSql}`,
       params
@@ -177,7 +177,7 @@ export default class ProcessDefinitionVersionService {
     }
 
     await connection.query(
-      `UPDATE process_definition_versions
+      `UPDATE ediciones_de_proceso
        SET status = 'retired',
            effective_to = COALESCE(effective_to, CURDATE())
        WHERE linea_id = ?
@@ -204,14 +204,14 @@ export default class ProcessDefinitionVersionService {
         `SELECT pdv.id AS definicion_id, pdv.linea_id, pdv.definition_version,
                 lin.nombre AS linea_nombre, pr.name AS proceso_nombre,
                 COALESCE(d.display_name, d.code) AS formato_nombre,
-                usada.storage_version AS de_edicion, nueva.storage_version AS a_edicion
+                usada.version AS de_edicion, nueva.version AS a_edicion
            FROM ediciones nueva
-           INNER JOIN catalogo_documental d ON d.id = nueva.catalogo_documental_id
+           INNER JOIN formatos d ON d.id = nueva.formato_id
            INNER JOIN ediciones usada
-                   ON usada.catalogo_documental_id = nueva.catalogo_documental_id
+                   ON usada.formato_id = nueva.formato_id
                   AND usada.id <> nueva.id
            INNER JOIN vinculos v ON v.edicion_id = usada.id
-           INNER JOIN process_definition_versions pdv ON pdv.id = v.process_definition_id
+           INNER JOIN ediciones_de_proceso pdv ON pdv.id = v.process_definition_id
            INNER JOIN lineas lin ON lin.id = pdv.linea_id
            INNER JOIN processes pr ON pr.id = lin.process_id
           WHERE nueva.id = ?
@@ -261,9 +261,9 @@ export default class ProcessDefinitionVersionService {
           SET edicion_id = nueva.id
          FROM ediciones vieja
          INNER JOIN ediciones nueva
-                 ON nueva.catalogo_documental_id = vieja.catalogo_documental_id
+                 ON nueva.formato_id = vieja.formato_id
                 AND nueva.lifecycle_state = 'published'
-         INNER JOIN process_definition_versions pdv ON pdv.status = 'draft'
+         INNER JOIN ediciones_de_proceso pdv ON pdv.status = 'draft'
         WHERE vieja.id = v.edicion_id
           AND vieja.lifecycle_state = 'retired'
           AND pdv.id = v.process_definition_id`
@@ -273,16 +273,16 @@ export default class ProcessDefinitionVersionService {
       `SELECT pdv.id AS definicion_id, pdv.linea_id, pdv.definition_version,
               lin.process_id, lin.nombre AS linea_nombre,
               vieja.id AS edicion_vieja_id, nueva.id AS edicion_nueva_id,
-              nueva.storage_version AS a_edicion,
+              nueva.version AS a_edicion,
               COALESCE(d.display_name, d.code) AS formato_nombre
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
          INNER JOIN vinculos v ON v.process_definition_id = pdv.id
          INNER JOIN ediciones vieja ON vieja.id = v.edicion_id
          INNER JOIN ediciones nueva
-                 ON nueva.catalogo_documental_id = vieja.catalogo_documental_id
+                 ON nueva.formato_id = vieja.formato_id
                 AND nueva.lifecycle_state = 'published'
-         INNER JOIN catalogo_documental d ON d.id = vieja.catalogo_documental_id
+         INNER JOIN formatos d ON d.id = vieja.formato_id
         WHERE pdv.status = 'active'
           AND vieja.lifecycle_state = 'retired'
         ORDER BY pdv.id, v.id`
@@ -302,7 +302,7 @@ export default class ProcessDefinitionVersionService {
         .map((c) => `«${c.formato_nombre}» pasa a la edición v${c.a_edicion}`)
         .join("; ");
       const [insertado] = await connection.query(
-        `INSERT INTO process_definition_versions
+        `INSERT INTO ediciones_de_proceso
            (linea_id, definition_version, description, status)
          VALUES (?, ?, ?, 'draft')`,
         [vigente.linea_id, version, nota.slice(0, 255)]
@@ -323,7 +323,7 @@ export default class ProcessDefinitionVersionService {
       }
       await this.retireActiveDefinitionsInLinea({ lineaId: vigente.linea_id, excludeId: nuevaId, connection });
       await connection.query(
-        "UPDATE process_definition_versions SET status = 'active' WHERE id = ?",
+        "UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ?",
         [nuevaId]
       );
       arrastradas.push({
@@ -338,7 +338,7 @@ export default class ProcessDefinitionVersionService {
 
   async _versionDeArrastreLibre(lineaId, versionVigente, connection) {
     const [rows] = await connection.query(
-      `SELECT definition_version FROM process_definition_versions WHERE linea_id = ?`,
+      `SELECT definition_version FROM ediciones_de_proceso WHERE linea_id = ?`,
       [normalizeNumericId(lineaId)]
     );
     const usadas = new Set((rows || []).map((r) => String(r.definition_version)));
@@ -355,7 +355,7 @@ export default class ProcessDefinitionVersionService {
       // sus consumidores preguntan «de que proceso es esta configuracion», que sigue siendo la
       // pregunta correcta — lo que cambia es de donde se lee, no lo que significa.
       `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.status
-       FROM process_definition_versions pdv
+       FROM ediciones_de_proceso pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        WHERE pdv.id = ?
        LIMIT 1`,
@@ -520,7 +520,7 @@ export default class ProcessDefinitionVersionService {
   // contador y la realidad dejaban de coincidir y nada lo impedia.
   async getNextProcessDefinitionVersion(lineaId, level = "minor", connection = this.pool) {
     const [rows] = await connection.query(
-      `SELECT definition_version FROM process_definition_versions
+      `SELECT definition_version FROM ediciones_de_proceso
         WHERE linea_id = ?`,
       [normalizeNumericId(lineaId)]
     );

@@ -181,7 +181,7 @@
         Las configuraciones activas o retiradas no se eliminan desde este bloque; gestionalas con versionado o cambio de estado.
       </p>
     </section>
-    <div v-if="table?.table === 'process_definition_versions'" class="mt-4">
+    <div v-if="table?.table === 'ediciones_de_proceso'" class="mt-4">
       <div>
         <strong>Checklist de activación</strong>
         <span v-if="processDefinitionChecklistLoading" class="text-sm text-muted">Validando...</span>
@@ -206,7 +206,7 @@
     </div>
     <template #footer>
       <AdminButton
-        v-if="table?.table === 'process_definition_versions' && editorMode === 'edit' && selectedRow?.id"
+        v-if="table?.table === 'ediciones_de_proceso' && editorMode === 'edit' && selectedRow?.id"
         variant="primary-outline"
         @click="$emit('open-definition-rules')"
       >
@@ -214,7 +214,7 @@
         Alcance
       </AdminButton>
       <AdminButton
-        v-if="table?.table === 'process_definition_versions' && editorMode === 'edit' && selectedRow?.id"
+        v-if="table?.table === 'ediciones_de_proceso' && editorMode === 'edit' && selectedRow?.id"
         variant="primary-outline"
         @click="$emit('open-definition-triggers')"
       >
@@ -222,7 +222,7 @@
         Periodos
       </AdminButton>
       <AdminButton
-        v-if="table?.table === 'process_definition_versions' && editorMode === 'edit' && selectedRow?.id"
+        v-if="table?.table === 'ediciones_de_proceso' && editorMode === 'edit' && selectedRow?.id"
         variant="primary-outline"
         @click="$emit('open-definition-artifacts')"
       >

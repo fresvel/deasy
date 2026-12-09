@@ -93,7 +93,7 @@ test("persons.token se declara una sola vez", () => {
 
 // Solo el bloque `CREATE TABLE ... ediciones (...)`, para no confundirlo con otras tablas.
 const createTemplateArtifacts = SCHEMA.slice(
-  SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones")
+  SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones (")
 ).split(");")[0];
 
 test("la definicion de ediciones declara lifecycle_state con DEFAULT 'draft'", () => {
@@ -206,9 +206,9 @@ test("`generadores_de_documento` no lleva tipo ni rutas de paquete: un generador
 });
 
 test("quien produce el PDF lo declara la EDICION, y apunta al catalogo", () => {
-  // Estaba en `catalogo_documental.template_seed_id`. Se movio, no se duplico: la columna vieja no vuelve.
+  // Estaba en `formatos.template_seed_id`. Se movio, no se duplico: la columna vieja no vuelve.
   const create = SCHEMA.slice(
-    SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones")
+    SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones (")
   ).split(");")[0];
   assert.ok(create.split("\n").some((l) => l.trim().startsWith("generador_id")));
   assert.match(
@@ -233,7 +233,7 @@ test("el catalogo se declara ANTES de la tabla que lo referencia", () => {
   // a una tabla que aun no existe mata el arranque en bucle.
   assert.ok(
     SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS generadores_de_documento")
-      < SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones")
+      < SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS ediciones (")
   );
 });
 
@@ -368,13 +368,13 @@ test("las cuatro nacen en el esquema de su dominio", () => {
 // El modelo declara DOS identidades AL MISMO NIVEL, cada una con sus versiones, y un puente que une
 // VERSION con VERSION:
 //
-//     formato (catalogo_documental)  1 ---- N  ediciones
-//     linea   (lineas)               1 ---- N  process_definition_versions
+//     formato (formatos)  1 ---- N  ediciones
+//     linea   (lineas)               1 ---- N  ediciones_de_proceso
 //                    vinculos: edicion <-> configuracion
 //
 // ESTO NO ES ESTETICA, Y YA SE ROMPIO DOS VECES:
 //
-//   · `catalogo_documental.owner_process_id` + `owner_variation_key` --retiradas por el frente 23--
+//   · `formatos.owner_process_id` + `owner_variation_key` --retiradas por el frente 23--
 //     ponian el proceso DENTRO del papel. Eran una copia de lo que el vinculo ya decia, y su unico
 //     lector era el guardia que comprobaba que coincidieran.
 //   · `trg_pdt_linea_unica` --retirado el 2026-10-12 por decision del dueño-- imponia «un formato
@@ -390,17 +390,17 @@ test("las cuatro nacen en el esquema de su dominio", () => {
 // En una institucional el CHECK la obliga a estar vacia, asi que su proceso se sigue DERIVANDO del
 // vinculo y no hay copia que vigilar. Lo que sigue prohibido es todo lo demas de la lista.
 test("la simetria: el FORMATO no apunta a la obligacion", () => {
-  const create = bloqueRecorrido("catalogo_documental");
+  const create = bloqueRecorrido("formatos");
   for (const columna of ["owner_variation_key", "linea_id", "process_id", "process_definition_id"]) {
     assert.ok(
       !new RegExp(`\\b${columna}\\b`).test(create),
-      `catalogo_documental no puede declarar ${columna}: la pertenencia se deriva del vinculo`
+      `formatos no puede declarar ${columna}: la pertenencia se deriva del vinculo`
     );
   }
 });
 
 test("una plantilla personal tiene dueño y proceso, y una institucional ninguno de los dos", () => {
-  const create = bloqueRecorrido("catalogo_documental").replace(/\s+/g, " ");
+  const create = bloqueRecorrido("formatos").replace(/\s+/g, " ");
   assert.match(create, /owner_person_id INT NULL/);
   assert.match(create, /owner_process_id INT NULL/);
   assert.match(
@@ -410,7 +410,7 @@ test("una plantilla personal tiene dueño y proceso, y una institucional ninguno
   );
   assert.ok(
     create.includes(
-      "CONSTRAINT ck_catalogo_documental_personal_con_dueno_y_proceso CHECK ( "
+      "CONSTRAINT ck_formatos_personal_con_dueno_y_proceso CHECK ( "
         + "(template_scope = 'ad_hoc' AND owner_person_id IS NOT NULL AND owner_process_id IS NOT NULL) "
         + "OR (template_scope = 'official' AND owner_person_id IS NULL AND owner_process_id IS NULL) )"
     ),
@@ -420,7 +420,7 @@ test("una plantilla personal tiene dueño y proceso, y una institucional ninguno
 
 test("la simetria: la OBLIGACION no apunta al papel", () => {
   const create = bloqueRecorrido("lineas");
-  for (const columna of ["catalogo_documental_id", "edicion_id", "formato_id"]) {
+  for (const columna of ["formato_id", "edicion_id"]) {
     assert.ok(
       !new RegExp(`\\b${columna}\\b`).test(create),
       `lineas no puede declarar ${columna}: una obligacion produce VARIOS entregables`
@@ -435,7 +435,7 @@ test("el puente une VERSION con VERSION, no identidad con identidad", () => {
   // Y lo contrario: si algun dia apunta a la identidad, la correccion del dueño del 2026-10-09
   // --«una edicion sirve a una VERSION de variacion, no a una variacion»-- se habria perdido.
   assert.ok(!/\blinea_id\b/.test(create), "vinculos no apunta a la linea: une versiones");
-  assert.ok(!/\bcatalogo_documental_id\b/.test(create), "vinculos no apunta al formato: une versiones");
+  assert.ok(!/\bformato_id\b/.test(create), "vinculos no apunta al formato: une versiones");
 });
 
 // LA LINEA DE UN ENTREGABLE SE SELLA HACIENDO INMUTABLE LA CADENA (frente 27, D-02). Son cuatro
@@ -447,7 +447,7 @@ test("el puente une VERSION con VERSION, no identidad con identidad", () => {
 const ESLABONES_SELLADOS = [
   ["trg_task_items_tarea_inmutable", "task_id", "task_items"],
   ["trg_tasks_configuracion_inmutable", "process_definition_id", "tasks"],
-  ["trg_configuracion_linea_inmutable", "linea_id", "process_definition_versions"],
+  ["trg_configuracion_linea_inmutable", "linea_id", "ediciones_de_proceso"],
   ["trg_lineas_proceso_inmutable", "process_id", "lineas"],
 ];
 
@@ -1115,7 +1115,7 @@ test("la edicion directa se vigila por los dos lados: el entregable y la plantil
   );
   assert.match(
     SIN_COMENTARIOS,
-    /CREATE OR REPLACE TRIGGER trg_plantilla_personal_en_uso\s+BEFORE UPDATE OF template_scope, owner_process_id ON catalogo_documental\s+FOR EACH ROW\s+WHEN \(OLD\.template_scope IS DISTINCT FROM NEW\.template_scope\s+OR OLD\.owner_process_id IS DISTINCT FROM NEW\.owner_process_id\)\s+EXECUTE FUNCTION trg_plantilla_personal_en_uso_fn\(\);/
+    /CREATE OR REPLACE TRIGGER trg_plantilla_personal_en_uso\s+BEFORE UPDATE OF template_scope, owner_process_id ON formatos\s+FOR EACH ROW\s+WHEN \(OLD\.template_scope IS DISTINCT FROM NEW\.template_scope\s+OR OLD\.owner_process_id IS DISTINCT FROM NEW\.owner_process_id\)\s+EXECUTE FUNCTION trg_plantilla_personal_en_uso_fn\(\);/
   );
 });
 
@@ -1158,16 +1158,16 @@ test("ninguna consulta del backend une un entregable con `vinculos` por su cuent
 });
 
 // F25.P9.T30 y T32: medidos en F25.P9.T24.
-test("una edicion no cambia de formato: el disparador vigila catalogo_documental_id", () => {
+test("una edicion no cambia de formato: el disparador vigila formato_id", () => {
   assert.match(
     SCHEMA,
-    /CREATE OR REPLACE TRIGGER trg_ediciones_formato_inmutable\s+BEFORE UPDATE OF catalogo_documental_id ON ediciones\s+FOR EACH ROW WHEN \(OLD\.catalogo_documental_id IS DISTINCT FROM NEW\.catalogo_documental_id\)/
+    /CREATE OR REPLACE TRIGGER trg_ediciones_formato_inmutable\s+BEFORE UPDATE OF formato_id ON ediciones\s+FOR EACH ROW WHEN \(OLD\.formato_id IS DISTINCT FROM NEW\.formato_id\)/
   );
 });
 
 test("las plantillas personales se leen por su dueño con indice", () => {
-  assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_person ON catalogo_documental \(owner_person_id\)/);
-  assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_catalogo_documental_owner_process ON catalogo_documental \(owner_process_id\)/);
+  assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_formatos_owner_person ON formatos \(owner_person_id\)/);
+  assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_formatos_owner_process ON formatos \(owner_process_id\)/);
 });
 
 // F36.P3.T2 (D-52): el encargo libre pertenece al periodo Permanente y no nace de una corrida, así

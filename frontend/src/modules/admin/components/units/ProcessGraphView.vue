@@ -250,7 +250,7 @@
         <p class="m-0 font-semibold">Esta versión de la línea usa una edición {{ drawerHealthWarning.pinnedLabel }} de este entregable.</p>
         <p class="m-0 mt-0.5">
           <template v-if="drawerHealthWarning.publishedVersion">
-            Debería usar la edición publicada v{{ drawerHealthWarning.publishedVersion.storage_version }}: se cambia en «Ediciones».
+            Debería usar la edición publicada v{{ drawerHealthWarning.publishedVersion.version }}: se cambia en «Ediciones».
           </template>
           <template v-else>Este entregable no tiene ninguna edición publicada. Publica una o crea una edición nueva.</template>
         </p>
@@ -278,7 +278,7 @@
             <p class="deasy-overline m-0">Edición que usa esta versión</p>
             <p v-if="templateDetail.loading" class="m-0 mt-1 text-sm text-muted">Cargando…</p>
             <p v-else-if="versionVinculada" class="m-0 mt-1 flex items-center gap-2 text-sm text-icon">
-              <span class="font-semibold text-strong">v{{ versionVinculada.storage_version }}</span>
+              <span class="font-semibold text-strong">v{{ versionVinculada.version }}</span>
               <AppTag :variant="tonoCicloVida(versionVinculada.lifecycle_state)" outlined>{{ versionStateLabel(versionVinculada.lifecycle_state) }}</AppTag>
               <span class="text-theme-xs text-muted">{{ formatVersionDate(versionVinculada.created_at) }}</span>
             </p>
@@ -303,7 +303,7 @@
               @keydown.space.prevent="openVersionFromDrawer(v)"
             >
               <div class="flex items-center gap-2">
-                <span class="text-sm font-bold text-strong">v{{ v.storage_version }}</span>
+                <span class="text-sm font-bold text-strong">v{{ v.version }}</span>
                 <AppTag :variant="tonoCicloVida(v.lifecycle_state)" outlined>{{ versionStateLabel(v.lifecycle_state) }}</AppTag>
                 <AppTag v-if="String(v.id) === String(templateDetail.pinnedArtifactId)" variant="accent" title="La edición que usa esta versión de la línea">En uso aquí</AppTag>
                 <span class="ml-auto text-theme-xs font-semibold text-primary">{{ v.lifecycle_state === 'draft' ? 'Editar' : 'Ver' }} →</span>
@@ -1108,8 +1108,8 @@ const useVersionInConfig = async (v) => {
 };
 // El aviso lo redacta la pantalla: el del servidor habla de «la configuración».
 const avisoDeEdicionAplicada = (data, v) => (data?.mode === "draft"
-  ? `El borrador de la línea ya usa la edición v${v.storage_version}.`
-  : `La versión siguiente de la línea quedó preparada con la edición v${v.storage_version}. Actívala desde la línea para que rija.`);
+  ? `El borrador de la línea ya usa la edición v${v.version}.`
+  : `La versión siguiente de la línea quedó preparada con la edición v${v.version}. Actívala desde la línea para que rija.`);
 const versionStateLabel = (s) => ({ draft: "Borrador", published: "Publicada", retired: "Retirada" }[String(s)] || String(s || ""));
 // Señal de salud: la versión de la línea usa una edición NO publicada de este entregable. No alarma el caso normal
 // "config borrador + versión borrador" (se publica al activar). Sí avisa retiradas y activas no publicadas.

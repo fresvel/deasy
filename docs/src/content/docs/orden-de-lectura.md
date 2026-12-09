@@ -178,10 +178,10 @@ era «la serie», que admitía un eje **o** el otro; la línea lleva los dos.
 |---|---|
 | `processes` | El proceso, por su nombre. Puede colgar de otro |
 | `lineas` | **La línea:** la obligación en sí — qué documento, **de quién** (`cargo_id`) y **dónde** (`unit_scope_type`), los dos ejes juntos, con nombre propio, vigencia y linaje. **Es el único sitio donde se declara el alcance**: la regla llevaba una copia y la perdió el 2026-10-14 |
-| `process_definition_versions` | **La definición, versionada.** Un proceso se puede redefinir sin perder lo que ya se lanzó con la versión anterior. **No dice de qué proceso es**: lo dice su línea, y su `process_id` propio se retiró el 2026-10-14 por ser una copia que nada comprobaba |
+| `ediciones_de_proceso` | **La definición, versionada.** Un proceso se puede redefinir sin perder lo que ya se lanzó con la versión anterior. **No dice de qué proceso es**: lo dice su línea, y su `process_id` propio se retiró el 2026-10-14 por ser una copia que nada comprobaba |
 | `process_definition_period_types` | En qué tipos de periodo se repite |
 | `terms` | Los periodos concretos: «2026-1», «2026-2», «Permanente», con sus fechas |
-| `catalogo_documental` | **El entregable como obra**: «Informe de Gestión Docente». Es el título, no el archivo |
+| `formatos` | **El entregable como obra**: «Informe de Gestión Docente». Es el título, no el archivo |
 | `ediciones` | **Las ediciones de esa obra.** La versión 3 del informe. Es lo que de verdad se rellena |
 | `generadores_de_documento` | **Quién produce el PDF**: un servicio al que se le pide, registrado por el administrador. Nace vacía, y una edición puede no tener generador |
 | `vinculos` | **Qué ediciones produce este proceso**, cuántas veces se entrega cada una y quién traza su recorrido |

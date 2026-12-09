@@ -201,7 +201,7 @@
       :row-key="rowKey"
       :format-fk-option-label="formatFkOptionLabel"
       :format-cell="formatCell"
-      :get-available-format-sections="getAvailableFormatSections"
+      :get-available-format-sections="getArchivoSections"
       :can-update="canUpdateCurrentTable"
       :can-delete="canDeleteCurrentTable"
       @update:search-term="searchTerm = $event"
@@ -327,7 +327,7 @@
       :error="unassignedTemplateArtifactError"
       :rows="unassignedTemplateArtifactRows"
       :table-fields="unassignedTemplateArtifactTableFields"
-      :get-available-format-sections="getAvailableFormatSections"
+      :get-available-format-sections="getArchivoSections"
       :can-link="canCreateCurrentTable || canUpdateCurrentTable"
       @update:search-term="unassignedTemplateArtifactSearch = $event"
       @update:filters="unassignedTemplateArtifactFilters = $event"
@@ -779,7 +779,7 @@
       :format-select-option-label="formatSelectOptionLabel"
       :format-fk-primary-cell="formatFkPrimaryCell"
       :format-fk-list-cell="formatFkListCell"
-      :get-available-format-sections="getAvailableFormatSections"
+      :get-available-format-sections="getArchivoSections"
       @update:fk-search="fkSearch = $event"
       @update:fk-filters="fkFilters = $event"
       @update:fk-position-filters="fkPositionFilters = $event"
@@ -835,7 +835,7 @@
       :display-rows="recordViewerDisplayRows"
       :related-sections="recordViewerRelatedSections"
       :format-record-viewer-value="formatRecordViewerValue"
-      :get-available-format-sections="getAvailableFormatSections"
+      :get-available-format-sections="getArchivoSections"
       :row-key-for-table="rowKeyForTable"
       :format-value-for-table="formatValueForTable"
       :downloading="recordArchiveDownloading"
@@ -1347,7 +1347,7 @@ const draftArtifactExistingFiles = ref({
 const draftArtifactForm = ref({
   display_name: "",
   description: "",
-  storage_version: "",
+  version: "",
   process_definition_id: "",
   fill_workflow: { required: true, steps: [] },
   signature_workflow: { required: true, steps: [] }
@@ -1523,7 +1523,7 @@ const visibleFormFields = computed(() => {
   let campos = formFields.value;
   if (isProcessesTable.value) {
     campos = campos.filter((field) => !PROCESS_INLINE_HIDDEN_FIELDS.has(field.name));
-  } else if (props.table?.table === "process_definition_versions") {
+  } else if (props.table?.table === "ediciones_de_proceso") {
     campos = campos.filter((field) => !PROCESS_DEFINITION_HIDDEN_FIELDS.has(field.name));
   }
   // `pairedWith`: la longitud la pinta el mapa de la latitud, no un input suyo.
@@ -1556,16 +1556,16 @@ const tableListFields = computed(() => {
     !(isPersonTable.value && field.name === "password_hash") && !isPairedAway(field)
   );
   let normalizedFields = fields;
-  if (props.table.table === "process_definition_versions") {
+  if (props.table.table === "ediciones_de_proceso") {
     normalizedFields = normalizedFields.filter((field) => !PROCESS_DEFINITION_HIDDEN_FIELDS.has(field.name));
   }
   if (props.table.table === "ediciones") {
     const preferredOrder = [
       "id",
       "display_name",
-      "available_formats",
+      "archivos",
       "template_code",
-      "storage_version"
+      "version"
     ];
     normalizedFields = [...fields].sort((left, right) => {
       const leftIndex = preferredOrder.indexOf(left.name);
@@ -1628,7 +1628,7 @@ const fkFilterFields = computed(() => {
   if (!fkTable.value?.fields) {
     return [];
   }
-  if (fkTable.value.table === "process_definition_versions") {
+  if (fkTable.value.table === "ediciones_de_proceso") {
     return [];
   }
   if (fkTable.value.table === "ediciones") {
@@ -1640,7 +1640,7 @@ const fkPrimaryListField = computed(() => {
   if (!fkTable.value?.fields) {
     return null;
   }
-  if (fkTable.value.table === "process_definition_versions") {
+  if (fkTable.value.table === "ediciones_de_proceso") {
     return fkTable.value.fields.find((field) => field.name === "process_id") || null;
   }
   if (fkTable.value.table === "ediciones") {
@@ -1654,7 +1654,7 @@ const fkListExtraFields = computed(() => {
   if (!fkTable.value?.fields) {
     return [];
   }
-  if (fkTable.value.table === "process_definition_versions") {
+  if (fkTable.value.table === "ediciones_de_proceso") {
     // TRES, Y ERAN CINCO (frente 25, P23 — 2026-10-14). Sobraban `linea_nombre` y
     // `definition_version` porque el nombre derivado ya es exactamente esas dos piezas: la fila
     // repetía la línea y la versión tres veces.
@@ -1672,7 +1672,7 @@ const fkListExtraFields = computed(() => {
   if (fkTable.value.table === "ediciones") {
     return fkTable.value.fields
       .filter((field) =>
-        ["template_code", "storage_version", "available_formats", "lifecycle_state"].includes(field.name)
+        ["template_code", "version", "archivos", "lifecycle_state"].includes(field.name)
       )
       .map((field) => formatTemplateArtifactFieldLabel(field));
   }
@@ -1718,7 +1718,7 @@ const canOpenFkFilterModal = computed(() =>
 );
 const isFkUnitPositions = computed(() => fkTable.value?.table === "unit_positions");
 const isFkUnits = computed(() => fkTable.value?.table === "units");
-const isFkProcessDefinitions = computed(() => fkTable.value?.table === "process_definition_versions");
+const isFkProcessDefinitions = computed(() => fkTable.value?.table === "ediciones_de_proceso");
 const isFkTemplateArtifacts = computed(() => fkTable.value?.table === "ediciones");
 const hasFkProcessDefinitionFilters = computed(() =>
   Boolean(
@@ -1733,7 +1733,7 @@ const hasFkTemplateArtifactFilters = computed(() =>
   )
 );
 
-const isProcessDefinitionFilterTable = computed(() => props.table?.table === "process_definition_versions");
+const isProcessDefinitionFilterTable = computed(() => props.table?.table === "ediciones_de_proceso");
 const isTemplateArtifactsTable = computed(() => props.table?.table === "ediciones");
 // La plantilla a la que el administrador le asigna generador (F25.P9.T12); `null` = modal cerrado.
 const edicionParaGenerador = ref(null);
@@ -1905,8 +1905,8 @@ const canCreateCurrentTable = computed(() =>
   && !isTemplateArtifactsTable.value
   && !esSoloConsulta.value
 );
-const canCreateProcessConfiguration = computed(() => canCreateAdminTable("process_definition_versions"));
-const canDeleteProcessConfiguration = computed(() => canDeleteAdminTable("process_definition_versions"));
+const canCreateProcessConfiguration = computed(() => canCreateAdminTable("ediciones_de_proceso"));
+const canDeleteProcessConfiguration = computed(() => canDeleteAdminTable("ediciones_de_proceso"));
 const canUpdateCurrentTable = computed(() => canUpdateAdminTable(currentTableName.value) && runtimeWriteAllowed.value && !esSoloConsulta.value);
 const canDeleteCurrentTable = computed(() => canDeleteAdminTable(currentTableName.value) && runtimeWriteAllowed.value && !esSoloConsulta.value);
 const processEditorConfigurationTableFields = [
@@ -2009,9 +2009,9 @@ const formatPositionType = (value) => adminPresentationService.formatPositionTyp
 const formatSelectOptionLabel = (field, value) => adminPresentationService.formatSelectOptionLabel(field, value);
 const hasSelectOptionLabels = (fieldName) => adminPresentationService.hasSelectOptionLabels(fieldName);
 const getFileNameFromObjectKey = (value) => adminPresentationService.getFileNameFromObjectKey(value);
-const normalizeAvailableFormats = (value) => adminPresentationService.normalizeAvailableFormats(value);
-const getAvailableFormatSections = (value) => adminPresentationService.getAvailableFormatSections(value);
-const formatAvailableFormatsSummary = (value) => adminPresentationService.formatAvailableFormatsSummary(value);
+const normalizeArchivos = (value) => adminPresentationService.normalizeArchivos(value);
+const getArchivoSections = (value) => adminPresentationService.getArchivoSections(value);
+const formatArchivosSummary = (value) => adminPresentationService.formatArchivosSummary(value);
 const {
   getViewerFieldsForTable,
   rowKeyForTable,
@@ -2039,7 +2039,7 @@ const {
   formatPositionType,
   formatSelectOptionLabel,
   hasSelectOptionLabels,
-  formatAvailableFormatsSummary
+  formatArchivosSummary
 });
 
 const {
@@ -2246,15 +2246,15 @@ const formatFkOptionLabel = (tableName, row) =>
     (fkTableName, fkValue) => getFkCachedLabel(fkTableName, fkValue)
   );
 
-const processDefinitionVersionsTableMeta = computed(() =>
-  allTablesMap.value.process_definition_versions || {
-    table: "process_definition_versions",
+const edicionesDeProcesoTableMeta = computed(() =>
+  allTablesMap.value.ediciones_de_proceso || {
+    table: "ediciones_de_proceso",
     fields: processEditorConfigurationTableFields
   }
 );
 
 const formatProcessEditorConfigurationCell = (row, field) =>
-  formatValueForTable(processDefinitionVersionsTableMeta.value, row?.[field.name], field, row);
+  formatValueForTable(edicionesDeProcesoTableMeta.value, row?.[field.name], field, row);
 
 const canDeleteProcessConfigurationRow = (row) =>
   canDeleteProcessConfiguration.value
@@ -2270,7 +2270,7 @@ const loadProcessEditorConfigurations = async (processId = selectedRow.value?.id
   processEditorConfigurationsLoading.value = true;
   processEditorConfigurationsError.value = "";
   try {
-    const response = await adminSqlService.list("process_definition_versions", {
+    const response = await adminSqlService.list("ediciones_de_proceso", {
       filter_process_id: processId,
       orderBy: "effective_from",
       order: "desc",
@@ -2472,7 +2472,7 @@ const {
   draftArtifactFiles,
   fetchRows: (...args) => fetchRows(...args),
   showFeedbackToast,
-  normalizeAvailableFormats,
+  normalizeArchivos,
   getFileNameFromObjectKey,
   resolveModalElement
 });
@@ -2737,7 +2737,7 @@ const openDefinitionArtifactTemplateEditor = async (row, { fromPackages = true }
   } else {
     draftArtifactReturnToPackages.value = false;
   }
-  // force: estamos en el contexto de process_definition_versions, no de ediciones; sin force el
+  // force: estamos en el contexto de ediciones_de_proceso, no de ediciones; sin force el
   // editor abortaría por el guard de tabla. El recorrido es el del vínculo de la fila, si la fila es uno.
   await openDraftArtifactModal(artifactRow, { force: true, recorrido: row?.recorrido || "" });
 };
@@ -3207,7 +3207,7 @@ const handleProcessWizardClose = async () => {
   if (unitGraphMode.value) {
     await unitGraphRef.value?.refreshProcesses?.();
   }
-  if (props.table?.table === "process_definition_versions") {
+  if (props.table?.table === "ediciones_de_proceso") {
     await fetchRows();
   }
   if (props.table?.table === "processes" && editorMode.value === "edit" && processEditorContext.value?.id) {
@@ -3309,11 +3309,11 @@ const openTemplateVersionDialog = (template) => {
       id: template.id || template.edicion_id,
       template_code: template.template_code,
       display_name: template.display_name,
-      storage_version: template.storage_version
+      version: template.version
     }
   };
 };
-const openGuidedTemplateUpdate = ({ definitionId, templateArtifactId, displayName, templateCode, storageVersion } = {}) => {
+const openGuidedTemplateUpdate = ({ definitionId, templateArtifactId, displayName, templateCode, version } = {}) => {
   if (!definitionId || !templateArtifactId) return;
   templateVersionDialog.value = {
     open: true,
@@ -3323,7 +3323,7 @@ const openGuidedTemplateUpdate = ({ definitionId, templateArtifactId, displayNam
       id: templateArtifactId,
       template_code: templateCode,
       display_name: displayName,
-      storage_version: storageVersion
+      version: version
     }
   };
 };
@@ -3554,7 +3554,7 @@ const restoreProcessWizardFromRecordViewer = () => {
 };
 
 const handleOpenRecordViewer = async (row, tableRef) => {
-  if (tableRef?.table === "process_definition_versions") {
+  if (tableRef?.table === "ediciones_de_proceso") {
     if (isModalShown(recordViewerModal.value)) {
       closeRecordViewer();
     }
@@ -3657,7 +3657,7 @@ const confirmDeleteProcessEditorConfiguration = async () => {
   processEditorConfigurationsLoading.value = true;
   processEditorConfigurationsError.value = "";
   try {
-    await adminSqlService.remove("process_definition_versions", { id: Number(row.id) });
+    await adminSqlService.remove("ediciones_de_proceso", { id: Number(row.id) });
     await loadProcessEditorConfigurations(processEditorContext.value?.id || selectedRow.value?.id);
     await fetchRows();
     processConfigurationDeleteInstance?.hide();
@@ -3715,7 +3715,7 @@ const confirmRetireProcessDefinition = async () => {
       payload.effective_to = new Date().toISOString().slice(0, 10);
     }
     await adminSqlService.update(
-      "process_definition_versions",
+      "ediciones_de_proceso",
       { id: Number(row.id) },
       payload
     );

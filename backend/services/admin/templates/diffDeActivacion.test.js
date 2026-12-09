@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { cambiosDelVinculo, filaDelResumen } from "./diffDeActivacion.js";
 
 const vinculo = (extra = {}) => ({
-  display_name: "Acta de reunión", storage_version: "1.0.0", lifecycle_state: "published",
+  display_name: "Acta de reunión", version: "1.0.0", lifecycle_state: "published",
   emision: "multiple", recorrido: "fijo", ...extra
 });
 
@@ -32,13 +32,13 @@ test("cambia el recorrido con la misma edición -> cambia", () => {
 });
 
 test("versión y los dos ejes a la vez: los tres, en orden fijo", () => {
-  const cambios = cambiosDelVinculo(vinculo(), vinculo({ storage_version: "1.0.1", emision: "unica", recorrido: "libre" }));
+  const cambios = cambiosDelVinculo(vinculo(), vinculo({ version: "1.0.1", emision: "unica", recorrido: "libre" }));
   assert.deepEqual(cambios.map((c) => c.campo), ["version", "emision", "recorrido"]);
   assert.deepEqual(cambios[0], { campo: "version", de: "1.0.0", a: "1.0.1" });
 });
 
 test("sólo la versión: el contrato de antes se conserva", () => {
-  const fila = filaDelResumen("acta", vinculo(), vinculo({ storage_version: "1.1.0", lifecycle_state: "draft" }));
+  const fila = filaDelResumen("acta", vinculo(), vinculo({ version: "1.1.0", lifecycle_state: "draft" }));
   assert.equal(fila.change, "changed");
   assert.equal(fila.to_state, "draft");
   assert.deepEqual(fila.cambios, [{ campo: "version", de: "1.0.0", a: "1.1.0" }]);

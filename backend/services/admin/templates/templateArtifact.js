@@ -9,7 +9,7 @@ import {
   listAlmacenObjects,
 } from "../kernel/storage.js";
 import {
-  parseAvailableFormats,
+  parseArchivos,
 } from "./artifacts.js";
 import { badRequest, conflict, notFound } from "../../../errors/HttpError.js";
 import { copyAuthoredFlowToArtifact, readAuthoredFlowForArtifact } from "./flowRows.js";
@@ -53,10 +53,10 @@ export default class TemplateArtifactService {
          ta.id,
          d.code AS template_code,
          d.display_name,
-         ta.storage_version,
+         ta.version,
          d.template_scope
        FROM ediciones ta
-       LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+       LEFT JOIN formatos d ON d.id = ta.formato_id
        WHERE ta.id = ?
        LIMIT 1`,
       [artifactId]
@@ -72,10 +72,10 @@ export default class TemplateArtifactService {
     const code = String(templateCode || "").trim();
     if (!code) return [];
     const [rows] = await this.pool.query(
-      `SELECT ta.id, d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state,
+      `SELECT ta.id, d.code AS template_code, d.display_name, ta.version, ta.lifecycle_state,
               ta.parent_version_id, d.template_scope, ta.created_at
          FROM ediciones ta
-         INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+         INNER JOIN formatos d ON d.id = ta.formato_id
         WHERE d.code = ?
         ORDER BY ta.created_at DESC, ta.id DESC`,
       [code]
@@ -187,18 +187,18 @@ export default class TemplateArtifactService {
   // columna no decía nada que no dijera `lifecycle_state`.
 
 
-  // F5 — "una sola publicada por ENTREGABLE": retira las demás versiones publicadas del mismo catalogo_documental_id
-  // (== mismo catalogo_documental_id) que la versión dada. NO publica la versión dada (eso lo hace quien llama).
+  // F5 — "una sola publicada por ENTREGABLE": retira las demás versiones publicadas del mismo formato_id
+  // (== mismo formato_id) que la versión dada. NO publica la versión dada (eso lo hace quien llama).
   async retirePriorPublishedSiblings(connection, artifactId) {
     const [rows] = await connection.query(
-      "SELECT catalogo_documental_id FROM ediciones WHERE id = ? LIMIT 1",
+      "SELECT formato_id FROM ediciones WHERE id = ? LIMIT 1",
       [Number(artifactId)]
     );
-    const delivId = rows?.[0]?.catalogo_documental_id || null;
+    const delivId = rows?.[0]?.formato_id || null;
     if (delivId) {
       await connection.query(
         `UPDATE ediciones SET lifecycle_state = 'retired'
-          WHERE catalogo_documental_id = ? AND id <> ? AND lifecycle_state = 'published'`,
+          WHERE formato_id = ? AND id <> ? AND lifecycle_state = 'published'`,
         [delivId, Number(artifactId)]
       );
     }
@@ -244,7 +244,7 @@ export default class TemplateArtifactService {
       lifecycle_state: "published",
       changed: true,
       lineas_arrastradas: arrastradas,
-      __notice: `Plantilla ${artifact.template_code} v${artifact.storage_version} publicada.${avisoDeArrastre(arrastradas)}`,
+      __notice: `Plantilla ${artifact.template_code} v${artifact.version} publicada.${avisoDeArrastre(arrastradas)}`,
     };
   }
 
@@ -302,7 +302,7 @@ export default class TemplateArtifactService {
     return { artifact_id: id, generador_id: nuevo };
   }
 
-  // Crea una nueva versión (storage_version semver) clonando un artifact existente. Nace en
+  // Crea una nueva versión (version semver) clonando un artifact existente. Nace en
   // borrador: se publica cuando esté lista. El nivel de cambio (patch/minor/major) lo elige
   // quien crea la versión.
   //
@@ -319,20 +319,20 @@ export default class TemplateArtifactService {
     }
     const bucket = ALMACEN_TEMPLATES_BUCKET;
     const templateCode = String(artifact.template_code);
-    const nextStorageVersion = await this.getNextStorageVersionForTemplateCode(templateCode, bumpLevel);
+    const nextVersion = await this.getNextVersionForTemplateCode(templateCode, bumpLevel);
     // El entregable se identifica por código (siempre existe tras backfill/creación). Robusto aunque getByKeys
-    // no traiga catalogo_documental_id (la columna no está en la config de sqlTables).
+    // no traiga formato_id (la columna no está en la config de sqlTables).
     const [delivRows] = await this.pool.query(
-      "SELECT id, display_name FROM catalogo_documental WHERE code = ? LIMIT 1",
+      "SELECT id, display_name FROM formatos WHERE code = ? LIMIT 1",
       [templateCode]
     );
     const deliverableId = delivRows?.[0]?.id || null;
     // AQUI SE DERIVABA UN `displayName` para el `name` de las cabeceras de flujo. Las cabeceras se
     // retiraron en el paso 4 de la fase 4 del frente 24 y ese rotulo no lo consultaba nadie.
-    const oldVersion = String(artifact.storage_version || "");
+    const oldVersion = String(artifact.version || "");
     const oldPrefix = String(artifact.base_object_prefix || "").replace(/\/?$/, "/");
     const versionSuffixRe = new RegExp(`${oldVersion.replace(/[.\\]/g, "\\$&")}/?$`);
-    const newPrefix = oldVersion ? oldPrefix.replace(versionSuffixRe, `${nextStorageVersion}/`) : oldPrefix;
+    const newPrefix = oldVersion ? oldPrefix.replace(versionSuffixRe, `${nextVersion}/`) : oldPrefix;
     if (newPrefix === oldPrefix) {
       throw new Error("No se pudo derivar la ruta de la nueva versión.");
     }
@@ -341,7 +341,7 @@ export default class TemplateArtifactService {
     // Una edicion sin archivos (el documento libre, D-42) no tiene nada que copiar, y su version
     // siguiente nace igual. Que falten objetos solo es un error si la fila dice que los hay.
     const objectNames = await listAlmacenObjects(bucket, oldPrefix, true);
-    const declaraArchivos = Object.keys(parseAvailableFormats(artifact.available_formats)).length > 0;
+    const declaraArchivos = Object.keys(parseArchivos(artifact.archivos)).length > 0;
     if (!objectNames.length && declaraArchivos) {
       throw new Error("La versión actual no tiene objetos en el almacén para clonar.");
     }
@@ -353,15 +353,15 @@ export default class TemplateArtifactService {
       await copyAlmacenObjectBinary(bucket, objectName, `${newPrefix}${relative}`);
     }
 
-    // Re-mapea los entry_object_key de available_formats del prefijo viejo al nuevo (antes quedaban
+    // Re-mapea los entry_object_key de archivos del prefijo viejo al nuevo (antes quedaban
     // apuntando a la versión anterior).
-    const remappedFormats = parseAvailableFormats(artifact.available_formats);
+    const remappedFormats = parseArchivos(artifact.archivos);
     for (const entry of Object.values(remappedFormats || {})) {
       if (entry?.entry_object_key && String(entry.entry_object_key).startsWith(oldPrefix)) {
         entry.entry_object_key = `${newPrefix}${String(entry.entry_object_key).slice(oldPrefix.length)}`;
       }
     }
-    // Identidad/scope/owner viven en `catalogo_documental`; la versión solo hereda catalogo_documental_id (mismo entregable).
+    // Identidad/scope/owner viven en `formatos`; la versión solo hereda formato_id (mismo entregable).
     //
     // LA VERSIÓN Y SU FLUJO, EN UNA TRANSACCIÓN, por el mismo motivo que `_persistDraftToDatabase`
     // (sub-paso 3): el flujo cuelga del artifact por FK, así que sin ella un fallo al copiarlo
@@ -374,15 +374,15 @@ export default class TemplateArtifactService {
       await connection.beginTransaction();
       const [result] = await connection.query(
         `INSERT INTO ediciones (
-          storage_version, lifecycle_state, base_object_prefix,
-          available_formats, generador_id, content_hash, parent_version_id, catalogo_documental_id
+          version, lifecycle_state, base_object_prefix,
+          archivos, generador_id, content_hash, parent_version_id, formato_id
         ) VALUES (?, 'draft', ?, ?, ?, ?, ?, ?)`,
         [
-          nextStorageVersion,
+          nextVersion,
           newPrefix,
           JSON.stringify(remappedFormats || {}),
           // El generador se HEREDA de la version padre: una version nueva de la misma plantilla la
-          // sigue produciendo el mismo servicio. Antes este dato vivia en `catalogo_documental`, o sea que
+          // sigue produciendo el mismo servicio. Antes este dato vivia en `formatos`, o sea que
           // se heredaba por no tocarlo; ahora es columna de la edicion y hay que copiarlo.
           artifact.generador_id ?? null,
           artifact.content_hash,
@@ -410,30 +410,30 @@ export default class TemplateArtifactService {
     return {
       id: newArtifactId,
       template_code: templateCode,
-      storage_version: nextStorageVersion,
+      version: nextVersion,
       base_object_prefix: newPrefix,
       template_scope: artifact.template_scope || "official",
       lifecycle_state: "draft",
       parent_version_id: Number(artifactId),
-      __notice: `Nueva versión ${nextStorageVersion} creada (en borrador). Publícala cuando esté lista.`,
+      __notice: `Nueva versión ${nextVersion} creada (en borrador). Publícala cuando esté lista.`,
     };
   }
 
 
-  // Devuelve la siguiente storage_version semver para un código. La primera versión es 1.0.0; si ya existe
+  // Devuelve la siguiente version semver para un código. La primera versión es 1.0.0; si ya existe
   // alguna, sube desde la mayor por el nivel elegido (patch/minor/major). Garantiza unicidad y monotonía.
-  async getNextStorageVersionForTemplateCode(templateCode, level = "minor", connection = this.pool) {
+  async getNextVersionForTemplateCode(templateCode, level = "minor", connection = this.pool) {
     const [rows] = await connection.query(
-      `SELECT ta.storage_version
+      `SELECT ta.version
        FROM ediciones ta
-       INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+       INNER JOIN formatos d ON d.id = ta.formato_id
        WHERE d.code = ?`,
       [templateCode]
     );
     let maxKey = -1;
     let maxVersion = "";
     for (const row of rows || []) {
-      const match = String(row.storage_version || "").trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
+      const match = String(row.version || "").trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
       if (!match) {
         continue;
       }

@@ -13,7 +13,7 @@
 // tienen condicionales compuestas, comparan campos entre sí o mutan el candidato.
 //
 // El ORDEN dentro de la lista es CONTRATO: el primer guard que falla decide el mensaje que
-// ve el usuario. Ojo con las que INTERCALAN — `process_definition_versions` mete el semver
+// ve el usuario. Ojo con las que INTERCALAN — `ediciones_de_proceso` mete el semver
 // entre sus requeridos y `task_items` mete el guard de origen en medio. Normalizarlas a "requeridos primero"
 // cambiaría el mensaje; hay tests unitarios dedicados a clavar justo eso.
 //
@@ -67,7 +67,7 @@ export const ensureDateOrder = (startDate, endDate, label) => {
 //
 // El ORDEN dentro de la lista es CONTRATO: el primer campo ausente decide el mensaje que ve el
 // usuario. Por eso las tablas que intercalan condicionales entre sus requeridos (p. ej.
-// `process_definition_versions`, que mete el semver en medio) NO son declarativas y siguen en
+// `ediciones_de_proceso`, que mete el semver en medio) NO son declarativas y siguen en
 // el switch de abajo.
 // -------------------------------------------------------------------------------------------
 
@@ -86,7 +86,7 @@ const requires = (...pairs) => (candidate) => {
 
 /**
  * Orden de fechas. La mayoría de tablas usa `start_date`/`end_date`, pero las que versionan
- * vigencias (`lineas`, `process_definition_versions`) usan `effective_from`/
+ * vigencias (`lineas`, `ediciones_de_proceso`) usan `effective_from`/
  * `effective_to`; de ahí los dos parámetros opcionales.
  */
 // La misma regla que `ck_task_items_vinculo_o_edicion`: sin vínculo y sin plantilla personal sólo
@@ -218,9 +218,9 @@ const generadorIdentity = (candidate) => {
 // El bloque `{ }` que envolvía esto en el switch solo existía para acotar el `const`; dentro de
 // una función ya no hace falta.
 const artifactFormatsPresent = (candidate) => {
-  const availableFormats = parseJsonObject(candidate.available_formats, "Formatos disponibles (JSON)");
-  if (!availableFormats || !Object.keys(availableFormats).length) {
-    throw new Error("Debes registrar al menos un formato disponible en available_formats.");
+  const archivos = parseJsonObject(candidate.archivos, "Formatos disponibles (JSON)");
+  if (!archivos || !Object.keys(archivos).length) {
+    throw new Error("Debes registrar al menos un formato disponible en archivos.");
   }
 };
 
@@ -288,7 +288,7 @@ const TABLE_RULES = {
   unit_relations: [
     unitRelationNotSelf,
   ],
-  process_definition_versions: [
+  ediciones_de_proceso: [
     // SIN `process_id` (frente 25, P22): la columna era copia de la linea, y exigirla aqui obligaba
     // a elegir DOS veces el mismo dato. La linea dice de que proceso es.
     requires(["linea_id", "Selecciona la línea de la configuración."]),

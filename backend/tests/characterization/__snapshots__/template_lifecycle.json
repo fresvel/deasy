@@ -53,7 +53,7 @@
       "source_definition_id": "<normalized>",
       "source_template_artifact_id": "<normalized>",
       "template_draft_id": "<normalized>",
-      "template_storage_version": "1.1.0"
+      "template_version": "1.1.0"
     }
   },
   "use_in_config_sin_datos": {

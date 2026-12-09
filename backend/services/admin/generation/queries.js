@@ -35,7 +35,7 @@ export const getActiveAutomaticDefinitions = async (connection, term) => {
            PARTITION BY pdv.linea_id
            ORDER BY pdv.effective_from DESC, pdv.id DESC
          ) AS rn
-       FROM process_definition_versions pdv
+       FROM ediciones_de_proceso pdv
        -- LA OBLIGACION TIENE QUE SEGUIR EN PIE (frente 25, P18-a — 2026-10-12).
        --
        -- Esto no estaba, y era el hueco: retirar una linea NO PARABA NADA. Solo impedia crear
@@ -89,7 +89,7 @@ export const getLineaScopeMap = async (connection) => {
        lin.unit_type_id    AS linea_unit_type_id,
        lin.unit_naturaleza AS linea_unit_naturaleza,
        lin.cargo_id        AS linea_cargo_id
-     FROM process_definition_versions pdv
+     FROM ediciones_de_proceso pdv
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      ORDER BY pdv.id ASC`
   );
@@ -317,7 +317,7 @@ export const getTaskItemsForDocumentMaterialization = async (connection, taskId)
      FROM task_items ti
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones tar ON tar.id = pdt.edicion_id
-     LEFT JOIN catalogo_documental tar_dl ON tar_dl.id = tar.catalogo_documental_id
+     LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      WHERE ti.task_id = ?
      ORDER BY ti.sort_order ASC, ti.id ASC`,
     [taskId]

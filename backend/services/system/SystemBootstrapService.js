@@ -686,7 +686,7 @@ const PERMANENT_TERM_END = "9999-12-31";
 //   - el harness de caracterizacion: `setup/seed_execution.mjs` y varios flujos cuelgan sus
 //     entregables de prueba de este vinculo, y `zz_default_process_routed` lo elige como «la
 //     plantilla de un vinculo de recorrido libre del proceso» desde una tarea del Proceso por
-//     defecto (`addable-catalogo_documental`), que es el unico uso de producto que le queda y no
+//     defecto (`addable-formatos`), que es el unico uso de producto que le queda y no
 //     tiene pantalla.
 // Se retira del bootstrap cuando la siembra y el harness dejen de apoyarse en el.
 const DEFAULT_TEMPLATE_CODE = "tpl_documento_libre";
@@ -755,7 +755,7 @@ export const ensureDefaultProcess = async (connection) => {
   // 3. configuración activa
   let definition = await fetchOne(
     connection,
-    "SELECT id, status FROM process_definition_versions WHERE linea_id = ? AND definition_version = ? LIMIT 1",
+    "SELECT id, status FROM ediciones_de_proceso WHERE linea_id = ? AND definition_version = ? LIMIT 1",
     [lineaId, DEFAULT_DEFINITION_VERSION]
   );
   if (!definition) {
@@ -765,7 +765,7 @@ export const ensureDefaultProcess = async (connection) => {
       //
       // Y SIN `name` (frente 25, P23): era OTRA copia, esta de `lineas.nombre` --que la linea de
       // arriba acaba de recibir con el mismo valor--. El nombre se deriva al leerlo.
-      `INSERT INTO process_definition_versions
+      `INSERT INTO ediciones_de_proceso
         (linea_id, definition_version, description, status, effective_from)
        VALUES (?, ?, ?, 'draft', CURDATE())`,
       [lineaId, DEFAULT_DEFINITION_VERSION, "Tareas libres y no clasificadas."]
@@ -783,18 +783,18 @@ export const ensureDefaultProcess = async (connection) => {
   const definitionId = Number(definition.id);
 
   // 5. entregable base (deliverable) + su versión publicada. Modelo libro/ediciones: la identidad y el
-  //    scope viven en `catalogo_documental`; la versión guarda el storage el almacén y QUIÉN la produce
+  //    scope viven en `formatos`; la versión guarda el storage el almacén y QUIÉN la produce
   //    (`generador_id`). A QUE LINEA SIRVE no se guarda en ninguna de las dos desde el 2026-10-04
   //    (frente 23): lo dice su vínculo en `vinculos`, y lo impone el disparador
   //    `trg_vinculo_formato_un_proceso`.
   let deliverable = await fetchOne(
     connection,
-    "SELECT id FROM catalogo_documental WHERE code = ? LIMIT 1",
+    "SELECT id FROM formatos WHERE code = ? LIMIT 1",
     [DEFAULT_TEMPLATE_CODE]
   );
   if (!deliverable) {
     const [r] = await connection.query(
-      `INSERT INTO catalogo_documental
+      `INSERT INTO formatos
         (code, display_name, description, template_scope, owner_person_id)
        VALUES (?, ?, ?, 'official', NULL)`,
       [
@@ -809,14 +809,14 @@ export const ensureDefaultProcess = async (connection) => {
 
   let artifact = await fetchOne(
     connection,
-    "SELECT id FROM ediciones WHERE catalogo_documental_id = ? LIMIT 1",
+    "SELECT id FROM ediciones WHERE formato_id = ? LIMIT 1",
     [deliverableId]
   );
   if (!artifact) {
     const [r] = await connection.query(
       `INSERT INTO ediciones
-        (catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix,
-         available_formats, generador_id)
+        (formato_id, version, lifecycle_state, base_object_prefix,
+         archivos, generador_id)
        VALUES (?, '1.0.0', 'published', ?, '{}', NULL)`,
       [
         deliverableId,
@@ -894,7 +894,7 @@ export const ensureDefaultProcess = async (connection) => {
   // defecto con la linea que este mismo arranque siembra sin acotar.
 
   if (definition.status !== "active") {
-    await connection.query("UPDATE process_definition_versions SET status = 'active' WHERE id = ?", [definitionId]);
+    await connection.query("UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ?", [definitionId]);
   }
 
   return { processId, definitionId, artifactId };

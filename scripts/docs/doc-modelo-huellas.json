@@ -18,8 +18,10 @@
       "complemento/mapa-completo.md",
       "complemento/mapa-con-campos.md",
       "complemento/permisos.md",
+      "frontend/index.md",
       "infraestructura/cicd-sonar.md",
       "infraestructura/index.md",
+      "modelo/flujo-de-entrega.md",
       "orden-de-lectura.md"
     ]
   },
@@ -138,25 +140,6 @@
       "referencia/campos-proceso-documento.md"
     ]
   },
-  "catalogo_documental": {
-    "huella": "bdd0d6912faf3c3b",
-    "paginas": [
-      "confusiones.md",
-      "datos/index.md",
-      "datos/modos-y-plantillas.md",
-      "modelo/entregable-concreto.md",
-      "modelo/entregable-y-ediciones.md",
-      "modelo/formato-y-configuracion.md",
-      "modelo/mapa-completo.md",
-      "modelo/mapa-con-campos.md",
-      "modelo/siembra.md",
-      "modelo/vinculo.md",
-      "modelo/vocabularios-de-estado.md",
-      "orden-de-lectura.md",
-      "referencia/campos-proceso-documento.md",
-      "referencia/modelo-datos.md"
-    ]
-  },
   "categorias_visa": {
     "huella": "1e3040a7e3bb96c6",
     "paginas": [
@@ -179,7 +162,7 @@
     ]
   },
   "chat_conversations": {
-    "huella": "6f82c3247b029fa6",
+    "huella": "624a8bdf323d035d",
     "paginas": [
       "complemento/conversacion.md",
       "complemento/mapa-completo.md",
@@ -445,7 +428,7 @@
     ]
   },
   "ediciones": {
-    "huella": "b60e99383eddbe79",
+    "huella": "c7bb6eaa49717a9a",
     "paginas": [
       "arquitectura-y-patrones.md",
       "complemento/permisos.md",
@@ -460,6 +443,33 @@
       "modelo/index.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
+      "modelo/siembra.md",
+      "modelo/vinculo.md",
+      "modelo/vocabularios-de-estado.md",
+      "orden-de-lectura.md",
+      "referencia/campos-proceso-documento.md",
+      "referencia/modelo-datos.md"
+    ]
+  },
+  "ediciones_de_proceso": {
+    "huella": "dbf2ce2e585a5e72",
+    "paginas": [
+      "arquitectura-y-patrones.md",
+      "complemento/conversacion.md",
+      "complemento/expediente.md",
+      "complemento/mapa-completo.md",
+      "complemento/mapa-con-campos.md",
+      "datos/firmas-y-dominios.md",
+      "datos/index.md",
+      "datos/motor-de-procesos.md",
+      "modelo/disparo.md",
+      "modelo/entregable-concreto.md",
+      "modelo/entregable-y-ediciones.md",
+      "modelo/formato-y-configuracion.md",
+      "modelo/mapa-completo.md",
+      "modelo/mapa-con-campos.md",
+      "modelo/proceso.md",
+      "modelo/reparto.md",
       "modelo/siembra.md",
       "modelo/vinculo.md",
       "modelo/vocabularios-de-estado.md",
@@ -503,6 +513,25 @@
       "modelo/organizacion.md",
       "orden-de-lectura.md",
       "referencia/campos-proceso-documento.md"
+    ]
+  },
+  "formatos": {
+    "huella": "2d0a7e02c2978c94",
+    "paginas": [
+      "confusiones.md",
+      "datos/index.md",
+      "datos/modos-y-plantillas.md",
+      "modelo/entregable-concreto.md",
+      "modelo/entregable-y-ediciones.md",
+      "modelo/formato-y-configuracion.md",
+      "modelo/mapa-completo.md",
+      "modelo/mapa-con-campos.md",
+      "modelo/siembra.md",
+      "modelo/vinculo.md",
+      "modelo/vocabularios-de-estado.md",
+      "orden-de-lectura.md",
+      "referencia/campos-proceso-documento.md",
+      "referencia/modelo-datos.md"
     ]
   },
   "generadores_de_documento": {
@@ -562,6 +591,7 @@
       "modelo/proceso.md",
       "modelo/reparto.md",
       "modelo/siembra.md",
+      "modelo/vinculo.md",
       "orden-de-lectura.md",
       "referencia/campos-proceso-documento.md"
     ]
@@ -648,6 +678,7 @@
       "modelo/flujo-de-entrega.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
+      "modelo/vinculo.md",
       "orden-de-lectura.md",
       "referencia/campos-proceso-documento.md"
     ]
@@ -768,7 +799,7 @@
     ]
   },
   "process_definition_period_types": {
-    "huella": "ecdf7b3557e275ff",
+    "huella": "6d8bdc20eee2aab5",
     "paginas": [
       "datos/motor-de-procesos.md",
       "modelo/mapa-completo.md",
@@ -778,33 +809,6 @@
       "modelo/vinculo.md",
       "orden-de-lectura.md",
       "referencia/campos-proceso-documento.md"
-    ]
-  },
-  "process_definition_versions": {
-    "huella": "f59cba4adf47013b",
-    "paginas": [
-      "arquitectura-y-patrones.md",
-      "complemento/conversacion.md",
-      "complemento/expediente.md",
-      "complemento/mapa-completo.md",
-      "complemento/mapa-con-campos.md",
-      "datos/firmas-y-dominios.md",
-      "datos/index.md",
-      "datos/motor-de-procesos.md",
-      "modelo/disparo.md",
-      "modelo/entregable-concreto.md",
-      "modelo/entregable-y-ediciones.md",
-      "modelo/formato-y-configuracion.md",
-      "modelo/mapa-completo.md",
-      "modelo/mapa-con-campos.md",
-      "modelo/proceso.md",
-      "modelo/reparto.md",
-      "modelo/siembra.md",
-      "modelo/vinculo.md",
-      "modelo/vocabularios-de-estado.md",
-      "orden-de-lectura.md",
-      "referencia/campos-proceso-documento.md",
-      "referencia/modelo-datos.md"
     ]
   },
   "process_equivalencias": {
@@ -828,7 +832,7 @@
     ]
   },
   "process_runs": {
-    "huella": "de1d4955580f140a",
+    "huella": "dd675e6a29ba5aa0",
     "paginas": [
       "complemento/permisos.md",
       "datos/index.md",
@@ -900,6 +904,7 @@
       "modelo/flujo-de-firma.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
+      "modelo/vinculo.md",
       "modelo/vocabularios-de-estado.md",
       "orden-de-lectura.md",
       "referencia/campos-proceso-documento.md"
@@ -1060,7 +1065,7 @@
     ]
   },
   "tasks": {
-    "huella": "aab5f029c6428ff8",
+    "huella": "0eaa805ba923ca01",
     "paginas": [
       "backend/auth.md",
       "backend/index.md",
@@ -1068,6 +1073,7 @@
       "datos/firmas-y-dominios.md",
       "datos/index.md",
       "datos/motor-de-procesos.md",
+      "frontend/index.md",
       "modelo/disparo.md",
       "modelo/entregable-concreto.md",
       "modelo/flujo-de-entrega.md",
@@ -1076,6 +1082,7 @@
       "modelo/mapa-con-campos.md",
       "modelo/organizacion.md",
       "modelo/proceso.md",
+      "modelo/vinculo.md",
       "modelo/vocabularios-de-estado.md",
       "orden-de-lectura.md",
       "referencia/campos-proceso-documento.md"
@@ -1171,6 +1178,7 @@
       "modelo/flujo-de-firma.md",
       "modelo/mapa-completo.md",
       "modelo/mapa-con-campos.md",
+      "modelo/siembra.md",
       "modelo/tenencias-y-relevo.md",
       "modelo/vocabularios-de-estado.md",
       "orden-de-lectura.md",
@@ -1297,7 +1305,7 @@
     ]
   },
   "vinculos": {
-    "huella": "475e0f1a90452cbc",
+    "huella": "81a1d971a3df0fbc",
     "paginas": [
       "datos/index.md",
       "datos/modos-y-plantillas.md",

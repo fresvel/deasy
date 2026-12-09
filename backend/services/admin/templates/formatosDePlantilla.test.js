@@ -34,14 +34,14 @@ test("un nombre larguísimo se corta por bytes, que es lo que limita el almacén
 test("el fichero subido se escribe en el paquete con su nombre", async () => {
   const draftDir = fs.mkdtempSync(path.join(os.tmpdir(), "formatos-"));
   try {
-    const { availableFormats } = await materializarFormatosDeBorrador({
+    const { archivos } = await materializarFormatosDeBorrador({
       draftDir,
       bucket: "no-se-usa",
       baseObjectPrefix: "System/x/1.0.0/",
       uploadedFiles: { docx: { originalname: "Guía de verificación.docx", buffer: Buffer.from("hola") } }
     });
     assert.deepEqual(fs.readdirSync(path.join(draftDir, "template", "docx")), ["Guía de verificación.docx"]);
-    assert.deepEqual(availableFormats, { docx: { entry_object_key: "System/x/1.0.0/template/docx/" } });
+    assert.deepEqual(archivos, { docx: { entry_object_key: "System/x/1.0.0/template/docx/" } });
   } finally {
     fs.rmSync(draftDir, { recursive: true, force: true });
   }
@@ -55,7 +55,7 @@ test("si la edición apuntaba a un fichero concreto, se conserva ese nombre: lo 
       bucket: "no-se-usa",
       baseObjectPrefix: "System/x/1.0.0/",
       uploadedFiles: { pdf: { originalname: "Otro nombre.pdf", buffer: Buffer.from("hola") } },
-      existingAvailableFormats: { pdf: { entry_object_key: "System/x/1.0.0/template/pdf/gua-a.pdf" } }
+      existingArchivos: { pdf: { entry_object_key: "System/x/1.0.0/template/pdf/gua-a.pdf" } }
     });
     assert.deepEqual(fs.readdirSync(path.join(draftDir, "template", "pdf")), ["gua-a.pdf"]);
   } finally {

@@ -29,37 +29,37 @@ const SUITE = "retirar_linea";
 const PROCESO = "(SELECT id FROM processes ORDER BY id LIMIT 1)";
 const PERMANENTE = "(SELECT id FROM term_types WHERE code = 'PERM')";
 const LIMPIEZA = `
-  DELETE FROM process_definition_versions WHERE linea_id IN (9401, 9402);
+  DELETE FROM ediciones_de_proceso WHERE linea_id IN (9401, 9402);
   DELETE FROM lineas WHERE id IN (9401, 9402);
-  DELETE FROM ediciones WHERE catalogo_documental_id = 9410;
-  DELETE FROM catalogo_documental WHERE id = 9410;
+  DELETE FROM ediciones WHERE formato_id = 9410;
+  DELETE FROM formatos WHERE id = 9410;
 `;
 const ESCENARIO = `
-  INSERT INTO catalogo_documental (id, code, display_name) VALUES (9410, 'retirar-linea-informe', 'Informe de prueba');
-  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats)
+  INSERT INTO formatos (id, code, display_name) VALUES (9410, 'retirar-linea-informe', 'Informe de prueba');
+  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos)
   VALUES (9411, 9410, '1.0.0', 'published', 'pruebas/retirar-linea/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
   VALUES (9401, ${PROCESO}, 'Retirar línea · prueba', 'jerarquica', DATE '2020-01-01');
-  INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
     (9431, 9401, '1.0.0', 'draft', DATE '2020-01-01'),
     (9432, 9401, '1.1.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
-  SELECT id, ${PERMANENTE} FROM process_definition_versions WHERE id IN (9431, 9432);
+  SELECT id, ${PERMANENTE} FROM ediciones_de_proceso WHERE id IN (9431, 9432);
   INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
     (9441, 9431, 9411, 'multiple', 'libre'),
     (9442, 9432, 9411, 'multiple', 'libre');
-  UPDATE process_definition_versions SET status = 'active' WHERE id = 9431;
+  UPDATE ediciones_de_proceso SET status = 'active' WHERE id = 9431;
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
   VALUES (9402, ${PROCESO}, 'Retirar línea a futuro · prueba', 'colegiado', DATE '2020-01-01');
-  INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
     (9433, 9402, '1.0.0', 'draft', DATE '2020-01-01'),
     (9434, 9402, '1.1.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
-  SELECT id, ${PERMANENTE} FROM process_definition_versions WHERE id IN (9433, 9434);
+  SELECT id, ${PERMANENTE} FROM ediciones_de_proceso WHERE id IN (9433, 9434);
   INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
     (9443, 9433, 9411, 'multiple', 'libre'),
     (9444, 9434, 9411, 'multiple', 'libre');
-  UPDATE process_definition_versions SET status = 'active' WHERE id = 9433;
+  UPDATE ediciones_de_proceso SET status = 'active' WHERE id = 9433;
 `;
 
 let hoy = "";
@@ -67,7 +67,7 @@ let futuro = "";
 const filas = query;
 const versionesDe = async (lineaId) =>
   (await filas(
-    "SELECT id, status, effective_to::text AS hasta FROM process_definition_versions WHERE linea_id = $1 ORDER BY id",
+    "SELECT id, status, effective_to::text AS hasta FROM ediciones_de_proceso WHERE linea_id = $1 ORDER BY id",
     [lineaId]
   )).map((v) => ({ ...v, id: Number(v.id) }));
 
@@ -126,7 +126,7 @@ test("retirar hoy: descarta el borrador, retira la vigente y cierra la línea, d
   const linea = await filas("SELECT effective_to::text AS hasta FROM lineas WHERE id = 9401");
   assert.equal(linea[0].hasta, hoy);
   const versiones = await filas(
-    "SELECT id, status, effective_to::text AS hasta FROM process_definition_versions WHERE linea_id = 9401 ORDER BY id"
+    "SELECT id, status, effective_to::text AS hasta FROM ediciones_de_proceso WHERE linea_id = 9401 ORDER BY id"
   );
   assert.deepEqual(versiones.map((v) => ({ ...v, id: Number(v.id) })), [{ id: 9431, status: "retired", hasta: hoy }]);
   const vinculos = await filas("SELECT id FROM vinculos WHERE id IN (9441, 9442) ORDER BY id");
@@ -183,7 +183,7 @@ test("mientras el día no ha pasado, la tarea de vencimientos no la toca; cuando
   // El día pasa: se mueven las fechas al pasado, de dentro afuera para que la versión siga cabiendo
   // en su línea (los disparadores de vigencia siguen puestos).
   await query(`
-    UPDATE process_definition_versions SET effective_from = DATE '2020-01-01', effective_to = CURRENT_DATE - 1 WHERE id = 9433;
+    UPDATE ediciones_de_proceso SET effective_from = DATE '2020-01-01', effective_to = CURRENT_DATE - 1 WHERE id = 9433;
     UPDATE lineas SET effective_to = CURRENT_DATE - 1 WHERE id = 9402;
   `);
   const ayer = (await query("SELECT (CURRENT_DATE - 1)::text AS ayer"))[0].ayer;

@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  parseAvailableFormats,
+  parseArchivos,
   describeRejectedDraftArtifactFile,
   describeRejectedPersonalTemplateFile,
   formatoDeAdjuntoDePlantilla,
@@ -12,19 +12,19 @@ import {
   PERSONAL_TEMPLATE_FILE_FIELD,
 } from "./artifacts.js";
 
-// --- parseAvailableFormats: parsing defensivo --------------------------------
+// --- parseArchivos: parsing defensivo --------------------------------
 
-test("parseAvailableFormats acepta objetos y JSON de objeto", () => {
-  assert.deepEqual(parseAvailableFormats({ pdf: "x.pdf" }), { pdf: "x.pdf" });
-  assert.deepEqual(parseAvailableFormats('{"pdf":"x.pdf"}'), { pdf: "x.pdf" });
+test("parseArchivos acepta objetos y JSON de objeto", () => {
+  assert.deepEqual(parseArchivos({ pdf: "x.pdf" }), { pdf: "x.pdf" });
+  assert.deepEqual(parseArchivos('{"pdf":"x.pdf"}'), { pdf: "x.pdf" });
 });
 
-test("parseAvailableFormats devuelve {} ante arrays, JSON inválido o tipos raros", () => {
-  assert.deepEqual(parseAvailableFormats([1, 2]), {}, "un array no es un mapa de formatos");
-  assert.deepEqual(parseAvailableFormats("[1,2]"), {});
-  assert.deepEqual(parseAvailableFormats("{roto"), {});
-  assert.deepEqual(parseAvailableFormats(42), {});
-  assert.deepEqual(parseAvailableFormats(null), {});
+test("parseArchivos devuelve {} ante arrays, JSON inválido o tipos raros", () => {
+  assert.deepEqual(parseArchivos([1, 2]), {}, "un array no es un mapa de formatos");
+  assert.deepEqual(parseArchivos("[1,2]"), {});
+  assert.deepEqual(parseArchivos("{roto"), {});
+  assert.deepEqual(parseArchivos(42), {});
+  assert.deepEqual(parseArchivos(null), {});
 });
 
 // --- describeRejectedDraftArtifactFile: el fileFilter que faltaba (§0.4 S3) ---

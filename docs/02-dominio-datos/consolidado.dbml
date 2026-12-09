@@ -186,24 +186,6 @@ Table "cargos" {
   "updated_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 }
 
-Table "catalogo_documental" {
-  "id" int4 [pk, not null, increment]
-  "code" varchar(180) [unique, not null]
-  "display_name" varchar(180) [not null]
-  "description" varchar(255)
-  "template_scope" text [not null, check: `template_scope = ANY (ARRAY['official'::text, 'ad_hoc'::text])`, default: 'official']
-  "owner_person_id" int4
-  "owner_process_id" int4 [note: '''El proceso al que pertenece una plantilla PERSONAL, junto a su dueño (`owner_person_id`). Solo la lleva la personal, que no puede tener vinculo; una institucional la tiene vacia y su proceso lo dicen sus vinculos. Lo impone el CHECK de la tabla. No es la columna del mismo nombre que se retiro en el frente 23: aquella la llevaban todas y repetia al vinculo.''']
-  "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
-
-  Indexes {
-    owner_person_id [type: btree, name: "idx_catalogo_documental_owner_person"]
-    owner_process_id [type: btree, name: "idx_catalogo_documental_owner_process"]
-  }
-
-  Note: '''El ENTREGABLE como identidad estable (el \'libro\'). Sus versiones son `ediciones` (las \'ediciones\'): la identidad vive aquí y sólo aquí.'''
-}
-
 Table "categorias_visa" {
   "id" int4 [pk, not null, increment]
   "pais_id" int4 [not null]
@@ -598,25 +580,44 @@ Table "dossiers" {
 
 Table "ediciones" {
   "id" int4 [pk, not null, increment]
-  "catalogo_documental_id" int4 [not null]
-  "storage_version" varchar(20) [not null, check: `(storage_version)::text ~ '^[0-9]+\.[0-9]+\.[0-9]+$'::text`]
+  "formato_id" int4 [not null]
+  "version" varchar(20) [not null, check: `(version)::text ~ '^[0-9]+\.[0-9]+\.[0-9]+$'::text`]
   "lifecycle_state" text [not null, check: `lifecycle_state = ANY (ARRAY['draft'::text, 'published'::text, 'retired'::text])`, default: 'draft']
   "base_object_prefix" varchar(255) [not null]
-  "available_formats" jsonb [not null]
-  "generador_id" int4 [note: '''QUIEN produce el PDF de esta edicion. Estaba en `catalogo_documental.template_seed_id` y se movio aqui, no se duplico: la fachada del admin ya lo listaba como campo de `ediciones` y lo traia por JOIN. NO sustituye a `document_versions.render_engine`, que dice con que motor se renderizo UNA ronda concreta —un hecho de la ejecucion, no una declaracion de la plantilla.''']
+  "archivos" jsonb [not null]
+  "generador_id" int4 [note: '''QUIEN produce el PDF de esta edicion. Estaba en `formatos.template_seed_id` y se movio aqui, no se duplico: la fachada del admin ya lo listaba como campo de `ediciones` y lo traia por JOIN. NO sustituye a `document_versions.render_engine`, que dice con que motor se renderizo UNA ronda concreta —un hecho de la ejecucion, no una declaracion de la plantilla.''']
   "content_hash" varchar(64)
   "parent_version_id" int4
   "publicada_flag" int2 [note: "columna generada (STORED)"]
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (catalogo_documental_id, storage_version) [type: btree, unique, name: "uq_ediciones_storage"]
-    (catalogo_documental_id, publicada_flag) [type: btree, unique, name: "uq_ediciones_una_publicada"]
-    catalogo_documental_id [type: btree, name: "idx_ediciones_catalogo"]
+    (formato_id, publicada_flag) [type: btree, unique, name: "uq_ediciones_una_publicada"]
+    (formato_id, version) [type: btree, unique, name: "uq_ediciones_version"]
+    formato_id [type: btree, name: "idx_ediciones_formato"]
     lifecycle_state [type: btree, name: "idx_ediciones_state"]
   }
 
-  Note: '''Las EDICIONES de un entregable, versionadas. Cuelgan de `catalogo_documental`, que es quien porta la identidad.'''
+  Note: '''Las EDICIONES de un entregable, versionadas. Cuelgan de `formatos`, que es quien porta la identidad.'''
+}
+
+Table "ediciones_de_proceso" {
+  "id" int4 [pk, not null, increment]
+  "linea_id" int4 [not null]
+  "definition_version" varchar(20) [not null]
+  "description" varchar(255)
+  "status" text [not null, check: `status = ANY (ARRAY['draft'::text, 'active'::text, 'retired'::text])`, default: 'draft']
+  "active_series_flag" int2 [note: "columna generada (STORED)"]
+  "effective_from" date [not null]
+  "effective_to" date
+  "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (linea_id, definition_version) [type: btree, unique, name: "uq_ediciones_de_proceso_linea"]
+    (linea_id, active_series_flag) [type: btree, unique, name: "uq_process_definition_one_active_linea"]
+    linea_id [type: btree, name: "idx_ediciones_de_proceso_linea"]
+    (linea_id, status, effective_from) [type: btree, name: "idx_ediciones_de_proceso_status"]
+  }
 }
 
 Table "email_verification_codes" {
@@ -664,6 +665,24 @@ Table "estados_civiles" {
   Indexes {
     (pais_id, code) [type: btree, unique, name: "uq_estados_civiles"]
   }
+}
+
+Table "formatos" {
+  "id" int4 [pk, not null, increment]
+  "code" varchar(180) [unique, not null]
+  "display_name" varchar(180) [not null]
+  "description" varchar(255)
+  "template_scope" text [not null, check: `template_scope = ANY (ARRAY['official'::text, 'ad_hoc'::text])`, default: 'official']
+  "owner_person_id" int4
+  "owner_process_id" int4 [note: '''El proceso al que pertenece una plantilla PERSONAL, junto a su dueño (`owner_person_id`). Solo la lleva la personal, que no puede tener vinculo; una institucional la tiene vacia y su proceso lo dicen sus vinculos. Lo impone el CHECK de la tabla. No es la columna del mismo nombre que se retiro en el frente 23: aquella la llevaban todas y repetia al vinculo.''']
+  "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    owner_person_id [type: btree, name: "idx_formatos_owner_person"]
+    owner_process_id [type: btree, name: "idx_formatos_owner_process"]
+  }
+
+  Note: '''El ENTREGABLE como identidad estable (el \'libro\'). Sus versiones son `ediciones` (las \'ediciones\'): la identidad vive aquí y sólo aquí.'''
 }
 
 Table "generadores_de_documento" {
@@ -999,25 +1018,6 @@ Table "process_definition_period_types" {
     (process_definition_id, term_type_id) [type: btree, unique, name: "uq_process_definition_period_types"]
     (process_definition_id, is_active) [type: btree, name: "idx_process_definition_period_types_lookup"]
     term_type_id [type: btree, name: "idx_process_definition_period_types_term_type"]
-  }
-}
-
-Table "process_definition_versions" {
-  "id" int4 [pk, not null, increment]
-  "linea_id" int4 [not null]
-  "definition_version" varchar(20) [not null]
-  "description" varchar(255)
-  "status" text [not null, check: `status = ANY (ARRAY['draft'::text, 'active'::text, 'retired'::text])`, default: 'draft']
-  "active_series_flag" int2 [note: "columna generada (STORED)"]
-  "effective_from" date [not null]
-  "effective_to" date
-  "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
-
-  Indexes {
-    (linea_id, active_series_flag) [type: btree, unique, name: "uq_process_definition_one_active_linea"]
-    (linea_id, definition_version) [type: btree, unique, name: "uq_process_definition_versions_linea"]
-    linea_id [type: btree, name: "idx_process_definition_versions_linea"]
-    (linea_id, status, effective_from) [type: btree, name: "idx_process_definition_versions_status"]
   }
 }
 
@@ -1600,14 +1600,12 @@ Ref "fk_autoidentificaciones_etnicas_pais":"paises"."id" <? "autoidentificacione
 Ref "fk_cantones_provincia":"provincias"."id" <? "cantones"."provincia_id"
 Ref "fk_cargo_role_map_cargo":"cargos"."id" <? "cargo_role_map"."cargo_id"
 Ref "fk_cargo_role_map_role":"roles"."id" <? "cargo_role_map"."role_id"
-Ref "fk_catalogo_documental_owner_person":"persons"."id" ?<? "catalogo_documental"."owner_person_id"
-Ref "fk_catalogo_documental_owner_process":"processes"."id" ?<? "catalogo_documental"."owner_process_id"
 Ref "fk_categorias_visa_pais":"paises"."id" <? "categorias_visa"."pais_id"
 Ref "fk_chat_attachments_message":"chat_messages"."id" <? "chat_message_attachments"."message_id" [delete: cascade]
 Ref "fk_chat_conv_created_by":"persons"."id" <? "chat_conversations"."created_by"
 Ref "fk_chat_conv_process":"processes"."id" ?<? "chat_conversations"."process_id"
-Ref "fk_chat_conv_scope_current_definition":"process_definition_versions"."id" ?<? "chat_conversations"."scope_current_definition_id"
-Ref "fk_chat_conv_scope_origin_definition":"process_definition_versions"."id" ?<? "chat_conversations"."scope_origin_definition_id"
+Ref "fk_chat_conv_scope_current_definition":"ediciones_de_proceso"."id" ?<? "chat_conversations"."scope_current_definition_id"
+Ref "fk_chat_conv_scope_origin_definition":"ediciones_de_proceso"."id" ?<? "chat_conversations"."scope_origin_definition_id"
 Ref "fk_chat_conv_scope_process":"processes"."id" ?<? "chat_conversations"."scope_process_id"
 Ref "fk_chat_conv_scope_unit":"units"."id" ?<? "chat_conversations"."scope_unit_id"
 Ref "fk_chat_messages_conversation":"chat_conversations"."id" <? "chat_messages"."conversation_id" [delete: cascade]
@@ -1654,12 +1652,15 @@ Ref "fk_documentos_pais":"paises"."id" <? "documentos_identidad"."pais_id"
 Ref "fk_documentos_person":"persons"."id" <? "documentos_identidad"."person_id" [delete: cascade]
 Ref "fk_dossier_items_dossier":"dossiers"."id" <? "dossier_items"."dossier_id" [delete: cascade]
 Ref "fk_dossiers_person":"persons"."id" <? "dossiers"."person_id" [delete: cascade]
-Ref "fk_ediciones_catalogo":"catalogo_documental"."id" <? "ediciones"."catalogo_documental_id"
+Ref "fk_ediciones_de_proceso_linea":"lineas"."id" <? "ediciones_de_proceso"."linea_id" [delete: cascade]
+Ref "fk_ediciones_formato":"formatos"."id" <? "ediciones"."formato_id"
 Ref "fk_ediciones_generador":"generadores_de_documento"."id" ?<? "ediciones"."generador_id"
 Ref "fk_ediciones_parent":"ediciones"."id" ?<? "ediciones"."parent_version_id"
 Ref "fk_email_verification_codes_email":"emails"."id" <? "email_verification_codes"."email_id" [delete: cascade]
 Ref "fk_emails_person":"persons"."id" <? "emails"."person_id" [delete: cascade]
 Ref "fk_estados_civiles_pais":"paises"."id" <? "estados_civiles"."pais_id"
+Ref "fk_formatos_owner_person":"persons"."id" ?<? "formatos"."owner_person_id"
+Ref "fk_formatos_owner_process":"processes"."id" ?<? "formatos"."owner_process_id"
 Ref "fk_generos_pais":"paises"."id" <? "generos"."pais_id"
 Ref "fk_lineas_anterior":"lineas"."id" ?<? "lineas"."linea_anterior_id"
 Ref "fk_lineas_cargo":"cargos"."id" ?<? "lineas"."cargo_id"
@@ -1695,9 +1696,8 @@ Ref "fk_position_equivalencias_sucesor":"unit_positions"."id" <? "position_equiv
 Ref "fk_position_vigencias_fin_acto":"actos"."id" ?<? "position_vigencias"."fin_acto_id"
 Ref "fk_position_vigencias_inicio_acto":"actos"."id" ?<? "position_vigencias"."inicio_acto_id"
 Ref "fk_position_vigencias_position":"unit_positions"."id" <? "position_vigencias"."position_id"
-Ref "fk_process_definition_period_types_definition":"process_definition_versions"."id" <? "process_definition_period_types"."process_definition_id" [delete: cascade]
+Ref "fk_process_definition_period_types_definition":"ediciones_de_proceso"."id" <? "process_definition_period_types"."process_definition_id" [delete: cascade]
 Ref "fk_process_definition_period_types_term_type":"term_types"."id" <? "process_definition_period_types"."term_type_id"
-Ref "fk_process_definition_versions_linea":"lineas"."id" <? "process_definition_versions"."linea_id" [delete: cascade]
 Ref "fk_process_equivalencias_antecesor":"process_vigencias"."id" <? "process_equivalencias"."antecesor_vigencia_id" [delete: cascade]
 Ref "fk_process_equivalencias_registrado_por":"persons"."id" ?<? "process_equivalencias"."registrado_por_person_id"
 Ref "fk_process_equivalencias_sucesor":"processes"."id" <? "process_equivalencias"."sucesor_process_id"
@@ -1706,7 +1706,7 @@ Ref "fk_process_relations_fin_acto":"actos"."id" ?<? "process_relations"."fin_ac
 Ref "fk_process_relations_inicio_acto":"actos"."id" ?<? "process_relations"."inicio_acto_id"
 Ref "fk_process_relations_parent":"processes"."id" <? "process_relations"."parent_process_id"
 Ref "fk_process_runs_creator":"persons"."id" ?<? "process_runs"."created_by_user_id"
-Ref "fk_process_runs_definition":"process_definition_versions"."id" <? "process_runs"."process_definition_id"
+Ref "fk_process_runs_definition":"ediciones_de_proceso"."id" <? "process_runs"."process_definition_id"
 Ref "fk_process_runs_source":"process_runs"."id" ?<? "process_runs"."source_run_id"
 Ref "fk_process_runs_term":"terms"."id" ?<? "process_runs"."term_id"
 Ref "fk_process_vigencias_fin_acto":"actos"."id" ?<? "process_vigencias"."fin_acto_id"
@@ -1734,7 +1734,7 @@ Ref "fk_task_items_source":"task_items"."id" ?<? "task_items"."source_task_item_
 Ref "fk_task_items_target_unit":"units"."id" ?<? "task_items"."target_unit_id"
 Ref "fk_task_items_task":"tasks"."id" <? "task_items"."task_id" [delete: restrict]
 Ref "fk_task_items_vinculo":"vinculos"."id" ?<? "task_items"."vinculo_id"
-Ref "fk_tasks_process_definition":"process_definition_versions"."id" <? "tasks"."process_definition_id"
+Ref "fk_tasks_process_definition":"ediciones_de_proceso"."id" <? "tasks"."process_definition_id"
 Ref "fk_tasks_process_run":"process_runs"."id" ?<? "tasks"."process_run_id"
 Ref "fk_tasks_scope_unit":"units"."id" <? "tasks"."scope_unit_id"
 Ref "fk_tasks_term":"terms"."id" <? "tasks"."term_id"
@@ -1769,7 +1769,7 @@ Ref "fk_vacancies_position":"unit_positions"."id" <? "vacancies"."position_id"
 Ref "fk_vacancy_visibility_role":"roles"."id" ?<? "vacancy_visibility"."role_id"
 Ref "fk_vacancy_visibility_unit":"units"."id" ?<? "vacancy_visibility"."unit_id"
 Ref "fk_vacancy_visibility_vacancy":"vacancies"."id" <? "vacancy_visibility"."vacancy_id"
-Ref "fk_vinculos_definicion":"process_definition_versions"."id" <? "vinculos"."process_definition_id" [delete: cascade]
+Ref "fk_vinculos_definicion":"ediciones_de_proceso"."id" <? "vinculos"."process_definition_id" [delete: cascade]
 Ref "fk_vinculos_edicion":"ediciones"."id" <? "vinculos"."edicion_id"
 Ref "instituciones_pais_id_fkey":"paises"."id" <? "instituciones"."pais_id"
 Ref "signature_batch_jobs_user_id_fkey":"persons"."id" ?<? "signature_batch_jobs"."user_id"

@@ -108,7 +108,7 @@ test("al publicar lee TODOS los vínculos de la edición en versiones no retirad
   await exigirRecorridoCoherenteAlPublicar(cx, EDICION);
 
   assert.equal(cx.calls.length, 3);
-  assert.match(cx.calls[0].sql, /FROM vinculos pdt INNER JOIN process_definition_versions pdv/);
+  assert.match(cx.calls[0].sql, /FROM vinculos pdt INNER JOIN ediciones_de_proceso pdv/);
   assert.match(cx.calls[0].sql, /WHERE pdt\.edicion_id = \? AND pdv\.status <> 'retired'$/);
   assert.deepEqual(cx.calls[0].params, [EDICION]);
   assert.deepEqual(cx.calls.slice(1).map((call) => call.params), [[EDICION, "entrega"], [EDICION, "firma"]]);
@@ -154,7 +154,7 @@ test("al activar una versión descuenta la vigente de su línea, y sólo ésa", 
   await exigirRecorridoCoherenteAlPublicar(cx, EDICION, { accion: "activar", versionQueSeActiva: 20 });
 
   assert.match(cx.calls[0].sql, /WHERE pdt\.edicion_id = \? AND pdv\.status <> 'retired' AND NOT \(pdv\.status = 'active' AND pdv\.id <> \?/);
-  assert.match(cx.calls[0].sql, /pdv\.linea_id = \(SELECT activada\.linea_id FROM process_definition_versions activada WHERE activada\.id = \?\)\)$/);
+  assert.match(cx.calls[0].sql, /pdv\.linea_id = \(SELECT activada\.linea_id FROM ediciones_de_proceso activada WHERE activada\.id = \?\)\)$/);
   assert.deepEqual(cx.calls[0].params, [EDICION, 20, 20]);
 });
 

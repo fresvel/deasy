@@ -179,7 +179,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `effective_to` | date | no | — | — |
 | `created_at` | timestamp | sí | — | — |
 
-### `process_definition_versions`
+### `ediciones_de_proceso`
 
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
@@ -198,7 +198,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `process_definition_id` | int | sí | `process_definition_versions.id` · se va con el | — |
+| `process_definition_id` | int | sí | `ediciones_de_proceso.id` · se va con el | — |
 | `term_type_id` | int | sí | `term_types.id` · impide borrar | — |
 | `is_active` | smallint | sí | — | — |
 | `created_at` | timestamp | sí | — | — |
@@ -228,7 +228,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ## Que se produce: entregables y plantillas
 
-### `catalogo_documental`
+### `formatos`
 
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
@@ -246,11 +246,11 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `catalogo_documental_id` | int | sí | `catalogo_documental.id` · impide borrar | — |
-| `storage_version` | varchar(20) | sí | — | `^[0-9]+\.[0-9]+\.[0-9]+$` |
+| `formato_id` | int | sí | `formatos.id` · impide borrar | — |
+| `version` | varchar(20) | sí | — | `^[0-9]+\.[0-9]+\.[0-9]+$` |
 | `lifecycle_state` | text | sí | — | `draft` · `published` · `retired` |
 | `base_object_prefix` | varchar(255) | sí | — | — |
-| `available_formats` | jsonb | sí | — | — |
+| `archivos` | jsonb | sí | — | — |
 | `generador_id` | int | no | `generadores_de_documento.id` · impide borrar | — |
 | `content_hash` | varchar(64) | no | — | — |
 | `parent_version_id` | int | no | `ediciones.id` · impide borrar | — |
@@ -274,7 +274,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `process_definition_id` | int | sí | `process_definition_versions.id` · se va con el | — |
+| `process_definition_id` | int | sí | `ediciones_de_proceso.id` · se va con el | — |
 | `edicion_id` | int | sí | `ediciones.id` · impide borrar | — |
 | `sort_order` | int | sí | — | — |
 | `emision` | text | sí | — | `unica` · `multiple` |
@@ -288,7 +288,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `process_definition_id` | int | sí | `process_definition_versions.id` · impide borrar | — |
+| `process_definition_id` | int | sí | `ediciones_de_proceso.id` · impide borrar | — |
 | `term_id` | int | no | `terms.id` · impide borrar | — |
 | `run_mode` | text | sí | — | `automatic` · `manual` |
 | `source_run_id` | int | no | `process_runs.id` · impide borrar | — |
@@ -303,7 +303,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `process_definition_id` | int | sí | `process_definition_versions.id` · impide borrar | — |
+| `process_definition_id` | int | sí | `ediciones_de_proceso.id` · impide borrar | — |
 | `process_run_id` | int | no | `process_runs.id` · impide borrar | — |
 | `term_id` | int | sí | `terms.id` · impide borrar | — |
 | `scope_unit_id` | int | sí | `units.id` · impide borrar | — |

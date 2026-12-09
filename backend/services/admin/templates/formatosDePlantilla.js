@@ -1,5 +1,5 @@
 // Los FORMATOS de una plantilla en disco y en el almacén: dónde va cada archivo dentro del paquete
-// (`template/<formato>/<nombre>`), qué se apunta en `available_formats` y cómo se distingue una
+// (`template/<formato>/<nombre>`), qué se apunta en `archivos` y cómo se distingue una
 // clave que es un fichero de una que es un prefijo.
 //
 // Vivía dentro de `templateLifecycle.js` y se sacó el 2026-12-04 (F25.P3.T10) sin cambiar una
@@ -24,8 +24,8 @@ export const TEMPLATE_DRAFT_STAGING_ROOT = path.join(os.tmpdir(), "deasy", "temp
 export const buildArtifactFormatDir = (baseDir, format) =>
   path.join(baseDir, "template", format);
 
-const setAvailableFormatEntry = (availableFormats, format, baseObjectPrefix) => {
-  availableFormats[format] = {
+const setArchivoEntry = (archivos, format, baseObjectPrefix) => {
+  archivos[format] = {
     entry_object_key: `${baseObjectPrefix}template/${format}/`
   };
 };
@@ -67,7 +67,7 @@ export const nombreDelArchivoDePlantilla = (originalname, format) => {
 };
 
 // Deja en `draftDir` TODOS los formatos que va a tener el borrador y devuelve el mapa
-// `available_formats` que se persiste. Tres fuentes, en este orden:
+// `archivos` que se persiste. Tres fuentes, en este orden:
 //
 //   1. los formatos que ya tenia la edicion,
 //   2. los ficheros que suba el usuario, que ganan sobre lo anterior.
@@ -79,9 +79,9 @@ export const materializarFormatosDeBorrador = async ({
   bucket,
   baseObjectPrefix,
   uploadedFiles = {},
-  existingAvailableFormats = {}
+  existingArchivos = {}
 } = {}) => {
-  const availableFormats = {};
+  const archivos = {};
 
   // Aqui se conservaban ademas los formatos `jinja2` y `latex` de la edicion y su `data.yaml`.
   // Se fueron con la semilla (F25.P7.T16): una plantilla solo tiene los archivos que se suben.
@@ -94,7 +94,7 @@ export const materializarFormatosDeBorrador = async ({
 
   for (const [format, file] of Object.entries(uploadedFiles)) {
     const targetDir = buildArtifactFormatDir(draftDir, fileFieldMap[format]);
-    const existingEntry = existingAvailableFormats?.[fileFieldMap[format]];
+    const existingEntry = existingArchivos?.[fileFieldMap[format]];
 
     if (file) {
       const fallbackFileName = nombreDelArchivoDePlantilla(file.originalname, format);
@@ -106,7 +106,7 @@ export const materializarFormatosDeBorrador = async ({
         : fallbackFileName;
       fs.mkdirSync(targetDir, { recursive: true });
       fs.writeFileSync(path.join(targetDir, fileName), file.buffer);
-      setAvailableFormatEntry(availableFormats, fileFieldMap[format], baseObjectPrefix);
+      setArchivoEntry(archivos, fileFieldMap[format], baseObjectPrefix);
       continue;
     }
 
@@ -118,9 +118,9 @@ export const materializarFormatosDeBorrador = async ({
       } else {
         await downloadAlmacenPrefixToDirectory(bucket, existingObjectKey, targetDir);
       }
-      setAvailableFormatEntry(availableFormats, fileFieldMap[format], baseObjectPrefix);
+      setArchivoEntry(archivos, fileFieldMap[format], baseObjectPrefix);
     }
   }
 
-  return { availableFormats };
+  return { archivos };
 };

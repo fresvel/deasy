@@ -411,7 +411,7 @@ const guardarNombre = async () => {
 const prepararSiguiente = () => {
   const base = partes.value.vigente || detalle.value.versiones[0] || null;
   return escribir(
-    () => adminSqlService.create("process_definition_versions", {
+    () => adminSqlService.create("ediciones_de_proceso", {
       linea_id: linea.value.id,
       definition_version: detalle.value.siguiente_version,
       // La nota dice qué cambió en ESTA versión: nace vacía, no copiada de la anterior.
@@ -431,7 +431,7 @@ const buscarPlantillas = async (texto) => {
   // una plantilla que ya está se hace desde el entregable, no agregándola otra vez.
   return filas
     .filter((fila) => fila.lifecycle_state === "published" && !yaEstan.has(String(fila.template_code)))
-    .map((fila) => ({ id: fila.id, label: fila.display_name || fila.template_code, sublabel: `v${fila.storage_version}`, row: fila }));
+    .map((fila) => ({ id: fila.id, label: fila.display_name || fila.template_code, sublabel: `v${fila.version}`, row: fila }));
 };
 
 const agregarEntregable = (opcion) => {
@@ -472,7 +472,7 @@ const guardarDescripcion = () => {
   const borrador = partes.value.borrador;
   if (!borrador || descripcion.value === (borrador.description || "")) return null;
   return escribir(
-    () => adminSqlService.update("process_definition_versions", { id: borrador.id }, { description: descripcion.value }),
+    () => adminSqlService.update("ediciones_de_proceso", { id: borrador.id }, { description: descripcion.value }),
     "No se pudo guardar la nota de la versión."
   );
 };
@@ -487,7 +487,7 @@ const cambiarLoQueEntrega = async () => {
 
 const descartarBorrador = async () => {
   const hecho = await escribir(
-    () => adminSqlService.remove("process_definition_versions", { id: partes.value.borrador.id }),
+    () => adminSqlService.remove("ediciones_de_proceso", { id: partes.value.borrador.id }),
     "No se pudo descartar el borrador."
   );
   if (hecho) modo.value = "ver";
@@ -496,7 +496,7 @@ const descartarBorrador = async () => {
 const activar = async () => {
   const version = partes.value.borrador?.definition_version;
   const hecho = await escribir(
-    () => adminSqlService.update("process_definition_versions", { id: partes.value.borrador.id }, { status: "active" }),
+    () => adminSqlService.update("ediciones_de_proceso", { id: partes.value.borrador.id }, { status: "active" }),
     "No se pudo activar la versión."
   );
   confirmando.value = false;

@@ -92,14 +92,14 @@ export function useAdminFormState({
       }
     }
     if (
-      props.table?.table === "process_definition_versions"
+      props.table?.table === "ediciones_de_proceso"
       && editorMode.value === "create"
       && field.name === "status"
     ) {
       return true;
     }
     if (
-      props.table?.table === "process_definition_versions"
+      props.table?.table === "ediciones_de_proceso"
       && editorMode.value === "edit"
       && ["process_id", "linea_id", "definition_version"].includes(field.name)
     ) {
@@ -139,7 +139,7 @@ export function useAdminFormState({
     const payload = {};
     editableFields.value.forEach((field) => {
       if (
-        props.table?.table === "process_definition_versions"
+        props.table?.table === "ediciones_de_proceso"
         && editorMode.value === "create"
         && field.name === "status"
       ) {
@@ -147,7 +147,7 @@ export function useAdminFormState({
         return;
       }
       if (
-        props.table?.table === "process_definition_versions"
+        props.table?.table === "ediciones_de_proceso"
         && editorMode.value === "edit"
         && ["process_id", "linea_id", "definition_version"].includes(field.name)
       ) {
@@ -169,7 +169,7 @@ export function useAdminFormState({
       payload[field.name] = value;
     });
     if (
-      props.table?.table === "process_definition_versions"
+      props.table?.table === "ediciones_de_proceso"
       && editorMode.value === "create"
       && formData.value
     ) {

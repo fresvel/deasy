@@ -32,7 +32,7 @@ import { randomUUID } from "node:crypto";
 import { hashDirectory, removeAlmacenPrefix, uploadDirectoryToAlmacen } from "../kernel/storage.js";
 import { slugify } from "../kernel/primitives.js";
 import { ALMACEN_TEMPLATES_BUCKET } from "../kernel/constants.js";
-import { formatoDeAdjuntoDePlantilla, parseAvailableFormats } from "./artifacts.js";
+import { formatoDeAdjuntoDePlantilla, parseArchivos } from "./artifacts.js";
 import { TEMPLATE_DRAFT_STAGING_ROOT, materializarFormatosDeBorrador } from "./formatosDePlantilla.js";
 import { leerPlantillasPersonalesDe, reemplazarReceta } from "../../../dominios/plantillas/index.js";
 import { badRequest, conflict, notFound } from "../../../errors/HttpError.js";
@@ -86,7 +86,7 @@ export const subirPlantillaPersonal = async ({ file, ownerPersonId }) => {
   fs.rmSync(draftDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(draftDir, "template"), { recursive: true });
   try {
-    const { availableFormats } = await materializarFormatosDeBorrador({
+    const { archivos } = await materializarFormatosDeBorrador({
       draftDir,
       bucket,
       baseObjectPrefix,
@@ -104,9 +104,9 @@ export const subirPlantillaPersonal = async ({ file, ownerPersonId }) => {
       bucket,
       code,
       displayName,
-      storageVersion: VERSION_INICIAL,
+      version: VERSION_INICIAL,
       baseObjectPrefix,
-      availableFormats,
+      archivos,
       contentHash
     };
   } finally {
@@ -133,21 +133,21 @@ export const descartarPlantillaSubida = async (subida) => {
  */
 export const registrarPlantillaPersonal = async (connection, { subida, ownerPersonId, ownerProcessId }) => {
   const [catalogo] = await connection.query(
-    `INSERT INTO catalogo_documental
+    `INSERT INTO formatos
        (code, display_name, template_scope, owner_person_id, owner_process_id)
      VALUES (?, ?, 'ad_hoc', ?, ?)`,
     [subida.code, subida.displayName, ownerPersonId, ownerProcessId]
   );
   const [edicion] = await connection.query(
     `INSERT INTO ediciones (
-       catalogo_documental_id, storage_version, lifecycle_state,
-       base_object_prefix, available_formats, content_hash
+       formato_id, version, lifecycle_state,
+       base_object_prefix, archivos, content_hash
      ) VALUES (?, ?, 'published', ?, ?, ?)`,
     [
       catalogo.insertId,
-      subida.storageVersion,
+      subida.version,
       subida.baseObjectPrefix,
-      JSON.stringify(subida.availableFormats),
+      JSON.stringify(subida.archivos),
       subida.contentHash
     ]
   );
@@ -159,16 +159,16 @@ export const registrarPlantillaPersonal = async (connection, { subida, ownerPers
 const filaAPlantilla = (fila) => ({
   edicion_id: Number(fila.edicion_id),
   nombre: fila.nombre,
-  formatos: Object.keys(parseAvailableFormats(fila.available_formats)),
+  archivos: Object.keys(parseArchivos(fila.archivos)),
   creada_en: fila.creada_en
 });
 
 /** Las plantillas personales de una persona en un proceso, la más reciente primero. */
 export const listarPlantillasPersonales = async (connection, { ownerPersonId, processId }) => {
   const [filas] = await connection.query(
-    `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.available_formats, cd.created_at AS creada_en
-     FROM catalogo_documental cd
-     INNER JOIN ediciones ed ON ed.catalogo_documental_id = cd.id
+    `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.archivos, cd.created_at AS creada_en
+     FROM formatos cd
+     INNER JOIN ediciones ed ON ed.formato_id = cd.id
      WHERE cd.template_scope = 'ad_hoc'
        AND cd.owner_person_id = ?
        AND cd.owner_process_id = ?
@@ -186,9 +186,9 @@ export const listarPlantillasPersonales = async (connection, { ownerPersonId, pr
  */
 export const buscarPlantillaPersonalUsable = async (connection, { edicionId, ownerPersonId, processId }) => {
   const [filas] = await connection.query(
-    `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.available_formats, cd.created_at AS creada_en
-     FROM catalogo_documental cd
-     INNER JOIN ediciones ed ON ed.catalogo_documental_id = cd.id
+    `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.archivos, cd.created_at AS creada_en
+     FROM formatos cd
+     INNER JOIN ediciones ed ON ed.formato_id = cd.id
      WHERE ed.id = ?
        AND cd.template_scope = 'ad_hoc'
        AND cd.owner_person_id = ?
@@ -225,7 +225,7 @@ const estadoDe = (fila) => (
 );
 
 // Dónde está el archivo es cosa de la descarga, no de lo que se le devuelve a la pantalla.
-const sinAlmacen = ({ available_formats: _formatos, ...plantilla }) => plantilla;
+const sinAlmacen = ({ archivos_en_almacen: _almacen, ...plantilla }) => plantilla;
 
 /** El nombre visible, recortado y con el tope de `display_name`; lanza 400 si queda vacío. */
 export const nombreParaRenombrar = (nombre) => {
@@ -259,10 +259,10 @@ export const listarMisPlantillas = async (connection, { ownerPersonId, procesoDe
 /** La plantilla personal de esa edición si es de esa persona, en el estado que esté; `null` si no. */
 export const buscarMiPlantilla = async (connection, { edicionId, ownerPersonId }) => {
   const [filas] = await connection.query(
-    `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.available_formats,
+    `SELECT ed.id AS edicion_id, cd.display_name AS nombre, ed.archivos,
             cd.created_at AS creada_en, ed.lifecycle_state
-     FROM catalogo_documental cd
-     INNER JOIN ediciones ed ON ed.catalogo_documental_id = cd.id
+     FROM formatos cd
+     INNER JOIN ediciones ed ON ed.formato_id = cd.id
      WHERE ed.id = ?
        AND cd.template_scope = 'ad_hoc'
        AND cd.owner_person_id = ?
@@ -271,7 +271,7 @@ export const buscarMiPlantilla = async (connection, { edicionId, ownerPersonId }
   );
   const fila = filas?.[0];
   if (!fila) return null;
-  return { ...filaAPlantilla(fila), estado: estadoDe(fila), available_formats: parseAvailableFormats(fila.available_formats) };
+  return { ...filaAPlantilla(fila), estado: estadoDe(fila), archivos_en_almacen: parseArchivos(fila.archivos) };
 };
 
 /**
@@ -282,10 +282,10 @@ export const buscarMiPlantilla = async (connection, { edicionId, ownerPersonId }
 export const renombrarMiPlantilla = async (connection, { edicionId, ownerPersonId, nombre }) => {
   const limpio = nombreParaRenombrar(nombre);
   const [resultado] = await connection.query(
-    `UPDATE catalogo_documental cd
+    `UPDATE formatos cd
         SET display_name = ?
        FROM ediciones ed
-      WHERE ed.catalogo_documental_id = cd.id
+      WHERE ed.formato_id = cd.id
         AND ed.id = ?
         AND cd.template_scope = 'ad_hoc'
         AND cd.owner_person_id = ?`,
@@ -300,11 +300,11 @@ export const renombrarMiPlantilla = async (connection, { edicionId, ownerPersonI
 // su receta y se van con ella.
 const leerUsoDeMiPlantilla = async (connection, { edicionId, ownerPersonId }) => {
   const [filas] = await connection.query(
-    `SELECT ed.id, ed.catalogo_documental_id, ed.lifecycle_state, ed.base_object_prefix,
+    `SELECT ed.id, ed.formato_id, ed.lifecycle_state, ed.base_object_prefix,
             (SELECT COUNT(*) FROM task_items ti WHERE ti.edicion_id = ed.id)
               + (SELECT COUNT(*) FROM document_versions dv WHERE dv.edicion_id = ed.id) AS usos
        FROM ediciones ed
-       INNER JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
+       INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE ed.id = ?
         AND cd.template_scope = 'ad_hoc'
         AND cd.owner_person_id = ?
@@ -337,7 +337,7 @@ export const retirarMiPlantilla = async (connection, { edicionId, ownerPersonId 
         await reemplazarReceta(c, { origen: "edicion", origenId: uso.id, accion, pasos: [] });
       }
       await c.query(`DELETE FROM ediciones WHERE id = ?`, [uso.id]);
-      await c.query(`DELETE FROM catalogo_documental WHERE id = ?`, [uso.catalogo_documental_id]);
+      await c.query(`DELETE FROM formatos WHERE id = ?`, [uso.formato_id]);
     }, connection);
     if (uso.base_object_prefix) {
       await borrarCarpeta(ALMACEN_TEMPLATES_BUCKET, uso.base_object_prefix).catch(() => {});

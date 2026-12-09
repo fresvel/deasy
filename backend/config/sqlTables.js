@@ -631,11 +631,11 @@ export const SQL_TABLES = [
   // Las pestañas de `/admin` salen en el orden en que estan aqui (`AdminView.vue` solo agrupa por
   // `category`), asi que esta lista ES la lectura que hace la persona. Y la cadena es:
   //
-  //     processes -> lineas -> process_definition_versions -> periodos
+  //     processes -> lineas -> ediciones_de_proceso -> periodos
   //      que se hace   quien lo debe,    como se hace,          el reparto EXTRA     cuando toca
   //                      y donde        en esta version
   //
-  // Hasta el 2026-10-14 `process_definition_versions` iba ANTES que `lineas`, que es el orden en que
+  // Hasta el 2026-10-14 `ediciones_de_proceso` iba ANTES que `lineas`, que es el orden en que
   // se escribieron: la configuracion existe desde el principio y la linea nacio en el frente 25.
   // Pero desde P22 la configuracion CUELGA de la linea (`linea_id` NOT NULL, con la cascada ahi), asi
   // que la pestaña presentaba el hijo antes que el padre. Lo vio el dueño.
@@ -705,7 +705,7 @@ export const SQL_TABLES = [
     searchFields: ["nombre", "unit_scope_type"]
   },
   {
-    table: "process_definition_versions",
+    table: "ediciones_de_proceso",
     label: "Configuración de procesos",
     category: "Procesos",
     primaryKeys: ["id"],
@@ -952,7 +952,7 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       // Columna FISICA de `ediciones` desde el frente 23 (F3.2). Antes se listaba aqui igual
-      // pero el dato vivia en `catalogo_documental` y `SqlAdminService` lo traia por JOIN: la fachada ya
+      // pero el dato vivia en `formatos` y `SqlAdminService` lo traia por JOIN: la fachada ya
       // decia que este era su sitio.
       // Lo ve y lo asigna sólo quien tiene el recurso `generadores`, el administrador (D-41,
       // F25.P9.T12): `tablasLegibles` lo quita del meta a los demás. Se asigna por
@@ -962,7 +962,7 @@ export const SQL_TABLES = [
       // Solo lo lleva la plantilla personal, junto a su dueño (D-40): una institucional pertenece al
       // proceso que digan sus vinculos.
       { name: "owner_process_id", label: "Proceso de la plantilla personal", type: "number", readOnly: true },
-      // LAS CUATRO DE ABAJO SON DEL FORMATO (`catalogo_documental`), no de la edición: la lista las trae
+      // LAS CUATRO DE ABAJO SON DEL FORMATO (`formatos`), no de la edición: la lista las trae
       // por JOIN (`TA_DELIV_COLS` en SqlAdminService), pero `update()` escribe en `ediciones`, que no
       // las tiene. Editables, el editor genérico devolvía el error crudo de PostgreSQL («column
       // "template_scope" of relation "ediciones" does not exist»), medido en F25.P9.T24. Se editan por
@@ -970,7 +970,7 @@ export const SQL_TABLES = [
       { name: "template_code", label: "Código", type: "text", readOnly: true },
       { name: "display_name", label: "Nombre", type: "text", readOnly: true },
       { name: "description", label: "Descripción", type: "textarea", readOnly: true },
-      { name: "storage_version", label: "Versión", type: "text", readOnly: true },
+      { name: "version", label: "Versión", type: "text", readOnly: true },
       {
         name: "template_scope",
         label: "Tipo de plantilla",
@@ -988,12 +988,12 @@ export const SQL_TABLES = [
         readOnly: true
       },
       { name: "base_object_prefix", label: "Prefijo base", type: "text", required: true },
-      { name: "available_formats", label: "Formatos disponibles (JSON)", type: "textarea", required: true },
+      { name: "archivos", label: "Formatos disponibles (JSON)", type: "textarea", required: true },
       { name: "content_hash", label: "Hash", type: "text" },
       { name: "parent_version_id", label: "Versión origen", type: "number", readOnly: true },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
-    searchFields: ["template_code", "display_name", "storage_version"]
+    searchFields: ["template_code", "display_name", "version"]
   },
   {
     table: "vinculos",

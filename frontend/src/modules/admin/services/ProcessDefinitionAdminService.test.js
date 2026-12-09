@@ -33,7 +33,7 @@ describe("ProcessDefinitionAdminService", () => {
       list: async (tabla, params) => { pedidos.push([tabla, params]); return { data }; }
     });
     expect(await con([{ id: 7, proceso_es_permanente: true }]).procesoEsPermanente("7")).toBe(true);
-    expect(pedidos[0]).toEqual(["process_definition_versions", { filter_id: 7, limit: 1 }]);
+    expect(pedidos[0]).toEqual(["ediciones_de_proceso", { filter_id: 7, limit: 1 }]);
     expect(await con([{ id: 7, proceso_es_permanente: false }]).procesoEsPermanente(7)).toBe(false);
     expect(await con([]).procesoEsPermanente(7)).toBe(false);
     expect(await con([{ id: 7 }]).procesoEsPermanente("")).toBe(false);

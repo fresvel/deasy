@@ -4,7 +4,7 @@
 // el harness es deliberadamente HTTP-only, porque lo que fijamos es el CONTRATO HTTP.
 // Pero el borrador de plantilla escribe en cinco sitios y la limpieza NO se puede hacer
 // por HTTP. Medido contra dev:
-//   - `catalogo_documental` no está en `config/sqlTables.js` ni tiene método de servicio que la
+//   - `formatos` no está en `config/sqlTables.js` ni tiene método de servicio que la
 //     borre: NO existe ninguna ruta que elimine esa fila.
 //   - `DELETE /admin/sql/vinculos` responde 400 mientras la
 //     configuración destino no esté en `draft` (la de la fixture está `active`).
@@ -84,7 +84,7 @@ export async function closeDb() {
 }
 
 // Borra TODO lo que deja un borrador de plantilla identificado por `code` (template_code /
-// catalogo_documental.code). El orden respeta las FK (ninguna cascada: todas son NO ACTION):
+// formatos.code). El orden respeta las FK (ninguna cascada: todas son NO ACTION):
 //   pasos de flujo → plantillas de flujo → vínculo a configuración → artifact → deliverable.
 //
 // ⚠️ EL FLUJO CUELGA DE DOS SITIOS, Y ESTE LIMPIADOR SOLO CONOCÍA UNO. Desde el sub-paso 3 del §0.8
@@ -97,13 +97,13 @@ export async function closeDb() {
 // rebote como restos acumulados en `plantilla_entrega`. Fue el hallazgo del experimento desechable.
 //
 // Los objetos del almacén NO se tocan a propósito: el prefijo es determinista
-// (`System/<code>/<storage_version>/`), la subida lo reescribe idéntico en cada corrida y
+// (`System/<code>/<version>/`), la subida lo reescribe idéntico en cada corrida y
 // ningún golden lo observa. Borrarlo no aportaría estabilidad y no hay ruta que lo haga.
 export async function cleanupDraftArtifactByCode(code) {
   const artifacts = await query(
     `SELECT ta.id
        FROM ediciones ta
-       INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+       INNER JOIN formatos d ON d.id = ta.formato_id
       WHERE d.code = $1`,
     [code],
   );
@@ -148,7 +148,7 @@ export async function cleanupDraftArtifactByCode(code) {
     await query("DELETE FROM ediciones WHERE id = ANY($1::int[])", [artifactIds]);
   }
 
-  await query("DELETE FROM catalogo_documental WHERE code = $1", [code]);
+  await query("DELETE FROM formatos WHERE code = $1", [code]);
 }
 
 // --- Tareas ad-hoc del Proceso por defecto: borrar el GRAFO entero -------------------------------
@@ -230,7 +230,7 @@ export async function cleanupGeneralTaskGraphByItemTitlePrefix(prefix) {
   await query("DELETE FROM tasks WHERE id = ANY($1::int[])", [taskIds]);
 }
 
-// ¿Sobrevive una fila `catalogo_documental` con este `code`? Se usa para FIJAR el defecto de
+// ¿Sobrevive una fila `formatos` con este `code`? Se usa para FIJAR el defecto de
 // compensación (la creación fallida deja el deliverable huérfano), no para limpiar.
 //
 // PROYECTABA `owner_process_id` y `owner_variation_key` hasta el 2026-10-04. Esas dos columnas se
@@ -245,8 +245,8 @@ export async function findDeliverableByCode(code) {
             (SELECT COUNT(*)
                FROM ediciones ta
                INNER JOIN vinculos pdt ON pdt.edicion_id = ta.id
-              WHERE ta.catalogo_documental_id = d.id) AS tiene_vinculo
-       FROM catalogo_documental d
+              WHERE ta.formato_id = d.id) AS tiene_vinculo
+       FROM formatos d
       WHERE d.code = $1`,
     [code],
   );
@@ -393,8 +393,8 @@ export async function restaurarPasoDelTurno(previo) {
 export async function versionVigenteDeLaLinea(definitionId) {
   const rows = await query(
     `SELECT vigente.id
-       FROM process_definition_versions dada
-       INNER JOIN process_definition_versions vigente
+       FROM ediciones_de_proceso dada
+       INNER JOIN ediciones_de_proceso vigente
                ON vigente.linea_id = dada.linea_id AND vigente.status = 'active'
       WHERE dada.id = $1`,
     [definitionId],
@@ -407,8 +407,8 @@ export async function versionVigenteDeLaLinea(definitionId) {
 export async function esBorradorDeLaLineaDe(definitionId, otraDefinitionId) {
   const rows = await query(
     `SELECT 1
-       FROM process_definition_versions una
-       INNER JOIN process_definition_versions otra ON otra.linea_id = una.linea_id
+       FROM ediciones_de_proceso una
+       INNER JOIN ediciones_de_proceso otra ON otra.linea_id = una.linea_id
       WHERE una.id = $1 AND otra.id = $2 AND una.status = 'draft'`,
     [definitionId, otraDefinitionId],
   );

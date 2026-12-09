@@ -66,7 +66,7 @@ const CREATE_ERROR_CASES = [
   ["campo_requerido_ausente", "unit_types", {}],
   ["unit_relations_consigo_misma", "unit_relations", { parent_unit_id: 2, child_unit_id: 2, relation_type_id: 1 }],
   ["linea_sin_datos", "lineas", {}],
-  ["version_sin_linea", "process_definition_versions", {}],
+  ["version_sin_linea", "ediciones_de_proceso", {}],
   ["tarea_sin_configuracion", "tasks", {}],
 ];
 
@@ -185,7 +185,7 @@ test("GET /admin/sql/units/:id/processes -> procesos de la unidad", async () => 
   });
 });
 
-// El schema del artifact procesa available_formats con parseAvailableFormats. Fija su
+// El schema del artifact procesa archivos con parseArchivos. Fija su
 // contrato de claves: guardia de la unificación de esa función (antes triplicada).
 test("GET /admin/sql/ediciones/:id/schema -> esquema del artifact", async () => {
   const token = await tokenFor("admin");
@@ -206,7 +206,7 @@ test("GET /admin/sql/ediciones/:id/schema -> esquema del artifact", async () => 
 const LIST_TABLES = [
   "persons", "units", "unit_types", "unit_relations", "relation_unit_types",
   "cargos", "unit_positions", "position_assignments", "term_types", "terms",
-  "processes", "lineas", "process_definition_versions",
+  "processes", "lineas", "ediciones_de_proceso",
   "generadores_de_documento", "ediciones",
   "tasks", "task_items", "task_item_tenures", "document_versions",
   "roles", "permissions", "role_permissions", "cargo_role_map",
@@ -850,7 +850,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
   // nombre era una columna copia de `lineas.nombre` y hoy se deriva al leer, con la identidad
   // entera —la línea Y la versión—, así que la respuesta del POST no lo trae y lo comprueba la
   // lectura de abajo.
-  const version = await post("/admin/sql/process_definition_versions", {
+  const version = await post("/admin/sql/ediciones_de_proceso", {
     token,
     body: {
       process_id: procesoId,
@@ -871,7 +871,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
   // nombre», y lo que generaba era una copia de `lineas.nombre`: dos configuraciones de la misma
   // línea se llamaban igual, y renombrar la línea las dejaba a las dos con el nombre viejo (se
   // provocó en el navegador antes de quitarlo). Ahora se lee, no se escribe.
-  const leida = (await get(`/admin/sql/process_definition_versions?filter_id=${definicionId}`, { token }))
+  const leida = (await get(`/admin/sql/ediciones_de_proceso?filter_id=${definicionId}`, { token }))
     .body?.find((row) => row.id === definicionId);
   assert.equal(
     leida?.name,
@@ -880,7 +880,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
   );
 
   // Crear directamente en 'active' está prohibido.
-  const versionActiva = await post("/admin/sql/process_definition_versions", {
+  const versionActiva = await post("/admin/sql/ediciones_de_proceso", {
     token,
     body: {
       process_id: procesoId,
@@ -908,7 +908,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
 
   // Clonar: el INSERT y la copia de los hijos van en la MISMA transacción, y el resultado trae
   // un __notice con el resumen de lo clonado.
-  const clon = await post("/admin/sql/process_definition_versions", {
+  const clon = await post("/admin/sql/ediciones_de_proceso", {
     token,
     body: {
       process_id: procesoId,
@@ -927,7 +927,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
   // Los guards de ACTIVACIÓN corren dentro de la transacción, en orden: reglas -> periodos ->
   // publicar plantillas borrador -> artefactos. Esta configuración no tiene entregables, así que
   // el golden fija en qué guard se detiene.
-  const activacion = await put("/admin/sql/process_definition_versions", {
+  const activacion = await put("/admin/sql/ediciones_de_proceso", {
     token,
     body: { keys: { id: definicionId }, data: { status: "active" } },
   });
@@ -937,7 +937,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
   });
 
   // La identidad de una configuración es inmutable aunque esté en borrador.
-  const cambioSerie = await put("/admin/sql/process_definition_versions", {
+  const cambioSerie = await put("/admin/sql/ediciones_de_proceso", {
     token,
     body: { keys: { id: definicionId }, data: { linea_id: 999999 } },
   });
@@ -959,9 +959,9 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
   });
 
   for (const [table, id] of [
-    ["process_definition_versions", clonId],
+    ["ediciones_de_proceso", clonId],
     ["process_definition_period_types", periodoId],
-    ["process_definition_versions", definicionId],
+    ["ediciones_de_proceso", definicionId],
     ["lineas", lineaId],
     ["processes", procesoId],
   ]) {
@@ -1028,7 +1028,7 @@ test("POST/PATCH /admin/sql/processes -> crear con padre, reasignar y rechazar c
 // cascada los flujos derivados antes del vínculo. Esta sección es su red.
 
 const REMOVE_GUARD_CASES = [
-  ["configuracion_activa", "process_definition_versions", 1],
+  ["configuracion_activa", "ediciones_de_proceso", 1],
   ["plantilla_de_configuracion_activa", "vinculos", 1],
   // El tercer caso era `signature_flow_templates`, la cabecera del flujo de firma. Se retiro en el
   // paso 4 de la fase 4 del frente 24 y el guard equivalente vive hoy en `pasos_declarados`.
@@ -1067,11 +1067,11 @@ test("DELETE /admin/sql/vinculos -> desenlaza la plantilla de la configuración"
   const token = await tokenFor("admin");
   // La primera que no sea la del proceso periódico de pruebas: ésa nace sin plantillas a propósito
   // (`setup/proceso_periodico.mjs`) y un clon suyo no traería ningún vínculo que desenlazar.
-  const source = ((await get("/admin/sql/process_definition_versions", { token })).body || [])
+  const source = ((await get("/admin/sql/ediciones_de_proceso", { token })).body || [])
     .find((row) => Number(row.id) !== FIXTURE.periodicDefinitionId);
   assert.ok(source?.id, "la fixture debe traer una configuración");
 
-  const clone = await post("/admin/sql/process_definition_versions", {
+  const clone = await post("/admin/sql/ediciones_de_proceso", {
     token,
     body: {
       linea_id: source.linea_id,
@@ -1113,7 +1113,7 @@ test("DELETE /admin/sql/vinculos -> desenlaza la plantilla de la configuración"
     "los recorridos que queden siguen colgando de la edición, no del vínculo borrado",
   );
 
-  await del("/admin/sql/process_definition_versions", { token, body: { keys: { id: cloneId } } });
+  await del("/admin/sql/ediciones_de_proceso", { token, body: { keys: { id: cloneId } } });
 });
 
 // UN FORMATO NO CRUZA DE PROCESO, PROVOCADO POR HTTP (frente 25 — 2026-10-12).
@@ -1164,7 +1164,7 @@ test("POST /admin/sql/vinculos de otro proceso -> lo rechaza el disparador", asy
   const lineaAjenaId = lineaAjena.body?.id;
   assert.ok(lineaAjenaId, `la línea ajena debe crearse: ${JSON.stringify(lineaAjena.body)}`);
 
-  const definicion = await post("/admin/sql/process_definition_versions", {
+  const definicion = await post("/admin/sql/ediciones_de_proceso", {
     token,
     // SIN `process_id`: la configuración lo perdió con `P22` (frente 25) — era copia de su línea.
     body: { linea_id: lineaAjenaId, definition_version: "1.0.0", effective_from: "2026-04-01" },
@@ -1207,7 +1207,7 @@ test("POST /admin/sql/vinculos de otro proceso -> lo rechaza el disparador", asy
     );
   } finally {
     for (const [table, id] of [
-      ["process_definition_versions", definicionAjenaId],
+      ["ediciones_de_proceso", definicionAjenaId],
       ["lineas", lineaAjenaId],
       ["processes", procesoId],
     ]) {

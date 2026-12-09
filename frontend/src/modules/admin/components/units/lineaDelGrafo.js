@@ -151,7 +151,7 @@ export const rotuloDeLosEjes = (vinculo) => `${rotuloDeEmision(vinculo)} · ${ro
 // está publicada— su estado. `conModo: false` cuando los ejes se eligen al lado y repetirlos sobra.
 const ESTADOS_DE_EDICION = { draft: "en borrador", retired: "retirada" };
 export const detalleDelEntregable = (vinculo, { conModo = true } = {}) => {
-  const partes = [`Edición ${vinculo?.storage_version || "?"}`];
+  const partes = [`Edición ${vinculo?.version || "?"}`];
   if (conModo) partes.push(rotuloDeLosEjes(vinculo));
   const estado = ESTADOS_DE_EDICION[String(vinculo?.lifecycle_state || "")];
   if (estado) partes.push(estado);

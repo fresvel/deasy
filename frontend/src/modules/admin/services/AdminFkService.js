@@ -20,14 +20,14 @@ export class AdminFkService {
     (fields || []).forEach((field) => {
       payload[field.name] = "";
     });
-    if (tableName === "process_definition_versions") {
+    if (tableName === "ediciones_de_proceso") {
       payload.process_id = "";
       payload.linea_id = "";
       payload.status = "active";
     }
     if (tableName === "ediciones") {
       payload.template_code = "";
-      payload.storage_version = "";
+      payload.version = "";
       payload.is_active = "";
     }
     return payload;

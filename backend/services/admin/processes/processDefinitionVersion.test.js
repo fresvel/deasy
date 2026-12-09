@@ -60,7 +60,7 @@ function fakeConnection({ definition, templates = [], rules = [], periodTypes = 
         else assert.fail(`INSERT inesperado durante el clonado: ${text}`);
         return [{ affectedRows: 1 }];
       }
-      if (text.includes("FROM process_definition_versions")) return [definition ? [definition] : []];
+      if (text.includes("FROM ediciones_de_proceso")) return [definition ? [definition] : []];
       if (text.includes("FROM vinculos")) {
         log.selects.templates = text;
         return [templates];

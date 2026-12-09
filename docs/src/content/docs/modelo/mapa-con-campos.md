@@ -157,7 +157,7 @@ erDiagram
 <details>
 <summary>Llegan 60 claves ajenas desde otros diagramas</summary>
 
-`acto_adjuntos.subido_por_person_id` → `persons` · `actos.registrado_por_person_id` → `persons` · `actos.suscrito_por_person_id` → `persons` · `actos.unidad_emisora_id` → `units` · `aplications.person_id` → `persons` · `persona_autoidentificacion.person_id` → `persons` · `cargo_role_map.cargo_id` → `cargos` · `catalogo_documental.owner_person_id` → `persons` · `chat_conversations.created_by` → `persons` · `chat_conversations.scope_unit_id` → `units` · `chat_messages.sender_person_id` → `persons` · `chat_notifications.recipient_person_id` → `persons` · `chat_conversation_participants.person_id` → `persons` · `chat_message_reads.person_id` → `persons` · `contracts.person_id` → `persons` · `contracts.position_id` → `unit_positions` · `direcciones.person_id` → `persons` · `document_attachments.uploaded_by_person_id` → `persons` · `document_signatures.signer_user_id` → `persons` · `document_version_uploads.uploaded_by_person_id` → `persons` · `document_workflow_observations.author_person_id` → `persons` · `document_workflow_observations.resolved_by_person_id` → `persons` · `documentos_identidad.person_id` → `persons` · `dossiers.person_id` → `persons` · `emails.person_id` → `persons` · `lineas.cargo_id` → `cargos` · `lineas.unit_type_id` → `unit_types` · `lineas.unit_id` → `units` · `participantes_declarados.cargo_id` → `cargos` · `participantes_declarados.persona_id` → `persons` · `participantes_declarados.unit_type_id` → `unit_types` · `participantes_declarados.unit_id` → `units` · `password_reset_codes.person_id` → `persons` · `person_certificates.person_id` → `persons` · `position_equivalencias.registrado_por_person_id` → `persons` · `position_equivalencias.sucesor_position_id` → `unit_positions` · `position_vigencias.position_id` → `unit_positions` · `process_equivalencias.registrado_por_person_id` → `persons` · `process_runs.created_by_user_id` → `persons` · `role_assignments.person_id` → `persons` · `role_assignments.derived_from_assignment_id` → `position_assignments` · `role_assignments.unit_id` → `units` · `task_item_tenures.person_id` → `persons` · `task_item_tenures.position_id` → `unit_positions` · `task_items.assigned_person_id` → `persons` · `task_items.created_by_person_id` → `persons` · `task_items.origin_unit_id` → `units` · `task_items.responsible_position_id` → `unit_positions` · `task_items.target_unit_id` → `units` · `tasks.scope_unit_id` → `units` · `telefonos.person_id` → `persons` · `turnos.persona_id` → `persons` · `turnos.puesto_id` → `unit_positions` · `unit_equivalencias.antecesor_vigencia_id` → `unit_vigencias` · `unit_equivalencias.registrado_por_person_id` → `persons` · `unit_equivalencias.sucesor_unit_id` → `units` · `vacancies.position_id` → `unit_positions` · `vacancy_visibility.unit_id` → `units` · `signature_batch_jobs.user_id` → `persons` · `task_item_tenures.performed_by_person_id` → `persons`
+`acto_adjuntos.subido_por_person_id` → `persons` · `actos.registrado_por_person_id` → `persons` · `actos.suscrito_por_person_id` → `persons` · `actos.unidad_emisora_id` → `units` · `aplications.person_id` → `persons` · `persona_autoidentificacion.person_id` → `persons` · `cargo_role_map.cargo_id` → `cargos` · `chat_conversations.created_by` → `persons` · `chat_conversations.scope_unit_id` → `units` · `chat_messages.sender_person_id` → `persons` · `chat_notifications.recipient_person_id` → `persons` · `chat_conversation_participants.person_id` → `persons` · `chat_message_reads.person_id` → `persons` · `contracts.person_id` → `persons` · `contracts.position_id` → `unit_positions` · `direcciones.person_id` → `persons` · `document_attachments.uploaded_by_person_id` → `persons` · `document_signatures.signer_user_id` → `persons` · `document_version_uploads.uploaded_by_person_id` → `persons` · `document_workflow_observations.author_person_id` → `persons` · `document_workflow_observations.resolved_by_person_id` → `persons` · `documentos_identidad.person_id` → `persons` · `dossiers.person_id` → `persons` · `emails.person_id` → `persons` · `formatos.owner_person_id` → `persons` · `lineas.cargo_id` → `cargos` · `lineas.unit_type_id` → `unit_types` · `lineas.unit_id` → `units` · `participantes_declarados.cargo_id` → `cargos` · `participantes_declarados.persona_id` → `persons` · `participantes_declarados.unit_type_id` → `unit_types` · `participantes_declarados.unit_id` → `units` · `password_reset_codes.person_id` → `persons` · `person_certificates.person_id` → `persons` · `position_equivalencias.registrado_por_person_id` → `persons` · `position_equivalencias.sucesor_position_id` → `unit_positions` · `position_vigencias.position_id` → `unit_positions` · `process_equivalencias.registrado_por_person_id` → `persons` · `process_runs.created_by_user_id` → `persons` · `role_assignments.person_id` → `persons` · `role_assignments.derived_from_assignment_id` → `position_assignments` · `role_assignments.unit_id` → `units` · `task_item_tenures.person_id` → `persons` · `task_item_tenures.position_id` → `unit_positions` · `task_items.assigned_person_id` → `persons` · `task_items.created_by_person_id` → `persons` · `task_items.origin_unit_id` → `units` · `task_items.responsible_position_id` → `unit_positions` · `task_items.target_unit_id` → `units` · `tasks.scope_unit_id` → `units` · `telefonos.person_id` → `persons` · `turnos.persona_id` → `persons` · `turnos.puesto_id` → `unit_positions` · `unit_equivalencias.antecesor_vigencia_id` → `unit_vigencias` · `unit_equivalencias.registrado_por_person_id` → `persons` · `unit_equivalencias.sucesor_unit_id` → `units` · `vacancies.position_id` → `unit_positions` · `vacancy_visibility.unit_id` → `units` · `signature_batch_jobs.user_id` → `persons` · `task_item_tenures.performed_by_person_id` → `persons`
 
 </details>
 
@@ -275,7 +275,7 @@ erDiagram
     varchar slug UK
     timestamp created_at
   }
-  process_definition_versions {
+  ediciones_de_proceso {
     int id PK
     int linea_id FK
     varchar definition_version
@@ -332,12 +332,12 @@ erDiagram
     date effective_to
     timestamp created_at
   }
+  lineas ||--o{ ediciones_de_proceso : "linea_id"
   lineas |o--o{ lineas : "linea_anterior_id"
   cargos |o--o{ lineas : "cargo_id"
   processes ||--o{ lineas : "process_id"
   unit_types |o--o{ lineas : "unit_type_id"
   units |o--o{ lineas : "unit_id"
-  lineas ||--o{ process_definition_versions : "linea_id"
   process_vigencias ||--o{ process_equivalencias : "antecesor_vigencia_id"
   persons |o--o{ process_equivalencias : "registrado_por_person_id"
   processes ||--o{ process_equivalencias : "sucesor_process_id"
@@ -353,13 +353,13 @@ erDiagram
 <details>
 <summary>Llegan 9 claves ajenas desde otros diagramas</summary>
 
-`catalogo_documental.owner_process_id` → `processes` · `chat_conversations.process_id` → `processes` · `chat_conversations.scope_current_definition_id` → `process_definition_versions` · `chat_conversations.scope_origin_definition_id` → `process_definition_versions` · `chat_conversations.scope_process_id` → `processes` · `process_definition_period_types.process_definition_id` → `process_definition_versions` · `process_runs.process_definition_id` → `process_definition_versions` · `tasks.process_definition_id` → `process_definition_versions` · `vinculos.process_definition_id` → `process_definition_versions`
+`chat_conversations.process_id` → `processes` · `chat_conversations.scope_current_definition_id` → `ediciones_de_proceso` · `chat_conversations.scope_origin_definition_id` → `ediciones_de_proceso` · `chat_conversations.scope_process_id` → `processes` · `formatos.owner_process_id` → `processes` · `process_definition_period_types.process_definition_id` → `ediciones_de_proceso` · `process_runs.process_definition_id` → `ediciones_de_proceso` · `tasks.process_definition_id` → `ediciones_de_proceso` · `vinculos.process_definition_id` → `ediciones_de_proceso`
 
 </details>
 
 ## Lo que se declara (2 de 2)
 
-**6 tablas** · 45 columnas · 9 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, `processes`, que salen como caja vacía.
+**6 tablas** · 45 columnas · 9 claves ajenas propias. Apunta a `ediciones_de_proceso`, `persons`, `processes`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -380,7 +380,7 @@ erDiagram
     timestamp created_at
     timestamp updated_at
   }
-  catalogo_documental {
+  formatos {
     int id PK
     varchar code UK
     varchar display_name
@@ -392,11 +392,11 @@ erDiagram
   }
   ediciones {
     int id PK
-    int catalogo_documental_id FK
-    varchar storage_version
+    int formato_id FK
+    varchar version
     text lifecycle_state
     varchar base_object_prefix
-    jsonb available_formats
+    jsonb archivos
     int generador_id FK
     varchar content_hash
     int parent_version_id FK
@@ -421,14 +421,14 @@ erDiagram
     text recorrido
     timestamp created_at
   }
-  persons |o--o{ catalogo_documental : "owner_person_id"
-  processes |o--o{ catalogo_documental : "owner_process_id"
-  catalogo_documental ||--o{ ediciones : "catalogo_documental_id"
+  formatos ||--o{ ediciones : "formato_id"
   generadores_de_documento |o--o{ ediciones : "generador_id"
   ediciones |o--o{ ediciones : "parent_version_id"
-  process_definition_versions ||--o{ process_definition_period_types : "process_definition_id"
+  persons |o--o{ formatos : "owner_person_id"
+  processes |o--o{ formatos : "owner_process_id"
+  ediciones_de_proceso ||--o{ process_definition_period_types : "process_definition_id"
   term_types ||--o{ process_definition_period_types : "term_type_id"
-  process_definition_versions ||--o{ vinculos : "process_definition_id"
+  ediciones_de_proceso ||--o{ vinculos : "process_definition_id"
   ediciones ||--o{ vinculos : "edicion_id"
 ```
 
@@ -441,7 +441,7 @@ erDiagram
 
 ## Lo que ocurre (1 de 3)
 
-**3 tablas** · 27 columnas · 9 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, `term_types`, `units`, que salen como caja vacía.
+**3 tablas** · 27 columnas · 9 claves ajenas propias. Apunta a `ediciones_de_proceso`, `persons`, `term_types`, `units`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -480,10 +480,10 @@ erDiagram
     timestamp created_at
   }
   persons |o--o{ process_runs : "created_by_user_id"
-  process_definition_versions ||--o{ process_runs : "process_definition_id"
+  ediciones_de_proceso ||--o{ process_runs : "process_definition_id"
   process_runs |o--o{ process_runs : "source_run_id"
   terms |o--o{ process_runs : "term_id"
-  process_definition_versions ||--o{ tasks : "process_definition_id"
+  ediciones_de_proceso ||--o{ tasks : "process_definition_id"
   process_runs |o--o{ tasks : "process_run_id"
   units ||--o{ tasks : "scope_unit_id"
   terms ||--o{ tasks : "term_id"

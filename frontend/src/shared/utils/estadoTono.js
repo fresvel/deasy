@@ -32,7 +32,7 @@ export const TONOS = Object.freeze({
 /* ── CICLO DE VIDA ─────────────────────────────────────────────────────────────────────────
  *
  * Cubre DOS ejes con un solo diccionario, porque son el mismo concepto con distinto nombre de
- * campo: `process_definition_versions.status` (draft/active/retired) y
+ * campo: `ediciones_de_proceso.status` (draft/active/retired) y
  * `ediciones.lifecycle_state` (draft/published/retired).
  *
  * ⚠️ EL ESQUEMA LO DECIDIÓ EL DUEÑO EL 2026-08-15, y corrige una contradicción dura: hasta
@@ -485,10 +485,10 @@ export const etiquetaFlujo = (valor) => {
    ══════════════════════════════════════════════════════════════════════════════════════════
 
    Hasta el 2026-08-20 esto vivia en `AdminMainTableSection` como un predicado de dos ramas
-   —`active_definition_status` y el `status` de `process_definition_versions`— con un comentario
+   —`active_definition_status` y el `status` de `ediciones_de_proceso`— con un comentario
    que lo daba por deliberado: «el resto de columnas status siguen como texto plano».
 
-   Medido en pantalla, eso significaba que **`process_definition_versions` pintaba «Retirada» y
+   Medido en pantalla, eso significaba que **`ediciones_de_proceso` pintaba «Retirada» y
    «Borrador» en pastilla y en español, mientras `ediciones` pintaba EL MISMO ciclo de
    vida como texto plano y EN INGLES CRUDO** (`retired`, `published`) — con `tonoCicloVida` y
    `etiquetaCicloVida` ya escritas y sabiendo traducirlo.
@@ -531,7 +531,7 @@ const presenta = (valor) => {
 const COLUMNA_ESTADO = Object.freeze({
   "processes.active_definition_status": [tonoCicloVida, etiquetaCicloVida],
   "processes.estado": [tonoVigencia, etiquetaVigencia],
-  "process_definition_versions.status": [tonoCicloVida, etiquetaCicloVida],
+  "ediciones_de_proceso.status": [tonoCicloVida, etiquetaCicloVida],
   "ediciones.lifecycle_state": [tonoCicloVida, etiquetaCicloVida],
   "process_runs.status": [tonoCorrida, etiquetaCorrida],
   "tasks.status": [tonoTarea, etiquetaTarea],

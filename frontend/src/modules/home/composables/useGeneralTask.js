@@ -91,7 +91,7 @@ export function useGeneralTask({
     try {
       const data = await processPanelService.listAddableDeliverables(currentUserId.value, { taskId: sourceTaskId });
       if (sigueAbierto()) {
-        plantillasDelProceso.value = (Array.isArray(data?.catalogo_documental) ? data.catalogo_documental : [])
+        plantillasDelProceso.value = (Array.isArray(data?.formatos) ? data.formatos : [])
           .filter((vinculo) => vinculo.recorrido === 'libre')
           .map((vinculo) => ({ vinculo_id: vinculo.id, nombre: vinculo.name || '' }));
       }

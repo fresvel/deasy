@@ -1,7 +1,7 @@
 // LECTURAS QUE CRUZAN: el acceso a un hilo de proceso, visto desde `chat`.
 //
 // ⚠️ ESTO VIVE EN `datos/consulta/` Y NO EN `datos/` A PROPÓSITO. Las tres consultas de aquí no
-// nombran **ni una** tabla de `chat`: leen `tasks`, `task_items` y `process_definition_versions`
+// nombran **ni una** tabla de `chat`: leen `tasks`, `task_items` y `ediciones_de_proceso`
 // (`procesos`/`tareas`) y `units`/`unit_positions`/`position_assignments` (`organizacion`). La regla
 // es que `datos/` sólo nombre tablas de su dominio —lo comprueba la comprobación **E**— y que lo que
 // cruza esté **separado**, no prohibido.
@@ -54,7 +54,7 @@ export const tareasAccesiblesDelProceso = async (ejecutor, processId, personId) 
      -- accessSubqueryCorrelated, mas abajo. La columna se retiro el 2026-08-23 y el join con
      -- ella.
      FROM tasks t
-     INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
      -- el proceso sale de la LINEA desde P22: la copia de la configuracion no la sostenia nadie
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      LEFT JOIN task_items ti ON ti.task_id = t.id
@@ -87,7 +87,7 @@ export const moderadoresDelHilo = async (ejecutor, processId, scopeUnitId) => {
        -- unidad, que es el mismo criterio ya decidido para el custodio y para unit_head.
        SELECT pa.person_id
        FROM tasks t
-       INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN unit_positions up
          ON up.unit_id = t.scope_unit_id
@@ -104,7 +104,7 @@ export const moderadoresDelHilo = async (ejecutor, processId, scopeUnitId) => {
        SELECT ti.created_by_person_id AS person_id
        FROM task_items ti
        INNER JOIN tasks t ON t.id = ti.task_id
-       INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        WHERE lin.process_id = ?
          AND t.scope_unit_id = ?
@@ -122,7 +122,7 @@ export const etiquetasDelHilo = async (ejecutor, processId, scopeUnitId) => {
     `SELECT DISTINCT
        p.name AS process_name,
        COALESCE(u.label, u.name) AS scope_unit_label
-     FROM process_definition_versions pdv
+     FROM ediciones_de_proceso pdv
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      INNER JOIN tasks t ON t.process_definition_id = pdv.id

@@ -2,12 +2,12 @@
  * Envio del formulario de administracion (crear/editar) y borrado.
  *
  * submitForm era una sola funcion de complejidad cognitiva 67 (umbral de Sonar: 15) que mezclaba
- * cinco cosas: guardas de entrada, guardas del ciclo de vida de process_definition_versions,
+ * cinco cosas: guardas de entrada, guardas del ciclo de vida de ediciones_de_proceso,
  * persistencia, cierre del editor y encadenados post-creacion. Cada una vive ahora en su unidad
  * con nombre propio; los helpers de arriba son puros y no tocan refs.
  */
 
-const PROCESS_DEFINITION_VERSIONS = "process_definition_versions";
+const EDICIONES_DE_PROCESO = "ediciones_de_proceso";
 // Sin la fecha de fin: las fechas de una versión las pone la base al activar y al retirar.
 const ACTIVE_DEFINITION_EDITABLE_KEYS = ["status"];
 const ACTIVE_DEFINITION_CONFLICT = "Una configuración activa solo permite cambiar estado o vigencia final.";
@@ -53,7 +53,7 @@ const resolveCreatedProcessRow = (rows, createdProcessRow) => (
 
 /** Tablas cuya fila recien creada dispara un encadenado propio. */
 const CREATED_ROW_BY_TABLE = {
-  [PROCESS_DEFINITION_VERSIONS]: "definition",
+  [EDICIONES_DE_PROCESO]: "definition",
   processes: "process",
   terms: "term"
 };
@@ -72,7 +72,7 @@ const collectCreatedRows = ({ table, isPerson, payload, response }) => {
 
 /** Una version activa solo admite cambios de estado o vigencia final; lo demas pide versionar. */
 const needsVersioning = ({ table, mode, selectedRow, payload, getChangedPayloadKeys }) => {
-  if (table !== PROCESS_DEFINITION_VERSIONS || mode !== "edit") {
+  if (table !== EDICIONES_DE_PROCESO || mode !== "edit") {
     return false;
   }
   if (String(selectedRow?.status || "") !== "active") {
@@ -84,7 +84,7 @@ const needsVersioning = ({ table, mode, selectedRow, payload, getChangedPayloadK
 
 /** Pasar un borrador a activo se confirma antes en su propio modal. */
 const needsActivationConfirmation = ({ table, mode, selectedRow, payload, activationConfirmed }) => (
-  table === PROCESS_DEFINITION_VERSIONS
+  table === EDICIONES_DE_PROCESO
   && mode === "edit"
   && String(selectedRow?.status || "") === "draft"
   && String(payload.status || "") === "active"
@@ -93,7 +93,7 @@ const needsActivationConfirmation = ({ table, mode, selectedRow, payload, activa
 
 /** El backend tambien rechaza el cambio prohibido; se reconduce al mismo modal de versionado. */
 const isActiveDefinitionConflict = ({ table, mode, message }) => (
-  table === PROCESS_DEFINITION_VERSIONS
+  table === EDICIONES_DE_PROCESO
   && mode === "edit"
   && message === ACTIVE_DEFINITION_CONFLICT
 );

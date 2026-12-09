@@ -10,7 +10,7 @@
     </p>
     <p v-else class="mb-3 mt-0 text-sm text-icon">
       Nueva versión de <strong>{{ template?.display_name || template?.template_code || "la plantilla" }}</strong>.
-      Nace <strong>en borrador</strong>, clonada de la versión actual<span v-if="template?.storage_version"> ({{ template.storage_version }})</span>.
+      Nace <strong>en borrador</strong>, clonada de la versión actual<span v-if="template?.version"> ({{ template.version }})</span>.
     </p>
     <div class="flex flex-col gap-2">
       <label

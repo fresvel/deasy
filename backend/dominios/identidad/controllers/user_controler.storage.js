@@ -45,10 +45,10 @@ export const listAlmacenObjects = (bucket, prefix, recursive = true) =>
     stream.on("end", () => resolve(entries));
   });
 
-export const collectDeliverableTemplateResources = async (availableFormats) => {
+export const collectDeliverableTemplateResources = async (archivos) => {
   const resources = [];
-  // available_formats es plano: { <format>: { entry_object_key } }.
-  for (const [format, formatEntry] of Object.entries(availableFormats || {})) {
+  // archivos es plano: { <format>: { entry_object_key } }.
+  for (const [format, formatEntry] of Object.entries(archivos || {})) {
     if (!formatEntry || typeof formatEntry !== "object" || Array.isArray(formatEntry)) {
       continue;
     }

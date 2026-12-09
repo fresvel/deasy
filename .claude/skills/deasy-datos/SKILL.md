@@ -166,7 +166,7 @@ Azimutt lee en vivo cuando refrescas la fuente, y un layout guardado no incorpor
 solo. Es para explorar; la documentación son los diagramas generados, y su puerta es la del DBML.
 
 ## Process engine (core domain)
-Processes are modeled as `processes` + `process_definition_versions` + `process_target_rules` in PostgreSQL. The series → rule → flow model governs assignment: a series names the process, a rule distributes the process scope, and the flow distributes the steps. Templates (Jinja2) linked to a process determine whether it is document-producing.
+Processes are modeled as `processes` + `ediciones_de_proceso` + `process_target_rules` in PostgreSQL. The series → rule → flow model governs assignment: a series names the process, a rule distributes the process scope, and the flow distributes the steps. Templates (Jinja2) linked to a process determine whether it is document-producing.
 
 ## Emisión y recorrido de un entregable (D-54) — LEER `/modelo/vinculo/` del sitio
 Cada plantilla ligada declara DOS datos en su vínculo, independientes y con el mismo nombre en la

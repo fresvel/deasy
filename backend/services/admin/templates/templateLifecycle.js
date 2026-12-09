@@ -60,7 +60,7 @@ import {
   exigirRecorridoCoherenteAlPublicar,
   laEdicionSoloTieneRecorridoLibre
 } from "./reglaDelRecorrido.js";
-import { parseAvailableFormats } from "./artifacts.js";
+import { parseArchivos } from "./artifacts.js";
 import { filaDelResumen } from "./diffDeActivacion.js";
 import {
   TEMPLATE_DRAFT_STAGING_ROOT,
@@ -80,12 +80,12 @@ const REFERENCE_DOC_FORMATS = ["pdf", "docx", "xlsx", "pptx"];
 // LA ESTRUCTURA DEL PAQUETE: la carpeta `template/` y una salida por formato declarado. Hasta el
 // 2026-12-03 se exigia ademas un `schema.json` de campos; se fue con la pestaña «Campos»
 // (F25.P7.T16), que era quien lo escribia y lo releia.
-const validatePackagedArtifactDraft = (draftDir, availableFormats) => {
+const validatePackagedArtifactDraft = (draftDir, archivos) => {
   const templateDir = path.join(draftDir, "template");
   if (!fs.existsSync(templateDir)) {
     throw new Error("El artifact no cumple la estructura base requerida (template/).");
   }
-  for (const format of Object.keys(availableFormats || {})) {
+  for (const format of Object.keys(archivos || {})) {
     const dirPath = buildArtifactFormatDir(draftDir, format);
     if (!hasVisibleFiles(dirPath)) {
       throw new Error(`La salida ${format} no cumple la estructura esperada en template/${format}/.`);
@@ -102,7 +102,7 @@ export default class TemplateLifecycleService {
     arrastrarLineas = async () => [],
     retireActiveDefinitionsInLinea,
     createTemplateArtifactVersion,
-    getNextStorageVersionForTemplateCode,
+    getNextVersionForTemplateCode,
     retirePriorPublishedSiblings,
     getCargoCodeMap,
     getUnitTypeNameMap,
@@ -121,7 +121,7 @@ export default class TemplateLifecycleService {
     this._arrastrarLineas = arrastrarLineas;
     this._retireActiveDefinitionsInLinea = retireActiveDefinitionsInLinea;
     this._createTemplateArtifactVersion = createTemplateArtifactVersion;
-    this._getNextStorageVersionForTemplateCode = getNextStorageVersionForTemplateCode;
+    this._getNextVersionForTemplateCode = getNextVersionForTemplateCode;
     this._retirePriorPublishedSiblings = retirePriorPublishedSiblings;
     this._getCargoCodeMap = getCargoCodeMap;
     this._getUnitTypeNameMap = getUnitTypeNameMap;
@@ -158,7 +158,7 @@ export default class TemplateLifecycleService {
       `SELECT ta.*, d.display_name AS deliverable_name
          FROM vinculos pdt
          INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
-         LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+         LEFT JOIN formatos d ON d.id = ta.formato_id
         WHERE pdt.process_definition_id = ?
         ORDER BY pdt.id`,
       [normalizedDefinitionId]
@@ -198,7 +198,7 @@ export default class TemplateLifecycleService {
       // columna ya no existe — el nombre lo deriva la linea, que la nueva version comparte.
       `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.definition_version,
               pdv.description, pdv.status
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
       [defId]
@@ -213,7 +213,7 @@ export default class TemplateLifecycleService {
     }
     // ¿Existe ya un borrador de la misma LINEA?
     const [existingDraft] = await connection.query(
-      `SELECT id, definition_version FROM process_definition_versions
+      `SELECT id, definition_version FROM ediciones_de_proceso
         WHERE linea_id = ? AND status = 'draft'
         ORDER BY id DESC LIMIT 1`,
       [definition.linea_id]
@@ -227,7 +227,7 @@ export default class TemplateLifecycleService {
     );
     const [insertResult] = await connection.query(
       // SIN `process_id` (frente 25, P22): lo dice la linea, y `linea_id` ya viaja aqui.
-      `INSERT INTO process_definition_versions
+      `INSERT INTO ediciones_de_proceso
          (linea_id, definition_version, description, status, effective_from)
        VALUES (?, ?, ?, 'draft', CURDATE())`,
       // La nota dice que cambio en ESTA version: nace vacia, no copiada de la anterior.
@@ -244,7 +244,7 @@ export default class TemplateLifecycleService {
   }
 
   // `assertDeliverableBelongsToConfigLine` VIVIO AQUI hasta el 2026-10-04 (frente 23, F1.3). Era "la
-  // pared": comparaba `catalogo_documental.owner_process_id` / `owner_variation_key` con el proceso y la
+  // pared": comparaba `formatos.owner_process_id` / `owner_variation_key` con el proceso y la
   // variacion de la configuracion, y rechazaba con 422 el vinculo que cruzara de linea.
   //
   // Se retira porque sus dos columnas se retiraron, y ellas se retiraron porque el guardia era su
@@ -272,7 +272,7 @@ export default class TemplateLifecycleService {
       `UPDATE vinculos pdt
           SET edicion_id = ?
          FROM ediciones ta
-         JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+         JOIN formatos d ON d.id = ta.formato_id
         WHERE ta.id = pdt.edicion_id
           AND pdt.process_definition_id = ?
           AND d.code = ?`,
@@ -302,7 +302,7 @@ export default class TemplateLifecycleService {
     if (!target) throw new Error("La versión de plantilla no existe.");
 
     const [defRows] = await this.pool.query(
-      "SELECT id, status FROM process_definition_versions WHERE id = ? LIMIT 1",
+      "SELECT id, status FROM ediciones_de_proceso WHERE id = ? LIMIT 1",
       [defId]
     );
     const status = String(defRows?.[0]?.status || "");
@@ -316,7 +316,7 @@ export default class TemplateLifecycleService {
         mode: "draft",
         config_definition_id: defId,
         target_artifact_id: targetId,
-        __notice: `La configuración (borrador) ahora usa la versión v${target.storage_version}.`
+        __notice: `La configuración (borrador) ahora usa la versión v${target.version}.`
       };
     }
 
@@ -336,7 +336,7 @@ export default class TemplateLifecycleService {
         config_definition_version: draft.definition_version,
         draft_created: draft.created,
         target_artifact_id: targetId,
-        __notice: `Se preparó en el borrador v${draft.definition_version} de la configuración: usará v${target.storage_version}. Actívalo para aplicarlo.`
+        __notice: `Se preparó en el borrador v${draft.definition_version} de la configuración: usará v${target.version}. Actívalo para aplicarlo.`
       };
     } catch (error) {
       await connection.rollback().catch(() => {});
@@ -355,7 +355,7 @@ export default class TemplateLifecycleService {
     const [defRows] = await this.pool.query(
       // el proceso sale de la LINEA (frente 25, P22); el nombre del campo se conserva
       `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.status, pdv.definition_version
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
       [defId]
@@ -363,7 +363,7 @@ export default class TemplateLifecycleService {
     const draft = defRows?.[0];
     if (!draft) throw new Error("La configuración no existe.");
     const [activeRows] = await this.pool.query(
-      `SELECT id, definition_version FROM process_definition_versions
+      `SELECT id, definition_version FROM ediciones_de_proceso
         WHERE linea_id = ? AND status = 'active' AND id <> ?
         ORDER BY id DESC LIMIT 1`,
       [draft.linea_id, defId]
@@ -373,11 +373,11 @@ export default class TemplateLifecycleService {
     const loadTemplates = async (id) => {
       const [rows] = await this.pool.query(
         // emision y recorrido son del VINCULO (D-54): cuentan en la comparacion (F36.P6.T6)
-        `SELECT d.code AS template_code, d.display_name, ta.storage_version, ta.lifecycle_state,
+        `SELECT d.code AS template_code, d.display_name, ta.version, ta.lifecycle_state,
                 pdt.emision, pdt.recorrido
            FROM vinculos pdt
            INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
-           INNER JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+           INNER JOIN formatos d ON d.id = ta.formato_id
           WHERE pdt.process_definition_id = ?`,
         [id]
       );
@@ -439,7 +439,7 @@ export default class TemplateLifecycleService {
     const defId = Number(definitionId);
     const [srcRows] = await this.pool.query(
       `SELECT ta.*, d.code AS template_code, d.display_name, d.description, d.template_scope
-         FROM ediciones ta LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+         FROM ediciones ta LEFT JOIN formatos d ON d.id = ta.formato_id
         WHERE ta.id = ? LIMIT 1`,
       [srcId]
     );
@@ -455,7 +455,7 @@ export default class TemplateLifecycleService {
     // EL PROCESO SALE DE LA LINEA (frente 25, P22): la configuracion llevaba su copia.
     const [defRows] = await this.pool.query(
       `SELECT lin.process_id
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
       [defId]
@@ -469,14 +469,14 @@ export default class TemplateLifecycleService {
     let code = newCode || `${src.template_code}__${procSlug}`;
     for (let i = 1; ; i += 1) {
       const candidate = i === 1 ? code : `${code}-${i}`;
-      const [exists] = await this.pool.query("SELECT id FROM catalogo_documental WHERE code = ? LIMIT 1", [candidate]);
+      const [exists] = await this.pool.query("SELECT id FROM formatos WHERE code = ? LIMIT 1", [candidate]);
       if (!exists.length) { code = candidate; break; }
     }
 
     // Crear el deliverable propio de la línea destino. Ya no lleva «de qué línea es» escrito dentro
     // (frente 23, F1.2 — 2026-10-04): lo dice el vínculo que esta misma operación re-apunta.
     const [delivIns] = await this.pool.query(
-      `INSERT INTO catalogo_documental
+      `INSERT INTO formatos
          (code, display_name, description, template_scope)
        VALUES (?, ?, ?, 'official')`,
       // El nombre del origen salvo que se dé otro: la siembra de desarrollo forkea «Documento libre» para
@@ -489,7 +489,7 @@ export default class TemplateLifecycleService {
     const bucket = ALMACEN_TEMPLATES_BUCKET;
     const oldPrefix = String(src.base_object_prefix || "").replace(/\/?$/, "/");
     const oldCode = String(src.template_code);
-    const oldVersion = String(src.storage_version || "");
+    const oldVersion = String(src.version || "");
     const suffix = `${oldCode}/${oldVersion}/`;
     const root = oldPrefix.endsWith(suffix) ? oldPrefix.slice(0, oldPrefix.length - suffix.length) : oldPrefix.replace(/[^/]+\/[^/]+\/$/, "");
     const newPrefix = `${root}${code}/1.0.0/`;
@@ -500,7 +500,7 @@ export default class TemplateLifecycleService {
       if (!relative) continue;
       await copyAlmacenObjectBinary(bucket, objectName, `${newPrefix}${relative}`);
     }
-    const remappedFormats = parseAvailableFormats(src.available_formats);
+    const remappedFormats = parseArchivos(src.archivos);
     for (const entry of Object.values(remappedFormats || {})) {
       if (entry?.entry_object_key && String(entry.entry_object_key).startsWith(oldPrefix)) {
         entry.entry_object_key = `${newPrefix}${String(entry.entry_object_key).slice(oldPrefix.length)}`;
@@ -523,8 +523,8 @@ export default class TemplateLifecycleService {
       await connection.beginTransaction();
       const [taIns] = await connection.query(
         `INSERT INTO ediciones
-           (storage_version, lifecycle_state, base_object_prefix, available_formats, generador_id,
-            content_hash, catalogo_documental_id)
+           (version, lifecycle_state, base_object_prefix, archivos, generador_id,
+            content_hash, formato_id)
          VALUES ('1.0.0', 'published', ?, ?, ?, ?, ?)`,
         [
           newPrefix, JSON.stringify(remappedFormats || {}),
@@ -554,7 +554,7 @@ export default class TemplateLifecycleService {
       [newArtifactId, defId, srcId]
     );
 
-    return { catalogo_documental_id: newDeliverableId, artifact_id: newArtifactId, code, base_object_prefix: newPrefix };
+    return { formato_id: newDeliverableId, artifact_id: newArtifactId, code, base_object_prefix: newPrefix };
   }
 
   // === FASE 2: actualización guiada de la plantilla de una configuración ACTIVA ===
@@ -578,7 +578,7 @@ export default class TemplateLifecycleService {
       // columna ya no existe — el nombre lo deriva la linea, que la nueva version comparte.
       `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.definition_version,
               pdv.description, pdv.status
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
       [defId]
@@ -623,7 +623,7 @@ export default class TemplateLifecycleService {
       );
       const [insertResult] = await connection.query(
         // SIN `process_id` (frente 25, P22): lo dice la linea.
-        `INSERT INTO process_definition_versions
+        `INSERT INTO ediciones_de_proceso
            (linea_id, definition_version, description, status, effective_from)
          VALUES (?, ?, ?, 'draft', CURDATE())`,
         [
@@ -643,12 +643,12 @@ export default class TemplateLifecycleService {
       await connection.commit();
       return {
         template_draft_id: newTemplateId,
-        template_storage_version: tplVersion.storage_version,
+        template_version: tplVersion.version,
         config_draft_id: newConfigId,
         config_definition_version: nextConfigVersion,
         source_definition_id: defId,
         source_template_artifact_id: tplId,
-        __notice: `Borradores creados: plantilla v${tplVersion.storage_version} y configuración v${nextConfigVersion}. Edita el contenido y publica para activar.`
+        __notice: `Borradores creados: plantilla v${tplVersion.version} y configuración v${nextConfigVersion}. Edita el contenido y publica para activar.`
       };
     } catch (error) {
       await connection.rollback().catch(() => {});
@@ -683,7 +683,7 @@ export default class TemplateLifecycleService {
     const [defRows] = await this.pool.query(
       // el proceso sale de la LINEA (frente 25, P22)
       `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.definition_version, pdv.status
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
       [cfgId]
@@ -749,7 +749,7 @@ export default class TemplateLifecycleService {
         connection
       });
       await connection.query(
-        "UPDATE process_definition_versions SET status = 'active' WHERE id = ?",
+        "UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ?",
         [cfgId]
       );
       // D-28: las demas lineas que usaban la edicion anterior pasan a su version siguiente.
@@ -762,7 +762,7 @@ export default class TemplateLifecycleService {
         config_status: "active",
         retired_previous_config: retiredCount,
         lineas_arrastradas: arrastradas,
-        __notice: `Plantilla v${template.storage_version} publicada y configuración v${definition.definition_version} activada.${avisoDeArrastre(arrastradas)}`
+        __notice: `Plantilla v${template.version} publicada y configuración v${definition.definition_version} activada.${avisoDeArrastre(arrastradas)}`
       };
     } catch (error) {
       await connection.rollback().catch(() => {});
@@ -868,7 +868,7 @@ export default class TemplateLifecycleService {
   }
 
   // Deja en `draftDir` TODOS los formatos que va a tener el borrador y devuelve el mapa
-  // `available_formats` que se persiste. Tres fuentes, en este orden:
+  // `archivos` que se persiste. Tres fuentes, en este orden:
   //
   //   1. los formatos que ya tenia la edicion,
   //   2. los ficheros que suba el usuario, que ganan sobre lo anterior.
@@ -903,7 +903,7 @@ export default class TemplateLifecycleService {
       return null;
     }
 
-    const def = await this._getByKeys("process_definition_versions", { id: definitionId });
+    const def = await this._getByKeys("ediciones_de_proceso", { id: definitionId });
     if (!def) {
       throw new Error("El proceso destino seleccionado no existe.");
     }
@@ -978,22 +978,22 @@ export default class TemplateLifecycleService {
     await connection.query(
       `UPDATE ediciones
        SET base_object_prefix = ?,
-           available_formats = ?,
+           archivos = ?,
            generador_id = ?,
            content_hash = ?
        WHERE id = ?`,
       [
         almacenamiento.baseObjectPrefix,
-        JSON.stringify(almacenamiento.availableFormats),
+        JSON.stringify(almacenamiento.archivos),
         almacenamiento.generadorId,
         almacenamiento.contentHash,
         artifactId
       ]
     );
 
-    if (existingArtifact?.catalogo_documental_id) {
+    if (existingArtifact?.formato_id) {
       await connection.query(
-        `UPDATE catalogo_documental
+        `UPDATE formatos
          SET display_name = ?, description = ?, template_scope = ?, owner_person_id = ?
          WHERE id = ?`,
         [
@@ -1001,7 +1001,7 @@ export default class TemplateLifecycleService {
           identidad.description,
           identidad.templateScope,
           identidad.ownerPersonId,
-          existingArtifact.catalogo_documental_id
+          existingArtifact.formato_id
         ]
       );
     }
@@ -1010,7 +1010,7 @@ export default class TemplateLifecycleService {
   }
 
   // Persistencia de una CREACIÓN. Modelo entregable/ediciones: el `deliverable` se crea (o se REUSA)
-  // PRIMERO y luego se inserta la edición con su `catalogo_documental_id`. Devuelve el id del
+  // PRIMERO y luego se inserta la edición con su `formato_id`. Devuelve el id del
   // `template_artifact` nuevo.
   //
   // AQUÍ SE LEÍA LA LÍNEA DE LA CONFIGURACIÓN DESTINO —`process_id` y `variation_key`— para copiarla
@@ -1023,13 +1023,13 @@ export default class TemplateLifecycleService {
   // `code`, de una edición anterior) no se toca, porque tampoco se inserta.
   async _persistDraftCreation({ connection = this.pool, processDefinitionId, almacenamiento, identidad }) {
     const [delivExisting] = await connection.query(
-      "SELECT id FROM catalogo_documental WHERE code = ? LIMIT 1",
+      "SELECT id FROM formatos WHERE code = ? LIMIT 1",
       [identidad.templateCode]
     );
     let deliverableId = delivExisting?.[0]?.id;
     if (!deliverableId) {
       const [delivIns] = await connection.query(
-        `INSERT INTO catalogo_documental
+        `INSERT INTO formatos
            (code, display_name, description, template_scope, owner_person_id)
          VALUES (?, ?, ?, ?, ?)`,
         [
@@ -1045,18 +1045,18 @@ export default class TemplateLifecycleService {
 
     const [result] = await connection.query(
       `INSERT INTO ediciones (
-        storage_version,
+        version,
         lifecycle_state,
         base_object_prefix,
-        available_formats,
+        archivos,
         generador_id,
         content_hash,
-        catalogo_documental_id
+        formato_id
       ) VALUES (?, 'draft', ?, ?, ?, ?, ?)`,
       [
-        almacenamiento.storageVersion,
+        almacenamiento.version,
         almacenamiento.baseObjectPrefix,
-        JSON.stringify(almacenamiento.availableFormats),
+        JSON.stringify(almacenamiento.archivos),
         almacenamiento.generadorId,
         almacenamiento.contentHash,
         deliverableId
@@ -1066,7 +1066,7 @@ export default class TemplateLifecycleService {
   }
 
   // TODO lo que un borrador escribe en la base, en UNA transacción: la edición (`ediciones`
-  // + `catalogo_documental`), el vínculo a la configuración destino y el flujo autorado.
+  // + `formatos`), el vínculo a la configuración destino y el flujo autorado.
   //
   // La abre el sub-paso 3 del §0.8 y no es un adorno. Antes había compensación manual con pila de
   // deshacer, y el flujo nuevo NO se podía escribir así: cuelga del artifact por FK, así que un
@@ -1231,7 +1231,7 @@ export default class TemplateLifecycleService {
     // la plantilla: lo define quien envía.
     const requestedEmision = normalizarEmision(data.emision);
     const requestedRecorrido = normalizarRecorrido(data.recorrido);
-    const existingAvailableFormats = parseAvailableFormats(existingArtifact?.available_formats);
+    const existingArchivos = parseArchivos(existingArtifact?.archivos);
     // QUIEN PRODUCE EL DOCUMENTO NO SE DECIDE AQUI (D-41, frente 25 — 2026-12-03). Una plantilla que
     // sube quien configura procesos nace SIN generador: la persona trabaja el documento y sube el
     // resultado. El generador es un servicio y lo asigna el administrador a la edicion, por otro
@@ -1260,7 +1260,7 @@ export default class TemplateLifecycleService {
       });
     } else if (
       !Object.values(uploadedFiles).some(Boolean)
-      && !Object.keys(existingAvailableFormats).length
+      && !Object.keys(existingArchivos).length
     ) {
       throw new Error("Sube al menos un archivo para actualizar el borrador.");
     }
@@ -1274,7 +1274,7 @@ export default class TemplateLifecycleService {
       uploadedFiles,
       requestedEmision,
       requestedRecorrido,
-      existingAvailableFormats
+      existingArchivos
     };
   }
 
@@ -1282,7 +1282,7 @@ export default class TemplateLifecycleService {
   // datos ni el almacén, asi que si lanza no hay nada que compensar. Hasta el 2026-12-03 escribia
   // ademas dos ficheros junto al contenido: el `schema.json` de campos y un `manifest.json` de
   // archivos protegidos, que nadie leia. Se fueron con la pestaña «Campos» y el editor de codigo.
-  async _writeDraftPackage({ draftDir, data, availableFormats, identidad, existingArtifactId }) {
+  async _writeDraftPackage({ draftDir, data, archivos, identidad, existingArtifactId }) {
     const { templateScope } = identidad;
 
     // Flujos definidos desde el editor web (fill/signatures). Si no llegan, se usa el contrato vacío.
@@ -1308,14 +1308,14 @@ export default class TemplateLifecycleService {
     // transacción— pero no se serializa a ningún sitio.
     //
     // El commit anterior le quitó la sección `workflows:`, que era la única que no era copia literal
-    // de una columna de `ediciones` / `catalogo_documental`. Lo que quedaba —nombre, versión,
+    // de una columna de `ediciones` / `formatos`. Lo que quedaba —nombre, versión,
     // código, scope, descripción y el código de la semilla— es exactamente eso: seis copias. Conservarlo generado
     // obligaría además a rechazarlo explícitamente al re-subir un ZIP, o la grieta vuelve.
     const workflowsDocument = hasCustomWorkflows
       ? buildWorkflowsDocument({ fillWorkflow, signatureWorkflow })
       : null;
 
-    validatePackagedArtifactDraft(draftDir, availableFormats);
+    validatePackagedArtifactDraft(draftDir, archivos);
 
     const contentHash = hashDirectory(draftDir);
 
@@ -1326,7 +1326,7 @@ export default class TemplateLifecycleService {
   async _codigoLibre(base) {
     for (let i = 1; ; i += 1) {
       const candidato = i === 1 ? base : `${base}-${i}`;
-      const [filas] = await this.pool.query("SELECT 1 FROM catalogo_documental WHERE code = ? LIMIT 1", [candidato]);
+      const [filas] = await this.pool.query("SELECT 1 FROM formatos WHERE code = ? LIMIT 1", [candidato]);
       if (!filas.length) return candidato;
     }
   }
@@ -1343,7 +1343,7 @@ export default class TemplateLifecycleService {
       uploadedFiles,
       requestedEmision,
       requestedRecorrido,
-      existingAvailableFormats
+      existingArchivos
     } = await this._resolveDraftRequest(artifactId, data, files);
 
     // Siempre institucional y sin dueño: la entrada ya rechazo lo personal.
@@ -1359,36 +1359,36 @@ export default class TemplateLifecycleService {
     const templateCode = existingArtifact?.template_code
       ? String(existingArtifact.template_code)
       : await this._codigoLibre(baseSlug.slice(0, 170));
-    const storageVersion = existingArtifact?.storage_version || await this._getNextStorageVersionForTemplateCode(templateCode);
+    const version = existingArtifact?.version || await this._getNextVersionForTemplateCode(templateCode);
     const bucket = ALMACEN_TEMPLATES_BUCKET;
-    const defaultBaseObjectPrefix = `${ALMACEN_TEMPLATES_PREFIX}/${templateCode}/${storageVersion}/`;
+    const defaultBaseObjectPrefix = `${ALMACEN_TEMPLATES_PREFIX}/${templateCode}/${version}/`;
     const baseObjectPrefix = String(existingArtifact?.base_object_prefix || defaultBaseObjectPrefix);
     const draftDir = path.join(
       TEMPLATE_DRAFT_STAGING_ROOT,
       templateScope,
       templateCode,
-      storageVersion
+      version
     );
 
     fs.rmSync(draftDir, { recursive: true, force: true });
     fs.mkdirSync(draftDir, { recursive: true });
     fs.mkdirSync(path.join(draftDir, "template"), { recursive: true });
-    const { availableFormats } = await this._materializeDraftFormats({
+    const { archivos } = await this._materializeDraftFormats({
       draftDir,
       bucket,
       baseObjectPrefix,
       uploadedFiles,
-      existingAvailableFormats
+      existingArchivos
     });
 
-    if (!Object.keys(availableFormats).length) {
+    if (!Object.keys(archivos).length) {
       throw new Error("No se detectaron formatos disponibles para el borrador.");
     }
 
     const { contentHash, hasCustomWorkflows, authoringWarnings, workflowsDocument } = await this._writeDraftPackage({
       draftDir,
       data,
-      availableFormats,
+      archivos,
       identidad: { templateScope },
       existingArtifactId: isEdit ? existingArtifact?.id : null
     });
@@ -1406,10 +1406,10 @@ export default class TemplateLifecycleService {
       if (!isEdit) prefijoSubidoAAlmacen = baseObjectPrefix;
 
       // El corte en dos objetos NO es cosmético: es el modelo. El ALMACENAMIENTO vive en
-      // `ediciones` (una fila por edición) y la IDENTIDAD en `catalogo_documental` (una por
+      // `ediciones` (una fila por edición) y la IDENTIDAD en `formatos` (una por
       // entregable, compartida por sus ediciones). Cada método toca la tabla que le toca.
       const almacenamiento = {
-        storageVersion, baseObjectPrefix, availableFormats, generadorId, contentHash
+        version, baseObjectPrefix, archivos, generadorId, contentHash
       };
       const identidad = {
         templateCode, displayName, description, templateScope, ownerPersonId
@@ -1450,10 +1450,10 @@ export default class TemplateLifecycleService {
         template_code: templateCode,
         display_name: displayName,
         description,
-        storage_version: storageVersion,
+        version: version,
         template_scope: templateScope,
         base_object_prefix: baseObjectPrefix,
-        available_formats: availableFormats,
+        archivos: archivos,
         content_hash: contentHash,
         __warning: combinedWarning || undefined,
         __notice: isEdit

@@ -17,7 +17,7 @@ import {
 const plantilla = (extra = {}) => ({
   edicion_id: 41,
   nombre: 'Acta',
-  formatos: ['docx'],
+  archivos: ['docx'],
   creada_en: '2026-12-04T15:00:00.000Z',
   estado: 'vigente',
   proceso: 'Proceso por defecto',
@@ -27,16 +27,16 @@ const plantilla = (extra = {}) => ({
 
 describe('mis plantillas: lo que la fila enseña', () => {
   it('la imagen es la de su formato, y la de «mis plantillas» si no se conoce', () => {
-    expect(['pdf', 'docx', 'xlsx', 'pptx'].map((formato) => imagenDePlantilla({ formatos: [formato] })))
+    expect(['pdf', 'docx', 'xlsx', 'pptx'].map((formato) => imagenDePlantilla({ archivos: [formato] })))
       .toEqual(['archivo-pdf', 'archivo-word', 'archivo-excel', 'archivo-powerpoint']);
-    expect(imagenDePlantilla({ formatos: ['latex'] })).toBe('mis-plantillas');
-    expect(imagenDePlantilla({ formatos: [] })).toBe('mis-plantillas');
+    expect(imagenDePlantilla({ archivos: ['latex'] })).toBe('mis-plantillas');
+    expect(imagenDePlantilla({ archivos: [] })).toBe('mis-plantillas');
     expect(imagenDePlantilla(null)).toBe('mis-plantillas');
   });
 
   it('el formato se lee con su nombre', () => {
     expect(formatoDePlantilla(plantilla())).toBe('Word');
-    expect(formatoDePlantilla({ formatos: ['pdf', 'raro'] })).toBe('PDF, raro');
+    expect(formatoDePlantilla({ archivos: ['pdf', 'raro'] })).toBe('PDF, raro');
     expect(formatoDePlantilla({})).toBe('');
   });
 
@@ -54,7 +54,7 @@ describe('mis plantillas: lo que la fila enseña', () => {
     expect(partes[1]).toBe('Proceso por defecto');
     expect(partes[2]).toMatch(/2026/);
     expect(partes[3]).toBe('La usan 2 entregables');
-    expect(detalleDePlantilla({ formatos: [], entregables: 0 })).toBe('Ningún entregable la usa');
+    expect(detalleDePlantilla({ archivos: [], entregables: 0 })).toBe('Ningún entregable la usa');
   });
 
   // F36.P10.T2: la del proceso que aloja los encargos libres dice «Encargo libre», como la tarjeta.
@@ -104,7 +104,7 @@ describe('mis plantillas: el nombre al renombrar', () => {
 });
 
 describe('dos plantillas del mismo nombre (F25.P9.T31, F36.P6.T8)', () => {
-  const acta = (edicion_id, creada_en, extra = {}) => plantilla({ edicion_id, formatos: ['pdf'], creada_en, ...extra });
+  const acta = (edicion_id, creada_en, extra = {}) => plantilla({ edicion_id, archivos: ['pdf'], creada_en, ...extra });
   const detalles = (lista) => {
     const senas = senasDePlantillas(lista);
     return lista.map((p) => detalleDePlantilla(p, senas.get(p.edicion_id)));

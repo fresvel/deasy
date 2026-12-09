@@ -301,7 +301,7 @@
     "isArray": true,
     "count": 5,
     "itemKeys": [
-      "available_formats",
+      "archivos",
       "base_object_prefix",
       "content_hash",
       "created_at",
@@ -313,9 +313,29 @@
       "owner_person_id",
       "owner_process_id",
       "parent_version_id",
-      "storage_version",
       "template_code",
-      "template_scope"
+      "template_scope",
+      "version"
+    ]
+  },
+  "list_ediciones_de_proceso": {
+    "status": 200,
+    "isArray": true,
+    "count": 8,
+    "itemKeys": [
+      "created_at",
+      "definition_version",
+      "description",
+      "effective_from",
+      "effective_to",
+      "id",
+      "linea_id",
+      "linea_nombre",
+      "name",
+      "proceso_es_permanente",
+      "process_id",
+      "process_name",
+      "status"
     ]
   },
   "list_generadores_de_documento": {
@@ -390,26 +410,6 @@
       "position_id",
       "start_date",
       "updated_at"
-    ]
-  },
-  "list_process_definition_versions": {
-    "status": 200,
-    "isArray": true,
-    "count": 8,
-    "itemKeys": [
-      "created_at",
-      "definition_version",
-      "description",
-      "effective_from",
-      "effective_to",
-      "id",
-      "linea_id",
-      "linea_nombre",
-      "name",
-      "proceso_es_permanente",
-      "process_id",
-      "process_name",
-      "status"
     ]
   },
   "list_processes": {

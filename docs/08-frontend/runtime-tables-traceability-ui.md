@@ -23,7 +23,7 @@ Estas tablas definen el comportamiento de los procesos y deben permanecer en la 
 
 - `processes`
 - `process_definition_series`
-- `process_definition_versions`
+- `ediciones_de_proceso`
 - `process_definition_triggers`
 - `process_target_rules`
 - `template_seeds`

@@ -45,7 +45,7 @@ flowchart TB
 
   subgraph DECL["Lo que se declara"]
     direction TB
-    PR["processes"] --> PDV["process_definition_versions"]
+    PR["processes"] --> PDV["ediciones_de_proceso"]
     PR --> PV["process_vigencias"]
     PR --> PREL["process_relations"]
     PV --> PREQ["process_equivalencias"]
@@ -56,7 +56,7 @@ flowchart TB
     LIN --> PDV
     PDV --> PDPT["process_definition_period_types"]
     TT["term_types"] --> PDPT
-    DEL["catalogo_documental"] --> TA["ediciones"]
+    DEL["formatos"] --> TA["ediciones"]
     GEN["generadores_de_documento"] --> TA
     PDV --> PDT["vinculos"]
     TA --> PDT

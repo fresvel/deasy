@@ -69,7 +69,7 @@ export function useAdminModalRegistry({
   const restoreReturnModal = () => {
     const returnModal = popModalOrigin();
     if (returnModal === "editor" && editorInstance) {
-      if (props.table?.table === "process_definition_versions" && selectedRow.value?.id) {
+      if (props.table?.table === "ediciones_de_proceso" && selectedRow.value?.id) {
         refreshProcessDefinitionChecklist(selectedRow.value);
       }
       editorInstance.show();

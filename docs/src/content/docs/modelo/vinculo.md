@@ -189,7 +189,7 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
   al lado, y lo que se agrega ahí —una plantilla nueva o una ya publicada— nace con «Múltiple». No
   calculan si el proceso es permanente: lo leen del campo `proceso_es_permanente`, que el servidor
   rellena con la función del mismo nombre en la fila de la versión
-  (`GET /admin/sql/process_definition_versions`) y en la línea (`GET /admin/sql/lineas/:id/detail`).
+  (`GET /admin/sql/ediciones_de_proceso`) y en la línea (`GET /admin/sql/lineas/:id/detail`).
   Las opciones y la frase salen de `ejesDelVinculo.js` (`emisionesPara`, `emisionInicial`).
 - Una versión que aún no declara ningún tipo de periodo admite la emisión única: lo que no podrá es
   recibir después el tipo Permanente.
@@ -314,7 +314,7 @@ siga uniendo versiones y no identidades. La única columna de proceso que el for
 :::caution[Y nunca a un formato PERSONAL: eso lo impiden otros dos disparadores]
 
 Desde el **2026-10-11** un vínculo sólo admite un entregable **oficial**. Si su
-`catalogo_documental.template_scope` es `ad_hoc`, el `INSERT` muere:
+`formatos.template_scope` es `ad_hoc`, el `INSERT` muere:
 *«El formato "X" es personal y no puede estar detrás de una obligación institucional. Un vínculo
 sólo admite formatos oficiales.»*
 
@@ -420,7 +420,7 @@ El detalle está en [El entregable concreto](/modelo/entregable-concreto/).
 
 ```mermaid
 erDiagram
-  process_definition_versions ||--o{ vinculos : "declara que se entrega"
+  ediciones_de_proceso ||--o{ vinculos : "declara que se entrega"
   ediciones ||--o{ vinculos : "con esta edicion"
   vinculos ||--o{ task_items : "materializa"
 

@@ -163,7 +163,7 @@ export default class SqlAdminService {
   constructor(pool = getPostgresPool()) {
     this.pool = pool;
     this.taskAssignment = new TaskAssignmentService(this.pool);
-    this.templateLifecycle = new TemplateLifecycleService(this.pool, { getByKeys: (...a) => this.getByKeys(...a), cloneProcessDefinitionChildren: (...a) => this.cloneProcessDefinitionChildren(...a), getNextProcessDefinitionVersion: (...a) => this.getNextProcessDefinitionVersion(...a), alcanceDePublicar: (...a) => this.alcanceDePublicar(...a), arrastrarLineas: (...a) => this.arrastrarLineasALaEdicionPublicada(...a), retireActiveDefinitionsInLinea: (...a) => this.retireActiveDefinitionsInLinea(...a), createTemplateArtifactVersion: (...a) => this.createTemplateArtifactVersion(...a), getNextStorageVersionForTemplateCode: (...a) => this.getNextStorageVersionForTemplateCode(...a), retirePriorPublishedSiblings: (...a) => this.retirePriorPublishedSiblings(...a), getCargoCodeMap: (...a) => this.getCargoCodeMap(...a), getUnitTypeNameMap: (...a) => this.getUnitTypeNameMap(...a), getProcessTargetScope: (...a) => this.getProcessTargetScope(...a), getResolvableCargoIdsByUnit: (...a) => this.getResolvableCargoIdsByUnit(...a), listResolvableCargos: (...a) => this.listResolvableCargos(...a), getWorkflowReferenceIdSets: (...a) => this.getWorkflowReferenceIdSets(...a), ensureDefinitionHasActivePeriodTypesForActivation: (...a) => this.ensureDefinitionHasActivePeriodTypesForActivation(...a), ensureDefinitionHasArtifactsForActivation: (...a) => this.ensureDefinitionHasArtifactsForActivation(...a) });
+    this.templateLifecycle = new TemplateLifecycleService(this.pool, { getByKeys: (...a) => this.getByKeys(...a), cloneProcessDefinitionChildren: (...a) => this.cloneProcessDefinitionChildren(...a), getNextProcessDefinitionVersion: (...a) => this.getNextProcessDefinitionVersion(...a), alcanceDePublicar: (...a) => this.alcanceDePublicar(...a), arrastrarLineas: (...a) => this.arrastrarLineasALaEdicionPublicada(...a), retireActiveDefinitionsInLinea: (...a) => this.retireActiveDefinitionsInLinea(...a), createTemplateArtifactVersion: (...a) => this.createTemplateArtifactVersion(...a), getNextVersionForTemplateCode: (...a) => this.getNextVersionForTemplateCode(...a), retirePriorPublishedSiblings: (...a) => this.retirePriorPublishedSiblings(...a), getCargoCodeMap: (...a) => this.getCargoCodeMap(...a), getUnitTypeNameMap: (...a) => this.getUnitTypeNameMap(...a), getProcessTargetScope: (...a) => this.getProcessTargetScope(...a), getResolvableCargoIdsByUnit: (...a) => this.getResolvableCargoIdsByUnit(...a), listResolvableCargos: (...a) => this.listResolvableCargos(...a), getWorkflowReferenceIdSets: (...a) => this.getWorkflowReferenceIdSets(...a), ensureDefinitionHasActivePeriodTypesForActivation: (...a) => this.ensureDefinitionHasActivePeriodTypesForActivation(...a), ensureDefinitionHasArtifactsForActivation: (...a) => this.ensureDefinitionHasArtifactsForActivation(...a) });
     this.processGraph = new ProcessGraphService(this.pool, { getByKeys: (...a) => this.getByKeys(...a) });
     this.processDefinitionVersion = new ProcessDefinitionVersionService(this.pool, { getByKeys: (tableName, keys) => this.getByKeys(tableName, keys) });
     this.templateArtifact = new TemplateArtifactService(this.pool, { getByKeys: (tableName, keys) => this.getByKeys(tableName, keys), arrastrarLineas: (connection) => this.arrastrarLineasALaEdicionPublicada(connection) });
@@ -304,7 +304,7 @@ export default class SqlAdminService {
     let groupByClause = "";
     let columnPrefix = "";
     const normalizedFilters = { ...filters };
-    // ediciones: estos campos viven en `catalogo_documental` (alias d). Se rutean ahí en select/búsqueda/filtro/orden.
+    // ediciones: estos campos viven en `formatos` (alias d). Se rutean ahí en select/búsqueda/filtro/orden.
     const TA_DELIV_COLS = {
       template_code: "d.code",
       display_name: "d.display_name",
@@ -315,7 +315,7 @@ export default class SqlAdminService {
     };
     // `template_seed_id` estaba en esa lista y ya no: desde el frente 23 (F3.2) quien produce el PDF
     // es `ediciones.generador_id`, columna FISICA de esta tabla. La fachada que lo traia por
-    // JOIN desde `catalogo_documental` deja de hacer falta — era justo la pista de que el dato estaba en la
+    // JOIN desde `formatos` deja de hacer falta — era justo la pista de que el dato estaba en la
     // tabla equivocada.
     // Columnas de la FACHADA que no son columnas de la TABLA: su expresion SQL, para que buscar y
     // filtrar por ellas sigan funcionando. Se rellena abajo, en el bloque de la tabla que la define.
@@ -364,7 +364,7 @@ export default class SqlAdminService {
 
     if (tableName === "processes") {
       // EL PROCESO DE UNA CONFIGURACION SALE DE SU LINEA (frente 25, P22): las columnas sin
-      // cualificar de aqui dentro eran de `process_definition_versions`, que llevaba una copia.
+      // cualificar de aqui dentro eran de `ediciones_de_proceso`, que llevaba una copia.
       joinClause = `LEFT JOIN (
         SELECT process_id, definition_version, status
         FROM (
@@ -376,7 +376,7 @@ export default class SqlAdminService {
               PARTITION BY lin.process_id
               ORDER BY pdv.effective_from DESC, pdv.id DESC
             ) AS rn
-          FROM process_definition_versions pdv
+          FROM ediciones_de_proceso pdv
           INNER JOIN lineas lin ON lin.id = pdv.linea_id
           WHERE pdv.status IN ('draft', 'active')
         ) ranked_pd
@@ -415,9 +415,9 @@ export default class SqlAdminService {
     //
     // Que sea derivado es justo lo que cambia: antes era un dato escrito que podia contradecir a la
     // linea; ahora es la linea, leida. No hay dos verdades que sincronizar.
-    if (tableName === "process_definition_versions") {
-      columnPrefix = "process_definition_versions.";
-      joinClause = "INNER JOIN lineas lin_pdv ON lin_pdv.id = process_definition_versions.linea_id";
+    if (tableName === "ediciones_de_proceso") {
+      columnPrefix = "ediciones_de_proceso.";
+      joinClause = "INNER JOIN lineas lin_pdv ON lin_pdv.id = ediciones_de_proceso.linea_id";
       const selectFields = physicalFields.map((field) => `${columnPrefix}${field}`);
       selectFields.push("lin_pdv.process_id AS process_id");
       selectFields.push("lin_pdv.nombre AS linea_nombre");
@@ -440,7 +440,7 @@ export default class SqlAdminService {
       //
       // Va por `derivedColumns` y no suelto en el SELECT para que el buscador de la pestaña siga
       // encontrando por nombre: `searchFields` lo nombra, y `qualifyField` es quien lo traduce.
-      derivedColumns.name = "nombre_configuracion(lin_pdv.nombre, process_definition_versions.definition_version)";
+      derivedColumns.name = "nombre_configuracion(lin_pdv.nombre, ediciones_de_proceso.definition_version)";
       selectFields.push(`${derivedColumns.name} AS name`);
       // ORDENABLE, y no es un extra: el selector de configuraciones del modal de borradores pide
       // `orderBy=name`. Sin esto, `safeOrderBy` no lo reconoceria y caeria a `id` EN SILENCIO.
@@ -461,7 +461,7 @@ export default class SqlAdminService {
 
     if (tableName === "ediciones") {
       columnPrefix = "ediciones.";
-      joinClause = "LEFT JOIN catalogo_documental d ON d.id = ediciones.catalogo_documental_id";
+      joinClause = "LEFT JOIN formatos d ON d.id = ediciones.formato_id";
       const selectFields = physicalFields.map((field) =>
         TA_DELIV_COLS[field] ? `${TA_DELIV_COLS[field]} AS ${field}` : `ediciones.${field}`
       );
@@ -477,7 +477,7 @@ export default class SqlAdminService {
       if (processFilter !== undefined && processFilter !== null && processFilter !== "") {
         conditions.push(`EXISTS (
           SELECT 1 FROM vinculos pdt
-            INNER JOIN process_definition_versions pdv ON pdv.id = pdt.process_definition_id
+            INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
             INNER JOIN lineas lin ON lin.id = pdv.linea_id
            WHERE pdt.edicion_id = ediciones.id AND lin.process_id = ?
         )`);
@@ -539,18 +539,18 @@ export default class SqlAdminService {
 
   async getByKeys(tableName, keys) {
     this.ensurePool();
-    // ediciones: la identidad/atributos del entregable viven en `catalogo_documental` (modelo "libro/ediciones").
+    // ediciones: la identidad/atributos del entregable viven en `formatos` (modelo "libro/ediciones").
     // Se resuelven vía JOIN y se exponen con los MISMOS nombres (template_code/display_name/scope/seed/owner_person)
     // para no romper a los ~muchos llamadores. Funciona antes y después del drop de columnas (lee de `d`).
     if (tableName === "ediciones" && keys?.id !== undefined) {
       const [rows] = await this.pool.query(
-        `SELECT ta.id, ta.storage_version, ta.lifecycle_state, ta.base_object_prefix,
-                ta.available_formats, ta.generador_id, ta.content_hash,
-                ta.parent_version_id, ta.catalogo_documental_id, ta.created_at,
+        `SELECT ta.id, ta.version, ta.lifecycle_state, ta.base_object_prefix,
+                ta.archivos, ta.generador_id, ta.content_hash,
+                ta.parent_version_id, ta.formato_id, ta.created_at,
                 d.code AS template_code, d.display_name, d.description, d.template_scope,
                 d.owner_person_id, d.owner_process_id
            FROM ediciones ta
-           LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+           LEFT JOIN formatos d ON d.id = ta.formato_id
           WHERE ta.id = ? LIMIT 1`,
         [Number(keys.id)]
       );
@@ -588,7 +588,7 @@ export default class SqlAdminService {
   retireTemplateArtifact(...args) { return this.templateArtifact.retireTemplateArtifact(...args); }
   asignarGenerador(...args) { return this.templateArtifact.asignarGenerador(...args); }
   createTemplateArtifactVersion(...args) { return this.templateArtifact.createTemplateArtifactVersion(...args); }
-  getNextStorageVersionForTemplateCode(...args) { return this.templateArtifact.getNextStorageVersionForTemplateCode(...args); }
+  getNextVersionForTemplateCode(...args) { return this.templateArtifact.getNextVersionForTemplateCode(...args); }
 
   async getTaskItem(taskItemId, connection = this.pool) {
     this.ensurePool();
@@ -712,7 +712,7 @@ export default class SqlAdminService {
          ) AS draft_names
        FROM vinculos pdt
        INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
-       LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
+       LEFT JOIN formatos d ON d.id = ta.formato_id
        WHERE pdt.process_definition_id = ?`,
       [normalizedDefinitionId]
     );
@@ -1003,7 +1003,7 @@ export default class SqlAdminService {
   // --- Delegadores a TemplateLifecycleService (Extract Class, cut #8) ----------------------------
   // El ciclo de vida de plantillas/entregables vive en SqlAdminService.templateLifecycle.js.
   // Delegadores con la misma firma: ni el controller ni el hook de activacion de
-  // process_definition_versions (que llama publishDraftTemplatesForDefinition via ctx.service) se tocan.
+  // ediciones_de_proceso (que llama publishDraftTemplatesForDefinition via ctx.service) se tocan.
   createTemplateArtifactDraft(...args) { return this.templateLifecycle.createTemplateArtifactDraft(...args); }
   finishTemplateUpdate(...args) { return this.templateLifecycle.finishTemplateUpdate(...args); }
   forkDeliverableForConfig(...args) { return this.templateLifecycle.forkDeliverableForConfig(...args); }

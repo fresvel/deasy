@@ -28,12 +28,12 @@
          El fondo tintado también se fue: el entregable ya se distingue por su pestaña y su franja. -->
     <p class="m-0 mt-1 flex items-center gap-3">
       <span
-        v-if="data.storage_version"
+        v-if="data.version"
         class="graph-node__dato shrink-0"
         :class="[`graph-node__dato--${tonoEstado}`, tonoEstado === 'success' ? '' : 'graph-node__dato--destaca']"
-        :title="`Versión vinculada: ${data.storage_version} (${stateLabel})${Number(data.version_count) > 1 ? ` · ${data.version_count} versiones` : ''}`"
+        :title="`Versión vinculada: ${data.version} (${stateLabel})${Number(data.version_count) > 1 ? ` · ${data.version_count} versiones` : ''}`"
       >
-        v{{ data.storage_version }}<span v-if="tonoEstado !== 'success'"> · {{ stateLabel }}</span>
+        v{{ data.version }}<span v-if="tonoEstado !== 'success'"> · {{ stateLabel }}</span>
         <span v-if="Number(data.version_count) > 1" class="opacity-70">· {{ data.version_count }}</span>
       </span>
       <IconAlertTriangle

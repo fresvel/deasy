@@ -161,7 +161,7 @@ export function useProcessDefinitionManager({
   };
 
   const openDefinitionTriggersFromEditor = async () => {
-    if (props.table?.table !== "process_definition_versions" || editorMode.value !== "edit" || !selectedRow.value?.id) {
+    if (props.table?.table !== "ediciones_de_proceso" || editorMode.value !== "edit" || !selectedRow.value?.id) {
       return;
     }
     clearModalOrigins();
@@ -408,7 +408,7 @@ export function useProcessDefinitionManager({
   };
 
   const openDefinitionArtifactsFromEditor = async () => {
-    if (props.table?.table !== "process_definition_versions" || editorMode.value !== "edit" || !selectedRow.value?.id) {
+    if (props.table?.table !== "ediciones_de_proceso" || editorMode.value !== "edit" || !selectedRow.value?.id) {
       return;
     }
     clearModalOrigins();

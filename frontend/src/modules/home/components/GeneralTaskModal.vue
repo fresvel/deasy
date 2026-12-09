@@ -272,7 +272,7 @@ const props = defineProps({
   generalTaskModalTitle: { type: String, default: '' },
   generalTaskError: { type: String, default: '' },
   generalTaskSubmitting: { type: Boolean, default: false },
-  // Las plantillas propias que el encargo ofrece reutilizar: [{ edicion_id, nombre, formatos, creada_en }]
+  // Las plantillas propias que el encargo ofrece reutilizar: [{ edicion_id, nombre, archivos, creada_en }]
   misPlantillas: { type: Array, default: () => [] },
   // Las de recorrido libre del proceso de la tarea de la que cuelga: [{ vinculo_id, nombre }]
   plantillasDelProceso: { type: Array, default: () => [] },

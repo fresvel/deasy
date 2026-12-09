@@ -106,7 +106,7 @@ Un entregable no lleva escritos su línea ni su proceso: llega a ellos por cuatr
 obligatorias.
 
 ```
-task_items.task_id  →  tasks.process_definition_id  →  process_definition_versions.linea_id
+task_items.task_id  →  tasks.process_definition_id  →  ediciones_de_proceso.linea_id
                     →  lineas.process_id
 ```
 
@@ -125,7 +125,7 @@ escriben esas claves al crear—, pero nada lo impedía.
 Tres cosas que conviene saber:
 
 - **No se copió la línea al entregable.** Sería el mismo dato dicho dos veces, y el modelo ya retiró
-  una copia así (`process_definition_versions.process_id`, que duplicaba `lineas.process_id`). La
+  una copia así (`ediciones_de_proceso.process_id`, que duplicaba `lineas.process_id`). La
   línea se sigue leyendo por la cadena; lo que cambió es que la cadena ya no se mueve.
 - **Reescribir el mismo valor sí pasa.** El editor genérico manda la fila entera al guardar, y
   rechazarle un eslabón que no ha tocado bloquearía cualquier otra edición.
@@ -220,7 +220,7 @@ Sobre la vía directa la base impone dos cosas más, con el disparador
 - la edición referida es de una plantilla **personal**. Una institucional se usa por su vínculo,
   que es donde viven su emisión, su recorrido y la regla de que un formato no cruza de proceso;
 - el **proceso de la tarea coincide con el de la plantilla**
-  (`catalogo_documental.owner_process_id`). Un encargo libre cuelga del «Proceso por defecto», y
+  (`formatos.owner_process_id`). Un encargo libre cuelga del «Proceso por defecto», y
   entonces la plantilla tiene que ser de ese proceso.
 
 Y por el otro lado, `trg_plantilla_personal_en_uso`: una plantilla personal que ya tiene
@@ -244,7 +244,7 @@ caminos excluyentes:
 
 Lo que nace al subir el archivo:
 
-- una fila de `catalogo_documental` con `template_scope = 'ad_hoc'`, **quien encarga** como
+- una fila de `formatos` con `template_scope = 'ad_hoc'`, **quien encarga** como
   `owner_person_id` y el **proceso del encargo** como `owner_process_id`. Su nombre es el del
   archivo sin la extensión, que es por lo que se la reconoce al reutilizarla; su `code` lo genera
   el servidor (`personal_<persona>_<nombre>_<sufijo>`), con un sufijo al azar que lo hace único;
@@ -329,7 +329,7 @@ aparte, debajo de las vigentes.
 | Acción | Qué cambia | Qué no cambia |
 |---|---|---|
 | **Descargar** | Nada: baja el archivo tal como se subió, con el nombre de hoy | — |
-| **Renombrar** | `catalogo_documental.display_name`: el nombre con el que se elige al encargar y el que enseñan los entregables que la usan | El `code` y la dirección del archivo en el almacén |
+| **Renombrar** | `formatos.display_name`: el nombre con el que se elige al encargar y el que enseñan los entregables que la usan | El `code` y la dirección del archivo en el almacén |
 | **Retirar**, si algún entregable la usa | `ediciones.lifecycle_state` pasa de `published` a `retired` | Ninguna fila se borra, ni el archivo del almacén |
 | **Retirar**, si ninguno la usa | se **borra**: la receta, la edición, su formato y, después, su carpeta del almacén | — (no se recupera) |
 | **Restaurar** | una retirada vuelve a `published` | — |
@@ -360,7 +360,7 @@ caracteres, que es lo que mide la columna. Una retirada se puede seguir descarga
 
 | Petición | Qué hace |
 |---|---|
-| `GET /users/:id/plantillas-personales/todas` | Todas las propias, vigentes y retiradas: edición, nombre, formatos, fecha, `estado` (`vigente` o `retirada`), proceso y número de entregables que la usan |
+| `GET /users/:id/plantillas-personales/todas` | Todas las propias, vigentes y retiradas: edición, nombre, `archivos` (los tipos de fichero), fecha, `estado` (`vigente` o `retirada`), proceso y número de entregables que la usan |
 | `GET /users/:id/plantillas-personales/:edicionId/archivo` | El archivo de la plantilla |
 | `PATCH /users/:id/plantillas-personales/:edicionId` con `nombre` | Renombra |
 | `POST /users/:id/plantillas-personales/:edicionId/retirar` | Sin uso, la borra y responde `{ borrada: true }`; con uso, la retira y responde `{ borrada: false, plantilla }`. 409 si ya estaba retirada |

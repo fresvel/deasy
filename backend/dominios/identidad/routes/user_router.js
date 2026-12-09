@@ -281,7 +281,7 @@ router.post(
   restaurarPlantillaPersonal
 );
 router.get(
-  '/:id/addable-catalogo_documental',
+  '/:id/addable-formatos',
   authMiddleware,
   loadAccessContext,
   requireRouteUserAccess({ resource: "mis_tareas", action: "crear" }),

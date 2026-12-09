@@ -140,7 +140,7 @@ Así que la vigencia vive donde hay un acto que la respalde:
 | | Qué lleva |
 |---|---|
 | **La obligación** ([`lineas`](/modelo/proceso/)) | vigencia (`effective_from` / `effective_to`) y **ningún interruptor**: una obligación no se apaga, se **deroga**, con fecha y casi siempre a futuro |
-| **La norma** (`process_definition_versions`) | **estado** (¿aprobada?) **y** vigencia: aprobar y entrar en vigor son dos actos distintos |
+| **La norma** (`ediciones_de_proceso`) | **estado** (¿aprobada?) **y** vigencia: aprobar y entrar en vigor son dos actos distintos |
 | **El reparto** | no es un nivel: viaja **dentro de la obligación**, que es quien tiene vigencia |
 
 Dos disparadores sostienen la jerarquía: la ventana de una norma **cabe dentro** de la de su
@@ -185,7 +185,7 @@ persona las instancie.
 erDiagram
   %% parcial: de `lineas` salen solo las columnas del REPARTO, que es lo que cuenta esta pagina.
   %% La tabla entera esta en /modelo/mapa-con-campos/
-  lineas ||--o{ process_definition_versions : "la obligacion y sus normas"
+  lineas ||--o{ ediciones_de_proceso : "la obligacion y sus normas"
   cargos ||--o{ lineas : "a quien"
   units ||--o{ lineas : "donde (unidad exacta)"
   unit_types ||--o{ lineas : "donde (por tipo)"

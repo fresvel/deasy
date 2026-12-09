@@ -3,7 +3,7 @@
  *
  * Había dos. Abierto desde el mapa, el organigrama o el editor de un proceso, el asistente mandaba
  * `{ status: "active" }` y, si el servidor lo rechazaba, lo decía en su propio aviso. Abierto desde
- * la tabla de configuraciones (`/admin/gestiones/procesos/process_definition_versions`) tomaba otro:
+ * la tabla de configuraciones (`/admin/gestiones/procesos/ediciones_de_proceso`) tomaba otro:
  * el guardado del editor de registros (`submitForm`). Ese camino escribe el rechazo en el aviso del
  * modal «Editar registro», que ahí no está abierto, y al volver el asistente se cerraba sin mirar
  * si había activado. Medido el 2026-12-08: 400 del servidor, la versión en borrador y ni un mensaje
@@ -34,7 +34,7 @@ export function useActivarDesdeElAsistente({
     errorDelAsistente.value = "";
     try {
       const response = await adminSqlService.update(
-        "process_definition_versions",
+        "ediciones_de_proceso",
         { id: Number(fila.id) },
         { status: "active" }
       );

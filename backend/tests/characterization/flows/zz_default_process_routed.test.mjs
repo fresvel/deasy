@@ -362,9 +362,9 @@ after(async () => {
 
 test("el Proceso por defecto ofrece su vínculo ROUTED como entregable agregable", async () => {
   const token = await tokenFor("usuario");
-  const res = await get(`/users/${USUARIO}/addable-catalogo_documental?definition_id=${DEFINITION_ID}`, { token });
-  assert.equal(res.status, 200, `addable-catalogo_documental debe responder 200: ${JSON.stringify(res.body)}`);
-  const routed = (res.body?.catalogo_documental ?? []).filter((row) => row.emision === "multiple" && row.recorrido === "libre");
+  const res = await get(`/users/${USUARIO}/addable-formatos?definition_id=${DEFINITION_ID}`, { token });
+  assert.equal(res.status, 200, `addable-formatos debe responder 200: ${JSON.stringify(res.body)}`);
+  const routed = (res.body?.formatos ?? []).filter((row) => row.emision === "multiple" && row.recorrido === "libre");
   assert.equal(routed.length, 1, "el Proceso por defecto tiene exactamente un vínculo de emisión múltiple y recorrido libre");
   estado.linkId = Number(routed[0].id);
   estado.artifactId = Number(routed[0].edicion_id);

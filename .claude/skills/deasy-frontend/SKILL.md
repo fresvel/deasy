@@ -267,7 +267,7 @@ Ejemplo:
 > `admin@domain.com` / `Demo1234!`
 >
 > 1. **La columna ESTADO de la tabla** —
->    `https://localhost:8543/admin/gestiones/procesos/process_definition_versions`
+>    `https://localhost:8543/admin/gestiones/procesos/ediciones_de_proceso`
 > 2. **El asistente, paso actual** — en esa misma página, botón **«Configurar proceso»** (arriba a
 >    la derecha). Es un modal: aquí el clic sí es imprescindible.
 > 3. **El asistente, paso completado** — en la fila con estado **Borrador**, el botón **«Editar»**

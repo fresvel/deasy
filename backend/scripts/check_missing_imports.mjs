@@ -10,7 +10,7 @@
 //   - Los tests solo lo ven si cubren esa ruta concreta.
 //
 // Resultado real: cuatro `ReferenceError` en producción vivieron semanas sin que nadie lo notara
-// (createUnitWithParent, getCargoCodeMap, getNextStorageVersionForTemplateCode,
+// (createUnitWithParent, getCargoCodeMap, getNextVersionForTemplateCode,
 // loadTemplateArtifactMetaDocument), introducidos por los cuts #2, #3 y #6.
 //
 // QUÉ COMPRUEBA. Construye el vocabulario de todo lo que EXPORTA cada módulo del backend y busca

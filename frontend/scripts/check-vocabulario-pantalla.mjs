@@ -34,7 +34,7 @@ const EXCEPCIONES = path.join(AQUI, "vocabulario-pantalla-excepciones.json");
 const MUERTAS = [
   { rx: /\bflujos?\b/i, decir: "recorrido", porque: "los dos flujos se unificaron en un recorrido (frente 24, fase 4)" },
   { rx: /\bsolicitud(es)?\b/i, decir: "turno", porque: "`fill_requests` y `signature_requests` son `turnos`" },
-  { rx: /\bartifacts?\b/i, decir: "plantilla o edicion", porque: "`template_artifacts` se partio en `catalogo_documental` + `ediciones`" },
+  { rx: /\bartifacts?\b/i, decir: "plantilla o edicion", porque: "`template_artifacts` se partio en `formatos` + `ediciones`" },
   { rx: /\btemplates?\b/i, decir: "edicion", porque: "`template_artifacts` es `ediciones` desde la fase 1 del frente 24" },
   { rx: /\bdeliverables?\b/i, decir: "entregable", porque: "nunca fue castellano" },
 ];

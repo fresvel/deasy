@@ -24,7 +24,7 @@ const conexionFalsa = (respuesta = [[]]) => {
 };
 
 test("findDeliverableTemplateForUser devuelve el artefacto y sus formatos", async () => {
-  const c = conexionFalsa([[{ task_item_id: 9, generador_id: 2, template_artifact_name: "Acta", available_formats: "{}" }]]);
+  const c = conexionFalsa([[{ task_item_id: 9, generador_id: 2, template_artifact_name: "Acta", archivos: "{}" }]]);
   const fila = await findDeliverableTemplateForUser(c, { taskItemId: 9, definitionId: 4, personId: 7 });
   assert.equal(fila.template_artifact_name, "Acta");
   assert.equal(fila.generador_id, 2);
@@ -82,7 +82,7 @@ test("findDeliverableTemplateForUser pasa los parámetros en el orden exacto", a
 test("getTaskItemsForTaskIds marca cada entregable con su bandeja, su lado y si espera por la persona", async () => {
   const fila = (over) => ({
     id: 1, task_id: 5, origin_kind: "user_added", recorrido: "libre", created_by_person_id: 24,
-    available_formats: null, process_id: 1, proceso_permanente: true, espera_por_mi: 1, ...over,
+    archivos: null, process_id: 1, proceso_permanente: true, espera_por_mi: 1, ...over,
   });
   const c = conexionFalsa([[
     fila({ id: 1 }),

@@ -1,7 +1,7 @@
 // QUÉ PROCESOS LE TOCAN A UNA UNIDAD, y a cuáles se la puede enganchar.
 //
 // ⚠️ `datos/consulta/` porque CRUZA a `procesos` (`process_target_rules`,
-// `process_definition_versions`, `processes`, `lineas` y `cargos` (antes la series`) y a `identidad`
+// `ediciones_de_proceso`, `processes`, `lineas` y `cargos` (antes la series`) y a `identidad`
 // (`cargos`). De `organizacion` sólo nombra `unit_positions`.
 //
 // ⚠️ Y cruza HACIA ARRIBA: `units` es nivel 2 y `process_target_rules` es nivel 4. Eso es legal y no
@@ -53,7 +53,7 @@ export const listarProcesosQueAlcanzanLaUnidad = async (ejecutor, unitId, unitTy
               WHEN lin.unit_scope_type = 'all_units' THEN 'global'
               ELSE 'other'
             END AS origin
-     FROM process_definition_versions pdv
+     FROM ediciones_de_proceso pdv
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      LEFT JOIN cargos c ON c.id = lin.cargo_id
@@ -84,7 +84,7 @@ export const listarProcesosEnganchables = async (ejecutor) => {
             lin.unit_scope_type,
             lin.cargo_id AS linea_cargo_id,
             c.name AS linea_cargo_name
-       FROM process_definition_versions pdv
+       FROM ediciones_de_proceso pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
        LEFT JOIN cargos c ON c.id = lin.cargo_id

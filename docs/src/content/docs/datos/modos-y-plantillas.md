@@ -36,35 +36,35 @@ El criterio que los mató, y que conviene tener presente al añadir cualquier co
 ## Plantillas: el modelo “libro y ediciones”
 
 ```mermaid
-%% diagrama 09 — plantillas: el generador, el libro (catalogo_documental) y sus ediciones
+%% diagrama 09 — plantillas: el generador, el libro (formatos) y sus ediciones
 flowchart TD
     GEN["generadores_de_documento<br/>(quien produce el PDF: un servicio,<br/>destino; nace vacío)"]
-    DEL["catalogo_documental — EL LIBRO<br/>code UNIQUE, display_name, description,<br/>template_scope (official / ad_hoc),<br/>owner_person_id y owner_process_id (solo si es personal)"]
-    ART["ediciones — LA EDICION<br/>storage_version, lifecycle_state, base_object_prefix,<br/>available_formats, generador_id, content_hash,<br/>parent_version_id (autorreferencial = linaje)"]
+    DEL["formatos — EL LIBRO<br/>code UNIQUE, display_name, description,<br/>template_scope (official / ad_hoc),<br/>owner_person_id y owner_process_id (solo si es personal)"]
+    ART["ediciones — LA EDICION<br/>version, lifecycle_state, base_object_prefix,<br/>archivos, generador_id, content_hash,<br/>parent_version_id (autorreferencial = linaje)"]
 
     DEL -->|"1:N"| ART
     GEN --> ART
 ```
 
-Con UNIQUE sobre `(catalogo_documental_id, storage_version)`. El esquema lleva comentarios explícitos: la identidad, el scope y la persona propietaria viven en `catalogo_documental`; `ediciones` guarda el estado, el almacenamiento y **quién produce el PDF** de cada versión.
+Con UNIQUE sobre `(formato_id, version)`. El esquema lleva comentarios explícitos: la identidad, el scope y la persona propietaria viven en `formatos`; `ediciones` guarda el estado, el almacenamiento y **quién produce el PDF** de cada versión.
 
-**El proceso de una plantilla institucional no vive en ninguna de las dos** desde el 2026-10-04: a qué línea sirve una edición lo dice su **vínculo** en `vinculos`. La plantilla personal es la excepción: no puede tener vínculo, así que lleva su proceso en `owner_process_id` junto a su dueño, y un `CHECK` impone que las dos columnas estén llenas en una personal y vacías en una institucional (2026-12-04). `catalogo_documental` tuvo dos columnas con ese dato copiado —`owner_process_id` y `owner_variation_key`— y se retiraron junto con el guardia que las comparaba con el vínculo, que era su único lector. Lo que la base impone hoy es que el formato **no cruce de proceso** —`trg_vinculo_formato_un_proceso`, que no se puede saltar ni el clon, ni los scripts, ni un `INSERT` a mano—. La regla llegó a decir «a una sola línea» y se retiró el 2026-10-12 porque rompía la simetría de las dos identidades; está contado en [el vínculo](/modelo/vinculo/).
+**El proceso de una plantilla institucional no vive en ninguna de las dos** desde el 2026-10-04: a qué línea sirve una edición lo dice su **vínculo** en `vinculos`. La plantilla personal es la excepción: no puede tener vínculo, así que lleva su proceso en `owner_process_id` junto a su dueño, y un `CHECK` impone que las dos columnas estén llenas en una personal y vacías en una institucional (2026-12-04). `formatos` tuvo dos columnas con ese dato copiado —`owner_process_id` y `owner_variation_key`— y se retiraron junto con el guardia que las comparaba con el vínculo, que era su único lector. Lo que la base impone hoy es que el formato **no cruce de proceso** —`trg_vinculo_formato_un_proceso`, que no se puede saltar ni el clon, ni los scripts, ni un `INSERT` a mano—. La regla llegó a decir «a una sola línea» y se retiró el 2026-10-12 porque rompía la simetría de las dos identidades; está contado en [el vínculo](/modelo/vinculo/).
 
 :::note[El catálogo de generadores nace vacío]
 
-La tabla del diagrama se llamaba `template_seeds` y colgaba de `catalogo_documental`. Significaba «el esqueleto LaTeX que se copia», y era **el** mecanismo: no había camino para definir un documento sin escribir `.tex.j2`. El frente 23 le cambió el significado —pasa a ser **el servicio que produce este documento**— y movió el puntero a la edición, que es quien lo declara. Desde el 2026-12-03 el arranque no registra ningún generador ni sube ningún paquete: la tabla nace vacía, **una plantilla nace sin generador** y el administrador lo asigna cuando existe un servicio que produce el documento.
+La tabla del diagrama se llamaba `template_seeds` y colgaba de `formatos`. Significaba «el esqueleto LaTeX que se copia», y era **el** mecanismo: no había camino para definir un documento sin escribir `.tex.j2`. El frente 23 le cambió el significado —pasa a ser **el servicio que produce este documento**— y movió el puntero a la edición, que es quien lo declara. Desde el 2026-12-03 el arranque no registra ningún generador ni sube ningún paquete: la tabla nace vacía, **una plantilla nace sin generador** y el administrador lo asigna cuando existe un servicio que produce el documento.
 
 :::
 
 :::caution[La palabra “entregable” significa dos cosas]
 
-En `sqlTables.js` la tabla `task_items` se etiqueta “Entregables” (la *instancia* a producir). En el esquema, `catalogo_documental` es “el libro”: la *identidad de la plantilla*. Es una fuente real de confusión al leer el código; siempre hay que mirar el contexto.
+En `sqlTables.js` la tabla `task_items` se etiqueta “Entregables” (la *instancia* a producir). En el esquema, `formatos` es “el libro”: la *identidad de la plantilla*. Es una fuente real de confusión al leer el código; siempre hay que mirar el contexto.
 
 :::
 
 ### El contenido: archivos en el almacén
 
-El cuerpo de una plantilla son los archivos de su edición, guardados en el almacén y no en la base de datos. `ediciones.available_formats` dice cuáles hay. Una edición puede no tener ninguno: la plantilla del «Proceso por defecto», «Documento libre», nace publicada sin generador, sin archivos y sin objetos en el almacén. Una edición así se puede leer —su lista de campos sale vacía sin consultar el almacén— y versionar, porque no hay objetos que clonar.
+El cuerpo de una plantilla son los archivos de su edición, guardados en el almacén y no en la base de datos. `ediciones.archivos` dice cuáles hay. Una edición puede no tener ninguno: la plantilla del «Proceso por defecto», «Documento libre», nace publicada sin generador, sin archivos y sin objetos en el almacén. Una edición así se puede leer —su lista de campos sale vacía sin consultar el almacén— y versionar, porque no hay objetos que clonar.
 
 **No hay `meta.yaml`**: el flujo se autora en la base, no en un YAML, desde el §0.8.
 
@@ -82,4 +82,4 @@ El paquete «informe-general» (plantillas `.tex.j2`, `schema.json`, `defaults.y
 
 ### Ciclo de vida y versionado
 
-`ediciones.lifecycle_state` admite `draft`, `published` y `retired`, y **por defecto `draft`**: una edición nace sin publicar y hay que publicarla explícitamente. El versionado es **por linaje**: una fila nueva con `storage_version` nuevo y `parent_version_id` apuntando a la anterior. `templateLifecycle.js` retira la versión publicada previa del mismo código al publicar, y exige que los pasos de la edición digan lo mismo que el recorrido de sus vínculos: con recorrido `fijo`, al menos un paso de entrega; con recorrido `libre`, ninguno, ni de entrega ni de firma (la regla es una, `reglaDelRecorrido.js`, y está contada en [El vínculo](/modelo/vinculo/#la-regla-del-recorrido-los-pasos-de-la-plantilla-dicen-lo-mismo-que-el-vínculo)). **Y desde el 2026-10-11 esa retirada ya no es sólo una cortesía del código**: `uq_ediciones_una_publicada` —un único sobre la columna generada `publicada_flag`, que vale `1` sólo si está publicada y `NULL` si no— hace que la base **rechace** una segunda publicada del mismo entregable. La versión lleva además un `CHECK` de semver de tres segmentos.
+`ediciones.lifecycle_state` admite `draft`, `published` y `retired`, y **por defecto `draft`**: una edición nace sin publicar y hay que publicarla explícitamente. El versionado es **por linaje**: una fila nueva con `version` nuevo y `parent_version_id` apuntando a la anterior. `templateLifecycle.js` retira la versión publicada previa del mismo código al publicar, y exige que los pasos de la edición digan lo mismo que el recorrido de sus vínculos: con recorrido `fijo`, al menos un paso de entrega; con recorrido `libre`, ninguno, ni de entrega ni de firma (la regla es una, `reglaDelRecorrido.js`, y está contada en [El vínculo](/modelo/vinculo/#la-regla-del-recorrido-los-pasos-de-la-plantilla-dicen-lo-mismo-que-el-vínculo)). **Y desde el 2026-10-11 esa retirada ya no es sólo una cortesía del código**: `uq_ediciones_una_publicada` —un único sobre la columna generada `publicada_flag`, que vale `1` sólo si está publicada y `NULL` si no— hace que la base **rechace** una segunda publicada del mismo entregable. La versión lleva además un `CHECK` de semver de tres segmentos.

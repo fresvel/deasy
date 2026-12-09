@@ -166,7 +166,7 @@ export function useProcessDefinitionActivationFlow({
   };
 
   const confirmProcessDefinitionActivation = async () => {
-    if (props.table?.table === "process_definition_versions" && selectedRow.value) {
+    if (props.table?.table === "ediciones_de_proceso" && selectedRow.value) {
       if (!processDefinitionActivationFromEditor.value) {
         editorMode.value = "edit";
         buildFormFromRow(selectedRow.value);

@@ -16,7 +16,7 @@ BEGIN;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname='plantillas' AND tablename='deliverables') THEN
-    ALTER TABLE plantillas.deliverables RENAME TO catalogo_documental;
+    ALTER TABLE plantillas.deliverables RENAME TO formatos;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname='plantillas' AND tablename='template_artifacts') THEN
     ALTER TABLE plantillas.template_artifacts RENAME TO ediciones;
@@ -43,7 +43,7 @@ BEGIN
       CASE r.column_name
         WHEN 'template_artifact_id'            THEN 'edicion_id'
         WHEN 'process_definition_template_id'  THEN 'vinculo_id'
-        WHEN 'deliverable_id'                  THEN 'catalogo_documental_id'
+        WHEN 'deliverable_id'                  THEN 'formato_id'
       END);
   END LOOP;
 END $$;
@@ -65,7 +65,7 @@ BEGIN
       replace(replace(replace(r.nombre,
         'process_definition_templates','vinculos'),
         'template_artifacts','ediciones'),
-        'deliverables','catalogo_documental'));
+        'deliverables','formatos'));
   END LOOP;
 
   FOR r IN
@@ -80,7 +80,7 @@ BEGIN
       replace(replace(replace(r.nombre,
         'process_definition_templates','vinculos'),
         'template_artifacts','ediciones'),
-        'deliverables','catalogo_documental'));
+        'deliverables','formatos'));
   END LOOP;
 END $$;
 

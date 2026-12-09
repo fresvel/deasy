@@ -76,7 +76,7 @@ const configuracionDe = async (pool, { proceso, unitId }) => {
   const fila = await una(
     pool,
     `SELECT pdv.id AS definition_id, vin.id AS vinculo_id
-       FROM process_definition_versions pdv
+       FROM ediciones_de_proceso pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
        LEFT JOIN vinculos vin ON vin.process_definition_id = pdv.id

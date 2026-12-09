@@ -320,7 +320,7 @@ export const launchProcessDefinitionInTerm = async (definitionId, termId, {
 
     const [defRows] = await connection.query(
       `SELECT pdv.id, pdv.status
-       FROM process_definition_versions pdv
+       FROM ediciones_de_proceso pdv
        WHERE pdv.id = ?
        LIMIT 1`,
       [definitionId]
@@ -378,7 +378,7 @@ export const getTermLaunchStatus = async (termId) => {
       // (F25.P9.T9).
       `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.definition_version) AS name,
               proceso_rige(lin.process_id) AS proceso_rige
-       FROM process_definition_versions pdv
+       FROM ediciones_de_proceso pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN process_definition_period_types pdp
          ON pdp.process_definition_id = pdv.id
@@ -436,7 +436,7 @@ export const getDefinitionLaunchInfo = async (definitionId) => {
       // lanzar avisan de lo mismo y el del cohete no lo recibia (F36.P6.T7).
       `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.definition_version) AS name, pdv.status,
               proceso_rige(lin.process_id) AS proceso_rige
-         FROM process_definition_versions pdv
+         FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
       [definitionId]

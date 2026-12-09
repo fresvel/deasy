@@ -45,17 +45,17 @@ const ESCENARIO = `
   INSERT INTO processes (id, name, slug) VALUES
     (9601, 'Emisión única · permanente', 'zz-char-emision-permanente'),
     (9602, 'Emisión única · sin tipo de periodo', 'zz-char-emision-sin-tipo');
-  INSERT INTO catalogo_documental (id, code, display_name) VALUES
+  INSERT INTO formatos (id, code, display_name) VALUES
     (9621, 'zz-char-emision-informe', 'Informe de prueba'),
     (9622, 'zz-char-emision-acta', 'Acta de prueba');
-  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats) VALUES
+  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
     (9631, 9621, '1.0.0', 'published', 'pruebas/emision-informe/1.0.0/', '{}'),
     (9632, 9622, '1.0.0', 'published', 'pruebas/emision-acta/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from) VALUES
     (9601, 9601, 'Emisión única · permanente', 'colegiado', DATE '2020-01-01'),
     (9602, 9602, 'Emisión única · sin tipo A', 'colegiado', DATE '2020-01-01'),
     (9603, 9602, 'Emisión única · sin tipo B', 'jerarquica', DATE '2020-01-01');
-  INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
     (9611, 9601, '1.0.0', 'draft', DATE '2020-01-01'),
     (9612, 9602, '1.0.0', 'draft', DATE '2020-01-01'),
     (9613, 9603, '1.0.0', 'draft', DATE '2020-01-01');
@@ -67,10 +67,10 @@ const ESCENARIO = `
 `;
 // Los vínculos y los tipos de periodo de las versiones se van en cascada con ellas.
 const LIMPIEZA = `
-  DELETE FROM process_definition_versions WHERE linea_id IN (9601, 9602, 9603);
+  DELETE FROM ediciones_de_proceso WHERE linea_id IN (9601, 9602, 9603);
   DELETE FROM lineas WHERE id IN (9601, 9602, 9603);
-  DELETE FROM ediciones WHERE catalogo_documental_id IN (9621, 9622);
-  DELETE FROM catalogo_documental WHERE id IN (9621, 9622);
+  DELETE FROM ediciones WHERE formato_id IN (9621, 9622);
+  DELETE FROM formatos WHERE id IN (9621, 9622);
   DELETE FROM processes WHERE id IN (9601, 9602);
 `;
 const limpiar = async () => {
@@ -105,7 +105,7 @@ const tiposDe = async (procesoId) =>
   (await query(
     `SELECT tt.code
        FROM lineas l
-       INNER JOIN process_definition_versions v ON v.linea_id = l.id
+       INNER JOIN ediciones_de_proceso v ON v.linea_id = l.id
        INNER JOIN process_definition_period_types p ON p.process_definition_id = v.id
        INNER JOIN term_types tt ON tt.id = p.term_type_id
       WHERE l.process_id = $1
@@ -172,7 +172,7 @@ test("guardar una plantilla nueva de emisión única en un proceso permanente ->
   matchSnapshot(SUITE, "plantilla_nueva_de_emision_unica_en_permanente", { status: res.status, body: normalize(res.body) });
   assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
   assert.match(String(res.body?.message || ""), FRASE_DEL_VINCULO);
-  const restos = await query("SELECT id FROM catalogo_documental WHERE code = $1", [PLANTILLA.code]);
+  const restos = await query("SELECT id FROM formatos WHERE code = $1", [PLANTILLA.code]);
   assert.equal(restos.length, 0, "la plantilla rechazada no debe quedar a medias");
 });
 

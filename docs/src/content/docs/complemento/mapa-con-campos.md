@@ -663,7 +663,7 @@ erDiagram
 
 ### Cómo se habla
 
-**6 tablas** · 52 columnas · 17 claves ajenas propias. Apunta a `persons`, `process_definition_versions`, `processes`, `units`, que salen como caja vacía.
+**6 tablas** · 52 columnas · 17 claves ajenas propias. Apunta a `ediciones_de_proceso`, `persons`, `processes`, `units`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -735,8 +735,8 @@ erDiagram
   chat_messages ||--o{ chat_message_attachments : "message_id"
   persons ||--o{ chat_conversations : "created_by"
   processes |o--o{ chat_conversations : "process_id"
-  process_definition_versions |o--o{ chat_conversations : "scope_current_definition_id"
-  process_definition_versions |o--o{ chat_conversations : "scope_origin_definition_id"
+  ediciones_de_proceso |o--o{ chat_conversations : "scope_current_definition_id"
+  ediciones_de_proceso |o--o{ chat_conversations : "scope_origin_definition_id"
   processes |o--o{ chat_conversations : "scope_process_id"
   units |o--o{ chat_conversations : "scope_unit_id"
   chat_conversations ||--o{ chat_messages : "conversation_id"

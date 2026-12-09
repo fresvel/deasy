@@ -102,7 +102,7 @@ test("POST /admin/sql/ediciones/guided-update -> crea borrador de plantilla Y de
   assert.equal(res.status, 200, `guided-update debe responder 200: ${JSON.stringify(res.body)}`);
 
   // Lo esencial del graft: sube la versión de AMBOS y deja los dos en borrador.
-  assert.equal(res.body?.template_storage_version, "1.1.0", "la plantilla debe subir a 1.1.0");
+  assert.equal(res.body?.template_version, "1.1.0", "la plantilla debe subir a 1.1.0");
   assert.equal(res.body?.config_definition_version, "1.1.0", "la configuración debe subir a 1.1.0");
   guided.templateDraftId = res.body?.template_draft_id;
   guided.configDraftId = res.body?.config_draft_id;
@@ -178,7 +178,7 @@ test("defecto 1.12: la configuración se activa con el segundo entregable aún e
 
   const artifacts = await get("/admin/sql/ediciones", { token });
   const colado = (artifacts.body || []).find((row) => Number(row.id) === Number(guided.coladoId));
-  const definitions = await get("/admin/sql/process_definition_versions", { token });
+  const definitions = await get("/admin/sql/ediciones_de_proceso", { token });
   const config = (definitions.body || []).find((row) => Number(row.id) === Number(guided.configDraftId));
 
   matchSnapshot(SUITE, "defecto_borrador_colado_en_activacion", {
@@ -189,7 +189,7 @@ test("defecto 1.12: la configuración se activa con el segundo entregable aún e
 
 test("tras publicar, la configuración anterior queda retirada y la nueva activa", async () => {
   const token = await tokenFor("admin");
-  const res = await get("/admin/sql/process_definition_versions", { token });
+  const res = await get("/admin/sql/ediciones_de_proceso", { token });
   // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
   // coger el primero de la lista.
   const byStatus = (res.body || []).filter((row) => Number(row.process_id) === Number(FIXTURE.processId)).reduce((acc, row) => {

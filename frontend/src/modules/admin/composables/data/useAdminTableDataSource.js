@@ -251,7 +251,7 @@ export function useAdminTableDataSource({
           }
         });
       }
-      if (props.table?.table === "process_definition_versions") {
+      if (props.table?.table === "ediciones_de_proceso") {
         Object.entries(processDefinitionInlineFilters.value).forEach(([key, value]) => {
           if (value !== "" && value !== null && value !== undefined) {
             filters[`filter_${key}`] = typeof value === "string" ? value.trim() : value;

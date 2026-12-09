@@ -18,7 +18,7 @@ Este README es el punto de entrada a la documentacion y el uso basico del proyec
 - Frontend consume API del backend.
 - Backend integra:
   - Base de datos (PostgreSQL).
-  - Motor de procesos basado en `processes` + `process_definition_versions` + `process_target_rules`.
+  - Motor de procesos basado en `processes` + `ediciones_de_proceso` + `process_target_rules`.
   - Storage de artifacts de plantillas via el almacén.
   - Authoring de plantillas desde el editor web, con los artifacts en el almacén
     (la carpeta `tools/` se elimino en `3ac3db7`).

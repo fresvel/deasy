@@ -21,14 +21,14 @@ export const buscarDocumentosFirmados = async (ejecutor, texto = "") => {
        JOIN task_items ti ON ti.id = dv.task_item_id
        JOIN tasks t ON t.id = ti.task_id
        JOIN units u ON u.id = t.scope_unit_id
-       JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+       JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
        JOIN lineas lin ON lin.id = pdv.linea_id
        JOIN processes p ON p.id = lin.process_id
        JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id
        -- LEFT: un encargo solo con instrucciones no apunta a ninguna plantilla (D-50) y su
        -- documento firmado tambien se puede enlazar a un acto. Su nombre es el titulo.
        LEFT JOIN ediciones ed ON ed.id = pde.edicion_id
-       LEFT JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
+       LEFT JOIN formatos cd ON cd.id = ed.formato_id
       WHERE dv.status IN (?, ?, ?)
         AND NOT EXISTS (SELECT 1 FROM acto_documentos ad WHERE ad.document_version_id = dv.id)
         AND (? = '' OR (COALESCE(NULLIF(ti.title, ''), cd.display_name, '') || ' ' || p.name || ' ' || u.name) ILIKE ?)

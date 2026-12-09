@@ -83,7 +83,7 @@ const limpiar = async () => {
   await query("DELETE FROM tasks WHERE id = $1", [TAREA]);
   // La edición vuelve a borrador antes de soltar la versión: el candado de «una versión vigente
   // sólo usa ediciones publicadas» se comprueba al confirmar, y aquí ya no queda versión que mire.
-  await query("DELETE FROM process_definition_versions WHERE linea_id = $1", [LINEA]);
+  await query("DELETE FROM ediciones_de_proceso WHERE linea_id = $1", [LINEA]);
   await query("DELETE FROM lineas WHERE id = $1", [LINEA]);
   await cleanupDraftArtifactByCode(CODIGO);
   await cleanupDraftArtifactByCode(CODIGO_RECHAZADA);
@@ -233,7 +233,7 @@ for (const [caso, extra, patron] of RECHAZOS_AL_GUARDAR) {
     assert.equal(enFirma.status, 422, JSON.stringify(enFirma.body));
     assert.match(JSON.stringify(enFirma.body), patron);
 
-    const restos = await query("SELECT 1 FROM catalogo_documental WHERE code = $1", [CODIGO_RECHAZADA]);
+    const restos = await query("SELECT 1 FROM formatos WHERE code = $1", [CODIGO_RECHAZADA]);
     assert.equal(restos.length, 0, "un guardado rechazado no deja plantilla");
   });
 }
@@ -249,7 +249,7 @@ test("guardar la jefatura superior por una relación que no es de herencia se re
   const res = await guardar(NOMBRE_RECHAZADA, { required: true, steps: [paso] });
   assert.equal(res.status, 422, JSON.stringify(res.body));
   assert.match(JSON.stringify(res.body), /no es de herencia/);
-  const restos = await query("SELECT 1 FROM catalogo_documental WHERE code = $1", [CODIGO_RECHAZADA]);
+  const restos = await query("SELECT 1 FROM formatos WHERE code = $1", [CODIGO_RECHAZADA]);
   assert.equal(restos.length, 0, "un guardado rechazado no deja plantilla");
 });
 
@@ -335,12 +335,12 @@ const armarConfiguracion = async () => {
     UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ${estado.edicionId};
     INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
       VALUES (${LINEA}, ${FIXTURE.periodicProcessId}, 'Jefatura superior · prueba', 'colegiado', DATE '2020-01-01');
-    INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from)
+    INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from)
       VALUES (${VERSION}, ${LINEA}, '1.0.0', 'draft', DATE '2020-01-01');
     INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
       VALUES (${VERSION}, (SELECT id FROM term_types WHERE code = 'SEM'));
     INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES (${VINCULO}, ${VERSION}, ${estado.edicionId}, 'unica', 'fijo');
-    UPDATE process_definition_versions SET status = 'active' WHERE id = ${VERSION};
+    UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ${VERSION};
     INSERT INTO tasks (id, process_definition_id, term_id, scope_unit_id, start_date)
       VALUES (${TAREA}, ${VERSION}, ${FIXTURE.semesterTermId}, ${FIXTURE.unitId}, DATE '2026-01-01');
   `);

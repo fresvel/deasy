@@ -105,7 +105,7 @@ export function useAdminFkLabels({
     const resolved = await Promise.all(
       missingDefinitionIds.map(async (definitionId) => {
         try {
-          const response = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("process_definition_versions"), {
+          const response = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("ediciones_de_proceso"), {
             params: { filter_id: definitionId, limit: 1 }
           });
           const definitionRow = response.data?.[0];
@@ -167,7 +167,7 @@ export function useAdminFkLabels({
     const resolved = await Promise.all(
       missingDefinitionIds.map(async (definitionId) => {
         try {
-          const response = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("process_definition_versions"), {
+          const response = await axios.get(API_ROUTES.ADMIN_SQL_TABLE("ediciones_de_proceso"), {
             params: {
               filter_id: definitionId,
               limit: 1

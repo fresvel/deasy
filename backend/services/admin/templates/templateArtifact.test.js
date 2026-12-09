@@ -38,8 +38,8 @@ const buildService = ({ recorridos = ["fijo"], hasSteps = 1, fallaElConteo = fal
       events.push("consulta-modos");
       return [recorridos.map((recorrido) => ({ recorrido }))];
     }
-    if (texto.startsWith("SELECT catalogo_documental_id")) {
-      return [[{ catalogo_documental_id: 3 }]];
+    if (texto.startsWith("SELECT formato_id")) {
+      return [[{ formato_id: 3 }]];
     }
     if (texto.includes("SET lifecycle_state = 'published'")) {
       events.push("publica");
@@ -64,7 +64,7 @@ const buildService = ({ recorridos = ["fijo"], hasSteps = 1, fallaElConteo = fal
       id: ART_ID,
       lifecycle_state: "draft",
       template_code: "tpl_x",
-      storage_version: "1.0.0",
+      version: "1.0.0",
       ...artifact,
     }),
   });

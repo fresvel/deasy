@@ -69,7 +69,7 @@ export const getPermanentTermId = async (connection) => {
 export const getActiveGeneralDefinition = async (conn) => {
   const [rows] = await conn.query(
     `SELECT pdv.id
-     FROM process_definition_versions pdv
+     FROM ediciones_de_proceso pdv
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      WHERE p.slug = ? AND pdv.status = 'active'
@@ -84,7 +84,7 @@ export const getActiveGeneralDefinition = async (conn) => {
 export const getProcessOfDefinition = async (conn, definitionId) => {
   const [rows] = await conn.query(
     `SELECT lin.process_id
-     FROM process_definition_versions pdv
+     FROM ediciones_de_proceso pdv
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      WHERE pdv.id = ?
      LIMIT 1`,

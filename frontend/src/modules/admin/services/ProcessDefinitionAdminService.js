@@ -132,7 +132,7 @@ export class ProcessDefinitionAdminService {
   // leer: la base sigue rechazando lo que no cabe.
   async procesoEsPermanente(processDefinitionId) {
     if (!processDefinitionId) return false;
-    const { data } = await this.sqlService.list("process_definition_versions", { filter_id: Number(processDefinitionId), limit: 1 });
+    const { data } = await this.sqlService.list("ediciones_de_proceso", { filter_id: Number(processDefinitionId), limit: 1 });
     const fila = (Array.isArray(data) ? data : data?.rows || data?.data || [])[0];
     return esProcesoPermanente(fila);
   }

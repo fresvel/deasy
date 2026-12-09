@@ -9,7 +9,7 @@ sidebar:
 Aquí vive la distinción que más confusión causa si no se nombra bien, así que la nombro con una
 metáfora y la sostengo toda la página.
 
-Un **entregable** (`catalogo_documental`) es el *título del libro*: «Informe de Gestión Docente». Es la
+Un **entregable** (`formatos`) es el *título del libro*: «Informe de Gestión Docente». Es la
 identidad de la cosa que hay que producir. No tiene formato, ni campos, ni maqueta — solo nombre
 (`code`, `display_name`, `description`) y, si es un entregable personal, de quién es y a qué proceso
 pertenece (`owner_person_id` y `owner_process_id`). **Quién produce su PDF no se guarda aquí**: desde el 2026-10-04 cuelga de la
@@ -18,7 +18,7 @@ pertenece (`owner_person_id` y `owner_process_id`). **Quién produce su PDF no s
 **A qué línea de proceso sirve no está escrito aquí**, y desde el 2026-10-04 tampoco en ninguna otra
 columna: lo dice el **vínculo** de su edición en `vinculos`, que sabe a qué
 configuración está enlazada, y la configuración sabe su proceso y su variación. Hasta esa fecha
-`catalogo_documental` llevaba dos columnas con la respuesta copiada —`owner_process_id` y
+`formatos` llevaba dos columnas con la respuesta copiada —`owner_process_id` y
 `owner_variation_key`—; ninguna de las 33 consultas que leen la tabla las seleccionaba, y su único
 lector en todo el sistema era un guardia que comprobaba que coincidieran con el vínculo. Se
 retiraron las tres cosas.
@@ -41,7 +41,7 @@ formato»— es falso, porque una obligación produce varios entregables. El por
 
 Una **edición** (`ediciones`) es *una impresión concreta* de ese libro: la v1.0.0, la
 v1.1.0. Ahí sí está todo lo material: dónde vive su paquete de archivos (`base_object_prefix`), qué
-formatos ofrece (`available_formats`), cuál es su huella de contenido (`content_hash`) y **quién
+formatos ofrece (`archivos`), cuál es su huella de contenido (`content_hash`) y **quién
 produce su PDF** (`generador_id`).
 
 ## Cómo se encadenan y cómo se publican
@@ -60,10 +60,10 @@ entregable**. Publicar una edición retira automáticamente la anterior.
 |---|---|
 | **una sola publicada por entregable** | `uq_ediciones_una_publicada`, sobre la columna generada `publicada_flag` |
 | `lifecycle_state` cerrado | `CHECK` con los tres valores, y **nace en `draft`** por defecto |
-| la versión no se repite | `uq_ediciones_storage (catalogo_documental_id, storage_version)` |
+| la versión no se repite | `uq_ediciones_version (formato_id, version)` |
 | la versión **tiene forma de semver** | `CHECK` de tres segmentos: `1.0.0` sí, `1.0` y `v2` no |
 | **no hay «activa»** aparte del estado | `ediciones.is_active` («Almacenamiento listo») se retiró en F25.P9.T40: repetía `lifecycle_state` y donde se apartaba mentía. Activar una configuración pide una edición **publicada** |
-| una edición **no cambia de formato** | `trg_ediciones_formato_inmutable`: `catalogo_documental_id` se fija al crearla (F25.P9.T30) |
+| una edición **no cambia de formato** | `trg_ediciones_formato_inmutable`: `formato_id` se fija al crearla (F25.P9.T30) |
 
 El `draft` por defecto es el que falla cerrado: un `INSERT` despistado deja una fila que el control
 de activación **rechaza**, en vez de una plantilla publicada que nunca pasó por él.
@@ -102,7 +102,7 @@ la misma transacción en la que publica la nueva.
 
 Comprobado sobre el esquema vigente: hay **ocho** columnas-bandera generadas que respaldan un índice
 único parcial de este tipo —en `unit_positions`, `position_assignments`, `vacancies`, `aplications`,
-`offers`, `role_assignments`, `process_definition_versions` y `task_item_tenures`— y **ninguna está
+`offers`, `role_assignments`, `ediciones_de_proceso` y `task_item_tenures`— y **ninguna está
 en `ediciones`**.
 
 :::
@@ -121,7 +121,7 @@ Un entregable declara en `template_scope` si es **oficial** (`official`) —de l
 personal nace perteneciendo a una persona (`owner_person_id`) y a un proceso (`owner_process_id`),
 y así se puede volver a usar en otro encargo de ese mismo proceso; un encargo que no extiende
 ningún proceso usa el «Proceso por defecto». El oficial no es de nadie, y su proceso lo dicen sus
-vínculos. Lo impone un `CHECK` de la tabla, `ck_catalogo_documental_personal_con_dueno_y_proceso`,
+vínculos. Lo impone un `CHECK` de la tabla, `ck_formatos_personal_con_dueno_y_proceso`,
 desde el 2026-12-04: hasta ese día nada relacionaba las columnas, y la pantalla de plantillas de
 `/admin` guardaba como dueño de cada plantilla institucional a quien la creaba. Ya no lo envía, y
 el servidor no lo escribe.
@@ -206,7 +206,7 @@ con la semilla, porque una columna que toma el mismo valor en todas las filas no
 
 Una edición puede además no tener archivos. La plantilla del «Proceso por defecto», «Documento
 libre», es una edición publicada con `generador_id` vacío,
-`available_formats` vacío y ningún objeto en el almacén. Significa «documento libre, sin papel de
+`archivos` vacío y ningún objeto en el almacén. Significa «documento libre, sin papel de
 partida». El encargo sin archivo ya no apunta a ella ni a ninguna otra (D-50, 2026-12-08): viaja
 sólo con sus instrucciones (`task_items.instructions`), obligatorias.
 Una edición sin archivos se puede leer —su lista de campos sale vacía sin ir al almacén— y
@@ -240,13 +240,13 @@ generador, y el botón «Sincronizar generadores». El paquete queda en
 
 ```mermaid
 erDiagram
-  catalogo_documental ||--o{ ediciones : "tiene ediciones"
+  formatos ||--o{ ediciones : "tiene ediciones"
   generadores_de_documento ||--o{ ediciones : "produce el PDF de"
-  persons ||--o{ catalogo_documental : "dueño si es personal"
-  processes ||--o{ catalogo_documental : "proceso si es personal"
+  persons ||--o{ formatos : "dueño si es personal"
+  processes ||--o{ formatos : "proceso si es personal"
   ediciones ||--o{ ediciones : "desciende de"
 
-  catalogo_documental {
+  formatos {
     int id PK "EL LIBRO"
     varchar code "identificador estable, unico"
     varchar display_name "nombre visible"
@@ -258,11 +258,11 @@ erDiagram
   }
   ediciones {
     int id PK "LA EDICION"
-    int catalogo_documental_id FK
-    varchar storage_version "1.1.0 -- CHECK de semver"
+    int formato_id FK
+    varchar version "1.1.0 -- CHECK de semver"
     text lifecycle_state "draft, published, retired -- nace en draft"
     varchar base_object_prefix "carpeta de su paquete"
-    jsonb available_formats "pdf, docx, tex"
+    jsonb archivos "pdf, docx, tex"
     int generador_id FK "quien produce el PDF"
     varchar content_hash "huella del paquete"
     int parent_version_id FK "edicion de la que desciende"

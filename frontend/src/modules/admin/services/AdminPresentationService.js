@@ -214,7 +214,7 @@ class AdminPresentationService {
     return fileName;
   }
 
-  normalizeAvailableFormats(value) {
+  normalizeArchivos(value) {
     if (!value) {
       return null;
     }
@@ -232,12 +232,12 @@ class AdminPresentationService {
     return parsed;
   }
 
-  getAvailableFormatSections(value) {
-    const parsed = this.normalizeAvailableFormats(value);
+  getArchivoSections(value) {
+    const parsed = this.normalizeArchivos(value);
     if (!parsed) {
       return [];
     }
-    // available_formats es plano: { <format>: { entry_object_key } }. Todos los formatos son
+    // archivos es plano: { <format>: { entry_object_key } }. Todos los formatos son
     // documentos de referencia; hasta el 2026-12-03 se agrupaban ademas en «Contrato» (jinja2) y
     // «Render» (latex), que se fueron con la semilla.
     const entries = [];
@@ -257,8 +257,8 @@ class AdminPresentationService {
       : [];
   }
 
-  /* [2026-08-20 · F8] AQUI ESTABA `getAvailableFormatBadgeStyle`, Y CON EL DOS AYUDANTES:
-   * `getDefaultAvailableFormatColor` —un mapa de SEIS HEX CRUDOS, `jinja2 #18b7a3`,
+  /* [2026-08-20 · F8] AQUI ESTABA `getArchivoBadgeStyle`, Y CON EL DOS AYUDANTES:
+   * `getDefaultArchivoColor` —un mapa de SEIS HEX CRUDOS, `jinja2 #18b7a3`,
    * `latex #8b5cf6`, `docx #2563eb`, `pdf #ef4444`, `xlsx #16a34a`— y `toRgbaFromHex`, que los
    * convertia a `rgba()` con alfa 0.2 y 0.44 para aplicarlos como **`:style` en linea**.
    *
@@ -280,8 +280,8 @@ class AdminPresentationService {
    * en ROJO y `xlsx` en VERDE gastaban los dos colores que en este sistema significan error y
    * exito. Lo que distingue un formato de otro es su ETIQUETA, que ya la lleva escrita. */
 
-  formatAvailableFormatsSummary(value) {
-    const parts = this.getAvailableFormatSections(value).map(
+  formatArchivosSummary(value) {
+    const parts = this.getArchivoSections(value).map(
       (section) => `${section.label}: ${section.entries.map((entry) => entry.formatLabel).join(", ")}`
     );
     return parts.length ? parts.join(" | ") : "—";
@@ -295,7 +295,7 @@ class AdminPresentationService {
        `nombre_configuracion(linea, version)` desde el frente 25 (P23), y aquí se le volvían a pegar
        delante las dos piezas: «Memorando · 1.0.0 · Memorando · 1.0.0». Si viene, es la etiqueta; si
        no (una fila sin derivar), se compone con las mismas dos piezas. */
-    if (tableName === "process_definition_versions") {
+    if (tableName === "ediciones_de_proceso") {
       if (String(row.name ?? "").trim()) {
         return String(row.name).trim();
       }

@@ -35,35 +35,35 @@ import { FIXTURE } from "../config.mjs";
 const PROCESO = String(FIXTURE.periodicProcessId);
 const SEMESTRE = "(SELECT id FROM term_types WHERE code = 'SEM')";
 const ESCENARIO = `
-  INSERT INTO catalogo_documental (id, code, display_name) VALUES
+  INSERT INTO formatos (id, code, display_name) VALUES
     (9310, 'dos-versiones-informe', 'Informe de prueba'),
     (9320, 'dos-versiones-acta', 'Acta de prueba');
-  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats) VALUES
+  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos) VALUES
     (9311, 9310, '1.0.0', 'published', 'pruebas/dos-versiones/1.0.0/', '{}'),
     (9312, 9310, '2.0.0', 'draft',     'pruebas/dos-versiones/2.0.0/', '{}'),
     (9321, 9320, '1.0.0', 'published', 'pruebas/dos-versiones-acta/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from) VALUES
     (9301, ${PROCESO}, 'Dos versiones · A', 'jerarquica', DATE '2020-01-01'),
     (9302, ${PROCESO}, 'Dos versiones · B', 'colegiado',  DATE '2020-01-01');
-  INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
     (9331, 9301, '1.0.0', 'draft', DATE '2020-01-01'),
     (9332, 9301, '1.1.0', 'draft', DATE '2020-01-01'),
     (9333, 9302, '1.0.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
-  SELECT id, ${SEMESTRE} FROM process_definition_versions WHERE id IN (9331, 9332, 9333);
+  SELECT id, ${SEMESTRE} FROM ediciones_de_proceso WHERE id IN (9331, 9332, 9333);
   INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
     (9341, 9331, 9311, 'multiple', 'libre'),
     (9342, 9332, 9312, 'multiple', 'libre'),
     (9343, 9333, 9311, 'multiple', 'libre');
-  UPDATE process_definition_versions SET status = 'active' WHERE id IN (9331, 9333);
+  UPDATE ediciones_de_proceso SET status = 'active' WHERE id IN (9331, 9333);
 `;
 // Lo que el escenario y el arrastre dejan, en el orden que las claves ajenas piden. Los vínculos
 // de las versiones se van en cascada con ellas.
 const LIMPIEZA = `
-  DELETE FROM process_definition_versions WHERE linea_id IN (9301, 9302);
+  DELETE FROM ediciones_de_proceso WHERE linea_id IN (9301, 9302);
   DELETE FROM lineas WHERE id IN (9301, 9302);
-  DELETE FROM ediciones WHERE catalogo_documental_id IN (9310, 9320);
-  DELETE FROM catalogo_documental WHERE id IN (9310, 9320);
+  DELETE FROM ediciones WHERE formato_id IN (9310, 9320);
+  DELETE FROM formatos WHERE id IN (9310, 9320);
 `;
 const FIN = `DO $$ BEGIN RAISE EXCEPTION 'fin_de_prueba'; END $$;`;
 const AL_CONFIRMAR = "SET CONSTRAINTS ALL IMMEDIATE;";
@@ -116,7 +116,7 @@ test("no se quita un entregable de una versión vigente, ni de una retirada", as
   await rechaza(/ya no es un borrador/, "DELETE FROM vinculos WHERE id = 9341;");
   await rechaza(
     /ya no es un borrador/,
-    "UPDATE process_definition_versions SET status = 'retired' WHERE id = 9331;",
+    "UPDATE ediciones_de_proceso SET status = 'retired' WHERE id = 9331;",
     "DELETE FROM vinculos WHERE id = 9341;"
   );
 });
@@ -132,13 +132,13 @@ test("en un borrador sí se agrega, se cambia y se quita", async () => {
 test("un entregable no se mueve de una versión a otra", async () => {
   await rechaza(
     /no se mueve de una versión a otra/,
-    "INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from) VALUES (9334, 9302, '1.1.0', 'draft', DATE '2020-01-01');",
+    "INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES (9334, 9302, '1.1.0', 'draft', DATE '2020-01-01');",
     "UPDATE vinculos SET process_definition_id = 9334 WHERE id = 9342;"
   );
 });
 
 test("borrar una versión se lleva sus vínculos: el candado no estorba a la cascada", async () => {
-  await entra("DELETE FROM process_definition_versions WHERE id = 9332;");
+  await entra("DELETE FROM ediciones_de_proceso WHERE id = 9332;");
 });
 
 // ── (b) Una sola edición de cada formato en una versión ────────────────────────────────────────
@@ -159,8 +159,8 @@ test("cambiar la edición que ya tiene por otra del mismo formato sí entra", as
 test("no se activa una versión con una edición en borrador", async () => {
   await rechaza(
     /solo puede usar ediciones publicadas/,
-    "UPDATE process_definition_versions SET status = 'retired' WHERE id = 9331;",
-    "UPDATE process_definition_versions SET status = 'active' WHERE id = 9332;",
+    "UPDATE ediciones_de_proceso SET status = 'retired' WHERE id = 9331;",
+    "UPDATE ediciones_de_proceso SET status = 'active' WHERE id = 9332;",
     AL_CONFIRMAR
   );
 });
@@ -190,8 +190,8 @@ test("una edición sin uso vigente se retira sin problema", async () => {
 
 const versiones = async (lineaId) => {
   const rows = await query(
-    `SELECT pdv.definition_version, pdv.status, ed.storage_version AS edicion
-       FROM process_definition_versions pdv
+    `SELECT pdv.definition_version, pdv.status, ed.version AS edicion
+       FROM ediciones_de_proceso pdv
        INNER JOIN vinculos v ON v.process_definition_id = pdv.id
        INNER JOIN ediciones ed ON ed.id = v.edicion_id
       WHERE pdv.linea_id = $1

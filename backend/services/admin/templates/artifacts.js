@@ -109,7 +109,7 @@ export const describeRejectedPersonalTemplateFile = ({ fieldname, originalname, 
     : null;
 };
 
-export const parseAvailableFormats = (value) => {
+export const parseArchivos = (value) => {
   if (!value) {
     return {};
   }
@@ -136,8 +136,8 @@ export const parseAvailableFormats = (value) => {
  * estar en el almacen. Hasta el 2026-12-03 excluia `latex` y `jinja2`, las fuentes de la semilla. Una plantilla sin papel es el «documento libre» del
  * Proceso por defecto (D-42): el panel no ofrece su descarga y enseña las instrucciones.
  */
-export const hasDownloadableTemplateFile = (availableFormats) =>
-  Object.entries(parseAvailableFormats(availableFormats)).some(([format, entry]) => {
+export const hasDownloadableTemplateFile = (archivos) =>
+  Object.entries(parseArchivos(archivos)).some(([format, entry]) => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
     const normalized = String(format || "").trim().toLowerCase();
     if (!normalized) return false;

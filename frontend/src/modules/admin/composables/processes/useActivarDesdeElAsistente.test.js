@@ -22,7 +22,7 @@ describe("useActivarDesdeElAsistente", () => {
   it("manda sólo el estado: activar no reenvía el formulario del editor", async () => {
     const h = montar(vi.fn(async () => ({ data: {} })));
     await h.activar();
-    expect(h.adminSqlService.update).toHaveBeenCalledWith("process_definition_versions", { id: 4 }, { status: "active" });
+    expect(h.adminSqlService.update).toHaveBeenCalledWith("ediciones_de_proceso", { id: 4 }, { status: "active" });
   });
 
   it("si el servidor rechaza, lo dice en el asistente y en un toast, y no lo cierra", async () => {

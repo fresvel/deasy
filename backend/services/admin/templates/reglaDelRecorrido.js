@@ -108,11 +108,11 @@ export const exigirRecorridoCoherenteAlCrear = ({ recorrido, tienePasosDeEntrega
 // en borrador: el caso límite de arriba no se relaja.
 const VINCULOS_DE_LA_EDICION = `SELECT pdt.recorrido
        FROM vinculos pdt
-       INNER JOIN process_definition_versions pdv ON pdv.id = pdt.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
       WHERE pdt.edicion_id = ? AND pdv.status <> 'retired'`;
 const SIN_LA_VIGENTE_QUE_SE_RETIRA = `
         AND NOT (pdv.status = 'active' AND pdv.id <> ?
-                 AND pdv.linea_id = (SELECT activada.linea_id FROM process_definition_versions activada WHERE activada.id = ?))`;
+                 AND pdv.linea_id = (SELECT activada.linea_id FROM ediciones_de_proceso activada WHERE activada.id = ?))`;
 
 const recorridosDeLaEdicion = async (connection, edicionId, { versionQueSeActiva = null } = {}) => {
   const id = Number(edicionId);

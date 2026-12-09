@@ -2,7 +2,7 @@
 //
 // Por qué existe: es la función más compleja del backend (541 L, CC 158 según Sonar) y no
 // tenía NINGÚN golden. El cut #8 la movió literalmente de fichero; el siguiente paso es
-// partirla, y partir a ciegas 541 líneas que escriben en cinco sitios (catalogo_documental,
+// partirla, y partir a ciegas 541 líneas que escriben en cinco sitios (formatos,
 // ediciones, el vínculo a configuración, los flujos sincronizados y el almacén) es
 // exactamente lo que esta red de seguridad impide.
 //
@@ -16,19 +16,19 @@
 //   1. Los contratos de error de la fase de validación (la mitad de las ramas, y baratos).
 //   2. Que `routed` NO exige flujo de entrega (los demás modos sí).
 //   3. El camino feliz de CREAR (POST) y de EDITAR (PUT), con su contrato de respuesta.
-//   4. El DEFECTO DE COMPENSACIÓN: una creación que falla después del INSERT en `catalogo_documental`
+//   4. El DEFECTO DE COMPENSACIÓN: una creación que falla después del INSERT en `formatos`
 //      deja la fila huérfana. Se fija el comportamiento ROTO a propósito (patrón §3.1.b de la
 //      auditoría): cuando se corrija, el diff del golden SERÁ la prueba del arreglo.
 //
-// Sobre el enmascarado: sólo se enmascara `id`. Medido contra dev, `storage_version`,
+// Sobre el enmascarado: sólo se enmascara `id`. Medido contra dev, `version`,
 // `base_object_prefix` y `content_hash` son DETERMINISTAS — `content_hash` sale idéntico entre
 // corridas con la base reseteada y el almacén en distinto estado, y la versión se calcula de la BASE
-// (`getNextStorageVersionForTemplateCode` une ediciones→catalogo_documental por `code`), no de
+// (`getNextVersionForTemplateCode` une ediciones→formatos por `code`), no de
 // el almacén. Con el round-trip autolimpiante vuelve a 1.0.0 en cada corrida. Fijarlos literalmente
 // convierte el golden en una huella byte a byte del schema.json y el fichero subido.
 //
 // El contrato de la semilla YA NO entra en esa huella (D-41, 2026-12-03): crear una plantilla dejo de
-// copiar el paquete del generador, asi que `available_formats` no trae `jinja2`, `generador_id` nace
+// copiar el paquete del generador, asi que `archivos` no trae `jinja2`, `generador_id` nace
 // nulo y `content_hash` cambio. Ese movimiento del golden es la prueba del cambio.
 
 import { test, before, after } from "node:test";
@@ -47,7 +47,7 @@ const DRAFT_PATH = "/admin/sql/ediciones/draft";
 
 // `templateCode` es determinista: `<slugify(display_name)>` (sin `draft_` desde F25.P9.T19). Cada caso que escribe usa un
 // nombre propio para que el defecto del huérfano no contamine el camino feliz (que reusaría la
-// fila `catalogo_documental` por `code`).
+// fila `formatos` por `code`).
 const NAMES = {
   happy: "zzz char draft",
   routed: "zzz char routed",
@@ -182,7 +182,7 @@ test("el borrador creado queda en lifecycle_state=draft y vinculado al proceso",
 
   matchSnapshot(SUITE, "crear_efectos", {
     lifecycle_state: created?.lifecycle_state ?? null,
-    storage_version: created?.storage_version ?? null,
+    version: created?.version ?? null,
     vinculado_al_proceso: await esBorradorDeLaLineaDe(Number(link?.process_definition_id), FIXTURE.periodicDefinitionId),
     emision: link?.emision ?? null,
     recorrido: link?.recorrido ?? null,
@@ -200,7 +200,7 @@ test("PUT draft sobre el borrador recién creado -> lo actualiza sin cambiar de 
   matchSnapshot(SUITE, "editar_ok", { status: res.status, body: normalize(res.body, DRAFT_OPTS) });
   assert.equal(res.status, 200, `editar el borrador debe responder 200: ${JSON.stringify(res.body)}`);
   assert.equal(res.body?.id, happy.id, "editar NO crea un artifact nuevo");
-  assert.equal(res.body?.storage_version, "1.0.0", "editar un borrador NO sube la versión de almacenamiento");
+  assert.equal(res.body?.version, "1.0.0", "editar un borrador NO sube la versión de almacenamiento");
 });
 
 // --- Guardar un borrador declara su receta ENTERA (F36.P8.T11) ------------------------------------
@@ -302,7 +302,7 @@ test("POST draft con recorrido=libre y CON flujo de entrega -> contrato de error
 // --- COMPENSACIÓN DE UNA CREACIÓN FALLIDA --------------------------------------------------------
 
 // La clave del golden se llama `defecto_deliverable_huerfano` a propósito y NO se renombra: fijó
-// primero el comportamiento ROTO (la fila `catalogo_documental` sobrevivía a la creación fallida) y el
+// primero el comportamiento ROTO (la fila `formatos` sobrevivía a la creación fallida) y el
 // diff de ese golden — de la fila a `null` — ES la prueba del arreglo. Renombrarla la borraría.
 test("POST draft con proceso inexistente -> falla y NO deja el deliverable huérfano", async () => {
   const token = await tokenFor("admin");

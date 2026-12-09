@@ -119,11 +119,11 @@ quedaba con dato, `recipient_policy` (todos los que ocupan el cargo, o sólo la 
 
 ## Lo que queda
 
-**Los nombres (D-20).** `catalogo_documental` pasa a `formatos`, `available_formats` a `archivos`,
-`storage_version` a `version` y `process_definition_versions` a `ediciones_de_proceso`; y los valores
-`origin_kind` y `template_scope` pasan a `origen (lanzamiento, encargo)` y
-`propiedad (institucional, personal)`. Se renombra al final, cuando la forma deje de cambiar. El
-frente 36, sobre cómo se comporta cada entregable (su emisión y su recorrido), terminó el
-2026-12-09, y el renombre pasó a un frente propio, el 38. Antes de renombrar el origen hay que
-decidir cómo se llama la «nueva entrega» de una obligación de emisión múltiple, que también la crea
-una persona y no es un encargo.
+**Los nombres (D-20).** Desde el frente 38 (F38.P1.T1) las tablas y columnas llevan su nombre
+nuevo: el catálogo de formatos es `formatos`, los archivos de una edición son `ediciones.archivos`,
+su número es `ediciones.version` y las versiones de un proceso viven en `ediciones_de_proceso`. Las
+claves ajenas a esa tabla (`process_definition_id` y las dos de chat) conservan su nombre mientras
+se decide el suyo. Quedan los valores: `origin_kind` y `template_scope` pasan a
+`origen (lanzamiento, persona)` y `propiedad (institucional, personal)`. El origen dice sólo quién
+creó el entregable: una «nueva entrega» de una obligación de emisión múltiple la crea una persona
+y no es un encargo.

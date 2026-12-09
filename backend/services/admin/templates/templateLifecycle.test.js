@@ -113,7 +113,7 @@ const buildService = ({ draftRows = [], publishedRows = [], fillSteps = 1, signS
       if (sql.includes("AS hay")) {
         return respondeAlConteo(params);
       }
-      if (sql.includes("FROM process_definition_versions")) {
+      if (sql.includes("FROM ediciones_de_proceso")) {
         return [[{ id: CFG_ID, process_id: 1, linea_id: 7, definition_version: "1.1.0", status: "draft" }]];
       }
       if (sql.includes("SELECT pdt.recorrido")) {
@@ -127,7 +127,7 @@ const buildService = ({ draftRows = [], publishedRows = [], fillSteps = 1, signS
   };
 
   const service = new TemplateLifecycleService(pool, {
-    getByKeys: async () => ({ id: TPL_ID, lifecycle_state: "draft", storage_version: "1.1.0" }),
+    getByKeys: async () => ({ id: TPL_ID, lifecycle_state: "draft", version: "1.1.0" }),
     retirePriorPublishedSiblings: async (_conn, id) => { events.push(`retira-hermanas:${id}`); },
     retireActiveDefinitionsInLinea: async () => { events.push("retira-config-anterior"); return 1; },
     ensureDefinitionHasActivePeriodTypesForActivation: async () => { events.push("gate:periodos"); },
@@ -355,11 +355,11 @@ const buildDraftService = ({ falla = null, recorridos = [] } = {}) => {
     query: async (sql) => {
       const texto = String(sql).replace(/\s+/g, " ").trim();
       if (/^SELECT process_id/i.test(texto)) return [[{ process_id: 1, linea_id: 7 }]];
-      if (/^SELECT id FROM catalogo_documental/i.test(texto)) return [[]];
-      if (/^INSERT INTO catalogo_documental/i.test(texto)) { events.push("insert:deliverable"); return [{ insertId: 5 }]; }
+      if (/^SELECT id FROM formatos/i.test(texto)) return [[]];
+      if (/^INSERT INTO formatos/i.test(texto)) { events.push("insert:deliverable"); return [{ insertId: 5 }]; }
       if (/^INSERT INTO ediciones/i.test(texto)) { events.push("insert:artifact"); return [{ insertId: DRAFT_ARTIFACT_ID }]; }
       if (/^UPDATE ediciones/i.test(texto)) { events.push("update:artifact"); return [{}]; }
-      if (/^UPDATE catalogo_documental/i.test(texto)) { events.push("update:deliverable"); return [{}]; }
+      if (/^UPDATE formatos/i.test(texto)) { events.push("update:deliverable"); return [{}]; }
       if (/^SELECT id FROM vinculos/i.test(texto)) return [[]];
       // Lo que pregunta la regla del recorrido antes de escribir la receta (F36.P8.T11).
       if (/^SELECT pdt\.recorrido/i.test(texto)) return [recorridos.map((recorrido) => ({ recorrido }))];
@@ -390,7 +390,7 @@ const buildDraftService = ({ falla = null, recorridos = [] } = {}) => {
 const persistir = (service, extra = {}) =>
   service._persistDraftToDatabase({
     isEdit: false,
-    almacenamiento: { storageVersion: "1.0.0", availableFormats: {} },
+    almacenamiento: { version: "1.0.0", archivos: {} },
     identidad: { templateCode: "draft_x", displayName: "Borrador X" },
     processDefinitionId: 1,
     emision: "unica",
@@ -451,7 +451,7 @@ test("una EDICION que falla al vincular tambien se deshace (antes no)", async ()
   const { service, events } = buildDraftService({ falla: "vinculo" });
 
   await assert.rejects(
-    persistir(service, { isEdit: true, existingArtifact: { id: DRAFT_ARTIFACT_ID, catalogo_documental_id: 5 } }),
+    persistir(service, { isEdit: true, existingArtifact: { id: DRAFT_ARTIFACT_ID, formato_id: 5 } }),
     /El proceso destino seleccionado no existe/,
   );
   assert.ok(events.includes("update:artifact"), "el UPDATE llegó a ejecutarse...");
@@ -490,7 +490,7 @@ test("enlazada como fija y como libre la regla no elige: se guarda lo que llega"
 
 // --- `entry_object_key`: prefijo o fichero (defecto 1.18) ------------------------------------
 //
-// `setAvailableFormatEntry` escribe SIEMPRE un prefijo terminado en `/`, pero pueden existir filas
+// `setArchivoEntry` escribe SIEMPRE un prefijo terminado en `/`, pero pueden existir filas
 // antiguas que apunten a un fichero. Quien lo consume tiene que preguntar de cuál se trata, y esa
 // pregunta vivía DUPLICADA en dos sitios y FALTABA en un tercero: la rama de subida hacía
 // `path.basename()` a pelo. El basename de `".../template/pdf/"` es `"pdf"`, así que al editar el
@@ -526,7 +526,7 @@ test("un segmento con punto pero sin extensión al final NO cuenta", () => {
 // --- EL DUEÑO ES SOLO DE LA PLANTILLA PERSONAL (D-40, frente 25 — 2026-12-04) --------------------
 //
 // La base rechaza una plantilla institucional con dueño
-// (`ck_catalogo_documental_personal_con_dueno_y_proceso`). Hasta ese dia el cliente de /admin
+// (`ck_formatos_personal_con_dueno_y_proceso`). Hasta ese dia el cliente de /admin
 // mandaba como dueño a quien la creaba y estos dos escritores lo guardaban.
 
 // `_resolveDraftOwner` se retiro el 2026-12-04 (F25.P3.T10) con la rama `ad_hoc` de este guardado:
@@ -551,15 +551,15 @@ test("la copia para una configuracion nace institucional y sin dueño", async ()
   const pool = {
     query: async (sql, params) => {
       const texto = String(sql).replace(/\s+/g, " ").trim();
-      if (/FROM ediciones ta LEFT JOIN catalogo_documental/i.test(texto)) {
+      if (/FROM ediciones ta LEFT JOIN formatos/i.test(texto)) {
         return [[{ id: 3, template_code: "informe", display_name: "Informe", description: null, template_scope: "official" }]];
       }
-      if (/^INSERT INTO catalogo_documental/i.test(texto)) {
+      if (/^INSERT INTO formatos/i.test(texto)) {
         inserts.push({ texto, params });
         // Se corta aqui: lo que sigue es almacen y vinculo, que no son de esta prueba.
         throw new Error("corte de la prueba");
       }
-      if (/FROM process_definition_versions/i.test(texto)) return [[{ process_id: 2 }]];
+      if (/FROM ediciones_de_proceso/i.test(texto)) return [[{ process_id: 2 }]];
       if (/FROM processes/i.test(texto)) return [[{ slug: "titulacion" }]];
       return [[]];
     },
@@ -580,7 +580,7 @@ test("una plantilla personal no se copia a una configuracion", async () => {
     query: async (sql) => {
       const texto = String(sql).replace(/\s+/g, " ").trim();
       sentencias.push(texto);
-      if (/FROM ediciones ta LEFT JOIN catalogo_documental/i.test(texto)) {
+      if (/FROM ediciones ta LEFT JOIN formatos/i.test(texto)) {
         return [[{ id: 3, template_code: "mio", display_name: "Mio", template_scope: "ad_hoc" }]];
       }
       return [[]];

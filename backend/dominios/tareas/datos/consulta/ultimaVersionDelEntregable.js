@@ -1,6 +1,6 @@
 // LA ÚLTIMA VERSIÓN DOCUMENTAL de un entregable, con su tarea y su periodo.
 //
-// ⚠️ `datos/consulta/` porque CRUZA: `process_definition_versions` y `terms` son de **procesos**. De
+// ⚠️ `datos/consulta/` porque CRUZA: `ediciones_de_proceso` y `terms` son de **procesos**. De
 // `tareas` nombra `task_items`, `tasks` y `document_versions`.
 //
 // ⚠️ ESTA CONSULTA VINO DEL PILOTO DE F7, que se escribió el 2026-10-06 — **antes de que existiera la
@@ -34,7 +34,7 @@ export const getLatestDocumentVersionForTaskItem = async (connection, definition
        dv.final_file_path
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
      -- el proceso sale de la LINEA desde P22
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN terms trm ON trm.id = t.term_id

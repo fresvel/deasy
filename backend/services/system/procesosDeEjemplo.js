@@ -66,12 +66,12 @@ const ensureLinea = async (connection, { processId, nombre, cargoId, scope, unit
 const ensureVersion = async (connection, { lineaId, descripcion }) => {
   const existente = await fetchOne(
     connection,
-    "SELECT id, status FROM process_definition_versions WHERE linea_id = ? AND definition_version = '1.0.0' LIMIT 1",
+    "SELECT id, status FROM ediciones_de_proceso WHERE linea_id = ? AND definition_version = '1.0.0' LIMIT 1",
     [lineaId]
   );
   if (existente) return { id: Number(existente.id), status: existente.status };
   const [r] = await connection.query(
-    `INSERT INTO process_definition_versions (linea_id, definition_version, description, status)
+    `INSERT INTO ediciones_de_proceso (linea_id, definition_version, description, status)
      VALUES (?, '1.0.0', ?, 'draft')`,
     [lineaId, descripcion]
   );
@@ -82,19 +82,19 @@ const ensureVersion = async (connection, { lineaId, descripcion }) => {
 // instrucciones. La siembra no sube nada al almacén. Su recorrido, si lo lleva, se escribe sólo al
 // crearla (`nueva`): una edición publicada no cambia de receta.
 const ensurePlantilla = async (connection, { code, nombre, descripcion }) => {
-  let formato = await fetchOne(connection, "SELECT id FROM catalogo_documental WHERE code = ? LIMIT 1", [code]);
+  let formato = await fetchOne(connection, "SELECT id FROM formatos WHERE code = ? LIMIT 1", [code]);
   if (!formato) {
     const [r] = await connection.query(
-      `INSERT INTO catalogo_documental (code, display_name, description, template_scope, owner_person_id)
+      `INSERT INTO formatos (code, display_name, description, template_scope, owner_person_id)
        VALUES (?, ?, ?, 'official', NULL)`,
       [code, nombre, descripcion]
     );
     formato = { id: r.insertId };
   }
-  const edicion = await fetchOne(connection, "SELECT id FROM ediciones WHERE catalogo_documental_id = ? LIMIT 1", [formato.id]);
+  const edicion = await fetchOne(connection, "SELECT id FROM ediciones WHERE formato_id = ? LIMIT 1", [formato.id]);
   if (edicion) return { edicionId: Number(edicion.id), nueva: false };
   const [r] = await connection.query(
-    `INSERT INTO ediciones (catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats, generador_id)
+    `INSERT INTO ediciones (formato_id, version, lifecycle_state, base_object_prefix, archivos, generador_id)
      VALUES (?, '1.0.0', 'published', ?, '{}', NULL)`,
     [formato.id, `System/${code}/1.0.0/`]
   );
@@ -140,7 +140,7 @@ const ensureSemestre = async (connection, termTypeId) => {
 
 const activar = async (connection, version) => {
   if (version.status !== "active") {
-    await connection.query("UPDATE process_definition_versions SET status = 'active' WHERE id = ?", [version.id]);
+    await connection.query("UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ?", [version.id]);
   }
 };
 

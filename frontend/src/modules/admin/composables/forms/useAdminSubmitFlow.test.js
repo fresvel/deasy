@@ -172,9 +172,9 @@ describe("useAdminSubmitFlow / submitForm — persistencia y cierre", () => {
   });
 });
 
-describe("useAdminSubmitFlow / submitForm — guardas de process_definition_versions", () => {
+describe("useAdminSubmitFlow / submitForm — guardas de ediciones_de_proceso", () => {
   const activeEditHarness = (changedKeys) => buildHarness({
-    props: { table: { table: "process_definition_versions" } },
+    props: { table: { table: "ediciones_de_proceso" } },
     editorMode: ref("edit"),
     selectedRow: ref({ id: 1, status: "active" }),
     spies: { getChangedPayloadKeys: vi.fn(() => changedKeys) }
@@ -197,7 +197,7 @@ describe("useAdminSubmitFlow / submitForm — guardas de process_definition_vers
 
   it("pide confirmar la activacion al pasar de draft a active", async () => {
     const h = buildHarness({
-      props: { table: { table: "process_definition_versions" } },
+      props: { table: { table: "ediciones_de_proceso" } },
       editorMode: ref("edit"),
       selectedRow: ref({ id: 1, status: "draft" }),
       payload: { status: "active" }
@@ -210,7 +210,7 @@ describe("useAdminSubmitFlow / submitForm — guardas de process_definition_vers
 
   it("con la activacion ya confirmada guarda y resetea las dos banderas", async () => {
     const h = buildHarness({
-      props: { table: { table: "process_definition_versions" } },
+      props: { table: { table: "ediciones_de_proceso" } },
       editorMode: ref("edit"),
       selectedRow: ref({ id: 1, status: "draft" }),
       payload: { status: "active" },
@@ -266,7 +266,7 @@ describe("useAdminSubmitFlow / submitForm — encadenados post-creacion", () => 
 
   it("propone los artefactos de la definicion creada usando la fila refrescada", async () => {
     const h = buildHarness({
-      props: { table: { table: "process_definition_versions" } },
+      props: { table: { table: "ediciones_de_proceso" } },
       rows: ref([{ id: 5, definition_version: "1.0.0" }]),
       payload: { process_id: 3 }
     });
@@ -277,7 +277,7 @@ describe("useAdminSubmitFlow / submitForm — encadenados post-creacion", () => 
 
   it("sintetiza la definicion cuando no esta en las filas refrescadas", async () => {
     const h = buildHarness({
-      props: { table: { table: "process_definition_versions" } },
+      props: { table: { table: "ediciones_de_proceso" } },
       rows: ref([]),
       payload: { process_id: 3 }
     });
@@ -287,7 +287,7 @@ describe("useAdminSubmitFlow / submitForm — encadenados post-creacion", () => 
 
   it("no propone artefactos si la definicion creada no trae ni id ni process_id", async () => {
     const h = buildHarness({
-      props: { table: { table: "process_definition_versions" } },
+      props: { table: { table: "ediciones_de_proceso" } },
       payload: { nombre: "x" }
     });
     await h.flow.submitForm();
@@ -364,7 +364,7 @@ describe("useAdminSubmitFlow / submitForm — errores", () => {
 
   it("reconduce al modal de versionado cuando el backend rechaza por version activa", async () => {
     const h = buildHarness({
-      props: { table: { table: "process_definition_versions" } },
+      props: { table: { table: "ediciones_de_proceso" } },
       editorMode: ref("edit"),
       selectedRow: ref({ id: 1, status: "draft" }),
       processDefinitionActivationConfirmed: ref(true)
@@ -395,7 +395,7 @@ describe("useAdminSubmitFlow / submitForm — el rechazo de una activación", ()
   const RECHAZO = "No se puede activar: la plantilla \"Acta\" debe definir al menos un paso de flujo de entrega antes de publicarse.";
   const activando = (desdeElEditor) => {
     const h = buildHarness({
-      props: { table: { table: "process_definition_versions" } },
+      props: { table: { table: "ediciones_de_proceso" } },
       editorMode: ref("edit"),
       selectedRow: ref({ id: 4, status: "draft" }),
       payload: { status: "active" },

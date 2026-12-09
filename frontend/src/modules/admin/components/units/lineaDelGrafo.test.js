@@ -171,15 +171,15 @@ describe("acotacionDeLaLinea", () => {
 
 describe("detalleDelEntregable", () => {
   it("dice la edición y los dos ejes", () => {
-    expect(detalleDelEntregable({ storage_version: "1.0.0", emision: "multiple", recorrido: "fijo", lifecycle_state: "published" })).toBe("Edición 1.0.0 · Múltiple · Fijo");
+    expect(detalleDelEntregable({ version: "1.0.0", emision: "multiple", recorrido: "fijo", lifecycle_state: "published" })).toBe("Edición 1.0.0 · Múltiple · Fijo");
   });
 
   it("sólo nombra el estado si la edición no está publicada", () => {
-    expect(detalleDelEntregable({ storage_version: "2.0.0", emision: "unica", recorrido: "fijo", lifecycle_state: "draft" })).toBe("Edición 2.0.0 · Única · Fijo · en borrador");
+    expect(detalleDelEntregable({ version: "2.0.0", emision: "unica", recorrido: "fijo", lifecycle_state: "draft" })).toBe("Edición 2.0.0 · Única · Fijo · en borrador");
   });
 
   it("calla los ejes cuando se eligen al lado", () => {
-    expect(detalleDelEntregable({ storage_version: "1.0.0", emision: "multiple", recorrido: "libre", lifecycle_state: "published" }, { conModo: false })).toBe("Edición 1.0.0");
+    expect(detalleDelEntregable({ version: "1.0.0", emision: "multiple", recorrido: "libre", lifecycle_state: "published" }, { conModo: false })).toBe("Edición 1.0.0");
   });
 });
 

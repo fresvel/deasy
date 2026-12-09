@@ -317,7 +317,8 @@
   "vinculo_routed": {
     "status": 200,
     "body": {
-      "catalogo_documental": [
+      "definition_id": 1,
+      "formatos": [
         {
           "edicion_id": "<normalized>",
           "emision": "multiple",
@@ -327,7 +328,6 @@
           "sort_order": 1
         }
       ],
-      "definition_id": 1,
       "result": "ok",
       "task_id": "<normalized>"
     }

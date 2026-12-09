@@ -43,20 +43,20 @@ const ESCENARIO = `
   INSERT INTO process_vigencias (id, process_id, vigente_desde, inicio_origen)
     VALUES (9701, 9701, DATE '2020-01-01', 'carga_inicial')
     ON CONFLICT (id) DO NOTHING;
-  INSERT INTO catalogo_documental (id, code, display_name)
+  INSERT INTO formatos (id, code, display_name)
     VALUES (9721, 'zz-char-trazar-al-iniciar', 'Informe de recorrido libre');
-  INSERT INTO ediciones (id, catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats)
+  INSERT INTO ediciones (id, formato_id, version, lifecycle_state, base_object_prefix, archivos)
     VALUES (9731, 9721, '1.0.0', 'published', 'pruebas/trazar-al-iniciar/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, cargo_id, unit_scope_type, unit_id, effective_from)
     VALUES (9701, 9701, 'Trazar al iniciar', (SELECT id FROM cargos WHERE code = '${FIXTURE.unitPositionCargoCode}'),
             'unit_exact', ${FIXTURE.unitId}, DATE '2020-01-01');
-  INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from)
+  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from)
     VALUES (${VERSION}, 9701, '1.0.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
     VALUES (${VERSION}, (SELECT id FROM term_types WHERE code = 'SEM'));
   INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido)
     VALUES (9741, ${VERSION}, 9731, 'unica', 'libre');
-  UPDATE process_definition_versions SET status = 'active' WHERE id = ${VERSION};
+  UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ${VERSION};
 `;
 
 // Lo lanzado se va con su tarea; el escenario, con su línea. El orden es el de las claves ajenas
@@ -88,10 +88,10 @@ const limpiar = async () => {
   if (tareas.length) await query("DELETE FROM tasks WHERE id = ANY($1::int[])", [tareas]);
   await query(`
     DELETE FROM process_runs WHERE process_definition_id = ${VERSION};
-    DELETE FROM process_definition_versions WHERE linea_id = 9701;
+    DELETE FROM ediciones_de_proceso WHERE linea_id = 9701;
     DELETE FROM lineas WHERE id = 9701;
-    DELETE FROM ediciones WHERE catalogo_documental_id = 9721;
-    DELETE FROM catalogo_documental WHERE id = 9721;
+    DELETE FROM ediciones WHERE formato_id = 9721;
+    DELETE FROM formatos WHERE id = 9721;
   `);
 };
 

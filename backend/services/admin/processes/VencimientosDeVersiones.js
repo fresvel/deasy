@@ -26,7 +26,7 @@ import { getPostgresPool } from "../../../config/postgres.js";
 export const retirarVersionesVencidas = async (conexion) => {
   const [filas] = await conexion.query(
     `WITH vencidas AS (
-       UPDATE process_definition_versions
+       UPDATE ediciones_de_proceso
           SET status = 'retired'
         WHERE status = 'active'
           AND effective_to IS NOT NULL

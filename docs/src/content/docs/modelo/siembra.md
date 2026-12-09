@@ -116,13 +116,13 @@ semestre ya cerrado.
    Aquí se sembraba antes una **serie**, que se retiró el 2026-10-11: el porqué está en
    [el proceso](/modelo/proceso/).
 
-3. **Le da una configuración activa** (`process_definition_versions`, versión `1.0.0`, con
+3. **Le da una configuración activa** (`ediciones_de_proceso`, versión `1.0.0`, con
    `status = 'active'`), que es la versión concreta de sus reglas.
-4. **Crea el entregable y su primera edición publicada** (`catalogo_documental` + `ediciones` con
+4. **Crea el entregable y su primera edición publicada** (`formatos` + `ediciones` con
    `lifecycle_state = 'published'`). Aquí aparece la distinción que gobierna todo lo documental: el
    entregable es el *título del libro*, la edición es *una impresión concreta* de ese libro. El
    entregable se llama «Documento libre» y su edición nace sin
-   generador (`generador_id` vacío), sin archivos (`available_formats` vacío) y sin objetos en el
+   generador (`generador_id` vacío), sin archivos (`archivos` vacío) y sin objetos en el
    almacén. Significa «documento libre, sin papel de partida». Desde el 2026-12-08 el encargo
    sólo con instrucciones ya **no** apunta a ella (D-50), y el alta heredada desde una tarjeta, que
    la instanciaba en tareas de otros procesos, se fundió en «Encargar». La siguen usando la siembra

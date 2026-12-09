@@ -67,9 +67,9 @@ const encargoConArchivo = (extra = {}) => ({
 
 const plantillasDe = (personId) => query(
   `SELECT cd.id, cd.code, cd.display_name, cd.template_scope, cd.owner_person_id, cd.owner_process_id,
-          ed.id AS edicion_id, ed.lifecycle_state, ed.storage_version, ed.base_object_prefix, ed.available_formats
-     FROM catalogo_documental cd
-     INNER JOIN ediciones ed ON ed.catalogo_documental_id = cd.id
+          ed.id AS edicion_id, ed.lifecycle_state, ed.version, ed.base_object_prefix, ed.archivos
+     FROM formatos cd
+     INNER JOIN ediciones ed ON ed.formato_id = cd.id
     WHERE cd.template_scope = 'ad_hoc' AND cd.owner_person_id = $1 AND cd.display_name = $2
     ORDER BY cd.id`,
   [personId, NOMBRE]
@@ -82,19 +82,19 @@ const limpiar = async () => {
   const prefijos = await query(
     `SELECT ed.base_object_prefix
        FROM ediciones ed
-       INNER JOIN catalogo_documental cd ON cd.id = ed.catalogo_documental_id
+       INNER JOIN formatos cd ON cd.id = ed.formato_id
       WHERE cd.template_scope = 'ad_hoc' AND (cd.display_name = $1 OR cd.code = $2)`,
     [NOMBRE, CODIGO_AJENA]
   );
   await query(
     `DELETE FROM ediciones
-      WHERE catalogo_documental_id IN (
-        SELECT id FROM catalogo_documental WHERE template_scope = 'ad_hoc' AND (display_name = $1 OR code = $2)
+      WHERE formato_id IN (
+        SELECT id FROM formatos WHERE template_scope = 'ad_hoc' AND (display_name = $1 OR code = $2)
       )`,
     [NOMBRE, CODIGO_AJENA]
   );
   await query(
-    "DELETE FROM catalogo_documental WHERE template_scope = 'ad_hoc' AND (display_name = $1 OR code = $2)",
+    "DELETE FROM formatos WHERE template_scope = 'ad_hoc' AND (display_name = $1 OR code = $2)",
     [NOMBRE, CODIGO_AJENA]
   );
   for (const { base_object_prefix: prefijo } of prefijos) {
@@ -112,13 +112,13 @@ before(async () => {
   // fixture no tiene puesto en una unidad desde el que encargar, y lo que se prueba es que el
   // usuario no puede usarla, no cómo nació.
   const [ajena] = await query(
-    `INSERT INTO catalogo_documental (code, display_name, template_scope, owner_person_id, owner_process_id)
+    `INSERT INTO formatos (code, display_name, template_scope, owner_person_id, owner_process_id)
      VALUES ($1, 'Plantilla del gestor', 'ad_hoc', $2, $3)
      RETURNING id`,
     [CODIGO_AJENA, GESTOR, PROCESS_ID]
   );
   const [edicionAjena] = await query(
-    `INSERT INTO ediciones (catalogo_documental_id, storage_version, lifecycle_state, base_object_prefix, available_formats)
+    `INSERT INTO ediciones (formato_id, version, lifecycle_state, base_object_prefix, archivos)
      VALUES ($1, '1.0.0', 'published', 'Characterization/ajena/', '{}'::jsonb)
      RETURNING id`,
     [ajena.id]
@@ -154,10 +154,10 @@ test("nace UNA plantilla personal: de quien encarga, del proceso del encargo y y
   assert.equal(Number(plantilla.owner_person_id), USUARIO);
   assert.equal(Number(plantilla.owner_process_id), PROCESS_ID);
   assert.equal(plantilla.lifecycle_state, "published", "se usa en el mismo acto: no tiene borrador");
-  assert.equal(plantilla.storage_version, "1.0.0");
+  assert.equal(plantilla.version, "1.0.0");
   assert.match(plantilla.code, new RegExp(`^personal_${USUARIO}_zz-char-formato-propio_[0-9a-f]{8}$`));
   assert.equal(plantilla.base_object_prefix, `Users/${USUARIO}/AdHoc/${plantilla.code}/1.0.0/`);
-  assert.deepEqual(plantilla.available_formats, {
+  assert.deepEqual(plantilla.archivos, {
     pdf: { entry_object_key: `${plantilla.base_object_prefix}template/pdf/` },
   });
   estado.prefijo = plantilla.base_object_prefix;
@@ -243,9 +243,9 @@ test("«mis plantillas» se la devuelve a su dueño, con lo mínimo para elegirl
   assert.equal(res.status, 200);
   const mia = (res.body?.plantillas ?? []).find((plantilla) => Number(plantilla.edicion_id) === estado.edicionId);
   assert.ok(mia, "la plantilla recién creada no sale en la lista de su dueño");
-  assert.deepEqual(Object.keys(mia).sort(), ["creada_en", "edicion_id", "formatos", "nombre"]);
+  assert.deepEqual(Object.keys(mia).sort(), ["archivos", "creada_en", "edicion_id", "nombre"]);
   assert.equal(mia.nombre, NOMBRE);
-  assert.deepEqual(mia.formatos, ["pdf"]);
+  assert.deepEqual(mia.archivos, ["pdf"]);
   assert.ok(!Number.isNaN(Date.parse(mia.creada_en)), "la fecha debe poder leerse");
 });
 
@@ -353,7 +353,7 @@ test("colgado de una tarea de otro proceso, la plantilla propia de éste no vale
   const [ajena] = await query(
     `SELECT t.id
        FROM tasks t
-       INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
       WHERE p.slug <> 'default' AND t.scope_unit_id = $1
