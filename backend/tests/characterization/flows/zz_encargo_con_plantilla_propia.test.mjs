@@ -165,7 +165,9 @@ test("nace UNA plantilla personal: de quien encarga, del proceso del encargo y y
 
 test("su archivo está en el almacén, con el nombre que traía", async () => {
   const objetos = await listAlmacenObjects(ALMACEN_TEMPLATES_BUCKET, estado.prefijo, true);
-  assert.deepEqual(objetos, [`${estado.prefijo}template/pdf/zz-char-formato-propio.pdf`]);
+  // El nombre que traía, DE VERDAD: hasta F36.P6.T10 este test decía «con el nombre que traía» y
+  // afirmaba el slug (`zz-char-formato-propio.pdf`). El objeto se llama como el archivo subido.
+  assert.deepEqual(objetos, [`${estado.prefijo}template/pdf/${NOMBRE}.pdf`]);
 });
 
 test("una plantilla personal no se enlaza a ninguna configuración", async () => {
