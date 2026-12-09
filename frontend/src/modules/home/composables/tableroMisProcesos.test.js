@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { armarTablero, origenDe, relacionDe, relacionInicial } from './tableroMisProcesos.js';
+import { armarTablero, origenDe, relacionDe, relacionInicial, tareasDeLosPaneles } from './tableroMisProcesos.js';
+import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
 
 const entregable = (id, item) => ({ key: `t-${id}`, task: { id: 1 }, item: { id, ...item } });
 
@@ -89,5 +90,59 @@ describe('relacionInicial', () => {
   it('si nada pide nada, la primera con entregables; y si no hay ninguno, obligaciones', () => {
     expect(relacionInicial('', { obligacion: 0 }, (c) => c === 'encargo_enviado')).toBe('encargo_enviado');
     expect(relacionInicial('', {})).toBe('obligacion');
+  });
+});
+
+describe('tareasDeLosPaneles', () => {
+  // Los ids NO coinciden a propósito (configuración 7 → proceso 4, configuración 9 → proceso 6): con
+  // los datos de ejemplo proceso y configuración valen lo mismo y la confusión no se ve.
+  const paneles = [
+    {
+      definitionId: 7,
+      process: { name: 'Actas' },
+      panel: {
+        definition: { name: 'Actas · 1.0.0', process_id: 4, chat_context: { process_id: 4, accessible_scope_unit_ids: [8] } },
+        tasks: [],
+      },
+    },
+    {
+      definitionId: 9,
+      process: { name: 'Proceso por defecto' },
+      panel: {
+        definition: { name: 'Proceso por defecto · 1.0.0', process_id: 6, chat_context: { process_id: 6, accessible_scope_unit_ids: [] } },
+        tasks: [{ id: 14, scope_unit_id: 12, items: [{ id: 1, title: 'Informe' }] }],
+      },
+    },
+  ];
+
+  it('cada entregable lleva la configuración, el proceso y la unidad de SU panel y de SU tarea', () => {
+    const [tarea] = tareasDeLosPaneles(paneles);
+    expect(tarea.__processDefinitionId).toBe(9);
+    expect(tarea.__processName).toBe('Proceso por defecto · 1.0.0');
+    expect(tarea.items[0]).toMatchObject({ id: 1, process_definition_id: 9, process_id: 6, scope_unit_id: 12 });
+  });
+
+  it('el chat de la tarjeta pide el proceso del entregable, no el del primer panel (F36.P1.T2)', () => {
+    // El respaldo es lo que HomeView le pasa a getDeliverableSubject: el primer panel cargado.
+    const delPrimerPanel = { processId: paneles[0].panel.definition.chat_context.process_id, scopeUnitId: 8 };
+    const [tarea] = tareasDeLosPaneles(paneles);
+    const sujeto = buildDeliverableSubject(tarea.items[0], delPrimerPanel);
+    expect(sujeto.processId).toBe(6);
+    expect(sujeto.scopeUnitId).toBe(12);
+    // Sin el dato escrito en el entregable, gana el respaldo: es el defecto.
+    expect(buildDeliverableSubject({ id: 1 }, delPrimerPanel).processId).toBe(4);
+  });
+
+  it('lo que el entregable ya trae no se pisa', () => {
+    const [tarea] = tareasDeLosPaneles([{
+      definitionId: 9,
+      panel: { definition: { process_id: 6 }, tasks: [{ id: 1, scope_unit_id: 12, items: [{ id: 2, process_definition_id: 3, process_id: 5, scope_unit_id: 20 }] }] },
+    }]);
+    expect(tarea.items[0]).toMatchObject({ process_definition_id: 3, process_id: 5, scope_unit_id: 20 });
+  });
+
+  it('sin paneles o sin tareas, nada', () => {
+    expect(tareasDeLosPaneles()).toEqual([]);
+    expect(tareasDeLosPaneles([{ definitionId: 1, panel: null }])).toEqual([]);
   });
 });

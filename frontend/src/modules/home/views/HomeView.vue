@@ -689,7 +689,7 @@ import { ilustracionDe } from '@/shared/components/ilustraciones/index.js';
 import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables.vue';
 import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
-import { armarTablero, CARRILES, COLUMNAS, RELACIONES, relacionInicial } from '@/modules/home/composables/tableroMisProcesos.js';
+import { armarTablero, CARRILES, COLUMNAS, RELACIONES, relacionInicial, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
 import { useFlowBuilder } from '@/modules/home/composables/useFlowBuilder.js';
@@ -1476,20 +1476,7 @@ const taskFilterYears = computed(() => {
 });
 
 // Las tareas de todos los paneles del tablero, cada una con su configuración y el nombre de su proceso.
-const aggregatedProcessTasks = computed(() =>
-  selectedProcessPanels.value.flatMap(({ definitionId, process, panel }) => {
-    const processName = panel?.definition?.name || panel?.definition?.process_name || process?.name || '';
-    return (panel?.tasks || []).map((task) => ({
-      ...task,
-      __processDefinitionId: definitionId,
-      __processName: processName,
-      items: (task.items || []).map((item) => ({
-        ...item,
-        process_definition_id: item.process_definition_id || definitionId,
-      })),
-    }));
-  })
-);
+const aggregatedProcessTasks = computed(() => tareasDeLosPaneles(selectedProcessPanels.value));
 
 const filteredProcessTasks = computed(() => aggregatedProcessTasks.value.filter((task) => {
   if (taskListFilters.value.year === 'all') return true;
@@ -1896,20 +1883,21 @@ const persistWorkspaceChatContext = ({ processId, scopeUnitId = null, title = ''
   window.dispatchEvent(new CustomEvent('workspace-chat:context-updated', { detail: nextValue }));
 };
 
-const openWorkspaceProcessChat = ({ processId, scopeUnitId = null, openConversation = false } = {}) => {
+// El hilo que se abre es el del ENTREGABLE: su proceso, la unidad de su tarea y el nombre de su
+// proceso. Nada de esto sale del panel seleccionado, que en el tablero es sólo el primero cargado.
+const openWorkspaceProcessChat = ({ processId, scopeUnitId = null, title = '', openConversation = false } = {}) => {
   const normalizedProcessId = Number(processId || 0) || null;
   if (!normalizedProcessId) {
     setProcessActionInfo('No se pudo resolver el proceso asociado al chat.', 'error');
     return;
   }
 
+  const normalizedScopeUnitId = Number(scopeUnitId || 0) || null;
   const detail = {
     processId: normalizedProcessId,
-    scopeUnitId: Number(scopeUnitId || 0) || null,
-    title: selectedProcessPanel.value?.definition?.name || 'Proceso',
-    accessibleScopeUnitIds: Array.isArray(selectedProcessPanel.value?.definition?.chat_context?.accessible_scope_unit_ids)
-      ? selectedProcessPanel.value.definition.chat_context.accessible_scope_unit_ids
-      : [],
+    scopeUnitId: normalizedScopeUnitId,
+    title: title || 'Proceso',
+    accessibleScopeUnitIds: normalizedScopeUnitId ? [normalizedScopeUnitId] : [],
     openConversation
   };
 
@@ -1919,13 +1907,19 @@ const openWorkspaceProcessChat = ({ processId, scopeUnitId = null, openConversat
   }
 };
 
+// El botón global del chat hereda un proceso sólo cuando en pantalla hay UNO. Con varios paneles
+// cargados —el tablero— «el proceso» no existe: antes se guardaba el del primero, y el botón global
+// daba el mismo 403 que la tarjeta a quien no tenía entregables en él (F36.P1.T2). Con varios, el
+// contexto es el del último chat que la persona abrió desde una tarjeta, y no se pisa.
 watch(
   () => [
+    selectedProcessPanels.value.length,
     selectedProcessPanel.value?.definition?.chat_context?.process_id,
     selectedProcessPanel.value?.definition?.chat_context?.accessible_scope_unit_ids,
     selectedProcessPanel.value?.definition?.name,
   ],
   () => {
+    if (selectedProcessPanels.value.length > 1) return;
     persistWorkspaceChatContext({
       processId: selectedProcessPanel.value?.definition?.chat_context?.process_id,
       scopeUnitId: resolvePreferredChatScopeUnitId(),
@@ -2138,6 +2132,7 @@ const handleDeliverableFutureAction = (action, payload) => {
     openWorkspaceProcessChat({
       processId: Number(subject.processId || 0),
       scopeUnitId: resolvePreferredChatScopeUnitId(payload),
+      title: payload?.process_name || payload?.processName || '',
       openConversation: true
     });
     return;

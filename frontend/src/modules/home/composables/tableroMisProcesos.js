@@ -52,6 +52,40 @@ export const origenDe = (item = {}) => {
   return { unidadId: unidadId === null ? '' : String(unidadId), unidad, cargo };
 };
 
+/* LAS TAREAS DE TODOS LOS PANELES, CADA ENTREGABLE CON LO QUE ES SUYO.
+ *
+ * El tablero carga un panel por configuración y los enseña juntos. Un entregable no trae escrito de
+ * qué configuración ni de qué proceso es —eso lo sabe su panel—, y lo que no se le escribe aquí lo
+ * rellena después el respaldo de `getDeliverableSubject`, que es «el primer panel cargado». Con dos
+ * procesos en pantalla, el primero no es el del entregable.
+ *
+ * Ya pasó dos veces, y por eso los tres datos se escriben en el mismo sitio:
+ *   - la CONFIGURACIÓN (2026-12-04): cinco acciones mandaban la del primer panel y el servidor
+ *     respondía 404 «No se encontró el entregable solicitado»;
+ *   - el PROCESO y la UNIDAD del hilo (F36.P1.T2): el chat de la tarjeta pedía el hilo del primer
+ *     proceso, y a quien no tenía entregables en él le llegaba 403 «No tienes acceso operativo a este
+ *     proceso» al abrir el chat de un entregable propio. (Y a quien sí los tenía, el hilo de otro
+ *     proceso.) El hilo es de un proceso en una unidad, y la unidad es la de la TAREA.
+ *
+ * Si un entregable necesita otro dato de su panel, se escribe aquí: no se añade otro respaldo. */
+export const tareasDeLosPaneles = (paneles = []) =>
+  paneles.flatMap(({ definitionId, process, panel }) => {
+    const definicion = panel?.definition || {};
+    const processName = definicion.name || definicion.process_name || process?.name || '';
+    const processId = Number(definicion.chat_context?.process_id || definicion.process_id || 0) || null;
+    return (panel?.tasks || []).map((task) => ({
+      ...task,
+      __processDefinitionId: definitionId,
+      __processName: processName,
+      items: (task.items || []).map((item) => ({
+        ...item,
+        process_definition_id: item.process_definition_id || definitionId,
+        process_id: item.process_id || processId,
+        scope_unit_id: item.scope_unit_id || task.scope_unit_id || null,
+      })),
+    }));
+  });
+
 const ordenarPorNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es');
 
 /* Las opciones de los filtros salen de lo que hay en la relación elegida, no del organigrama: un
