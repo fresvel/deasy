@@ -41,12 +41,13 @@
       <div v-show="paso === 'fecha'" class="flex flex-col gap-3">
         <label class="deasy-form-label">
           Último día en que obliga *
-          <input v-model="hasta" type="date" class="deasy-control" :min="retiro.minimo" :max="retiro.maximo" :disabled="ocupado" />
+          <input v-model="hasta" type="date" class="deasy-control" :min="retiro.minimo" :disabled="ocupado" />
         </label>
         <p class="m-0 text-theme-xs text-muted">
-          Ese día todavía obliga; desde el siguiente, ya no. Puede ser entre el {{ fechaDelDia(retiro.minimo) }} y hoy, {{ fechaDelDia(retiro.maximo) }}.
+          Ese día todavía obliga; desde el siguiente, ya no. Puede ser desde el {{ fechaDelDia(retiro.minimo) }}.
+          Con un día futuro, la línea rige hasta ese día y se retira sola.
         </p>
-        <p v-if="hasta && !fechaValida" class="m-0 text-theme-xs text-danger-ink">La fecha está fuera de ese intervalo.</p>
+        <p v-if="hasta && !fechaValida" class="m-0 text-theme-xs text-danger-ink">La fecha no puede ser anterior al {{ fechaDelDia(retiro.minimo) }}.</p>
       </div>
 
       <!-- 3 · Confirmar -->
@@ -82,13 +83,13 @@ import AppAlert from "@/shared/components/feedback/AppAlert.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
 import AppPasos from "@/shared/components/layout/AppPasos.vue";
-import { fechaDelDia, fechaDeRetiroValida } from "./lineaDelGrafo.js";
+import { fechaDelDia, fechaDeRetiroPropuesta, fechaDeRetiroValida } from "./lineaDelGrafo.js";
 
 const props = defineProps({
   linea: { type: Object, required: true },
   vigente: { type: Object, default: null },
   borrador: { type: Object, default: null },
-  // Entre qué días puede dejar de obligar; lo calcula el servidor, que es quien aplica la regla.
+  // Desde qué día puede dejar de obligar (`minimo`) y el hoy del servidor, que es quien aplica la regla.
   retiro: { type: Object, required: true },
   ocupado: { type: Boolean, default: false },
   error: { type: String, default: "" }
@@ -96,8 +97,8 @@ const props = defineProps({
 defineEmits(["close", "retirar"]);
 
 const paso = ref("efecto");
-// Por defecto, hoy: es el caso corriente y el último día que la regla admite.
-const hasta = ref(props.retiro.maximo);
+// Por defecto, hoy: es el caso corriente. También vale un día futuro (D-46).
+const hasta = ref(fechaDeRetiroPropuesta(props.retiro));
 const entendido = ref(false);
 
 const fechaValida = computed(() => fechaDeRetiroValida(hasta.value, props.retiro));

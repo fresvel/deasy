@@ -7,7 +7,8 @@ import {
   conSusVersiones,
   repartirPorVersion,
   ventanaDeRetiro,
-  motivoDeNoRetirar
+  motivoDeNoRetirar,
+  retiroEsFuturo
 } from "./versionesDeLaLinea.js";
 
 const V = (id, definition_version, status, linea_id = 1) => ({ id, definition_version, status, linea_id });
@@ -80,9 +81,9 @@ test("el primer día posible es el más tardío entre el inicio de la línea, el
     CON_FECHAS("active", "2026-03-01"),
     CON_FECHAS("draft", "2026-05-20"),
   ];
-  assert.deepEqual(ventanaDeRetiro(LINEA, versiones, "2026-06-01"), { minimo: "2026-03-01", maximo: "2026-06-01" });
+  assert.deepEqual(ventanaDeRetiro(LINEA, versiones, "2026-06-01"), { minimo: "2026-03-01", hoy: "2026-06-01" });
   // El borrador no cuenta: se descarta al retirar.
-  assert.deepEqual(ventanaDeRetiro(LINEA, [CON_FECHAS("draft", "2026-05-20")], "2026-06-01"), { minimo: "2026-01-10", maximo: "2026-06-01" });
+  assert.deepEqual(ventanaDeRetiro(LINEA, [CON_FECHAS("draft", "2026-05-20")], "2026-06-01"), { minimo: "2026-01-10", hoy: "2026-06-01" });
 });
 
 test("una fecha dentro de la ventana vale; fuera, se dice por qué", () => {
@@ -90,11 +91,26 @@ test("una fecha dentro de la ventana vale; fuera, se dice por qué", () => {
   assert.equal(motivoDeNoRetirar(LINEA, versiones, "2026-06-01", "2026-06-01"), null);
   assert.equal(motivoDeNoRetirar(LINEA, versiones, "2026-03-01", "2026-06-01"), null);
   assert.match(motivoDeNoRetirar(LINEA, versiones, "2026-02-28", "2026-06-01"), /antes del 2026-03-01/);
-  assert.match(motivoDeNoRetirar(LINEA, versiones, "2026-06-02", "2026-06-01"), /no puede ser futura/);
+  // D-46: un día futuro vale. La línea rige hasta entonces y se retira sola.
+  assert.equal(motivoDeNoRetirar(LINEA, versiones, "2026-06-02", "2026-06-01"), null);
+  assert.equal(motivoDeNoRetirar(LINEA, versiones, "2999-01-01", "2026-06-01"), null);
   assert.match(motivoDeNoRetirar(LINEA, versiones, "", "2026-06-01"), /último día/);
 });
 
 test("una línea ya retirada o inexistente no se retira", () => {
   assert.match(motivoDeNoRetirar({ ...LINEA, effective_to: "2026-04-01" }, [], "2026-06-01", "2026-06-01"), /ya está retirada/);
   assert.match(motivoDeNoRetirar(null, [], "2026-06-01", "2026-06-01"), /no existe/);
+});
+
+test("una línea con el retiro ya programado no se retira otra vez, y se dice hasta cuándo obliga", () => {
+  const programada = { ...LINEA, effective_to: "2026-09-01" };
+  assert.match(motivoDeNoRetirar(programada, [], "2026-07-01", "2026-06-01"), /ya tiene fecha de retiro: obliga hasta el 2026-09-01/);
+  // El día de fin ya cuenta como retirada, como al retirar hoy.
+  assert.match(motivoDeNoRetirar({ ...LINEA, effective_to: "2026-06-01" }, [], "2026-07-01", "2026-06-01"), /ya está retirada/);
+});
+
+test("el retiro es a futuro sólo si el día es posterior a hoy", () => {
+  assert.equal(retiroEsFuturo("2026-06-02", "2026-06-01"), true);
+  assert.equal(retiroEsFuturo("2026-06-01", "2026-06-01"), false);
+  assert.equal(retiroEsFuturo("2026-05-31", "2026-06-01"), false);
 });

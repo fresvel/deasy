@@ -295,7 +295,8 @@ const errorDelRetiro = ref("");
 
 const linea = computed(() => detalle.value.linea);
 const partes = computed(() => repartirVersiones(detalle.value.versiones));
-const retirada = computed(() => lineaRetirada(linea.value));
+// Con su versión vigente: el último día de un retiro puesto a futuro la línea todavía obliga.
+const retirada = computed(() => lineaRetirada({ ...linea.value, vigente: partes.value.vigente }));
 const quien = computed(() => rotuloDeQuien(linea.value));
 const donde = computed(() => rotuloDeDonde(linea.value));
 const nombreCambiado = computed(() => Boolean(nombre.value.trim()) && nombre.value.trim() !== linea.value?.nombre);
@@ -359,7 +360,9 @@ const retirarLinea = async (hasta) => {
   }
   retirando.value = false;
   modo.value = "ver";
-  emit("notify", { kind: "success", title: "Línea retirada", message: `«${linea.value?.nombre}» obliga hasta el ${fecha(hasta)}.` });
+  // Con un día futuro la línea no queda retirada al pulsar: sigue rigiendo hasta ese día.
+  const titulo = retirada.value ? "Línea retirada" : "Línea con fecha de retiro";
+  emit("notify", { kind: "success", title: titulo, message: `«${linea.value?.nombre}» obliga hasta el ${fecha(hasta)}.` });
 };
 
 const renombrar = async () => {

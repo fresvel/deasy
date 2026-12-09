@@ -13,13 +13,21 @@ import { tonoVigencia } from "@/shared/utils/estadoTono.js";
 export const fechaDelDia = (valor) =>
   (valor ? formatearFecha(`${String(valor).slice(0, 10)}T12:00:00`, "diaMesAnio", { vacio: "—" }) : "—");
 
-// Si un día vale como último día de una línea que se retira. La ventana (`minimo`, `maximo`) la da
-// el servidor; las fechas son `YYYY-MM-DD`, que se ordenan como texto.
+// Si un día vale como último día de una línea que se retira. El primer día posible (`minimo`) lo da
+// el servidor, junto con su `hoy`; no hay último: el día puede ser futuro (D-46), y entonces la
+// línea rige hasta ese día y se retira sola. Las fechas son `YYYY-MM-DD`, que se ordenan como texto.
 export const fechaDeRetiroValida = (hasta, retiro) =>
   /^\d{4}-\d{2}-\d{2}$/.test(String(hasta || ""))
-  && Boolean(retiro?.minimo && retiro?.maximo)
-  && hasta >= retiro.minimo
-  && hasta <= retiro.maximo;
+  && Boolean(retiro?.minimo)
+  && hasta >= retiro.minimo;
+
+// El día que el modal propone: hoy, que es el caso corriente; o el primero posible, si es posterior.
+export const fechaDeRetiroPropuesta = (retiro) =>
+  [String(retiro?.hoy || ""), String(retiro?.minimo || "")].sort().at(-1);
+
+// ¿El día elegido es posterior a hoy? Entonces la línea no queda retirada al pulsar.
+export const retiroAFuturo = (hasta, retiro) =>
+  Boolean(hasta && retiro?.hoy) && String(hasta) > String(retiro.hoy);
 
 // «TODAS» PUEDE ACOTARSE POR NATURALEZA (frente 28): sólo las unidades jerárquicas, sólo los órganos
 // colegiados, o sin acotar. Sin acotar se dice entero, para que se sepa que alcanza a los órganos.
@@ -54,15 +62,20 @@ export const acotacionDeLaLinea = (linea) => {
 
 // Una línea cuya fecha de fin YA LLEGÓ no obliga a nadie: la obligación pasó a su sucesora o se
 // acabó. Una con fin FUTURO sigue rigiendo hasta ese día. Hasta el 2026-12-04 bastaba con tener
-// fecha de fin, y una línea que terminaba el 20 salía «Retirada» el 4. El día de fin cuenta como
-// retirada: al retirar hoy, la línea deja de repartir hoy.
+// fecha de fin, y una línea que terminaba el 20 salía «Retirada» el 4.
+//
+// EL DÍA DE FIN tiene dos lecturas, y las distingue la versión: al retirar HOY la versión pasa a
+// retirada en el acto y la línea deja de repartir hoy; con un retiro puesto A FUTURO (D-46), ese
+// último día la versión sigue vigente y la línea todavía obliga. Quien llama pasa la línea con su
+// `vigente`, como la trae el mapa.
 const hoyLocal = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 export const lineaRetirada = (linea, hoy = hoyLocal()) => {
   const fin = String(linea?.effective_to || "").slice(0, 10);
-  return Boolean(fin) && fin <= hoy;
+  if (!fin) return false;
+  return fin < hoy || (fin === hoy && !linea?.vigente);
 };
 
 // EL ESTADO DE LA LÍNEA, CON LAS MISMAS PALABRAS QUE EL PROCESO (dueño, 2026-12-04). Un proceso es

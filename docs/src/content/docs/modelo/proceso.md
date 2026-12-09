@@ -176,9 +176,23 @@ en una sola operación lo que a mano no se podía, y en el único orden que la b
 3. pone esa fecha de fin a la línea.
 
 La fecha es el **último día en que la línea obliga**. No puede ser anterior al inicio de la línea,
-al de la versión que rige ni al fin de una versión ya retirada, y no puede ser futura: al retirar,
-la versión vigente deja de repartir trabajo ese mismo día. Programar una derogación a futuro no se
-ofrece todavía. Lo ya lanzado no se toca, y una línea retirada no vuelve a regir.
+al de la versión que rige ni al fin de una versión ya retirada. Lo ya lanzado no se toca, y una
+línea retirada no vuelve a regir.
+
+**El día puede ser futuro**, que es como se deroga casi siempre una obligación. Entonces el paso 2
+cambia: la versión que rige recibe esa fecha de fin pero sigue `active`, y la línea y ella rigen
+hasta ese día, incluido. El borrador se descarta igual, al pulsar.
+
+- Las consultas que preguntan qué rige hoy (el menú de la persona) comparan la fecha de fin con el
+  día, así que dejan de ver la línea al día siguiente sin que nadie escriba nada.
+- El estado lo cambia una tarea del backend, `VencimientosDeVersiones`: al arrancar y cada hora pasa
+  a `retired` las versiones que siguen `active` con el último día ya pasado, sin tocar la fecha. No
+  lleva lista de pendientes —lo deduce—, así que se repara sola y repetirla no hace nada. Hay un
+  desfase de hasta una hora entre que pasa el día y el estado cambia.
+- Una línea con el retiro ya fechado no ofrece «Retirar línea» otra vez: la fecha no se cambia ni se
+  quita desde el modal.
+- Con el día de hoy o uno pasado, la versión queda retirada en el acto y la línea deja de repartir
+  ese mismo día, como antes.
 
 «Cambiar lo que entrega» vuelve editable esa misma vista sobre el borrador —que se prepara como copia
 de la vigente si no existía— y una franja dice que lo que rige no cambia hasta activar. Ahí se agregan

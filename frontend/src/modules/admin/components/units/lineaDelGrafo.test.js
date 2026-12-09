@@ -16,7 +16,9 @@ import {
   pasosParaActivar,
   sePuedeActivar,
   repartirVersiones,
-  fechaDeRetiroValida
+  fechaDeRetiroValida,
+  fechaDeRetiroPropuesta,
+  retiroAFuturo
 } from "./lineaDelGrafo.js";
 
 describe("quién debe y dónde", () => {
@@ -65,6 +67,9 @@ describe("lo que el nodo dice de sus versiones", () => {
     expect(lineaRetirada({ effective_to: "2026-12-20" }, "2026-12-04")).toBe(false);
     expect(lineaRetirada({ effective_to: "2026-12-04" }, "2026-12-04")).toBe(true);
     expect(lineaRetirada({ effective_to: "2026-12-03T00:00:00.000Z" }, "2026-12-04")).toBe(true);
+    // El último día de un retiro puesto a futuro la versión sigue vigente: todavía obliga (D-46).
+    expect(lineaRetirada({ effective_to: "2026-12-04", vigente: { definition_version: "1.0.0" } }, "2026-12-04")).toBe(false);
+    expect(lineaRetirada({ effective_to: "2026-12-04", vigente: { definition_version: "1.0.0" } }, "2026-12-05")).toBe(true);
     expect(estadoDeLaLinea({ vigente: { version: "1.0.0" }, effective_to: "2999-01-01" })).toBe("vigente");
   });
 });
@@ -177,16 +182,25 @@ describe("detalleDelEntregable", () => {
 });
 
 describe("fechaDeRetiroValida", () => {
-  const retiro = { minimo: "2026-03-01", maximo: "2026-06-01" };
-  it("vale dentro de la ventana, con los dos extremos incluidos", () => {
+  const retiro = { minimo: "2026-03-01", hoy: "2026-06-01" };
+  it("vale desde el primer día posible, y también a futuro (D-46)", () => {
     expect(fechaDeRetiroValida("2026-03-01", retiro)).toBe(true);
     expect(fechaDeRetiroValida("2026-06-01", retiro)).toBe(true);
-    expect(fechaDeRetiroValida("2026-04-15", retiro)).toBe(true);
+    expect(fechaDeRetiroValida("2026-06-02", retiro)).toBe(true);
+    expect(fechaDeRetiroValida("2999-01-01", retiro)).toBe(true);
   });
-  it("no vale fuera, ni vacía, ni sin ventana", () => {
+  it("no vale antes, ni vacía, ni sin ventana", () => {
     expect(fechaDeRetiroValida("2026-02-28", retiro)).toBe(false);
-    expect(fechaDeRetiroValida("2026-06-02", retiro)).toBe(false);
     expect(fechaDeRetiroValida("", retiro)).toBe(false);
     expect(fechaDeRetiroValida("2026-04-15", null)).toBe(false);
+  });
+  it("propone hoy, o el primer día posible si es posterior", () => {
+    expect(fechaDeRetiroPropuesta(retiro)).toBe("2026-06-01");
+    expect(fechaDeRetiroPropuesta({ minimo: "2026-07-01", hoy: "2026-06-01" })).toBe("2026-07-01");
+  });
+  it("es a futuro sólo si el día es posterior a hoy", () => {
+    expect(retiroAFuturo("2026-06-02", retiro)).toBe(true);
+    expect(retiroAFuturo("2026-06-01", retiro)).toBe(false);
+    expect(retiroAFuturo("", retiro)).toBe(false);
   });
 });

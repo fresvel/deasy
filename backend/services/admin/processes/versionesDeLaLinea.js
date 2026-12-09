@@ -76,9 +76,11 @@ export const repartirPorVersion = (versiones = [], hijas = {}) =>
 // La base no deja recortar una linea por debajo de sus versiones (`trg_linea_no_recorta_sus_normas`),
 // y cuenta TODAS, las retiradas incluidas. Asi que el ultimo dia en que obliga no puede ser anterior
 // a: su propio inicio, el inicio de la version que rige, ni el fin de ninguna version ya retirada.
-// Tampoco puede ser futuro: al retirar, la version vigente pasa a retirada EN EL ACTO y deja de
-// generar trabajo hoy, asi que una fecha de manana diria que obliga unos dias en los que ya no
-// reparte nada. Las fechas son `YYYY-MM-DD`, que se ordenan como texto.
+//
+// NO TIENE TECHO (D-46, F36.P6.T3): el dia puede ser futuro. Entonces la linea y su version siguen
+// rigiendo hasta ese dia y la version se retira sola (`VencimientosDeVersiones`). `hoy` viaja para
+// que quien pinta el modal sepa que proponer y pueda decir si el dia elegido es futuro; es el dia
+// de la BASE, no el del navegador. Las fechas son `YYYY-MM-DD`, que se ordenan como texto.
 export const ventanaDeRetiro = (linea, versiones = [], hoy) => {
   const candidatas = [String(linea?.effective_from || "").slice(0, 10)];
   for (const version of versiones) {
@@ -86,17 +88,21 @@ export const ventanaDeRetiro = (linea, versiones = [], hoy) => {
     if (version.status === "retired") candidatas.push(String(version.effective_to || "").slice(0, 10));
   }
   const minimo = candidatas.filter(Boolean).sort().at(-1) || hoy;
-  return { minimo, maximo: hoy };
+  return { minimo, hoy };
 };
 
 // Por que una fecha no vale, o `null` si vale. La frase es la que lee quien retira.
 export const motivoDeNoRetirar = (linea, versiones, hasta, hoy) => {
   if (!linea) return "La línea no existe.";
-  if (linea.effective_to) return "La línea ya está retirada.";
+  const fin = String(linea.effective_to || "").slice(0, 10);
+  // Con fin futuro aun rige, y decir «ya esta retirada» seria falso: lo que tiene es fecha.
+  if (fin) return fin > hoy ? `La línea ya tiene fecha de retiro: obliga hasta el ${fin}.` : "La línea ya está retirada.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(hasta || ""))) return "Indica el último día en que la línea obliga.";
-  const { minimo, maximo } = ventanaDeRetiro(linea, versiones, hoy);
-  if (minimo > maximo) return "Esta línea tiene versiones con fechas futuras y no se puede retirar todavía.";
+  const { minimo } = ventanaDeRetiro(linea, versiones, hoy);
   if (hasta < minimo) return `La línea no puede dejar de obligar antes del ${minimo}: hay una versión suya que rige o rigió hasta ese día.`;
-  if (hasta > maximo) return "La fecha no puede ser futura: al retirar, la línea deja de repartir trabajo hoy.";
   return null;
 };
+
+// ¿El retiro es A FUTURO? Entonces la version vigente no se retira al pulsar: se le pone el fin y
+// sigue rigiendo hasta ese dia. El dia de hoy NO es futuro: retirar hoy deja de repartir hoy.
+export const retiroEsFuturo = (hasta, hoy) => String(hasta || "") > String(hoy || "");

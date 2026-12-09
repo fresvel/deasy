@@ -6,6 +6,7 @@ import realtimeGateway from "./services/realtime/RealtimeGateway.js";
 import AvisoDeCanalCaido from "./services/canales/AvisoDeCanalCaido.js";
 import VigilanteDeCanales from "./services/canales/VigilanteDeCanales.js";
 import VencimientosDeEstructura from "./services/estructura/VencimientosDeEstructura.js";
+import VencimientosDeVersiones from "./services/admin/processes/VencimientosDeVersiones.js";
 import { userRouter, dossierRouter } from "./dominios/identidad/index.js";
 import internalRouter from "./routes/internal_router.js";
 import admin_router from "./routes/admin_router.js"; // Eliminar al pasar todas las funciones a empresa
@@ -349,6 +350,10 @@ const startServer = async () => {
   // también cuenta con que sea UNA instancia; a diferencia del vigilante, con dos no rompería nada,
   // porque repetirla no hace daño.
   new VencimientosDeEstructura().iniciar();
+
+  // LAS VERSIONES CON EL ÚLTIMO DÍA YA PASADO (D-46): «Retirar línea» admite un día futuro, y ese
+  // día nadie escribe nada. Misma forma y mismas garantías que la tarea de arriba.
+  new VencimientosDeVersiones().iniciar();
 };
 
 startServer();

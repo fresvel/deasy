@@ -13,7 +13,7 @@ import { conTransaccion } from "../../../config/postgres.js";
 import { planDeMovimiento } from "../../estructura/planDeMovimiento.js";
 import { conSusSucesores } from "../../estructura/sucesores.js";
 import { conSusActosSinDocumento, listarActosDelNodo } from "../../../dominios/organizacion/index.js";
-import { conSusVersiones, motivoDeNoRetirar, repartirPorVersion, siguienteVersion, ventanaDeRetiro } from "./versionesDeLaLinea.js";
+import { conSusVersiones, motivoDeNoRetirar, repartirPorVersion, retiroEsFuturo, siguienteVersion, ventanaDeRetiro } from "./versionesDeLaLinea.js";
 
 export default class ProcessGraphService {
   constructor(pool, { getByKeys } = {}) {
@@ -492,6 +492,11 @@ export default class ProcessGraphService {
   //      `trg_norma_dentro_de_su_obligacion` no tiene contra que medirla;
   //   3. se pone la fecha de fin a la linea — ya no queda ninguna version que la sobrepase.
   // Al reves falla siempre. Lo ya lanzado no se toca: sigue con su version, que es historia.
+  //
+  // CON UN DIA FUTURO (D-46, F36.P6.T3) el paso 2 cambia: a la version que rige se le pone el fin
+  // pero SIGUE `active` --rige hasta ese dia--, y quien la pasa a `retired` cuando el dia ha pasado
+  // es `VencimientosDeVersiones`. Las lecturas no esperan a eso: ya comparan la fecha de fin con
+  // hoy. El borrador se descarta igual, al pulsar: una linea con fin no admite versiones nuevas.
   async retirarLinea(lineaId, { hasta } = {}) {
     this.ensurePool();
     const id = Number(lineaId);
@@ -529,7 +534,14 @@ export default class ProcessGraphService {
           [id]
         );
       }
-      if (vigentes.length) {
+      const aFuturo = retiroEsFuturo(hasta, linea.hoy);
+      if (vigentes.length && aFuturo) {
+        await conexion.query(
+          `UPDATE process_definition_versions SET effective_to = ?
+            WHERE linea_id = ? AND status = 'active'`,
+          [hasta, id]
+        );
+      } else if (vigentes.length) {
         await conexion.query(
           `UPDATE process_definition_versions SET status = 'retired', effective_to = ?
             WHERE linea_id = ? AND status = 'active'`,
@@ -537,12 +549,15 @@ export default class ProcessGraphService {
         );
       }
       await conexion.query(`UPDATE lineas SET effective_to = ? WHERE id = ?`, [hasta, id]);
+      const numeros = vigentes.map((version) => version.definition_version);
       return {
         id,
         nombre: linea.nombre,
         effective_to: hasta,
         borradores_descartados: borradores.map((version) => version.definition_version),
-        versiones_retiradas: vigentes.map((version) => version.definition_version)
+        // Retiradas YA, o las que se retiran solas ese dia: nunca las dos.
+        versiones_retiradas: aFuturo ? [] : numeros,
+        versiones_que_se_retiran_ese_dia: aFuturo ? numeros : []
       };
     }, this.pool).catch((error) => {
       throw translateConstraintError(error, "lineas") || error;
