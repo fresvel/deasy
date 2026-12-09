@@ -1,5 +1,6 @@
 id: F36
-titulo: 'Las tres naturalezas del entregable y los dos ejes del vínculo: cuántas veces y quién traza el recorrido'
+titulo: 'Las tres naturalezas del entregable y los dos ejes del vínculo: cuántas veces
+  y quién traza el recorrido'
 ciclo: exploratorio
 abierto: '2026-12-06'
 fases:
@@ -27,3 +28,6 @@ fases:
   P8:
     titulo: 'Los dos ejes del vínculo: cuántas veces se entrega y quién traza el recorrido'
     etapa: decision
+  P9:
+    titulo: El centro documental, archivo de lo cerrado
+    etapa: cambio
