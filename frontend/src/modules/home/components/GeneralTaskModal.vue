@@ -10,17 +10,17 @@
   <div class="flex flex-col gap-6">
     <p class="m-0 text-sm font-medium text-muted">
       {{ generalTaskForm.recorrido === 'libre'
-        ? 'Crea un envío de este entregable y elige a la persona que lo recibe y firma.'
+        ? 'Crea un documento de este tipo y traza su recorrido: quién lo elabora y quién lo firma.'
         : (generalTaskForm.recorrido === 'fijo'
           ? 'Crea otra entrega de esta obligación. La plantilla y el recorrido de entrega y de firma ya están configurados; sólo le pones una etiqueta para distinguirla.'
           : (generalTaskForm.sourceTaskItemId
             ? 'Encarga algo a otra persona desde esta tarjeta. Define quién lo elabora y quién lo firma: lo verás en «Enviados» de la bandeja «Encargo».'
-            : 'Crea un documento ad-hoc y endósalo a una persona (que puede ser tú). Define quién lo elabora y quién lo firma.')) }}
+            : 'Encarga algo a otra persona (o a ti). Define quién lo elabora y quién lo firma: lo verás en «Enviados» de la bandeja «Encargo».')) }}
     </p>
 
     <div v-if="generalTaskForm.templateName" class="flex flex-wrap items-center gap-2">
       <AppTag :variant="generalTaskForm.recorrido === 'libre' ? 'info' : 'success'">{{ generalTaskForm.templateName }}</AppTag>
-      <AppTag variant="neutral">{{ generalTaskForm.recorrido === 'libre' ? 'Envío con destinatario' : 'Una de varias entregas' }}</AppTag>
+      <AppTag variant="neutral">{{ generalTaskForm.recorrido === 'libre' ? 'Recorrido libre' : 'Una de varias entregas' }}</AppTag>
     </div>
 
     <AppAlert v-if="generalTaskError">{{ generalTaskError }}</AppAlert>
@@ -36,7 +36,7 @@
       </div>
       <label class="flex flex-col gap-2">
         <span class="deasy-form-label">{{ generalTaskForm.recorrido ? 'Etiqueta *' : 'Título *' }}</span>
-        <input v-model="generalTaskForm.title" type="text" maxlength="180" :placeholder="generalTaskForm.recorrido ? 'Ej. Requerimiento docente — Prof. Pérez' : 'Ej. Memorando interno, solicitud de equipo…'" class="deasy-control" />
+        <input v-model="generalTaskForm.title" type="text" maxlength="180" :placeholder="generalTaskForm.recorrido === 'fijo' ? 'Ej. Requerimiento docente — Prof. Pérez' : (generalTaskForm.recorrido === 'libre' ? 'Ej. Préstamo del laboratorio para el lunes' : 'Ej. Informe del evento de bienvenida')" class="deasy-control" />
       </label>
       <!-- La plantilla del encargo (F25.P3.T10, D-50): ninguna, un archivo que se sube ahora —de él
            nace una plantilla propia—, una de las que la persona ya subió o, colgado de una tarea, una
@@ -232,7 +232,7 @@
 </template>
 
 <script setup>
-// Modal «Encargar» (y «Enviar entregable» / otra entrega): formulario + flow-builder del recorrido
+// Modal «Encargar» (y «Nuevo: …» de una bandeja / «Nueva entrega»): formulario + flow-builder del recorrido
 // libre + buscador de destinatarios. Es el MISMO formulario desde la bandeja «Encargo» y desde el
 // detalle de una tarjeta (D-50, F36.P4.T1): de qué cuelga lo trae `generalTaskForm.sourceTaskId`.
 // Extraido de HomeView.vue en la Fase C (paso 2). La LOGICA vive en el composable

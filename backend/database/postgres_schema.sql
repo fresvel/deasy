@@ -3605,7 +3605,7 @@ CREATE INDEX IF NOT EXISTS idx_process_definition_period_types_term_type ON proc
 -- ¿ES PERMANENTE ESTE PROCESO? (D-47, F25.P10.T5). Un proceso admite el tipo Permanente o tipos
 -- periodicos, nunca los dos: lo permanente es una propiedad del PROCESO, y se mira en cualquier version
 -- de cualquiera de sus lineas. La unica forma de preguntarlo; la usan el disparador de abajo y, desde
--- el backend, lo que decide si algo va al tablero o a la pagina de lo permanente (F36.P3.T2, T8, T9).
+-- el backend, lo que decide si algo va al tablero de «Mis procesos» o a «Bandejas» (D-55).
 CREATE OR REPLACE FUNCTION public.proceso_es_permanente(proceso INT) RETURNS BOOLEAN
   LANGUAGE sql STABLE
   SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
@@ -3791,8 +3791,8 @@ CREATE TABLE IF NOT EXISTS tareas.task_items (
   -- A QUE PLANTILLA LLEGA ESTE ENTREGABLE: POR SU VINCULO O DIRECTAMENTE, NUNCA POR LOS DOS
   -- (frente 25, D-40 — 2026-12-04).
   --
-  --   · `vinculo_id`  -> plantilla INSTITUCIONAL. La edicion y el modo de emision los dice el
-  --                      vinculo de la configuracion. Es el caso de todo lo que nace de un lanzamiento
+  --   · `vinculo_id`  -> plantilla INSTITUCIONAL. La edicion, la emision y el recorrido los
+  --                      dice el vinculo de la configuracion. Es el caso de todo lo que nace de un lanzamiento
   --                      y del encargo que usa la plantilla de la institucion.
   --   · `edicion_id`  -> plantilla PERSONAL. No tiene vinculo ni puede tenerlo
   --                      (`trg_vinculo_solo_formato_oficial`), asi que el entregable apunta a la
@@ -6091,8 +6091,8 @@ FOR EACH ROW EXECUTE FUNCTION trg_formato_vinculado_sigue_oficial_fn();
 -- cruzan tablas:
 --
 --   a) su plantilla es PERSONAL (`ad_hoc`). Una institucional se usa por su vinculo: si se pudiera
---      apuntar directo, el entregable se saltaria el modo de emision y la regla «un formato no cruza
---      de proceso», que viven en el vinculo.
+--      apuntar directo, el entregable se saltaria la emision, el recorrido y la regla «un formato no
+--      cruza de proceso», que viven en el vinculo.
 --   b) el PROCESO de esa plantilla es el de la tarea. La plantilla personal pertenece a un proceso
 --      (`catalogo_documental.owner_process_id`); el de la tarea sale de su configuracion por la
 --      linea. Un encargo libre cuelga del Proceso por defecto, y entonces la plantilla tiene que ser

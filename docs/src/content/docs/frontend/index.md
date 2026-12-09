@@ -243,9 +243,9 @@ Qué tarjetas hay lo dice el servidor, en el mismo menú (`/users/:id/menu`, cla
 
 Pulsar una tarjeta abre su bandeja, `/home/bandejas/<clave>`, que tiene arriba su acción de crear:
 «Encargar» en la de encargos (el encargo libre) y «Nuevo: …» por cada cosa que se puede emitir en
-un proceso permanente. Las dos abren el mismo formulario (`GeneralTaskModal`, `useGeneralTask`). En
-un proceso permanente, si el recorrido del vínculo es libre el formulario se titula «Enviar
-entregable» y pide trazarlo en ese momento; si es fijo se titula «Nueva entrega» y no lo pregunta.
+un proceso permanente. Las dos abren el mismo formulario (`GeneralTaskModal`, `useGeneralTask`). El
+formulario se titula como el botón que lo abrió: «Nuevo: Memorando» pide trazar el recorrido en ese
+momento si el del vínculo es libre; si es fijo se titula «Nueva entrega» y no lo pregunta.
 
 ### «Encargar»: una acción, un formulario
 

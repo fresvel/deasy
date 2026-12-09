@@ -5,6 +5,15 @@ import { plantillaVacia, tienePlantilla } from './plantillaDelEncargo.js';
 import { errorDeFechas, hoyISO } from './fechasDelEncargo.js';
 import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 
+// EL TÍTULO DEL FORMULARIO es el rótulo del botón que lo abrió: «Encargar» en la bandeja de encargos
+// y en el detalle de una tarjeta; «Nuevo: <plantilla>» en la bandeja de un proceso permanente
+// (`accionesDeCrear`, bandejas.js); «Nueva entrega» en la tira de obligaciones del tablero.
+export const tituloDelFormulario = (form = {}) => {
+  if (form.recorrido === 'fijo') return 'Nueva entrega';
+  if (form.recorrido === 'libre' && form.templateName) return `Nuevo: ${form.templateName}`;
+  return 'Encargar';
+};
+
 // «ENCARGAR» Y «OTRA ENTREGA»: formulario, apertura del modal, validación, envío y los computeds
 // derivados (título del modal, unidad emisora, etc.).
 // Extraído de HomeView.vue en la Fase C (paso 1: consolidar la lógica antes del componente).
@@ -127,13 +136,7 @@ export function useGeneralTask({
     const id = generalTaskForm.value.unitId;
     return senderUnits.value.find((u) => String(u.id) === String(id))?.name || '';
   });
-  const generalTaskModalTitle = computed(() => {
-    const f = generalTaskForm.value;
-    if (f.recorrido === 'libre') return 'Enviar entregable';
-    if (f.recorrido === 'fijo') return 'Nueva entrega';
-    // El encargo (D-50, D-55): desde la bandeja «Encargo» o desde el detalle de una tarjeta.
-    return 'Encargar';
-  });
+  const generalTaskModalTitle = computed(() => tituloDelFormulario(generalTaskForm.value));
 
   const submitGeneralTask = async () => {
     const form = generalTaskForm.value;
