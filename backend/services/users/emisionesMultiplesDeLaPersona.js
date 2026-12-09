@@ -28,14 +28,14 @@ const fecha = (valor) => {
 export const armarEmisionesMultiples = ({ procesosDelMenu = [], emisiones = [] }) => {
   const alcanzados = dondeLaLineaAlcanza(procesosDelMenu.filter((proceso) => !proceso.permanente));
   return emisiones
-    .filter((fila) => alcanzados.has(claveDeAlcance(fila.process_definition_id, fila.unit_id)))
+    .filter((fila) => alcanzados.has(claveDeAlcance(fila.edicion_de_proceso_id, fila.unit_id)))
     .map((fila) => ({
       source_task_id: Number(fila.source_task_id),
       vinculo_id: Number(fila.vinculo_id),
       nombre: fila.nombre || fila.process_name || "",
       process_id: Number(fila.process_id),
       process_name: fila.process_name || "",
-      process_definition_id: Number(fila.process_definition_id),
+      edicion_de_proceso_id: Number(fila.edicion_de_proceso_id),
       unit_id: Number(fila.unit_id),
       unit_label: fila.unit_label || null,
       term_name: fila.term_name || null,

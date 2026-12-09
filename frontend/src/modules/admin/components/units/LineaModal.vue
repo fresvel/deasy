@@ -44,7 +44,7 @@
             </p>
           </div>
           <AppTag v-if="retirada" variant="warning" outlined>Retirada</AppTag>
-          <AppTag v-else-if="partes.vigente && modo === 'ver'" variant="success" outlined :title="`Versión ${partes.vigente.definition_version}, la que rige`">v{{ partes.vigente.definition_version }}</AppTag>
+          <AppTag v-else-if="partes.vigente && modo === 'ver'" variant="success" outlined :title="`Versión ${partes.vigente.version}, la que rige`">v{{ partes.vigente.version }}</AppTag>
           <button v-if="editable" type="button" class="deasy-inline-action deasy-inline-action--primary" @click="renombrar">Renombrar</button>
           <button v-if="editable && !retirada && detalle.retiro" type="button" class="deasy-inline-action deasy-inline-action--danger" :disabled="ocupado" @click="abrirRetiro">Retirar línea</button>
         </template>
@@ -72,12 +72,12 @@
 
       <!-- LA FRANJA: dice en cuál de los dos estados está el modal, que es lo único que hay que saber. -->
       <AppAlert v-if="pestana === 'entrega' && modo === 'cambiar' && partes.borrador" variant="warning" class="mt-3 shrink-0">
-        Estás preparando la <strong>v{{ partes.borrador.definition_version }}</strong>.
-        <template v-if="partes.vigente">Lo que rige hoy (v{{ partes.vigente.definition_version }}) no cambia hasta que la actives.</template>
+        Estás preparando la <strong>v{{ partes.borrador.version }}</strong>.
+        <template v-if="partes.vigente">Lo que rige hoy (v{{ partes.vigente.version }}) no cambia hasta que la actives.</template>
         <template v-else>La línea no entrega nada hasta que la actives.</template>
       </AppAlert>
       <AppAlert v-else-if="pestana === 'entrega' && partes.borrador" variant="warning" class="mt-3 shrink-0">
-        Hay cambios en preparación (v{{ partes.borrador.definition_version }}) que todavía no rigen.
+        Hay cambios en preparación (v{{ partes.borrador.version }}) que todavía no rigen.
         <button v-if="editable" type="button" class="deasy-inline-action deasy-inline-action--primary" @click="modo = 'cambiar'">Seguir con ellos</button>
       </AppAlert>
 
@@ -91,7 +91,7 @@
               <details class="group">
                 <summary class="flex cursor-pointer list-none items-center gap-2">
                   <IconChevronRight class="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-90" />
-                  <span class="text-sm font-bold text-strong">v{{ version.definition_version }}</span>
+                  <span class="text-sm font-bold text-strong">v{{ version.version }}</span>
                   <AppTag variant="neutral" outlined>Retirada</AppTag>
                   <span class="ml-auto text-theme-xs text-muted">{{ fecha(version.effective_from) }} → {{ fecha(version.effective_to) }}</span>
                 </summary>
@@ -211,17 +211,17 @@
     v-if="confirmando && partes.borrador"
     controlled
     :open="true"
-    :title="`Activar la versión ${partes.borrador.definition_version}`" :imagen="ilustracionDe('advertencia')"
+    :title="`Activar la versión ${partes.borrador.version}`" :imagen="ilustracionDe('advertencia')"
     content-class="max-w-md"
     @close="confirmando = false"
   >
     <p class="m-0 text-sm text-icon">
       <template v-if="partes.vigente">
-        La <strong>v{{ partes.borrador.definition_version }}</strong> pasa a regir y la
-        <strong>v{{ partes.vigente.definition_version }}</strong> queda retirada. Lo que ya se lanzó con la anterior sigue con ella.
+        La <strong>v{{ partes.borrador.version }}</strong> pasa a regir y la
+        <strong>v{{ partes.vigente.version }}</strong> queda retirada. Lo que ya se lanzó con la anterior sigue con ella.
       </template>
       <template v-else>
-        La <strong>v{{ partes.borrador.definition_version }}</strong> pasa a ser la versión vigente de esta línea.
+        La <strong>v{{ partes.borrador.version }}</strong> pasa a ser la versión vigente de esta línea.
       </template>
       Las plantillas que sigan en borrador se publican con ella.
     </p>
@@ -413,11 +413,11 @@ const prepararSiguiente = () => {
   return escribir(
     () => adminSqlService.create("ediciones_de_proceso", {
       linea_id: linea.value.id,
-      definition_version: detalle.value.siguiente_version,
+      version: detalle.value.siguiente_version,
       // La nota dice qué cambió en ESTA versión: nace vacía, no copiada de la anterior.
       description: "",
       // Sin fecha: la pone la base al nacer y la vuelve a poner al activar (F25.P9.T21).
-      ...(base ? { source_process_definition_id: base.id } : {})
+      ...(base ? { source_edicion_de_proceso_id: base.id } : {})
     }),
     "No se pudo preparar la versión siguiente."
   );
@@ -438,7 +438,7 @@ const agregarEntregable = (opcion) => {
   if (!opcion?.id || !partes.value.borrador) return null;
   return escribir(
     () => adminSqlService.create("vinculos", {
-      process_definition_id: partes.value.borrador.id,
+      edicion_de_proceso_id: partes.value.borrador.id,
       edicion_id: opcion.id,
       emision: emisionInicial(procesoPermanente.value)
     }),
@@ -462,8 +462,8 @@ const alternarPeriodo = (tipo) => {
   const fila = filaDelPeriodo(tipo);
   return escribir(
     () => (fila
-      ? adminSqlService.remove("process_definition_period_types", { id: fila.id })
-      : adminSqlService.create("process_definition_period_types", { process_definition_id: partes.value.borrador.id, term_type_id: tipo.id, is_active: 1 })),
+      ? adminSqlService.remove("periodos_de_edicion", { id: fila.id })
+      : adminSqlService.create("periodos_de_edicion", { edicion_de_proceso_id: partes.value.borrador.id, term_type_id: tipo.id, is_active: 1 })),
     "No se pudo cambiar el tipo de periodo."
   );
 };
@@ -494,7 +494,7 @@ const descartarBorrador = async () => {
 };
 
 const activar = async () => {
-  const version = partes.value.borrador?.definition_version;
+  const version = partes.value.borrador?.version;
   const hecho = await escribir(
     () => adminSqlService.update("ediciones_de_proceso", { id: partes.value.borrador.id }, { status: "active" }),
     "No se pudo activar la versión."

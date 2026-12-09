@@ -72,11 +72,11 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
        t.id AS task_id,
        t.status AS task_status,
        t.term_id,
-       pdv.id AS process_definition_id,
-       nombre_configuracion(lin.nombre, pdv.definition_version) AS definition_name,
+       pdv.id AS edicion_de_proceso_id,
+       nombre_configuracion(lin.nombre, pdv.version) AS definition_name,
        pdv.linea_id,
        lin.nombre AS linea_nombre,
-       pdv.definition_version,
+       pdv.version,
        p.id AS process_id,
        p.name AS process_name,
        p.slug AS process_slug,
@@ -106,7 +106,7 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
         AND latest.max_version = dv1.version
      ) dv ON dv.task_item_id = ti.id
      INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      -- INNER, y antes era LEFT: linea_id es NOT NULL, asi que una configuracion sin linea no
      -- existe; y desde P22 el proceso cuelga de ahi, asi que un LEFT prometia una fila cuyo
      -- proceso seria NULL.
@@ -167,8 +167,8 @@ export const getUserGlobalPendingSignatureRows = async (pool, userId) => {
        dv.final_file_path,
        t.id AS task_id,
        t.term_id,
-       pdv.id AS process_definition_id,
-       nombre_configuracion(lin.nombre, pdv.definition_version) AS definition_name,
+       pdv.id AS edicion_de_proceso_id,
+       nombre_configuracion(lin.nombre, pdv.version) AS definition_name,
        p.id AS process_id,
        p.name AS process_name,
        p.slug AS process_slug,
@@ -194,7 +194,7 @@ export const getUserGlobalPendingSignatureRows = async (pool, userId) => {
       AND latest.max_version = dv.version
      INNER JOIN task_items ti ON ti.id = dv.task_item_id
      INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      -- INNER, y antes era LEFT: linea_id es NOT NULL, asi que una configuracion sin linea no
      -- existe; y desde P22 el proceso cuelga de ahi, asi que un LEFT prometia una fila cuyo
      -- proceso seria NULL.
@@ -233,8 +233,8 @@ export const getDefinitionContext = async (pool, definitionId) => {
        lin.process_id,
        pdv.linea_id,
        lin.nombre AS linea_nombre,
-       pdv.definition_version,
-       nombre_configuracion(lin.nombre, pdv.definition_version) AS name,
+       pdv.version,
+       nombre_configuracion(lin.nombre, pdv.version) AS name,
        pdv.description,
        pdv.status,
        pdv.effective_from,
@@ -302,9 +302,9 @@ export const getActiveDefinitionPeriodTypes = async (pool, definitionId) => {
        pdp.is_active,
        tt.code AS term_type_code,
        tt.name AS term_type_name
-     FROM process_definition_period_types pdp
+     FROM periodos_de_edicion pdp
      LEFT JOIN term_types tt ON tt.id = pdp.term_type_id
-     WHERE pdp.process_definition_id = ?
+     WHERE pdp.edicion_de_proceso_id = ?
        AND pdp.is_active = 1
      ORDER BY tt.code ASC, pdp.id ASC`,
     [definitionId]
@@ -332,7 +332,7 @@ export const getDefinitionTemplates = async (pool, definitionId) => {
        ON pd.edicion_id = pdt.edicion_id
       AND pd.accion = 'firma'
       AND pd.task_item_id IS NULL
-     WHERE pdt.process_definition_id = ?
+     WHERE pdt.edicion_de_proceso_id = ?
      GROUP BY
        pdt.id,
        pdt.sort_order,
@@ -446,7 +446,7 @@ export const getUserAccessibleTasksForDefinition = async (pool, userId, definiti
      INNER JOIN terms trm ON trm.id = t.term_id
      INNER JOIN term_types tt ON tt.id = trm.term_type_id
      LEFT JOIN units ru ON ru.id = t.scope_unit_id
-     WHERE t.process_definition_id = ?
+     WHERE t.edicion_de_proceso_id = ?
        ${unitFilter}
        AND (
          EXISTS (
@@ -585,7 +585,7 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
      LEFT JOIN units target_unit ON target_unit.id = ti.target_unit_id
      LEFT JOIN persons ap ON ap.id = ti.assigned_person_id
      LEFT JOIN persons cp ON cp.id = ti.created_by_person_id
-     LEFT JOIN ediciones_de_proceso t_pdv ON t_pdv.id = t.process_definition_id
+     LEFT JOIN ediciones_de_proceso t_pdv ON t_pdv.id = t.edicion_de_proceso_id
      LEFT JOIN lineas t_lin ON t_lin.id = t_pdv.linea_id
      LEFT JOIN processes proc ON proc.id = t_lin.process_id
      WHERE ti.task_id IN (${placeholders})
@@ -651,7 +651,7 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
        ti.origen,
        ti.created_by_person_id,
        pdt.recorrido AS recorrido,
-       pdv.id AS process_definition_id,
+       pdv.id AS edicion_de_proceso_id,
        p.id AS process_id,
        p.name AS process_name,
        p.slug AS process_slug,
@@ -661,7 +661,7 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
        ${esperaPorLaPersonaSql("ti", { soloEntrega: true })} AS te_toca_entregar
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
@@ -688,7 +688,7 @@ export const getEmisionesPosiblesEnPermanentes = async (pool, userId) => {
   const [rows] = await pool.query(
     `SELECT
        p.id AS process_id,
-       pdv.id AS process_definition_id,
+       pdv.id AS edicion_de_proceso_id,
        ultima.task_id AS source_task_id,
        up.unit_id AS unit_id,
        COALESCE(u.label, u.name) AS unit_label,
@@ -700,14 +700,14 @@ export const getEmisionesPosiblesEnPermanentes = async (pool, userId) => {
      INNER JOIN unit_positions up ON up.id = pa.position_id
      INNER JOIN units u ON u.id = up.unit_id
      INNER JOIN (
-       SELECT t.process_definition_id, t.scope_unit_id, MAX(t.id) AS task_id
+       SELECT t.edicion_de_proceso_id, t.scope_unit_id, MAX(t.id) AS task_id
        FROM tasks t
-       GROUP BY t.process_definition_id, t.scope_unit_id
+       GROUP BY t.edicion_de_proceso_id, t.scope_unit_id
      ) ultima ON ultima.scope_unit_id = up.unit_id
-     INNER JOIN ediciones_de_proceso pdv ON pdv.id = ultima.process_definition_id AND pdv.status = 'active'
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = ultima.edicion_de_proceso_id AND pdv.status = 'active'
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
-     INNER JOIN vinculos v ON v.process_definition_id = pdv.id AND v.emision = 'multiple'
+     INNER JOIN vinculos v ON v.edicion_de_proceso_id = pdv.id AND v.emision = 'multiple'
      LEFT JOIN ediciones_de_formato ed ON ed.id = v.edicion_id
      LEFT JOIN formatos dl ON dl.id = ed.formato_id
      WHERE pa.person_id = ?
@@ -736,7 +736,7 @@ export const getEmisionesMultiplesPeriodicas = async (pool, userId) => {
     `SELECT
        p.id AS process_id,
        p.name AS process_name,
-       pdv.id AS process_definition_id,
+       pdv.id AS edicion_de_proceso_id,
        t.id AS source_task_id,
        t.start_date AS start_date,
        t.end_date AS end_date,
@@ -752,10 +752,10 @@ export const getEmisionesMultiplesPeriodicas = async (pool, userId) => {
      INNER JOIN units u ON u.id = up.unit_id
      INNER JOIN tasks t ON t.scope_unit_id = up.unit_id
      INNER JOIN terms trm ON trm.id = t.term_id
-     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id AND pdv.status = 'active'
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id AND pdv.status = 'active'
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
-     INNER JOIN vinculos v ON v.process_definition_id = pdv.id AND v.emision = 'multiple' AND v.recorrido = 'fijo'
+     INNER JOIN vinculos v ON v.edicion_de_proceso_id = pdv.id AND v.emision = 'multiple' AND v.recorrido = 'fijo'
      LEFT JOIN ediciones_de_formato ed ON ed.id = v.edicion_id
      LEFT JOIN formatos dl ON dl.id = ed.formato_id
      WHERE pa.person_id = ?
@@ -896,7 +896,7 @@ export const getAccessibleTaskItemForUser = async (pool, userId, definitionId, t
        COALESCE(ti.target_unit_id, t.scope_unit_id, responsible_pos.unit_id) AS scope_unit_id
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      -- el proceso sale de la LINEA desde P22; linea_id es NOT NULL, asi que el JOIN es INNER
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN terms trm ON trm.id = t.term_id
@@ -905,7 +905,7 @@ export const getAccessibleTaskItemForUser = async (pool, userId, definitionId, t
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      LEFT JOIN unit_positions responsible_pos ON responsible_pos.id = ti.responsible_position_id
      WHERE ti.id = ?
-       AND t.process_definition_id = ?
+       AND t.edicion_de_proceso_id = ?
        -- ── EL GUARD YA NO VIVE AQUI ──────────────────────────────────────────────────────
        -- Hasta el 2026-08-22 este WHERE era una TERCERA implementacion del conjunto de
        -- participantes, con el arreglo del IDOR escrito dentro y ocho placeholders que eran el
@@ -1022,7 +1022,7 @@ export const getUserPendingSignaturesForDefinition = async (pool, userId, defini
      LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      WHERE sr.persona_id = ?
-       AND t.process_definition_id = ?
+       AND t.edicion_de_proceso_id = ?
        AND LOWER(COALESCE(dv.status, '')) IN (
          'listo para firma',
          'pendiente de firma',
@@ -1196,7 +1196,7 @@ export const getUserPendingFillRequestsForDefinition = async (pool, userId, defi
      LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      WHERE tu.persona_id = ?
-       AND t.process_definition_id = ?
+       AND t.edicion_de_proceso_id = ?
        AND LOWER(COALESCE(dv.status, '')) IN (
          'pendiente de llenado',
          'en llenado',
@@ -1305,7 +1305,7 @@ export const findAddableDeliverables = async (ejecutor, definitionId) => {
      FROM vinculos pdt
      LEFT JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
      LEFT JOIN formatos dl ON dl.id = ta.formato_id
-     WHERE pdt.process_definition_id = ?
+     WHERE pdt.edicion_de_proceso_id = ?
        AND pdt.emision = 'multiple'
      ORDER BY pdt.sort_order ASC, pdt.id ASC`,
     [Number(definitionId)]
@@ -1365,7 +1365,7 @@ export const findRoutedItemsCreatedBy = async (ejecutor, personId) => {
      JOIN plantilla_del_entregable pdt
        ON pdt.task_item_id = ti.id AND pdt.recorrido = 'libre'
      JOIN tasks t ON t.id = ti.task_id
-     JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+     JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      JOIN lineas lin ON lin.id = pdv.linea_id
      JOIN processes p ON p.id = lin.process_id
      WHERE ti.created_by_person_id = ?
@@ -1411,7 +1411,7 @@ export const findRoutedItemsReceivedBy = async (ejecutor, personId) => {
      JOIN plantilla_del_entregable pdt
        ON pdt.task_item_id = ti.id AND pdt.recorrido = 'libre'
      JOIN tasks t ON t.id = ti.task_id
-     JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+     JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      JOIN lineas lin ON lin.id = pdv.linea_id
      JOIN processes p ON p.id = lin.process_id
      LEFT JOIN persons sender ON sender.id = ti.created_by_person_id
@@ -1453,7 +1453,7 @@ export const findDeliverableTemplateForUser = async (ejecutor, { taskItemId, def
      LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id
      WHERE ti.id = ?
-       AND t.process_definition_id = ?
+       AND t.edicion_de_proceso_id = ?
        AND EXISTS (
          SELECT 1
          FROM (${accessSubqueryForTaskItem()}) participantes

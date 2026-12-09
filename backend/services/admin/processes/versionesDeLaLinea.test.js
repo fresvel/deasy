@@ -11,11 +11,11 @@ import {
   retiroEsFuturo
 } from "./versionesDeLaLinea.js";
 
-const V = (id, definition_version, status, linea_id = 1) => ({ id, definition_version, status, linea_id });
+const V = (id, version, status, linea_id = 1) => ({ id, version, status, linea_id });
 
 test("las versiones se ordenan por número, no por texto", () => {
   const orden = ordenarVersiones([V(1, "1.9.0", "retired"), V(2, "1.10.0", "active"), V(3, "1.2.0", "retired")]);
-  assert.deepEqual(orden.map((v) => v.definition_version), ["1.10.0", "1.9.0", "1.2.0"]);
+  assert.deepEqual(orden.map((v) => v.version), ["1.10.0", "1.9.0", "1.2.0"]);
 });
 
 test("la versión siguiente sube un paso menor sobre la mayor, y la primera es 1.0.0", () => {
@@ -27,8 +27,8 @@ test("la versión siguiente sube un paso menor sobre la mayor, y la primera es 1
 
 test("el resumen dice cuál rige, cuál se prepara y cuántas quedaron atrás", () => {
   const resumen = resumirVersiones([V(1, "1.0.0", "retired"), V(6, "1.1.0", "active"), V(9, "1.2.0", "draft")]);
-  assert.deepEqual(resumen.vigente, { id: 6, definition_version: "1.1.0", effective_from: null });
-  assert.deepEqual(resumen.borrador, { id: 9, definition_version: "1.2.0", effective_from: null });
+  assert.deepEqual(resumen.vigente, { id: 6, version: "1.1.0", effective_from: null });
+  assert.deepEqual(resumen.borrador, { id: 9, version: "1.2.0", effective_from: null });
   assert.equal(resumen.retiradas, 1);
   assert.equal(resumen.versiones, 3);
   assert.equal(resumen.mostrada_id, 6);
@@ -59,8 +59,8 @@ test("los formatos y los tipos de periodo se reparten a su versión", () => {
   const versiones = repartirPorVersion(
     [V(1, "1.0.0", "retired"), V(6, "1.1.0", "active")],
     {
-      vinculos: [{ id: 1, process_definition_id: 1 }, { id: 4, process_definition_id: 6 }, { id: 5, process_definition_id: 6 }],
-      tipos_de_periodo: [{ id: 5, process_definition_id: 6 }]
+      vinculos: [{ id: 1, edicion_de_proceso_id: 1 }, { id: 4, edicion_de_proceso_id: 6 }, { id: 5, edicion_de_proceso_id: 6 }],
+      tipos_de_periodo: [{ id: 5, edicion_de_proceso_id: 6 }]
     }
   );
   assert.deepEqual(versiones.map((v) => v.id), [6, 1]);

@@ -299,7 +299,7 @@ class AdminPresentationService {
       if (String(row.name ?? "").trim()) {
         return String(row.name).trim();
       }
-      const parts = [row.linea_nombre, row.definition_version]
+      const parts = [row.linea_nombre, row.version]
         .filter((part) => part !== null && part !== undefined && String(part).trim() !== "");
       if (parts.length) {
         return parts.join(" · ");
@@ -307,7 +307,7 @@ class AdminPresentationService {
     }
     if (tableName === "vinculos") {
       const parts = [
-        row.process_definition_id ? `Def ${row.process_definition_id}` : null,
+        row.edicion_de_proceso_id ? `Def ${row.edicion_de_proceso_id}` : null,
         row.edicion_id
           ? (getFkCachedLabel("ediciones_de_formato", row.edicion_id) || `Paquete ${row.edicion_id}`)
           : null

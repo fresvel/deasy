@@ -34,8 +34,8 @@ export const listarProcesosQueAlcanzanLaUnidad = async (ejecutor, unitId, unitTy
             pdv.id AS rule_id,
             pdv.id AS definition_id,
             p.name AS process_name,
-            nombre_configuracion(lin.nombre, pdv.definition_version) AS definition_name,
-            pdv.definition_version,
+            nombre_configuracion(lin.nombre, pdv.version) AS definition_name,
+            pdv.version,
             pdv.linea_id,
             lin.nombre AS linea_nombre,
             pdv.status,
@@ -60,7 +60,7 @@ export const listarProcesosQueAlcanzanLaUnidad = async (ejecutor, unitId, unitTy
      WHERE linea_alcanza_unidad(lin.unit_scope_type, lin.unit_id, lin.unit_type_id, lin.unit_naturaleza, ?, ?)
      ORDER BY (lin.unit_id = ?) DESC,
               FIELD(pdv.status, 'active', 'draft', 'retired'),
-              p.name ASC, pdv.definition_version DESC`,
+              p.name ASC, pdv.version DESC`,
     [unitId, unitTypeId, unitId, unitTypeId, unitId]
   );
   return filas ?? [];
@@ -77,8 +77,8 @@ export const listarProcesosEnganchables = async (ejecutor) => {
   const [filas] = await ejecutor.query(
     `SELECT pdv.id AS definition_id,
             p.name AS process_name,
-            nombre_configuracion(lin.nombre, pdv.definition_version) AS definition_name,
-            pdv.definition_version,
+            nombre_configuracion(lin.nombre, pdv.version) AS definition_name,
+            pdv.version,
             pdv.linea_id,
             lin.nombre AS linea_nombre,
             lin.unit_scope_type,
@@ -90,7 +90,7 @@ export const listarProcesosEnganchables = async (ejecutor) => {
        LEFT JOIN cargos c ON c.id = lin.cargo_id
       WHERE pdv.status = 'draft'
         AND lin.unit_scope_type <> 'unit_type'
-      ORDER BY p.name ASC, pdv.definition_version DESC`
+      ORDER BY p.name ASC, pdv.version DESC`
   );
   return filas ?? [];
 };

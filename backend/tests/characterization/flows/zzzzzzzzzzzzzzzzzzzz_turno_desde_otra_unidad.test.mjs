@@ -200,7 +200,7 @@ before(async () => {
     token: await tokenFor("admin"),
     form: {
       display_name: NOMBRE,
-      process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
+      edicion_de_proceso_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
       fill_workflow: JSON.stringify({
         required: true,
         steps: [
@@ -222,13 +222,13 @@ before(async () => {
     UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ${estado.edicionId};
     INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
       VALUES (${LINEA}, ${FIXTURE.periodicProcessId}, 'Turno desde otra unidad · prueba', 'colegiado', DATE '2020-01-01');
-    INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from)
+    INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from)
       VALUES (${VERSION}, ${LINEA}, '1.0.0', 'draft', DATE '2020-01-01');
-    INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+    INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
       VALUES (${VERSION}, (SELECT id FROM term_types WHERE code = 'SEM'));
-    INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES (${VINCULO}, ${VERSION}, ${estado.edicionId}, 'unica', 'fijo');
+    INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES (${VINCULO}, ${VERSION}, ${estado.edicionId}, 'unica', 'fijo');
     UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ${VERSION};
-    INSERT INTO tasks (id, process_definition_id, term_id, scope_unit_id, start_date)
+    INSERT INTO tasks (id, edicion_de_proceso_id, term_id, scope_unit_id, start_date)
       VALUES (${TAREA}, ${VERSION}, ${FIXTURE.semesterTermId}, ${FIXTURE.unitId}, DATE '2026-01-01');
   `);
 
@@ -269,7 +269,7 @@ const veSuTarjeta = async (persona, esperados) => {
   // Sólo el árbol de unidades: `con_entregables` (la lista plana que carga «Mis procesos») nombra el
   // mismo proceso sin colgarlo de ninguna unidad, y no es lo que esta prueba mira.
   const { con_entregables: _plana, ...arbol } = menu.body;
-  const colgados = JSON.stringify(arbol).match(new RegExp(`\\{[^{}]*"process_definition_id":${VERSION}[^{}]*\\}`, "g")) ?? [];
+  const colgados = JSON.stringify(arbol).match(new RegExp(`\\{[^{}]*"edicion_de_proceso_id":${VERSION}[^{}]*\\}`, "g")) ?? [];
   assert.ok(colgados.length > 0, `${persona.correo} debe tener el proceso en su menú`);
   for (const proceso of colgados.map((texto) => JSON.parse(texto))) {
     assert.equal(proceso.unit_id, persona.unidad, "se cuelga de la unidad del puesto del convocado");

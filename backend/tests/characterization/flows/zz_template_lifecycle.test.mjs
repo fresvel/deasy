@@ -91,19 +91,19 @@ test("POST /admin/sql/ediciones_de_formato/guided-update -> crea borrador de pla
   const templates = await get("/admin/sql/vinculos", { token });
   // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
   // coger el primero de la lista.
-  const link = (templates.body || []).find((v) => Number(v.process_definition_id) === Number(FIXTURE.definitionId));
+  const link = (templates.body || []).find((v) => Number(v.edicion_de_proceso_id) === Number(FIXTURE.definitionId));
   assert.ok(link, "la fixture debe traer una plantilla vinculada");
 
   const res = await post("/admin/sql/ediciones_de_formato/guided-update", {
     token,
-    body: { definition_id: link.process_definition_id, edicion_id: link.edicion_id },
+    body: { definition_id: link.edicion_de_proceso_id, edicion_id: link.edicion_id },
   });
   matchSnapshot(SUITE, "guided_update_start", { status: res.status, body: normalize(res.body, { maskIdKeys: true }) });
   assert.equal(res.status, 200, `guided-update debe responder 200: ${JSON.stringify(res.body)}`);
 
   // Lo esencial del graft: sube la versión de AMBOS y deja los dos en borrador.
   assert.equal(res.body?.template_version, "1.1.0", "la plantilla debe subir a 1.1.0");
-  assert.equal(res.body?.config_definition_version, "1.1.0", "la configuración debe subir a 1.1.0");
+  assert.equal(res.body?.config_version, "1.1.0", "la configuración debe subir a 1.1.0");
   guided.templateDraftId = res.body?.template_draft_id;
   guided.configDraftId = res.body?.config_draft_id;
   assert.ok(guided.templateDraftId && guided.configDraftId, "deben devolverse ambos ids de borrador");
@@ -132,7 +132,7 @@ test("POST draft vinculado al borrador de configuración -> segundo entregable e
     token,
     form: {
       display_name: COLADO.name,
-      process_definition_id: String(guided.configDraftId),
+      edicion_de_proceso_id: String(guided.configDraftId),
       // De emisión múltiple: el borrador de configuración es del Proceso por defecto, que es
       // permanente, y la emisión única no cabe en él (F36.P1.T1). El defecto que este caso fija
       // —un entregable sin publicar dentro de la configuración que se activa— no mira la emisión.

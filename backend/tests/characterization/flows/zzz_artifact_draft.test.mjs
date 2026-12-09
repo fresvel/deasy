@@ -87,7 +87,7 @@ let destino = String(FIXTURE.periodicDefinitionId);
 
 const draftForm = (overrides = {}) => ({
   display_name: NAMES.happy,
-  process_definition_id: destino,
+  edicion_de_proceso_id: destino,
   fill_workflow: FILL_WORKFLOW,
   pdf_file: REFERENCE_PDF,
   ...overrides,
@@ -122,7 +122,7 @@ test("POST draft sin nombre -> contrato de error", async () => {
 
 test("POST draft sin proceso destino -> contrato de error", async () => {
   const token = await tokenFor("admin");
-  const res = await post(DRAFT_PATH, { token, form: draftForm({ process_definition_id: "" }) });
+  const res = await post(DRAFT_PATH, { token, form: draftForm({ edicion_de_proceso_id: "" }) });
   matchSnapshot(SUITE, "error_sin_proceso", { status: res.status, body: normalize(res.body) });
 });
 
@@ -183,7 +183,7 @@ test("el borrador creado queda en lifecycle_state=draft y vinculado al proceso",
   matchSnapshot(SUITE, "crear_efectos", {
     lifecycle_state: created?.lifecycle_state ?? null,
     version: created?.version ?? null,
-    vinculado_al_proceso: await esBorradorDeLaLineaDe(Number(link?.process_definition_id), FIXTURE.periodicDefinitionId),
+    vinculado_al_proceso: await esBorradorDeLaLineaDe(Number(link?.edicion_de_proceso_id), FIXTURE.periodicDefinitionId),
     emision: link?.emision ?? null,
     recorrido: link?.recorrido ?? null,
   });
@@ -308,7 +308,7 @@ test("POST draft con proceso inexistente -> falla y NO deja el deliverable huér
   const token = await tokenFor("admin");
   const res = await post(DRAFT_PATH, {
     token,
-    form: draftForm({ display_name: NAMES.orphan, process_definition_id: "999999" }),
+    form: draftForm({ display_name: NAMES.orphan, edicion_de_proceso_id: "999999" }),
   });
 
   // Aquí no hay transacción: el `catch` compensa a mano. Debe deshacer TODO lo que insertó esta

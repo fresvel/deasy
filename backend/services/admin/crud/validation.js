@@ -123,7 +123,7 @@ const LINEA_UNIT_SCOPE_TYPES = new Set(["all_units", "unit_type", "unit_exact"])
 const LINEA_NATURALEZAS = new Set(["jerarquica", "colegiado"]);
 
 const semanticVersionRequired = (candidate) => {
-  if (!candidate.definition_version || !SEMANTIC_VERSION_REGEX.test(String(candidate.definition_version).trim())) {
+  if (!candidate.version || !SEMANTIC_VERSION_REGEX.test(String(candidate.version).trim())) {
     throw new Error("La versión de la configuración debe tener formato semántico de tres segmentos (ej: 1.0.0).");
   }
 };
@@ -230,15 +230,15 @@ const TABLE_RULES = {
     datesInOrder("periodos"),
   ],
   processes: [],
-  process_definition_period_types: [
+  periodos_de_edicion: [
     requires(
-      ["process_definition_id", "Selecciona una configuración de proceso."],
+      ["edicion_de_proceso_id", "Selecciona una configuración de proceso."],
       ["term_type_id", "Selecciona el tipo de periodo en que corre el proceso."],
     ),
   ],
   tasks: [
     requires(
-      ["process_definition_id", "Selecciona una configuración de proceso."],
+      ["edicion_de_proceso_id", "Selecciona una configuración de proceso."],
       ["term_id", "Selecciona un periodo para la tarea."],
     ),
     datesInOrder("tareas"),

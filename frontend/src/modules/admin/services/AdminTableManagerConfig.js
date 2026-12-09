@@ -136,7 +136,7 @@ export const FK_TABLE_MAP = {
   // a pelo. Lo vio el dueño. Que el ID sea lo que se guarda no quiere decir que sea lo que se
   // pregunta: el buscador lo resuelve igual que para cualquier otra clave ajena del admin.
   linea_anterior_id: "lineas",
-  process_definition_id: "ediciones_de_proceso",
+  edicion_de_proceso_id: "ediciones_de_proceso",
   process_run_id: "process_runs",
   source_run_id: "process_runs",
   vinculo_id: "vinculos",
@@ -249,10 +249,10 @@ export const RELATED_RECORD_CONFIG = {
     { table: "ediciones_de_proceso", label: "Configuraciones", foreignKey: "process_id", orderBy: "effective_from", order: "desc" }
   ],
   ediciones_de_proceso: [
-    { table: "process_definition_period_types", label: "Periodos del proceso", foreignKey: "process_definition_id", orderBy: "created_at", order: "desc" },
-    { table: "vinculos", label: "Plantillas", foreignKey: "process_definition_id", orderBy: "sort_order", order: "asc" },
-    { table: "process_runs", label: "Corridas", foreignKey: "process_definition_id", orderBy: "created_at", order: "desc" },
-    { table: "tasks", label: "Tareas", foreignKey: "process_definition_id", orderBy: "created_at", order: "desc" }
+    { table: "periodos_de_edicion", label: "Periodos del proceso", foreignKey: "edicion_de_proceso_id", orderBy: "created_at", order: "desc" },
+    { table: "vinculos", label: "Plantillas", foreignKey: "edicion_de_proceso_id", orderBy: "sort_order", order: "asc" },
+    { table: "process_runs", label: "Corridas", foreignKey: "edicion_de_proceso_id", orderBy: "created_at", order: "desc" },
+    { table: "tasks", label: "Tareas", foreignKey: "edicion_de_proceso_id", orderBy: "created_at", order: "desc" }
   ],
   process_runs: [
     { table: "tasks", label: "Tareas", foreignKey: "process_run_id", orderBy: "created_at", order: "desc" }

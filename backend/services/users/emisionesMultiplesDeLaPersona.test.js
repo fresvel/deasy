@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { armarEmisionesMultiples } from "./emisionesMultiplesDeLaPersona.js";
 
 const delMenu = (extra = {}) => ({
-  id: 2, name: "Requerimiento docente", process_definition_id: 2, unit_id: 8,
+  id: 2, name: "Requerimiento docente", edicion_de_proceso_id: 2, unit_id: 8,
   permanente: false, access_source: "process", ...extra,
 });
 const fila = (extra = {}) => ({
-  process_id: 2, process_name: "Requerimiento docente", process_definition_id: 2,
+  process_id: 2, process_name: "Requerimiento docente", edicion_de_proceso_id: 2,
   source_task_id: 26, start_date: "2026-09-01", end_date: new Date("2027-02-28T00:00:00Z"),
   term_name: "Semestre 2026-2 (ejemplo)", unit_id: 8, unit_label: "Carrera de TI",
   vinculo_id: 2, nombre: "Requerimiento docente", entregas: "0", ...extra,
@@ -16,7 +16,7 @@ const fila = (extra = {}) => ({
 test("una obligación recién lanzada sale con cero entregas, con su proceso, su periodo y su plazo", () => {
   assert.deepEqual(armarEmisionesMultiples({ procesosDelMenu: [delMenu()], emisiones: [fila()] }), [{
     source_task_id: 26, vinculo_id: 2, nombre: "Requerimiento docente",
-    process_id: 2, process_name: "Requerimiento docente", process_definition_id: 2,
+    process_id: 2, process_name: "Requerimiento docente", edicion_de_proceso_id: 2,
     unit_id: 8, unit_label: "Carrera de TI", term_name: "Semestre 2026-2 (ejemplo)",
     start_date: "2026-09-01", end_date: "2027-02-28", entregas: 0,
   }]);

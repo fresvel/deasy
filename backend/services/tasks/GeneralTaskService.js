@@ -171,7 +171,7 @@ const cargarTareaDeOrigen = async (connection, sourceTaskId) => {
   const [sourceRows] = await connection.query(
     `SELECT
        t.id,
-       t.process_definition_id,
+       t.edicion_de_proceso_id,
        t.term_id,
        t.scope_unit_id,
        t.start_date,
@@ -225,7 +225,7 @@ const resolverAncla = async (connection, { authenticatedUserId, input }) => {
     return {
       tareaNueva: false,
       taskId: Number(sourceTask.id),
-      definitionId: Number(sourceTask.process_definition_id),
+      definitionId: Number(sourceTask.edicion_de_proceso_id),
       termId: sourceTask.term_id ? Number(sourceTask.term_id) : null,
       unitId: unitId ? Number(unitId) : null,
       responsiblePositionId,
@@ -269,7 +269,7 @@ const crearTareaDelAncla = async (connection, ancla, { input, startDate, endDate
   const composedTitle = input.description ? `${input.title}\n\n${input.description}` : input.title;
   const [taskResult] = await connection.query(
     `INSERT INTO tasks (
-       process_definition_id, term_id, scope_unit_id,
+       edicion_de_proceso_id, term_id, scope_unit_id,
        description, start_date, end_date, status
      ) VALUES (?, ?, ?, ?, ?, ?, 'pendiente')`,
     [ancla.definitionId, ancla.termId, ancla.unitId, composedTitle, startDate, endDate]
@@ -301,7 +301,7 @@ const SIN_VINCULO = Object.freeze({ vinculoId: null, emision: "multiple", recorr
 const resolverPapel = async (connection, { authenticatedUserId, input, ancla, plantillaSubida }) => {
   if (input.processDefinitionTemplateId) {
     const [tplRows] = await connection.query(
-      `SELECT id, edicion_id, emision, recorrido, process_definition_id
+      `SELECT id, edicion_id, emision, recorrido, edicion_de_proceso_id
        FROM vinculos
        WHERE id = ?
        LIMIT 1`,
@@ -311,7 +311,7 @@ const resolverPapel = async (connection, { authenticatedUserId, input, ancla, pl
     if (!tpl) {
       throw new Error("La plantilla del entregable no existe.");
     }
-    if (Number(tpl.process_definition_id) !== Number(ancla.definitionId)) {
+    if (Number(tpl.edicion_de_proceso_id) !== Number(ancla.definitionId)) {
       throw new Error("La plantilla no pertenece al proceso de la tarea origen.");
     }
     if (String(tpl.emision || "unica") === "unica") {
@@ -613,7 +613,7 @@ export const createGeneralTaskForUser = async (pool, {
  */
 export const listPersonalTemplatesForFreeTask = async (connection, { personId, sourceTaskId = null }) => {
   const definitionId = sourceTaskId
-    ? (await cargarTareaDeOrigen(connection, sourceTaskId))?.process_definition_id
+    ? (await cargarTareaDeOrigen(connection, sourceTaskId))?.edicion_de_proceso_id
     : await getActiveGeneralDefinition(connection);
   if (!definitionId) return [];
   const processId = await getProcessOfDefinition(connection, definitionId);

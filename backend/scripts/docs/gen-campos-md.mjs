@@ -13,7 +13,7 @@ const GRUPOS = [
    ["unit_types", "units", "relation_unit_types", "unit_relations", "cargos", "unit_positions", "persons", "position_assignments"]],
   ["La declaracion del proceso",
    ["processes", "lineas", "ediciones_de_proceso",
-    "process_definition_period_types", "term_types", "terms"]],
+    "periodos_de_edicion", "term_types", "terms"]],
   ["Que se produce: entregables y plantillas",
    ["formatos", "ediciones_de_formato", "generadores_de_documento", "vinculos"]],
   ["El disparo y el trabajo real",

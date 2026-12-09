@@ -44,11 +44,11 @@
       v-if="data.borrador"
       type="button"
       class="nodrag graph-node__aviso"
-      :title="`Versión ${data.borrador.definition_version} en preparación · pulsa para abrirla`"
-      :aria-label="`Versión ${data.borrador.definition_version} en preparación en ${data.nombre}`"
+      :title="`Versión ${data.borrador.version} en preparación · pulsa para abrirla`"
+      :aria-label="`Versión ${data.borrador.version} en preparación en ${data.nombre}`"
       @click.stop="data.onBorrador?.(data.id)"
     >
-      <IconPencil class="h-3 w-3" />v{{ data.borrador.definition_version }}
+      <IconPencil class="h-3 w-3" />v{{ data.borrador.version }}
     </button>
 
     <!-- EL «+» AGREGA UN ENTREGABLE, que es lo que cuelga de la línea. Lo que una línea entrega

@@ -1004,8 +1004,8 @@ const homeCargos = computed(() => {
     }
     const target = cargoMap.get(key);
     asHomeArray(cargo?.processes).forEach((process) => {
-      const processKey = String(process?.process_definition_id || process?.id || process?.name || target.processes.length);
-      if (!target.processes.some((item) => String(item?.process_definition_id || item?.id || item?.name) === processKey)) {
+      const processKey = String(process?.edicion_de_proceso_id || process?.id || process?.name || target.processes.length);
+      if (!target.processes.some((item) => String(item?.edicion_de_proceso_id || item?.id || item?.name) === processKey)) {
         target.processes.push(process);
       }
     });
@@ -1030,12 +1030,12 @@ const unitsPanelData = computed(() => {
           target.cargos.push(targetCargo);
         }
         (cargo.processes || []).forEach((process) => {
-          const key = String(process.process_definition_id || process.id);
+          const key = String(process.edicion_de_proceso_id || process.id);
           const enriched = { ...process, cargoId: cargo.id, cargoName: cargo.name };
-          if (!target.processes.some((p) => String(p.process_definition_id || p.id) === key)) {
+          if (!target.processes.some((p) => String(p.edicion_de_proceso_id || p.id) === key)) {
             target.processes.push(enriched);
           }
-          if (!targetCargo.processes.some((p) => String(p.process_definition_id || p.id) === key)) {
+          if (!targetCargo.processes.some((p) => String(p.edicion_de_proceso_id || p.id) === key)) {
             targetCargo.processes.push(enriched);
           }
         });
@@ -1048,9 +1048,9 @@ const unitsPanelData = computed(() => {
       const cargos = consolidatedCargos.value.map((c) => ({ id: c.id, name: c.name, processes: [] }));
       consolidatedCargos.value.forEach((cargo, cargoIndex) => {
         (cargo.processes || []).forEach((process) => {
-          const key = String(process.process_definition_id || process.id);
+          const key = String(process.edicion_de_proceso_id || process.id);
           const enriched = { ...process, cargoId: cargo.id, cargoName: cargo.name };
-          if (!processes.some((p) => String(p.process_definition_id || p.id) === key)) {
+          if (!processes.some((p) => String(p.edicion_de_proceso_id || p.id) === key)) {
             processes.push(enriched);
           }
           cargos[cargoIndex].processes.push(enriched);
@@ -1093,7 +1093,7 @@ const homeProcesses = computed(() => {
   const processMap = new Map();
   homeCargos.value.forEach((cargo) => {
     asHomeArray(cargo?.processes).filter((process) => !process?.permanente).forEach((process) => {
-      const key = String(process?.process_definition_id || process?.id || process?.name || processMap.size);
+      const key = String(process?.edicion_de_proceso_id || process?.id || process?.name || processMap.size);
       if (!processMap.has(key)) {
         processMap.set(key, {
           ...process,
@@ -1342,7 +1342,7 @@ const abrirMisProcesos = async () => {
   resetTaskListFilters();
   showProcessesPanel.value = true;
   selectedConsolidatedProcessIds.value = consolidatedCargoProcesses.value
-    .map((p) => String(p.process_definition_id || p.id));
+    .map((p) => String(p.edicion_de_proceso_id || p.id));
   await loadSelectedProcessPanels();
 };
 
@@ -1414,7 +1414,7 @@ const {
 const cargarBandeja = async ({ conservarLado = false } = {}) => {
   if (!bandejaAbierta.value) return;
   if (!conservarLado) resetProcessPanelState();
-  selectedConsolidatedProcessIds.value = consolidatedCargoProcesses.value.map((p) => String(p.process_definition_id));
+  selectedConsolidatedProcessIds.value = consolidatedCargoProcesses.value.map((p) => String(p.edicion_de_proceso_id));
   await loadProcessPanelsForProcesses(consolidatedCargoProcesses.value, { resetFilters: !conservarLado });
   if (!conservarLado) ladoElegido.value = ladoInicial(route.query.lado, bandejaArmada.value.totales);
 };
@@ -1532,7 +1532,7 @@ const entregablesDe = (tasks) => tasks.flatMap((task) =>
     key: `${task.id}-${item.id}`,
     task,
     item,
-    processDefinitionId: task.__processDefinitionId || null,
+    edicionDeProcesoId: task.__edicionDeProcesoId || null,
     processName: task.__processName || '',
   }))
 );
@@ -2159,8 +2159,8 @@ const deliverableGridListeners = {
 // Sin eso la subida del archivo, que recibe la tarjeta cruda, seguía cayendo en el filtro.
 const definicionDelEntregable = (entregable) =>
   Number(
-    entregable?.processDefinitionId
-    || getDeliverableSubject(entregable || {})?.processDefinitionId
+    entregable?.edicionDeProcesoId
+    || getDeliverableSubject(entregable || {})?.edicionDeProcesoId
     || 0
   ) || null;
 
@@ -2257,7 +2257,7 @@ const startDeliverableFlow = async (payload) => {
   if (debeTrazarRecorrido(payload)) {
     openGeneralTaskModal({
       trazarTaskItemId: subject.itemId,
-      trazarDefinitionId: subject.processDefinitionId,
+      trazarDefinitionId: subject.edicionDeProcesoId,
       title: subject.title,
       recorrido: 'libre',
       templateName: subject.templateArtifactName,
@@ -2579,7 +2579,7 @@ const openDocumentSignFlow = (payload) => {
       turnoId: pendingSignatureRequest.id,
       documentVersionId: doc.documentVersionId,
       taskItemId: doc.itemId,
-      processDefinitionId: definicionDelEntregable(doc),
+      edicionDeProcesoId: definicionDelEntregable(doc),
       documentTitle: doc.title,
       documentVersionLabel: payload?.document_version ? `v${payload.document_version}` : `#${doc.documentVersionId}`,
       preloadPdfPath: doc.preloadPdfPath

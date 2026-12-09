@@ -116,7 +116,7 @@ ALTER TABLE IF EXISTS public.fill_requests SET SCHEMA plantillas;
 ALTER TABLE IF EXISTS public.template_artifact_fields SET SCHEMA plantillas;
 ALTER TABLE IF EXISTS public.ediciones SET SCHEMA plantillas;
 ALTER TABLE IF EXISTS public.template_seeds SET SCHEMA plantillas;
-ALTER TABLE IF EXISTS public.process_definition_period_types SET SCHEMA procesos;
+ALTER TABLE IF EXISTS public.periodos_de_edicion SET SCHEMA procesos;
 ALTER TABLE IF EXISTS public.process_definition_series SET SCHEMA procesos;
 ALTER TABLE IF EXISTS public.vinculos SET SCHEMA procesos;
 ALTER TABLE IF EXISTS public.ediciones_de_proceso SET SCHEMA procesos;

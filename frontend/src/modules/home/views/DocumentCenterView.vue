@@ -253,7 +253,7 @@ const toPayload = (item = {}) => ({
   id: item.task_item_id,
   itemId: item.task_item_id,
   task_id: item.task_id,
-  process_definition_id: item.process_definition_id,
+  edicion_de_proceso_id: item.edicion_de_proceso_id,
   process_id: item.process_id,
   document_id: item.document_id,
   document_version_id: item.document_version_id,
@@ -279,7 +279,7 @@ const {
     const subject = buildDeliverableSubject(payload);
     return processPanelService.downloadDeliverableFile(
       currentUserId.value,
-      Number(subject.processDefinitionId),
+      Number(subject.edicionDeProcesoId),
       subject.itemId,
       kind,
       { documentId: subject.documentId || null }

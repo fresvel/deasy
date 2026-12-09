@@ -8,7 +8,7 @@ import { useActivarDesdeElAsistente } from "./useActivarDesdeElAsistente.js";
 
 const montar = (update) => {
   const piezas = {
-    definicion: ref({ id: "4", status: "draft", definition_version: "1.0.1" }),
+    definicion: ref({ id: "4", status: "draft", version: "1.0.1" }),
     comprobando: ref(false),
     errorDelAsistente: ref("previo"),
     adminSqlService: { update },

@@ -49,7 +49,7 @@ responde a una pregunta distinta:
   `trg_fechas_de_la_version`; ni el asistente ni el modal de la línea mandan fecha.
 - **La nota** (`description`) — qué cambió en esta versión. Nace vacía: no se copia de la anterior.
 
-Junto a ellas va `definition_version`, la etiqueta de versión de las reglas (`1.0.0` en la que siembra
+Junto a ellas va `version`, la etiqueta de versión de las reglas (`1.0.0` en la que siembra
 el arranque). **La pareja `(línea, versión)` es única.**
 
 Y **esa pareja es también su nombre**: la configuración no tiene columna de nombre. Se compone al
@@ -209,7 +209,7 @@ su listado en la administración.
 
 Los procesos ocurren dentro de un **periodo** (`terms`): «Semestre 2026-1». Cada periodo es de un
 **tipo** (`term_types`), y una configuración declara en qué tipos de periodo corre
-(`process_definition_period_types`, una fila por tipo).
+(`periodos_de_edicion`, una fila por tipo).
 
 El esquema siembra cuatro tipos de periodo, y no son los que se supondrían:
 
@@ -376,8 +376,8 @@ erDiagram
   unit_types ||--o{ lineas : "el DONDE por tipo"
   units ||--o{ lineas : "el DONDE, una unidad"
   cargos ||--o{ lineas : "el QUIEN"
-  ediciones_de_proceso ||--o{ process_definition_period_types : "corre en estos tipos de periodo"
-  term_types ||--o{ process_definition_period_types : "tipo de periodo"
+  ediciones_de_proceso ||--o{ periodos_de_edicion : "corre en estos tipos de periodo"
+  term_types ||--o{ periodos_de_edicion : "tipo de periodo"
   term_types ||--o{ terms : "clasifica"
 
   processes {
@@ -435,7 +435,7 @@ erDiagram
   ediciones_de_proceso {
     int id PK "LA CONFIGURACION"
     int linea_id FK "LA IDENTIDAD: la linea a la que pertenece, y de donde sale su proceso"
-    varchar definition_version "1.0.0"
+    varchar version "1.0.0"
     varchar description
     text status "draft, active, retired"
     smallint active_series_flag "generada, una sola activa por linea"
@@ -443,9 +443,9 @@ erDiagram
     date effective_to
     timestamp created_at
   }
-  process_definition_period_types {
+  periodos_de_edicion {
     int id PK
-    int process_definition_id FK
+    int edicion_de_proceso_id FK
     int term_type_id FK
     smallint is_active
     timestamp created_at

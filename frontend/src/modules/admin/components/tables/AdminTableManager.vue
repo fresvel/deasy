@@ -588,7 +588,7 @@
       @open-fk-search="openDefinitionTriggerFkSearch"
       @submit="submitDefinitionTrigger"
       @reset="resetDefinitionTriggersForm"
-      @view-row="openRecordViewer($event, allTablesMap.process_definition_period_types)"
+      @view-row="openRecordViewer($event, allTablesMap.periodos_de_edicion)"
       @edit-row="startDefinitionTriggerEdit"
       @delete-row="deleteDefinitionTrigger"
       />
@@ -664,7 +664,7 @@
           @open-fk-search="openDefinitionTriggerFkSearch"
           @submit="wizardSubmitTrigger"
           @reset="resetDefinitionTriggersForm"
-          @view-row="handleWizardViewRow($event, allTablesMap.process_definition_period_types)"
+          @view-row="handleWizardViewRow($event, allTablesMap.periodos_de_edicion)"
           @edit-row="startDefinitionTriggerEdit"
           @delete-row="deleteDefinitionTrigger"
         />
@@ -808,7 +808,7 @@
           :draft-artifact-loading="draftArtifactLoading"
           :draft-artifact-form="draftArtifactForm"
           :get-draft-artifact-file-label="getDraftArtifactFileLabel"
-          :new-process-definition-id="draftNewProcessDefinitionId"
+          :new-process-definition-id="draftNewEdicionDeProcesoId"
           :preselect-process-definition-id="draftArtifactPreselectDefinitionId"
           :guided-config-id="guidedEditorConfigId"
           @update:form="draftArtifactForm = $event"
@@ -1058,7 +1058,7 @@
       :draft-artifact-loading="draftArtifactLoading"
       :draft-artifact-form="draftArtifactForm"
       :get-draft-artifact-file-label="getDraftArtifactFileLabel"
-      :new-process-definition-id="draftNewProcessDefinitionId"
+      :new-process-definition-id="draftNewEdicionDeProcesoId"
       :preselect-process-definition-id="draftArtifactPreselectDefinitionId"
       :guided-config-id="guidedEditorConfigId"
       @update:form="draftArtifactForm = $event"
@@ -1348,7 +1348,7 @@ const draftArtifactForm = ref({
   display_name: "",
   description: "",
   version: "",
-  process_definition_id: "",
+  edicion_de_proceso_id: "",
   fill_workflow: { required: true, steps: [] },
   signature_workflow: { required: true, steps: [] }
 });
@@ -1540,7 +1540,7 @@ const tableListFields = computed(() => {
   // Se puso para tapar seis campos virtuales de FORMULARIO que `persons` estrenó y perdió el mismo
   // día: no estaban en el SELECT, así que la lista los pintaba como seis columnas de guiones. Pero
   // `virtual` no quiere decir «no viene en la fila»: quiere decir «no es una columna física». Las
-  // otras dos virtuales del modelo —`active_definition_version` y `active_definition_status` de
+  // otras dos virtuales del modelo —`active_version` y `active_definition_status` de
   // `processes`— SÍ vienen, calculadas en el SELECT de `SqlAdminService`, y el filtro se las llevó
   // por delante sin que nadie lo notara: la tabla de procesos perdió dos columnas en silencio.
   //
@@ -1587,7 +1587,7 @@ const tableListFields = computed(() => {
       type: "text"
     };
     normalizedFields.forEach((field) => {
-      if (field.name === "process_definition_id") {
+      if (field.name === "edicion_de_proceso_id") {
         expandedFields.push(processField);
       }
       expandedFields.push(field);
@@ -1656,7 +1656,7 @@ const fkListExtraFields = computed(() => {
   }
   if (fkTable.value.table === "ediciones_de_proceso") {
     // TRES, Y ERAN CINCO (frente 25, P23 — 2026-10-14). Sobraban `linea_nombre` y
-    // `definition_version` porque el nombre derivado ya es exactamente esas dos piezas: la fila
+    // `version` porque el nombre derivado ya es exactamente esas dos piezas: la fila
     // repetía la línea y la versión tres veces.
     //
     // (`linea_nombre` además no era un campo de la fachada —se proyecta en el SELECT pero no se
@@ -1911,7 +1911,7 @@ const canUpdateCurrentTable = computed(() => canUpdateAdminTable(currentTableNam
 const canDeleteCurrentTable = computed(() => canDeleteAdminTable(currentTableName.value) && runtimeWriteAllowed.value && !esSoloConsulta.value);
 const processEditorConfigurationTableFields = [
   { name: "linea_nombre", label: "Línea" },
-  { name: "definition_version", label: "Versión" },
+  { name: "version", label: "Versión" },
   { name: "name", label: "Nombre" },
   { name: "status", label: "Estado" },
   { name: "effective_from", label: "Vigencia desde" }
@@ -3163,7 +3163,7 @@ const handleProcessWizardGoToStep = async (key) => {
 // Vinculación con el modal de plantilla: cuando el wizard se abre desde "Crear proceso", al crear la
 // configuración se devuelve su id al modal para preseleccionarla.
 const wizardFromDraft = ref(false);
-const draftNewProcessDefinitionId = ref("");
+const draftNewEdicionDeProcesoId = ref("");
 // Configuración de origen a preseleccionar cuando se crea una plantilla desde el flujo de edición.
 const draftArtifactPreselectDefinitionId = ref("");
 
@@ -3178,7 +3178,7 @@ const handleProcessWizardCreateDefinition = async () => {
   const created = await runProcessWizardCreateDefinition();
   if (created?.id) {
     if (wizardFromDraft.value) {
-      draftNewProcessDefinitionId.value = String(created.id);
+      draftNewEdicionDeProcesoId.value = String(created.id);
     }
     await loadProcessWizardStep("packages");
   }
@@ -3531,9 +3531,9 @@ const openProcessDefinitionVersionWizard = async (row) => {
     process_mode: "existing",
     process_id: processId ? String(processId) : "",
     linea_id: row.linea_id ? String(row.linea_id) : "",
-    definition_version: getNextSemanticVersion(row.definition_version),
+    version: getNextSemanticVersion(row.version),
     description: row.description || "",
-    source_process_definition_id: row.id ? String(row.id) : ""
+    source_edicion_de_proceso_id: row.id ? String(row.id) : ""
   };
 };
 

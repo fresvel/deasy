@@ -40,23 +40,23 @@ const ESCENARIO = `
   VALUES (9411, 9410, '1.0.0', 'published', 'pruebas/retirar-linea/1.0.0/', '{}');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
   VALUES (9401, ${PROCESO}, 'Retirar línea · prueba', 'jerarquica', DATE '2020-01-01');
-  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES
     (9431, 9401, '1.0.0', 'draft', DATE '2020-01-01'),
     (9432, 9401, '1.1.0', 'draft', DATE '2020-01-01');
-  INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
   SELECT id, ${PERMANENTE} FROM ediciones_de_proceso WHERE id IN (9431, 9432);
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
+  INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9441, 9431, 9411, 'multiple', 'libre'),
     (9442, 9432, 9411, 'multiple', 'libre');
   UPDATE ediciones_de_proceso SET status = 'active' WHERE id = 9431;
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
   VALUES (9402, ${PROCESO}, 'Retirar línea a futuro · prueba', 'colegiado', DATE '2020-01-01');
-  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES
     (9433, 9402, '1.0.0', 'draft', DATE '2020-01-01'),
     (9434, 9402, '1.1.0', 'draft', DATE '2020-01-01');
-  INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
   SELECT id, ${PERMANENTE} FROM ediciones_de_proceso WHERE id IN (9433, 9434);
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
+  INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9443, 9433, 9411, 'multiple', 'libre'),
     (9444, 9434, 9411, 'multiple', 'libre');
   UPDATE ediciones_de_proceso SET status = 'active' WHERE id = 9433;
@@ -189,7 +189,7 @@ test("mientras el día no ha pasado, la tarea de vencimientos no la toca; cuando
   const ayer = (await query("SELECT (CURRENT_DATE - 1)::text AS ayer"))[0].ayer;
   const retiradas = await vuelta();
   assert.deepEqual(
-    retiradas.filter((v) => Number(v.linea_id) === 9402).map((v) => ({ id: Number(v.id), version: v.definition_version, hasta: v.effective_to })),
+    retiradas.filter((v) => Number(v.linea_id) === 9402).map((v) => ({ id: Number(v.id), version: v.version, hasta: v.effective_to })),
     [{ id: 9433, version: "1.0.0", hasta: ayer }]
   );
   assert.deepEqual(await versionesDe(9402), [{ id: 9433, status: "retired", hasta: ayer }], "retirada, con el día que se eligió");

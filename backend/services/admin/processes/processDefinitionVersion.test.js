@@ -56,7 +56,7 @@ function fakeConnection({ definition, templates = [], rules = [], periodTypes = 
       const text = String(sql);
       if (/^\s*INSERT/i.test(text)) {
         if (text.includes("vinculos")) log.inserts.templates.push({ sql: text, params });
-        else if (text.includes("process_definition_period_types")) log.inserts.periodTypes.push({ sql: text, params });
+        else if (text.includes("periodos_de_edicion")) log.inserts.periodTypes.push({ sql: text, params });
         else assert.fail(`INSERT inesperado durante el clonado: ${text}`);
         return [{ affectedRows: 1 }];
       }
@@ -65,7 +65,7 @@ function fakeConnection({ definition, templates = [], rules = [], periodTypes = 
         log.selects.templates = text;
         return [templates];
       }
-      if (text.includes("FROM process_definition_period_types")) {
+      if (text.includes("FROM periodos_de_edicion")) {
         log.selects.periodTypes = text;
         return [periodTypes];
       }
@@ -128,7 +128,7 @@ test("el clon conserva la emision y el recorrido de cada vinculo (no caen al val
     "y el resto del vinculo viaja igual que antes"
   );
   for (const row of cloned) {
-    assert.equal(row.process_definition_id, TARGET_ID, "el vinculo clonado cuelga de la configuracion destino");
+    assert.equal(row.edicion_de_proceso_id, TARGET_ID, "el vinculo clonado cuelga de la configuracion destino");
   }
 });
 
@@ -155,7 +155,7 @@ test("el remap de plantilla re-apunta el artifact pero NO toca la emision ni el 
 
 const HIJOS = [
   { nombre: "templates", tabla: "vinculos" },
-  { nombre: "periodTypes", tabla: "process_definition_period_types" }
+  { nombre: "periodTypes", tabla: "periodos_de_edicion" }
 ];
 
 for (const { nombre, tabla } of HIJOS) {
@@ -174,7 +174,7 @@ for (const { nombre, tabla } of HIJOS) {
     const perdidas = leidas.filter((column) => !escritas.has(column));
     assert.deepEqual(perdidas, [], `${tabla}: columnas que se leen y no se clonan -> ${perdidas.join(", ")}`);
     assert.ok(
-      escritas.has("process_definition_id"),
+      escritas.has("edicion_de_proceso_id"),
       `${tabla}: el clon tiene que re-apuntar la FK a la configuracion destino`
     );
   });
@@ -211,7 +211,7 @@ test("los tipos de periodo se clonan enteros", async () => {
 
   assert.equal(result.clonedPeriodTypes, 1);
   assert.deepEqual(insertedRow(connection.log.inserts.periodTypes[0]), {
-    process_definition_id: TARGET_ID,
+    edicion_de_proceso_id: TARGET_ID,
     ...PERIOD_TYPES[0]
   });
 });

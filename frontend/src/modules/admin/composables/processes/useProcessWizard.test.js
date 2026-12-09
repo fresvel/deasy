@@ -85,7 +85,7 @@ describe("useProcessWizard · el nombre que se previsualiza", () => {
     list.mockResolvedValue(filas([]));
     const wizard = useProcessWizard();
     wizard.elegirLinea({ row: { id: 5, nombre: "Informe de Gestión Docente", process_id: 8 } });
-    wizard.definitionForm.value = { ...wizard.definitionForm.value, definition_version: "1.1.0" };
+    wizard.definitionForm.value = { ...wizard.definitionForm.value, version: "1.1.0" };
     expect(wizard.definitionNamePreview.value).toBe("Informe de Gestión Docente · 1.1.0");
   });
 

@@ -188,10 +188,10 @@ import AdminTableActions from "@/modules/admin/components/tables/AdminTableActio
 const ARCHIVE_DOWNLOADABLE_TABLES = new Set(["ediciones_de_formato"]);
 const MAX_RELATED_FIELDS = 6;
 const RELATED_FIELD_PRIORITY = {
-  ediciones_de_proceso: ["linea_id", "definition_version", "name", "status", "effective_from"],
+  ediciones_de_proceso: ["linea_id", "version", "name", "status", "effective_from"],
   vinculos: ["edicion_id", "sort_order"],
   process_target_rules: ["unit_scope_type", "unit_id", "unit_type_id", "cargo_id", "position_id", "is_active"],
-  process_definition_period_types: ["term_type_id", "is_active"],
+  periodos_de_edicion: ["term_type_id", "is_active"],
   process_runs: ["status", "term_id", "started_at", "completed_at"],
   tasks: ["title", "name", "status", "due_at", "created_at"],
   task_items: ["vinculo_id", "status", "sort_order", "created_at"],

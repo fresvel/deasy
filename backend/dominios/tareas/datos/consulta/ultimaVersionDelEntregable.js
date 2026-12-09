@@ -34,7 +34,7 @@ export const getLatestDocumentVersionForTaskItem = async (connection, definition
        dv.final_file_path
      FROM task_items ti
      INNER JOIN tasks t ON t.id = ti.task_id
-     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      -- el proceso sale de la LINEA desde P22
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN terms trm ON trm.id = t.term_id
@@ -47,7 +47,7 @@ export const getLatestDocumentVersionForTaskItem = async (connection, definition
        ON latest.task_item_id = dv.task_item_id
       AND latest.max_version = dv.version
      WHERE ti.id = ?
-       AND t.process_definition_id = ?
+       AND t.edicion_de_proceso_id = ?
 
      LIMIT 1`,
     params

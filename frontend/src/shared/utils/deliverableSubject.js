@@ -30,11 +30,11 @@ export const buildDeliverableSubject = (payload = {}) => {
     id: payload?.id || documentPayload?.id || documentPayload?.task_item_id || null,
     itemId: payload?.id || payload?.itemId || documentPayload?.task_item_id || documentPayload?.itemId || null,
     taskId: payload?.task_id || payload?.taskId || documentPayload?.task_id || documentPayload?.taskId || null,
-    processDefinitionId:
-      payload?.process_definition_id
-      || payload?.processDefinitionId
-      || documentPayload?.process_definition_id
-      || documentPayload?.processDefinitionId
+    edicionDeProcesoId:
+      payload?.edicion_de_proceso_id
+      || payload?.edicionDeProcesoId
+      || documentPayload?.edicion_de_proceso_id
+      || documentPayload?.edicionDeProcesoId
       || null,
     documentId: documentPayload?.document_id || documentPayload?.documentId || payload?.documentId || null,
     documentVersionId: documentPayload?.document_version_id || documentPayload?.documentVersionId || payload?.documentVersionId || null,

@@ -40,40 +40,40 @@ test("validateTableRules no hace nada con una tabla sin reglas", () => {
 
 test("validateTableRules exige los campos del periodo de una configuracion, en orden", () => {
   throwsWith(
-    () => validateTableRules("process_definition_period_types", {}),
+    () => validateTableRules("periodos_de_edicion", {}),
     "Selecciona una configuración de proceso.",
   );
   throwsWith(
-    () => validateTableRules("process_definition_period_types", { process_definition_id: 1 }),
+    () => validateTableRules("periodos_de_edicion", { edicion_de_proceso_id: 1 }),
     "Selecciona el tipo de periodo en que corre el proceso.",
   );
   assert.doesNotThrow(() =>
-    validateTableRules("process_definition_period_types", { process_definition_id: 1, term_type_id: 2 }),
+    validateTableRules("periodos_de_edicion", { edicion_de_proceso_id: 1, term_type_id: 2 }),
   );
 });
 
 test("validateTableRules exige configuracion y periodo antes de mirar las fechas de la tarea", () => {
   throwsWith(() => validateTableRules("tasks", {}), "Selecciona una configuración de proceso.");
   throwsWith(
-    () => validateTableRules("tasks", { process_definition_id: 1 }),
+    () => validateTableRules("tasks", { edicion_de_proceso_id: 1 }),
     "Selecciona un periodo para la tarea.",
   );
   // Con un requerido ausente gana su mensaje aunque las fechas también estén mal.
   throwsWith(
-    () => validateTableRules("tasks", { process_definition_id: 1, start_date: "2026-06-01", end_date: "2026-01-01" }),
+    () => validateTableRules("tasks", { edicion_de_proceso_id: 1, start_date: "2026-06-01", end_date: "2026-01-01" }),
     "Selecciona un periodo para la tarea.",
   );
   throwsWith(
     () =>
       validateTableRules("tasks", {
-        process_definition_id: 1,
+        edicion_de_proceso_id: 1,
         term_id: 3,
         start_date: "2026-06-01",
         end_date: "2026-01-01",
       }),
     "en tareas",
   );
-  assert.doesNotThrow(() => validateTableRules("tasks", { process_definition_id: 1, term_id: 3 }));
+  assert.doesNotThrow(() => validateTableRules("tasks", { edicion_de_proceso_id: 1, term_id: 3 }));
 });
 
 // ── LA RECETA ──────────────────────────────────────────────────────────────────────────────────
@@ -216,11 +216,11 @@ test("validateTableRules acepta las líneas bien formadas", () => {
 test("validateTableRules exige un semver de tres segmentos en la configuración", () => {
   const base = { process_id: 1, linea_id: 1, effective_from: "2026-01-01" };
   throwsWith(
-    () => validateTableRules("ediciones_de_proceso", { ...base, definition_version: "1.0" }),
+    () => validateTableRules("ediciones_de_proceso", { ...base, version: "1.0" }),
     "tres segmentos",
   );
   assert.doesNotThrow(() =>
-    validateTableRules("ediciones_de_proceso", { ...base, definition_version: "1.0.0" }),
+    validateTableRules("ediciones_de_proceso", { ...base, version: "1.0.0" }),
   );
 });
 
@@ -230,7 +230,7 @@ test("validateTableRules valida el orden de las fechas de vigencia", () => {
       validateTableRules("ediciones_de_proceso", {
         process_id: 1,
         linea_id: 1,
-        definition_version: "1.0.0",
+        version: "1.0.0",
         effective_from: "2026-06-01",
         effective_to: "2026-01-01",
       }),
@@ -354,12 +354,12 @@ test("ediciones_de_proceso intercala el semver entre sus requeridos", () => {
 // pidiendo, asi que «Cambiar lo que entrega» y «Versionar» daban 400.
 test("ediciones_de_proceso no exige effective_from: la pone la base al nacer", () => {
   assert.doesNotThrow(
-    () => validateTableRules("ediciones_de_proceso", { linea_id: 1, definition_version: "1.0.0" }),
+    () => validateTableRules("ediciones_de_proceso", { linea_id: 1, version: "1.0.0" }),
   );
   // Si llegan las dos fechas, su orden se sigue comprobando.
   throwsWith(
     () => validateTableRules("ediciones_de_proceso", {
-      linea_id: 1, definition_version: "1.0.0", effective_from: "2026-02-01", effective_to: "2026-01-01",
+      linea_id: 1, version: "1.0.0", effective_from: "2026-02-01", effective_to: "2026-01-01",
     }),
     "configuraciones de proceso",
   );

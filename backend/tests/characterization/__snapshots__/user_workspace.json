@@ -146,8 +146,8 @@
           "crear": [],
           "definiciones": [
             {
-              "nombre": "Proceso por defecto",
-              "process_definition_id": "<normalized>"
+              "edicion_de_proceso_id": "<normalized>",
+              "nombre": "Proceso por defecto"
             }
           ],
           "encargo": true,
@@ -169,8 +169,8 @@
           ],
           "definiciones": [
             {
-              "nombre": "Memorando",
-              "process_definition_id": "<normalized>"
+              "edicion_de_proceso_id": "<normalized>",
+              "nombre": "Memorando"
             }
           ],
           "encargo": false,
@@ -192,8 +192,8 @@
           ],
           "definiciones": [
             {
-              "nombre": "Oficio",
-              "process_definition_id": "<normalized>"
+              "edicion_de_proceso_id": "<normalized>",
+              "nombre": "Oficio"
             }
           ],
           "encargo": false,
@@ -211,63 +211,63 @@
           "processes": [
             {
               "access_source": "process",
-              "definition_version": "1.0.0",
+              "edicion_de_proceso_id": "<normalized>",
               "id": "<normalized>",
               "linea_id": "<normalized>",
               "linea_nombre": "Docentes de Tecnologías de la Información",
               "name": "Informe de gestión docente",
               "permanente": false,
-              "process_definition_id": "<normalized>",
               "slug": "informe-gestion-docente",
-              "unit_id": "<normalized>"
+              "unit_id": "<normalized>",
+              "version": "1.0.0"
             },
             {
               "access_source": "process",
-              "definition_version": "1.0.0",
+              "edicion_de_proceso_id": "<normalized>",
               "id": "<normalized>",
               "linea_id": "<normalized>",
               "linea_nombre": "Memorando",
               "name": "Memorando",
               "permanente": true,
-              "process_definition_id": "<normalized>",
               "slug": "memorando",
-              "unit_id": "<normalized>"
+              "unit_id": "<normalized>",
+              "version": "1.0.0"
             },
             {
               "access_source": "process",
-              "definition_version": "1.0.0",
+              "edicion_de_proceso_id": "<normalized>",
               "id": "<normalized>",
               "linea_id": "<normalized>",
               "linea_nombre": "Oficio",
               "name": "Oficio",
               "permanente": true,
-              "process_definition_id": "<normalized>",
               "slug": "oficio",
-              "unit_id": "<normalized>"
+              "unit_id": "<normalized>",
+              "version": "1.0.0"
             },
             {
               "access_source": "process",
-              "definition_version": "1.0.0",
+              "edicion_de_proceso_id": "<normalized>",
               "id": "<normalized>",
               "linea_id": "<normalized>",
               "linea_nombre": "Proceso periódico de pruebas",
               "name": "Proceso periódico de pruebas",
               "permanente": false,
-              "process_definition_id": "<normalized>",
               "slug": "pruebas-periodico",
-              "unit_id": "<normalized>"
+              "unit_id": "<normalized>",
+              "version": "1.0.0"
             },
             {
               "access_source": "process",
-              "definition_version": "1.0.0",
+              "edicion_de_proceso_id": "<normalized>",
               "id": "<normalized>",
               "linea_id": "<normalized>",
               "linea_nombre": "Proceso por defecto",
               "name": "Proceso por defecto",
               "permanente": true,
-              "process_definition_id": "<normalized>",
               "slug": "default",
-              "unit_id": "<normalized>"
+              "unit_id": "<normalized>",
+              "version": "1.0.0"
             }
           ]
         }
@@ -289,63 +289,63 @@
                   "processes": [
                     {
                       "access_source": "process",
-                      "definition_version": "1.0.0",
+                      "edicion_de_proceso_id": "<normalized>",
                       "id": "<normalized>",
                       "linea_id": "<normalized>",
                       "linea_nombre": "Docentes de Tecnologías de la Información",
                       "name": "Informe de gestión docente",
                       "permanente": false,
-                      "process_definition_id": "<normalized>",
                       "slug": "informe-gestion-docente",
-                      "unit_id": "<normalized>"
+                      "unit_id": "<normalized>",
+                      "version": "1.0.0"
                     },
                     {
                       "access_source": "process",
-                      "definition_version": "1.0.0",
+                      "edicion_de_proceso_id": "<normalized>",
                       "id": "<normalized>",
                       "linea_id": "<normalized>",
                       "linea_nombre": "Memorando",
                       "name": "Memorando",
                       "permanente": true,
-                      "process_definition_id": "<normalized>",
                       "slug": "memorando",
-                      "unit_id": "<normalized>"
+                      "unit_id": "<normalized>",
+                      "version": "1.0.0"
                     },
                     {
                       "access_source": "process",
-                      "definition_version": "1.0.0",
+                      "edicion_de_proceso_id": "<normalized>",
                       "id": "<normalized>",
                       "linea_id": "<normalized>",
                       "linea_nombre": "Oficio",
                       "name": "Oficio",
                       "permanente": true,
-                      "process_definition_id": "<normalized>",
                       "slug": "oficio",
-                      "unit_id": "<normalized>"
+                      "unit_id": "<normalized>",
+                      "version": "1.0.0"
                     },
                     {
                       "access_source": "process",
-                      "definition_version": "1.0.0",
+                      "edicion_de_proceso_id": "<normalized>",
                       "id": "<normalized>",
                       "linea_id": "<normalized>",
                       "linea_nombre": "Proceso periódico de pruebas",
                       "name": "Proceso periódico de pruebas",
                       "permanente": false,
-                      "process_definition_id": "<normalized>",
                       "slug": "pruebas-periodico",
-                      "unit_id": "<normalized>"
+                      "unit_id": "<normalized>",
+                      "version": "1.0.0"
                     },
                     {
                       "access_source": "process",
-                      "definition_version": "1.0.0",
+                      "edicion_de_proceso_id": "<normalized>",
                       "id": "<normalized>",
                       "linea_id": "<normalized>",
                       "linea_nombre": "Proceso por defecto",
                       "name": "Proceso por defecto",
                       "permanente": true,
-                      "process_definition_id": "<normalized>",
                       "slug": "default",
-                      "unit_id": "<normalized>"
+                      "unit_id": "<normalized>",
+                      "version": "1.0.0"
                     }
                   ]
                 }
@@ -368,63 +368,63 @@
               "processes": [
                 {
                   "access_source": "process",
-                  "definition_version": "1.0.0",
+                  "edicion_de_proceso_id": "<normalized>",
                   "id": "<normalized>",
                   "linea_id": "<normalized>",
                   "linea_nombre": "Docentes de Tecnologías de la Información",
                   "name": "Informe de gestión docente",
                   "permanente": false,
-                  "process_definition_id": "<normalized>",
                   "slug": "informe-gestion-docente",
-                  "unit_id": "<normalized>"
+                  "unit_id": "<normalized>",
+                  "version": "1.0.0"
                 },
                 {
                   "access_source": "process",
-                  "definition_version": "1.0.0",
+                  "edicion_de_proceso_id": "<normalized>",
                   "id": "<normalized>",
                   "linea_id": "<normalized>",
                   "linea_nombre": "Memorando",
                   "name": "Memorando",
                   "permanente": true,
-                  "process_definition_id": "<normalized>",
                   "slug": "memorando",
-                  "unit_id": "<normalized>"
+                  "unit_id": "<normalized>",
+                  "version": "1.0.0"
                 },
                 {
                   "access_source": "process",
-                  "definition_version": "1.0.0",
+                  "edicion_de_proceso_id": "<normalized>",
                   "id": "<normalized>",
                   "linea_id": "<normalized>",
                   "linea_nombre": "Oficio",
                   "name": "Oficio",
                   "permanente": true,
-                  "process_definition_id": "<normalized>",
                   "slug": "oficio",
-                  "unit_id": "<normalized>"
+                  "unit_id": "<normalized>",
+                  "version": "1.0.0"
                 },
                 {
                   "access_source": "process",
-                  "definition_version": "1.0.0",
+                  "edicion_de_proceso_id": "<normalized>",
                   "id": "<normalized>",
                   "linea_id": "<normalized>",
                   "linea_nombre": "Proceso periódico de pruebas",
                   "name": "Proceso periódico de pruebas",
                   "permanente": false,
-                  "process_definition_id": "<normalized>",
                   "slug": "pruebas-periodico",
-                  "unit_id": "<normalized>"
+                  "unit_id": "<normalized>",
+                  "version": "1.0.0"
                 },
                 {
                   "access_source": "process",
-                  "definition_version": "1.0.0",
+                  "edicion_de_proceso_id": "<normalized>",
                   "id": "<normalized>",
                   "linea_id": "<normalized>",
                   "linea_nombre": "Proceso por defecto",
                   "name": "Proceso por defecto",
                   "permanente": true,
-                  "process_definition_id": "<normalized>",
                   "slug": "default",
-                  "unit_id": "<normalized>"
+                  "unit_id": "<normalized>",
+                  "version": "1.0.0"
                 }
               ]
             }
@@ -496,7 +496,6 @@
           "accessible_scope_unit_ids": [],
           "process_id": "<normalized>"
         },
-        "definition_version": "1.0.0",
         "description": "Tareas libres y no clasificadas.",
         "effective_from": "<normalized>",
         "effective_to": "<normalized>",
@@ -512,7 +511,8 @@
         "process_slug": "default",
         "status": "active",
         "templates_count": 1,
-        "unit_scope_type": "all_units"
+        "unit_scope_type": "all_units",
+        "version": "1.0.0"
       },
       "dependencies": {
         "period_types": [

@@ -123,7 +123,7 @@ Table "document_workflow_observations" {
 
 Table "process_runs" {
   "id" int4 [pk, not null, increment]
-  "process_definition_id" int4 [not null]
+  "edicion_de_proceso_id" int4 [not null]
   "term_id" int4
   "run_mode" text [not null, check: `run_mode = ANY (ARRAY['automatic'::text, 'manual'::text])`, default: 'manual']
   "source_run_id" int4
@@ -134,7 +134,7 @@ Table "process_runs" {
   "updated_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (process_definition_id, status) [type: btree, name: "idx_process_runs_definition"]
+    (edicion_de_proceso_id, status) [type: btree, name: "idx_process_runs_definition"]
     term_id [type: btree, name: "idx_process_runs_term"]
   }
 }
@@ -191,7 +191,7 @@ Table "task_items" {
   "created_by_person_id" int4
   "source_task_item_id" int4
   "target_unit_id" int4
-  "process_definition_template_key" int4 [note: "columna generada (STORED)"]
+  "vinculo_de_lanzamiento" int4 [note: "columna generada (STORED)"]
   "responsible_position_id" int4 [not null, note: '''EL ANCLA del entregable: el PUESTO que responde de el. Obligatoria desde el 2026-08-23. Es lo durable —un puesto sobrevive a quien lo ocupa— y el punto por el que enganchan los cuatro caminos de relevo.''']
   "responsible_position_key" int4 [note: "columna generada (STORED)"]
   "assigned_person_id" int4 [note: '''QUIEN lo lleva ahora. Es una CACHE de la tenencia vigente, con UN SOLO escritor: el trigger `trg_task_item_tenures_sync`. De solo lectura en el editor generico.''']
@@ -203,7 +203,7 @@ Table "task_items" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (task_id, process_definition_template_key, responsible_position_key) [type: btree, unique, name: "uq_task_items_defined_target"]
+    (task_id, vinculo_de_lanzamiento, responsible_position_key) [type: btree, unique, name: "uq_task_items_defined_target"]
     created_by_person_id [type: btree, name: "idx_task_items_created_by"]
     (start_date, end_date) [type: btree, name: "idx_task_items_dates"]
     vinculo_id [type: btree, name: "idx_task_items_definition_template"]
@@ -218,7 +218,7 @@ Table "task_items" {
 
 Table "tasks" {
   "id" int4 [pk, not null, increment]
-  "process_definition_id" int4 [not null]
+  "edicion_de_proceso_id" int4 [not null]
   "process_run_id" int4
   "term_id" int4 [not null]
   "scope_unit_id" int4 [not null]
@@ -230,8 +230,8 @@ Table "tasks" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (process_definition_id, term_id, normalized_scope_unit_id) [type: btree, unique, name: "uq_tasks_definition_term_scope"]
-    (process_definition_id, term_id) [type: btree, name: "idx_tasks_definition_term"]
+    (edicion_de_proceso_id, term_id, normalized_scope_unit_id) [type: btree, unique, name: "uq_tasks_definition_term_scope"]
+    (edicion_de_proceso_id, term_id) [type: btree, name: "idx_tasks_definition_term"]
     process_run_id [type: btree, name: "idx_tasks_process_run"]
     scope_unit_id [type: btree, name: "idx_tasks_scope_unit"]
   }

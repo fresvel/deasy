@@ -48,7 +48,7 @@
 //   · el del VÍNCULO (`vinculo_id`) lo sembraba el sync leyendo la sección
 //     `workflows:` del `meta.yaml`. Retirada la sección, no quedó quien lo escribiera, y la fase 2
 //     del frente 24 **borró la columna**: ya no es «un portador que nadie usa», es ninguno.
-// Lo que separa en el golden una cabecera autorada de una de runtime es `process_definition_id` e
+// Lo que separa en el golden una cabecera autorada de una de runtime es `edicion_de_proceso_id` e
 // `emision` y `recorrido` —conceptos del VÍNCULO, que la autorada no alcanza y salen `null`—. El portador de
 // verdad se comprueba sobre la fila CRUDA en `unicaCabeceraDeLaPlantilla`, antes de normalizar:
 // `normalize` enmascara las claves de id **aunque valgan `null`**, así que un portador vacío y uno
@@ -59,7 +59,7 @@
 // cuelgan de otra: `fill_flow_template_id`, `template_id`,
 // `task_item_id`, `edicion_id`, `formato_id`), porque su valor depende del orden de
 // siembra y de qué secuencias movieron los flows anteriores, no del comportamiento. En su lugar cada
-// plantilla de flujo lleva su identidad de NEGOCIO (`process_definition_id`, `deliverable_code`,
+// plantilla de flujo lleva su identidad de NEGOCIO (`edicion_de_proceso_id`, `deliverable_code`,
 // `version`, `lifecycle_state`, `emision`, `recorrido`), que sí es estable y además se lee.
 // Los ids con significado de negocio NO se enmascaran — `assigned_person_id`, `unit_id`,
 // `unit_type_id`, `relation_type_id`, `cargo_id`, `position_id`, `required_cargo_id` y los del JSONB
@@ -113,7 +113,7 @@ const AUTHORED_CODE = "zzzzzz-char-flujo-en-base";
 const MASK_OPTS = {
   maskIdKeys: true,
   keep: [
-    "process_definition_id",
+    "edicion_de_proceso_id",
     "assigned_person_id",
     "unit_id",
     "unit_type_id",
@@ -187,7 +187,7 @@ const PASO_COLUMNAS = `
   p.orden,
   p.code,
   p.nombre,
-  pdt.process_definition_id,
+  pdt.edicion_de_proceso_id,
   pdt.emision,
   pdt.recorrido,
   d.code AS deliverable_code,
@@ -217,7 +217,7 @@ async function readReceta({ runtime, accion, deliverableCode = null, excluirCodi
         AND p.task_item_id IS ${runtime ? "NOT NULL" : "NULL"}
         AND ($2::text IS NULL OR d.code = $2::text)
         AND (d.code IS NULL OR NOT (d.code = ANY($3::text[])))
-      ORDER BY d.code, ta.version, pdt.process_definition_id, p.orden, p.id`,
+      ORDER BY d.code, ta.version, pdt.edicion_de_proceso_id, p.orden, p.id`,
     [accion, deliverableCode, excluirCodigos],
   );
   const ids = pasos.map((row) => row.id);
@@ -438,7 +438,7 @@ test("autoría · POST draft con flujo de ENTREGA y de FIRMA -> 200", async () =
     form: {
       display_name: AUTHORED_NAME,
       // La vigente de la línea: el servidor cuelga la plantilla de su borrador de trabajo.
-      process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
+      edicion_de_proceso_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
       fill_workflow: fillWorkflow,
       signature_workflow: signatureWorkflow,
       pdf_file: REFERENCE_PDF,

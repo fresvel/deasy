@@ -45,13 +45,13 @@ const ESCENARIO = `
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from) VALUES
     (9301, ${PROCESO}, 'Dos versiones · A', 'jerarquica', DATE '2020-01-01'),
     (9302, ${PROCESO}, 'Dos versiones · B', 'colegiado',  DATE '2020-01-01');
-  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES
     (9331, 9301, '1.0.0', 'draft', DATE '2020-01-01'),
     (9332, 9301, '1.1.0', 'draft', DATE '2020-01-01'),
     (9333, 9302, '1.0.0', 'draft', DATE '2020-01-01');
-  INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
   SELECT id, ${SEMESTRE} FROM ediciones_de_proceso WHERE id IN (9331, 9332, 9333);
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
+  INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9341, 9331, 9311, 'multiple', 'libre'),
     (9342, 9332, 9312, 'multiple', 'libre'),
     (9343, 9333, 9311, 'multiple', 'libre');
@@ -103,7 +103,7 @@ test("el escenario entero entra: armar en borrador y activar después es el cami
 test("no se agrega un entregable a una versión vigente", async () => {
   await rechaza(
     /ya no es un borrador/,
-    "INSERT INTO vinculos (process_definition_id, edicion_id) VALUES (9331, 9321);"
+    "INSERT INTO vinculos (edicion_de_proceso_id, edicion_id) VALUES (9331, 9321);"
   );
 });
 
@@ -123,7 +123,7 @@ test("no se quita un entregable de una versión vigente, ni de una retirada", as
 
 test("en un borrador sí se agrega, se cambia y se quita", async () => {
   await entra(
-    "INSERT INTO vinculos (process_definition_id, edicion_id) VALUES (9332, 9321);",
+    "INSERT INTO vinculos (edicion_de_proceso_id, edicion_id) VALUES (9332, 9321);",
     "UPDATE vinculos SET recorrido = 'fijo' WHERE id = 9342;",
     "DELETE FROM vinculos WHERE id = 9342;"
   );
@@ -132,8 +132,8 @@ test("en un borrador sí se agrega, se cambia y se quita", async () => {
 test("un entregable no se mueve de una versión a otra", async () => {
   await rechaza(
     /no se mueve de una versión a otra/,
-    "INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES (9334, 9302, '1.1.0', 'draft', DATE '2020-01-01');",
-    "UPDATE vinculos SET process_definition_id = 9334 WHERE id = 9342;"
+    "INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES (9334, 9302, '1.1.0', 'draft', DATE '2020-01-01');",
+    "UPDATE vinculos SET edicion_de_proceso_id = 9334 WHERE id = 9342;"
   );
 });
 
@@ -146,7 +146,7 @@ test("borrar una versión se lleva sus vínculos: el candado no estorba a la cas
 test("una versión no admite dos ediciones del mismo formato", async () => {
   await rechaza(
     /ya tiene una edición de "Informe de prueba"/,
-    "INSERT INTO vinculos (process_definition_id, edicion_id) VALUES (9332, 9311);"
+    "INSERT INTO vinculos (edicion_de_proceso_id, edicion_id) VALUES (9332, 9311);"
   );
 });
 
@@ -190,15 +190,15 @@ test("una edición sin uso vigente se retira sin problema", async () => {
 
 const versiones = async (lineaId) => {
   const rows = await query(
-    `SELECT pdv.definition_version, pdv.status, ed.version AS edicion
+    `SELECT pdv.version, pdv.status, ed.version AS edicion
        FROM ediciones_de_proceso pdv
-       INNER JOIN vinculos v ON v.process_definition_id = pdv.id
+       INNER JOIN vinculos v ON v.edicion_de_proceso_id = pdv.id
        INNER JOIN ediciones_de_formato ed ON ed.id = v.edicion_id
       WHERE pdv.linea_id = $1
-      ORDER BY pdv.definition_version`,
+      ORDER BY pdv.version`,
     [lineaId]
   );
-  return rows.map((r) => `${r.definition_version} ${r.status} -> ${r.edicion}`);
+  return rows.map((r) => `${r.version} ${r.status} -> ${r.edicion}`);
 };
 
 test("publicar la edición nueva dice antes a qué líneas alcanza, y las arrastra a las dos", async () => {

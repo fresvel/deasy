@@ -78,7 +78,7 @@ const getDocumentVersionSignatureContext = async (connection, documentVersionId)
        ti.vinculo_id,
        pde.edicion_id,
        ti.responsible_position_id AS task_item_responsible_position_id,
-       t.process_definition_id,
+       t.edicion_de_proceso_id,
        ti.created_by_person_id AS item_created_by_person_id,
        ${UNIDAD_DE_PARTIDA_SQL} AS scope_unit_id
      FROM document_versions dv

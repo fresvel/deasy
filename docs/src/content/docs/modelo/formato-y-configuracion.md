@@ -120,9 +120,11 @@ quedaba con dato, `recipient_policy` (todos los que ocupan el cargo, o sólo la 
 ## Lo que queda
 
 **Los nombres (D-20).** Desde el frente 38 las tablas y columnas llevan su nombre nuevo: el
-catálogo de formatos es `formatos`, los archivos de una edición son `ediciones_de_formato.archivos`, su número
-es `ediciones_de_formato.version` y las versiones de un proceso viven en `ediciones_de_proceso` (F38.P1.T1). Las claves ajenas a esa tabla (`process_definition_id` y
-las dos de chat) conservan su nombre mientras se decide el suyo.
-Los valores también (F38.P1.T2): `formatos.propiedad` es `institucional` o `personal`, y
-`task_items.origen` es `lanzamiento` o `persona`. El origen dice sólo quién creó el entregable: una
-«nueva entrega» de una obligación de emisión múltiple la crea una persona y no es un encargo.
+catálogo de formatos es `formatos` y sus versiones viven en `ediciones_de_formato`, con sus
+`archivos` y su `version`; las versiones de un proceso viven en `ediciones_de_proceso`, con su
+`version`, y quien apunta a una la nombra `edicion_de_proceso_id` (en el chat, `edicion_actual_id`
+y `edicion_origen_id`); sus tipos de periodo están en `periodos_de_edicion`, y la columna generada
+de `task_items` que une un entregable con su vínculo de lanzamiento es `vinculo_de_lanzamiento`.
+Los valores también: `formatos.propiedad` es `institucional` o `personal`, y `task_items.origen` es
+`lanzamiento` o `persona`. El origen dice sólo quién creó el entregable: una «nueva entrega» de una
+obligación de emisión múltiple la crea una persona y no es un encargo.

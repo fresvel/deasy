@@ -219,7 +219,7 @@ test("un usuario NO puede acceder al entregable de otro dentro de su misma tarea
   const filas = Array.isArray(tareas.body) ? tareas.body : tareas.body?.data ?? [];
   const tarea = filas.find(
     (t) => t.created_by_user_id == null
-      && Number(t.process_definition_id) === DEFINITION_ID
+      && Number(t.edicion_de_proceso_id) === DEFINITION_ID
       && Number(t.scope_unit_id) === FIXTURE.unitId
   );
   assert.ok(tarea, "no hay tarea del sistema en la unidad del usuario: ¿corrió el lanzamiento?");

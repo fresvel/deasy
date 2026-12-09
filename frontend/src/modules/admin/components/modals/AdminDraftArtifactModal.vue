@@ -122,8 +122,8 @@
           <AdminSelectField
             :id="fieldId('process-definition-id')"
             class="flex-1"
-            :model-value="draftArtifactForm.process_definition_id"
-            @update:model-value="updateField('process_definition_id', $event)"
+            :model-value="draftArtifactForm.edicion_de_proceso_id"
+            @update:model-value="updateField('edicion_de_proceso_id', $event)"
           >
             <option value="">{{ requireProcessLink ? 'Selecciona una configuración (obligatorio)' : 'Sin vincular (opcional)' }}</option>
             <option
@@ -195,7 +195,7 @@
         </div>
         <AdminButton variant="primary-outline" @click="addFillStep">+ Añadir paso</AdminButton>
       </div>
-      <AppAlert variant="warning" class="mt-3" v-if="draftArtifactForm.process_definition_id && !processHasRules && !processScopeLoading">
+      <AppAlert variant="warning" class="mt-3" v-if="draftArtifactForm.edicion_de_proceso_id && !processHasRules && !processScopeLoading">
         El proceso vinculado aún no tiene <strong>reglas objetivo</strong>. Los ámbitos “Unidad del proceso” quedan deshabilitados (resolverían a nadie); define primero las reglas o usa una unidad específica.
       </AppAlert>
       <AppEmpty v-if="!fillSteps.length" :icon="false" class="mt-3">
@@ -575,7 +575,7 @@ const loadProcessDefinitionOptions = async () => {
         return {
           id: r.id,
           name,
-          // SIN `v${definition_version}` (frente 25, P23): el nombre derivado YA es «línea ·
+          // SIN `v${version}` (frente 25, P23): el nombre derivado YA es «línea ·
           // versión», así que la etiqueta decía la versión dos veces.
           label: `${name} (${statusText})`,
           // Lo dice el servidor con la función del esquema; aquí sólo se lee (F36.P8.T7).
@@ -589,8 +589,8 @@ const loadProcessDefinitionOptions = async () => {
 // Toda plantilla debe pertenecer a un proceso: el vínculo es obligatorio para todos los roles.
 const requireProcessLink = computed(() => true);
 // Cuando el modal se abre DESDE un proceso, la configuración destino llega por contexto: el campo de
-// selección se omite (redundante en la creación). El vínculo se resuelve por preselectProcessDefinitionId.
-const hasPreselectedProcess = computed(() => Boolean(props.preselectProcessDefinitionId));
+// selección se omite (redundante en la creación). El vínculo se resuelve por preselectEdicionDeProcesoId.
+const hasPreselectedProcess = computed(() => Boolean(props.preselectEdicionDeProcesoId));
 onMounted(loadProcessDefinitionOptions);
 
 // ── Catálogos para resolver el responsable/ámbito de cada paso (controlados contra la DB) ──
@@ -647,10 +647,10 @@ const props = defineProps({
   draftArtifactForm: { type: Object, default: () => ({}) },
   getDraftArtifactFileLabel: { type: Function, required: true },
   // Cuando el wizard crea un proceso desde este modal, se pasa su id para seleccionarlo y refrescar opciones.
-  newProcessDefinitionId: { type: [String, Number], default: "" },
+  newEdicionDeProcesoId: { type: [String, Number], default: "" },
   // Configuración de origen al crear una plantilla desde el flujo de edición de configuración:
   // se preselecciona en el select (y se refrescan las opciones para incluirla aunque sea borrador).
-  preselectProcessDefinitionId: { type: [String, Number], default: "" },
+  preselectEdicionDeProcesoId: { type: [String, Number], default: "" },
   // Embebido: renderiza el wizard sin su propio overlay (para hospedarlo como pestaña dentro de otro modal).
   embedded: { type: Boolean, default: false },
   // Actualización guiada (F2): si está presente, esta plantilla borrador tiene una config borrador asociada;
@@ -684,10 +684,10 @@ const refreshDefinitionOptionsOnShow = async () => {
   await loadProcessDefinitionOptions();
   if (
     !props.draftArtifactEditId
-    && props.preselectProcessDefinitionId
-    && !props.draftArtifactForm.process_definition_id
+    && props.preselectEdicionDeProcesoId
+    && !props.draftArtifactForm.edicion_de_proceso_id
   ) {
-    updateField("process_definition_id", String(props.preselectProcessDefinitionId));
+    updateField("edicion_de_proceso_id", String(props.preselectEdicionDeProcesoId));
   }
 };
 onMounted(() => {
@@ -702,12 +702,12 @@ onMounted(() => {
 });
 
 // Al volver del wizard con un proceso nuevo: recarga opciones y selecciona el creado.
-watch(() => props.newProcessDefinitionId, async (id) => {
+watch(() => props.newEdicionDeProcesoId, async (id) => {
   if (!id) {
     return;
   }
   await loadProcessDefinitionOptions();
-  updateField("process_definition_id", String(id));
+  updateField("edicion_de_proceso_id", String(id));
   activeTab.value = "general";
 });
 
@@ -734,7 +734,7 @@ const isGeneralComplete = computed(() => {
   // pinta, y exigirlo dejaba «General» sin ✓ para siempre (F25.P9.T27). Misma condición que el v-if.
   const seEligeDestino = !hasPreselectedProcess.value && !props.draftArtifactEditId;
   const hasProcess = !seEligeDestino || !requireProcessLink.value
-    || Boolean(props.draftArtifactForm.process_definition_id);
+    || Boolean(props.draftArtifactForm.edicion_de_proceso_id);
   return hasName && hasProcess;
 });
 // Al crear se exige al menos un documento de referencia (pdf/docx/xlsx/pptx): la plantilla nace sin generador (D-41).
@@ -763,7 +763,7 @@ const submitBlockReason = computed(() => {
   if (canSubmit.value) return "";
   const missing = [];
   if (!String(props.draftArtifactForm.display_name || "").trim()) missing.push("nombre");
-  if (requireProcessLink.value && !hasPreselectedProcess.value && !props.draftArtifactForm.process_definition_id) missing.push("proceso destino");
+  if (requireProcessLink.value && !hasPreselectedProcess.value && !props.draftArtifactForm.edicion_de_proceso_id) missing.push("proceso destino");
   if (!isFormatosComplete.value) missing.push("documento de referencia");
   if (!recorridoLibre.value && !isEntregaComplete.value) missing.push("al menos un paso de entrega en el recorrido");
   return missing.length ? `Faltan: ${missing.join(", ")}.` : "";
@@ -821,7 +821,7 @@ const updateField = (fieldName, value) => {
 // se escribe en el formulario, que es lo que se envía: si sólo se cambiara lo que enseña el
 // selector, guardar sin tocarlo seguiría mandando «única» y la base lo rechazaría con un 409.
 const procesoPermanente = computed(() => {
-  const elegido = String(props.draftArtifactForm.process_definition_id || "");
+  const elegido = String(props.draftArtifactForm.edicion_de_proceso_id || "");
   return Boolean(elegido) && processDefinitionOptions.value.some((proc) => String(proc.id) === elegido && proc.permanente);
 });
 const emisiones = computed(() => emisionesPara(procesoPermanente.value));
@@ -1034,7 +1034,7 @@ const resolvableCargos = ref({});
 // son un dato del organigrama y se piden sin configuración. Antes la guarda de abajo cortaba los tres
 // casos, y una plantilla que ya existe —que se abre sin configuración— no podía elegir cargo.
 const loadResolvableCargos = async ({ unitId = null, unitTypeId = null } = {}) => {
-  const defId = props.draftArtifactForm.process_definition_id;
+  const defId = props.draftArtifactForm.edicion_de_proceso_id;
   // «En la misma unidad del entregable» en una plantilla que ya existe: no hay versión elegida, pero
   // la edición sabe en qué líneas está, y el servidor responde con los cargos que ellas alcanzan.
   const edicionId = !unitId && !unitTypeId && !defId ? props.draftArtifactEditId : null;
@@ -1134,7 +1134,7 @@ const loadProcessScope = async (definitionId) => {
     processScopeLoading.value = false;
   }
 };
-watch(() => props.draftArtifactForm.process_definition_id, (id) => { loadProcessScope(id); }, { immediate: true });
+watch(() => props.draftArtifactForm.edicion_de_proceso_id, (id) => { loadProcessScope(id); }, { immediate: true });
 const processHasRules = computed(() => Boolean(processScope.value?.has_rules));
 // «EN LA MISMA UNIDAD DEL ENTREGABLE» SE PUEDE ELEGIR con reglas en el proceso vinculado O, sin
 // proceso, en una plantilla que ya existe (D-29): la edición sabe en qué líneas está y el servidor
@@ -1143,7 +1143,7 @@ const processHasRules = computed(() => Boolean(processScope.value?.has_rules));
 // disparaba: la opción salía deshabilitada («requiere reglas») y el desplegable de cargo, también.
 const mismaUnidadDisponible = computed(() =>
   processHasRules.value
-  || (!props.draftArtifactForm.process_definition_id && Boolean(props.draftArtifactEditId))
+  || (!props.draftArtifactForm.edicion_de_proceso_id && Boolean(props.draftArtifactEditId))
 );
 // Precarga los cargos resolubles de los pasos por cargo (al abrir/editar o cuando llega el alcance). Va aquí
 // para que processHasRules ya esté declarado al ejecutarse de inmediato.

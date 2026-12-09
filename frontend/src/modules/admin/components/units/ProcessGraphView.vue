@@ -964,7 +964,7 @@ const abrirEntregableDeLaLinea = ({ vinculo, version, linea, pestana }) => {
     display_name: vinculo.display_name,
     edicion_id: vinculo.edicion_id,
     definition_id: version.id,
-    configName: `${linea.nombre} · v${version.definition_version}`,
+    configName: `${linea.nombre} · v${version.version}`,
     configStatus: version.status
   });
 };
@@ -972,7 +972,7 @@ const lanzarDesdeLaLinea = ({ linea, version }) => {
   salirDeLaLinea("vigente");
   emit("launch-config", {
     lineaId: linea.id,
-    definition: { definition_id: version.id, definition_name: `${linea.nombre} · ${version.definition_version}` }
+    definition: { definition_id: version.id, definition_name: `${linea.nombre} · ${version.version}` }
   });
 };
 const crearPlantillaDesdeLaLinea = ({ definitionId }) => {
@@ -1009,7 +1009,7 @@ const openTemplateFromNode = (tpl) => {
   const version = esLaVigente ? linea?.vigente : linea?.borrador;
   abrirElEntregable({
     ...tpl,
-    configName: linea ? `${linea.nombre} · v${version?.definition_version || ""}` : "",
+    configName: linea ? `${linea.nombre} · v${version?.version || ""}` : "",
     configStatus: esLaVigente ? "active" : "draft"
   });
 };

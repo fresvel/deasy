@@ -144,7 +144,7 @@ test("colgado de una tarea, una tarea de origen inexistente aborta con rollback"
 test("sin posición vigente en la unidad de la tarea origen, aborta", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
-    if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
+    if (sql.includes("FROM tasks t")) return [[{ id: 3, edicion_de_proceso_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[]];
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });
@@ -161,10 +161,10 @@ test("sin posición vigente en la unidad de la tarea origen, aborta", async () =
 test("una plantilla de instancia única no admite réplicas ni envíos", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
-    if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
+    if (sql.includes("FROM tasks t")) return [[{ id: 3, edicion_de_proceso_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("emision, recorrido, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, emision: "unica", recorrido: "fijo", process_definition_id: 42 }]];
+    if (sql.includes("emision, recorrido, edicion_de_proceso_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "unica", recorrido: "fijo", edicion_de_proceso_id: 42 }]];
     }
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });
@@ -185,10 +185,10 @@ test("una plantilla de instancia única no admite réplicas ni envíos", async (
 test("una plantilla de otro proceso se rechaza antes de mirar su modo", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
-    if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
+    if (sql.includes("FROM tasks t")) return [[{ id: 3, edicion_de_proceso_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("emision, recorrido, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, emision: "unica", recorrido: "fijo", process_definition_id: 99 }]];
+    if (sql.includes("emision, recorrido, edicion_de_proceso_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "unica", recorrido: "fijo", edicion_de_proceso_id: 99 }]];
     }
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });
@@ -213,10 +213,10 @@ test("recorrido libre SIN FLUJO se rechaza, y ya no vale traer solo el destinata
   // Decision del dueño: ese caso no existe en la institucion.
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
-    if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
+    if (sql.includes("FROM tasks t")) return [[{ id: 3, edicion_de_proceso_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("emision, recorrido, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "libre", process_definition_id: 42 }]];
+    if (sql.includes("emision, recorrido, edicion_de_proceso_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "libre", edicion_de_proceso_id: 42 }]];
     }
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });
@@ -237,10 +237,10 @@ test("recorrido libre SIN FLUJO se rechaza, y ya no vale traer solo el destinata
 test("recorrido libre con un destinatario que no existe se rechaza", async () => {
   const connection = makeConnection((sql) => {
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
-    if (sql.includes("FROM tasks t")) return [[{ id: 3, process_definition_id: 42, scope_unit_id: 100 }]];
+    if (sql.includes("FROM tasks t")) return [[{ id: 3, edicion_de_proceso_id: 42, scope_unit_id: 100 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("emision, recorrido, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "libre", process_definition_id: 42 }]];
+    if (sql.includes("emision, recorrido, edicion_de_proceso_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "libre", edicion_de_proceso_id: 42 }]];
     }
     if (sql.includes("FROM persons WHERE id = ?")) return [[]];
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
@@ -479,14 +479,14 @@ const conexionDesdeUnaTarea = ({ vinculo = null, entregableDeLaTarea = true, ins
     if (sql.includes("WHERE p.slug = ?")) throw new Error("colgado de una tarea no se busca el Proceso por defecto");
     if (sql.includes("INSERT INTO tasks")) throw new Error("colgado de una tarea no se crea ninguna tarea");
     if (sql.includes("FROM tasks t")) {
-      return [[{ id: 3, process_definition_id: 42, term_id: 9, scope_unit_id: 100, start_date: "2026-09-01", end_date: "2027-01-31" }]];
+      return [[{ id: 3, edicion_de_proceso_id: 42, term_id: 9, scope_unit_id: 100, start_date: "2026-09-01", end_date: "2027-01-31" }]];
     }
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
     if (sql.includes("ti.id = ? AND ti.task_id = ?")) {
       assert.deepEqual(params, [12, 3], "el entregable de origen se busca dentro de la tarea");
       return [entregableDeLaTarea ? [{ id: 12 }] : []];
     }
-    if (sql.includes("emision, recorrido, process_definition_id")) return [vinculo ? [vinculo] : []];
+    if (sql.includes("emision, recorrido, edicion_de_proceso_id")) return [vinculo ? [vinculo] : []];
     if (sql.includes("INSERT INTO task_items")) {
       inserciones.push(params);
       throw new Error("corte de la prueba");
@@ -539,7 +539,7 @@ test("colgado de una tarea, un encargo sin flujo se rechaza igual que el libre",
 test("otra entrega de recorrido fijo no pide flujo y hereda las fechas de la tarea", async () => {
   const inserciones = [];
   const preguntas = [];
-  const vinculo = { id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", process_definition_id: 42 };
+  const vinculo = { id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", edicion_de_proceso_id: 42 };
   await assert.rejects(
     () => createGeneralTaskForUser(makePool(conexionDesdeUnaTarea({ vinculo, inserciones })), {
       authenticatedUserId: 7,
@@ -558,7 +558,7 @@ test("otra entrega de recorrido fijo no pide flujo y hereda las fechas de la tar
 // docente de la carrera agregó una entrega al requerimiento que la línea reparte al coordinador.
 test("otra entrega se niega con 403 a quien la línea no le reparte la obligación, y no escribe nada", async () => {
   const inserciones = [];
-  const vinculo = { id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", process_definition_id: 42 };
+  const vinculo = { id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", edicion_de_proceso_id: 42 };
   const connection = conexionDesdeUnaTarea({ vinculo, inserciones });
   await assert.rejects(
     () => createGeneralTaskForUser(makePool(connection), {
@@ -597,8 +597,8 @@ test("un vínculo de recorrido fijo sin tarea de origen no es un encargo libre",
     if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
     if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
     if (sql.includes("FROM terms trm")) return [[{ id: 1 }]];
-    if (sql.includes("emision, recorrido, process_definition_id")) {
-      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", process_definition_id: 42 }]];
+    if (sql.includes("emision, recorrido, edicion_de_proceso_id")) {
+      return [[{ id: 44, edicion_id: 9, emision: "multiple", recorrido: "fijo", edicion_de_proceso_id: 42 }]];
     }
     throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
   });

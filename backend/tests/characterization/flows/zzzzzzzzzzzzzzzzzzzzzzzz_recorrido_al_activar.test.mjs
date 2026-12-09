@@ -53,14 +53,14 @@ const ESCENARIO = `
     (9501, ${PROCESO}, 'Recorrido al activar · A', NULL, 'jerarquica', DATE '2020-01-01'),
     (9502, ${PROCESO}, 'Recorrido al activar · B', NULL, 'colegiado',  DATE '2020-01-01'),
     (9503, ${PROCESO}, 'Recorrido al activar · C', (SELECT id FROM cargos ORDER BY id LIMIT 1), 'jerarquica', DATE '2020-01-01');
-  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES
     (9531, 9501, '1.0.0', 'draft', DATE '2020-01-01'),
     (9532, 9501, '1.1.0', 'draft', DATE '2020-01-01'),
     (9533, 9502, '1.0.0', 'draft', DATE '2020-01-01'),
     (9534, 9503, '1.0.0', 'draft', DATE '2020-01-01');
-  INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
   SELECT id, ${SEMESTRE} FROM ediciones_de_proceso WHERE id IN (9531, 9532, 9533, 9534);
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
+  INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9541, 9531, 9511, 'multiple', 'fijo'),
     (9542, 9532, 9511, 'multiple', 'fijo'),
     (9543, 9533, 9511, 'multiple', 'fijo'),

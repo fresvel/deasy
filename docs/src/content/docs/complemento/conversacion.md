@@ -27,8 +27,8 @@ qué se refiere el hilo y poder reencontrarlo**.
 | `type` | `direct` · `group` · `thread` · `process_thread` · `unit`, cerrado por `CHECK` |
 | `process_id` | El proceso al que pertenece el hilo |
 | `scope_process_id` · `scope_unit_id` | El ámbito: de qué proceso y de qué unidad se habla |
-| `scope_origin_definition_id` | **De qué versión de la configuración nació** |
-| `scope_current_definition_id` | **A qué versión corresponde ahora** |
+| `edicion_origen_id` | **De qué versión de la configuración nació** |
+| `edicion_actual_id` | **A qué versión corresponde ahora** |
 | `stable_key` | La clave por la que se reencuentra |
 | `last_message_id` · `last_message_at` | Caché para ordenar la lista sin tocar los mensajes |
 | `archived_at` | Nulo mientras esté viva |
@@ -160,8 +160,8 @@ erDiagram
     int scope_process_id FK "de que proceso se habla"
     int scope_unit_id FK "de que unidad se habla"
     varchar stable_key "UNICO PARCIAL: reencuentra el hilo sin su id"
-    int scope_current_definition_id FK "version a la que corresponde HOY"
-    int scope_origin_definition_id FK "version en la que NACIO"
+    int edicion_actual_id FK "version a la que corresponde HOY"
+    int edicion_origen_id FK "version en la que NACIO"
     int created_by FK
     bigint last_message_id "CACHE, y sin FK a proposito: evita un ciclo"
     timestamp last_message_at "CACHE para ordenar la lista"

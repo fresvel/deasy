@@ -755,7 +755,7 @@ export const ensureDefaultProcess = async (connection) => {
   // 3. configuración activa
   let definition = await fetchOne(
     connection,
-    "SELECT id, status FROM ediciones_de_proceso WHERE linea_id = ? AND definition_version = ? LIMIT 1",
+    "SELECT id, status FROM ediciones_de_proceso WHERE linea_id = ? AND version = ? LIMIT 1",
     [lineaId, DEFAULT_DEFINITION_VERSION]
   );
   if (!definition) {
@@ -766,7 +766,7 @@ export const ensureDefaultProcess = async (connection) => {
       // Y SIN `name` (frente 25, P23): era OTRA copia, esta de `lineas.nombre` --que la linea de
       // arriba acaba de recibir con el mismo valor--. El nombre se deriva al leerlo.
       `INSERT INTO ediciones_de_proceso
-        (linea_id, definition_version, description, status, effective_from)
+        (linea_id, version, description, status, effective_from)
        VALUES (?, ?, ?, 'draft', CURDATE())`,
       [lineaId, DEFAULT_DEFINITION_VERSION, "Tareas libres y no clasificadas."]
     );
@@ -830,13 +830,13 @@ export const ensureDefaultProcess = async (connection) => {
   // 5. vínculo configuración↔plantilla
   let pdt = await fetchOne(
     connection,
-    "SELECT id FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
+    "SELECT id FROM vinculos WHERE edicion_de_proceso_id = ? AND edicion_id = ? LIMIT 1",
     [definitionId, artifactId]
   );
   if (!pdt) {
     const [r] = await connection.query(
       `INSERT INTO vinculos
-        (process_definition_id, edicion_id, sort_order, emision, recorrido)
+        (edicion_de_proceso_id, edicion_id, sort_order, emision, recorrido)
        VALUES (?, ?, 1, 'multiple', 'libre')`,
       [definitionId, artifactId]
     );
@@ -880,12 +880,12 @@ export const ensureDefaultProcess = async (connection) => {
 
   const periodType = await fetchOne(
     connection,
-    "SELECT id FROM process_definition_period_types WHERE process_definition_id = ? AND term_type_id = ? LIMIT 1",
+    "SELECT id FROM periodos_de_edicion WHERE edicion_de_proceso_id = ? AND term_type_id = ? LIMIT 1",
     [definitionId, permanentTermTypeId]
   );
   if (!periodType) {
     await connection.query(
-      "INSERT INTO process_definition_period_types (process_definition_id, term_type_id, is_active) VALUES (?, ?, 1)",
+      "INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id, is_active) VALUES (?, ?, 1)",
       [definitionId, permanentTermTypeId]
     );
   }

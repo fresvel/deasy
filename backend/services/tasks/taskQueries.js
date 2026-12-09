@@ -7,26 +7,26 @@
 // La definición de proceso de un entregable. Movida desde `supervision_controler.js`, donde existía
 // porque el jefe de unidad NO manda la definición: aceptarla del cliente sería dejarle elegir sobre
 // qué proceso opera.
-export const getProcessDefinitionIdForTaskItem = async (connection, taskItemId) => {
+export const getEdicionDeProcesoIdForTaskItem = async (connection, taskItemId) => {
   const [rows] = await connection.query(
-    `SELECT t.process_definition_id
+    `SELECT t.edicion_de_proceso_id
        FROM task_items ti
        INNER JOIN tasks t ON t.id = ti.task_id
       WHERE ti.id = ?
       LIMIT 1`,
     [Number(taskItemId)]
   );
-  return rows?.[0]?.process_definition_id ?? null;
+  return rows?.[0]?.edicion_de_proceso_id ?? null;
 };
 
 // La definición de proceso de una TAREA. Hermana de la de arriba, que va por entregable.
 // Movida desde `user_controler.js` (F7.2, 2026-10-07).
-export const getProcessDefinitionIdForTask = async (ejecutor, taskId) => {
+export const getEdicionDeProcesoIdForTask = async (ejecutor, taskId) => {
   const [rows] = await ejecutor.query(
-    `SELECT process_definition_id FROM tasks WHERE id = ? LIMIT 1`,
+    `SELECT edicion_de_proceso_id FROM tasks WHERE id = ? LIMIT 1`,
     [Number(taskId)]
   );
-  return rows?.[0]?.process_definition_id ? Number(rows[0].process_definition_id) : null;
+  return rows?.[0]?.edicion_de_proceso_id ? Number(rows[0].edicion_de_proceso_id) : null;
 };
 
 // EL HISTORIAL DE RELEVOS de un entregable, con forma de EVENTOS.

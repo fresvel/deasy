@@ -40,7 +40,7 @@ export const tareasAccesiblesDelProceso = async (ejecutor, processId, personId) 
   const [rows] = await ejecutor.query(
     `SELECT DISTINCT
        t.id AS task_id,
-       t.process_definition_id,
+       t.edicion_de_proceso_id,
        lin.process_id,
        -- La unidad la tiene la tarea directamente. Antes salia de un COALESCE de TRES joins
        -- —el puesto de la tarea, el del entregable, y el del dueño del documento— para acabar
@@ -54,7 +54,7 @@ export const tareasAccesiblesDelProceso = async (ejecutor, processId, personId) 
      -- accessSubqueryCorrelated, mas abajo. La columna se retiro el 2026-08-23 y el join con
      -- ella.
      FROM tasks t
-     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+     INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      -- el proceso sale de la LINEA desde P22: la copia de la configuracion no la sostenia nadie
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      LEFT JOIN task_items ti ON ti.task_id = t.id
@@ -87,7 +87,7 @@ export const moderadoresDelHilo = async (ejecutor, processId, scopeUnitId) => {
        -- unidad, que es el mismo criterio ya decidido para el custodio y para unit_head.
        SELECT pa.person_id
        FROM tasks t
-       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN unit_positions up
          ON up.unit_id = t.scope_unit_id
@@ -104,7 +104,7 @@ export const moderadoresDelHilo = async (ejecutor, processId, scopeUnitId) => {
        SELECT ti.created_by_person_id AS person_id
        FROM task_items ti
        INNER JOIN tasks t ON t.id = ti.task_id
-       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        WHERE lin.process_id = ?
          AND t.scope_unit_id = ?
@@ -125,7 +125,7 @@ export const etiquetasDelHilo = async (ejecutor, processId, scopeUnitId) => {
      FROM ediciones_de_proceso pdv
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
-     INNER JOIN tasks t ON t.process_definition_id = pdv.id
+     INNER JOIN tasks t ON t.edicion_de_proceso_id = pdv.id
      INNER JOIN units u ON u.id = t.scope_unit_id
      WHERE lin.process_id = ?
        AND u.id = ?

@@ -43,7 +43,7 @@ export const bandejaDeClave = (bandejas = [], clave = '') =>
 /* Los procesos cuyo panel carga una bandeja, en la forma que espera `useProcessPanels`. */
 export const procesosDeLaBandeja = (bandeja) =>
   (bandeja?.definiciones || []).map((definicion) => ({
-    process_definition_id: Number(definicion.process_definition_id),
+    edicion_de_proceso_id: Number(definicion.edicion_de_proceso_id),
     name: definicion.nombre || '',
   }));
 

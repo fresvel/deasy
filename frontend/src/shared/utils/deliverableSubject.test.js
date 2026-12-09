@@ -4,13 +4,13 @@ import { buildDeliverableSubject } from "./deliverableSubject.js";
 describe("buildDeliverableSubject", () => {
   describe("las tres formas en que llega un entregable", () => {
     it("plano y en snake_case", () => {
-      const s = buildDeliverableSubject({ id: 7, task_id: 3, process_definition_id: 2, document_id: 20 });
-      expect(s).toMatchObject({ id: 7, itemId: 7, taskId: 3, processDefinitionId: 2 });
+      const s = buildDeliverableSubject({ id: 7, task_id: 3, edicion_de_proceso_id: 2, document_id: 20 });
+      expect(s).toMatchObject({ id: 7, itemId: 7, taskId: 3, edicionDeProcesoId: 2 });
     });
 
     it("plano y en camelCase", () => {
-      const s = buildDeliverableSubject({ itemId: 7, taskId: 3, processDefinitionId: 2 });
-      expect(s).toMatchObject({ itemId: 7, taskId: 3, processDefinitionId: 2 });
+      const s = buildDeliverableSubject({ itemId: 7, taskId: 3, edicionDeProcesoId: 2 });
+      expect(s).toMatchObject({ itemId: 7, taskId: 3, edicionDeProcesoId: 2 });
     });
 
     it("envuelto en `document`", () => {

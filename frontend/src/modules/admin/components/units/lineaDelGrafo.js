@@ -99,11 +99,11 @@ export const versionDelNodo = (linea) => {
   const principal = estado === "suprimido"
     ? { texto: "Retirada", detalle: "", tono }
     : vigente
-      ? { texto: `v${vigente.definition_version}`, detalle: "vigente", tono }
+      ? { texto: `v${vigente.version}`, detalle: "vigente", tono }
       : { texto: "Sin versión vigente", detalle: "", tono };
   return {
     principal,
-    borrador: borrador ? { texto: `v${borrador.definition_version}`, detalle: "en preparación" } : null
+    borrador: borrador ? { texto: `v${borrador.version}`, detalle: "en preparación" } : null
   };
 };
 

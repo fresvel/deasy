@@ -89,7 +89,7 @@ export function useAdminFkLabels({
     const definitionIds = Array.from(
       new Set(
         rowsToScan
-          .map((row) => row?.process_definition_id)
+          .map((row) => row?.edicion_de_proceso_id)
           .filter((value) => value !== null && value !== undefined && value !== "")
       )
     );
@@ -139,7 +139,7 @@ export function useAdminFkLabels({
     }
     if (
       tableMeta?.table !== "vinculos"
-      && !rowsToScan.some((row) => row?.process_definition_id !== null && row?.process_definition_id !== undefined && row?.process_definition_id !== "")
+      && !rowsToScan.some((row) => row?.edicion_de_proceso_id !== null && row?.edicion_de_proceso_id !== undefined && row?.edicion_de_proceso_id !== "")
     ) {
       return;
     }
@@ -147,7 +147,7 @@ export function useAdminFkLabels({
     const definitionIds = Array.from(
       new Set(
         rowsToScan
-          .map((row) => row?.process_definition_id)
+          .map((row) => row?.edicion_de_proceso_id)
           .filter((value) => value !== null && value !== undefined && value !== "")
       )
     );

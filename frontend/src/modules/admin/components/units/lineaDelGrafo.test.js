@@ -45,7 +45,7 @@ describe("las fechas de una línea son días", () => {
 
 describe("lo que el nodo dice de sus versiones", () => {
   it("con vigente y borrador enseña las dos", () => {
-    const v = versionDelNodo({ vigente: { definition_version: "1.1.0" }, borrador: { definition_version: "1.2.0" } });
+    const v = versionDelNodo({ vigente: { version: "1.1.0" }, borrador: { version: "1.2.0" } });
     expect(v.principal).toEqual({ texto: "v1.1.0", detalle: "vigente", tono: "success" });
     expect(v.borrador).toEqual({ texto: "v1.2.0", detalle: "en preparación" });
   });
@@ -55,7 +55,7 @@ describe("lo que el nodo dice de sus versiones", () => {
     // «suprimido» (ámbar).
     expect(versionDelNodo({ vigente: null, borrador: null }).principal.tono).toBe("neutral");
     expect(versionDelNodo({ vigente: null, effective_to: "2026-06-30" }).principal).toEqual({ texto: "Retirada", detalle: "", tono: "warning" });
-    expect(estadoDeLaLinea({ vigente: { definition_version: "1.0.0" } })).toBe("vigente");
+    expect(estadoDeLaLinea({ vigente: { version: "1.0.0" } })).toBe("vigente");
     expect(estadoDeLaLinea({ vigente: null })).toBe("borrador");
     expect(estadoDeLaLinea({ vigente: null, effective_to: "2026-06-30" })).toBe("suprimido");
     expect(versionDelNodo({ vigente: null }).borrador).toBe(null);
@@ -68,8 +68,8 @@ describe("lo que el nodo dice de sus versiones", () => {
     expect(lineaRetirada({ effective_to: "2026-12-04" }, "2026-12-04")).toBe(true);
     expect(lineaRetirada({ effective_to: "2026-12-03T00:00:00.000Z" }, "2026-12-04")).toBe(true);
     // El último día de un retiro puesto a futuro la versión sigue vigente: todavía obliga (D-46).
-    expect(lineaRetirada({ effective_to: "2026-12-04", vigente: { definition_version: "1.0.0" } }, "2026-12-04")).toBe(false);
-    expect(lineaRetirada({ effective_to: "2026-12-04", vigente: { definition_version: "1.0.0" } }, "2026-12-05")).toBe(true);
+    expect(lineaRetirada({ effective_to: "2026-12-04", vigente: { version: "1.0.0" } }, "2026-12-04")).toBe(false);
+    expect(lineaRetirada({ effective_to: "2026-12-04", vigente: { version: "1.0.0" } }, "2026-12-05")).toBe(true);
     expect(estadoDeLaLinea({ vigente: { version: "1.0.0" }, effective_to: "2999-01-01" })).toBe("vigente");
   });
 });

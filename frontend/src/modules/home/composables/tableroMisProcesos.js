@@ -80,11 +80,11 @@ export const tareasDeLosPaneles = (paneles = []) =>
     const acceso = definicion.access_source || process?.access_source || '';
     return (panel?.tasks || []).map((task) => ({
       ...task,
-      __processDefinitionId: definitionId,
+      __edicionDeProcesoId: definitionId,
       __processName: processName,
       items: (task.items || []).map((item) => ({
         ...item,
-        process_definition_id: item.process_definition_id || definitionId,
+        edicion_de_proceso_id: item.edicion_de_proceso_id || definitionId,
         process_id: item.process_id || processId,
         scope_unit_id: item.scope_unit_id || task.scope_unit_id || null,
         process_label: item.process_label || item.process_name || nombreDelProceso,
@@ -187,7 +187,7 @@ export const armarTablero = (entregables = [], {
 export const procesosDelTablero = (delMenu = [], conEntregables = []) => {
   const porDefinicion = new Map();
   [...delMenu, ...conEntregables].forEach((proceso) => {
-    const clave = String(proceso?.process_definition_id || proceso?.id || '');
+    const clave = String(proceso?.edicion_de_proceso_id || proceso?.id || '');
     if (clave && !proceso.permanente && !porDefinicion.has(clave)) porDefinicion.set(clave, proceso);
   });
   return Array.from(porDefinicion.values());

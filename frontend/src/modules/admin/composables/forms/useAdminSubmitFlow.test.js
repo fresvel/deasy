@@ -267,12 +267,12 @@ describe("useAdminSubmitFlow / submitForm — encadenados post-creacion", () => 
   it("propone los artefactos de la definicion creada usando la fila refrescada", async () => {
     const h = buildHarness({
       props: { table: { table: "ediciones_de_proceso" } },
-      rows: ref([{ id: 5, definition_version: "1.0.0" }]),
+      rows: ref([{ id: 5, version: "1.0.0" }]),
       payload: { process_id: 3 }
     });
     h.adminSqlService.create.mockResolvedValue({ data: { id: 5 } });
     await h.flow.submitForm();
-    expect(h.openDefinitionArtifactsPrompt).toHaveBeenCalledWith({ id: 5, definition_version: "1.0.0" });
+    expect(h.openDefinitionArtifactsPrompt).toHaveBeenCalledWith({ id: 5, version: "1.0.0" });
   });
 
   it("sintetiza la definicion cuando no esta en las filas refrescadas", async () => {

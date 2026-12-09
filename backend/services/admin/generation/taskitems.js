@@ -16,7 +16,7 @@ import {
 export const ensureTaskItemsForTaskTargets = async (
   connection,
   taskId,
-  processDefinitionId,
+  edicionDeProcesoId,
   executableTemplatesMap,
   targetPositions = [],
   startDate = null,
@@ -24,7 +24,7 @@ export const ensureTaskItemsForTaskTargets = async (
 ) => {
   // Sólo la emisión `unica` crea su entregable al lanzar; la `multiple` la crea la persona, a mano.
   // Aquí se pregunta CUÁNTAS VECES se entrega (D-54): el recorrido no decide esto.
-  const templates = (executableTemplatesMap.get(processDefinitionId) || [])
+  const templates = (executableTemplatesMap.get(edicionDeProcesoId) || [])
     .filter((template) => String(template.emision || "unica") === "unica");
   if (!templates.length) {
     return { inserted: 0, total: 0 };
@@ -127,9 +127,9 @@ export const ensureTaskItemsForTaskTargets = async (
 //
 // Ahora devuelve los puestos y ya esta. Quien responde de cada entregable vive en su tenencia
 // (`task_item_tenures`), que si tiene un solo escritor y si sabe guardar una sucesion.
-export const resolveTaskTargetsForDefinition = async (connection, taskId, processDefinitionId, targetRulesMap) => {
+export const resolveTaskTargetsForDefinition = async (connection, taskId, edicionDeProcesoId, targetRulesMap) => {
   // UN ALCANCE POR CONFIGURACION (frente 25, P26): el de su linea. Antes era una lista de reglas.
-  const scope = targetRulesMap.get(processDefinitionId);
+  const scope = targetRulesMap.get(edicionDeProcesoId);
   if (!scope) {
     return { targets: [], hasRules: false, hasAssignees: false };
   }

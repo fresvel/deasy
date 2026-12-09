@@ -19,7 +19,7 @@ Project procesos {
 Table "ediciones_de_proceso" {
   "id" int4 [pk, not null, increment]
   "linea_id" int4 [not null]
-  "definition_version" varchar(20) [not null]
+  "version" varchar(20) [not null]
   "description" varchar(255)
   "status" text [not null, check: `status = ANY (ARRAY['draft'::text, 'active'::text, 'retired'::text])`, default: 'draft']
   "active_series_flag" int2 [note: "columna generada (STORED)"]
@@ -28,7 +28,7 @@ Table "ediciones_de_proceso" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (linea_id, definition_version) [type: btree, unique, name: "uq_ediciones_de_proceso_linea"]
+    (linea_id, version) [type: btree, unique, name: "uq_ediciones_de_proceso_linea"]
     (linea_id, active_series_flag) [type: btree, unique, name: "uq_process_definition_one_active_linea"]
     linea_id [type: btree, name: "idx_ediciones_de_proceso_linea"]
     (linea_id, status, effective_from) [type: btree, name: "idx_ediciones_de_proceso_status"]
@@ -58,17 +58,17 @@ Table "lineas" {
   }
 }
 
-Table "process_definition_period_types" {
+Table "periodos_de_edicion" {
   "id" int4 [pk, not null, increment]
-  "process_definition_id" int4 [not null]
+  "edicion_de_proceso_id" int4 [not null]
   "term_type_id" int4 [not null]
   "is_active" int2 [not null, default: 1]
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (process_definition_id, term_type_id) [type: btree, unique, name: "uq_process_definition_period_types"]
-    (process_definition_id, is_active) [type: btree, name: "idx_process_definition_period_types_lookup"]
-    term_type_id [type: btree, name: "idx_process_definition_period_types_term_type"]
+    (edicion_de_proceso_id, term_type_id) [type: btree, unique, name: "uq_periodos_de_edicion"]
+    (edicion_de_proceso_id, is_active) [type: btree, name: "idx_periodos_de_edicion_lookup"]
+    term_type_id [type: btree, name: "idx_periodos_de_edicion_term_type"]
   }
 }
 
@@ -158,7 +158,7 @@ Table "terms" {
 
 Table "vinculos" {
   "id" int4 [pk, not null, increment]
-  "process_definition_id" int4 [not null]
+  "edicion_de_proceso_id" int4 [not null]
   "edicion_id" int4 [not null]
   "sort_order" int4 [not null, default: 1]
   "emision" text [not null, check: `emision = ANY (ARRAY['unica'::text, 'multiple'::text])`, default: 'unica', note: '''Cuántas veces se entrega (D-54). `unica`: una entrega, creada al lanzar. `multiple`: las que la persona quiera, creadas a mano.''']
@@ -166,7 +166,7 @@ Table "vinculos" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (process_definition_id, edicion_id) [type: btree, unique, name: "uq_vinculos"]
+    (edicion_de_proceso_id, edicion_id) [type: btree, unique, name: "uq_vinculos"]
   }
 
   Note: '''El vínculo entre un proceso configurado y una plantilla. Aquí viven `emision` y `recorrido`, que dicen cuántas veces se entrega y quién traza el recorrido.'''
@@ -175,20 +175,20 @@ Table "vinculos" {
 Ref "fk_ediciones_de_proceso_linea":"lineas"."id" <? "ediciones_de_proceso"."linea_id" [delete: cascade]
 Ref "fk_lineas_anterior":"lineas"."id" ?<? "lineas"."linea_anterior_id"
 Ref "fk_lineas_process":"processes"."id" <? "lineas"."process_id" [delete: restrict]
-Ref "fk_process_definition_period_types_definition":"ediciones_de_proceso"."id" <? "process_definition_period_types"."process_definition_id" [delete: cascade]
-Ref "fk_process_definition_period_types_term_type":"term_types"."id" <? "process_definition_period_types"."term_type_id"
+Ref "fk_periodos_de_edicion_definition":"ediciones_de_proceso"."id" <? "periodos_de_edicion"."edicion_de_proceso_id" [delete: cascade]
+Ref "fk_periodos_de_edicion_term_type":"term_types"."id" <? "periodos_de_edicion"."term_type_id"
 Ref "fk_process_equivalencias_antecesor":"process_vigencias"."id" <? "process_equivalencias"."antecesor_vigencia_id" [delete: cascade]
 Ref "fk_process_equivalencias_sucesor":"processes"."id" <? "process_equivalencias"."sucesor_process_id"
 Ref "fk_process_relations_child":"processes"."id" <? "process_relations"."child_process_id"
 Ref "fk_process_relations_parent":"processes"."id" <? "process_relations"."parent_process_id"
 Ref "fk_process_vigencias_process":"processes"."id" <? "process_vigencias"."process_id"
 Ref "fk_terms_term_type":"term_types"."id" <? "terms"."term_type_id"
-Ref "fk_vinculos_definicion":"ediciones_de_proceso"."id" <? "vinculos"."process_definition_id" [delete: cascade]
+Ref "fk_vinculos_definicion":"ediciones_de_proceso"."id" <? "vinculos"."edicion_de_proceso_id" [delete: cascade]
 
 // ── Relaciones con otros dominios (no se dibujan aquí) ──
+//   ediciones_de_proceso -> chat_conversations   [chat]
+//   ediciones_de_proceso -> chat_conversations   [chat]
 //   processes -> chat_conversations   [chat]
-//   ediciones_de_proceso -> chat_conversations   [chat]
-//   ediciones_de_proceso -> chat_conversations   [chat]
 //   processes -> chat_conversations   [chat]
 //   processes -> formatos   [plantillas]
 //   cargos -> lineas   [identidad]

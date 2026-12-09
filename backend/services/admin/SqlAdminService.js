@@ -366,11 +366,11 @@ export default class SqlAdminService {
       // EL PROCESO DE UNA CONFIGURACION SALE DE SU LINEA (frente 25, P22): las columnas sin
       // cualificar de aqui dentro eran de `ediciones_de_proceso`, que llevaba una copia.
       joinClause = `LEFT JOIN (
-        SELECT process_id, definition_version, status
+        SELECT process_id, version, status
         FROM (
           SELECT
             lin.process_id,
-            pdv.definition_version,
+            pdv.version,
             pdv.status,
             ROW_NUMBER() OVER (
               PARTITION BY lin.process_id
@@ -385,12 +385,12 @@ export default class SqlAdminService {
       columnPrefix = "processes.";
       const selectFields = physicalFields.map((field) => `${columnPrefix}${field}`);
       // Las dos van por `derivedColumns` desde P23: el ORDER BY llevaba un caso especial para
-      // `active_definition_version` --el unico campo derivado que se podia ordenar-- y con el mapa
+      // `active_version` --el unico campo derivado que se podia ordenar-- y con el mapa
       // deja de hacer falta, porque quien sabe traducir el nombre es el mapa y no un `if`.
-      if (availableFields.includes("active_definition_version")) {
-        derivedColumns.active_definition_version = "pd_main.definition_version";
-        selectFields.push("pd_main.definition_version AS active_definition_version");
-        orderableFields.push("active_definition_version");
+      if (availableFields.includes("active_version")) {
+        derivedColumns.active_version = "pd_main.version";
+        selectFields.push("pd_main.version AS active_version");
+        orderableFields.push("active_version");
       }
       if (availableFields.includes("active_definition_status")) {
         derivedColumns.active_definition_status = "pd_main.status";
@@ -440,7 +440,7 @@ export default class SqlAdminService {
       //
       // Va por `derivedColumns` y no suelto en el SELECT para que el buscador de la pestaña siga
       // encontrando por nombre: `searchFields` lo nombra, y `qualifyField` es quien lo traduce.
-      derivedColumns.name = "nombre_configuracion(lin_pdv.nombre, ediciones_de_proceso.definition_version)";
+      derivedColumns.name = "nombre_configuracion(lin_pdv.nombre, ediciones_de_proceso.version)";
       selectFields.push(`${derivedColumns.name} AS name`);
       // ORDENABLE, y no es un extra: el selector de configuraciones del modal de borradores pide
       // `orderBy=name`. Sin esto, `safeOrderBy` no lo reconoceria y caeria a `id` EN SILENCIO.
@@ -477,7 +477,7 @@ export default class SqlAdminService {
       if (processFilter !== undefined && processFilter !== null && processFilter !== "") {
         conditions.push(`EXISTS (
           SELECT 1 FROM vinculos pdt
-            INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
+            INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.edicion_de_proceso_id
             INNER JOIN lineas lin ON lin.id = pdv.linea_id
            WHERE pdt.edicion_id = ediciones_de_formato.id AND lin.process_id = ?
         )`);
@@ -569,7 +569,7 @@ export default class SqlAdminService {
   async getTaskTemplate(templateId) {
     this.ensurePool();
     const [rows] = await this.pool.query(
-      `SELECT id, process_definition_id, edicion_id, sort_order
+      `SELECT id, edicion_de_proceso_id, edicion_id, sort_order
        FROM vinculos
        WHERE id = ?
        LIMIT 1`,
@@ -612,7 +612,7 @@ export default class SqlAdminService {
   async getProcessRun(processRunId, connection = this.pool) {
     this.ensurePool();
     const [rows] = await connection.query(
-      `SELECT id, process_definition_id, term_id, run_mode, created_by_user_id
+      `SELECT id, edicion_de_proceso_id, term_id, run_mode, created_by_user_id
        FROM process_runs
        WHERE id = ?
        LIMIT 1`,
@@ -668,8 +668,8 @@ export default class SqlAdminService {
 
     const [rows] = await connection.query(
       `SELECT COUNT(*) AS total
-       FROM process_definition_period_types
-       WHERE process_definition_id = ?
+       FROM periodos_de_edicion
+       WHERE edicion_de_proceso_id = ?
          AND is_active = 1`,
       [normalizedDefinitionId]
     );
@@ -713,7 +713,7 @@ export default class SqlAdminService {
        FROM vinculos pdt
        INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
        LEFT JOIN formatos d ON d.id = ta.formato_id
-       WHERE pdt.process_definition_id = ?`,
+       WHERE pdt.edicion_de_proceso_id = ?`,
       [normalizedDefinitionId]
     );
 
@@ -755,8 +755,8 @@ export default class SqlAdminService {
 
     const [rows] = await connection.query(
       `SELECT id
-       FROM process_definition_period_types
-       WHERE process_definition_id = ?
+       FROM periodos_de_edicion
+       WHERE edicion_de_proceso_id = ?
          AND term_type_id = ?
          AND is_active = 1
        LIMIT 1`,

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { comprobarQuePuedeTrazar, FRASES_DEL_TRAZADO, trazarRecorridoAlIniciar } from "./trazarRecorrido.js";
 
 const ENTREGABLE = Object.freeze({
-  task_item_id: 16, assigned_person_id: 29, process_definition_id: 8802, recorrido: "libre", recorrido_por_trazar: true,
+  task_item_id: 16, assigned_person_id: 29, edicion_de_proceso_id: 8802, recorrido: "libre", recorrido_por_trazar: true,
 });
 
 const conFalsos = (extra = {}) => {

@@ -55,13 +55,13 @@ const ESCENARIO = `
     (9601, 9601, 'Emisión única · permanente', 'colegiado', DATE '2020-01-01'),
     (9602, 9602, 'Emisión única · sin tipo A', 'colegiado', DATE '2020-01-01'),
     (9603, 9602, 'Emisión única · sin tipo B', 'jerarquica', DATE '2020-01-01');
-  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from) VALUES
+  INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES
     (9611, 9601, '1.0.0', 'draft', DATE '2020-01-01'),
     (9612, 9602, '1.0.0', 'draft', DATE '2020-01-01'),
     (9613, 9603, '1.0.0', 'draft', DATE '2020-01-01');
-  INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
     VALUES (9611, (SELECT id FROM term_types WHERE code = 'PERM'));
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
+  INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9641, 9611, 9631, 'multiple', 'fijo'),
     (9642, 9612, 9632, 'unica', 'fijo');
 `;
@@ -106,7 +106,7 @@ const tiposDe = async (procesoId) =>
     `SELECT tt.code
        FROM lineas l
        INNER JOIN ediciones_de_proceso v ON v.linea_id = l.id
-       INNER JOIN process_definition_period_types p ON p.process_definition_id = v.id
+       INNER JOIN periodos_de_edicion p ON p.edicion_de_proceso_id = v.id
        INNER JOIN term_types tt ON tt.id = p.term_type_id
       WHERE l.process_id = $1
       ORDER BY tt.code`,
@@ -159,7 +159,7 @@ test("guardar una plantilla nueva de emisión única en un proceso permanente ->
     token,
     form: {
       display_name: PLANTILLA.nombre,
-      process_definition_id: String(PERMANENTE.version),
+      edicion_de_proceso_id: String(PERMANENTE.version),
       // Sin `emision`: la pantalla y el servidor la dan por única.
       fill_workflow: JSON.stringify({ steps: [{ order: 1, resolver_type: "task_assignee", selection_mode: "auto_one" }] }),
       pdf_file: {
@@ -182,7 +182,7 @@ test("la misma plantilla, declarada de emisión múltiple, sí entra en el proce
     token,
     form: {
       display_name: PLANTILLA.nombre,
-      process_definition_id: String(PERMANENTE.version),
+      edicion_de_proceso_id: String(PERMANENTE.version),
       emision: "multiple",
       fill_workflow: JSON.stringify({ steps: [{ order: 1, resolver_type: "task_assignee", selection_mode: "auto_one" }] }),
       pdf_file: {
@@ -197,16 +197,16 @@ test("la misma plantilla, declarada de emisión múltiple, sí entra en el proce
 });
 
 test("mover un vínculo de emisión única a la versión de un proceso permanente lo rechaza la base", async () => {
-  await rechaza(FRASE_DEL_VINCULO, `UPDATE vinculos SET process_definition_id = ${PERMANENTE.version} WHERE id = ${SIN_TIPO.vinculo};`);
+  await rechaza(FRASE_DEL_VINCULO, `UPDATE vinculos SET edicion_de_proceso_id = ${PERMANENTE.version} WHERE id = ${SIN_TIPO.vinculo};`);
 });
 
 // ── Desde el tipo de periodo: el proceso ya tiene un vínculo de emisión única ──────────────────
 
 test("dar Permanente a un proceso con un vínculo de emisión única -> 409 con la frase de la regla", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/sql/process_definition_period_types", {
+  const res = await post("/admin/sql/periodos_de_edicion", {
     token,
-    body: { process_definition_id: SIN_TIPO.version, term_type_id: await tipoDePeriodo("PERM") },
+    body: { edicion_de_proceso_id: SIN_TIPO.version, term_type_id: await tipoDePeriodo("PERM") },
   });
   matchSnapshot(SUITE, "permanente_con_vinculo_de_emision_unica", { status: res.status, body: normalize(res.body) });
   assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
@@ -216,9 +216,9 @@ test("dar Permanente a un proceso con un vínculo de emisión única -> 409 con 
 
 test("vale para cualquier versión del proceso: tampoco en la línea que no tiene el vínculo", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/sql/process_definition_period_types", {
+  const res = await post("/admin/sql/periodos_de_edicion", {
     token,
-    body: { process_definition_id: SIN_TIPO.otraVersion, term_type_id: await tipoDePeriodo("PERM") },
+    body: { edicion_de_proceso_id: SIN_TIPO.otraVersion, term_type_id: await tipoDePeriodo("PERM") },
   });
   assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
   assert.match(String(res.body?.message || ""), FRASE_DEL_PERIODO);
@@ -229,15 +229,15 @@ test("con el vínculo en emisión múltiple, el mismo proceso sí puede ser perm
   const permanente = await tipoDePeriodo("PERM");
   await entra(`
     UPDATE vinculos SET emision = 'multiple' WHERE id = ${SIN_TIPO.vinculo};
-    INSERT INTO process_definition_period_types (process_definition_id, term_type_id) VALUES (${SIN_TIPO.version}, ${permanente});
+    INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id) VALUES (${SIN_TIPO.version}, ${permanente});
   `);
 });
 
 test("y un tipo periódico entra sin tocar el vínculo: la emisión única es lo propio de lo periódico", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/sql/process_definition_period_types", {
+  const res = await post("/admin/sql/periodos_de_edicion", {
     token,
-    body: { process_definition_id: SIN_TIPO.version, term_type_id: await tipoDePeriodo("SEM") },
+    body: { edicion_de_proceso_id: SIN_TIPO.version, term_type_id: await tipoDePeriodo("SEM") },
   });
   assert.equal(res.status, 200, `Semestre debe entrar: ${JSON.stringify(res.body)}`);
   assert.deepEqual(await tiposDe(SIN_TIPO.proceso), ["SEM"]);

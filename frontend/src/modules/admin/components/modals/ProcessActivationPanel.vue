@@ -54,7 +54,7 @@
                  tiene ese proceso; en el asistente no la tiene y se leía «Proceso: 3» (F36.P6.T11). -->
             <div><strong>Proceso:</strong> {{ selectedRow?.process_name || "—" }}</div>
             <div><strong>Línea:</strong> {{ formatCell(selectedRow?.linea_id, { name: 'linea_id' }, selectedRow || {}) }}</div>
-            <div><strong>Version:</strong> {{ selectedRow?.definition_version || "—" }}</div>
+            <div><strong>Version:</strong> {{ selectedRow?.version || "—" }}</div>
             <div class="md:col-span-2"><strong>Nombre:</strong> {{ selectedRow?.name || "—" }}</div>
             <div class="md:col-span-2"><strong>Descripcion:</strong> {{ selectedRow?.description || "—" }}</div>
           </div>
@@ -87,7 +87,7 @@
                 :show-delete="false"
                 view-title="Ver periodo"
                 view-label="Ver periodo"
-                @view="$emit('view-row', { table: 'process_definition_period_types', row })"
+                @view="$emit('view-row', { table: 'periodos_de_edicion', row })"
               />
             </template>
           </AppDataTable>

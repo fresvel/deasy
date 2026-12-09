@@ -151,7 +151,7 @@ test("relectura · POST draft con los dos flujos -> 200", async () => {
     form: {
       display_name: AUTHORED_NAME,
       // La vigente de la línea: el servidor cuelga la plantilla de su borrador de trabajo.
-      process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
+      edicion_de_proceso_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
       fill_workflow: JSON.stringify(estado.fill),
       signature_workflow: JSON.stringify(estado.signature),
       pdf_file: REFERENCE_PDF,

@@ -22,13 +22,13 @@ export const getTermById = async (connection, termId) => {
 
 export const getActiveAutomaticDefinitions = async (connection, term) => {
   const [rows] = await connection.query(
-    `SELECT ranked.id, ranked.process_id, ranked.linea_id, ranked.definition_version
+    `SELECT ranked.id, ranked.process_id, ranked.linea_id, ranked.version
      FROM (
        SELECT
          pdv.id,
          l.process_id,
          pdv.linea_id,
-         pdv.definition_version,
+         pdv.version,
          -- UNA configuracion activa por LINEA. Particionaba por (process_id, variation_key), que
          -- es la pareja mas su copia; la linea es una columna y es el dato.
          ROW_NUMBER() OVER (
@@ -55,8 +55,8 @@ export const getActiveAutomaticDefinitions = async (connection, term) => {
          AND l.effective_from <= ?
          AND (l.effective_to IS NULL OR l.effective_to >= ?)
      ) AS ranked
-     INNER JOIN process_definition_period_types pdp
-       ON pdp.process_definition_id = ranked.id
+     INNER JOIN periodos_de_edicion pdp
+       ON pdp.edicion_de_proceso_id = ranked.id
       AND pdp.is_active = 1
       AND pdp.term_type_id = ?
      WHERE ranked.rn = 1
@@ -82,7 +82,7 @@ export const getActiveAutomaticDefinitions = async (connection, term) => {
 export const getLineaScopeMap = async (connection) => {
   const [rows] = await connection.query(
     `SELECT
-       pdv.id AS process_definition_id,
+       pdv.id AS edicion_de_proceso_id,
        lin.recipient_policy,
        lin.unit_scope_type AS linea_unit_scope_type,
        lin.unit_id         AS linea_unit_id,
@@ -93,33 +93,33 @@ export const getLineaScopeMap = async (connection) => {
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      ORDER BY pdv.id ASC`
   );
-  return new Map(rows.map((row) => [row.process_definition_id, row]));
+  return new Map(rows.map((row) => [row.edicion_de_proceso_id, row]));
 };
 
 export const getExecutableTemplatesMap = async (connection) => {
   const [rows] = await connection.query(
     `SELECT
        pdt.id,
-       pdt.process_definition_id,
+       pdt.edicion_de_proceso_id,
        pdt.edicion_id,
        pdt.sort_order,
        pdt.emision
      FROM vinculos pdt
-     ORDER BY pdt.process_definition_id ASC, pdt.sort_order ASC, pdt.id ASC`
+     ORDER BY pdt.edicion_de_proceso_id ASC, pdt.sort_order ASC, pdt.id ASC`
   );
   const map = new Map();
   rows.forEach((row) => {
-    if (!map.has(row.process_definition_id)) {
-      map.set(row.process_definition_id, []);
+    if (!map.has(row.edicion_de_proceso_id)) {
+      map.set(row.edicion_de_proceso_id, []);
     }
-    map.get(row.process_definition_id).push(row);
+    map.get(row.edicion_de_proceso_id).push(row);
   });
   return map;
 };
 
 export const getExistingAutomaticTasksMap = async (connection, termId) => {
   const [rows] = await connection.query(
-    `SELECT t.id, t.process_definition_id, t.process_run_id,
+    `SELECT t.id, t.edicion_de_proceso_id, t.process_run_id,
             t.scope_unit_id AS responsible_unit_id
      FROM tasks t
      -- Solo las tareas LANZADAS: el encargo libre vive en el periodo Permanente sin corrida
@@ -130,16 +130,16 @@ export const getExistingAutomaticTasksMap = async (connection, termId) => {
   // Map<def_id, Map<unit_id, task>>  (unit_id=0 for legacy tasks with no responsible position)
   const map = new Map();
   rows.forEach((row) => {
-    if (!map.has(row.process_definition_id)) {
-      map.set(row.process_definition_id, new Map());
+    if (!map.has(row.edicion_de_proceso_id)) {
+      map.set(row.edicion_de_proceso_id, new Map());
     }
     const unitKey = row.responsible_unit_id ?? 0;
-    const byUnit = map.get(row.process_definition_id);
+    const byUnit = map.get(row.edicion_de_proceso_id);
     if (!byUnit.has(unitKey)) {
       byUnit.set(unitKey, {
         id: row.id,
         process_run_id: row.process_run_id,
-        process_definition_id: row.process_definition_id
+        edicion_de_proceso_id: row.edicion_de_proceso_id
       });
     }
   });
@@ -152,7 +152,7 @@ export const getExistingTasksByUnitForDefinition = async (connection, definition
             t.scope_unit_id AS responsible_unit_id
      FROM tasks t
      -- Solo las tareas LANZADAS: ver getExistingAutomaticTasksMap.
-     WHERE t.process_definition_id = ? AND t.term_id = ? AND t.process_run_id IS NOT NULL`,
+     WHERE t.edicion_de_proceso_id = ? AND t.term_id = ? AND t.process_run_id IS NOT NULL`,
     [definitionId, termId]
   );
   const byUnit = new Map();
@@ -169,7 +169,7 @@ export const getActiveRunForDefinitionTerm = async (connection, definitionId, te
   const [rows] = await connection.query(
     `SELECT id, run_mode
      FROM process_runs
-     WHERE process_definition_id = ? AND term_id <=> ? AND status = 'active'
+     WHERE edicion_de_proceso_id = ? AND term_id <=> ? AND status = 'active'
      ORDER BY id DESC
      LIMIT 1`,
     [definitionId, termId]

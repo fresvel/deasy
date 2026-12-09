@@ -208,20 +208,20 @@ const syncProgressHooks = (syncProgress) => ({
 });
 
 // Las tres tablas HIJAS de una configuración (`vinculos`, `process_target_rules`
-// y `process_definition_period_types`) comparten dos reglas: solo se tocan con la configuración en
+// y `periodos_de_edicion`) comparten dos reglas: solo se tocan con la configuración en
 // BORRADOR, y la configuración a la que cuelgan es inmutable. Solo cambia la etiqueta del mensaje.
 const definitionChildGuards = (entityLabel) => ({
   async beforeCreate(ctx) {
-    await ctx.service.ensureDraftDefinitionContext(ctx.payload.process_definition_id, { entityLabel });
+    await ctx.service.ensureDraftDefinitionContext(ctx.payload.edicion_de_proceso_id, { entityLabel });
   },
   async beforeUpdate(ctx) {
-    if (Object.hasOwn(ctx.updates, "process_definition_id")) {
-      if (Number(ctx.updates.process_definition_id) !== Number(ctx.existing.process_definition_id)) {
+    if (Object.hasOwn(ctx.updates, "edicion_de_proceso_id")) {
+      if (Number(ctx.updates.edicion_de_proceso_id) !== Number(ctx.existing.edicion_de_proceso_id)) {
         throw new Error("No se puede cambiar la configuración asociada de este registro.");
       }
-      delete ctx.updates.process_definition_id;
+      delete ctx.updates.edicion_de_proceso_id;
     }
-    await ctx.service.ensureDraftDefinitionContext(ctx.existing.process_definition_id, { entityLabel });
+    await ctx.service.ensureDraftDefinitionContext(ctx.existing.edicion_de_proceso_id, { entityLabel });
   },
   // remove() no lee la fila antes de borrar (el motor solo necesita las claves), así que el hook
   // la busca él mismo: sin ella no se sabe de qué configuración cuelga.
@@ -230,7 +230,7 @@ const definitionChildGuards = (entityLabel) => ({
     if (!existing) {
       throw new Error("Registro no encontrado.");
     }
-    await ctx.service.ensureDraftDefinitionContext(existing.process_definition_id, { entityLabel });
+    await ctx.service.ensureDraftDefinitionContext(existing.edicion_de_proceso_id, { entityLabel });
   }
 });
 
@@ -468,15 +468,15 @@ export const TABLE_HOOKS = {
       // Se captura ANTES de nada porque es un campo virtual del request (no de la tabla) que el
       // hook transaccional necesita después.
       ctx.state.cloneSourceDefinitionId = (
-        ctx.data?.source_process_definition_id !== undefined
-        && ctx.data?.source_process_definition_id !== null
-        && ctx.data?.source_process_definition_id !== ""
+        ctx.data?.source_edicion_de_proceso_id !== undefined
+        && ctx.data?.source_edicion_de_proceso_id !== null
+        && ctx.data?.source_edicion_de_proceso_id !== ""
       )
-        ? Number(ctx.data.source_process_definition_id)
+        ? Number(ctx.data.source_edicion_de_proceso_id)
         : null;
 
-      if (typeof ctx.payload.definition_version === "string") {
-        ctx.payload.definition_version = ctx.payload.definition_version.trim();
+      if (typeof ctx.payload.version === "string") {
+        ctx.payload.version = ctx.payload.version.trim();
       }
 
       const requestedStatus = String(ctx.payload.status || "draft");
@@ -527,8 +527,8 @@ export const TABLE_HOOKS = {
     async beforeUpdate(ctx) {
       const { updates, existing, config } = ctx;
 
-      if (typeof updates.definition_version === "string") {
-        updates.definition_version = updates.definition_version.trim();
+      if (typeof updates.version === "string") {
+        updates.version = updates.version.trim();
       }
 
       // La comparación "¿cambió de verdad?" tiene que normalizar por TIPO DE CAMPO: el driver
@@ -562,11 +562,11 @@ export const TABLE_HOOKS = {
 
       // Identidad inmutable. Reenviar el MISMO valor no es error: se descarta en silencio (el
       // formulario del admin manda la fila entera).
-      if (Object.hasOwn(updates, "definition_version")) {
-        if (!isSameValue("definition_version", updates.definition_version, existing.definition_version)) {
+      if (Object.hasOwn(updates, "version")) {
+        if (!isSameValue("version", updates.version, existing.version)) {
           throw new Error("No se puede modificar el número de versión de una configuración.");
         }
-        delete updates.definition_version;
+        delete updates.version;
       }
       if (Object.hasOwn(updates, "process_id")) {
         if (!isSameValue("process_id", updates.process_id, existing.process_id)) {
@@ -711,13 +711,13 @@ export const TABLE_HOOKS = {
       // create() sin llegar al INSERT.
       const [existingLinkRows] = await ctx.pool.query(
         `SELECT id, sort_order FROM vinculos
-         WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1`,
-        [ctx.payload.process_definition_id, ctx.payload.edicion_id]
+         WHERE edicion_de_proceso_id = ? AND edicion_id = ? LIMIT 1`,
+        [ctx.payload.edicion_de_proceso_id, ctx.payload.edicion_id]
       );
       if (existingLinkRows?.length) {
         ctx.shortCircuit = {
           id: existingLinkRows[0].id,
-          process_definition_id: Number(ctx.payload.process_definition_id),
+          edicion_de_proceso_id: Number(ctx.payload.edicion_de_proceso_id),
           edicion_id: Number(ctx.payload.edicion_id),
           sort_order: existingLinkRows[0].sort_order,
           __notice: "La plantilla ya estaba vinculada a esta configuración."
@@ -728,8 +728,8 @@ export const TABLE_HOOKS = {
       // el usuario no debe elegirlo.
       if (ctx.payload.sort_order === undefined || ctx.payload.sort_order === null || ctx.payload.sort_order === "") {
         const [countRows] = await ctx.pool.query(
-          "SELECT COUNT(*) AS c FROM vinculos WHERE process_definition_id = ?",
-          [ctx.payload.process_definition_id]
+          "SELECT COUNT(*) AS c FROM vinculos WHERE edicion_de_proceso_id = ?",
+          [ctx.payload.edicion_de_proceso_id]
         );
         ctx.payload.sort_order = Number(countRows?.[0]?.c || 0) + 1;
       }
@@ -763,10 +763,10 @@ export const TABLE_HOOKS = {
   // AQUI ESTABAN LOS TRES GANCHOS DE `process_target_rules` --los guardias de «solo en borrador»--
   // y antes de ellos `applyTargetRuleLineaConstraints`. Se fueron con la tabla (frente 25, P26).
 
-  process_definition_period_types: {
+  periodos_de_edicion: {
     async beforeCreate(ctx) {
       await PERIOD_CHILD_GUARDS.beforeCreate(ctx);
-      const definition = await ctx.service.getProcessDefinitionVersion(ctx.payload.process_definition_id);
+      const definition = await ctx.service.getProcessDefinitionVersion(ctx.payload.edicion_de_proceso_id);
       if (!definition) {
         throw new Error("La configuración de proceso seleccionada no existe.");
       }
@@ -799,7 +799,7 @@ export const TABLE_HOOKS = {
 
   tasks: {
     async beforeCreate(ctx) {
-      const definition = await ctx.service.getProcessDefinitionVersion(ctx.payload.process_definition_id);
+      const definition = await ctx.service.getProcessDefinitionVersion(ctx.payload.edicion_de_proceso_id);
       if (!definition) {
         throw new Error("La configuración de proceso seleccionada no existe.");
       }
@@ -807,7 +807,7 @@ export const TABLE_HOOKS = {
         throw new Error("Solo se pueden instanciar tareas desde configuraciones activas.");
       }
       await ctx.service.ensureDefinitionRunsInTermPeriodType(
-        ctx.payload.process_definition_id,
+        ctx.payload.edicion_de_proceso_id,
         ctx.payload.term_id
       );
 
@@ -816,7 +816,7 @@ export const TABLE_HOOKS = {
         if (!processRun) {
           throw new Error("La corrida de proceso seleccionada no existe.");
         }
-        if (Number(processRun.process_definition_id) !== Number(ctx.payload.process_definition_id)) {
+        if (Number(processRun.edicion_de_proceso_id) !== Number(ctx.payload.edicion_de_proceso_id)) {
           throw new Error("La corrida de proceso no pertenece a la configuración seleccionada.");
         }
         if (Number(processRun.term_id || 0) !== Number(ctx.payload.term_id || 0)) {
@@ -831,7 +831,7 @@ export const TABLE_HOOKS = {
       if (!ctx.payload.process_run_id) {
         ctx.payload.process_run_id = await ensureProcessRun({
           connection: ctx.connection,
-          processDefinitionId: Number(ctx.payload.process_definition_id),
+          edicionDeProcesoId: Number(ctx.payload.edicion_de_proceso_id),
           termId: Number(ctx.payload.term_id),
           runMode: "manual",
           createdByUserId: ctx.payload.created_by_user_id || null,
@@ -844,7 +844,7 @@ export const TABLE_HOOKS = {
       await hydrateTaskFromDefinition({
         connection: ctx.connection,
         taskId: ctx.insertId,
-        processDefinitionId: Number(ctx.payload.process_definition_id),
+        edicionDeProcesoId: Number(ctx.payload.edicion_de_proceso_id),
         termId: Number(ctx.payload.term_id)
       });
     },
@@ -860,11 +860,11 @@ export const TABLE_HOOKS = {
     // creador no se cambian. Los campos que coinciden con lo existente se descartan en silencio.
     beforeUpdate(ctx) {
       const { updates, existing } = ctx;
-      if (Object.hasOwn(updates, "process_definition_id")) {
-        if (Number(updates.process_definition_id) !== Number(existing.process_definition_id)) {
+      if (Object.hasOwn(updates, "edicion_de_proceso_id")) {
+        if (Number(updates.edicion_de_proceso_id) !== Number(existing.edicion_de_proceso_id)) {
           throw new Error("No se puede cambiar la configuración de una tarea ya instanciada.");
         }
-        delete updates.process_definition_id;
+        delete updates.edicion_de_proceso_id;
       }
       if (Object.hasOwn(updates, "term_id")) {
         if (Number(updates.term_id) !== Number(existing.term_id)) {
@@ -901,7 +901,7 @@ export const TABLE_HOOKS = {
       if (!task) {
         throw new Error("La tarea seleccionada no existe.");
       }
-      if (Number(task.process_definition_id) !== Number(template.process_definition_id)) {
+      if (Number(task.edicion_de_proceso_id) !== Number(template.edicion_de_proceso_id)) {
         throw new Error("La plantilla seleccionada no pertenece a la configuración de proceso de la tarea.");
       }
       // Aqui se copiaba `template.edicion_id` al payload. La columna se retiro el

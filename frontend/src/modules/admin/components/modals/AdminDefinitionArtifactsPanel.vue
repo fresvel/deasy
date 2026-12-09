@@ -7,7 +7,7 @@
           {{ context.linea_nombre || "—" }}
         </span>
         <span class="inline-flex items-center rounded-xl bg-white/80 px-2 py-0.5 text-xs font-semibold text-icon ring-1 ring-line">
-          {{ context.definition_version || "—" }}
+          {{ context.version || "—" }}
         </span>
       </div>
     </AppAlert>

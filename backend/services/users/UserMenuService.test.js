@@ -16,7 +16,7 @@ const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [],
     // dan como una fila de entregable de recorrido fijo creado por el lanzamiento, que es del tablero.
     if (sql.includes("AS espera_por_mi")) {
       return [[...paraBandejas, ...conEntregables.map((c, indice) => ({
-        id: 9000 + indice, process_id: c.process_id, process_definition_id: c.process_definition_id,
+        id: 9000 + indice, process_id: c.process_id, edicion_de_proceso_id: c.edicion_de_proceso_id,
         process_name: c.name, process_slug: c.slug, proceso_permanente: false,
         recorrido: "fijo", origen: "lanzamiento", created_by_person_id: null, espera_por_mi: false,
       }))]];
@@ -54,10 +54,10 @@ const rule = (overrides = {}) => ({
   process_id: 1,
   process_name: "Sílabo",
   process_slug: "silabo",
-  process_definition_id: 700,
+  edicion_de_proceso_id: 700,
   linea_id: null,
   linea_nombre: null,
-  definition_version: 1,
+  version: 1,
   rule_id: 900,
   // CON PREFIJO `linea_`, y el prefijo es el contrato: el cargo y el ámbito salieron de la regla con
   // `P10` (frente 25, 2026-10-14) porque eran copia de `lineas`. La fila que devuelve la consulta
@@ -75,10 +75,10 @@ const operationalRow = (overrides = {}) => ({
   process_id: 2,
   process_name: "Informe",
   process_slug: "informe",
-  process_definition_id: 800,
+  edicion_de_proceso_id: 800,
   linea_id: null,
   linea_nombre: null,
-  definition_version: 1,
+  version: 1,
   source_position_id: null,
   source_cargo_id: null,
   source_unit_id: null,
@@ -117,7 +117,7 @@ test("una regla unit_exact reparte el proceso al cargo de esa unidad y al consol
   assert.equal(menu.units.length, 1);
   assert.equal(menu.units[0].cargos.length, 1);
   const [proceso] = menu.units[0].cargos[0].processes;
-  assert.equal(proceso.process_definition_id, 700);
+  assert.equal(proceso.edicion_de_proceso_id, 700);
   assert.equal(proceso.access_source, "process");
   assert.equal(proceso.unit_id, 100);
   assert.equal(menu.consolidated[0].processes.length, 1);
@@ -184,7 +184,7 @@ test("el acceso operativo entra por cargo y se marca access_source='flow'", asyn
     7
   );
   const [proceso] = menu.units[0].cargos[0].processes;
-  assert.equal(proceso.process_definition_id, 800);
+  assert.equal(proceso.edicion_de_proceso_id, 800);
   assert.equal(proceso.access_source, "flow");
 });
 
@@ -205,7 +205,7 @@ test("con varios puestos, el proceso cuelga sólo del puesto desde el que se la 
   const porUnidad = Object.fromEntries(menu.units.map((u) => [u.id, u.cargos.flatMap((c) => c.processes)]));
   assert.deepEqual(porUnidad[100], [], "no bajo el otro puesto");
   assert.equal(porUnidad[200].length, 1);
-  assert.equal(porUnidad[200][0].process_definition_id, 800);
+  assert.equal(porUnidad[200][0].edicion_de_proceso_id, 800);
   assert.equal(porUnidad[200][0].unit_id, 200);
 });
 
@@ -221,8 +221,8 @@ test("el mismo proceso por regla y por flujo aparece UNA vez, y gana el de regla
   const menu = await buildUserMenu(
     makePool({
       positions: [position()],
-      rules: [rule({ process_definition_id: 700 })],
-      operational: [operationalRow({ process_definition_id: 700, source_cargo_id: 20 })],
+      rules: [rule({ edicion_de_proceso_id: 700 })],
+      operational: [operationalRow({ edicion_de_proceso_id: 700, source_cargo_id: 20 })],
     }),
     7
   );
@@ -236,8 +236,8 @@ test("los procesos y los cargos salen ordenados alfabéticamente", async () => {
     makePool({
       positions: [position(), position({ position_id: 11, cargo_id: 19, cargo_name: "Coordinador" })],
       rules: [
-        rule({ process_definition_id: 701, process_name: "Zeta", linea_unit_scope_type: "all_units", linea_unit_id: null }),
-        rule({ process_definition_id: 702, process_name: "Alfa", linea_unit_scope_type: "all_units", linea_unit_id: null }),
+        rule({ edicion_de_proceso_id: 701, process_name: "Zeta", linea_unit_scope_type: "all_units", linea_unit_id: null }),
+        rule({ edicion_de_proceso_id: 702, process_name: "Alfa", linea_unit_scope_type: "all_units", linea_unit_id: null }),
       ],
     }),
     7
@@ -267,7 +267,7 @@ test("una unidad sin grupo se agrupa consigo misma; con grupo cuelga del grupo",
 });
 
 test("con_entregables: los procesos donde ya hay entregables, aunque la regla no alcance al puesto", async () => {
-  const conEntregables = [{ process_definition_id: 2, process_id: 2, name: "Informe", slug: "informe" }];
+  const conEntregables = [{ edicion_de_proceso_id: 2, process_id: 2, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ positions: [position()], conEntregables }), 7);
   assert.deepEqual(menu.con_entregables, conEntregables);
   assert.deepEqual(menu.consolidated.flatMap((cargo) => cargo.processes), []);
@@ -275,7 +275,7 @@ test("con_entregables: los procesos donde ya hay entregables, aunque la regla no
 
 test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún no iniciado", async () => {
   // Quien recibe un encargo figura en él antes de tener turno; el panel le contesta 404.
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
+  const conEntregables = [{ edicion_de_proceso_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ positions: [position()], conEntregables, tareasVisibles: [] }), 7);
   assert.deepEqual(menu.con_entregables, []);
 });
@@ -283,13 +283,13 @@ test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún 
 // D-44 (F36.P4.T3): quien recibe un encargo sin tener cargo lo trabaja. Hasta entonces este caso
 // afirmaba lo contrario («el panel exige un puesto») y el tablero no le cargaba nada.
 test("con_entregables llega también a quien no tiene puesto vigente, si su panel abre", async () => {
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
+  const conEntregables = [{ edicion_de_proceso_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ conEntregables }), 7);
   assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables, bandejas: [], emisiones_multiples: [], entregas_pendientes: 0 });
 });
 
 test("sin puesto y sin una tarea que ver, con_entregables sigue vacío", async () => {
-  const conEntregables = [{ process_definition_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
+  const conEntregables = [{ edicion_de_proceso_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ conEntregables, tareasVisibles: [] }), 7);
   assert.deepEqual(menu.con_entregables, []);
 });
@@ -300,12 +300,12 @@ test("cada proceso del menú dice si es permanente, venga por regla o por un pas
   const menu = await buildUserMenu(
     makePool({
       positions: [position()],
-      rules: [rule({ es_permanente: true }), rule({ process_id: 2, process_definition_id: 701, process_name: "Informe", es_permanente: false })],
-      operational: [operationalRow({ process_id: 3, process_definition_id: 702, process_name: "Memorando", source_cargo_id: 20, es_permanente: true })],
+      rules: [rule({ es_permanente: true }), rule({ process_id: 2, edicion_de_proceso_id: 701, process_name: "Informe", es_permanente: false })],
+      operational: [operationalRow({ process_id: 3, edicion_de_proceso_id: 702, process_name: "Memorando", source_cargo_id: 20, es_permanente: true })],
     }),
     7
   );
-  const porDefinicion = new Map(menu.consolidated.flatMap((cargo) => cargo.processes).map((p) => [p.process_definition_id, p.permanente]));
+  const porDefinicion = new Map(menu.consolidated.flatMap((cargo) => cargo.processes).map((p) => [p.edicion_de_proceso_id, p.permanente]));
   assert.deepEqual([...porDefinicion].sort(), [[700, true], [701, false], [702, true]]);
 });
 
@@ -317,12 +317,12 @@ test("el menú lleva las bandejas: «Encargo» y la de cada proceso permanente q
     makePool({
       positions: [position()],
       rules: [
-        rule({ process_id: 1, process_definition_id: 700, process_name: "El que aloja los encargos", es_permanente: true }),
-        rule({ process_id: 3, process_definition_id: 703, process_name: "Memorando", es_permanente: true }),
-        rule({ process_id: 2, process_definition_id: 701, process_name: "Informe", es_permanente: false }),
+        rule({ process_id: 1, edicion_de_proceso_id: 700, process_name: "El que aloja los encargos", es_permanente: true }),
+        rule({ process_id: 3, edicion_de_proceso_id: 703, process_name: "Memorando", es_permanente: true }),
+        rule({ process_id: 2, edicion_de_proceso_id: 701, process_name: "Informe", es_permanente: false }),
       ],
       general: [{ id: 700, process_id: 1 }],
-      emisiones: [{ process_id: 3, process_definition_id: 703, source_task_id: 55, unit_id: 100, unit_label: "ESC-A", vinculo_id: 9, recorrido: "libre", nombre: "Memorando" }],
+      emisiones: [{ process_id: 3, edicion_de_proceso_id: 703, source_task_id: 55, unit_id: 100, unit_label: "ESC-A", vinculo_id: 9, recorrido: "libre", nombre: "Memorando" }],
     }),
     7
   );
@@ -340,7 +340,7 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
     makePool({
       general: [{ id: 700, process_id: 1 }],
       paraBandejas: [
-        { id: 40, process_id: 1, process_definition_id: 700, process_name: "El que aloja los encargos", proceso_permanente: true, recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true },
+        { id: 40, process_id: 1, edicion_de_proceso_id: 700, process_name: "El que aloja los encargos", proceso_permanente: true, recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true },
       ],
     }),
     7
@@ -348,7 +348,7 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
   assert.deepEqual(menu.units, []);
   assert.deepEqual(menu.bandejas, [{
     clave: "encargo", encargo: true, nombre: null, process_id: null,
-    definiciones: [{ process_definition_id: 700, nombre: "El que aloja los encargos" }],
+    definiciones: [{ edicion_de_proceso_id: 700, nombre: "El que aloja los encargos" }],
     recibidos_pendientes: 1, crear: [],
   }]);
 });
@@ -357,7 +357,7 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
 // las bandejas, así que ni lo permanente ni un encargo salido de una tarea periódica lo alimentan.
 test("con_entregables no lleva al tablero una configuración donde la persona sólo tiene un encargo", async () => {
   const fila = (over) => ({
-    id: 1, process_id: 2, process_definition_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false,
+    id: 1, process_id: 2, edicion_de_proceso_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false,
     recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true, ...over,
   });
   const menu = await buildUserMenu(
@@ -365,13 +365,13 @@ test("con_entregables no lleva al tablero una configuración donde la persona s�
       general: [{ id: 10, process_id: 1 }],
       paraBandejas: [
         fila({ id: 1 }),
-        fila({ id: 2, process_id: 3, process_definition_id: 30, process_name: "Memorando", process_slug: "memorando", proceso_permanente: true }),
-        fila({ id: 3, process_id: 4, process_definition_id: 40, process_name: "Actas", process_slug: "actas", recorrido: "fijo", origen: "lanzamiento", created_by_person_id: null }),
+        fila({ id: 2, process_id: 3, edicion_de_proceso_id: 30, process_name: "Memorando", process_slug: "memorando", proceso_permanente: true }),
+        fila({ id: 3, process_id: 4, edicion_de_proceso_id: 40, process_name: "Actas", process_slug: "actas", recorrido: "fijo", origen: "lanzamiento", created_by_person_id: null }),
       ],
     }),
     7
   );
-  assert.deepEqual(menu.con_entregables, [{ process_definition_id: 40, process_id: 4, name: "Actas", slug: "actas" }]);
+  assert.deepEqual(menu.con_entregables, [{ edicion_de_proceso_id: 40, process_id: 4, name: "Actas", slug: "actas" }]);
   assert.deepEqual(menu.bandejas.map((b) => [b.clave, b.recibidos_pendientes]), [["encargo", 1], ["proceso-3", 1]]);
 });
 
@@ -380,7 +380,7 @@ test("emisiones_multiples: la obligación periódica que la línea reparte al pu
     positions: [position()],
     rules: [rule()],
     emisionesMultiples: [{
-      process_id: 1, process_name: "Sílabo", process_definition_id: 700, source_task_id: 26,
+      process_id: 1, process_name: "Sílabo", edicion_de_proceso_id: 700, source_task_id: 26,
       start_date: "2026-09-01", end_date: "2027-02-28", term_name: "Semestre", unit_id: 100,
       unit_label: "ESC-A", vinculo_id: 2, nombre: "Sílabo", entregas: 0,
     }],
@@ -407,7 +407,7 @@ test("laLineaLeReparte: sí a quien la línea reparte la configuración en esa u
   // Llegar al proceso por un turno abierto no da la obligación.
   const porTurno = makePool({
     positions: [position()],
-    operational: [operationalRow({ process_definition_id: 700, source_position_id: 10, source_unit_id: 100 })],
+    operational: [operationalRow({ edicion_de_proceso_id: 700, source_position_id: 10, source_unit_id: 100 })],
   });
   assert.equal(await laLineaLeReparte(porTurno, 8, { definitionId: 700, unitId: 100 }), false);
 

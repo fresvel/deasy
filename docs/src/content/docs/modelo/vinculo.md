@@ -10,7 +10,7 @@ El **vínculo** (`vinculos`) es la frase que cierra la mitad declarativa: *«en
 esta configuración del proceso, se entrega este documento, usando esta edición de la plantilla, de
 esta manera»*.
 
-Es una tabla pequeña y hace mucho. Además de unir configuración (`process_definition_id`) con
+Es una tabla pequeña y hace mucho. Además de unir configuración (`edicion_de_proceso_id`) con
 edición (`edicion_id`), guarda el **orden** en que aparecen los documentos de un proceso
 (`sort_order`) y, sobre todo, **dos datos** sobre cómo se entrega: la **emisión** (`emision`) y el
 **recorrido** (`recorrido`).
@@ -175,8 +175,8 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
 
 | Qué se intenta | Quién lo rechaza | Frase |
 |---|---|---|
-| Enlazar una plantilla con emisión única a una versión de un proceso permanente, pasar a única un vínculo suyo o mover a él uno de emisión única | `trg_emision_unica_solo_periodico`, en `vinculos` (`BEFORE INSERT OR UPDATE OF emision, process_definition_id`) | «El proceso es permanente: un entregable de emisión única se entrega una sola vez, en un periodo, y no cabe en él. Dale emisión múltiple.» |
-| Dar el tipo de periodo Permanente a un proceso que tiene algún vínculo de emisión única, en cualquier versión de cualquier línea | `trg_permanente_o_periodico`, en `process_definition_period_types` | «El proceso tiene entregables de emisión única: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emisión múltiple.» |
+| Enlazar una plantilla con emisión única a una versión de un proceso permanente, pasar a única un vínculo suyo o mover a él uno de emisión única | `trg_emision_unica_solo_periodico`, en `vinculos` (`BEFORE INSERT OR UPDATE OF emision, edicion_de_proceso_id`) | «El proceso es permanente: un entregable de emisión única se entrega una sola vez, en un periodo, y no cabe en él. Dale emisión múltiple.» |
+| Dar el tipo de periodo Permanente a un proceso que tiene algún vínculo de emisión única, en cualquier versión de cualquier línea | `trg_permanente_o_periodico`, en `periodos_de_edicion` | «El proceso tiene entregables de emisión única: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emisión múltiple.» |
 
 - Es regla del eje **`emision`** y no mira `recorrido`: el recorrido no limita el periodo.
 - Los dos disparadores lanzan `restrict_violation`, y por HTTP salen como **409** con esa frase: el
@@ -208,7 +208,7 @@ periodo «Permanente», y queda abierto: no pide nada por sí solo, y cada perso
 lo necesita.
 
 Qué es cada proceso lo dicen los tipos de periodo que declaran sus versiones
-(`process_definition_period_types`). La base no deja mezclarlos: si alguna versión de alguna línea
+(`periodos_de_edicion`). La base no deja mezclarlos: si alguna versión de alguna línea
 del proceso corre en el tipo Permanente (`PERM`), ninguna puede correr en un tipo periódico, y al
 revés. Lo impone `trg_permanente_o_periodico`, con una frase por sentido:
 
@@ -248,7 +248,7 @@ vieja no existe, ni en el esquema ni en el código. La historia está en
 :::note[Los dos ejes son del vínculo, no de la plantilla]
 
 `emision` y `recorrido` son columnas de la tabla que **une**, no de `ediciones_de_formato`. Su único índice
-único es `uq_vinculos (process_definition_id, edicion_id)`: la misma
+único es `uq_vinculos (edicion_de_proceso_id, edicion_id)`: la misma
 edición puede vincularse a varias configuraciones, y **cada vínculo lleva sus propios valores**.
 
 O sea que una misma plantilla puede usarse con una emisión en un proceso y con otra en otro sin
@@ -426,7 +426,7 @@ erDiagram
 
   vinculos {
     int id PK "EL VINCULO"
-    int process_definition_id FK "que configuracion"
+    int edicion_de_proceso_id FK "que configuracion"
     int edicion_id FK "que edicion de la plantilla"
     int sort_order "orden entre los documentos del proceso"
     text emision "unica, multiple -- CHECK, default unica"

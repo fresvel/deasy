@@ -22,5 +22,5 @@ export const claveDeAlcance = (definitionId, unitId) => `${Number(definitionId)}
 export const dondeLaLineaAlcanza = (procesos = []) => new Set(
   procesos
     .filter((proceso) => proceso.access_source === "process")
-    .map((proceso) => claveDeAlcance(proceso.process_definition_id, proceso.unit_id))
+    .map((proceso) => claveDeAlcance(proceso.edicion_de_proceso_id, proceso.unit_id))
 );

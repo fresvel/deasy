@@ -26,7 +26,7 @@ export const leerEntregableParaTrazar = async (connection, taskItemId) => {
   const [filas] = await connection.query(
     `SELECT ti.id AS task_item_id,
             ti.assigned_person_id,
-            t.process_definition_id,
+            t.edicion_de_proceso_id,
             pde.recorrido,
             ${recorridoPorTrazarSql("ti", "pde")} AS recorrido_por_trazar
        FROM task_items ti

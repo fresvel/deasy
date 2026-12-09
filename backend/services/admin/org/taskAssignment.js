@@ -89,8 +89,8 @@ export default class TaskAssignmentService {
   // las reglas pueden alcanzar (lo que en runtime fija la posición responsable → scope_unit_id). Se usa
   // para (a) habilitar/validar los ámbitos de contexto del flujo y (b) acotar el select de unidades a
   // las unidades realmente cubiertas. Sin reglas, los ámbitos de contexto resolverían null.
-  async getProcessTargetScope(processDefinitionId, connection = this.pool) {
-    const defId = normalizeNumericId(processDefinitionId);
+  async getProcessTargetScope(edicionDeProcesoId, connection = this.pool) {
+    const defId = normalizeNumericId(edicionDeProcesoId);
     if (!defId) {
       return { has_rules: false, supports_context: false, all_units: false, unit_ids: [], cargo_ids: [] };
     }
@@ -172,7 +172,7 @@ export default class TaskAssignmentService {
   // ocupante vigente — el modelo es late-binding: se autoriza contra el puesto y la persona se enlaza después
   // (al ocuparse el puesto, un trigger reconcilia los task_items abiertos). Con `unitId` = esa unidad;
   // `unitTypeId` = cualquier unidad de ese tipo; sin ambos = las unidades del alcance del proceso.
-  async listResolvableCargos(processDefinitionId, { unitId = null, unitTypeId = null, todas = false } = {}, connection = this.pool) {
+  async listResolvableCargos(edicionDeProcesoId, { unitId = null, unitTypeId = null, todas = false } = {}, connection = this.pool) {
     const directUnitId = normalizeNumericId(unitId);
     const directUnitTypeId = normalizeNumericId(unitTypeId);
     let unitIdList = null; // null = sin restricción de unidad (alcance "todas las unidades")
@@ -181,7 +181,7 @@ export default class TaskAssignmentService {
       if (directUnitId) {
         unitIdList = [directUnitId];
       } else {
-        const scope = await this.getProcessTargetScope(processDefinitionId, connection);
+        const scope = await this.getProcessTargetScope(edicionDeProcesoId, connection);
         if (!scope.has_rules) {
           return [];
         }
@@ -241,7 +241,7 @@ export default class TaskAssignmentService {
     const [versiones] = await connection.query(
       `SELECT MAX(pdv.id) AS definicion_id
          FROM vinculos v
-         INNER JOIN ediciones_de_proceso pdv ON pdv.id = v.process_definition_id
+         INNER JOIN ediciones_de_proceso pdv ON pdv.id = v.edicion_de_proceso_id
         WHERE v.edicion_id = ?
         GROUP BY pdv.linea_id`,
       [edicion]

@@ -353,7 +353,7 @@ test("colgado de una tarea de otro proceso, la plantilla propia de éste no vale
   const [ajena] = await query(
     `SELECT t.id
        FROM tasks t
-       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
       WHERE p.slug <> 'default' AND t.scope_unit_id = $1

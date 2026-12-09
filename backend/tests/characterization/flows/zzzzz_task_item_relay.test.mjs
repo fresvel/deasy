@@ -204,7 +204,7 @@ test("relevo manual · traspasa el entregable, mueve al dueño del documento y d
   // El historial lo lee quien ahora responde del entregable, por su ruta de usuario: persona 1 es
   // el admin y 2 el gestor (ver `FIXTURE` en config.mjs).
   const [{ definicion }] = await query(
-    `SELECT t.process_definition_id AS definicion FROM task_items ti JOIN tasks t ON t.id = ti.task_id WHERE ti.id = $1`,
+    `SELECT t.edicion_de_proceso_id AS definicion FROM task_items ti JOIN tasks t ON t.id = ti.task_id WHERE ti.id = $1`,
     [item.id],
   );
   const tokenDestino = await tokenFor(destino === 1 ? "admin" : "gestor");

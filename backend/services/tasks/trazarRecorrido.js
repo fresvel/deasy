@@ -37,7 +37,7 @@ export const FRASES_DEL_TRAZADO = Object.freeze({
 
 /** Las comprobaciones, puras: reciben el entregable leído y quién lo pide. */
 export const comprobarQuePuedeTrazar = ({ entregable, userId, definitionId }) => {
-  if (!entregable || (definitionId && Number(entregable.process_definition_id) !== Number(definitionId))) {
+  if (!entregable || (definitionId && Number(entregable.edicion_de_proceso_id) !== Number(definitionId))) {
     throw notFound(FRASES_DEL_TRAZADO.noExiste);
   }
   if (Number(entregable.assigned_person_id || 0) !== Number(userId)) {
@@ -78,7 +78,7 @@ export const trazarRecorridoAlIniciar = async (
       throw badRequest(FRASES_DEL_TRAZADO.sinRecorrido);
     }
 
-    const version = await d.ultimaVersion(connection, Number(entregable.process_definition_id), Number(taskItemId));
+    const version = await d.ultimaVersion(connection, Number(entregable.edicion_de_proceso_id), Number(taskItemId));
     const documentVersionId = Number(version?.document_version_id || 0);
     if (!documentVersionId) {
       throw conflict("El entregable no tiene versión documental que abrir.");

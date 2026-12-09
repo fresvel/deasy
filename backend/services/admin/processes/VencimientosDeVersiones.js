@@ -31,9 +31,9 @@ export const retirarVersionesVencidas = async (conexion) => {
         WHERE status = 'active'
           AND effective_to IS NOT NULL
           AND effective_to < CURRENT_DATE
-       RETURNING id, linea_id, definition_version, effective_to
+       RETURNING id, linea_id, version, effective_to
      )
-     SELECT v.id, v.linea_id, v.definition_version, v.effective_to::text AS effective_to
+     SELECT v.id, v.linea_id, v.version, v.effective_to::text AS effective_to
        FROM vencidas v
       ORDER BY v.id`
   );
@@ -82,7 +82,7 @@ export default class VencimientosDeVersiones {
     // Sólo se dice algo cuando se hizo algo.
     for (const version of retiradas) {
       this.registro.log(
-        `[vencimientos] línea ${version.linea_id}: la versión ${version.definition_version} regía hasta el ${version.effective_to} y queda retirada`
+        `[vencimientos] línea ${version.linea_id}: la versión ${version.version} regía hasta el ${version.effective_to} y queda retirada`
       );
     }
     return retiradas;

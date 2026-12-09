@@ -71,7 +71,7 @@ const SCOPE_BY_PROCESS_UNIT = {
   cte: `SELECT ti.id AS task_item_id, ti.task_id
         FROM task_items ti
         INNER JOIN tasks t ON t.id = ti.task_id
-        INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+        INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
         INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE lin.process_id = ?
           AND t.scope_unit_id = ?`,

@@ -214,7 +214,7 @@
     "descripcion": "Serie → regla → flujo. La serie nombra, la regla reparte el alcance y el flujo reparte los pasos. El lanzamiento (`process_runs`) ya no se dibuja aquí: es ejecución y vive en el diagrama de tareas.",
     "tablas": {
       "term_types": 0,
-      "process_definition_period_types": 4,
+      "periodos_de_edicion": 4,
       "lineas": 4,
       "vinculos": 4,
       "ediciones_de_proceso": 4,

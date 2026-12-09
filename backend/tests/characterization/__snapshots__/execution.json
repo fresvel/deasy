@@ -27,9 +27,9 @@
         "context": {
           "document_version_id": "<normalized>",
           "document_version_status": "Pendiente de llenado",
+          "edicion_de_proceso_id": "<normalized>",
           "edicion_id": "<normalized>",
           "item_created_by_person_id": "<normalized>",
-          "process_definition_id": "<normalized>",
           "scope_unit_id": "<normalized>",
           "task_id": "<normalized>",
           "task_item_assigned_person_id": "<normalized>",
@@ -175,9 +175,9 @@
     "itemKeys": [
       "created_at",
       "description",
+      "edicion_de_proceso_id",
       "end_date",
       "id",
-      "process_definition_id",
       "process_run_id",
       "scope_unit_id",
       "start_date",

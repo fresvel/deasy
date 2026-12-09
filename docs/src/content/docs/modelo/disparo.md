@@ -27,8 +27,8 @@ El disparo es idempotente en los tres niveles, y cada uno lo consigue de una man
 | Nivel | Qué lo protege | Dónde |
 |---|---|---|
 | Corrida | se reutiliza la corrida `active` de (configuración, periodo) si ya existe | `ensureProcessRun()`, en código |
-| Tarea | índice único parcial `uq_tasks_definition_term_scope (process_definition_id, term_id, normalized_scope_unit_id)`, sobre las tareas con corrida | en la base |
-| Entregable | índice único `uq_task_items_defined_target (task_id, process_definition_template_key, responsible_position_key)` | en la base |
+| Tarea | índice único parcial `uq_tasks_definition_term_scope (edicion_de_proceso_id, term_id, normalized_scope_unit_id)`, sobre las tareas con corrida | en la base |
+| Entregable | índice único `uq_task_items_defined_target (task_id, vinculo_de_lanzamiento, responsible_position_key)` | en la base |
 
 `normalized_scope_unit_id` es una columna **generada** (`COALESCE(scope_unit_id, 0)`) que existe solo
 para que ese índice funcione. Hoy es casi redundante: `scope_unit_id` pasó a `NOT NULL` el
@@ -107,7 +107,7 @@ erDiagram
 
   process_runs {
     int id PK "LA CORRIDA"
-    int process_definition_id FK
+    int edicion_de_proceso_id FK
     int term_id FK "nullable"
     text run_mode "automatic, manual"
     int source_run_id FK "si es relanzamiento"
@@ -119,7 +119,7 @@ erDiagram
   }
   tasks {
     int id PK "LA TAREA"
-    int process_definition_id FK
+    int edicion_de_proceso_id FK
     int process_run_id FK
     int term_id FK
     int scope_unit_id FK "unidad destino, NOT NULL"

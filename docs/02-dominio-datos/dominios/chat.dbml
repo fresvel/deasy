@@ -38,8 +38,8 @@ Table "chat_conversations" {
   "scope_process_id" int4
   "scope_unit_id" int4
   "stable_key" varchar(255) [unique]
-  "scope_current_definition_id" int4
-  "scope_origin_definition_id" int4
+  "edicion_actual_id" int4
+  "edicion_origen_id" int4
   "created_by" int4 [not null]
   "last_message_id" int8
   "last_message_at" timestamp
@@ -123,9 +123,9 @@ Ref "fk_chat_notif_message":"chat_messages"."id" ?<? "chat_notifications"."messa
 
 // ── Relaciones con otros dominios (no se dibujan aquí) ──
 //   persons -> chat_conversations   [identidad]
+//   ediciones_de_proceso -> chat_conversations   [procesos]
+//   ediciones_de_proceso -> chat_conversations   [procesos]
 //   processes -> chat_conversations   [procesos]
-//   ediciones_de_proceso -> chat_conversations   [procesos]
-//   ediciones_de_proceso -> chat_conversations   [procesos]
 //   processes -> chat_conversations   [procesos]
 //   units -> chat_conversations   [organizacion]
 //   persons -> chat_messages   [identidad]

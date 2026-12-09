@@ -50,7 +50,7 @@ export function useProcessPanels({
   // Carga (en paralelo) los paneles de todos los procesos seleccionados del cargo activo.
   const loadSelectedProcessPanels = async () => {
     const processes = consolidatedCargoProcesses.value.filter((p) =>
-      selectedConsolidatedProcessIds.value.includes(String(p.process_definition_id || p.id))
+      selectedConsolidatedProcessIds.value.includes(String(p.edicion_de_proceso_id || p.id))
     );
     if (!processes.length) {
       selectedProcessPanels.value = [];
@@ -76,7 +76,7 @@ export function useProcessPanels({
       // enseñar el error de ese proceso (2026-12-04). Sólo si fallan todos se dice.
       const resultados = await Promise.allSettled(
         processes.map(async (process) => {
-          const definitionId = Number(process?.process_definition_id || process?.id);
+          const definitionId = Number(process?.edicion_de_proceso_id || process?.id);
           if (!definitionId) return null;
           const panel = await processPanelService.getPanel(userId, definitionId, scopeUnitId);
           if (panel?.definition && process?.access_source) {
@@ -104,7 +104,7 @@ export function useProcessPanels({
   const refreshActiveProcessPanel = async () => {
     if (!showProcessesPanel.value || !selectedProcessPanels.value.length) return;
     const processes = consolidatedCargoProcesses.value.filter((p) =>
-      selectedConsolidatedProcessIds.value.includes(String(p.process_definition_id || p.id))
+      selectedConsolidatedProcessIds.value.includes(String(p.edicion_de_proceso_id || p.id))
     );
     if (processes.length) {
       await loadProcessPanelsForProcesses(processes, { resetFilters: false });

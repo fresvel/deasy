@@ -23,8 +23,8 @@ export const buildScope = (row) => ({
   process_id: num(row.scope_process_id),
   scope_unit_id: num(row.scope_unit_id),
   stable_key: row.stable_key ?? null,
-  current_definition_id: num(row.scope_current_definition_id),
-  origin_definition_id: num(row.scope_origin_definition_id),
+  current_definition_id: num(row.edicion_actual_id),
+  origin_definition_id: num(row.edicion_origen_id),
 });
 
 export const mapConversation = (row, participants = [], unreadCount = 0) => ({

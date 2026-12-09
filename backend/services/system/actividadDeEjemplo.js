@@ -79,7 +79,7 @@ const configuracionDe = async (pool, { proceso, unitId }) => {
        FROM ediciones_de_proceso pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
-       LEFT JOIN vinculos vin ON vin.process_definition_id = pdv.id
+       LEFT JOIN vinculos vin ON vin.edicion_de_proceso_id = pdv.id
       WHERE p.slug = ?
         AND pdv.status = 'active'
         AND (lin.unit_id = ? OR lin.unit_scope_type = 'all_units')
@@ -96,7 +96,7 @@ const tareaDe = async (pool, { definitionId, unitId, termId = null }) => {
     pool,
     `SELECT t.id
        FROM tasks t
-      WHERE t.process_definition_id = ?
+      WHERE t.edicion_de_proceso_id = ?
         AND t.scope_unit_id = ?
         AND (CAST(? AS INT) IS NULL OR t.term_id = ?)
       ORDER BY t.id DESC

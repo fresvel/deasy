@@ -52,14 +52,14 @@ describe("useProcessPanels", () => {
     it("dos instancias no comparten estado", async () => {
       const a = montar();
       const b = montar();
-      await a.panels.loadProcessPanelsForProcesses([{ process_definition_id: 3 }]);
+      await a.panels.loadProcessPanelsForProcesses([{ edicion_de_proceso_id: 3 }]);
       expect(a.panels.selectedProcessPanels.value.map((p) => p.definitionId)).toEqual([3]);
       expect(b.panels.selectedProcessPanels.value).toEqual([]);
     });
 
     it("no escribe en ninguna de las dependencias que recibe", async () => {
       const { panels, entradas } = montar({
-        processes: [{ process_definition_id: 4 }],
+        processes: [{ edicion_de_proceso_id: 4 }],
         selectedIds: ["4"],
         showProcessesPanel: true
       });
@@ -76,7 +76,7 @@ describe("useProcessPanels", () => {
 
     it("resetProcessPanelState deja el panel como recién abierto", async () => {
       const { panels } = montar();
-      await panels.loadProcessPanelsForProcesses([{ process_definition_id: 5 }]);
+      await panels.loadProcessPanelsForProcesses([{ edicion_de_proceso_id: 5 }]);
       panels.setProcessActionInfo("hecho");
       panels.resetProcessPanelState();
       expect(panels.selectedProcessPanels.value).toEqual([]);
@@ -96,7 +96,7 @@ describe("useProcessPanels", () => {
   describe("loadSelectedProcessPanels", () => {
     it("carga solo los procesos marcados del cargo activo", async () => {
       const { panels, getPanel } = montar({
-        processes: [{ process_definition_id: 1 }, { process_definition_id: 2 }, { id: 3 }],
+        processes: [{ edicion_de_proceso_id: 1 }, { edicion_de_proceso_id: 2 }, { id: 3 }],
         selectedIds: ["1", "3"]
       });
       await panels.loadSelectedProcessPanels();
@@ -109,7 +109,7 @@ describe("useProcessPanels", () => {
 
     it("sin procesos marcados vacía la selección sin llamar al servicio", async () => {
       const { panels, getPanel } = montar({
-        processes: [{ process_definition_id: 1 }],
+        processes: [{ edicion_de_proceso_id: 1 }],
         selectedIds: []
       });
       await panels.loadSelectedProcessPanels();
@@ -121,7 +121,7 @@ describe("useProcessPanels", () => {
   describe("loadProcessPanelsForProcesses", () => {
     it("sin usuario no llama al servicio y deja error", async () => {
       const { panels, getPanel } = montar({ userId: null });
-      await panels.loadProcessPanelsForProcesses([{ process_definition_id: 1 }]);
+      await panels.loadProcessPanelsForProcesses([{ edicion_de_proceso_id: 1 }]);
       expect(getPanel).not.toHaveBeenCalled();
       expect(panels.processPanelError.value).toBe("No se pudo identificar al usuario.");
     });
@@ -130,8 +130,8 @@ describe("useProcessPanels", () => {
       const getPanel = vi.fn(async (_u, id) => (id === 2 ? null : panelDe(id)));
       const { panels } = montar({ getPanel });
       await panels.loadProcessPanelsForProcesses([
-        { process_definition_id: 1 },
-        { process_definition_id: 2 },
+        { edicion_de_proceso_id: 1 },
+        { edicion_de_proceso_id: 2 },
         { nada: true }
       ]);
       expect(panels.selectedProcessPanels.value.map((p) => p.definitionId)).toEqual([1]);
@@ -139,7 +139,7 @@ describe("useProcessPanels", () => {
 
     it("fija clave, panel y lista, propaga access_source y resetea los filtros", async () => {
       const { panels, getPanel, resetTaskListFilters } = montar();
-      await panels.loadProcessPanelsForProcesses([{ process_definition_id: 9, access_source: "cargo" }]);
+      await panels.loadProcessPanelsForProcesses([{ edicion_de_proceso_id: 9, access_source: "cargo" }]);
       expect(getPanel).toHaveBeenCalledWith(7, 9, null);
       expect(panels.selectedProcessPanels.value[0].definitionId).toBe(9);
       expect(panels.selectedProcessPanels.value[0].panel.definition.access_source).toBe("cargo");
@@ -150,20 +150,20 @@ describe("useProcessPanels", () => {
 
     it("pide los paneles con la unidad del tablero si la hay", async () => {
       const { panels, getPanel } = montar({ activeConsolidatedUnitTab: "4" });
-      await panels.loadProcessPanelsForProcesses([{ process_definition_id: 1 }]);
+      await panels.loadProcessPanelsForProcesses([{ edicion_de_proceso_id: 1 }]);
       expect(getPanel).toHaveBeenCalledWith(7, 1, 4);
     });
 
     it("con resetFilters:false no toca los filtros", async () => {
       const { panels, resetTaskListFilters } = montar();
-      await panels.loadProcessPanelsForProcesses([{ process_definition_id: 1 }], { resetFilters: false });
+      await panels.loadProcessPanelsForProcesses([{ edicion_de_proceso_id: 1 }], { resetFilters: false });
       expect(resetTaskListFilters).not.toHaveBeenCalled();
     });
 
     it("ante un fallo limpia la selección y usa el mensaje por defecto", async () => {
       const getPanel = vi.fn().mockRejectedValue(new Error("red caída"));
       const { panels } = montar({ getPanel });
-      await panels.loadProcessPanelsForProcesses([{ process_definition_id: 1 }]);
+      await panels.loadProcessPanelsForProcesses([{ edicion_de_proceso_id: 1 }]);
       expect(panels.selectedProcessPanels.value).toEqual([]);
       expect(panels.processPanelError.value).toBe("No se pudieron cargar los procesos seleccionados.");
     });
@@ -175,7 +175,7 @@ describe("useProcessPanels", () => {
         return panelDe(definitionId);
       });
       const { panels } = montar({ getPanel });
-      await panels.loadProcessPanelsForProcesses([{ process_definition_id: 1 }, { process_definition_id: 2 }]);
+      await panels.loadProcessPanelsForProcesses([{ edicion_de_proceso_id: 1 }, { edicion_de_proceso_id: 2 }]);
       expect(panels.selectedProcessPanels.value.map((p) => p.definitionId)).toEqual([2]);
       expect(panels.processPanelError.value).toBe("");
     });
@@ -184,7 +184,7 @@ describe("useProcessPanels", () => {
   describe("refreshActiveProcessPanel", () => {
     it("en modo consolidado recarga los marcados sin resetear filtros", async () => {
       const { panels, getPanel, resetTaskListFilters } = montar({
-        processes: [{ process_definition_id: 1 }, { process_definition_id: 2 }],
+        processes: [{ edicion_de_proceso_id: 1 }, { edicion_de_proceso_id: 2 }],
         selectedIds: ["1", "2"],
         showProcessesPanel: true
       });
@@ -197,7 +197,7 @@ describe("useProcessPanels", () => {
 
     it("con el tablero cerrado no recarga nada aunque haya paneles", async () => {
       const { panels, getPanel } = montar({
-        processes: [{ process_definition_id: 1 }],
+        processes: [{ edicion_de_proceso_id: 1 }],
         selectedIds: ["1"]
       });
       await panels.loadSelectedProcessPanels();

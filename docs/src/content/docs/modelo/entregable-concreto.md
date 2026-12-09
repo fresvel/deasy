@@ -88,11 +88,11 @@ Su lista de valores válidos **vive en el código, no en la base**: no hay `CHEC
 
 ### Las columnas `_key` son generadas, y sostienen una regla de negocio
 
-`process_definition_template_key` y `responsible_position_key` **no son copias de seguridad**: son
+`vinculo_de_lanzamiento` y `responsible_position_key` **no son copias de seguridad**: son
 columnas `GENERATED ALWAYS AS … STORED` que valen el identificador original *solo si*
 `origen = 'lanzamiento'`, y `NULL` si lo añadió una persona.
 
-Existen para que `uq_task_items_defined_target (task_id, process_definition_template_key,
+Existen para que `uq_task_items_defined_target (task_id, vinculo_de_lanzamiento,
 responsible_position_key)` se aplique **únicamente a lo que genera el proceso**. En PostgreSQL los
 `NULL` no chocan entre sí en un índice único, y de ahí sale el efecto, que es una regla de negocio
 real:
@@ -106,7 +106,7 @@ Un entregable no lleva escritos su línea ni su proceso: llega a ellos por cuatr
 obligatorias.
 
 ```
-task_items.task_id  →  tasks.process_definition_id  →  ediciones_de_proceso.linea_id
+task_items.task_id  →  tasks.edicion_de_proceso_id  →  ediciones_de_proceso.linea_id
                     →  lineas.process_id
 ```
 
@@ -114,7 +114,7 @@ Desde el 2026-11-18 **ninguna de las cuatro se puede cambiar una vez escrita**. 
 con un disparador por eslabón (`trg_task_items_tarea_inmutable`,
 `trg_tasks_configuracion_inmutable`, `trg_configuracion_linea_inmutable`,
 `trg_lineas_proceso_inmutable`), así que vale para todos los caminos, incluido el editor genérico de
-`/admin`. El intento contesta *«No se puede cambiar tasks.process_definition_id una vez
+`/admin`. El intento contesta *«No se puede cambiar tasks.edicion_de_proceso_id una vez
 escrito…»*.
 
 Importa porque de esa cadena depende **a qué proceso pertenece cada documento**. Antes, mover una
@@ -414,7 +414,7 @@ erDiagram
     int created_by_person_id FK
     int source_task_item_id FK "de que entregable sale el encargo"
     int target_unit_id FK
-    int process_definition_template_key "GENERADA, solo si lanzamiento"
+    int vinculo_de_lanzamiento "GENERADA, solo si lanzamiento"
     int responsible_position_id FK "EL PUESTO, NOT NULL"
     int responsible_position_key "GENERADA, solo si lanzamiento"
     int assigned_person_id FK "CACHE del ocupante vigente"

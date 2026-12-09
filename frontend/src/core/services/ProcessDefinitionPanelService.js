@@ -14,8 +14,8 @@ class ProcessDefinitionPanelService {
 
   // `soloLectura`: el panel llega con todo `can_*` apagado, como lo ve quien mira el trabajo de otra
   // persona. Lo pide el detalle del centro documental, que es un archivo (D-57).
-  async getPanel(userId, processDefinitionId, scopeUnitId = null, { soloLectura = false } = {}) {
-    if (!userId || !processDefinitionId) {
+  async getPanel(userId, edicionDeProcesoId, scopeUnitId = null, { soloLectura = false } = {}) {
+    if (!userId || !edicionDeProcesoId) {
       throw new Error("Se requiere usuario y configuracion de proceso.");
     }
     const params = {
@@ -23,7 +23,7 @@ class ProcessDefinitionPanelService {
       ...(soloLectura ? { solo_lectura: 1 } : {}),
     };
     const { data } = await axios.get(
-      API_ROUTES.USERS_PROCESS_DEFINITION_PANEL(userId, processDefinitionId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_PANEL(userId, edicionDeProcesoId),
       { params: Object.keys(params).length ? params : undefined }
     );
     return data;
@@ -193,43 +193,43 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  async listTaskItemObservations(userId, processDefinitionId, taskItemId) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async listTaskItemObservations(userId, edicionDeProcesoId, taskItemId) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     const { data } = await axios.get(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_OBSERVATIONS(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_OBSERVATIONS(userId, edicionDeProcesoId, taskItemId),
       { headers: { ...this.getAuthHeaders() } }
     );
     return data;
   }
 
-  async addTaskItemObservation(userId, processDefinitionId, taskItemId, payload = {}) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async addTaskItemObservation(userId, edicionDeProcesoId, taskItemId, payload = {}) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     const { data } = await axios.post(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_OBSERVATIONS(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_OBSERVATIONS(userId, edicionDeProcesoId, taskItemId),
       payload,
       { headers: { ...this.getAuthHeaders() } }
     );
     return data;
   }
 
-  async resolveTaskItemObservation(userId, processDefinitionId, taskItemId, observationId) {
-    if (!userId || !processDefinitionId || !taskItemId || !observationId) {
+  async resolveTaskItemObservation(userId, edicionDeProcesoId, taskItemId, observationId) {
+    if (!userId || !edicionDeProcesoId || !taskItemId || !observationId) {
       throw new Error("Se requiere usuario, configuración, entregable y observación.");
     }
     const { data } = await axios.post(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_OBSERVATION_RESOLVE(userId, processDefinitionId, taskItemId, observationId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_OBSERVATION_RESOLVE(userId, edicionDeProcesoId, taskItemId, observationId),
       {},
       { headers: { ...this.getAuthHeaders() } }
     );
     return data;
   }
 
-  async uploadDeliverableFile(userId, processDefinitionId, taskItemId, file, options = {}) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async uploadDeliverableFile(userId, edicionDeProcesoId, taskItemId, file, options = {}) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     if (!file) {
@@ -241,7 +241,7 @@ class ProcessDefinitionPanelService {
       formData.append("document_id", String(options.documentId));
     }
     const { data } = await axios.post(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_UPLOAD_FILE(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_UPLOAD_FILE(userId, edicionDeProcesoId, taskItemId),
       formData,
       {
         headers: {
@@ -253,12 +253,12 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  async listDeliverableAttachments(userId, processDefinitionId, taskItemId, options = {}) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async listDeliverableAttachments(userId, edicionDeProcesoId, taskItemId, options = {}) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     const { data } = await axios.get(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_ATTACHMENTS(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_ATTACHMENTS(userId, edicionDeProcesoId, taskItemId),
       {
         headers: { ...this.getAuthHeaders() },
         params: options.documentId ? { document_id: options.documentId } : undefined,
@@ -267,8 +267,8 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  async uploadDeliverableAttachment(userId, processDefinitionId, taskItemId, file, options = {}) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async uploadDeliverableAttachment(userId, edicionDeProcesoId, taskItemId, file, options = {}) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     if (!file) {
@@ -280,7 +280,7 @@ class ProcessDefinitionPanelService {
     if (options.description) formData.append("description", String(options.description));
     if (options.documentId) formData.append("document_id", String(options.documentId));
     const { data } = await axios.post(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_ATTACHMENTS(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_ATTACHMENTS(userId, edicionDeProcesoId, taskItemId),
       formData,
       {
         headers: { ...this.getAuthHeaders(), "Content-Type": "multipart/form-data" },
@@ -289,23 +289,23 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  async deleteDeliverableAttachment(userId, processDefinitionId, taskItemId, attachmentId) {
-    if (!userId || !processDefinitionId || !taskItemId || !attachmentId) {
+  async deleteDeliverableAttachment(userId, edicionDeProcesoId, taskItemId, attachmentId) {
+    if (!userId || !edicionDeProcesoId || !taskItemId || !attachmentId) {
       throw new Error("Se requiere usuario, configuración, entregable y anexo.");
     }
     const { data } = await axios.delete(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_ATTACHMENT(userId, processDefinitionId, taskItemId, attachmentId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_ATTACHMENT(userId, edicionDeProcesoId, taskItemId, attachmentId),
       { headers: { ...this.getAuthHeaders() } }
     );
     return data;
   }
 
-  async downloadDeliverableAttachment(userId, processDefinitionId, taskItemId, attachmentId) {
-    if (!userId || !processDefinitionId || !taskItemId || !attachmentId) {
+  async downloadDeliverableAttachment(userId, edicionDeProcesoId, taskItemId, attachmentId) {
+    if (!userId || !edicionDeProcesoId || !taskItemId || !attachmentId) {
       throw new Error("Se requiere usuario, configuración, entregable y anexo.");
     }
     const response = await axios.get(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_ATTACHMENT_DOWNLOAD(userId, processDefinitionId, taskItemId, attachmentId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_ATTACHMENT_DOWNLOAD(userId, edicionDeProcesoId, taskItemId, attachmentId),
       { headers: { ...this.getAuthHeaders() }, responseType: "blob" }
     );
     return {
@@ -395,12 +395,12 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  async downloadDeliverableTemplate(userId, processDefinitionId, taskItemId) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async downloadDeliverableTemplate(userId, edicionDeProcesoId, taskItemId) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     const response = await axios.get(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_TEMPLATE_DOWNLOAD(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_TEMPLATE_DOWNLOAD(userId, edicionDeProcesoId, taskItemId),
       {
         headers: {
           ...this.getAuthHeaders(),
@@ -415,12 +415,12 @@ class ProcessDefinitionPanelService {
     };
   }
 
-  async downloadDeliverableFile(userId, processDefinitionId, taskItemId, kind = "best", options = {}) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async downloadDeliverableFile(userId, edicionDeProcesoId, taskItemId, kind = "best", options = {}) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     const response = await axios.get(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_FILE(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_FILE(userId, edicionDeProcesoId, taskItemId),
       {
         headers: {
           ...this.getAuthHeaders(),
@@ -435,12 +435,12 @@ class ProcessDefinitionPanelService {
     return response.data;
   }
 
-  async resetDeliverableWorkflow(userId, processDefinitionId, taskItemId, options = {}) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async resetDeliverableWorkflow(userId, edicionDeProcesoId, taskItemId, options = {}) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     const { data } = await axios.post(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_RESET_WORKFLOW(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_RESET_WORKFLOW(userId, edicionDeProcesoId, taskItemId),
       options.documentId ? { document_id: options.documentId } : {},
       {
         headers: {
@@ -453,12 +453,12 @@ class ProcessDefinitionPanelService {
 
   // Traza el recorrido de un entregable de recorrido libre que nadie ha trazado y lo inicia
   // (F36.P8.T12). `flow` tiene la forma del encargo: { entrega: [...], firma: [{ signers: [...] }] }.
-  async trazarRecorrido(userId, processDefinitionId, taskItemId, flow) {
-    if (!userId || !processDefinitionId || !taskItemId) {
+  async trazarRecorrido(userId, edicionDeProcesoId, taskItemId, flow) {
+    if (!userId || !edicionDeProcesoId || !taskItemId) {
       throw new Error("Se requiere usuario, configuración y entregable.");
     }
     const { data } = await axios.post(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_RECORRIDO(userId, processDefinitionId, taskItemId),
+      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_RECORRIDO(userId, edicionDeProcesoId, taskItemId),
       { flow },
       { headers: { ...this.getAuthHeaders() } }
     );

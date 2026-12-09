@@ -133,7 +133,7 @@ semestre ya cerrado.
    `multiple` y recorrido **`libre`**: quien lo use define sobre la marcha quién entrega y quién firma. Por eso este paso
    **no siembra ningún flujo**.
 6. **Crea el periodo «Permanente»** (`terms`, del tipo `PERM`), lo declara como tipo de periodo de la
-   configuración (`process_definition_period_types`) y añade una regla de reparto
+   configuración (`periodos_de_edicion`) y añade una regla de reparto
    con la política `all_matches` de su línea —que nace sin acotar, `all_units`—, para que el proceso
    pueda dispararse en cualquier momento y para cualquiera.
 

@@ -85,10 +85,10 @@ const getProcessTargetRuleRows = async (pool) => {
        p.id AS process_id,
        p.name AS process_name,
        p.slug AS process_slug,
-       pdv.id AS process_definition_id,
+       pdv.id AS edicion_de_proceso_id,
        pdv.linea_id,
        lin.nombre AS linea_nombre,
-       pdv.definition_version,
+       pdv.version,
        -- EL «QUIEN» ENTERO ES LA LINEA (frente 25, P26): cargo, ambito y afinado en la misma fila.
        -- El prefijo linea_ se conserva porque el predicado recibe filas que mezclan tablas.
        lin.unit_scope_type AS linea_unit_scope_type,
@@ -143,10 +143,10 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
        operational.process_id,
        operational.process_name,
        operational.process_slug,
-       operational.process_definition_id,
+       operational.edicion_de_proceso_id,
        operational.linea_id,
        operational.linea_nombre,
-       operational.definition_version,
+       operational.version,
        proceso_es_permanente(operational.process_id) AS es_permanente,
        operational.source_position_id,
        operational.source_cargo_id,
@@ -157,10 +157,10 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
          p.id AS process_id,
          p.name AS process_name,
          p.slug AS process_slug,
-         pdv.id AS process_definition_id,
+         pdv.id AS edicion_de_proceso_id,
          pdv.linea_id,
          lin.nombre AS linea_nombre,
-         pdv.definition_version,
+         pdv.version,
          -- El puesto que el turno anota manda sobre el «puesto unico»: es desde donde se la convoco.
          COALESCE(fill_turno_position.id, fill_assignee_position.id) AS source_position_id,
          -- fill_position se fue con position_id, que murio en la fase 4 del frente 24: su unico
@@ -181,7 +181,7 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
         AND latest_fill_dv.max_version = dv.version
        INNER JOIN task_items ti ON ti.id = dv.task_item_id
        INNER JOIN tasks t ON t.id = ti.task_id
-       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
        LEFT JOIN (
@@ -222,10 +222,10 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
          p.id AS process_id,
          p.name AS process_name,
          p.slug AS process_slug,
-         pdv.id AS process_definition_id,
+         pdv.id AS edicion_de_proceso_id,
          pdv.linea_id,
          lin.nombre AS linea_nombre,
-         pdv.definition_version,
+         pdv.version,
          COALESCE(signature_turno_position.id, signature_assignee_position.id) AS source_position_id,
          -- signature_position se fue con position_id, que murio en la fase 4 del frente 24: su unico
          -- lector era el resolutor "position", que no es un valor legal. Mismo recorte que el lado
@@ -246,7 +246,7 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
         AND latest_signature_dv.max_version = dv.version
        INNER JOIN task_items ti ON ti.id = dv.task_item_id
        INNER JOIN tasks t ON t.id = ti.task_id
-       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
        LEFT JOIN (
@@ -277,7 +277,7 @@ export const getUserOperationalProcessRows = async (pool, userId) => {
            'firmado parcial'
          )
      ) operational
-     ORDER BY operational.process_name ASC, operational.process_definition_id ASC`,
+     ORDER BY operational.process_name ASC, operational.edicion_de_proceso_id ASC`,
     [userId, userId]
   );
   return rows;
@@ -416,9 +416,9 @@ const operationalRowMatchesPosition = (position, row) => {
  * durable del acceso y el flujo solo un enganche circunstancial. Nunca al revés.
  */
 const addProcess = (cargo, process, seenSet) => {
-  const uniqueKey = Number(process.process_definition_id || process.id);
+  const uniqueKey = Number(process.edicion_de_proceso_id || process.id);
   const existingIndex = cargo.processes.findIndex(
-    (item) => Number(item.process_definition_id || item.id) === uniqueKey
+    (item) => Number(item.edicion_de_proceso_id || item.id) === uniqueKey
   );
 
   if (existingIndex >= 0) {
@@ -466,10 +466,10 @@ const attachRuleProcesses = ({ positions, processRuleRows, indexes, seenByUnitCa
         name: row.process_name,
         slug: row.process_slug,
         unit_id: position.unit_id,
-        process_definition_id: row.process_definition_id,
+        edicion_de_proceso_id: row.edicion_de_proceso_id,
         linea_id: row.linea_id,
         linea_nombre: row.linea_nombre,
-        definition_version: row.definition_version,
+        version: row.version,
         permanente: !!row.es_permanente,
         access_source: "process"
       };
@@ -501,10 +501,10 @@ const attachOperationalProcesses = ({ positions, operationalProcessRows, indexes
         name: row.process_name,
         slug: row.process_slug,
         unit_id: Number(row.source_unit_id || position.unit_id),
-        process_definition_id: row.process_definition_id,
+        edicion_de_proceso_id: row.edicion_de_proceso_id,
         linea_id: row.linea_id,
         linea_nombre: row.linea_nombre,
-        definition_version: row.definition_version,
+        version: row.version,
         permanente: !!row.es_permanente,
         access_source: "flow"
       };
@@ -583,7 +583,7 @@ const projectMenu = ({ unitsMap, cargoMapByUnit, groupMap, consolidatedMap }) =>
 const procesosConEntregablesQueSeAbren = async (pool, userId, destino) => {
   const candidatos = configuracionesDelTablero({ ...destino, personId: userId });
   const abren = await Promise.all(candidatos.map(async (proceso) =>
-    (await getUserAccessibleTasksForDefinition(pool, userId, proceso.process_definition_id)).length > 0));
+    (await getUserAccessibleTasksForDefinition(pool, userId, proceso.edicion_de_proceso_id)).length > 0));
   return candidatos.filter((_, indice) => abren[indice]);
 };
 

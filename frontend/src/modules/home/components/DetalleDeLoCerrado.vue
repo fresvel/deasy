@@ -79,7 +79,7 @@
         <DeliverableHistoryTab
           v-else-if="tab === 'history'"
           :user-id="userId"
-          :definition-id="fila?.process_definition_id"
+          :definition-id="fila?.edicion_de_proceso_id"
           :task-item-id="fila?.task_item_id"
         />
       </template>
@@ -187,7 +187,7 @@ const sinEscritura = async () => false;
 
 const contexto = () => ({
   userId: props.userId,
-  definitionId: Number(fila.value?.process_definition_id),
+  definitionId: Number(fila.value?.edicion_de_proceso_id),
   taskItemId: Number(fila.value?.task_item_id),
 });
 
@@ -265,7 +265,7 @@ const abrir = async (filaDelCentro) => {
 
   cargando.value = true;
   try {
-    const definitionId = Number(filaDelCentro.process_definition_id);
+    const definitionId = Number(filaDelCentro.edicion_de_proceso_id);
     const panel = await panelService.getPanel(props.userId, definitionId, null, { soloLectura: true });
     const delPanel = tareasDeLosPaneles([{ definitionId, process: null, panel }])
       .flatMap((task) => (task.items || []).map((item) => ({ task, item })))

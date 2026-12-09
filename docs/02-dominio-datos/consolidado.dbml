@@ -226,8 +226,8 @@ Table "chat_conversations" {
   "scope_process_id" int4
   "scope_unit_id" int4
   "stable_key" varchar(255) [unique]
-  "scope_current_definition_id" int4
-  "scope_origin_definition_id" int4
+  "edicion_actual_id" int4
+  "edicion_origen_id" int4
   "created_by" int4 [not null]
   "last_message_id" int8
   "last_message_at" timestamp
@@ -604,7 +604,7 @@ Table "ediciones_de_formato" {
 Table "ediciones_de_proceso" {
   "id" int4 [pk, not null, increment]
   "linea_id" int4 [not null]
-  "definition_version" varchar(20) [not null]
+  "version" varchar(20) [not null]
   "description" varchar(255)
   "status" text [not null, check: `status = ANY (ARRAY['draft'::text, 'active'::text, 'retired'::text])`, default: 'draft']
   "active_series_flag" int2 [note: "columna generada (STORED)"]
@@ -613,7 +613,7 @@ Table "ediciones_de_proceso" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (linea_id, definition_version) [type: btree, unique, name: "uq_ediciones_de_proceso_linea"]
+    (linea_id, version) [type: btree, unique, name: "uq_ediciones_de_proceso_linea"]
     (linea_id, active_series_flag) [type: btree, unique, name: "uq_process_definition_one_active_linea"]
     linea_id [type: btree, name: "idx_ediciones_de_proceso_linea"]
     (linea_id, status, effective_from) [type: btree, name: "idx_ediciones_de_proceso_status"]
@@ -890,6 +890,20 @@ Table "password_reset_codes" {
   }
 }
 
+Table "periodos_de_edicion" {
+  "id" int4 [pk, not null, increment]
+  "edicion_de_proceso_id" int4 [not null]
+  "term_type_id" int4 [not null]
+  "is_active" int2 [not null, default: 1]
+  "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (edicion_de_proceso_id, term_type_id) [type: btree, unique, name: "uq_periodos_de_edicion"]
+    (edicion_de_proceso_id, is_active) [type: btree, name: "idx_periodos_de_edicion_lookup"]
+    term_type_id [type: btree, name: "idx_periodos_de_edicion_term_type"]
+  }
+}
+
 Table "permissions" {
   "id" int4 [pk, not null, increment]
   "resource_id" int4 [not null]
@@ -1007,20 +1021,6 @@ Table "position_vigencias" {
   }
 }
 
-Table "process_definition_period_types" {
-  "id" int4 [pk, not null, increment]
-  "process_definition_id" int4 [not null]
-  "term_type_id" int4 [not null]
-  "is_active" int2 [not null, default: 1]
-  "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
-
-  Indexes {
-    (process_definition_id, term_type_id) [type: btree, unique, name: "uq_process_definition_period_types"]
-    (process_definition_id, is_active) [type: btree, name: "idx_process_definition_period_types_lookup"]
-    term_type_id [type: btree, name: "idx_process_definition_period_types_term_type"]
-  }
-}
-
 Table "process_equivalencias" {
   "id" int4 [pk, not null, increment]
   "antecesor_vigencia_id" int4 [not null]
@@ -1058,7 +1058,7 @@ Table "process_relations" {
 
 Table "process_runs" {
   "id" int4 [pk, not null, increment]
-  "process_definition_id" int4 [not null]
+  "edicion_de_proceso_id" int4 [not null]
   "term_id" int4
   "run_mode" text [not null, check: `run_mode = ANY (ARRAY['automatic'::text, 'manual'::text])`, default: 'manual']
   "source_run_id" int4
@@ -1069,7 +1069,7 @@ Table "process_runs" {
   "updated_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (process_definition_id, status) [type: btree, name: "idx_process_runs_definition"]
+    (edicion_de_proceso_id, status) [type: btree, name: "idx_process_runs_definition"]
     term_id [type: btree, name: "idx_process_runs_term"]
   }
 }
@@ -1268,7 +1268,7 @@ Table "task_items" {
   "created_by_person_id" int4
   "source_task_item_id" int4
   "target_unit_id" int4
-  "process_definition_template_key" int4 [note: "columna generada (STORED)"]
+  "vinculo_de_lanzamiento" int4 [note: "columna generada (STORED)"]
   "responsible_position_id" int4 [not null, note: '''EL ANCLA del entregable: el PUESTO que responde de el. Obligatoria desde el 2026-08-23. Es lo durable —un puesto sobrevive a quien lo ocupa— y el punto por el que enganchan los cuatro caminos de relevo.''']
   "responsible_position_key" int4 [note: "columna generada (STORED)"]
   "assigned_person_id" int4 [note: '''QUIEN lo lleva ahora. Es una CACHE de la tenencia vigente, con UN SOLO escritor: el trigger `trg_task_item_tenures_sync`. De solo lectura en el editor generico.''']
@@ -1280,7 +1280,7 @@ Table "task_items" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (task_id, process_definition_template_key, responsible_position_key) [type: btree, unique, name: "uq_task_items_defined_target"]
+    (task_id, vinculo_de_lanzamiento, responsible_position_key) [type: btree, unique, name: "uq_task_items_defined_target"]
     created_by_person_id [type: btree, name: "idx_task_items_created_by"]
     (start_date, end_date) [type: btree, name: "idx_task_items_dates"]
     vinculo_id [type: btree, name: "idx_task_items_definition_template"]
@@ -1295,7 +1295,7 @@ Table "task_items" {
 
 Table "tasks" {
   "id" int4 [pk, not null, increment]
-  "process_definition_id" int4 [not null]
+  "edicion_de_proceso_id" int4 [not null]
   "process_run_id" int4
   "term_id" int4 [not null]
   "scope_unit_id" int4 [not null]
@@ -1307,8 +1307,8 @@ Table "tasks" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (process_definition_id, term_id, normalized_scope_unit_id) [type: btree, unique, name: "uq_tasks_definition_term_scope"]
-    (process_definition_id, term_id) [type: btree, name: "idx_tasks_definition_term"]
+    (edicion_de_proceso_id, term_id, normalized_scope_unit_id) [type: btree, unique, name: "uq_tasks_definition_term_scope"]
+    (edicion_de_proceso_id, term_id) [type: btree, name: "idx_tasks_definition_term"]
     process_run_id [type: btree, name: "idx_tasks_process_run"]
     scope_unit_id [type: btree, name: "idx_tasks_scope_unit"]
   }
@@ -1569,7 +1569,7 @@ Table "vacancy_visibility" {
 
 Table "vinculos" {
   "id" int4 [pk, not null, increment]
-  "process_definition_id" int4 [not null]
+  "edicion_de_proceso_id" int4 [not null]
   "edicion_id" int4 [not null]
   "sort_order" int4 [not null, default: 1]
   "emision" text [not null, check: `emision = ANY (ARRAY['unica'::text, 'multiple'::text])`, default: 'unica', note: '''Cuántas veces se entrega (D-54). `unica`: una entrega, creada al lanzar. `multiple`: las que la persona quiera, creadas a mano.''']
@@ -1577,7 +1577,7 @@ Table "vinculos" {
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
-    (process_definition_id, edicion_id) [type: btree, unique, name: "uq_vinculos"]
+    (edicion_de_proceso_id, edicion_id) [type: btree, unique, name: "uq_vinculos"]
   }
 
   Note: '''El vínculo entre un proceso configurado y una plantilla. Aquí viven `emision` y `recorrido`, que dicen cuántas veces se entrega y quién traza el recorrido.'''
@@ -1603,9 +1603,9 @@ Ref "fk_cargo_role_map_role":"roles"."id" <? "cargo_role_map"."role_id"
 Ref "fk_categorias_visa_pais":"paises"."id" <? "categorias_visa"."pais_id"
 Ref "fk_chat_attachments_message":"chat_messages"."id" <? "chat_message_attachments"."message_id" [delete: cascade]
 Ref "fk_chat_conv_created_by":"persons"."id" <? "chat_conversations"."created_by"
+Ref "fk_chat_conv_edicion_actual":"ediciones_de_proceso"."id" ?<? "chat_conversations"."edicion_actual_id"
+Ref "fk_chat_conv_edicion_origen":"ediciones_de_proceso"."id" ?<? "chat_conversations"."edicion_origen_id"
 Ref "fk_chat_conv_process":"processes"."id" ?<? "chat_conversations"."process_id"
-Ref "fk_chat_conv_scope_current_definition":"ediciones_de_proceso"."id" ?<? "chat_conversations"."scope_current_definition_id"
-Ref "fk_chat_conv_scope_origin_definition":"ediciones_de_proceso"."id" ?<? "chat_conversations"."scope_origin_definition_id"
 Ref "fk_chat_conv_scope_process":"processes"."id" ?<? "chat_conversations"."scope_process_id"
 Ref "fk_chat_conv_scope_unit":"units"."id" ?<? "chat_conversations"."scope_unit_id"
 Ref "fk_chat_messages_conversation":"chat_conversations"."id" <? "chat_messages"."conversation_id" [delete: cascade]
@@ -1681,6 +1681,8 @@ Ref "fk_participantes_declarados_unidad":"units"."id" ?<? "participantes_declara
 Ref "fk_pasos_declarados_edicion":"ediciones_de_formato"."id" ?<? "pasos_declarados"."edicion_id"
 Ref "fk_pasos_declarados_entregable":"task_items"."id" ?<? "pasos_declarados"."task_item_id" [delete: cascade]
 Ref "fk_password_reset_person":"persons"."id" <? "password_reset_codes"."person_id" [delete: cascade]
+Ref "fk_periodos_de_edicion_definition":"ediciones_de_proceso"."id" <? "periodos_de_edicion"."edicion_de_proceso_id" [delete: cascade]
+Ref "fk_periodos_de_edicion_term_type":"term_types"."id" <? "periodos_de_edicion"."term_type_id"
 Ref "fk_permissions_action":"actions"."id" <? "permissions"."action_id"
 Ref "fk_permissions_resource":"resources"."id" <? "permissions"."resource_id"
 Ref "fk_person_certificates_person":"persons"."id" <? "person_certificates"."person_id" [delete: cascade]
@@ -1696,8 +1698,6 @@ Ref "fk_position_equivalencias_sucesor":"unit_positions"."id" <? "position_equiv
 Ref "fk_position_vigencias_fin_acto":"actos"."id" ?<? "position_vigencias"."fin_acto_id"
 Ref "fk_position_vigencias_inicio_acto":"actos"."id" ?<? "position_vigencias"."inicio_acto_id"
 Ref "fk_position_vigencias_position":"unit_positions"."id" <? "position_vigencias"."position_id"
-Ref "fk_process_definition_period_types_definition":"ediciones_de_proceso"."id" <? "process_definition_period_types"."process_definition_id" [delete: cascade]
-Ref "fk_process_definition_period_types_term_type":"term_types"."id" <? "process_definition_period_types"."term_type_id"
 Ref "fk_process_equivalencias_antecesor":"process_vigencias"."id" <? "process_equivalencias"."antecesor_vigencia_id" [delete: cascade]
 Ref "fk_process_equivalencias_registrado_por":"persons"."id" ?<? "process_equivalencias"."registrado_por_person_id"
 Ref "fk_process_equivalencias_sucesor":"processes"."id" <? "process_equivalencias"."sucesor_process_id"
@@ -1706,7 +1706,7 @@ Ref "fk_process_relations_fin_acto":"actos"."id" ?<? "process_relations"."fin_ac
 Ref "fk_process_relations_inicio_acto":"actos"."id" ?<? "process_relations"."inicio_acto_id"
 Ref "fk_process_relations_parent":"processes"."id" <? "process_relations"."parent_process_id"
 Ref "fk_process_runs_creator":"persons"."id" ?<? "process_runs"."created_by_user_id"
-Ref "fk_process_runs_definition":"ediciones_de_proceso"."id" <? "process_runs"."process_definition_id"
+Ref "fk_process_runs_definition":"ediciones_de_proceso"."id" <? "process_runs"."edicion_de_proceso_id"
 Ref "fk_process_runs_source":"process_runs"."id" ?<? "process_runs"."source_run_id"
 Ref "fk_process_runs_term":"terms"."id" ?<? "process_runs"."term_id"
 Ref "fk_process_vigencias_fin_acto":"actos"."id" ?<? "process_vigencias"."fin_acto_id"
@@ -1734,7 +1734,7 @@ Ref "fk_task_items_source":"task_items"."id" ?<? "task_items"."source_task_item_
 Ref "fk_task_items_target_unit":"units"."id" ?<? "task_items"."target_unit_id"
 Ref "fk_task_items_task":"tasks"."id" <? "task_items"."task_id" [delete: restrict]
 Ref "fk_task_items_vinculo":"vinculos"."id" ?<? "task_items"."vinculo_id"
-Ref "fk_tasks_process_definition":"ediciones_de_proceso"."id" <? "tasks"."process_definition_id"
+Ref "fk_tasks_edicion_de_proceso":"ediciones_de_proceso"."id" <? "tasks"."edicion_de_proceso_id"
 Ref "fk_tasks_process_run":"process_runs"."id" ?<? "tasks"."process_run_id"
 Ref "fk_tasks_scope_unit":"units"."id" <? "tasks"."scope_unit_id"
 Ref "fk_tasks_term":"terms"."id" <? "tasks"."term_id"
@@ -1769,7 +1769,7 @@ Ref "fk_vacancies_position":"unit_positions"."id" <? "vacancies"."position_id"
 Ref "fk_vacancy_visibility_role":"roles"."id" ?<? "vacancy_visibility"."role_id"
 Ref "fk_vacancy_visibility_unit":"units"."id" ?<? "vacancy_visibility"."unit_id"
 Ref "fk_vacancy_visibility_vacancy":"vacancies"."id" <? "vacancy_visibility"."vacancy_id"
-Ref "fk_vinculos_definicion":"ediciones_de_proceso"."id" <? "vinculos"."process_definition_id" [delete: cascade]
+Ref "fk_vinculos_definicion":"ediciones_de_proceso"."id" <? "vinculos"."edicion_de_proceso_id" [delete: cascade]
 Ref "fk_vinculos_edicion":"ediciones_de_formato"."id" <? "vinculos"."edicion_id"
 Ref "instituciones_pais_id_fkey":"paises"."id" <? "instituciones"."pais_id"
 Ref "signature_batch_jobs_user_id_fkey":"persons"."id" ?<? "signature_batch_jobs"."user_id"

@@ -130,21 +130,21 @@
     "status": 200,
     "body": {
       "__notice": "Se clonaron 0 plantillas y 1 periodos del proceso desde la configuración origen.",
-      "definition_version": "2.0.0",
       "effective_from": "2026-02-01",
       "id": "<normalized>",
       "linea_id": "<normalized>",
-      "status": "draft"
+      "status": "draft",
+      "version": "2.0.0"
     }
   },
   "graft_pdv_create_draft": {
     "status": 200,
     "body": {
-      "definition_version": "1.0.0",
       "effective_from": "2026-01-01",
       "id": "<normalized>",
       "linea_id": "<normalized>",
-      "status": "draft"
+      "status": "draft",
+      "version": "1.0.0"
     }
   },
   "graft_pdv_update_activacion": {
@@ -162,8 +162,8 @@
   "graft_period_types_create": {
     "status": 200,
     "body": {
+      "edicion_de_proceso_id": "<normalized>",
       "id": "<normalized>",
-      "process_definition_id": "<normalized>",
       "term_type_id": "<normalized>"
     }
   },
@@ -324,7 +324,6 @@
     "count": 8,
     "itemKeys": [
       "created_at",
-      "definition_version",
       "description",
       "effective_from",
       "effective_to",
@@ -335,7 +334,8 @@
       "proceso_es_permanente",
       "process_id",
       "process_name",
-      "status"
+      "status",
+      "version"
     ]
   },
   "list_generadores_de_documento": {
@@ -418,7 +418,7 @@
     "count": 6,
     "itemKeys": [
       "active_definition_status",
-      "active_definition_version",
+      "active_version",
       "created_at",
       "estado",
       "id",
@@ -513,9 +513,9 @@
     "itemKeys": [
       "created_at",
       "description",
+      "edicion_de_proceso_id",
       "end_date",
       "id",
-      "process_definition_id",
       "process_run_id",
       "scope_unit_id",
       "start_date",

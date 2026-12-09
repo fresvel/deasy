@@ -21,12 +21,12 @@ export default class ProcessDefinitionVersionService {
 
 
   // LA IDENTIDAD DE UNA CONFIGURACION ES (LINEA, version). Era `(process_id, variation_key,
-  // definition_version)` —tres columnas, una de ellas una COPIA de `series.code`— y el proceso
+  // version)` —tres columnas, una de ellas una COPIA de `series.code`— y el proceso
   // sobra porque la linea ya es de un proceso.
   async ensureProcessDefinitionVersionAvailable(candidate, { excludeId = null } = {}) {
     this.ensurePool();
     const lineaId = normalizeNumericId(candidate?.linea_id);
-    const definitionVersion = String(candidate?.definition_version || "").trim();
+    const definitionVersion = String(candidate?.version || "").trim();
 
     if (!lineaId || !definitionVersion) {
       return;
@@ -37,7 +37,7 @@ export default class ProcessDefinitionVersionService {
       SELECT id
       FROM ediciones_de_proceso
       WHERE linea_id = ?
-        AND definition_version = ?`;
+        AND version = ?`;
 
     if (excludeId !== null && excludeId !== undefined && excludeId !== "") {
       query += "\n        AND id <> ?";
@@ -201,7 +201,7 @@ export default class ProcessDefinitionVersionService {
     const alcance = [];
     for (const edicionId of [...new Set(edicionIds.map(normalizeNumericId).filter(Boolean))]) {
       const [rows] = await connection.query(
-        `SELECT pdv.id AS definicion_id, pdv.linea_id, pdv.definition_version,
+        `SELECT pdv.id AS definicion_id, pdv.linea_id, pdv.version,
                 lin.nombre AS linea_nombre, pr.name AS proceso_nombre,
                 COALESCE(d.display_name, d.code) AS formato_nombre,
                 usada.version AS de_edicion, nueva.version AS a_edicion
@@ -211,7 +211,7 @@ export default class ProcessDefinitionVersionService {
                    ON usada.formato_id = nueva.formato_id
                   AND usada.id <> nueva.id
            INNER JOIN vinculos v ON v.edicion_id = usada.id
-           INNER JOIN ediciones_de_proceso pdv ON pdv.id = v.process_definition_id
+           INNER JOIN ediciones_de_proceso pdv ON pdv.id = v.edicion_de_proceso_id
            INNER JOIN lineas lin ON lin.id = pdv.linea_id
            INNER JOIN processes pr ON pr.id = lin.process_id
           WHERE nueva.id = ?
@@ -228,8 +228,8 @@ export default class ProcessDefinitionVersionService {
           formato_nombre: row.formato_nombre,
           de_edicion: row.de_edicion,
           a_edicion: row.a_edicion,
-          de_version: row.definition_version,
-          a_version: bumpSemanticVersion(row.definition_version, "patch")
+          de_version: row.version,
+          a_version: bumpSemanticVersion(row.version, "patch")
         });
       }
     }
@@ -266,18 +266,18 @@ export default class ProcessDefinitionVersionService {
          INNER JOIN ediciones_de_proceso pdv ON pdv.status = 'draft'
         WHERE vieja.id = v.edicion_id
           AND vieja.lifecycle_state = 'retired'
-          AND pdv.id = v.process_definition_id`
+          AND pdv.id = v.edicion_de_proceso_id`
     );
 
     const [rows] = await connection.query(
-      `SELECT pdv.id AS definicion_id, pdv.linea_id, pdv.definition_version,
+      `SELECT pdv.id AS definicion_id, pdv.linea_id, pdv.version,
               lin.process_id, lin.nombre AS linea_nombre,
               vieja.id AS edicion_vieja_id, nueva.id AS edicion_nueva_id,
               nueva.version AS a_edicion,
               COALESCE(d.display_name, d.code) AS formato_nombre
          FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
-         INNER JOIN vinculos v ON v.process_definition_id = pdv.id
+         INNER JOIN vinculos v ON v.edicion_de_proceso_id = pdv.id
          INNER JOIN ediciones_de_formato vieja ON vieja.id = v.edicion_id
          INNER JOIN ediciones_de_formato nueva
                  ON nueva.formato_id = vieja.formato_id
@@ -297,13 +297,13 @@ export default class ProcessDefinitionVersionService {
 
     const arrastradas = [];
     for (const vigente of porDefinicion.values()) {
-      const version = await this._versionDeArrastreLibre(vigente.linea_id, vigente.definition_version, connection);
+      const version = await this._versionDeArrastreLibre(vigente.linea_id, vigente.version, connection);
       const nota = vigente.cambios
         .map((c) => `«${c.formato_nombre}» pasa a la edición v${c.a_edicion}`)
         .join("; ");
       const [insertado] = await connection.query(
         `INSERT INTO ediciones_de_proceso
-           (linea_id, definition_version, description, status)
+           (linea_id, version, description, status)
          VALUES (?, ?, ?, 'draft')`,
         [vigente.linea_id, version, nota.slice(0, 255)]
       );
@@ -317,7 +317,7 @@ export default class ProcessDefinitionVersionService {
       for (const cambio of vigente.cambios) {
         await connection.query(
           `UPDATE vinculos SET edicion_id = ?
-            WHERE process_definition_id = ? AND edicion_id = ?`,
+            WHERE edicion_de_proceso_id = ? AND edicion_id = ?`,
           [cambio.edicion_nueva_id, nuevaId, cambio.edicion_vieja_id]
         );
       }
@@ -329,7 +329,7 @@ export default class ProcessDefinitionVersionService {
       arrastradas.push({
         linea_id: Number(vigente.linea_id),
         linea_nombre: vigente.linea_nombre,
-        de_version: vigente.definition_version,
+        de_version: vigente.version,
         a_version: version
       });
     }
@@ -338,10 +338,10 @@ export default class ProcessDefinitionVersionService {
 
   async _versionDeArrastreLibre(lineaId, versionVigente, connection) {
     const [rows] = await connection.query(
-      `SELECT definition_version FROM ediciones_de_proceso WHERE linea_id = ?`,
+      `SELECT version FROM ediciones_de_proceso WHERE linea_id = ?`,
       [normalizeNumericId(lineaId)]
     );
-    const usadas = new Set((rows || []).map((r) => String(r.definition_version)));
+    const usadas = new Set((rows || []).map((r) => String(r.version)));
     let candidata = bumpSemanticVersion(versionVigente, "patch");
     while (usadas.has(candidata)) candidata = bumpSemanticVersion(candidata, "patch");
     return candidata;
@@ -399,7 +399,7 @@ export default class ProcessDefinitionVersionService {
     // ESTE GUARDIA SE QUEDA, Y PROTEGE ALGO QUE NINGUN INDICE MIRA (frente 23, F1.3 — 2026-10-04).
     // Comprueba el proceso pero no la variacion, y por eso parecia un duplicado blando del guardia
     // de pertenencia que se retiro. No lo es: lo que este clon copia no son solo los vinculos de
-    // plantilla, son tambien `process_target_rules` y `process_definition_period_types`, que no
+    // plantilla, son tambien `process_target_rules` y `periodos_de_edicion`, que no
     // tienen artefacto y que ninguna restriccion sobre `vinculos` alcanza. Sin
     // esta linea, clonar desde la configuracion de OTRO proceso se traeria sus reglas de alcance y
     // sus tipos de periodo.
@@ -431,7 +431,7 @@ export default class ProcessDefinitionVersionService {
     const [templateRows] = await connection.query(
       `SELECT edicion_id, sort_order, emision, recorrido
        FROM vinculos
-       WHERE process_definition_id = ?
+       WHERE edicion_de_proceso_id = ?
        ORDER BY sort_order ASC, id ASC`,
       [normalizedSourceId]
     );
@@ -453,7 +453,7 @@ export default class ProcessDefinitionVersionService {
       const targetArtifactId = remapArtifactId(row.edicion_id);
       await connection.query(
         `INSERT INTO vinculos (
-          process_definition_id,
+          edicion_de_proceso_id,
           edicion_id,
           sort_order,
           emision,
@@ -478,16 +478,16 @@ export default class ProcessDefinitionVersionService {
     const [periodTypeRows] = await connection.query(
       `SELECT term_type_id,
               is_active
-       FROM process_definition_period_types
-       WHERE process_definition_id = ?
+       FROM periodos_de_edicion
+       WHERE edicion_de_proceso_id = ?
        ORDER BY id ASC`,
       [normalizedSourceId]
     );
 
     for (const row of periodTypeRows) {
       await connection.query(
-        `INSERT INTO process_definition_period_types (
-          process_definition_id,
+        `INSERT INTO periodos_de_edicion (
+          edicion_de_proceso_id,
           term_type_id,
           is_active
         ) VALUES (?, ?, ?)`,
@@ -520,14 +520,14 @@ export default class ProcessDefinitionVersionService {
   // contador y la realidad dejaban de coincidir y nada lo impedia.
   async getNextProcessDefinitionVersion(lineaId, level = "minor", connection = this.pool) {
     const [rows] = await connection.query(
-      `SELECT definition_version FROM ediciones_de_proceso
+      `SELECT version FROM ediciones_de_proceso
         WHERE linea_id = ?`,
       [normalizeNumericId(lineaId)]
     );
     let maxKey = -1;
     let maxVersion = "";
     for (const row of rows || []) {
-      const m = String(row.definition_version || "").trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
+      const m = String(row.version || "").trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
       if (!m) continue;
       const key = Number(m[1]) * 1e6 + Number(m[2]) * 1e3 + Number(m[3]);
       if (key > maxKey) {

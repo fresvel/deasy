@@ -107,9 +107,9 @@ describe('tareasDeLosPaneles', () => {
 
   it('cada entregable lleva la configuración, el proceso y la unidad de SU panel y de SU tarea', () => {
     const [tarea] = tareasDeLosPaneles(paneles);
-    expect(tarea.__processDefinitionId).toBe(9);
+    expect(tarea.__edicionDeProcesoId).toBe(9);
     expect(tarea.__processName).toBe('Proceso por defecto · 1.0.0');
-    expect(tarea.items[0]).toMatchObject({ id: 1, process_definition_id: 9, process_id: 6, scope_unit_id: 12 });
+    expect(tarea.items[0]).toMatchObject({ id: 1, edicion_de_proceso_id: 9, process_id: 6, scope_unit_id: 12 });
   });
 
   it('el chat de la tarjeta pide el proceso del entregable, no el del primer panel (F36.P1.T2)', () => {
@@ -135,9 +135,9 @@ describe('tareasDeLosPaneles', () => {
   it('lo que el entregable ya trae no se pisa', () => {
     const [tarea] = tareasDeLosPaneles([{
       definitionId: 9,
-      panel: { definition: { process_id: 6 }, tasks: [{ id: 1, scope_unit_id: 12, items: [{ id: 2, process_definition_id: 3, process_id: 5, scope_unit_id: 20 }] }] },
+      panel: { definition: { process_id: 6 }, tasks: [{ id: 1, scope_unit_id: 12, items: [{ id: 2, edicion_de_proceso_id: 3, process_id: 5, scope_unit_id: 20 }] }] },
     }]);
-    expect(tarea.items[0]).toMatchObject({ process_definition_id: 3, process_id: 5, scope_unit_id: 20 });
+    expect(tarea.items[0]).toMatchObject({ edicion_de_proceso_id: 3, process_id: 5, scope_unit_id: 20 });
     expect(tarea.items[0].process_label).toBe('');
   });
 
@@ -148,9 +148,9 @@ describe('tareasDeLosPaneles', () => {
 });
 
 describe('procesosDelTablero', () => {
-  const informe = { id: 2, process_definition_id: 20, name: 'Informe', permanente: false };
-  const memorando = { id: 3, process_definition_id: 30, name: 'Memorando', permanente: true };
-  const actas = { process_id: 4, process_definition_id: 40, name: 'Actas' };
+  const informe = { id: 2, edicion_de_proceso_id: 20, name: 'Informe', permanente: false };
+  const memorando = { id: 3, edicion_de_proceso_id: 30, name: 'Memorando', permanente: true };
+  const actas = { process_id: 4, edicion_de_proceso_id: 40, name: 'Actas' };
 
   it('lo que el servidor marca como permanente no se carga en el tablero', () => {
     expect(procesosDelTablero([informe, memorando], [actas])).toEqual([informe, actas]);

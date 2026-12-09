@@ -185,7 +185,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
 | `linea_id` | int | sí | `lineas.id` · se va con el | — |
-| `definition_version` | varchar(20) | sí | — | — |
+| `version` | varchar(20) | sí | — | — |
 | `description` | varchar(255) | no | — | — |
 | `status` | text | sí | — | `draft` · `active` · `retired` |
 | `active_series_flag` | smallint | no | — | — |
@@ -193,12 +193,12 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `effective_to` | date | no | — | — |
 | `created_at` | timestamp | sí | — | — |
 
-### `process_definition_period_types`
+### `periodos_de_edicion`
 
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `process_definition_id` | int | sí | `ediciones_de_proceso.id` · se va con el | — |
+| `edicion_de_proceso_id` | int | sí | `ediciones_de_proceso.id` · se va con el | — |
 | `term_type_id` | int | sí | `term_types.id` · impide borrar | — |
 | `is_active` | smallint | sí | — | — |
 | `created_at` | timestamp | sí | — | — |
@@ -274,7 +274,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `process_definition_id` | int | sí | `ediciones_de_proceso.id` · se va con el | — |
+| `edicion_de_proceso_id` | int | sí | `ediciones_de_proceso.id` · se va con el | — |
 | `edicion_id` | int | sí | `ediciones_de_formato.id` · impide borrar | — |
 | `sort_order` | int | sí | — | — |
 | `emision` | text | sí | — | `unica` · `multiple` |
@@ -288,7 +288,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `process_definition_id` | int | sí | `ediciones_de_proceso.id` · impide borrar | — |
+| `edicion_de_proceso_id` | int | sí | `ediciones_de_proceso.id` · impide borrar | — |
 | `term_id` | int | no | `terms.id` · impide borrar | — |
 | `run_mode` | text | sí | — | `automatic` · `manual` |
 | `source_run_id` | int | no | `process_runs.id` · impide borrar | — |
@@ -303,7 +303,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | Columna | Tipo | Obligatorio | Apunta a | Admite |
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
-| `process_definition_id` | int | sí | `ediciones_de_proceso.id` · impide borrar | — |
+| `edicion_de_proceso_id` | int | sí | `ediciones_de_proceso.id` · impide borrar | — |
 | `process_run_id` | int | no | `process_runs.id` · impide borrar | — |
 | `term_id` | int | sí | `terms.id` · impide borrar | — |
 | `scope_unit_id` | int | sí | `units.id` · impide borrar | — |
@@ -329,7 +329,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `created_by_person_id` | int | no | `persons.id` · impide borrar | — |
 | `source_task_item_id` | int | no | `task_items.id` · impide borrar | — |
 | `target_unit_id` | int | no | `units.id` · impide borrar | — |
-| `process_definition_template_key` | int | no | — | — |
+| `vinculo_de_lanzamiento` | int | no | — | — |
 | `responsible_position_id` | int | sí | `unit_positions.id` · impide borrar | — |
 | `responsible_position_key` | int | no | — | — |
 | `assigned_person_id` | int | no | `persons.id` · impide borrar | — |

@@ -145,8 +145,8 @@ export default class ChatConversationService {
       scope_process_id: Number(processId),
       scope_unit_id: Number(scopeUnitId),
       stable_key: String(stableKey),
-      scope_current_definition_id: currentDefinitionId ? Number(currentDefinitionId) : null,
-      scope_origin_definition_id: originDefinitionId ? Number(originDefinitionId) : null,
+      edicion_actual_id: currentDefinitionId ? Number(currentDefinitionId) : null,
+      edicion_origen_id: originDefinitionId ? Number(originDefinitionId) : null,
       created_by: Number(createdBy),
     });
     await store.insertParticipants(
@@ -286,15 +286,15 @@ export default class ChatConversationService {
     );
     await store.updateConversation(row.id, {
       title: this.buildProcessThreadTitle({ processName, scopeUnitLabel, encargoLibre }),
-      scope_current_definition_id: currentDefinitionId
+      edicion_actual_id: currentDefinitionId
         ? Number(currentDefinitionId)
-        : row.scope_current_definition_id ?? null,
+        : row.edicion_actual_id ?? null,
     });
 
     logChatInfo("chat.process_thread.synced", {
       conversation_id: String(row.id),
       process_id: num(row.process_id) || num(row.scope_process_id),
-      current_definition_id: Number(currentDefinitionId || row.scope_current_definition_id || 0) || null,
+      current_definition_id: Number(currentDefinitionId || row.edicion_actual_id || 0) || null,
     });
 
     const updated = await store.findConversationById(row.id);

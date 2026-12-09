@@ -547,7 +547,7 @@ export const SQL_TABLES = [
       // del proceso (`process_vigencias`, la tabla de abajo) y depende del dia en que se pregunta.
       // Se puede filtrar por el.
       { name: "estado", label: "Estado", type: "select", options: ["borrador", "programado", "vigente", "suprimido"], readOnly: true, virtual: true },
-      { name: "active_definition_version", label: "Configuración activa", type: "text", readOnly: true, virtual: true },
+      { name: "active_version", label: "Configuración activa", type: "text", readOnly: true, virtual: true },
       { name: "active_definition_status", label: "Estado configuración", type: "text", readOnly: true, virtual: true },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
@@ -715,7 +715,7 @@ export const SQL_TABLES = [
       // declaraba `required`, asi que la pantalla OBLIGABA a escribir un dato derivable — y nada
       // comprobaba que coincidiera con el de la linea elegida.
       { name: "linea_id", label: "Línea", type: "number", required: true },
-      { name: "definition_version", label: "Versión", type: "text", required: true },
+      { name: "version", label: "Versión", type: "text", required: true },
       // DERIVADO, NO COLUMNA (frente 25, P23 — 2026-10-14): `nombre_configuracion(linea, version)`.
       // Era una copia de `lineas.nombre` que se quedaba atras al renombrar la linea --y que no
       // distinguia dos versiones de la misma linea--. Se llamaba «Nombre generado» porque habia una
@@ -735,7 +735,7 @@ export const SQL_TABLES = [
       { name: "effective_to", label: "Vigencia hasta", type: "date" },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
     ],
-    searchFields: ["definition_version", "name", "status"]
+    searchFields: ["version", "name", "status"]
   },
   // AQUI ESTABA `process_target_rules`, y la tabla se retiro entera (frente 25, P26 — 2026-10-15):
   // lo ultimo que le quedaba era UNA columna con DOS valores, y los dos decian «quien», que es lo
@@ -774,13 +774,13 @@ export const SQL_TABLES = [
     searchFields: ["name"]
   },
   {
-    table: "process_definition_period_types",
+    table: "periodos_de_edicion",
     label: "Periodos del proceso",
     category: "Procesos",
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "process_definition_id", label: "Configuración", type: "number", required: true },
+      { name: "edicion_de_proceso_id", label: "Configuración", type: "number", required: true },
       { name: "term_type_id", label: "Tipo de periodo", type: "number", required: true },
       { name: "is_active", label: "Activo", type: "boolean", defaultValue: 1 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true }
@@ -794,7 +794,7 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "process_definition_id", label: "Configuración de proceso", type: "number", required: true },
+      { name: "edicion_de_proceso_id", label: "Configuración de proceso", type: "number", required: true },
       { name: "term_id", label: "Periodo", type: "number" },
       {
         name: "run_mode",
@@ -826,7 +826,7 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       {
-        name: "process_definition_id",
+        name: "edicion_de_proceso_id",
         label: "Configuración de proceso",
         type: "number",
         required: true
@@ -1002,7 +1002,7 @@ export const SQL_TABLES = [
     primaryKeys: ["id"],
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
-      { name: "process_definition_id", label: "Configuración", type: "number", required: true },
+      { name: "edicion_de_proceso_id", label: "Configuración", type: "number", required: true },
       { name: "edicion_id", label: "Plantilla documental", type: "number", required: true },
       { name: "sort_order", label: "Orden", type: "number", defaultValue: 1 },
       {
@@ -1068,7 +1068,7 @@ export const SQL_TABLES = [
       { name: "photo_url", label: "Foto", type: "text", readOnly: true },
       // Columna CALCULADA (no existe en la tabla). Dice qué le falta a la cuenta para poder usarse:
       // sin documento no hay con qué iniciar sesión, y sin correo no hay a dónde escribirle. Se
-      // resuelve en el SELECT de `SqlAdminService`, igual que `active_definition_version` en
+      // resuelve en el SELECT de `SqlAdminService`, igual que `active_version` en
       // `processes`. Va como `virtual` para que el formulario no la ofrezca: no se edita, se
       // arregla dando de alta el documento o el correo en su pestaña.
       { name: "datos_faltantes", label: "Faltan", type: "text", readOnly: true, virtual: true, signal: "danger" },

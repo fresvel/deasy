@@ -162,7 +162,7 @@
     ]
   },
   "chat_conversations": {
-    "huella": "624a8bdf323d035d",
+    "huella": "7cad1c615a62227b",
     "paginas": [
       "complemento/conversacion.md",
       "complemento/mapa-completo.md",
@@ -452,7 +452,7 @@
     ]
   },
   "ediciones_de_proceso": {
-    "huella": "dbf2ce2e585a5e72",
+    "huella": "fa092830d9e250f2",
     "paginas": [
       "arquitectura-y-patrones.md",
       "complemento/conversacion.md",
@@ -694,6 +694,20 @@
       "orden-de-lectura.md"
     ]
   },
+  "periodos_de_edicion": {
+    "huella": "9e15547075385ff4",
+    "paginas": [
+      "datos/motor-de-procesos.md",
+      "modelo/formato-y-configuracion.md",
+      "modelo/mapa-completo.md",
+      "modelo/mapa-con-campos.md",
+      "modelo/proceso.md",
+      "modelo/siembra.md",
+      "modelo/vinculo.md",
+      "orden-de-lectura.md",
+      "referencia/campos-proceso-documento.md"
+    ]
+  },
   "permissions": {
     "huella": "bb331c1d630dc49a",
     "paginas": [
@@ -798,19 +812,6 @@
       "modelo/tenencias-y-relevo.md"
     ]
   },
-  "process_definition_period_types": {
-    "huella": "6d8bdc20eee2aab5",
-    "paginas": [
-      "datos/motor-de-procesos.md",
-      "modelo/mapa-completo.md",
-      "modelo/mapa-con-campos.md",
-      "modelo/proceso.md",
-      "modelo/siembra.md",
-      "modelo/vinculo.md",
-      "orden-de-lectura.md",
-      "referencia/campos-proceso-documento.md"
-    ]
-  },
   "process_equivalencias": {
     "huella": "597fffd2eb4e61e6",
     "paginas": [
@@ -832,7 +833,7 @@
     ]
   },
   "process_runs": {
-    "huella": "dd675e6a29ba5aa0",
+    "huella": "689a64e89c2737f7",
     "paginas": [
       "complemento/permisos.md",
       "datos/index.md",
@@ -1036,7 +1037,7 @@
     ]
   },
   "task_items": {
-    "huella": "0c91000b3b27b015",
+    "huella": "931165d11e12a94e",
     "paginas": [
       "complemento/expediente.md",
       "confusiones.md",
@@ -1066,7 +1067,7 @@
     ]
   },
   "tasks": {
-    "huella": "0eaa805ba923ca01",
+    "huella": "d68c73d26f9bfbee",
     "paginas": [
       "backend/auth.md",
       "backend/index.md",
@@ -1306,7 +1307,7 @@
     ]
   },
   "vinculos": {
-    "huella": "43c736839b90b446",
+    "huella": "580b7d1d5b4b5314",
     "paginas": [
       "datos/index.md",
       "datos/modos-y-plantillas.md",

@@ -391,7 +391,7 @@ test("las cuatro nacen en el esquema de su dominio", () => {
 // vinculo y no hay copia que vigilar. Lo que sigue prohibido es todo lo demas de la lista.
 test("la simetria: el FORMATO no apunta a la obligacion", () => {
   const create = bloqueRecorrido("formatos");
-  for (const columna of ["owner_variation_key", "linea_id", "process_id", "process_definition_id"]) {
+  for (const columna of ["owner_variation_key", "linea_id", "process_id", "edicion_de_proceso_id"]) {
     assert.ok(
       !new RegExp(`\\b${columna}\\b`).test(create),
       `formatos no puede declarar ${columna}: la pertenencia se deriva del vinculo`
@@ -431,7 +431,7 @@ test("la simetria: la OBLIGACION no apunta al papel", () => {
 test("el puente une VERSION con VERSION, no identidad con identidad", () => {
   const create = bloqueRecorrido("vinculos");
   assert.match(create, /edicion_id INT NOT NULL/);
-  assert.match(create, /process_definition_id INT NOT NULL/);
+  assert.match(create, /edicion_de_proceso_id INT NOT NULL/);
   // Y lo contrario: si algun dia apunta a la identidad, la correccion del dueño del 2026-10-09
   // --«una edicion sirve a una VERSION de variacion, no a una variacion»-- se habria perdido.
   assert.ok(!/\blinea_id\b/.test(create), "vinculos no apunta a la linea: une versiones");
@@ -446,7 +446,7 @@ test("el puente une VERSION con VERSION, no identidad con identidad", () => {
 // linea que pasa a otro proceso es una linea nueva. Aquel test protegia el error.
 const ESLABONES_SELLADOS = [
   ["trg_task_items_tarea_inmutable", "task_id", "task_items"],
-  ["trg_tasks_configuracion_inmutable", "process_definition_id", "tasks"],
+  ["trg_tasks_configuracion_inmutable", "edicion_de_proceso_id", "tasks"],
   ["trg_configuracion_linea_inmutable", "linea_id", "ediciones_de_proceso"],
   ["trg_lineas_proceso_inmutable", "process_id", "lineas"],
 ];
@@ -1087,7 +1087,7 @@ test("task_items lleva el vinculo O la edicion directa, nunca los dos; y ninguno
 });
 
 test("lo que nace de un lanzamiento lleva vinculo: la plantilla personal solo cabe en un encargo", () => {
-  // La casilla (3) de la matriz. Y sin esto `process_definition_template_key` quedaria NULL en un
+  // La casilla (3) de la matriz. Y sin esto `vinculo_de_lanzamiento` quedaria NULL en un
   // `lanzamiento` sin vinculo, que se saldria de `uq_task_items_defined_target`.
   assert.match(
     bloqueRecorrido("task_items"),
@@ -1175,14 +1175,14 @@ test("las plantillas personales se leen por su dueño con indice", () => {
 test("la tarea es única por configuración, periodo y unidad sólo entre las lanzadas", () => {
   assert.match(
     SCHEMA,
-    /CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_definition_term_scope ON tasks \(process_definition_id, term_id, normalized_scope_unit_id\) WHERE process_run_id IS NOT NULL;/
+    /CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_definition_term_scope ON tasks \(edicion_de_proceso_id, term_id, normalized_scope_unit_id\) WHERE process_run_id IS NOT NULL;/
   );
 });
 
 // F25.P10.T5 (D-47): permanente o periódico, nunca las dos, y una sola función que lo pregunta.
 test("un proceso es permanente o periódico: la función y el disparador existen", () => {
   assert.match(SCHEMA, /CREATE OR REPLACE FUNCTION public\.proceso_es_permanente\(proceso INT\) RETURNS BOOLEAN/);
-  assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_permanente_o_periodico\s+BEFORE INSERT OR UPDATE OF term_type_id, process_definition_id ON process_definition_period_types/);
+  assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_permanente_o_periodico\s+BEFORE INSERT OR UPDATE OF term_type_id, edicion_de_proceso_id ON periodos_de_edicion/);
   assert.match(SCHEMA, /no admite un tipo de periodo periódico[\s\S]{0,80}restrict_violation/);
 });
 
@@ -1198,7 +1198,7 @@ const cuerpoDe = (funcion) => {
 
 test("emisión única sólo en lo periódico: dar Permanente a un proceso que tiene alguna se rechaza", () => {
   const cuerpo = cuerpoDe("trg_permanente_o_periodico_fn");
-  assert.match(cuerpo, /IF nuevo_es_perm AND EXISTS \([\s\S]*?JOIN vinculos v ON v\.process_definition_id = pdv\.id[\s\S]*?WHERE lin\.process_id = proceso AND v\.emision = 'unica'/);
+  assert.match(cuerpo, /IF nuevo_es_perm AND EXISTS \([\s\S]*?JOIN vinculos v ON v\.edicion_de_proceso_id = pdv\.id[\s\S]*?WHERE lin\.process_id = proceso AND v\.emision = 'unica'/);
   assert.match(cuerpo, /El proceso tiene entregables de emisión única: [^']*emisión múltiple\.'\s+USING ERRCODE = 'restrict_violation'/);
   // Va ANTES de la exclusividad: a un proceso periódico con entregables de emisión única se le
   // dice primero lo que no tiene arreglo quitando tipos de periodo.
@@ -1209,7 +1209,7 @@ test("emisión única sólo en lo periódico: dar Permanente a un proceso que ti
 test("emisión única sólo en lo periódico: el vínculo no entra en un proceso permanente", () => {
   assert.match(
     SCHEMA,
-    /CREATE OR REPLACE TRIGGER trg_emision_unica_solo_periodico\s+BEFORE INSERT OR UPDATE OF emision, process_definition_id ON vinculos\s+FOR EACH ROW EXECUTE FUNCTION trg_emision_unica_solo_periodico_fn\(\);/
+    /CREATE OR REPLACE TRIGGER trg_emision_unica_solo_periodico\s+BEFORE INSERT OR UPDATE OF emision, edicion_de_proceso_id ON vinculos\s+FOR EACH ROW EXECUTE FUNCTION trg_emision_unica_solo_periodico_fn\(\);/
   );
   const cuerpo = cuerpoDe("trg_emision_unica_solo_periodico_fn");
   assert.match(cuerpo, /IF NEW\.emision IS DISTINCT FROM 'unica' THEN\s+RETURN NEW;/);

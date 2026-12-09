@@ -18,17 +18,17 @@ const claveDeVersion = (version) => {
 
 // De la mas reciente a la mas antigua. Las ilegibles van al final, en el orden en que llegaron.
 export const ordenarVersiones = (versiones = []) =>
-  [...versiones].sort((a, b) => claveDeVersion(b.definition_version) - claveDeVersion(a.definition_version));
+  [...versiones].sort((a, b) => claveDeVersion(b.version) - claveDeVersion(a.version));
 
 // El numero que llevara la version siguiente: la mayor que exista, mas un paso menor. Es la misma
 // cuenta que `getNextProcessDefinitionVersion`, sobre filas que ya estan en memoria.
 export const siguienteVersion = (versiones = []) => {
-  const legibles = ordenarVersiones(versiones).filter((v) => claveDeVersion(v.definition_version) >= 0);
-  return legibles.length ? bumpSemanticVersion(legibles[0].definition_version, "minor") : "1.0.0";
+  const legibles = ordenarVersiones(versiones).filter((v) => claveDeVersion(v.version) >= 0);
+  return legibles.length ? bumpSemanticVersion(legibles[0].version, "minor") : "1.0.0";
 };
 
 const corta = (version) => (version
-  ? { id: version.id, definition_version: version.definition_version, effective_from: version.effective_from ?? null }
+  ? { id: version.id, version: version.version, effective_from: version.effective_from ?? null }
   : null);
 
 // Lo que el nodo de la linea necesita saber de sus versiones.
@@ -66,7 +66,7 @@ export const repartirPorVersion = (versiones = [], hijas = {}) =>
   ordenarVersiones(versiones).map((version) => {
     const completa = { ...version };
     for (const [nombre, filas] of Object.entries(hijas)) {
-      completa[nombre] = (filas || []).filter((fila) => Number(fila.process_definition_id) === Number(version.id));
+      completa[nombre] = (filas || []).filter((fila) => Number(fila.edicion_de_proceso_id) === Number(version.id));
     }
     return completa;
   });

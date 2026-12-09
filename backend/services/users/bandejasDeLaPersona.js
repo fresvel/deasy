@@ -45,8 +45,8 @@ const nueva = ({ clave, encargo, nombre = null, processId = null }) => ({
 
 const anotarDefinicion = (bandeja, definitionId, nombre) => {
   const id = Number(definitionId);
-  if (id && !bandeja.definiciones.some((d) => d.process_definition_id === id)) {
-    bandeja.definiciones.push({ process_definition_id: id, nombre: nombre || "" });
+  if (id && !bandeja.definiciones.some((d) => d.edicion_de_proceso_id === id)) {
+    bandeja.definiciones.push({ edicion_de_proceso_id: id, nombre: nombre || "" });
   }
 };
 
@@ -77,7 +77,7 @@ export const armarBandejas = ({ entregables = [], procesosDelMenu = [], emisione
   const alcanzados = dondeLaLineaAlcanza(permanentes);
   permanentes.forEach((proceso) => {
     if (esElDeEncargos(proceso.id)) return;
-    anotarDefinicion(bandejaDeProceso(proceso.id, proceso.name), proceso.process_definition_id, proceso.name);
+    anotarDefinicion(bandejaDeProceso(proceso.id, proceso.name), proceso.edicion_de_proceso_id, proceso.name);
   });
 
   // Lo que ya tiene entre manos.
@@ -85,14 +85,14 @@ export const armarBandejas = ({ entregables = [], procesosDelMenu = [], emisione
     const destino = destinoDelEntregable(fila, personId, { procesoDeEncargosId });
     if (!destino.bandeja) return;
     const bandeja = destino.bandeja === BANDEJA_DE_ENCARGOS ? deEncargos : bandejaDeProceso(fila.process_id, fila.process_name);
-    anotarDefinicion(bandeja, fila.process_definition_id, fila.process_name);
+    anotarDefinicion(bandeja, fila.edicion_de_proceso_id, fila.process_name);
     if (destino.lado === LADOS.RECIBIDO && fila.espera_por_mi) bandeja.recibidos_pendientes += 1;
   });
 
   // Lo que puede emitir: sólo donde el menú dice que la línea alcanza a su puesto en esa unidad.
   emisiones.forEach((fila) => {
     if (esElDeEncargos(fila.process_id)) return;
-    if (!alcanzados.has(claveDeAlcance(fila.process_definition_id, fila.unit_id))) return;
+    if (!alcanzados.has(claveDeAlcance(fila.edicion_de_proceso_id, fila.unit_id))) return;
     const bandeja = porClave.get(claveDeBandejaDeProceso(fila.process_id));
     if (!bandeja) return;
     bandeja.crear.push({
@@ -119,10 +119,10 @@ export const configuracionesDelTablero = ({ entregables = [], procesoDeEncargosI
   const porDefinicion = new Map();
   entregables.forEach((fila) => {
     if (destinoDelEntregable(fila, personId, { procesoDeEncargosId }).bandeja) return;
-    const id = Number(fila.process_definition_id);
+    const id = Number(fila.edicion_de_proceso_id);
     if (!porDefinicion.has(id)) {
       porDefinicion.set(id, {
-        process_definition_id: fila.process_definition_id,
+        edicion_de_proceso_id: fila.edicion_de_proceso_id,
         process_id: fila.process_id,
         name: fila.process_name,
         slug: fila.process_slug,
@@ -159,9 +159,9 @@ export const buildBandejas = async (pool, personId, { units = [], entregables = 
   // Cada bandeja carga el panel de sus configuraciones, y el panel exige ver una tarea o que la
   // línea alcance a un puesto. Lo segundo ya lo dijo el menú; lo primero se pregunta con la función
   // del panel, como hace `con_entregables`, para no anunciar un panel que responde 404.
-  const delMenu = new Set(procesosDelMenu.map((proceso) => Number(proceso.process_definition_id)));
+  const delMenu = new Set(procesosDelMenu.map((proceso) => Number(proceso.edicion_de_proceso_id)));
   await Promise.all(bandejas.map(async (bandeja) => {
-    const abren = await Promise.all(bandeja.definiciones.map(async ({ process_definition_id: definitionId }) =>
+    const abren = await Promise.all(bandeja.definiciones.map(async ({ edicion_de_proceso_id: definitionId }) =>
       delMenu.has(definitionId)
       || (await getUserAccessibleTasksForDefinition(pool, personId, definitionId)).length > 0));
     bandeja.definiciones = bandeja.definiciones.filter((_, indice) => abren[indice]);

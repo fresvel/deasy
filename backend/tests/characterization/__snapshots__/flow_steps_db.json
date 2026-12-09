@@ -4,6 +4,7 @@
       "accion": "entrega",
       "code": null,
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -21,7 +22,6 @@
           "unit_scope_type": null
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.0.0"
@@ -30,6 +30,7 @@
       "accion": "entrega",
       "code": null,
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -47,7 +48,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.0.0"
@@ -58,6 +58,7 @@
       "accion": "firma",
       "code": "firma_cargo",
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -75,7 +76,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.0.0"
@@ -84,6 +84,7 @@
       "accion": "firma",
       "code": "firma_conjunta",
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -111,7 +112,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.0.0"
@@ -131,6 +131,7 @@
       "accion": "entrega",
       "code": null,
       "deliverable_code": null,
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": null,
@@ -148,7 +149,6 @@
           "unit_scope_type": null
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": null
@@ -159,6 +159,7 @@
       "accion": "firma",
       "code": "firma_1",
       "deliverable_code": null,
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": null,
@@ -176,7 +177,6 @@
           "unit_scope_type": null
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": null
@@ -187,6 +187,7 @@
       "accion": "entrega",
       "code": null,
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -204,7 +205,6 @@
           "unit_scope_type": null
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.0.0"
@@ -213,6 +213,7 @@
       "accion": "entrega",
       "code": null,
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -230,7 +231,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.0.0"
@@ -239,6 +239,7 @@
       "accion": "entrega",
       "code": null,
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -256,7 +257,6 @@
           "unit_scope_type": null
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.1.0"
@@ -265,6 +265,7 @@
       "accion": "entrega",
       "code": null,
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -282,7 +283,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.1.0"
@@ -293,6 +293,7 @@
       "accion": "firma",
       "code": "firma_cargo",
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -310,7 +311,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.0.0"
@@ -319,6 +319,7 @@
       "accion": "firma",
       "code": "firma_conjunta",
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -346,7 +347,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.0.0"
@@ -355,6 +355,7 @@
       "accion": "firma",
       "code": "firma_cargo",
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -372,7 +373,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.1.0"
@@ -381,6 +381,7 @@
       "accion": "firma",
       "code": "firma_conjunta",
       "deliverable_code": "zzzzzz-char-flujo-en-base",
+      "edicion_de_proceso_id": null,
       "emision": null,
       "id": "<normalized>",
       "lifecycle_state": "draft",
@@ -408,7 +409,6 @@
           "unit_scope_type": "unit_exact"
         }
       ],
-      "process_definition_id": null,
       "recorrido": null,
       "task_item_id": "<normalized>",
       "version": "1.1.0"

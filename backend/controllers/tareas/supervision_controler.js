@@ -1,7 +1,7 @@
 import SqlAdminService from "../../services/admin/SqlAdminService.js";
 import { getPostgresPool } from "../../config/postgres.js";
 import { rehacerFlujoDelEntregable } from "../../flujos/rehacerDocumento.js";
-import { getProcessDefinitionIdForTaskItem } from "../../services/tasks/taskQueries.js";
+import { getEdicionDeProcesoIdForTaskItem } from "../../services/tasks/taskQueries.js";
 
 let _service = null;
 const service = () => (_service ??= new SqlAdminService());
@@ -55,7 +55,7 @@ export const supervisorResetTaskItemWorkflow = async (req, res) => {
 
     // La definición sale del propio entregable: el jefe no la conoce ni tiene por qué mandarla, y
     // aceptarla del cliente sería dejar que eligiera sobre qué proceso opera.
-    const definitionId = await getProcessDefinitionIdForTaskItem(pool, req.params.taskItemId);
+    const definitionId = await getEdicionDeProcesoIdForTaskItem(pool, req.params.taskItemId);
     if (!definitionId) {
       return res.status(404).json({ message: "El entregable no existe o no tiene proceso." });
     }

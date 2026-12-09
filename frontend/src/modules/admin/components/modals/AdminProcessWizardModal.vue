@@ -74,7 +74,7 @@
         </AdminFieldGroup>
 
         <AdminFieldGroup label="Versión" group-class="md:col-span-4">
-          <AdminInputField :model-value="form.definition_version" placeholder="1.0.0" :disabled="isDefinitionLocked" @update:model-value="updateForm('definition_version', $event)" />
+          <AdminInputField :model-value="form.version" placeholder="1.0.0" :disabled="isDefinitionLocked" @update:model-value="updateForm('version', $event)" />
         </AdminFieldGroup>
 
         <AdminFieldGroup label="Se llamará" group-class="md:col-span-8">

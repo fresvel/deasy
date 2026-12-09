@@ -158,7 +158,7 @@ export function useAdminEditorFlow({
       ...formData.value,
       process_id: row.process_id ?? formData.value.process_id ?? "",
       linea_id: row.linea_id ?? formData.value.linea_id ?? "",
-      definition_version: getNextSemanticVersion(row.definition_version),
+      version: getNextSemanticVersion(row.version),
       status: "draft"
     };
     await refreshFormFkDisplayLabels();

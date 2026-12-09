@@ -60,15 +60,15 @@ const slugify = (value, maxLength = 80) =>
 // de la configuración: su línea, su versión y su descripción.
 const newDefinitionForm = () => ({
   linea_id: "",
-  definition_version: "1.0.0",
+  version: "1.0.0",
   description: "",
-  source_process_definition_id: "",
+  source_edicion_de_proceso_id: "",
 });
 
 const definitionFormFromRow = (row = {}) => ({
   ...newDefinitionForm(),
   linea_id: row.linea_id ? String(row.linea_id) : "",
-  definition_version: row.definition_version || "1.0.0",
+  version: row.version || "1.0.0",
   description: row.description || ""
 });
 
@@ -213,12 +213,12 @@ export function useProcessWizard() {
     }
     const response = await adminSqlService.list("ediciones_de_proceso", {
       filter_linea_id: Number(lineaId),
-      filter_definition_version: String(definitionVersion),
+      filter_version: String(definitionVersion),
       limit: 25
     });
     return toRows(response.data).find((row) => (
       Number(row.linea_id) === Number(lineaId)
-      && String(row.definition_version || "") === String(definitionVersion || "")
+      && String(row.version || "") === String(definitionVersion || "")
     )) || null;
   };
 
@@ -288,7 +288,7 @@ export function useProcessWizard() {
   // esto es la previsualización de lo mismo ANTES de guardar, y por eso repite el separador.
   const definitionNamePreview = computed(() => {
     const linea = selectedLineaName.value;
-    const version = String(definitionForm.value.definition_version || "").trim();
+    const version = String(definitionForm.value.version || "").trim();
     return [linea, version].filter(Boolean).join(" · ").slice(0, 180);
   });
 
@@ -515,7 +515,7 @@ export function useProcessWizard() {
       // proceso ya no es parte de crear una configuración: tiene su plano (`crearProceso`), y lo que
       // llega aquí es una LÍNEA, que es el único dato de proceso que la configuración tiene.
       const linea = resolveLinea(form);
-      const definitionVersion = form.definition_version || "1.0.0";
+      const definitionVersion = form.version || "1.0.0";
       duplicateLookupParams = {
         lineaId: linea.id,
         definitionVersion
@@ -533,11 +533,11 @@ export function useProcessWizard() {
       // formulario, así que no hay ninguna pareja (proceso, línea) que pueda contradecirse.
       const definitionRes = await adminSqlService.create("ediciones_de_proceso", {
         linea_id: Number(linea.id),
-        definition_version: definitionVersion,
+        version: definitionVersion,
         description: form.description ? String(form.description) : null,
         status: "draft",
         // Sin fecha: la pone la base (F25.P9.T21).
-        source_process_definition_id: form.source_process_definition_id ? Number(form.source_process_definition_id) : null,
+        source_edicion_de_proceso_id: form.source_edicion_de_proceso_id ? Number(form.source_edicion_de_proceso_id) : null,
       });
       const created = definitionRes?.data || {};
       // El proceso del contexto sale de LA LÍNEA cacheada, no de un campo del formulario: es el
@@ -547,7 +547,7 @@ export function useProcessWizard() {
         id: resolveCreatedId(definitionRes),
         process_id: lineaRow?.process_id ? Number(lineaRow.process_id) : null,
         linea_id: Number(linea.id),
-        definition_version: definitionVersion,
+        version: definitionVersion,
         name: created.name || definitionNamePreview.value,
         description: form.description || "",
         status: "draft",

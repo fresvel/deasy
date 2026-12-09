@@ -87,7 +87,7 @@ test("el editor guarda el ámbito sólo en el paso por cargo, en entrega y en fi
     token,
     form: {
       display_name: NOMBRE,
-      process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
+      edicion_de_proceso_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
       fill_workflow: JSON.stringify({
         required: true,
         steps: [

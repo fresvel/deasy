@@ -37,7 +37,7 @@ async function assertTemplateLayer() {
   const [rows] = await pool.query(
     `SELECT ta.id FROM vinculos pdt
        JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
-      WHERE pdt.process_definition_id = ? LIMIT 1`,
+      WHERE pdt.edicion_de_proceso_id = ? LIMIT 1`,
     [DEFINITION_ID]
   );
   if (!rows.length) {

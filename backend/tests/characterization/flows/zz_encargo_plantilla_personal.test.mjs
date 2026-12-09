@@ -114,7 +114,7 @@ before(async () => {
   );
   assert.ok(periodo, "la fixture debe traer el periodo Permanente");
   const [tarea] = await query(
-    `INSERT INTO tasks (process_definition_id, term_id, scope_unit_id, start_date)
+    `INSERT INTO tasks (edicion_de_proceso_id, term_id, scope_unit_id, start_date)
      VALUES ($1, $2, $3, CURRENT_DATE)
      RETURNING id`,
     [estado.definicionId, periodo.id, UNIT_ID]

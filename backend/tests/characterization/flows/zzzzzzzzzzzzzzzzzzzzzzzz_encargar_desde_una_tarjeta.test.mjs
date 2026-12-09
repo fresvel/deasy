@@ -63,9 +63,9 @@ const lanzar = async (nombre) => {
     assert.ok([200, 201].includes(res.status), `lanzar «${nombre}» (${candidata.id}): ${JSON.stringify(res.body)}`);
   }
   const [tarea] = await query(
-    `SELECT t.id, t.process_definition_id
+    `SELECT t.id, t.edicion_de_proceso_id
        FROM tasks t
-       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
        INNER JOIN processes p ON p.id = lin.process_id
       WHERE p.name = $1 AND t.scope_unit_id = $2 AND t.term_id = $3
@@ -73,7 +73,7 @@ const lanzar = async (nombre) => {
     [nombre, UNIDAD, SEMESTRE]
   );
   assert.ok(tarea, `«${nombre}» no dejó tarea en la unidad ${UNIDAD}`);
-  return { definitionId: Number(tarea.process_definition_id), taskId: Number(tarea.id) };
+  return { definitionId: Number(tarea.edicion_de_proceso_id), taskId: Number(tarea.id) };
 };
 
 before(async () => {
@@ -99,7 +99,7 @@ test("tarjeta · los dos procesos periódicos de ejemplo se lanzan y dejan su ta
 
   const requerimiento = await lanzar("Requerimiento docente");
   const [vinculo] = await query(
-    "SELECT id, emision, recorrido FROM vinculos WHERE process_definition_id = $1 ORDER BY sort_order, id LIMIT 1",
+    "SELECT id, emision, recorrido FROM vinculos WHERE edicion_de_proceso_id = $1 ORDER BY sort_order, id LIMIT 1",
     [requerimiento.definitionId]
   );
   assert.deepEqual([vinculo?.emision, vinculo?.recorrido], ["multiple", "fijo"], "el requerimiento es de emisión múltiple y recorrido fijo");
@@ -178,7 +178,7 @@ test("tarjeta · quien encarga lo ve en «Enviados» de «Encargo», con el orig
   const menu = await get(`/users/${personId}/menu`, { token });
   const deEncargos = (menu.body?.bandejas || []).find((bandeja) => bandeja.encargo);
   assert.ok(
-    deEncargos?.definiciones.some((d) => Number(d.process_definition_id) === definitionId),
+    deEncargos?.definiciones.some((d) => Number(d.edicion_de_proceso_id) === definitionId),
     "🔴 la bandeja «Encargo» no carga el proceso de la tarea: el encargo no se vería en «Enviados»"
   );
 });

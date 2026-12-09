@@ -32,7 +32,7 @@ export function useAdminDraftArtifactFlow({
     draftArtifactForm.value = {
       display_name: "",
       description: "",
-      process_definition_id: "",
+      edicion_de_proceso_id: "",
       propiedad: "institucional",
       fill_workflow: { required: true, steps: [] },
       signature_workflow: { required: true, steps: [] }
@@ -111,7 +111,7 @@ export function useAdminDraftArtifactFlow({
       draftArtifactForm.value = {
         display_name: cloneFrom.display_name ? `${cloneFrom.display_name} (copia)` : "",
         description: cloneFrom.description ? String(cloneFrom.description) : "",
-        process_definition_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
+        edicion_de_proceso_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
         propiedad: "institucional",
         fill_workflow: { required: true, steps: [] },
         signature_workflow: { required: true, steps: [] }
@@ -132,7 +132,7 @@ export function useAdminDraftArtifactFlow({
         description: "",
         // Preselecciona la configuración de origen cuando la plantilla se crea desde la edición de una config
         // (el modo embebido del picker no dispara shown.bs.modal, así que se fija aquí al construir el form).
-        process_definition_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
+        edicion_de_proceso_id: preselectDefinitionId ? String(preselectDefinitionId) : "",
         // En admin solo se CREAN plantillas oficiales (de proceso). Las personal nacen en runtime del usuario.
         propiedad: "institucional",
         fill_workflow: { required: true, steps: [] },
@@ -185,8 +185,8 @@ export function useAdminDraftArtifactFlow({
       const receta = recetaQueViaja(draftArtifactForm.value);
       form.append("fill_workflow", JSON.stringify(receta.fill_workflow));
       form.append("signature_workflow", JSON.stringify(receta.signature_workflow));
-      if (draftArtifactForm.value.process_definition_id) {
-        form.append("process_definition_id", String(draftArtifactForm.value.process_definition_id));
+      if (draftArtifactForm.value.edicion_de_proceso_id) {
+        form.append("edicion_de_proceso_id", String(draftArtifactForm.value.edicion_de_proceso_id));
       }
       // Los dos ejes del vínculo a proceso (D-54). El backend los fija AL CREAR el vínculo; en edición
       // se administran desde el proceso, así que solo se envían al crear.

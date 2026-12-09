@@ -855,7 +855,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
     body: {
       process_id: procesoId,
       linea_id: lineaId,
-      definition_version: "1.0.0",
+      version: "1.0.0",
       effective_from: "2026-01-01",
     },
   });
@@ -885,7 +885,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
     body: {
       process_id: procesoId,
       linea_id: lineaId,
-      definition_version: "9.0.0",
+      version: "9.0.0",
       effective_from: "2026-01-01",
       status: "active",
     },
@@ -896,9 +896,9 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
   });
 
 
-  const periodo = await post("/admin/sql/process_definition_period_types", {
+  const periodo = await post("/admin/sql/periodos_de_edicion", {
     token,
-    body: { process_definition_id: definicionId, term_type_id: termTypeId },
+    body: { edicion_de_proceso_id: definicionId, term_type_id: termTypeId },
   });
   matchSnapshot(SUITE, "graft_period_types_create", {
     status: periodo.status,
@@ -913,9 +913,9 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
     body: {
       process_id: procesoId,
       linea_id: lineaId,
-      definition_version: "2.0.0",
+      version: "2.0.0",
       effective_from: "2026-02-01",
-      source_process_definition_id: definicionId,
+      source_edicion_de_proceso_id: definicionId,
     },
   });
   matchSnapshot(SUITE, "graft_pdv_create_clon", {
@@ -960,7 +960,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
 
   for (const [table, id] of [
     ["ediciones_de_proceso", clonId],
-    ["process_definition_period_types", periodoId],
+    ["periodos_de_edicion", periodoId],
     ["ediciones_de_proceso", definicionId],
     ["lineas", lineaId],
     ["processes", procesoId],
@@ -1075,19 +1075,19 @@ test("DELETE /admin/sql/vinculos -> desenlaza la plantilla de la configuración"
     token,
     body: {
       linea_id: source.linea_id,
-      definition_version: "9.9.9",
+      version: "9.9.9",
       // DENTRO de la vigencia de su línea: la obligación del «Proceso por defecto» la siembra el
       // arranque con la fecha de hoy, y una norma no puede regir antes que la obligación que
       // desarrolla (frente 25, P18-c). Antes esto decía `2026-03-01` y el disparador lo rechaza.
       effective_from: new Date().toISOString().slice(0, 10),
-      source_process_definition_id: source.id,
+      source_edicion_de_proceso_id: source.id,
     },
   });
   assert.equal(clone.status, 200, `el clon debe crearse: ${JSON.stringify(clone.body)}`);
   const cloneId = clone.body?.id;
 
   const links = (await get("/admin/sql/vinculos", { token })).body || [];
-  const link = links.find((row) => row.process_definition_id === cloneId);
+  const link = links.find((row) => row.edicion_de_proceso_id === cloneId);
   assert.ok(link, "el clon debe traerse la plantilla de la configuración origen");
 
   const removed = await del("/admin/sql/vinculos", { token, body: { keys: { id: link.id } } });
@@ -1167,7 +1167,7 @@ test("POST /admin/sql/vinculos de otro proceso -> lo rechaza el disparador", asy
   const definicion = await post("/admin/sql/ediciones_de_proceso", {
     token,
     // SIN `process_id`: la configuración lo perdió con `P22` (frente 25) — era copia de su línea.
-    body: { linea_id: lineaAjenaId, definition_version: "1.0.0", effective_from: "2026-04-01" },
+    body: { linea_id: lineaAjenaId, version: "1.0.0", effective_from: "2026-04-01" },
   });
   const definicionAjenaId = definicion.body?.id;
   assert.ok(definicionAjenaId, `la configuración ajena debe crearse: ${JSON.stringify(definicion.body)}`);
@@ -1181,7 +1181,7 @@ test("POST /admin/sql/vinculos de otro proceso -> lo rechaza el disparador", asy
     const cruzado = await post("/admin/sql/vinculos", {
       token,
       body: {
-        process_definition_id: definicionAjenaId,
+        edicion_de_proceso_id: definicionAjenaId,
         edicion_id: linkExistente.edicion_id,
         emision: "unica",
         recorrido: "fijo",
@@ -1201,7 +1201,7 @@ test("POST /admin/sql/vinculos de otro proceso -> lo rechaza el disparador", asy
     // Y no dejó el vínculo a medias: lo que el disparador rechaza no se escribe.
     const despues = (await get("/admin/sql/vinculos", { token })).body || [];
     assert.equal(
-      despues.filter((row) => Number(row.process_definition_id) === Number(definicionAjenaId)).length,
+      despues.filter((row) => Number(row.edicion_de_proceso_id) === Number(definicionAjenaId)).length,
       0,
       "el vínculo rechazado no debe existir",
     );

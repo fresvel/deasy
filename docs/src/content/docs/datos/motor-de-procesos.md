@@ -14,7 +14,7 @@ flowchart TD
     PROC["processes<br/>#quot;Informe de Gestion Docente#quot; (solo un nombre)"]
     PDV["ediciones_de_proceso<br/>LA CONFIGURACION (draft / active / retired)"]
     LIN["lineas<br/>LA OBLIGACION: de quien (cargo o jefatura) y donde (alcance)"]
-    PDPT["process_definition_period_types<br/>en que tipos de periodo corre"]
+    PDPT["periodos_de_edicion<br/>en que tipos de periodo corre"]
     PDT["vinculos<br/>que documentos produce (+ emision y recorrido)"]
     RUNS["process_runs<br/>EL LANZAMIENTO en un periodo concreto"]
     TSK["tasks<br/>una por (definicion x periodo x unidad)"]
@@ -54,7 +54,7 @@ Sustituyó a `process_definition_series` el **2026-10-11**. Aquella admitía un 
 
 ### `ediciones_de_proceso` — la configuración.
 
-Tiene `status` (`draft`, `active`, `retired`) y vigencia (`effective_from` / `effective_to`). **No tiene nombre propio**: desde el **2026-10-14** se deriva al leerlo con `nombre_configuracion(lineas.nombre, definition_version)` —una función del esquema, para que el formato viva en un solo sitio y no en las diecisiete consultas que lo leen—. Era una columna `name` copiada de `lineas.nombre`, y la copia fallaba por los dos lados: no distinguía dos versiones de la misma línea (las dos se llamaban igual) y se quedaba atrás al renombrar la línea, porque la única rutina que la resincronizaba se disparaba al renombrar el **proceso**. Tres sitios la reparaban y ninguno cubría ese caso. Dos mecanismos de integridad:
+Tiene `status` (`draft`, `active`, `retired`) y vigencia (`effective_from` / `effective_to`). **No tiene nombre propio**: desde el **2026-10-14** se deriva al leerlo con `nombre_configuracion(lineas.nombre, version)` —una función del esquema, para que el formato viva en un solo sitio y no en las diecisiete consultas que lo leen—. Era una columna `name` copiada de `lineas.nombre`, y la copia fallaba por los dos lados: no distinguía dos versiones de la misma línea (las dos se llamaban igual) y se quedaba atrás al renombrar la línea, porque la única rutina que la resincronizaba se disparaba al renombrar el **proceso**. Tres sitios la reparaban y ninguno cubría ese caso. Dos mecanismos de integridad:
 
 - Una **columna generada** `active_series_flag` mas un índice UNIQUE sobre `(linea_id, active_series_flag)` garantiza **a nivel de base de datos** que solo hay una versión activa por línea. Hasta el 2026-10-11 ese índice iba sobre `(process_id, <la etiqueta de la variación>, active_series_flag)`, o sea sobre una copia del código de la serie; hoy va sobre la línea, que es el dato.
 
@@ -74,7 +74,7 @@ Hoy `recipient_policy` es una columna de **`lineas`**, al lado del cargo con el 
 
 ### `vinculos` — el paquete de entregables.
 
-Vincula configuración con plantilla: `process_definition_id` + `edicion_id`, mas `sort_order` y, sobre todo, `emision` y `recorrido`. Desde el 2026-10-04 es además la **única** fuente de «qué edición de plantilla se usa»: `task_items` guardaba una copia de `edicion_id` y se retiró.
+Vincula configuración con plantilla: `edicion_de_proceso_id` + `edicion_id`, mas `sort_order` y, sobre todo, `emision` y `recorrido`. Desde el 2026-10-04 es además la **única** fuente de «qué edición de plantilla se usa»: `task_items` guardaba una copia de `edicion_id` y se retiró.
 
 ### `process_runs` — la corrida.
 
@@ -107,4 +107,4 @@ vez y no se sabia quien habia producido el documento — solo quien habia adjunt
 
 ### `tasks`.
 
-Con un UNIQUE sobre `(process_definition_id, term_id, normalized_scope_unit_id)` — donde la última es una columna generada `COALESCE(scope_unit_id, 0)` — que garantiza **idempotencia del lanzamiento**: lanzar dos veces no duplica tareas. El índice es **parcial** (`WHERE process_run_id IS NOT NULL`): sólo cuenta las tareas que tienen corrida, que son las lanzadas. El encargo libre no nace de una corrida y pertenece al periodo Permanente (D-52), así que en una misma unidad caben tantos como se encarguen.
+Con un UNIQUE sobre `(edicion_de_proceso_id, term_id, normalized_scope_unit_id)` — donde la última es una columna generada `COALESCE(scope_unit_id, 0)` — que garantiza **idempotencia del lanzamiento**: lanzar dos veces no duplica tareas. El índice es **parcial** (`WHERE process_run_id IS NOT NULL`): sólo cuenta las tareas que tienen corrida, que son las lanzadas. El encargo libre no nace de una corrida y pertenece al periodo Permanente (D-52), así que en una misma unidad caben tantos como se encarguen.

@@ -676,8 +676,8 @@ erDiagram
     int scope_process_id FK
     int scope_unit_id FK
     varchar stable_key UK
-    int scope_current_definition_id FK
-    int scope_origin_definition_id FK
+    int edicion_actual_id FK
+    int edicion_origen_id FK
     int created_by FK
     bigint last_message_id
     timestamp last_message_at
@@ -734,9 +734,9 @@ erDiagram
   }
   chat_messages ||--o{ chat_message_attachments : "message_id"
   persons ||--o{ chat_conversations : "created_by"
+  ediciones_de_proceso |o--o{ chat_conversations : "edicion_actual_id"
+  ediciones_de_proceso |o--o{ chat_conversations : "edicion_origen_id"
   processes |o--o{ chat_conversations : "process_id"
-  ediciones_de_proceso |o--o{ chat_conversations : "scope_current_definition_id"
-  ediciones_de_proceso |o--o{ chat_conversations : "scope_origin_definition_id"
   processes |o--o{ chat_conversations : "scope_process_id"
   units |o--o{ chat_conversations : "scope_unit_id"
   chat_conversations ||--o{ chat_messages : "conversation_id"

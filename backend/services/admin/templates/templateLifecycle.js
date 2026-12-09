@@ -159,7 +159,7 @@ export default class TemplateLifecycleService {
          FROM vinculos pdt
          INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
          LEFT JOIN formatos d ON d.id = ta.formato_id
-        WHERE pdt.process_definition_id = ?
+        WHERE pdt.edicion_de_proceso_id = ?
         ORDER BY pdt.id`,
       [normalizedDefinitionId]
     );
@@ -183,20 +183,20 @@ export default class TemplateLifecycleService {
   }
 
   // Valida que la configuracion corra en el tipo de periodo del term indicado: debe existir un
-  // vinculo activo en process_definition_period_types. Reemplaza la antigua validacion por
+  // vinculo activo en periodos_de_edicion. Reemplaza la antigua validacion por
   // trigger_mode (automatic/manual_only/manual_custom_term, ya deprecada).
 
   // Borrador de TRABAJO de una configuración (modelo config-céntrico): una config tiene a lo más UN borrador en
   // curso por (proceso, variación). Si la config dada es borrador, ese es el de trabajo. Si es activa, reutiliza
   // un borrador existente de la serie o, si no hay, clona la activa a un nuevo borrador (bump minor) con sus
-  // reglas/periodos/plantillas. Devuelve { id, definition_version, created }.
+  // reglas/periodos/plantillas. Devuelve { id, version, created }.
   async getOrCreateConfigWorkingDraft(definitionId, connection = this.pool) {
     const defId = Number(definitionId);
     const [defRows] = await connection.query(
       // el proceso sale de la LINEA (frente 25, P22); el nombre del campo se conserva
       // SIN `pdv.name` (frente 25, P23): se leia SOLO para copiarla al INSERT de abajo, y la
       // columna ya no existe — el nombre lo deriva la linea, que la nueva version comparte.
-      `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.definition_version,
+      `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.version,
               pdv.description, pdv.status
          FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
@@ -206,20 +206,20 @@ export default class TemplateLifecycleService {
     const definition = defRows?.[0];
     if (!definition) throw new Error("La configuración no existe.");
     if (String(definition.status) === "draft") {
-      return { id: defId, definition_version: definition.definition_version, created: false };
+      return { id: defId, version: definition.version, created: false };
     }
     if (String(definition.status) !== "active") {
       throw new Error("Solo se puede preparar un borrador desde una configuración activa o borrador.");
     }
     // ¿Existe ya un borrador de la misma LINEA?
     const [existingDraft] = await connection.query(
-      `SELECT id, definition_version FROM ediciones_de_proceso
+      `SELECT id, version FROM ediciones_de_proceso
         WHERE linea_id = ? AND status = 'draft'
         ORDER BY id DESC LIMIT 1`,
       [definition.linea_id]
     );
     if (existingDraft?.[0]?.id) {
-      return { id: Number(existingDraft[0].id), definition_version: existingDraft[0].definition_version, created: false };
+      return { id: Number(existingDraft[0].id), version: existingDraft[0].version, created: false };
     }
     // Clonar la activa → nuevo borrador (bump minor) con sus hijos.
     const nextVersion = await this._getNextProcessDefinitionVersion(
@@ -228,7 +228,7 @@ export default class TemplateLifecycleService {
     const [insertResult] = await connection.query(
       // SIN `process_id` (frente 25, P22): lo dice la linea, y `linea_id` ya viaja aqui.
       `INSERT INTO ediciones_de_proceso
-         (linea_id, definition_version, description, status, effective_from)
+         (linea_id, version, description, status, effective_from)
        VALUES (?, ?, ?, 'draft', CURDATE())`,
       // La nota dice que cambio en ESTA version: nace vacia, no copiada de la anterior.
       [definition.linea_id, nextVersion, null]
@@ -240,7 +240,7 @@ export default class TemplateLifecycleService {
       targetProcessId: definition.process_id,
       connection
     });
-    return { id: newId, definition_version: nextVersion, created: true };
+    return { id: newId, version: nextVersion, created: true };
   }
 
   // `assertDeliverableBelongsToConfigLine` VIVIO AQUI hasta el 2026-10-04 (frente 23, F1.3). Era "la
@@ -274,7 +274,7 @@ export default class TemplateLifecycleService {
          FROM ediciones_de_formato ta
          JOIN formatos d ON d.id = ta.formato_id
         WHERE ta.id = pdt.edicion_id
-          AND pdt.process_definition_id = ?
+          AND pdt.edicion_de_proceso_id = ?
           AND d.code = ?`,
       [Number(targetArtifactId), Number(definitionId), String(templateCode)]
     );
@@ -333,10 +333,10 @@ export default class TemplateLifecycleService {
       return {
         mode: "active",
         config_definition_id: draft.id,
-        config_definition_version: draft.definition_version,
+        config_version: draft.version,
         draft_created: draft.created,
         target_artifact_id: targetId,
-        __notice: `Se preparó en el borrador v${draft.definition_version} de la configuración: usará v${target.version}. Actívalo para aplicarlo.`
+        __notice: `Se preparó en el borrador v${draft.version} de la configuración: usará v${target.version}. Actívalo para aplicarlo.`
       };
     } catch (error) {
       await connection.rollback().catch(() => {});
@@ -354,7 +354,7 @@ export default class TemplateLifecycleService {
     const defId = Number(definitionId);
     const [defRows] = await this.pool.query(
       // el proceso sale de la LINEA (frente 25, P22); el nombre del campo se conserva
-      `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.status, pdv.definition_version
+      `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.status, pdv.version
          FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
@@ -363,7 +363,7 @@ export default class TemplateLifecycleService {
     const draft = defRows?.[0];
     if (!draft) throw new Error("La configuración no existe.");
     const [activeRows] = await this.pool.query(
-      `SELECT id, definition_version FROM ediciones_de_proceso
+      `SELECT id, version FROM ediciones_de_proceso
         WHERE linea_id = ? AND status = 'active' AND id <> ?
         ORDER BY id DESC LIMIT 1`,
       [draft.linea_id, defId]
@@ -378,7 +378,7 @@ export default class TemplateLifecycleService {
            FROM vinculos pdt
            INNER JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
            INNER JOIN formatos d ON d.id = ta.formato_id
-          WHERE pdt.process_definition_id = ?`,
+          WHERE pdt.edicion_de_proceso_id = ?`,
         [id]
       );
       const map = new Map();
@@ -394,10 +394,10 @@ export default class TemplateLifecycleService {
     templates.sort((a, b) => String(a.template_code).localeCompare(String(b.template_code)));
 
     const countRows = async (table, id) => {
-      const [r] = await this.pool.query(`SELECT COUNT(*) AS n FROM ${table} WHERE process_definition_id = ?`, [id]);
+      const [r] = await this.pool.query(`SELECT COUNT(*) AS n FROM ${table} WHERE edicion_de_proceso_id = ?`, [id]);
       return Number(r?.[0]?.n || 0);
     };
-    const periodTypes = { from: active ? await countRows("process_definition_period_types", active.id) : 0, to: await countRows("process_definition_period_types", defId) };
+    const periodTypes = { from: active ? await countRows("periodos_de_edicion", active.id) : 0, to: await countRows("periodos_de_edicion", defId) };
 
     // D-28: activar publica las ediciones en borrador de esta version, y eso arrastra a las OTRAS
     // lineas que tienen vigente otra edicion de esos formatos. Se dice antes de activar.
@@ -405,7 +405,7 @@ export default class TemplateLifecycleService {
       `SELECT ed.id
          FROM vinculos v
          INNER JOIN ediciones_de_formato ed ON ed.id = v.edicion_id
-        WHERE v.process_definition_id = ? AND ed.lifecycle_state = 'draft'`,
+        WHERE v.edicion_de_proceso_id = ? AND ed.lifecycle_state = 'draft'`,
       [defId]
     );
     const arrastre = await this._alcanceDePublicar({
@@ -415,8 +415,8 @@ export default class TemplateLifecycleService {
 
     return {
       has_active: Boolean(active),
-      from_version: active?.definition_version || null,
-      to_version: draft.definition_version,
+      from_version: active?.version || null,
+      to_version: draft.version,
       config_status: draft.status,
       arrastre,
       templates,
@@ -550,7 +550,7 @@ export default class TemplateLifecycleService {
 
     // Re-apuntar el enlace de la config destino (del original al fork).
     await this.pool.query(
-      "UPDATE vinculos SET edicion_id = ? WHERE process_definition_id = ? AND edicion_id = ?",
+      "UPDATE vinculos SET edicion_id = ? WHERE edicion_de_proceso_id = ? AND edicion_id = ?",
       [newArtifactId, defId, srcId]
     );
 
@@ -576,7 +576,7 @@ export default class TemplateLifecycleService {
       // el proceso sale de la LINEA (frente 25, P22); el nombre del campo se conserva
       // SIN `pdv.name` (frente 25, P23): se leia SOLO para copiarla al INSERT de abajo, y la
       // columna ya no existe — el nombre lo deriva la linea, que la nueva version comparte.
-      `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.definition_version,
+      `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.version,
               pdv.description, pdv.status
          FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
@@ -592,7 +592,7 @@ export default class TemplateLifecycleService {
     }
 
     const [linkRows] = await this.pool.query(
-      "SELECT id FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
+      "SELECT id FROM vinculos WHERE edicion_de_proceso_id = ? AND edicion_id = ? LIMIT 1",
       [defId, tplId]
     );
     if (!linkRows.length) {
@@ -624,7 +624,7 @@ export default class TemplateLifecycleService {
       const [insertResult] = await connection.query(
         // SIN `process_id` (frente 25, P22): lo dice la linea.
         `INSERT INTO ediciones_de_proceso
-           (linea_id, definition_version, description, status, effective_from)
+           (linea_id, version, description, status, effective_from)
          VALUES (?, ?, ?, 'draft', CURDATE())`,
         [
           definition.linea_id,
@@ -645,7 +645,7 @@ export default class TemplateLifecycleService {
         template_draft_id: newTemplateId,
         template_version: tplVersion.version,
         config_draft_id: newConfigId,
-        config_definition_version: nextConfigVersion,
+        config_version: nextConfigVersion,
         source_definition_id: defId,
         source_template_artifact_id: tplId,
         __notice: `Borradores creados: plantilla v${tplVersion.version} y configuración v${nextConfigVersion}. Edita el contenido y publica para activar.`
@@ -682,7 +682,7 @@ export default class TemplateLifecycleService {
 
     const [defRows] = await this.pool.query(
       // el proceso sale de la LINEA (frente 25, P22)
-      `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.definition_version, pdv.status
+      `SELECT pdv.id, lin.process_id, pdv.linea_id, pdv.version, pdv.status
          FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
@@ -697,7 +697,7 @@ export default class TemplateLifecycleService {
     }
 
     const [linkRows] = await this.pool.query(
-      "SELECT id FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
+      "SELECT id FROM vinculos WHERE edicion_de_proceso_id = ? AND edicion_id = ? LIMIT 1",
       [cfgId, tplId]
     );
     if (!linkRows.length) {
@@ -762,7 +762,7 @@ export default class TemplateLifecycleService {
         config_status: "active",
         retired_previous_config: retiredCount,
         lineas_arrastradas: arrastradas,
-        __notice: `Plantilla v${template.version} publicada y configuración v${definition.definition_version} activada.${avisoDeArrastre(arrastradas)}`
+        __notice: `Plantilla v${template.version} publicada y configuración v${definition.version} activada.${avisoDeArrastre(arrastradas)}`
       };
     } catch (error) {
       await connection.rollback().catch(() => {});
@@ -775,7 +775,7 @@ export default class TemplateLifecycleService {
   // Borrador de TRABAJO de una configuración (modelo config-céntrico): una config tiene a lo más UN borrador en
   // curso por (proceso, variación). Si la config dada es borrador, ese es el de trabajo. Si es activa, reutiliza
   // un borrador existente de la serie o, si no hay, clona la activa a un nuevo borrador (bump minor) con sus
-  // reglas/periodos/plantillas. Devuelve { id, definition_version, created }.
+  // reglas/periodos/plantillas. Devuelve { id, version, created }.
 
   async createTemplateArtifactDraft(data = {}, files = {}, actor = {}) {
     return this.saveTemplateArtifactDraft(null, data, files, actor);
@@ -797,17 +797,17 @@ export default class TemplateLifecycleService {
     fillWorkflow = null,
     signatureWorkflow = null,
     propiedad = "institucional",
-    processDefinitionId = null,
+    edicionDeProcesoId = null,
     existingArtifactId = null
   } = {}) {
     // Proceso vinculado: en creación llega en el form; en edición se busca el vínculo existente.
-    let linkedDefinitionId = normalizeNumericId(processDefinitionId);
+    let linkedDefinitionId = normalizeNumericId(edicionDeProcesoId);
     if (!linkedDefinitionId && existingArtifactId) {
       const [linkRows] = await this.pool.query(
-        "SELECT process_definition_id FROM vinculos WHERE edicion_id = ? LIMIT 1",
+        "SELECT edicion_de_proceso_id FROM vinculos WHERE edicion_id = ? LIMIT 1",
         [Number(existingArtifactId)]
       );
-      linkedDefinitionId = normalizeNumericId(linkRows?.[0]?.process_definition_id);
+      linkedDefinitionId = normalizeNumericId(linkRows?.[0]?.edicion_de_proceso_id);
     }
     const [cargoCodeMap, referenceIds, processScope] = await Promise.all([
       this._getCargoCodeMap(),
@@ -893,12 +893,12 @@ export default class TemplateLifecycleService {
   // edicion el vinculo previo se conserva. Aqui solo se materializa si llega un destino.
   async _linkDraftToProcessDefinition({
     connection = this.pool,
-    processDefinitionId = null,
+    edicionDeProcesoId = null,
     templateArtifactId = null,
     emision = "unica",
     recorrido = "fijo"
   } = {}) {
-    const definitionId = processDefinitionId ? Number(processDefinitionId) : null;
+    const definitionId = edicionDeProcesoId ? Number(edicionDeProcesoId) : null;
     if (!definitionId || !templateArtifactId) {
       return null;
     }
@@ -944,14 +944,14 @@ export default class TemplateLifecycleService {
   async _escribirVinculo({ connection, definitionId, templateArtifactId, emision, recorrido }) {
     const [existingLink] = await connection.query(
       `SELECT id FROM vinculos
-       WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1`,
+       WHERE edicion_de_proceso_id = ? AND edicion_id = ? LIMIT 1`,
       [definitionId, templateArtifactId]
     );
 
     if (!existingLink?.length) {
       const [linkInsert] = await connection.query(
         `INSERT INTO vinculos
-          (process_definition_id, edicion_id, sort_order, emision, recorrido)
+          (edicion_de_proceso_id, edicion_id, sort_order, emision, recorrido)
          VALUES (?, ?, 1, ?, ?)`,
         [definitionId, templateArtifactId, emision, recorrido]
       );
@@ -962,7 +962,7 @@ export default class TemplateLifecycleService {
       // El link ya existía (p. ej. reintento): respeta lo solicitado si no es el valor por defecto.
       await connection.query(
         `UPDATE vinculos SET emision = ?, recorrido = ?
-         WHERE process_definition_id = ? AND edicion_id = ?`,
+         WHERE edicion_de_proceso_id = ? AND edicion_id = ?`,
         [emision, recorrido, definitionId, templateArtifactId]
       );
     }
@@ -1015,13 +1015,13 @@ export default class TemplateLifecycleService {
   //
   // AQUÍ SE LEÍA LA LÍNEA DE LA CONFIGURACIÓN DESTINO —`process_id` y `variation_key`— para copiarla
   // al entregable como su dueño. Se retiró el 2026-10-04 (frente 23, F1.2) con las dos columnas:
-  // `processDefinitionId` sigue en la firma porque lo usan los llamadores para otras cosas, pero
+  // `edicionDeProcesoId` sigue en la firma porque lo usan los llamadores para otras cosas, pero
   // esta función ya no necesita consultar nada sobre él.
   //
   // No compensa nada: corre dentro de la transacción de `saveTemplateArtifactDraft`, así que un
   // fallo posterior lo deshace el `ROLLBACK`. Y el `deliverable` REUSADO (ya existía con el mismo
   // `code`, de una edición anterior) no se toca, porque tampoco se inserta.
-  async _persistDraftCreation({ connection = this.pool, processDefinitionId, almacenamiento, identidad }) {
+  async _persistDraftCreation({ connection = this.pool, edicionDeProcesoId, almacenamiento, identidad }) {
     const [delivExisting] = await connection.query(
       "SELECT id FROM formatos WHERE code = ? LIMIT 1",
       [identidad.templateCode]
@@ -1085,7 +1085,7 @@ export default class TemplateLifecycleService {
     existingArtifact,
     almacenamiento,
     identidad,
-    processDefinitionId,
+    edicionDeProcesoId,
     emision,
     recorrido,
     workflowsDocument
@@ -1096,14 +1096,14 @@ export default class TemplateLifecycleService {
 
       const artifactId = isEdit
         ? await this._persistDraftEdit({ connection, existingArtifact, almacenamiento, identidad })
-        : await this._persistDraftCreation({ connection, processDefinitionId, almacenamiento, identidad });
+        : await this._persistDraftCreation({ connection, edicionDeProcesoId, almacenamiento, identidad });
 
       // Vínculo a proceso destino. Obligatorio para quien no es diseñador (sin `plantillas.crear`): su
       // plantilla debe colgar de un proceso ya definido o de 'default'. Opcional para diseñadores.
       // El requisito al crear ya se validó en el fail-fast; en edición el vínculo previo se conserva.
       await this._linkDraftToProcessDefinition({
         connection,
-        processDefinitionId,
+        edicionDeProcesoId,
         templateArtifactId: artifactId,
         emision,
         recorrido
@@ -1222,7 +1222,7 @@ export default class TemplateLifecycleService {
 
     // Fail-fast (antes de subir nada al almacén): TODA plantilla debe pertenecer a un proceso. Aplica a todos
     // los roles (admin/gestor de procesos incluidos), no solo al ejecutor.
-    if (!isEdit && !(data.process_definition_id ? Number(data.process_definition_id) : null)) {
+    if (!isEdit && !(data.edicion_de_proceso_id ? Number(data.edicion_de_proceso_id) : null)) {
       throw new Error("Debes seleccionar el proceso (o 'default') al que pertenece esta plantilla.");
     }
 
@@ -1298,7 +1298,7 @@ export default class TemplateLifecycleService {
           fillWorkflow,
           signatureWorkflow,
           propiedad,
-          processDefinitionId: data.process_definition_id,
+          edicionDeProcesoId: data.edicion_de_proceso_id,
           existingArtifactId
         })
       : [];
@@ -1421,7 +1421,7 @@ export default class TemplateLifecycleService {
         existingArtifact,
         almacenamiento,
         identidad,
-        processDefinitionId: data.process_definition_id,
+        edicionDeProcesoId: data.edicion_de_proceso_id,
         emision: requestedEmision,
         recorrido: requestedRecorrido,
         workflowsDocument

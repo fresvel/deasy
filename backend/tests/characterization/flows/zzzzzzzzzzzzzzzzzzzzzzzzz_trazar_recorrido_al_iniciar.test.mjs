@@ -50,11 +50,11 @@ const ESCENARIO = `
   INSERT INTO lineas (id, process_id, nombre, cargo_id, unit_scope_type, unit_id, effective_from)
     VALUES (9701, 9701, 'Trazar al iniciar', (SELECT id FROM cargos WHERE code = '${FIXTURE.unitPositionCargoCode}'),
             'unit_exact', ${FIXTURE.unitId}, DATE '2020-01-01');
-  INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from)
+  INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from)
     VALUES (${VERSION}, 9701, '1.0.0', 'draft', DATE '2020-01-01');
-  INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
     VALUES (${VERSION}, (SELECT id FROM term_types WHERE code = 'SEM'));
-  INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido)
+  INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido)
     VALUES (9741, ${VERSION}, 9731, 'unica', 'libre');
   UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ${VERSION};
 `;
@@ -64,7 +64,7 @@ const ESCENARIO = `
 // que ya empezó a regir no se borra (`rechazar_borrado_de_vida_empezada`), y por eso se insertan con
 // ON CONFLICT.
 const limpiar = async () => {
-  const tareas = (await query("SELECT id FROM tasks WHERE process_definition_id = $1", [VERSION])).map((f) => Number(f.id));
+  const tareas = (await query("SELECT id FROM tasks WHERE edicion_de_proceso_id = $1", [VERSION])).map((f) => Number(f.id));
   const items = tareas.length
     ? (await query("SELECT id FROM task_items WHERE task_id = ANY($1::int[])", [tareas])).map((f) => Number(f.id))
     : [];
@@ -87,7 +87,7 @@ const limpiar = async () => {
   }
   if (tareas.length) await query("DELETE FROM tasks WHERE id = ANY($1::int[])", [tareas]);
   await query(`
-    DELETE FROM process_runs WHERE process_definition_id = ${VERSION};
+    DELETE FROM process_runs WHERE edicion_de_proceso_id = ${VERSION};
     DELETE FROM ediciones_de_proceso WHERE linea_id = 9701;
     DELETE FROM lineas WHERE id = 9701;
     DELETE FROM ediciones_de_formato WHERE formato_id = 9721;
@@ -135,7 +135,7 @@ test("trazar al iniciar · el lanzamiento crea el entregable sin recorrido, en B
        INNER JOIN tasks t ON t.id = ti.task_id
        INNER JOIN document_versions dv ON dv.task_item_id = ti.id
        INNER JOIN emails em ON em.person_id = ti.assigned_person_id AND em.principal = 1
-      WHERE t.process_definition_id = $1
+      WHERE t.edicion_de_proceso_id = $1
       ORDER BY ti.id
       LIMIT 1`,
     [VERSION]

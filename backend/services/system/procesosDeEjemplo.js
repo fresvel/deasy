@@ -66,12 +66,12 @@ const ensureLinea = async (connection, { processId, nombre, cargoId, scope, unit
 const ensureVersion = async (connection, { lineaId, descripcion }) => {
   const existente = await fetchOne(
     connection,
-    "SELECT id, status FROM ediciones_de_proceso WHERE linea_id = ? AND definition_version = '1.0.0' LIMIT 1",
+    "SELECT id, status FROM ediciones_de_proceso WHERE linea_id = ? AND version = '1.0.0' LIMIT 1",
     [lineaId]
   );
   if (existente) return { id: Number(existente.id), status: existente.status };
   const [r] = await connection.query(
-    `INSERT INTO ediciones_de_proceso (linea_id, definition_version, description, status)
+    `INSERT INTO ediciones_de_proceso (linea_id, version, description, status)
      VALUES (?, '1.0.0', ?, 'draft')`,
     [lineaId, descripcion]
   );
@@ -104,12 +104,12 @@ const ensurePlantilla = async (connection, { code, nombre, descripcion }) => {
 const ensureVinculo = async (connection, { definitionId, edicionId, emision, recorrido }) => {
   const existente = await fetchOne(
     connection,
-    "SELECT id FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
+    "SELECT id FROM vinculos WHERE edicion_de_proceso_id = ? AND edicion_id = ? LIMIT 1",
     [definitionId, edicionId]
   );
   if (existente) return;
   await connection.query(
-    `INSERT INTO vinculos (process_definition_id, edicion_id, sort_order, emision, recorrido)
+    `INSERT INTO vinculos (edicion_de_proceso_id, edicion_id, sort_order, emision, recorrido)
      VALUES (?, ?, 1, ?, ?)`,
     [definitionId, edicionId, emision, recorrido]
   );
@@ -118,12 +118,12 @@ const ensureVinculo = async (connection, { definitionId, edicionId, emision, rec
 const ensureTipoDePeriodo = async (connection, { definitionId, termTypeId }) => {
   const existente = await fetchOne(
     connection,
-    "SELECT id FROM process_definition_period_types WHERE process_definition_id = ? AND term_type_id = ? LIMIT 1",
+    "SELECT id FROM periodos_de_edicion WHERE edicion_de_proceso_id = ? AND term_type_id = ? LIMIT 1",
     [definitionId, termTypeId]
   );
   if (existente) return;
   await connection.query(
-    "INSERT INTO process_definition_period_types (process_definition_id, term_type_id, is_active) VALUES (?, ?, 1)",
+    "INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id, is_active) VALUES (?, ?, 1)",
     [definitionId, termTypeId]
   );
 };

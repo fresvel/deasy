@@ -36,7 +36,7 @@ test("una vuelta sin nada vencido no dice nada; con algo, una línea por versió
   assert.deepEqual(callado.lineas.log, []);
 
   const registro = registroMudo();
-  const filas = [{ id: 7, linea_id: 3, definition_version: "1.2.0", effective_to: "2026-12-20" }];
+  const filas = [{ id: 7, linea_id: 3, version: "1.2.0", effective_to: "2026-12-20" }];
   const retiradas = await new VencimientosDeVersiones({ pool: poolQueDevuelve(filas), registro }).unaVuelta();
   assert.deepEqual(retiradas, filas);
   assert.match(registro.lineas.log[0], /línea 3: la versión 1\.2\.0 regía hasta el 2026-12-20 y queda retirada/);

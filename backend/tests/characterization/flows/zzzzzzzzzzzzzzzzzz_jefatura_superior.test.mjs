@@ -114,7 +114,7 @@ const guardar = async (nombre, fill, signature = null) => {
   const token = await tokenFor("admin");
   const form = {
     display_name: nombre,
-    process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
+    edicion_de_proceso_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
     fill_workflow: JSON.stringify(fill),
     pdf_file: REFERENCE_PDF,
   };
@@ -335,13 +335,13 @@ const armarConfiguracion = async () => {
     UPDATE ediciones_de_formato SET lifecycle_state = 'published' WHERE id = ${estado.edicionId};
     INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
       VALUES (${LINEA}, ${FIXTURE.periodicProcessId}, 'Jefatura superior · prueba', 'colegiado', DATE '2020-01-01');
-    INSERT INTO ediciones_de_proceso (id, linea_id, definition_version, status, effective_from)
+    INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from)
       VALUES (${VERSION}, ${LINEA}, '1.0.0', 'draft', DATE '2020-01-01');
-    INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
+    INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
       VALUES (${VERSION}, (SELECT id FROM term_types WHERE code = 'SEM'));
-    INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES (${VINCULO}, ${VERSION}, ${estado.edicionId}, 'unica', 'fijo');
+    INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES (${VINCULO}, ${VERSION}, ${estado.edicionId}, 'unica', 'fijo');
     UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ${VERSION};
-    INSERT INTO tasks (id, process_definition_id, term_id, scope_unit_id, start_date)
+    INSERT INTO tasks (id, edicion_de_proceso_id, term_id, scope_unit_id, start_date)
       VALUES (${TAREA}, ${VERSION}, ${FIXTURE.semesterTermId}, ${FIXTURE.unitId}, DATE '2026-01-01');
   `);
 };

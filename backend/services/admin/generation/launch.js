@@ -27,7 +27,7 @@ import { ensureDocumentsForTask } from "./documents.js";
 
 export const ensureProcessRun = async ({
   connection,
-  processDefinitionId,
+  edicionDeProcesoId,
   termId = null,
   runMode = "manual",
   createdByUserId = null,
@@ -35,7 +35,7 @@ export const ensureProcessRun = async ({
   reason = null,
   status = "active"
 }) => {
-  const normalizedProcessDefinitionId = Number(processDefinitionId);
+  const normalizedEdicionDeProcesoId = Number(edicionDeProcesoId);
   const normalizedTermId = termId === null || termId === undefined || termId === "" ? null : Number(termId);
   const normalizedCreatedBy = createdByUserId === null || createdByUserId === undefined || createdByUserId === ""
     ? null
@@ -51,12 +51,12 @@ export const ensureProcessRun = async ({
   const [existingRows] = await connection.query(
     `SELECT id
      FROM process_runs
-     WHERE process_definition_id = ?
+     WHERE edicion_de_proceso_id = ?
        AND term_id <=> ?
        AND status = 'active'
      ORDER BY id DESC
      LIMIT 1`,
-    [normalizedProcessDefinitionId, normalizedTermId]
+    [normalizedEdicionDeProcesoId, normalizedTermId]
   );
   if (existingRows?.length) {
     return Number(existingRows[0].id);
@@ -64,7 +64,7 @@ export const ensureProcessRun = async ({
 
   const [insertResult] = await connection.query(
     `INSERT INTO process_runs (
-       process_definition_id,
+       edicion_de_proceso_id,
        term_id,
        run_mode,
        source_run_id,
@@ -73,7 +73,7 @@ export const ensureProcessRun = async ({
        status
      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
-      normalizedProcessDefinitionId,
+      normalizedEdicionDeProcesoId,
       normalizedTermId,
       runMode,
       normalizedSourceRunId,
@@ -88,7 +88,7 @@ export const ensureProcessRun = async ({
 export const hydrateTaskFromDefinition = async ({
   connection,
   taskId,
-  processDefinitionId,
+  edicionDeProcesoId,
   termId,
   executableTemplatesMap = null,
   targetRulesMap = null
@@ -105,11 +105,11 @@ export const hydrateTaskFromDefinition = async ({
   // volvia a LEER en la linea siguiente, y alimentaba con eso la creacion de los entregables: una
   // ida y vuelta a la base para recuperar lo que ya estaba en memoria. Lo que quedaba escrito no lo
   // refrescaba ningun relevo, asi que envejecia desde el primer cambio de ocupante.
-  const reparto = await resolveTaskTargetsForDefinition(connection, taskId, processDefinitionId, rulesMap);
+  const reparto = await resolveTaskTargetsForDefinition(connection, taskId, edicionDeProcesoId, rulesMap);
   const taskItems = await ensureTaskItemsForTaskTargets(
     connection,
     taskId,
-    processDefinitionId,
+    edicionDeProcesoId,
     templatesMap,
     reparto.targets
   );
@@ -179,7 +179,7 @@ export const launchDefinitionInTerm = async (connection, {
     await connection.query("UPDATE process_runs SET status = 'completed' WHERE id = ?", [activeRun.id]);
     const [ins] = await connection.query(
       `INSERT INTO process_runs
-        (process_definition_id, term_id, run_mode, source_run_id, created_by_user_id, reason, status)
+        (edicion_de_proceso_id, term_id, run_mode, source_run_id, created_by_user_id, reason, status)
        VALUES (?, ?, ?, ?, ?, ?, 'active')`,
       [definition.id, term.id, runMode, activeRun.id, createdByUserId, reason]
     );
@@ -187,13 +187,13 @@ export const launchDefinitionInTerm = async (connection, {
     relaunched = true;
     // Opción X: conserva las tasks existentes y las repunta a la nueva corrida.
     await connection.query(
-      "UPDATE tasks SET process_run_id = ? WHERE process_definition_id = ? AND term_id = ? AND process_run_id IS NOT NULL",
+      "UPDATE tasks SET process_run_id = ? WHERE edicion_de_proceso_id = ? AND term_id = ? AND process_run_id IS NOT NULL",
       [processRunId, definition.id, term.id]
     );
   } else {
     processRunId = await ensureProcessRun({
       connection,
-      processDefinitionId: definition.id,
+      edicionDeProcesoId: definition.id,
       termId: term.id,
       runMode,
       createdByUserId,
@@ -211,7 +211,7 @@ export const launchDefinitionInTerm = async (connection, {
     if (!task) {
       const [result] = await connection.query(
         `INSERT INTO tasks
-         (process_definition_id, process_run_id, term_id, scope_unit_id,
+         (edicion_de_proceso_id, process_run_id, term_id, scope_unit_id,
           start_date, end_date, status)
          VALUES (?, ?, ?, ?, ?, ?, 'pendiente')`,
         [definition.id, processRunId, term.id, unitId, term.start_date, term.end_date]
@@ -333,8 +333,8 @@ export const launchProcessDefinitionInTerm = async (definitionId, termId, {
 
     // La configuración debe correr en el tipo de periodo del term elegido.
     const [periodTypeRows] = await connection.query(
-      `SELECT id FROM process_definition_period_types
-       WHERE process_definition_id = ? AND term_type_id = ? AND is_active = 1
+      `SELECT id FROM periodos_de_edicion
+       WHERE edicion_de_proceso_id = ? AND term_type_id = ? AND is_active = 1
        LIMIT 1`,
       [definitionId, term.term_type_id]
     );
@@ -376,30 +376,30 @@ export const getTermLaunchStatus = async (termId) => {
       // "proceso_rige": una version activa de un proceso que no esta en vigor se puede lanzar, y
       // quien recibe no ve sus tarjetas hasta que el proceso rige. Quien lanza lo ve antes
       // (F25.P9.T9).
-      `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.definition_version) AS name,
+      `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.version) AS name,
               proceso_rige(lin.process_id) AS proceso_rige
        FROM ediciones_de_proceso pdv
        INNER JOIN lineas lin ON lin.id = pdv.linea_id
-       INNER JOIN process_definition_period_types pdp
-         ON pdp.process_definition_id = pdv.id
+       INNER JOIN periodos_de_edicion pdp
+         ON pdp.edicion_de_proceso_id = pdv.id
         AND pdp.is_active = 1
         AND pdp.term_type_id = ?
        WHERE pdv.status = 'active'
-       GROUP BY pdv.id, lin.nombre, pdv.definition_version, lin.process_id
-       ORDER BY lin.nombre ASC, pdv.definition_version ASC`,
+       GROUP BY pdv.id, lin.nombre, pdv.version, lin.process_id
+       ORDER BY lin.nombre ASC, pdv.version ASC`,
       [term.term_type_id]
     );
 
     const [runs] = await connection.query(
-      `SELECT process_definition_id,
+      `SELECT edicion_de_proceso_id,
               COUNT(*) AS run_count,
               MAX(CASE WHEN status = 'active' THEN id END) AS active_run_id
        FROM process_runs
        WHERE term_id = ?
-       GROUP BY process_definition_id`,
+       GROUP BY edicion_de_proceso_id`,
       [term.id]
     );
-    const runMap = new Map(runs.map((r) => [r.process_definition_id, r]));
+    const runMap = new Map(runs.map((r) => [r.edicion_de_proceso_id, r]));
 
     const definitions = defs.map((d) => {
       const r = runMap.get(d.id);
@@ -434,7 +434,7 @@ export const getDefinitionLaunchInfo = async (definitionId) => {
     const [[definition]] = await connection.query(
       // "proceso_rige" sale de la misma funcion que en "getTermLaunchStatus": los dos modales de
       // lanzar avisan de lo mismo y el del cohete no lo recibia (F36.P6.T7).
-      `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.definition_version) AS name, pdv.status,
+      `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.version) AS name, pdv.status,
               proceso_rige(lin.process_id) AS proceso_rige
          FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
@@ -446,9 +446,9 @@ export const getDefinitionLaunchInfo = async (definitionId) => {
 
     const [periodTypes] = await connection.query(
       `SELECT pdp.term_type_id, tt.code AS term_type_code, tt.name AS term_type_name
-       FROM process_definition_period_types pdp
+       FROM periodos_de_edicion pdp
        INNER JOIN term_types tt ON tt.id = pdp.term_type_id
-       WHERE pdp.process_definition_id = ? AND pdp.is_active = 1
+       WHERE pdp.edicion_de_proceso_id = ? AND pdp.is_active = 1
        ORDER BY tt.code ASC`,
       [definitionId]
     );
@@ -460,7 +460,7 @@ export const getDefinitionLaunchInfo = async (definitionId) => {
               pr.source_run_id, pr.reason, pr.created_at
        FROM process_runs pr
        LEFT JOIN terms t ON t.id = pr.term_id
-       WHERE pr.process_definition_id = ?
+       WHERE pr.edicion_de_proceso_id = ?
        ORDER BY pr.id DESC`,
       [definitionId]
     );

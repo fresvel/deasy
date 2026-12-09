@@ -21,7 +21,7 @@ export const buscarDocumentosFirmados = async (ejecutor, texto = "") => {
        JOIN task_items ti ON ti.id = dv.task_item_id
        JOIN tasks t ON t.id = ti.task_id
        JOIN units u ON u.id = t.scope_unit_id
-       JOIN ediciones_de_proceso pdv ON pdv.id = t.process_definition_id
+       JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
        JOIN lineas lin ON lin.id = pdv.linea_id
        JOIN processes p ON p.id = lin.process_id
        JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id

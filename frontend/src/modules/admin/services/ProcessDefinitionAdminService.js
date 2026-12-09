@@ -43,7 +43,7 @@ export class ProcessDefinitionAdminService {
   // mensaje (F25.P9.T7 y T8). Sus tablas no cambiaron.
   buildTriggerPayload(definitionId, form) {
     return {
-      process_definition_id: Number(definitionId),
+      edicion_de_proceso_id: Number(definitionId),
       term_type_id: form.term_type_id ? Number(form.term_type_id) : null,
       is_active: Number(form.is_active) === 1 ? 1 : 0
     };
@@ -51,7 +51,7 @@ export class ProcessDefinitionAdminService {
 
   buildArtifactPayload(definitionId, form) {
     const payload = {
-      process_definition_id: Number(definitionId),
+      edicion_de_proceso_id: Number(definitionId),
       edicion_id: Number(form.edicion_id)
     };
     // El orden se asigna automáticamente al crear; en edición se conserva el existente si llega en el form.
@@ -69,9 +69,9 @@ export class ProcessDefinitionAdminService {
     return payload;
   }
 
-  listTriggers(processDefinitionId) {
-    return this.sqlService.list("process_definition_period_types", {
-      filter_process_definition_id: processDefinitionId,
+  listTriggers(edicionDeProcesoId) {
+    return this.sqlService.list("periodos_de_edicion", {
+      filter_edicion_de_proceso_id: edicionDeProcesoId,
       orderBy: "created_at",
       order: "desc",
       limit: 200
@@ -80,27 +80,27 @@ export class ProcessDefinitionAdminService {
 
   saveTrigger(triggerId, payload) {
     if (triggerId) {
-      return this.sqlService.update("process_definition_period_types", { id: Number(triggerId) }, payload);
+      return this.sqlService.update("periodos_de_edicion", { id: Number(triggerId) }, payload);
     }
 
-    return this.sqlService.create("process_definition_period_types", payload);
+    return this.sqlService.create("periodos_de_edicion", payload);
   }
 
   deleteTrigger(triggerId) {
-    return this.sqlService.remove("process_definition_period_types", { id: Number(triggerId) });
+    return this.sqlService.remove("periodos_de_edicion", { id: Number(triggerId) });
   }
 
-  hasActiveTriggers(processDefinitionId) {
-    return this.sqlService.list("process_definition_period_types", {
-      filter_process_definition_id: processDefinitionId,
+  hasActiveTriggers(edicionDeProcesoId) {
+    return this.sqlService.list("periodos_de_edicion", {
+      filter_edicion_de_proceso_id: edicionDeProcesoId,
       filter_is_active: 1,
       limit: 1
     });
   }
 
-  listArtifacts(processDefinitionId) {
+  listArtifacts(edicionDeProcesoId) {
     return this.sqlService.list("vinculos", {
-      filter_process_definition_id: processDefinitionId,
+      filter_edicion_de_proceso_id: edicionDeProcesoId,
       orderBy: "sort_order",
       order: "asc",
       limit: 200
@@ -119,9 +119,9 @@ export class ProcessDefinitionAdminService {
     return this.sqlService.remove("vinculos", { id: Number(artifactId) });
   }
 
-  hasArtifacts(processDefinitionId) {
+  hasArtifacts(edicionDeProcesoId) {
     return this.sqlService.list("vinculos", {
-      filter_process_definition_id: processDefinitionId,
+      filter_edicion_de_proceso_id: edicionDeProcesoId,
       limit: 1
     });
   }
@@ -130,9 +130,9 @@ export class ProcessDefinitionAdminService {
   // (`proceso_es_permanente`), en la fila de la versión; aquí no se deduce de sus tipos de periodo,
   // porque lo permanente se mira en todas las líneas del proceso (F36.P8.T7). `false` si no se pudo
   // leer: la base sigue rechazando lo que no cabe.
-  async procesoEsPermanente(processDefinitionId) {
-    if (!processDefinitionId) return false;
-    const { data } = await this.sqlService.list("ediciones_de_proceso", { filter_id: Number(processDefinitionId), limit: 1 });
+  async procesoEsPermanente(edicionDeProcesoId) {
+    if (!edicionDeProcesoId) return false;
+    const { data } = await this.sqlService.list("ediciones_de_proceso", { filter_id: Number(edicionDeProcesoId), limit: 1 });
     const fila = (Array.isArray(data) ? data : data?.rows || data?.data || [])[0];
     return esProcesoPermanente(fila);
   }
@@ -146,8 +146,8 @@ export class ProcessDefinitionAdminService {
     return fila?.estado || null;
   }
 
-  async evaluateChecklist(processDefinitionId) {
-    if (!processDefinitionId) {
+  async evaluateChecklist(edicionDeProcesoId) {
+    if (!edicionDeProcesoId) {
       return {
         triggers: false,
         artifacts: false
@@ -158,8 +158,8 @@ export class ProcessDefinitionAdminService {
     // retirada, y lo que contaba no era si alguien recibia el trabajo sino si alguien habia pulsado
     // «Agregar regla».
     const [triggersResponse, artifactsResponse] = await Promise.all([
-      this.hasActiveTriggers(processDefinitionId),
-      this.hasArtifacts(processDefinitionId)
+      this.hasActiveTriggers(edicionDeProcesoId),
+      this.hasArtifacts(edicionDeProcesoId)
     ]);
 
     return {

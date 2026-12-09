@@ -111,8 +111,8 @@ test("translateDialect traduce SET FOREIGN_KEY_CHECKS", () => {
 // como `term_id <=> ?` (term_id es nullable, por eso la comparación null-safe).
 test("translateDialect traduce <=> a IS NOT DISTINCT FROM (regresión del lanzamiento)", () => {
   assert.equal(
-    translateDialect("SELECT 1 FROM process_runs WHERE process_definition_id = ? AND term_id <=> ?"),
-    "SELECT 1 FROM process_runs WHERE process_definition_id = ? AND term_id IS NOT DISTINCT FROM ?"
+    translateDialect("SELECT 1 FROM process_runs WHERE edicion_de_proceso_id = ? AND term_id <=> ?"),
+    "SELECT 1 FROM process_runs WHERE edicion_de_proceso_id = ? AND term_id IS NOT DISTINCT FROM ?"
   );
 });
 

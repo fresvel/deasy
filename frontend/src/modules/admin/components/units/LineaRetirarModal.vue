@@ -22,11 +22,11 @@
         </p>
         <ul class="m-0 flex list-none flex-col gap-2 p-0 text-sm text-body">
           <li v-if="vigente" class="flex items-start gap-2">
-            <AppTag variant="success" outlined>v{{ vigente.definition_version }}</AppTag>
+            <AppTag variant="success" outlined>v{{ vigente.version }}</AppTag>
             <span>La versión que rige queda <strong>retirada</strong> con la misma fecha.</span>
           </li>
           <li v-if="borrador" class="flex items-start gap-2">
-            <AppTag variant="warning" outlined>v{{ borrador.definition_version }}</AppTag>
+            <AppTag variant="warning" outlined>v{{ borrador.version }}</AppTag>
             <span>
               La versión en preparación se <strong>descarta</strong>, con
               {{ borrador.vinculos?.length || 0 }} {{ (borrador.vinculos?.length || 0) === 1 ? "entregable" : "entregables" }} que tenía apuntados.
@@ -54,8 +54,8 @@
       <div v-show="paso === 'confirmar'" class="flex flex-col gap-3">
         <p class="m-0 text-sm text-body">
           «{{ linea.nombre }}» obliga hasta el <strong>{{ fechaValida ? fechaDelDia(hasta) : "—" }}</strong>.
-          <template v-if="vigente">La v{{ vigente.definition_version }} queda retirada.</template>
-          <template v-if="borrador"> La v{{ borrador.definition_version }} en preparación se descarta.</template>
+          <template v-if="vigente">La v{{ vigente.version }} queda retirada.</template>
+          <template v-if="borrador"> La v{{ borrador.version }} en preparación se descarta.</template>
         </p>
         <label class="flex items-start gap-2 text-sm text-body">
           <input v-model="entendido" type="checkbox" class="mt-0.5" :disabled="ocupado" />

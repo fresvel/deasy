@@ -114,7 +114,7 @@ const buildService = ({ draftRows = [], publishedRows = [], fillSteps = 1, signS
         return respondeAlConteo(params);
       }
       if (sql.includes("FROM ediciones_de_proceso")) {
-        return [[{ id: CFG_ID, process_id: 1, linea_id: 7, definition_version: "1.1.0", status: "draft" }]];
+        return [[{ id: CFG_ID, process_id: 1, linea_id: 7, version: "1.1.0", status: "draft" }]];
       }
       if (sql.includes("SELECT pdt.recorrido")) {
         return [recorridosDe(params?.[0])];
@@ -392,7 +392,7 @@ const persistir = (service, extra = {}) =>
     isEdit: false,
     almacenamiento: { version: "1.0.0", archivos: {} },
     identidad: { templateCode: "draft_x", displayName: "Borrador X" },
-    processDefinitionId: 1,
+    edicionDeProcesoId: 1,
     emision: "unica",
     recorrido: "fijo",
     workflowsDocument: { workflows: { fill: { required: true, sync_mode: "artifact_to_db", steps: [{ order: 1 }] }, signatures: { steps: [] } } },
@@ -540,7 +540,7 @@ test("el guardado de borradores rechaza una plantilla personal antes de consulta
   );
 
   await assert.rejects(
-    service.saveTemplateArtifactDraft(null, { display_name: "Mio", propiedad: "personal", process_definition_id: 1 }, {}),
+    service.saveTemplateArtifactDraft(null, { display_name: "Mio", propiedad: "personal", edicion_de_proceso_id: 1 }, {}),
     /Una plantilla personal no se crea ni se edita aquí: nace al encargar un trabajo/
   );
   assert.deepEqual(consultas, [], "se rechaza en la entrada: ni base ni almacen");

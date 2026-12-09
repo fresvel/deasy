@@ -38,7 +38,7 @@
 //     ni envíos» y el camino que esta prueba existe para cubrir dejaba de ser alcanzable. **Corregido:
 //     el clon conserva `item_mode`** (`processDefinitionVersion.js`, con unitarios propios en
 //     `processDefinitionVersion.test.js`). El golden que lo demuestra es
-//     `flow_steps_db :: plantilla_entrega`, donde la configuración clonada (`process_definition_id: 5`)
+//     `flow_steps_db :: plantilla_entrega`, donde la configuración clonada (`edicion_de_proceso_id: 5`)
 //     pasó de `single` a `routed`. **No muevas este fichero de sitio igualmente**: renombrarlo cambia
 //     las claves de sus goldens, y el techo de abajo sigue mandando.
 //
@@ -134,7 +134,7 @@ const MASK_OPTS = {
   maskIdKeys: true,
   extraMask: ["start_date", "end_date"],
   keep: [
-    "process_definition_id",
+    "edicion_de_proceso_id",
     "definition_id",
     "assigned_person_id",
     "created_by_person_id",

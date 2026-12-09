@@ -57,9 +57,9 @@ export function useProcessDefinitionActivationFlow({
     // DOS LISTAS, Y ERAN TRES (frente 25, P26): la de reglas pedia una tabla retirada --y la pedia
     // ordenada por `priority`, una columna que se habia ido en `P10`--.
     const [triggersResponse, artifactsResponse] = await Promise.all([
-      axios.get(API_ROUTES.ADMIN_SQL_TABLE("process_definition_period_types"), {
+      axios.get(API_ROUTES.ADMIN_SQL_TABLE("periodos_de_edicion"), {
         params: {
-          filter_process_definition_id: definitionId,
+          filter_edicion_de_proceso_id: definitionId,
           orderBy: "created_at",
           order: "desc",
           limit: 100
@@ -67,7 +67,7 @@ export function useProcessDefinitionActivationFlow({
       }),
       axios.get(API_ROUTES.ADMIN_SQL_TABLE("vinculos"), {
         params: {
-          filter_process_definition_id: definitionId,
+          filter_edicion_de_proceso_id: definitionId,
           orderBy: "sort_order",
           order: "asc",
           limit: 100
@@ -196,19 +196,19 @@ export function useProcessDefinitionActivationFlow({
   const promoteProcessDefinitionToNewVersion = async (closeProcessDefinitionVersioningModal) => {
     const sourceRow = processDefinitionVersioningSource.value || selectedRow.value || {};
     const nextVersion = (
-      normalizeComparableFormValue("definition_version", formData.value.definition_version)
-      && normalizeComparableFormValue("definition_version", formData.value.definition_version)
-        !== normalizeComparableFormValue("definition_version", sourceRow.definition_version)
+      normalizeComparableFormValue("version", formData.value.version)
+      && normalizeComparableFormValue("version", formData.value.version)
+        !== normalizeComparableFormValue("version", sourceRow.version)
     )
-      ? String(formData.value.definition_version).trim()
-      : getNextSemanticVersion(sourceRow.definition_version);
+      ? String(formData.value.version).trim()
+      : getNextSemanticVersion(sourceRow.version);
 
     // SIN `process_id` (frente 25, P22): la configuración ya no lo lleva — lo dice su línea. Al
     // versionar, lo único que hay que arrastrar es `linea_id`, que es su identidad.
     formData.value = {
       ...formData.value,
       linea_id: sourceRow.linea_id ?? formData.value.linea_id ?? "",
-      definition_version: nextVersion,
+      version: nextVersion,
       status: "draft"
     };
     processDefinitionCloneSourceId.value = sourceRow.id ? String(sourceRow.id) : "";

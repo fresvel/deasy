@@ -47,10 +47,10 @@ export function useAdminPresentationAdapters({
       const expandedFields = [];
       fields.forEach((field) => {
         expandedFields.push(field);
-        if (field.name === "process_definition_id") {
+        if (field.name === "edicion_de_proceso_id") {
           expandedFields.push(
             { name: "__definition_series", label: "Variación", type: "text" },
-            { name: "__definition_version", label: "Versión", type: "text" },
+            { name: "__version", label: "Versión", type: "text" },
             { name: "__definition_status", label: "Estado de configuración", type: "text" }
           );
         }
@@ -93,7 +93,7 @@ export function useAdminPresentationAdapters({
       return vacio(lat) || vacio(lng) ? "—" : `${lat}, ${lng}`;
     }
     if (value === null || value === undefined || value === "") {
-      if (!["__plaza", "__position_type", "__process_name", "__definition_series", "__definition_version", "__definition_status"].includes(field?.name)) {
+      if (!["__plaza", "__position_type", "__process_name", "__definition_series", "__version", "__definition_status"].includes(field?.name)) {
         return "—";
       }
     }
@@ -114,7 +114,7 @@ export function useAdminPresentationAdapters({
       return slotNo === null || slotNo === undefined || slotNo === "" ? "—" : slotNo;
     }
     if (fieldName === "__process_name") {
-      const definitionId = row?.process_definition_id;
+      const definitionId = row?.edicion_de_proceso_id;
       if (definitionId === null || definitionId === undefined || definitionId === "") {
         return "—";
       }
@@ -125,8 +125,8 @@ export function useAdminPresentationAdapters({
       const label = getFkCachedLabel("processes", processId);
       return label ?? processId;
     }
-    if (["__definition_series", "__definition_version", "__definition_status"].includes(fieldName)) {
-      const definitionId = row?.process_definition_id;
+    if (["__definition_series", "__version", "__definition_status"].includes(fieldName)) {
+      const definitionId = row?.edicion_de_proceso_id;
       if (definitionId === null || definitionId === undefined || definitionId === "") {
         return "—";
       }
@@ -137,8 +137,8 @@ export function useAdminPresentationAdapters({
       if (fieldName === "__definition_series") {
         return definitionMeta.linea_nombre || "—";
       }
-      if (fieldName === "__definition_version") {
-        return definitionMeta.definition_version || "—";
+      if (fieldName === "__version") {
+        return definitionMeta.version || "—";
       }
       return definitionMeta.status || "—";
     }

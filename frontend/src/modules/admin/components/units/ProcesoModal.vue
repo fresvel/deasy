@@ -86,9 +86,9 @@
           >
             <div class="flex items-center gap-2">
               <span class="min-w-0 truncate text-sm font-semibold text-strong" :title="linea.nombre">{{ linea.nombre }}</span>
-              <AppTag v-if="linea.vigente" variant="success" outlined class-name="ml-auto">v{{ linea.vigente.definition_version }} vigente</AppTag>
+              <AppTag v-if="linea.vigente" variant="success" outlined class-name="ml-auto">v{{ linea.vigente.version }} vigente</AppTag>
               <AppTag v-else :variant="lineaRetirada(linea) ? 'neutral' : 'warning'" outlined class-name="ml-auto">{{ lineaRetirada(linea) ? "Retirada" : "Sin versión vigente" }}</AppTag>
-              <AppTag v-if="linea.borrador" variant="warning" outlined>v{{ linea.borrador.definition_version }} en preparación</AppTag>
+              <AppTag v-if="linea.borrador" variant="warning" outlined>v{{ linea.borrador.version }} en preparación</AppTag>
             </div>
             <p v-if="acotacionDeLaLinea(linea)" class="m-0 mt-1 truncate text-theme-xs text-muted">{{ acotacionDeLaLinea(linea) }}</p>
           </li>

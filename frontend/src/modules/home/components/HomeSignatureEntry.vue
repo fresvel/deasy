@@ -280,7 +280,7 @@ const toggleSelection = (row) => {
 };
 
 const buildDownloadContext = (item) => ({
-  processDefinitionId: Number(item.process_definition_id || 0),
+  edicionDeProcesoId: Number(item.edicion_de_proceso_id || 0),
   taskItemId: Number(item.task_item_id || 0),
   documentId: Number(item.document_id || 0) || null,
   preloadFilePath: item.preloadFilePath || item.preload_file_path || item.final_file_path || item.working_file_path || "",
@@ -293,7 +293,7 @@ const fetchItemBlob = async (item) => {
   const context = buildDownloadContext(item);
   return processPanelService.downloadDeliverableFile(
     userId,
-    context.processDefinitionId,
+    context.edicionDeProcesoId,
     context.taskItemId,
     context.finalFilePath ? "final" : "working",
     { documentId: context.documentId }

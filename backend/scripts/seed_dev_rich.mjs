@@ -181,7 +181,7 @@ const main = async () => {
   // la línea de arriba, copiado a mano, que es la copia en su forma más desnuda.
   const definitionId = await create("ediciones_de_proceso", {
     linea_id: lineaId,
-    definition_version: "1.0.0",
+    version: "1.0.0",
     description: "Informe semestral de gestión que elabora cada docente y firma su coordinador.",
     status: "draft",
     active_series_flag: 1,
@@ -189,8 +189,8 @@ const main = async () => {
   }, token);
 
   // 4. Periodo en el que puede lanzarse: Semestre.
-  await create("process_definition_period_types", {
-    process_definition_id: definitionId,
+  await create("periodos_de_edicion", {
+    edicion_de_proceso_id: definitionId,
     term_type_id: TERM_TYPE_SEM,
     is_active: 1,
   }, token);
@@ -225,7 +225,7 @@ const main = async () => {
 
   // 6. Plantilla vinculada con emisión única y recorrido fijo: 1 instancia al lanzar, con flujo predefinido.
   const pdtId = await create("vinculos", {
-    process_definition_id: definitionId,
+    edicion_de_proceso_id: definitionId,
     edicion_id: fork.artifact_id,
     sort_order: 1,
     emision: "unica",

@@ -97,7 +97,7 @@ test("sin cargo · el menú responde sin unidades y no lleva el encargo libre al
   assert.equal(res.status, 200);
   assert.deepEqual(res.body?.units, [], "sin puesto no hay unidades en el menú");
   assert.ok(
-    !(res.body?.con_entregables || []).some((p) => Number(p.process_definition_id) === estado.definitionId),
+    !(res.body?.con_entregables || []).some((p) => Number(p.edicion_de_proceso_id) === estado.definitionId),
     "🔴 lo de un proceso permanente volvió al tablero de «Mis procesos»"
   );
   // Y lo ve en «Bandejas» (D-55, F36.P3.T7): la bandeja «Encargo» carga la configuración del
@@ -106,7 +106,7 @@ test("sin cargo · el menú responde sin unidades y no lleva el encargo libre al
   assert.ok(deEncargos, "🔴 quien no tiene cargo se quedó sin la bandeja «Encargo»");
   assert.equal(deEncargos.clave, "encargo");
   assert.ok(
-    deEncargos.definiciones.some((d) => Number(d.process_definition_id) === estado.definitionId),
+    deEncargos.definiciones.some((d) => Number(d.edicion_de_proceso_id) === estado.definitionId),
     "🔴 la bandeja «Encargo» no carga la configuración del encargo: no se verá en «Recibidos»"
   );
   assert.ok(deEncargos.recibidos_pendientes >= 1, "el encargo recién recibido espera por él y la tarjeta debe decirlo");

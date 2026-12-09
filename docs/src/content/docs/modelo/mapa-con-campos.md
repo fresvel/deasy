@@ -278,7 +278,7 @@ erDiagram
   ediciones_de_proceso {
     int id PK
     int linea_id FK
-    varchar definition_version
+    varchar version
     varchar description
     text status
     smallint active_series_flag
@@ -353,7 +353,7 @@ erDiagram
 <details>
 <summary>Llegan 9 claves ajenas desde otros diagramas</summary>
 
-`chat_conversations.process_id` → `processes` · `chat_conversations.scope_current_definition_id` → `ediciones_de_proceso` · `chat_conversations.scope_origin_definition_id` → `ediciones_de_proceso` · `chat_conversations.scope_process_id` → `processes` · `formatos.owner_process_id` → `processes` · `process_definition_period_types.process_definition_id` → `ediciones_de_proceso` · `process_runs.process_definition_id` → `ediciones_de_proceso` · `tasks.process_definition_id` → `ediciones_de_proceso` · `vinculos.process_definition_id` → `ediciones_de_proceso`
+`chat_conversations.edicion_actual_id` → `ediciones_de_proceso` · `chat_conversations.edicion_origen_id` → `ediciones_de_proceso` · `chat_conversations.process_id` → `processes` · `chat_conversations.scope_process_id` → `processes` · `formatos.owner_process_id` → `processes` · `periodos_de_edicion.edicion_de_proceso_id` → `ediciones_de_proceso` · `process_runs.edicion_de_proceso_id` → `ediciones_de_proceso` · `tasks.edicion_de_proceso_id` → `ediciones_de_proceso` · `vinculos.edicion_de_proceso_id` → `ediciones_de_proceso`
 
 </details>
 
@@ -364,9 +364,9 @@ erDiagram
 ```mermaid
 erDiagram
   %% generado por scripts/docs/gen-mapa-campos.mjs: no se edita a mano
-  process_definition_period_types {
+  periodos_de_edicion {
     int id PK
-    int process_definition_id FK
+    int edicion_de_proceso_id FK
     int term_type_id FK
     smallint is_active
     timestamp created_at
@@ -414,7 +414,7 @@ erDiagram
   }
   vinculos {
     int id PK
-    int process_definition_id FK
+    int edicion_de_proceso_id FK
     int edicion_id FK
     int sort_order
     text emision
@@ -426,9 +426,9 @@ erDiagram
   ediciones_de_formato |o--o{ ediciones_de_formato : "parent_version_id"
   persons |o--o{ formatos : "owner_person_id"
   processes |o--o{ formatos : "owner_process_id"
-  ediciones_de_proceso ||--o{ process_definition_period_types : "process_definition_id"
-  term_types ||--o{ process_definition_period_types : "term_type_id"
-  ediciones_de_proceso ||--o{ vinculos : "process_definition_id"
+  ediciones_de_proceso ||--o{ periodos_de_edicion : "edicion_de_proceso_id"
+  term_types ||--o{ periodos_de_edicion : "term_type_id"
+  ediciones_de_proceso ||--o{ vinculos : "edicion_de_proceso_id"
   ediciones_de_formato ||--o{ vinculos : "edicion_id"
 ```
 
@@ -448,7 +448,7 @@ erDiagram
   %% generado por scripts/docs/gen-mapa-campos.mjs: no se edita a mano
   process_runs {
     int id PK
-    int process_definition_id FK
+    int edicion_de_proceso_id FK
     int term_id FK
     text run_mode
     int source_run_id FK
@@ -468,7 +468,7 @@ erDiagram
   }
   tasks {
     int id PK
-    int process_definition_id FK
+    int edicion_de_proceso_id FK
     int process_run_id FK
     int term_id FK
     int scope_unit_id FK
@@ -480,10 +480,10 @@ erDiagram
     timestamp created_at
   }
   persons |o--o{ process_runs : "created_by_user_id"
-  ediciones_de_proceso ||--o{ process_runs : "process_definition_id"
+  ediciones_de_proceso ||--o{ process_runs : "edicion_de_proceso_id"
   process_runs |o--o{ process_runs : "source_run_id"
   terms |o--o{ process_runs : "term_id"
-  ediciones_de_proceso ||--o{ tasks : "process_definition_id"
+  ediciones_de_proceso ||--o{ tasks : "edicion_de_proceso_id"
   process_runs |o--o{ tasks : "process_run_id"
   units ||--o{ tasks : "scope_unit_id"
   terms ||--o{ tasks : "term_id"
@@ -516,7 +516,7 @@ erDiagram
     int created_by_person_id FK
     int source_task_item_id FK
     int target_unit_id FK
-    int process_definition_template_key
+    int vinculo_de_lanzamiento
     int responsible_position_id FK
     int responsible_position_key
     int assigned_person_id FK

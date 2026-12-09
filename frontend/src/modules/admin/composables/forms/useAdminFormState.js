@@ -101,7 +101,7 @@ export function useAdminFormState({
     if (
       props.table?.table === "ediciones_de_proceso"
       && editorMode.value === "edit"
-      && ["process_id", "linea_id", "definition_version"].includes(field.name)
+      && ["process_id", "linea_id", "version"].includes(field.name)
     ) {
       return true;
     }
@@ -149,7 +149,7 @@ export function useAdminFormState({
       if (
         props.table?.table === "ediciones_de_proceso"
         && editorMode.value === "edit"
-        && ["process_id", "linea_id", "definition_version"].includes(field.name)
+        && ["process_id", "linea_id", "version"].includes(field.name)
       ) {
         return;
       }
@@ -173,7 +173,7 @@ export function useAdminFormState({
       && editorMode.value === "create"
       && formData.value
     ) {
-      payload.source_process_definition_id = payload.source_process_definition_id ?? null;
+      payload.source_edicion_de_proceso_id = payload.source_edicion_de_proceso_id ?? null;
     }
     if (isPersonTable.value && editorMode.value === "create") {
       const password = formData.value.password;

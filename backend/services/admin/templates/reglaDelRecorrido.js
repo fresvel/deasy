@@ -108,7 +108,7 @@ export const exigirRecorridoCoherenteAlCrear = ({ recorrido, tienePasosDeEntrega
 // en borrador: el caso límite de arriba no se relaja.
 const VINCULOS_DE_LA_EDICION = `SELECT pdt.recorrido
        FROM vinculos pdt
-       INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.process_definition_id
+       INNER JOIN ediciones_de_proceso pdv ON pdv.id = pdt.edicion_de_proceso_id
       WHERE pdt.edicion_id = ? AND pdv.status <> 'retired'`;
 const SIN_LA_VIGENTE_QUE_SE_RETIRA = `
         AND NOT (pdv.status = 'active' AND pdv.id <> ?

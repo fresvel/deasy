@@ -13,9 +13,9 @@ import {
 } from './bandejas.js';
 
 const encargo = { clave: 'encargo', encargo: true, nombre: 'Un proceso cualquiera', recibidos_pendientes: 2,
-  definiciones: [{ process_definition_id: 1, nombre: 'A' }, { process_definition_id: 4, nombre: 'B' }], crear: [] };
+  definiciones: [{ edicion_de_proceso_id: 1, nombre: 'A' }, { edicion_de_proceso_id: 4, nombre: 'B' }], crear: [] };
 const memorando = { clave: 'proceso-3', encargo: false, nombre: 'Memorando', recibidos_pendientes: 0,
-  definiciones: [{ process_definition_id: 3, nombre: 'Memorando' }],
+  definiciones: [{ edicion_de_proceso_id: 3, nombre: 'Memorando' }],
   crear: [{ source_task_id: 9, unit_id: 5, unit_label: 'TI', vinculo_id: 30, recorrido: 'libre', nombre: 'Memorando' }] };
 
 describe('tarjetasDeBandejas', () => {
@@ -51,8 +51,8 @@ describe('bandejaDeClave y procesosDeLaBandeja', () => {
     expect(bandejaDeClave([encargo, memorando], 'proceso-3')).toBe(memorando);
     expect(bandejaDeClave([encargo, memorando], 'otra')).toBeNull();
     expect(procesosDeLaBandeja(encargo)).toEqual([
-      { process_definition_id: 1, name: 'A' },
-      { process_definition_id: 4, name: 'B' },
+      { edicion_de_proceso_id: 1, name: 'A' },
+      { edicion_de_proceso_id: 4, name: 'B' },
     ]);
     expect(procesosDeLaBandeja(null)).toEqual([]);
   });

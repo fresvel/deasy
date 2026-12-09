@@ -54,7 +54,7 @@ flowchart TB
     ACT --> PV
     PR --> LIN["lineas"]
     LIN --> PDV
-    PDV --> PDPT["process_definition_period_types"]
+    PDV --> PDPT["periodos_de_edicion"]
     TT["term_types"] --> PDPT
     DEL["formatos"] --> TA["ediciones_de_formato"]
     GEN["generadores_de_documento"] --> TA

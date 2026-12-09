@@ -27,7 +27,7 @@ import {
   findDeliverableTemplateForUser,
 } from "../../../services/users/UserWorkspaceRepository.js";
 import {
-  getProcessDefinitionIdForTask,
+  getEdicionDeProcesoIdForTask,
   listTenureHistoryForTaskItem,
 } from "../../../services/tasks/taskQueries.js";
 import {
@@ -381,7 +381,7 @@ export const getUserDocumentCenter = async (req, res) => {
         document_id: Number(row.document_id),
         task_item_id: Number(row.task_item_id),
         task_id: Number(row.task_id),
-        process_definition_id: Number(row.process_definition_id),
+        edicion_de_proceso_id: Number(row.edicion_de_proceso_id),
         process_id: Number(row.process_id),
         process_name: row.process_name,
         process_slug: row.process_slug,
@@ -453,7 +453,7 @@ export const getUserGlobalSignatureCenter = async (req, res) => {
         document_id: Number(row.document_id),
         task_item_id: Number(row.task_item_id),
         task_id: Number(row.task_id),
-        process_definition_id: Number(row.process_definition_id),
+        edicion_de_proceso_id: Number(row.edicion_de_proceso_id),
         process_id: Number(row.process_id),
         process_name: row.process_name,
         process_slug: row.process_slug,
@@ -1320,7 +1320,7 @@ export const listAddableDeliverables = async (req, res) => {
   try {
     // Por definición (proceso de envíos aunque no tenga tarea) o resuelto desde la tarea.
     const definitionId =
-      requestedDefinitionId || (await getProcessDefinitionIdForTask(pool, taskId));
+      requestedDefinitionId || (await getEdicionDeProcesoIdForTask(pool, taskId));
     if (!definitionId) {
       return res.status(404).json({ message: "Configuración no encontrada." });
     }

@@ -49,7 +49,7 @@ export default class ChatAuthorizationService {
       .map((row) => ({
         ...row,
         scope_unit_id: normalizeNumericId(row.scope_unit_id),
-        process_definition_id: normalizeNumericId(row.process_definition_id),
+        edicion_de_proceso_id: normalizeNumericId(row.edicion_de_proceso_id),
         task_id: normalizeNumericId(row.task_id)
       }))
       .filter((row) => row.scope_unit_id);
@@ -80,8 +80,8 @@ export default class ChatAuthorizationService {
       throw error;
     }
 
-    const processDefinitionIds = Array.from(
-      new Set(selectedRows.map((row) => row.process_definition_id).filter(Boolean))
+    const edicionDeProcesoIds = Array.from(
+      new Set(selectedRows.map((row) => row.edicion_de_proceso_id).filter(Boolean))
     );
     const taskIds = Array.from(new Set(selectedRows.map((row) => row.task_id).filter(Boolean)));
 
@@ -118,15 +118,15 @@ export default class ChatAuthorizationService {
 
     const scopeRow = await etiquetasDelHilo(this.pool, normalizedProcessId, selectedScopeUnitId);
 
-    const currentDefinitionId = processDefinitionIds.length ? Math.max(...processDefinitionIds) : null;
-    const originDefinitionId = processDefinitionIds.length ? Math.min(...processDefinitionIds) : null;
+    const currentDefinitionId = edicionDeProcesoIds.length ? Math.max(...edicionDeProcesoIds) : null;
+    const originDefinitionId = edicionDeProcesoIds.length ? Math.min(...edicionDeProcesoIds) : null;
 
     return {
       processId: normalizedProcessId,
       scopeUnitId: selectedScopeUnitId,
       stableKey: buildStableKey(normalizedProcessId, selectedScopeUnitId),
       accessibleScopeUnitIds: uniqueScopeUnitIds,
-      processDefinitionIds,
+      edicionDeProcesoIds,
       currentDefinitionId,
       originDefinitionId,
       processName: scopeRow?.process_name || null,

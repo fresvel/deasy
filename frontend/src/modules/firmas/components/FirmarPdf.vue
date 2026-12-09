@@ -871,14 +871,14 @@ const fieldId = (name) => `${uid}-${name}`;
       };
       try {
         let response = null;
-        if (workflowSignContext.value?.taskItemId && workflowSignContext.value?.processDefinitionId) {
+        if (workflowSignContext.value?.taskItemId && workflowSignContext.value?.edicionDeProcesoId) {
           const resolvedUser = await ensureCurrentUserProfile();
           const currentUserId = Number(resolvedUser?.id || 0);
           if (currentUserId) {
             response = await fetch(
               API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_FILE(
                 currentUserId,
-                workflowSignContext.value.processDefinitionId,
+                workflowSignContext.value.edicionDeProcesoId,
                 workflowSignContext.value.taskItemId
               ),
               {
@@ -1471,7 +1471,7 @@ const fieldId = (name) => `${uid}-${name}`;
         turnoId: payload.turnoId ? Number(payload.turnoId) : null,
         documentVersionId: payload.documentVersionId ? Number(payload.documentVersionId) : null,
         taskItemId: payload.taskItemId ? Number(payload.taskItemId) : null,
-        processDefinitionId: payload.processDefinitionId ? Number(payload.processDefinitionId) : null,
+        edicionDeProcesoId: payload.edicionDeProcesoId ? Number(payload.edicionDeProcesoId) : null,
         documentTitle: payload.documentTitle || '',
         documentVersionLabel: payload.documentVersionLabel || '',
         preloadPdfPath: payload.preloadPdfPath || ''

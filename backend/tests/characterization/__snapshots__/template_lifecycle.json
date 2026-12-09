@@ -48,8 +48,8 @@
     "status": 200,
     "body": {
       "__notice": "Borradores creados: plantilla v1.1.0 y configuración v1.1.0. Edita el contenido y publica para activar.",
-      "config_definition_version": "1.1.0",
       "config_draft_id": "<normalized>",
+      "config_version": "1.1.0",
       "source_definition_id": "<normalized>",
       "source_template_artifact_id": "<normalized>",
       "template_draft_id": "<normalized>",
