@@ -216,12 +216,16 @@ pasos o turnos, o uno de firma.
 - **Lo que hace distinto su naturaleza** (F36.P5.T8), en un bloque con filas de imagen de 40 px y
   texto en dos líneas (`DeliverableNaturaleza`, armado por `naturalezaDelEntregable.js`). Qué es
   cada entregable no lo decide la pantalla: lo marca el servidor (D-48, D-54, D-55).
-  - **Una de varias entregas** (emisión múltiple, en el tablero; p. ej. «Requerimiento docente»): la
+  - **Una de varias entregas** (obligación de emisión múltiple: emisión múltiple y recorrido fijo, en
+    el tablero; p. ej. «Requerimiento docente»; un memorando o un oficio, múltiples pero de recorrido
+    libre, no la llevan, F36.P10.T1): la
     marca de «una de varias», «Entrega n de m de la misma obligación» y una fila por cada hermana
     —las otras entregas de la misma tarea y vínculo que la persona ve, que son las que trajo su
     panel—, con la imagen y el nombre de su columna, su «n de m» y, si no es suya, de quién. El botón
     de la fila abre su detalle. «n de m» lo cuenta el servidor sobre toda la serie
-    (`serie_posicion`, `serie_total`), así que puede haber más entregas que hermanas listadas.
+    (`serie_posicion`, `serie_total`), así que puede haber más entregas que hermanas listadas. Qué
+    lleva serie también lo decide él (`UserWorkspaceRepository`): la pantalla la pinta cuando llega y
+    no la deduce de `emision`.
   - **Encargo** (`encargo_origen`): «Encargo libre» o «De una tarea de «proceso»», y «De: … · Para:
     …» (quien lo creó, `created_by_person_name`, y quien elabora, los pasos de entrega). Si salió de
     una tarjeta y ésta está cargada (`source_task_item_id`), un botón abre su detalle.

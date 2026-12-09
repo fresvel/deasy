@@ -52,10 +52,12 @@ const sujeto = computed(() => h.getDeliverableSubject(item.value));
    tarjetas de sus 8 docentes con «Iniciar» deshabilitado y sin explicación. Ahora el botón sigue a
    la columna, y la tarjeta de quien no tiene turno abre el detalle, como la de «Terminado». */
 const iniciar = computed(() => estado.value === 'start');
-/* LA SERIE de una emisión múltiple (D-48, D-54): la misma obligación repetida en el periodo, «2 de 3».
-   El servidor la cuenta sobre todas las filas de la serie (`serie_posicion`, `serie_total`). */
+/* LA SERIE de una obligación de emisión múltiple (D-48, D-54): la misma obligación repetida en el
+   periodo, «2 de 3». Qué lleva serie lo decide el servidor (`serie_posicion`, `serie_total`, sólo en
+   emisión múltiple con recorrido fijo): aquí no se vuelve a deducir de `emision`, que también es
+   múltiple en un memorando (F36.P10.T1). */
 const serie = computed(() => (
-  item.value.emision === 'multiple' && Number(item.value.serie_total) > 0
+  Number(item.value.serie_total) > 0
     ? `${Number(item.value.serie_posicion)} de ${Number(item.value.serie_total)}`
     : ''
 ));

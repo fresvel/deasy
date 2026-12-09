@@ -559,15 +559,18 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
        proc.id AS process_id,
        proceso_es_permanente(proc.id) AS proceso_permanente,
        ${esperaPorLaPersonaSql("ti")} AS espera_por_mi,
-       -- LA SERIE de una emisión múltiple (D-48, D-54): la misma entrega repetida en la tarea. Serie
-       -- = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que ve la persona.
-       -- Sale de la EMISIÓN y no del recorrido. La plantilla personal y el encargo sin papel no
-       -- tienen vínculo: sin serie.
-       CASE WHEN pdt.emision = 'multiple' AND ti.vinculo_id IS NOT NULL THEN (
+       -- LA SERIE de una OBLIGACIÓN de emisión múltiple (D-48, D-54): la misma entrega repetida en
+       -- la tarea. Serie = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que
+       -- ve la persona. Es de la obligación, así que pide emisión múltiple Y recorrido fijo: un
+       -- memorando o un oficio (múltiple y libre) son envíos, no entregas de una obligación, y
+       -- salían numerados «1 de 2», «2 de 2» (F36.P10.T1). La regla vive SÓLO aquí: el cliente
+       -- pinta la serie cuando llega y no la vuelve a deducir. La plantilla personal y el encargo
+       -- sin papel no tienen vínculo: sin serie.
+       CASE WHEN pdt.emision = 'multiple' AND pdt.recorrido = 'fijo' AND ti.vinculo_id IS NOT NULL THEN (
          SELECT COUNT(*) FROM task_items s
           WHERE s.task_id = ti.task_id AND s.vinculo_id = ti.vinculo_id AND s.id <= ti.id
        ) END AS serie_posicion,
-       CASE WHEN pdt.emision = 'multiple' AND ti.vinculo_id IS NOT NULL THEN (
+       CASE WHEN pdt.emision = 'multiple' AND pdt.recorrido = 'fijo' AND ti.vinculo_id IS NOT NULL THEN (
          SELECT COUNT(*) FROM task_items s
           WHERE s.task_id = ti.task_id AND s.vinculo_id = ti.vinculo_id
        ) END AS serie_total

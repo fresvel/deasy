@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 // La marca de «una de varias» de la tarjeta (F36.P2.T1): la imagen sale junto al «n de m», y sólo
-// cuando el entregable es de emisión múltiple y el servidor trae su serie.
+// cuando el servidor trae su serie (sólo la manda con emisión múltiple y recorrido fijo, F36.P10.T1).
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import DeliverableCard from "./DeliverableCard.vue";
@@ -53,8 +53,10 @@ describe("DeliverableCard · la marca de la serie", () => {
     expect(sinSerie.findAll(".deasy-entregable__fila")).toHaveLength(2);
   });
 
-  it("una emisión única no la lleva", () => {
-    expect(montar({ emision: "unica", serie_posicion: 1, serie_total: 1 }).find(MARCA).exists()).toBe(false);
+  // F36.P10.T1: un memorando es de emisión múltiple y no es una obligación; el servidor no le manda
+  // serie y la tarjeta no la deduce de `emision`.
+  it("un memorando (múltiple, recorrido libre, sin serie del servidor) no la lleva", () => {
+    expect(montar({ emision: "multiple", recorrido: "libre", serie_posicion: null, serie_total: null }).find(MARCA).exists()).toBe(false);
   });
 });
 

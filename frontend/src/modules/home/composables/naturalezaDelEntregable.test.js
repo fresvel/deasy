@@ -20,6 +20,8 @@ describe('naturalezaDe', () => {
     expect(naturalezaDe({ emision: 'unica', serie_total: null })).toBeNull();
     // Sin serie (plantilla personal, sin vínculo) no hay «n de m» que decir.
     expect(naturalezaDe({ emision: 'multiple', serie_total: null })).toBeNull();
+    // F36.P10.T1: un memorando recibido (múltiple, recorrido libre) no trae serie: no es una de varias.
+    expect(naturalezaDe({ emision: 'multiple', recorrido: 'libre', serie_total: null, bandeja: null })).toBeNull();
   });
 });
 

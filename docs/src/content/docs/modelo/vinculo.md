@@ -228,7 +228,7 @@ lo permanente). El detalle de los tipos de periodo está en [El proceso](/modelo
 | El lanzamiento (`generation/taskitems.js`) | si crea el entregable | `emision` |
 | El alta a mano (`GeneralTaskService`, `findAddableDeliverables`) | si la plantilla admite otra entrega | `emision` |
 | El alta a mano (`GeneralTaskService`) | si es el papel de un encargo (`libre`) u otra entrega de la obligación (`fijo`) | `recorrido` |
-| La tarjeta del entregable | si enseña la serie: la marca de «una de varias» y «n de m» | `emision` |
+| El panel (`UserWorkspaceRepository`), y con él la tarjeta y el detalle | si el entregable lleva serie: la marca de «una de varias» y «n de m»; sólo la obligación (múltiple y fija), no un memorando (F36.P10.T1) | `emision` y `recorrido` |
 | `relacionDelEntregable` | obligación o encargo | `recorrido` (y quién creó la fila) |
 | El envío (`GeneralTaskService`) | si exige y materializa el recorrido que trae quien envía | `recorrido` |
 | Publicar una edición o activar una versión | si exige paso de entrega o si exige que no haya pasos | `recorrido` |

@@ -14,7 +14,8 @@
  *
  * NO SE DECIDE AQUÍ QUÉ ES CADA COSA. Lo marca el servidor (`relacionDelEntregable.js`,
  * `destinoDelEntregable`): `encargo_origen` sólo lo tiene un encargo; `bandeja` sin él, lo de un
- * proceso permanente; y en el tablero, `emision` con su serie (`serie_posicion`, `serie_total`).
+ * proceso permanente; y la serie de una obligación de emisión múltiple (`serie_posicion`,
+ * `serie_total`), que el servidor sólo manda con emisión múltiple y recorrido fijo (F36.P10.T1).
  *
  * Las hermanas salen de lo que el panel ya trajo, que está filtrado por participación: son las que la
  * persona puede ver. «n de m» lo cuenta el servidor sobre toda la serie, así que puede haber más
@@ -28,7 +29,7 @@ export const NATURALEZAS = Object.freeze({ MULTIPLE: 'multiple', ENCARGO: 'encar
 export const naturalezaDe = (item = {}) => {
   if (item?.encargo_origen) return NATURALEZAS.ENCARGO;
   if (item?.bandeja) return NATURALEZAS.PERMANENTE;
-  if (item?.emision === 'multiple' && Number(item?.serie_total) > 0) return NATURALEZAS.MULTIPLE;
+  if (Number(item?.serie_total) > 0) return NATURALEZAS.MULTIPLE;
   return null;
 };
 
