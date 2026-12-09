@@ -107,9 +107,10 @@ en `ediciones`**.
 
 :::
 
-Publicar además tiene una puerta: si no todos los vínculos de la edición son de recorrido `libre`, se exige que
-tenga al menos un paso de entrega declarado en su recorrido, y si no lo tiene la publicación falla. Las
-de recorrido libre se saltan esa comprobación porque no trazan flujo: lo define quien envía.
+Publicar además tiene una puerta, la **regla del recorrido**: una edición enlazada con recorrido
+`fijo` necesita al menos un paso de entrega declarado, y una enlazada con recorrido `libre` no puede
+declarar ninguno, porque el recorrido lo define quien envía. Si no se cumple, la publicación falla.
+La regla y su caso límite están en [el vínculo](/modelo/vinculo/).
 
 ## El ámbito: oficial o personal
 

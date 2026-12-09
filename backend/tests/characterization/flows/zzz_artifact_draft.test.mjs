@@ -214,6 +214,18 @@ test("POST draft con recorrido=libre y SIN flujo -> se permite (el flujo es de r
   assert.equal(res.status, 200, `routed sin flujo debe responder 200: ${JSON.stringify(res.body)}`);
 });
 
+// La otra mitad de la regla del recorrido (D-54, F36.P8.T4): con recorrido libre la plantilla no
+// declara pasos. El fail-fast rechaza antes de subir nada, así que no deja restos que limpiar.
+test("POST draft con recorrido=libre y CON flujo de entrega -> contrato de error", async () => {
+  const token = await tokenFor("admin");
+  const res = await post(DRAFT_PATH, {
+    token,
+    form: draftForm({ emision: "multiple", recorrido: "libre" }),
+  });
+  matchSnapshot(SUITE, "error_libre_con_pasos", { status: res.status, body: normalize(res.body) });
+  assert.equal(res.status, 400, `libre con pasos debe rechazarse: ${JSON.stringify(res.body)}`);
+});
+
 // --- COMPENSACIÓN DE UNA CREACIÓN FALLIDA --------------------------------------------------------
 
 // La clave del golden se llama `defecto_deliverable_huerfano` a propósito y NO se renombra: fijó

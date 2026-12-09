@@ -64,7 +64,7 @@ Quién mira cada eje:
 | La tarjeta del entregable | si enseña la serie «n de m» | `emision` |
 | `relacionDelEntregable` | obligación o encargo | `recorrido` (y quién creó la fila) |
 | El envío (`GeneralTaskService`) | si exige y materializa el recorrido que trae quien envía | `recorrido` |
-| Publicar una edición o activar una versión | si exige paso de entrega | `recorrido` |
+| Publicar una edición o activar una versión | si exige paso de entrega o si exige que no haya pasos | `recorrido` |
 
 :::note[Los dos ejes son del vínculo, no de la plantilla]
 
@@ -167,9 +167,32 @@ que se acaba de quitar dos veces.
 
 ## Dos consecuencias de los ejes que no se ven en la tabla
 
-**Publicar exige recorrido, salvo que sea libre.** Al publicar una edición se comprueba que tenga al
-menos un paso de entrega en su recorrido; la comprobación se omite si **todos** sus vínculos son de
-recorrido `libre`, porque entonces el recorrido no se traza en la plantilla, lo define quien envía.
+**Publicar exige que los pasos digan lo mismo que el recorrido.** Es una regla, escrita en un sitio
+(`backend/services/admin/templates/reglaDelRecorrido.js`), y la llaman los tres caminos que publican
+—publicar una edición, activar una versión con plantillas en borrador y la actualización guiada— y
+la creación de un borrador:
+
+- una edición enlazada con recorrido `fijo` y **sin paso de entrega** no se publica;
+- una edición enlazada con recorrido `libre` que **declara algún paso**, de entrega o de firma,
+  tampoco: con recorrido libre los pasos los traza quien envía.
+
+Se miran **todos** los vínculos de la edición en versiones que no estén retiradas, porque los pasos
+son de la edición y publicarla la publica para todos a la vez. Una edición sin ningún vínculo se
+trata como de recorrido fijo.
+
+:::caution[El caso límite: la misma edición, fija en una versión y libre en otra]
+
+Los pasos cuelgan de la **edición** y el recorrido es del **vínculo**. Si la misma edición está
+enlazada con recorrido `fijo` en una versión y `libre` en otra, las dos mitades de la regla piden
+cosas contrarias a los mismos pasos —al menos uno de entrega, y ninguno—, así que no hay pasos que
+la cumplan y **la edición no se publica**. La regla no elige qué vínculo gana: lo dice con su propio
+mensaje («enlazada con recorrido fijo en una configuración y libre en otra») y quien configura
+decide, dejando el mismo recorrido en todas o usando otra edición.
+
+Lo que la regla **no** cubre: cambiar el recorrido de un vínculo cuya edición ya está publicada. Esa
+escritura no publica nada, así que no pasa por aquí.
+
+:::
 
 **Los dos ejes viajan con el clon, y hubo que arreglarlo.** Versionar una configuración copia sus
 vínculos, y las dos columnas son `NOT NULL` con valor por defecto: dejarlas fuera de la copia no da

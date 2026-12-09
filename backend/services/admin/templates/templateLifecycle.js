@@ -52,7 +52,8 @@ import {
   parseWorkflowPayload,
   workflowHasSteps
 } from "./workflows.js";
-import { replaceAuthoredFlowForArtifact, copyAuthoredFlowToArtifact, hasFillStepsForArtifact } from "./flowRows.js";
+import { replaceAuthoredFlowForArtifact, copyAuthoredFlowToArtifact } from "./flowRows.js";
+import { exigirRecorridoCoherenteAlCrear, exigirRecorridoCoherenteAlPublicar } from "./reglaDelRecorrido.js";
 import { parseAvailableFormats } from "./artifacts.js";
 import {
   TEMPLATE_DRAFT_STAGING_ROOT,
@@ -138,7 +139,7 @@ export default class TemplateLifecycleService {
     const normalizedDefinitionId = Number(definitionId);
     if (!normalizedDefinitionId) return 0;
     const [rows] = await connection.query(
-      `SELECT ta.*, pdt.recorrido AS recorrido, d.display_name AS deliverable_name
+      `SELECT ta.*, d.display_name AS deliverable_name
          FROM vinculos pdt
          INNER JOIN ediciones ta ON ta.id = pdt.edicion_id
          LEFT JOIN catalogo_documental d ON d.id = ta.catalogo_documental_id
@@ -147,16 +148,11 @@ export default class TemplateLifecycleService {
     );
     let published = 0;
     for (const artifact of rows) {
-      // Un recorrido libre no se traza aquí (lo define quien envía): no se exige paso de entrega para
-      // publicarse. Uno fijo sí debe traer su recorrido trazado.
-      if (String(artifact.recorrido) !== "libre") {
-        if (!(await hasFillStepsForArtifact(connection, artifact.id))) {
-          const templateName = artifact.deliverable_name || artifact.display_name || artifact.template_code || `#${artifact.id}`;
-          throw new Error(
-            `No se puede activar: la plantilla "${templateName}" debe definir al menos un paso de flujo de entrega antes de publicarse.`
-          );
-        }
-      }
+      // La regla del recorrido (D-54), la misma que al publicar por id: `reglaDelRecorrido.js`.
+      await exigirRecorridoCoherenteAlPublicar(connection, artifact.id, {
+        accion: "activar",
+        nombre: artifact.deliverable_name || artifact.display_name || artifact.template_code || `#${artifact.id}`,
+      });
       await this._retirePriorPublishedSiblings(connection, artifact.id);
       await connection.query(
         "UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ?",
@@ -697,21 +693,17 @@ export default class TemplateLifecycleService {
     }
 
     const [linkRows] = await this.pool.query(
-      "SELECT id, recorrido FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
+      "SELECT id FROM vinculos WHERE process_definition_id = ? AND edicion_id = ? LIMIT 1",
       [cfgId, tplId]
     );
     if (!linkRows.length) {
       throw new Error("La configuración borrador no está vinculada a esta plantilla.");
     }
 
-    // Readiness de publicación de la plantilla (≥1 paso de entrega) — se cuenta sobre la BASE, y antes de
-    // abrir la transacción, igual que cuando la cuenta venía del almacén (sub-paso 4 del §0.8).
-    // Un recorrido libre lo traza quien envía: se omite el readiness de entrega.
-    if (String(linkRows[0].recorrido) !== "libre") {
-      if (!(await hasFillStepsForArtifact(this.pool, tplId))) {
-        throw new Error("No se puede publicar: la plantilla debe definir al menos un paso de flujo de entrega.");
-      }
-    }
+    // Readiness de publicación de la plantilla — la regla del recorrido (D-54, `reglaDelRecorrido.js`),
+    // sobre la BASE y antes de abrir la transacción, igual que cuando la cuenta venía del almacén
+    // (sub-paso 4 del §0.8).
+    await exigirRecorridoCoherenteAlPublicar(this.pool, tplId);
 
     const connection = await this.pool.getConnection();
     try {
@@ -1222,11 +1214,13 @@ export default class TemplateLifecycleService {
       if (!REFERENCE_DOC_FORMATS.some((format) => uploadedFiles[format])) {
         throw new Error("Debes adjuntar al menos un documento de referencia (PDF, Word, Excel o PowerPoint).");
       }
-      // Toda plantilla de recorrido fijo debe definir un flujo de entrega con al menos un paso
-      // (fail-fast antes del upload). El recorrido libre se define al enviar.
-      if (requestedRecorrido !== "libre" && !workflowHasSteps(parseWorkflowPayload(data.fill_workflow))) {
-        throw new Error("Debes definir al menos un paso en el flujo de entrega.");
-      }
+      // La regla del recorrido (D-54, `reglaDelRecorrido.js`), fail-fast antes del upload: con
+      // recorrido fijo, al menos un paso de entrega; con recorrido libre, ningún paso.
+      exigirRecorridoCoherenteAlCrear({
+        recorrido: requestedRecorrido,
+        tienePasosDeEntrega: workflowHasSteps(parseWorkflowPayload(data.fill_workflow)),
+        tienePasosDeFirma: workflowHasSteps(parseWorkflowPayload(data.signature_workflow)),
+      });
     } else if (
       !Object.values(uploadedFiles).some(Boolean)
       && !Object.keys(existingAvailableFormats).length

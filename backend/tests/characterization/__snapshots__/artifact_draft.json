@@ -61,6 +61,12 @@
       "message": "El artifact seleccionado no existe."
     }
   },
+  "error_libre_con_pasos": {
+    "status": 400,
+    "body": {
+      "message": "Con recorrido libre la plantilla no declara pasos de entrega ni de firma: los traza quien envía."
+    }
+  },
   "error_publicada_inmutable": {
     "status": 400,
     "body": {

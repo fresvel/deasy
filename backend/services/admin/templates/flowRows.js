@@ -20,7 +20,6 @@
 // lectores con listas de columnas distintas. Ahora se leen filas y se escriben filas: lo que entra
 // es lo que sale, y si mañana el participante gana una columna la copia la arrastra sola.
 import {
-  hayRecetaDeclarada,
   leerRecetaDeEdicion,
   participantesDeUnPasoDeEntrega,
   participantesDeUnPasoDeFirma,
@@ -67,28 +66,11 @@ export const replaceAuthoredFlowForArtifact = async (
   return { fill: { steps: entrega }, signatures: { steps: firma } };
 };
 
-// --- Lectura: ¿esta plantilla define recorrido de ENTREGA? ---------------------------------------
-//
-// La usan los TRES gates de publicación (`templateArtifact.publishTemplateArtifact`; el cuarto,
-// `setTemplateArtifactActive`, se fue con `ediciones.is_active` en F25.P9.T40; `templateLifecycle.publishDraftTemplatesForDefinition` y
-// `.finishTemplateUpdate`). Hasta el sub-paso 4 del §0.8 los cuatro leían el `meta.yaml` del almacén
-// envueltos en un `catch {}` mudo que traducía CUALQUIER fallo —el almacén caído, objeto ausente, YAML
-// ilegible— a «esta plantilla no define flujo de entrega», y bloqueaba la publicación por una razón
-// falsa. Aquí no hay `catch`: un error de base se PROPAGA. Es el motivo real de la mudanza.
-//
-// ⚠️ LAS DOS GUARDAS DEL WHERE DESAPARECIERON PORQUE LA PREGUNTA CAMBIÓ DE FORMA, no porque dejaran
-// de importar. Eran:
-//   · `task_item_id IS NULL`, para excluir el recorrido de RUNTIME —que llevaba vínculo Y
-//     entregable—: sin ella un recorrido libre «definiría flujo de entrega» en cuanto alguien enviara algo.
-//     Hoy el paso lleva **un solo** origen, con un `CHECK` que lo exige, así que preguntar por
-//     `edicion_id` ya excluye lo del entregable.
-//   · `is_active = 1`, para no contar una cabecera que el autor había vaciado. Hoy vaciar un lado
-//     **borra sus pasos**, y cero pasos es exactamente la respuesta.
-export const hasFillStepsForArtifact = async (connection, artifactId) => {
-  const id = Number(artifactId);
-  if (!id) return false;
-  return hayRecetaDeclarada(connection, id, "entrega");
-};
+// --- AQUÍ VIVÍA `hasFillStepsForArtifact`, la pregunta «¿esta plantilla define recorrido de ENTREGA?»
+// de los gates de publicación. Se fue con F36.P8.T4 (D-54): la regla del recorrido al publicar es
+// UNA y vive en `reglaDelRecorrido.js`, que pregunta directamente a `hayRecetaDeclarada`. Lo que
+// esta función garantizaba se conserva allí: no hay `catch`, un error de base SE PROPAGA en vez de
+// traducirse a «esta plantilla no define flujo de entrega» (el defecto del sub-paso 4 del §0.8).
 
 // --- Lectura: LA RECETA AUTORADA, para reabrirla en el editor ------------------------------------
 //

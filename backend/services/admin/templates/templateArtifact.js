@@ -12,7 +12,8 @@ import {
   parseAvailableFormats,
 } from "./artifacts.js";
 import { badRequest, conflict, notFound } from "../../../errors/HttpError.js";
-import { copyAuthoredFlowToArtifact, hasFillStepsForArtifact, readAuthoredFlowForArtifact } from "./flowRows.js";
+import { copyAuthoredFlowToArtifact, readAuthoredFlowForArtifact } from "./flowRows.js";
+import { exigirRecorridoCoherenteAlPublicar } from "./reglaDelRecorrido.js";
 import { bumpSemanticVersion } from "../kernel/versioning.js";
 import {
   ALMACEN_TEMPLATES_BUCKET,
@@ -181,20 +182,6 @@ export default class TemplateArtifactService {
   }
 
 
-  // True si la plantilla está vinculada a algún proceso y TODOS sus vínculos son de recorrido libre (que
-  // no se traza en la plantilla: lo define quien envía). Se usa para relajar el readiness "≥1 paso de
-  // entrega" al publicar por id (sin contexto de vínculo). Si tiene algún vínculo de recorrido fijo, o
-  // ninguno, se mantiene el readiness.
-  async todosSusVinculosSonDeRecorridoLibre(artifactId, connection = this.pool) {
-    const [rows] = await connection.query(
-      "SELECT recorrido FROM vinculos WHERE edicion_id = ?",
-      [Number(artifactId)]
-    );
-    if (!rows.length) return false;
-    return rows.every((row) => String(row.recorrido) === "libre");
-  }
-
-
   // AQUI ESTABA `setTemplateArtifactActive`, el `PATCH /ediciones/:id/active`, y se fue con la columna
   // `ediciones.is_active` (F25.P9.T40, respuesta del dueño a T34): ninguna pantalla lo llamaba y la
   // columna no decía nada que no dijera `lifecycle_state`.
@@ -218,8 +205,8 @@ export default class TemplateArtifactService {
   }
 
 
-  // Máquina de estados de la VERSIÓN de plantilla (Fase 0). publicar: draft|retired → published, exige al menos
-  // un paso de flujo de entrega (readiness) y retira la versión publicada previa del MISMO ENTREGABLE
+  // Máquina de estados de la VERSIÓN de plantilla (Fase 0). publicar: draft|retired → published, exige la
+  // regla del recorrido (`reglaDelRecorrido.js`) y retira la versión publicada previa del MISMO ENTREGABLE
   // (una sola publicada por entregable). Atómico.
   async publishTemplateArtifact(artifactId) {
     this.ensurePool();
@@ -231,12 +218,9 @@ export default class TemplateArtifactService {
     if (String(artifact.lifecycle_state || "") === "published") {
       return { artifact_id: id, lifecycle_state: "published", changed: false };
     }
-    // El recorrido libre lo traza quien envía: se omite el readiness si todos sus vínculos son libres.
-    if (!(await this.todosSusVinculosSonDeRecorridoLibre(id))) {
-      if (!(await hasFillStepsForArtifact(this.pool, artifact.id))) {
-        throw new Error("No se puede publicar: la plantilla debe definir al menos un paso de flujo de entrega.");
-      }
-    }
+    // La regla del recorrido (D-54) vive en `reglaDelRecorrido.js`; se comprueba antes de abrir la
+    // transacción: rechazar no debe costar un BEGIN/ROLLBACK.
+    await exigirRecorridoCoherenteAlPublicar(this.pool, artifact.id);
     let arrastradas = [];
     const connection = await this.pool.getConnection();
     try {

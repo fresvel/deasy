@@ -10,8 +10,9 @@
 // Lo que fijan es lo que el sub-paso 4 cambia y lo que NO cambia:
 //   · el readiness se cuenta sobre la BASE (no sobre el almacén);
 //   · un error al contar SUBE, en vez de valer "0 pasos" — el defecto que motiva el sub-paso;
-//   · la excepción del recorrido libre sigue siendo la de estos dos gates:
-//     `todosSusVinculosSonDeRecorridoLibre`, es decir "TODOS los vínculos son de recorrido libre", que NO es la misma que la de los otros dos (ver el informe).
+//   · la regla del recorrido es la de todos los caminos que publican: `reglaDelRecorrido.js` (D-54,
+//     F36.P8.T4). Aquí preguntaba «TODOS los vínculos son de recorrido libre», que no era lo que
+//     preguntaban los otros dos gates; sus casos puros están en `reglaDelRecorrido.test.js`.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -28,11 +29,12 @@ const buildService = ({ recorridos = ["fijo"], hasSteps = 1, fallaElConteo = fal
   const responder = async (sql, params = []) => {
     const texto = String(sql).replace(/\s+/g, " ").trim();
     if (texto.includes("AS hay")) {
-      events.push(`cuenta-pasos:${params[0]}`);
+      // La regla pregunta por los pasos de entrega y por los de firma; se registra la de entrega.
+      if (params[1] === "entrega") events.push(`cuenta-pasos:${params[0]}`);
       if (fallaElConteo) throw new Error("no se pudo contar los pasos: la base no responde");
-      return [[{ hay: hasSteps }]];
+      return [[{ hay: params[1] === "entrega" ? hasSteps : 0 }]];
     }
-    if (texto.startsWith("SELECT recorrido")) {
+    if (texto.startsWith("SELECT pdt.recorrido")) {
       events.push("consulta-modos");
       return [recorridos.map((recorrido) => ({ recorrido }))];
     }
@@ -93,12 +95,33 @@ test("publicar sin paso de entrega se rechaza sin abrir transaccion", async () =
   assert.ok(!events.includes("publica"));
 });
 
-test("publicar una plantilla cuyos vínculos son todos de recorrido libre no exige paso de entrega", async () => {
+test("publicar una plantilla enlazada con recorrido libre no exige paso de entrega", async () => {
   const { service, events } = buildService({ recorridos: ["libre"], hasSteps: 0 });
   await service.publishTemplateArtifact(ART_ID);
 
-  assert.ok(!events.some((e) => e.startsWith("cuenta-pasos")));
   assert.ok(events.includes("publica"));
+});
+
+test("publicar una plantilla enlazada con recorrido libre que declara pasos se rechaza", async () => {
+  const { service, events } = buildService({ recorridos: ["libre"], hasSteps: 1 });
+
+  await assert.rejects(
+    () => service.publishTemplateArtifact(ART_ID),
+    /No se puede publicar: la plantilla está enlazada con recorrido libre y declara pasos/,
+  );
+  assert.ok(!events.includes("begin"));
+  assert.ok(!events.includes("publica"));
+});
+
+test("publicar una plantilla enlazada como fija y como libre se rechaza, con o sin pasos", async () => {
+  for (const hasSteps of [0, 1]) {
+    const { service, events } = buildService({ recorridos: ["fijo", "libre"], hasSteps });
+    await assert.rejects(
+      () => service.publishTemplateArtifact(ART_ID),
+      /recorrido fijo en una configuración y libre en otra/,
+    );
+    assert.ok(!events.includes("publica"));
+  }
 });
 
 test("si la base falla al contar, publicar propaga el error", async () => {

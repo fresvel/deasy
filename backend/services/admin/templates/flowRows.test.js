@@ -24,7 +24,6 @@ import assert from "node:assert/strict";
 
 import {
   copyAuthoredFlowToArtifact,
-  hasFillStepsForArtifact,
   readAuthoredFlowForArtifact,
   replaceAuthoredFlowForArtifact,
 } from "./flowRows.js";
@@ -132,31 +131,6 @@ test("sin id de edicion se falla en vez de escribir una receta huerfana", async 
     /requiere el id de la edicion/
   );
   assert.equal(cx.calls.length, 0, "ni una consulta");
-});
-
-// --- El gate de publicacion ---------------------------------------------------------------------
-
-test("el gate pregunta por los pasos de ENTREGA de esa edicion, y nada mas", async () => {
-  const cx = conexionDe({ recetas: { [`${EDICION}:entrega`]: [fila()] } });
-  assert.equal(await hasFillStepsForArtifact(cx, EDICION), true);
-  assert.equal(cx.calls.length, 1);
-  assert.deepEqual(cx.calls[0].params, [EDICION, "entrega"]);
-});
-
-test("sin pasos el gate dice que no, y sin id ni consulta a la base", async () => {
-  assert.equal(await hasFillStepsForArtifact(conexionDe(), EDICION), false);
-  const cx = conexionDe();
-  assert.equal(await hasFillStepsForArtifact(cx, 0), false);
-  assert.equal(cx.calls.length, 0);
-});
-
-test("un error de la base SUBE: no se traduce en 'no define flujo'", async () => {
-  // EL CASO QUE JUSTIFICA ESTE FICHERO. Los cuatro gates de publicacion leian el `meta.yaml` de
-  // el almacén envueltos en un `catch {}` mudo que convertia CUALQUIER fallo --el almacén caido, objeto
-  // ausente, YAML ilegible-- en «esta plantilla no define flujo de entrega», y bloqueaba la
-  // publicacion por una razon falsa. Aqui no hay catch, y este test es lo que lo mantiene.
-  const cx = { query: async () => { throw new Error("se cayo la base"); } };
-  await assert.rejects(() => hasFillStepsForArtifact(cx, EDICION), /se cayo la base/);
 });
 
 // --- El lector del editor -----------------------------------------------------------------------

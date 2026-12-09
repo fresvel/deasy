@@ -32,7 +32,7 @@ const COLADO_ID = 99;
 // sub-paso 4 del §0.8 vino a arreglar. Con la lectura vieja (el almacén + `catch {}`) esto se traducía en
 // "0 pasos" y bloqueaba la publicación por una razón falsa; contra la base tiene que PROPAGARSE.
 // `true` revienta siempre; un id revienta solo al contar ESE artifact.
-const buildService = ({ draftRows = [], fillSteps = 1, fallaElConteo = false } = {}) => {
+const buildService = ({ draftRows = [], fillSteps = 1, signSteps = 0, fallaElConteo = false } = {}) => {
   const events = [];
 
   // El gate pregunta con `SELECT EXISTS(...) AS hay`. Se llamaba `has_steps` y cambio de nombre al
@@ -40,13 +40,27 @@ const buildService = ({ draftRows = [], fillSteps = 1, fallaElConteo = false } =
   // cabecera, pregunta si la EDICION declara recorrido de entrega.
   // La plantilla versionada (TPL_ID) siempre trae su paso: su readiness se comprueba antes de la
   // transacción y no es lo que estos casos ejercitan. `fillSteps` describe SOLO al borrador colado.
+  //
+  // La regla del recorrido (`reglaDelRecorrido.js`) pregunta DOS veces por edición: pasos de entrega
+  // y pasos de firma. Aquí sólo se registra la de entrega, que es la que estos casos ordenan; la de
+  // firma contesta `signSteps` para el colado y cero para la versionada.
   const respondeAlConteo = (params) => {
-    events.push(`cuenta-pasos:${params?.[0]}`);
+    const deEntrega = params?.[1] === "entrega";
+    if (deEntrega) events.push(`cuenta-pasos:${params?.[0]}`);
     if (fallaElConteo === true || Number(fallaElConteo) === Number(params?.[0])) {
       throw new Error("no se pudo contar los pasos: la base no responde");
     }
-    const hay = Number(params?.[0]) === TPL_ID ? 1 : (fillSteps ? 1 : 0);
+    const esLaVersionada = Number(params?.[0]) === TPL_ID;
+    if (!deEntrega) return [[{ hay: !esLaVersionada && signSteps ? 1 : 0 }]];
+    const hay = esLaVersionada ? 1 : (fillSteps ? 1 : 0);
     return [[{ hay }]];
+  };
+  // Los recorridos de los vínculos de una edición: los del colado salen de su fila de `draftRows`
+  // (`recorridos`, o `recorrido` si es uno solo); la versionada está enlazada como fija.
+  const recorridosDe = (edicionId) => {
+    const colado = draftRows.find((row) => Number(row.id) === Number(edicionId));
+    const recorridos = colado ? (colado.recorridos || [colado.recorrido]) : ["fijo"];
+    return recorridos.map((recorrido) => ({ recorrido }));
   };
 
   const connection = {
@@ -57,6 +71,9 @@ const buildService = ({ draftRows = [], fillSteps = 1, fallaElConteo = false } =
     query: async (sql, params) => {
       if (sql.includes("AS hay")) {
         return respondeAlConteo(params);
+      }
+      if (sql.includes("SELECT pdt.recorrido")) {
+        return [recorridosDe(params?.[0])];
       }
       if (sql.includes("ta.lifecycle_state = 'draft'")) {
         events.push("select:borradores-de-la-config");
@@ -84,8 +101,11 @@ const buildService = ({ draftRows = [], fillSteps = 1, fallaElConteo = false } =
       if (sql.includes("FROM process_definition_versions")) {
         return [[{ id: CFG_ID, process_id: 1, linea_id: 7, definition_version: "1.1.0", status: "draft" }]];
       }
+      if (sql.includes("SELECT pdt.recorrido")) {
+        return [recorridosDe(params?.[0])];
+      }
       if (sql.includes("FROM vinculos")) {
-        return [[{ id: 500, recorrido: "fijo" }]];
+        return [[{ id: 500 }]];
       }
       return [[]];
     },
@@ -160,16 +180,45 @@ test("la plantilla ya publicada no se re-publica en la segunda pasada", async ()
   assert.equal(events.filter((e) => e === `publica:${TPL_ID}`).length, 1, "no debe publicarse dos veces");
 });
 
-// El recorrido libre lo traza quien envía, así que se publica sin exigirle paso de entrega.
-test("un borrador colado de recorrido libre se publica sin exigirle flujo de entrega", async () => {
+// El recorrido libre lo traza quien envía, así que se publica sin paso de entrega.
+test("un borrador colado de recorrido libre se publica sin flujo de entrega", async () => {
   const { service, events } = buildService({
     draftRows: [{ id: COLADO_ID, recorrido: "libre", deliverable_name: "Tarea ad-hoc" }],
     fillSteps: 0,
   });
   await finish(service);
   assert.ok(events.includes(`publica:${COLADO_ID}`));
-  assert.ok(!events.includes(`cuenta-pasos:${COLADO_ID}`),
-    "a uno de recorrido libre ni siquiera se le cuenta: la excepción se decide ANTES de tocar la base");
+});
+
+// La otra mitad de la regla (D-54, F36.P8.T4): recorrido libre y pasos declarados no se publica.
+test("un borrador colado de recorrido libre que declara pasos aborta la activacion", async () => {
+  for (const pasos of [{ fillSteps: 1 }, { fillSteps: 0, signSteps: 1 }]) {
+    const { service, events } = buildService({
+      draftRows: [{ id: COLADO_ID, recorrido: "libre", deliverable_name: "Tarea ad-hoc" }],
+      ...pasos,
+    });
+    await assert.rejects(
+      finish(service),
+      /No se puede activar: la plantilla "Tarea ad-hoc" está enlazada con recorrido libre y declara pasos/
+    );
+    assert.ok(events.includes("rollback"));
+    assert.ok(!events.includes(`publica:${COLADO_ID}`));
+    assert.ok(!events.includes(`activa-config:${CFG_ID}`), "la config NO debe quedar activa");
+  }
+});
+
+// El caso límite: la misma edición enlazada como fija en una versión y libre en otra. No hay pasos
+// que cumplan las dos mitades de la regla, así que no se publica, tenga los que tenga.
+test("un borrador colado enlazado como fijo y como libre aborta la activacion, con o sin pasos", async () => {
+  for (const fillSteps of [0, 1]) {
+    const { service, events } = buildService({
+      draftRows: [{ id: COLADO_ID, recorridos: ["fijo", "libre"], deliverable_name: "Informe de evento" }],
+      fillSteps,
+    });
+    await assert.rejects(finish(service), /recorrido fijo en una configuración y libre en otra/);
+    assert.ok(events.includes("rollback"));
+    assert.ok(!events.includes(`activa-config:${CFG_ID}`));
+  }
 });
 
 // --- El modo de fallo que motiva el sub-paso 4 del §0.8 -----------------------------------------
