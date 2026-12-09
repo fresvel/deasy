@@ -42,6 +42,17 @@ describe("DeliverableCard · la marca de la serie", () => {
     expect(tarjeta.text()).not.toContain(" de ");
   });
 
+  // F36.P2.T4: en la fila de «quién la tiene» y la fecha no cabía (la fecha se salía del borde).
+  it("con serie: va en su propia fila, y la de quién la tiene y la fecha queda como sin serie", () => {
+    const filaDeQuien = (tarjeta) => tarjeta.find(".deasy-entregable__quien").element.parentElement;
+    const conSerie = montar({ emision: "multiple", serie_posicion: 2, serie_total: 3 });
+    const sinSerie = montar({ emision: "unica" });
+    expect(filaDeQuien(conSerie).querySelector(".deasy-entregable__serie")).toBeNull();
+    expect(filaDeQuien(conSerie).innerHTML).toBe(filaDeQuien(sinSerie).innerHTML);
+    expect(conSerie.findAll(".deasy-entregable__fila")).toHaveLength(3);
+    expect(sinSerie.findAll(".deasy-entregable__fila")).toHaveLength(2);
+  });
+
   it("una emisión única no la lleva", () => {
     expect(montar({ emision: "unica", serie_posicion: 1, serie_total: 1 }).find(MARCA).exists()).toBe(false);
   });

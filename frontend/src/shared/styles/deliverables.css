@@ -173,7 +173,10 @@
     }
 
     /* La serie de una emision multiple (F36.P2.T1): la marca de «una de varias» pegada a su
-       «n de m». Son una sola cosa, y por eso van a 4 px y no se separan al repartirse la fila. */
+       «n de m». Son una sola cosa, y por eso van a 4 px.
+       VA EN SU PROPIA FILA (F36.P2.T4), encima de «quien la tiene» y la fecha. En la misma fila
+       pedia 220-223 px de los 188 que deja una tarjeta de 222: la fecha se salia del borde y
+       «quien la tiene» quedaba en 0 px (medido a 1440 px con el menu abierto). */
     .deasy-entregable__serie {
         @apply inline-flex shrink-0 items-center gap-1;
     }

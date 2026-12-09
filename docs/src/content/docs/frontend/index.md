@@ -160,7 +160,8 @@ bandeja. Lo permanente no entra: se emite desde su bandeja.
 nombre, cuántas entregas lleva («Sin entregas», «3 entregas»), su proceso, su unidad, su periodo y
 hasta cuándo, y el botón **«Nueva entrega»**. Con cero entregas es lo único que enseña la
 obligación, y el aviso «No tienes obligaciones por ahora.» no sale; con n, cada entrega es su
-tarjeta de siempre, con la marca y «n de m», y la acción sigue a la vista.
+tarjeta de siempre, con la marca y «n de m» en su propia línea —encima de quién la tiene y la
+fecha, que solas ocupan la fila—, y la acción sigue a la vista.
 
 «Nueva entrega» abre el formulario de `GeneralTaskModal` con el vínculo de esa obligación
 (`recorrido: 'fijo'`): pide sólo una **etiqueta** para distinguir la entrega —el nombre del

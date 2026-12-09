@@ -592,7 +592,7 @@ export function useDeliverableView({
     return {
       type: 'none',
       name: 'no resuelto',
-      variant: 'muted'
+      variant: 'neutral'
     };
   };
 
@@ -689,13 +689,13 @@ export function useDeliverableView({
     const subject = getDeliverableSubject(payload);
     const dueDateValue = subject.itemEndDate || subject.taskEndDate || null;
     if (!dueDateValue) {
-      return { label: 'Vencimiento', value: 'Sin vencimiento', variant: 'muted' };
+      return { label: 'Vencimiento', value: 'Sin vencimiento', variant: 'neutral' };
     }
 
     const normalized = String(dueDateValue).slice(0, 10);
     const dueDate = new Date(`${normalized}T00:00:00`);
     if (Number.isNaN(dueDate.getTime())) {
-      return { label: 'Vencimiento', value: normalized, variant: 'muted' };
+      return { label: 'Vencimiento', value: normalized, variant: 'neutral' };
     }
 
     const today = new Date();

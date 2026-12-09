@@ -93,14 +93,18 @@ const onCardClick = (event) => {
 
     <div v-show="!h.isDeliverableCollapsed(item)" class="deasy-entregable__cuerpo">
       <div v-if="progreso" class="deasy-entregable__estado">
-        <div class="deasy-entregable__fila">
-          <span class="deasy-entregable__quien" :title="responsable">{{ responsable }}</span>
-          <span v-if="serie" class="deasy-entregable__serie">
+        <!-- La serie va en SU línea (F36.P2.T4): junto a quién la tiene y la fecha no cabía en una
+             tarjeta de 222 px. Sin serie esta fila no existe y la tarjeta es la de siempre. -->
+        <div v-if="serie" class="deasy-entregable__fila">
+          <span class="deasy-entregable__serie">
             <span class="inline-flex shrink-0" role="img" aria-label="Una de varias entregas de la misma obligación" title="Una de varias entregas de la misma obligación">
               <component :is="ilustracionDe('una-de-varias')" class="h-8 w-8" />
             </span>
             <AppTag variant="info" class-name="shrink-0" :title="`Entrega ${serie} de la misma obligación`">{{ serie }}</AppTag>
           </span>
+        </div>
+        <div class="deasy-entregable__fila">
+          <span class="deasy-entregable__quien" :title="responsable">{{ responsable }}</span>
           <AppTag :variant="plazo.variant" class-name="shrink-0">{{ plazo.value }}</AppTag>
         </div>
         <div class="deasy-entregable__fila">
