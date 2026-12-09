@@ -181,6 +181,17 @@
               "definition_version": "1.0.0",
               "id": "<normalized>",
               "linea_id": "<normalized>",
+              "linea_nombre": "Proceso periódico de pruebas",
+              "name": "Proceso periódico de pruebas",
+              "process_definition_id": "<normalized>",
+              "slug": "pruebas-periodico",
+              "unit_id": "<normalized>"
+            },
+            {
+              "access_source": "process",
+              "definition_version": "1.0.0",
+              "id": "<normalized>",
+              "linea_id": "<normalized>",
               "linea_nombre": "Proceso por defecto",
               "name": "Proceso por defecto",
               "process_definition_id": "<normalized>",
@@ -223,6 +234,17 @@
                       "name": "Memorando",
                       "process_definition_id": "<normalized>",
                       "slug": "memorando",
+                      "unit_id": "<normalized>"
+                    },
+                    {
+                      "access_source": "process",
+                      "definition_version": "1.0.0",
+                      "id": "<normalized>",
+                      "linea_id": "<normalized>",
+                      "linea_nombre": "Proceso periódico de pruebas",
+                      "name": "Proceso periódico de pruebas",
+                      "process_definition_id": "<normalized>",
+                      "slug": "pruebas-periodico",
                       "unit_id": "<normalized>"
                     },
                     {
@@ -275,6 +297,17 @@
                   "name": "Memorando",
                   "process_definition_id": "<normalized>",
                   "slug": "memorando",
+                  "unit_id": "<normalized>"
+                },
+                {
+                  "access_source": "process",
+                  "definition_version": "1.0.0",
+                  "id": "<normalized>",
+                  "linea_id": "<normalized>",
+                  "linea_nombre": "Proceso periódico de pruebas",
+                  "name": "Proceso periódico de pruebas",
+                  "process_definition_id": "<normalized>",
+                  "slug": "pruebas-periodico",
                   "unit_id": "<normalized>"
                 },
                 {

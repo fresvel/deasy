@@ -179,7 +179,7 @@ before(async () => {
     token: await tokenFor("admin"),
     form: {
       display_name: NOMBRE,
-      process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.definitionId)),
+      process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
       fill_workflow: JSON.stringify({
         required: true,
         steps: [
@@ -196,15 +196,15 @@ before(async () => {
   await query(`
     UPDATE ediciones SET lifecycle_state = 'published' WHERE id = ${estado.edicionId};
     INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
-      VALUES (${LINEA}, (SELECT l.process_id FROM lineas l INNER JOIN process_definition_versions v ON v.linea_id = l.id WHERE v.id = ${FIXTURE.definitionId}), 'Turno desde su puesto · prueba', 'colegiado', DATE '2020-01-01');
+      VALUES (${LINEA}, ${FIXTURE.periodicProcessId}, 'Turno desde su puesto · prueba', 'colegiado', DATE '2020-01-01');
     INSERT INTO process_definition_versions (id, linea_id, definition_version, status, effective_from)
       VALUES (${VERSION}, ${LINEA}, '1.0.0', 'draft', DATE '2020-01-01');
     INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
-      VALUES (${VERSION}, (SELECT id FROM term_types WHERE code = 'PERM'));
+      VALUES (${VERSION}, (SELECT id FROM term_types WHERE code = 'SEM'));
     INSERT INTO vinculos (id, process_definition_id, edicion_id) VALUES (${VINCULO}, ${VERSION}, ${estado.edicionId});
     UPDATE process_definition_versions SET status = 'active' WHERE id = ${VERSION};
     INSERT INTO tasks (id, process_definition_id, term_id, scope_unit_id, start_date)
-      VALUES (${TAREA}, ${VERSION}, (SELECT id FROM terms ORDER BY id LIMIT 1), ${FIXTURE.unitId}, DATE '2026-01-01');
+      VALUES (${TAREA}, ${VERSION}, ${FIXTURE.semesterTermId}, ${FIXTURE.unitId}, DATE '2026-01-01');
   `);
 
   const [fila] = await query(

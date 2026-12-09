@@ -20,6 +20,7 @@ import { get, patch } from "../lib/http.mjs";
 import { tokenFor } from "../lib/auth.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { query, closeDb } from "../lib/db.mjs";
+import { FIXTURE } from "../config.mjs";
 
 // Un formato con dos ediciones (la 1.0.0 publicada y la 2.0.0 en borrador) y dos líneas del mismo
 // proceso que lo comparten. La línea A tiene además un borrador que ya usa la edición nueva.
@@ -27,10 +28,12 @@ import { query, closeDb } from "../lib/db.mjs";
 //   línea 9301 (A)  v1.0.0 vigente  -> edición 9311 (1.0.0)
 //                   v1.1.0 borrador -> edición 9312 (2.0.0)
 //   línea 9302 (B)  v1.0.0 vigente  -> edición 9311 (1.0.0)
-// El proceso es el único que la instalación deja. La regla de que el proceso por defecto lleva una
-// sola línea es del código, no de la base, y aquí se escribe por SQL.
-const PROCESO = "(SELECT id FROM processes ORDER BY id LIMIT 1)";
-const PERMANENTE = "(SELECT id FROM term_types WHERE code = 'PERM')";
+// El proceso es el periódico de pruebas del harness (`setup/proceso_periodico.mjs`), y sus versiones
+// llevan el tipo Semestre: varios casos enlazan una edición sin decir la emisión, que nace única, y
+// la emisión única no cabe en un proceso permanente (F36.P1.T1). Hasta el 2026-12-08 era el Proceso
+// por defecto, con el tipo Permanente.
+const PROCESO = String(FIXTURE.periodicProcessId);
+const SEMESTRE = "(SELECT id FROM term_types WHERE code = 'SEM')";
 const ESCENARIO = `
   INSERT INTO catalogo_documental (id, code, display_name) VALUES
     (9310, 'dos-versiones-informe', 'Informe de prueba'),
@@ -47,7 +50,7 @@ const ESCENARIO = `
     (9332, 9301, '1.1.0', 'draft', DATE '2020-01-01'),
     (9333, 9302, '1.0.0', 'draft', DATE '2020-01-01');
   INSERT INTO process_definition_period_types (process_definition_id, term_type_id)
-  SELECT id, ${PERMANENTE} FROM process_definition_versions WHERE id IN (9331, 9332, 9333);
+  SELECT id, ${SEMESTRE} FROM process_definition_versions WHERE id IN (9331, 9332, 9333);
   INSERT INTO vinculos (id, process_definition_id, edicion_id, emision, recorrido) VALUES
     (9341, 9331, 9311, 'multiple', 'libre'),
     (9342, 9332, 9312, 'multiple', 'libre'),

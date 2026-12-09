@@ -327,7 +327,7 @@
   "list_lineas": {
     "status": 200,
     "isArray": true,
-    "count": 3,
+    "count": 4,
     "itemKeys": [
       "cargo_id",
       "created_at",
@@ -395,7 +395,7 @@
   "list_process_definition_versions": {
     "status": 200,
     "isArray": true,
-    "count": 3,
+    "count": 4,
     "itemKeys": [
       "created_at",
       "definition_version",
@@ -413,7 +413,7 @@
   "list_processes": {
     "status": 200,
     "isArray": true,
-    "count": 3,
+    "count": 4,
     "itemKeys": [
       "active_definition_status",
       "active_definition_version",
@@ -699,7 +699,7 @@
       "nodes",
       "templates"
     ],
-    "nodeCount": 3,
+    "nodeCount": 4,
     "edgeCount": 0,
     "nodeKeys": [
       "active_count",
@@ -891,7 +891,7 @@
       "processes",
       "unit"
     ],
-    "processCount": 3
+    "processCount": 4
   },
   "unit_relations_ciclo": {
     "status": 409,

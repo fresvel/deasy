@@ -83,7 +83,7 @@ const DRAFT_OPTS = { extraMask: ["id"] };
 
 // La versión destino se resuelve en el `before`: es la VIGENTE de la línea del fixture, y el
 // servidor cuelga la plantilla de su borrador de trabajo (ver `versionVigenteDeLaLinea`).
-let destino = String(FIXTURE.definitionId);
+let destino = String(FIXTURE.periodicDefinitionId);
 
 const draftForm = (overrides = {}) => ({
   display_name: NAMES.happy,
@@ -95,7 +95,7 @@ const draftForm = (overrides = {}) => ({
 
 before(async () => {
   await waitForReady();
-  destino = String(await versionVigenteDeLaLinea(FIXTURE.definitionId));
+  destino = String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId));
   // Idempotencia: si una corrida anterior murió a medias, los restos se limpian antes de empezar.
   for (const code of Object.values(CODES)) {
     await cleanupDraftArtifactByCode(code);
@@ -182,7 +182,7 @@ test("el borrador creado queda en lifecycle_state=draft y vinculado al proceso",
   matchSnapshot(SUITE, "crear_efectos", {
     lifecycle_state: created?.lifecycle_state ?? null,
     storage_version: created?.storage_version ?? null,
-    vinculado_al_proceso: await esBorradorDeLaLineaDe(Number(link?.process_definition_id), FIXTURE.definitionId),
+    vinculado_al_proceso: await esBorradorDeLaLineaDe(Number(link?.process_definition_id), FIXTURE.periodicDefinitionId),
     emision: link?.emision ?? null,
     recorrido: link?.recorrido ?? null,
   });

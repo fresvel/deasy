@@ -134,6 +134,24 @@ código" de "cambió la fixture".
 `npm run test:char` a secas solo compara, y asume que la fixture ya está recién
 construida.
 
+### El proceso periódico de pruebas
+
+El «Proceso por defecto» es **permanente**, y la emisión única no cabe en un proceso permanente
+(D-52, D-54): la base lo rechaza. Una prueba que necesite un vínculo de emisión única —guardar una
+plantilla nueva con su recorrido, armar por SQL una línea con su tarea— no lo cuelga de él sino del
+**proceso periódico de pruebas**, que siembra `setup/proceso_periodico.mjs` (`npm run
+test:char:periodico`, el último paso de `test:char:fixture`): proceso, línea y versión `8801`, de
+tipo Semestre, vigente, sin plantillas y lanzado en el semestre de los datos de ejemplo.
+
+| Si la prueba… | Usa |
+|---|---|
+| guarda una plantilla (`POST /admin/sql/ediciones/draft`) | `versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)` |
+| arma una línea por SQL | `process_id = FIXTURE.periodicProcessId`, tipo de periodo `SEM` |
+| inserta una tarea por SQL | `term_id = FIXTURE.semesterTermId` |
+
+Sus ids son fijos y explícitos para no avanzar las secuencias. Como la versión no tiene plantillas,
+el lanzamiento responde `no_task_items` y no crea tareas: quien necesite una la inserta en su línea.
+
 ## Variables de entorno
 
 | Variable | Default | Para qué |
@@ -144,7 +162,7 @@ construida.
 | `READINESS_PATH` | `/system/bootstrap/status` | endpoint de readiness |
 | `TEST_ADMIN_ID` / `TEST_GESTOR_ID` / `TEST_USUARIO_ID` | `1234567897` / `0927654327` / `1122334459` | cédulas del bootstrap |
 | `TEST_ADMIN_PASSWORD` / `TEST_GESTOR_PASSWORD` / `TEST_USUARIO_PASSWORD` | `Demo1234!` | contraseñas del bootstrap: la misma para los tres |
-| `FIXTURE_*` | ver `config.mjs` | ids de la fixture (persona, unidad, puesto, proceso) |
+| `FIXTURE_*` | ver `config.mjs` | ids de la fixture (persona, unidad, puesto, proceso por defecto, proceso periódico de pruebas y su semestre) |
 
 ## Determinismo
 

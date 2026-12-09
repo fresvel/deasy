@@ -133,6 +133,10 @@ test("POST draft vinculado al borrador de configuración -> segundo entregable e
     form: {
       display_name: COLADO.name,
       process_definition_id: String(guided.configDraftId),
+      // De emisión múltiple: el borrador de configuración es del Proceso por defecto, que es
+      // permanente, y la emisión única no cabe en él (F36.P1.T1). El defecto que este caso fija
+      // —un entregable sin publicar dentro de la configuración que se activa— no mira la emisión.
+      emision: "multiple",
       fill_workflow: FILL_WORKFLOW,
       pdf_file: REFERENCE_PDF,
     },

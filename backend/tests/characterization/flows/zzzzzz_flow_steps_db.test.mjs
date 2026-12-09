@@ -412,7 +412,7 @@ test("autoría · POST draft con flujo de ENTREGA y de FIRMA -> 200", async () =
     form: {
       display_name: AUTHORED_NAME,
       // La vigente de la línea: el servidor cuelga la plantilla de su borrador de trabajo.
-      process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.definitionId)),
+      process_definition_id: String(await versionVigenteDeLaLinea(FIXTURE.periodicDefinitionId)),
       fill_workflow: fillWorkflow,
       signature_workflow: signatureWorkflow,
       pdf_file: REFERENCE_PDF,

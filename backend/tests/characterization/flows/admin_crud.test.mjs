@@ -1065,7 +1065,10 @@ for (const [key, table, id] of REMOVE_GUARD_CASES) {
 // de `flowRows`; que un vínculo con entregables no se pueda borrar lo cubre su clave ajena.
 test("DELETE /admin/sql/vinculos -> desenlaza la plantilla de la configuración", async () => {
   const token = await tokenFor("admin");
-  const source = (await get("/admin/sql/process_definition_versions", { token })).body?.[0];
+  // La primera que no sea la del proceso periódico de pruebas: ésa nace sin plantillas a propósito
+  // (`setup/proceso_periodico.mjs`) y un clon suyo no traería ningún vínculo que desenlazar.
+  const source = ((await get("/admin/sql/process_definition_versions", { token })).body || [])
+    .find((row) => Number(row.id) !== FIXTURE.periodicDefinitionId);
   assert.ok(source?.id, "la fixture debe traer una configuración");
 
   const clone = await post("/admin/sql/process_definition_versions", {

@@ -91,4 +91,14 @@ export const FIXTURE = {
   unitPositionCargoCode: process.env.FIXTURE_UNIT_POSITION_CARGO ?? "DOCENTE",
   processId: Number(process.env.FIXTURE_PROCESS_ID ?? 1),
   definitionId: Number(process.env.FIXTURE_DEFINITION_ID ?? 1),
+  // EL PROCESO PERIÓDICO DE PRUEBAS (F36.P1.T1), que siembra `setup/proceso_periodico.mjs`. El
+  // «Proceso por defecto» de arriba es PERMANENTE y no admite vínculos de emisión única: una prueba
+  // que necesite uno —una plantilla nueva con su recorrido, una línea armada por SQL con su tarea—
+  // lo cuelga de éste, que es de Semestre y está lanzado en `semesterTermId`.
+  periodicProcessId: Number(process.env.FIXTURE_PERIODIC_PROCESS_ID ?? 8801),
+  periodicLineaId: Number(process.env.FIXTURE_PERIODIC_LINEA_ID ?? 8801),
+  periodicDefinitionId: Number(process.env.FIXTURE_PERIODIC_DEFINITION_ID ?? 8801),
+  // El semestre que dejan los datos de ejemplo del bootstrap (`procesosDeEjemplo.js`). El periodo 1
+  // es el centinela Permanente. `setup/proceso_periodico.mjs` comprueba que éste sea un Semestre.
+  semesterTermId: Number(process.env.FIXTURE_SEMESTER_TERM_ID ?? 2),
 };

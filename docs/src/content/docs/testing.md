@@ -73,12 +73,13 @@ En Deasy son **25 suites, 228 tests y 281 claves de snapshot** (en 21 ficheros `
 | `lib/db.mjs`                 | **Excepción declarada**: pool de PostgreSQL directo **solo para limpieza**. La regla escrita es *“se usa para LIMPIAR, nunca para ASERTAR”*.                                       |
 | `setup/bootstrap_system.mjs` | Construye la fixture con el **bootstrap real por HTTP**, no con un seed SQL paralelo (que era la fuente de verdad anterior y derivaba). Idempotente, y falla si los IDs divergen.  |
 | `setup/seed_execution.mjs`   | Siembra datos de ejecución vía API.                                                                                                                                                |
+| `setup/proceso_periodico.mjs` | Siembra el **proceso periódico de pruebas** (Semestre): el campo de pruebas de los vínculos de emisión única, que no caben en el «Proceso por defecto» por ser permanente. |
 | `__snapshots__/`             | 19 JSON, uno por suite, con claves ordenadas alfabeticamente e indentación 2, para que el **diff de git sea legible**.                                                             |
 
 ### El ciclo de trabajo
 
 ``` bash
-test:char:fixture  = reset.mjs db --yes && test:char:bootstrap && test:char:seed
+test:char:fixture  = reset.mjs db storage --yes && test:char:bootstrap && test:char:legal && test:char:seed && test:char:periodico
 test:char:run      = test:char:fixture && test:char
 test:char:capture  = test:char:fixture && SNAPSHOT_MODE=update npm run test:char
 test:char          = node --test --test-concurrency=1 tests/characterization/flows/*.test.mjs
