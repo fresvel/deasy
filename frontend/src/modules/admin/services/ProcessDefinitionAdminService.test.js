@@ -25,4 +25,17 @@ describe("ProcessDefinitionAdminService", () => {
     expect(servicio.buildArtifactPayload(7, { edicion_id: "12", emision: "routed", recorrido: "" }))
       .toEqual({ process_definition_id: 7, edicion_id: 12 });
   });
+
+  // F36.P8.T7: la pantalla no calcula si el proceso es permanente; lee lo que dice el servidor.
+  it("pregunta al servidor si el proceso de la versión es permanente", async () => {
+    const pedidos = [];
+    const con = (data) => new ProcessDefinitionAdminService({
+      list: async (tabla, params) => { pedidos.push([tabla, params]); return { data }; }
+    });
+    expect(await con([{ id: 7, proceso_es_permanente: true }]).procesoEsPermanente("7")).toBe(true);
+    expect(pedidos[0]).toEqual(["process_definition_versions", { filter_id: 7, limit: 1 }]);
+    expect(await con([{ id: 7, proceso_es_permanente: false }]).procesoEsPermanente(7)).toBe(false);
+    expect(await con([]).procesoEsPermanente(7)).toBe(false);
+    expect(await con([{ id: 7 }]).procesoEsPermanente("")).toBe(false);
+  });
 });

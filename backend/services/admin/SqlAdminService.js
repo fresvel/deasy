@@ -420,6 +420,12 @@ export default class SqlAdminService {
       const selectFields = physicalFields.map((field) => `${columnPrefix}${field}`);
       selectFields.push("lin_pdv.process_id AS process_id");
       selectFields.push("lin_pdv.nombre AS linea_nombre");
+      // SI EL PROCESO ES PERMANENTE, DICHO POR LA BASE (F36.P8.T7). La pantalla que elige la emision
+      // de un vinculo tiene que saberlo para no ofrecer «Unica» donde el disparador
+      // trg_emision_unica_solo_periodico la va a rechazar, y no puede deducirlo de los tipos de
+      // periodo de ESTA version: lo permanente es del proceso y se mira en todas sus lineas. Asi que
+      // se pregunta con la misma funcion que usa el disparador, no con una copia de su regla.
+      selectFields.push("proceso_es_permanente(lin_pdv.process_id) AS proceso_es_permanente");
       // EL NOMBRE, TAMBIEN DERIVADO, Y CON LA IDENTIDAD ENTERA (frente 25, P23 — 2026-10-14).
       //
       // `name` era una columna copia de `lineas.nombre`, y ni siquiera identificaba: dos

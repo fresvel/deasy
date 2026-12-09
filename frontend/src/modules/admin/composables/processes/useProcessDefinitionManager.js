@@ -1,5 +1,6 @@
 import { processDefinitionAdminService } from "@/modules/admin/services/ProcessDefinitionAdminService";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
+import { emisionInicial, esProcesoPermanente } from "@/modules/admin/services/ejesDelVinculo";
 import { motivoDeRechazo, naturalezaDe } from "@/modules/admin/composables/processes/naturalezaDelProceso.js";
 
 export function useProcessDefinitionManager({
@@ -337,6 +338,16 @@ export function useProcessDefinitionManager({
     }
     definitionArtifactsLoading.value = true;
     definitionArtifactsError.value = "";
+    // Si el proceso es permanente se vuelve a preguntar con cada carga (F36.P8.T7): la fila con la
+    // que se abrió el panel puede ser anterior a que se marcara el tipo de periodo en el asistente.
+    try {
+      const procesoPermanente = await processDefinitionAdminService.procesoEsPermanente(definitionId);
+      if (definitionArtifactsContext.value?.id === definitionId) {
+        definitionArtifactsContext.value = { ...definitionArtifactsContext.value, proceso_es_permanente: procesoPermanente };
+      }
+    } catch {
+      // Sin respuesta se conserva lo que ya dijera la fila; la base rechaza lo que no cabe.
+    }
     try {
       const response = await processDefinitionAdminService.listArtifacts(definitionId);
       definitionArtifactsRows.value = response.data || [];
@@ -444,7 +455,12 @@ export function useProcessDefinitionManager({
       definitionArtifactsError.value = "Selecciona una plantilla.";
       return;
     }
-    const payload = processDefinitionAdminService.buildArtifactPayload(definitionId, definitionArtifactsForm.value);
+    // Una plantilla que se agrega nace con la emisión que cabe en el proceso: múltiple si es
+    // permanente (F36.P8.T7). Sin esto el backend ponía «única» y la base la rechazaba.
+    const payload = processDefinitionAdminService.buildArtifactPayload(definitionId, {
+      ...(definitionArtifactsEditId.value ? {} : { emision: emisionInicial(esProcesoPermanente(definitionArtifactsContext.value)) }),
+      ...definitionArtifactsForm.value
+    });
     definitionArtifactsError.value = "";
     try {
       await processDefinitionAdminService.saveArtifact(definitionArtifactsEditId.value, payload);

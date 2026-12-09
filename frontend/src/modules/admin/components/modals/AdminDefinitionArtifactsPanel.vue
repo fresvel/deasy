@@ -47,9 +47,10 @@
         </template>
         <template v-else-if="field.name === 'emision'">
           <select v-if="canManage" aria-label="Emisión de la plantilla" :value="emisionDe(row)" class="deasy-control deasy-control--select" @change="$emit('set-ejes', { row, ejes: { emision: $event.target.value } })">
-            <option v-for="opcion in EMISIONES" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+            <option v-for="opcion in emisiones" :key="opcion.value" :value="opcion.value" :disabled="opcion.disabled">{{ opcion.label }}</option>
           </select>
           <span v-else class="text-xs font-semibold text-icon">{{ rotuloDeEmision(row) }}</span>
+          <p v-if="canManage && procesoPermanente" class="mt-1 m-0 text-theme-xs leading-tight text-muted">{{ MOTIVO_SIN_EMISION_UNICA }}</p>
         </template>
         <template v-else-if="field.name === 'recorrido'">
           <select v-if="canManage" aria-label="Recorrido de la plantilla" :value="recorridoDe(row)" class="deasy-control deasy-control--select" @change="$emit('set-ejes', { row, ejes: { recorrido: $event.target.value } })">
@@ -84,10 +85,12 @@ import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AdminTableActions from "@/modules/admin/components/tables/AdminTableActions.vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import {
-  EMISIONES,
+  MOTIVO_SIN_EMISION_UNICA,
   RECORRIDOS,
   ayudaDeRecorrido,
   emisionDe,
+  emisionesPara,
+  esProcesoPermanente,
   recorridoDe,
   rotuloDeEmision,
   rotuloDeRecorrido
@@ -105,6 +108,11 @@ const props = defineProps({
 });
 
 defineEmits(["open-fk-search", "view-row", "edit-row", "delete-row", "set-ejes"]);
+
+// En un proceso permanente «Única» sale deshabilitada (F36.P8.T7). Lo dice el servidor en la
+// versión que se está configurando, releída cada vez que se cargan sus plantillas.
+const procesoPermanente = computed(() => esProcesoPermanente(props.context));
+const emisiones = computed(() => emisionesPara(procesoPermanente.value));
 
 // El orden (sort_order) es interno y creates_task es siempre "sí"; no se muestran como columnas.
 const HIDDEN_ARTIFACT_COLUMNS = new Set(["creates_task", "sort_order"]);

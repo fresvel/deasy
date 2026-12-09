@@ -132,7 +132,7 @@
                   :disabled="!editable || ocupado"
                   @change="cambiarEjes(vinculo, { emision: $event.target.value })"
                 >
-                  <option v-for="opcion in EMISIONES" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+                  <option v-for="opcion in emisiones" :key="opcion.value" :value="opcion.value" :disabled="opcion.disabled">{{ opcion.label }}</option>
                 </select>
                 <select
                   class="deasy-control deasy-control--select w-28 shrink-0"
@@ -148,6 +148,7 @@
               </li>
             </ul>
             <p v-else class="m-0 text-sm text-muted">Todavía no entrega nada.</p>
+            <p v-if="procesoPermanente && partes.borrador.vinculos.length" class="m-0 px-2 text-theme-xs text-muted">{{ MOTIVO_SIN_EMISION_UNICA }}</p>
             <div v-if="editable" ref="zonaDeAgregar" class="mt-1 px-2">
               <AdminLookupField
                 :model-value="''"
@@ -263,7 +264,15 @@ import LineaVersionResumen from "./LineaVersionResumen.vue";
 import LineaRetirarModal from "./LineaRetirarModal.vue";
 import AdminConfigActivationDiff from "@/modules/admin/components/modals/AdminConfigActivationDiff.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
-import { EMISIONES, RECORRIDOS, emisionDe, recorridoDe } from "@/modules/admin/services/ejesDelVinculo";
+import {
+  MOTIVO_SIN_EMISION_UNICA,
+  RECORRIDOS,
+  emisionDe,
+  emisionInicial,
+  emisionesPara,
+  esProcesoPermanente,
+  recorridoDe
+} from "@/modules/admin/services/ejesDelVinculo";
 import {
   detalleDelEntregable,
   fechaDelDia,
@@ -311,6 +320,11 @@ const quien = computed(() => rotuloDeQuien(linea.value));
 const donde = computed(() => rotuloDeDonde(linea.value));
 const nombreCambiado = computed(() => Boolean(nombre.value.trim()) && nombre.value.trim() !== linea.value?.nombre);
 const activable = computed(() => sePuedeActivar(partes.value.borrador));
+// En un proceso permanente «Única» sale deshabilitada y lo que se agrega nace múltiple (F36.P8.T7).
+// Lo dice el servidor en la línea, que se vuelve a leer tras cada escritura: marcar el tipo de
+// periodo Permanente en este mismo modal lo cambia al momento.
+const procesoPermanente = computed(() => esProcesoPermanente(linea.value));
+const emisiones = computed(() => emisionesPara(procesoPermanente.value));
 
 const pestanas = computed(() => [
   { id: "entrega", rotulo: "Qué entrega", icono: IconFileCheck, marca: "" },
@@ -423,7 +437,11 @@ const buscarPlantillas = async (texto) => {
 const agregarEntregable = (opcion) => {
   if (!opcion?.id || !partes.value.borrador) return null;
   return escribir(
-    () => adminSqlService.create("vinculos", { process_definition_id: partes.value.borrador.id, edicion_id: opcion.id }),
+    () => adminSqlService.create("vinculos", {
+      process_definition_id: partes.value.borrador.id,
+      edicion_id: opcion.id,
+      emision: emisionInicial(procesoPermanente.value)
+    }),
     "No se pudo agregar el entregable."
   );
 };

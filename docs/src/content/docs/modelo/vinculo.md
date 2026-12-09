@@ -71,6 +71,13 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
   (`POST /admin/sql/ediciones/draft`), en `_vincularEnBorrador`. Las tres pantallas que eligen la
   emisión (el modal de la plantilla, el panel de plantillas de una versión y el modal de la línea)
   enseñan el mensaje del servidor.
+- **La pantalla no deja llegar al 409.** En un proceso permanente esas tres pantallas enseñan
+  «Única» **deshabilitada**, con la línea «En un proceso permanente sólo cabe la emisión múltiple.»
+  al lado, y lo que se agrega ahí —una plantilla nueva o una ya publicada— nace con «Múltiple». No
+  calculan si el proceso es permanente: lo leen del campo `proceso_es_permanente`, que el servidor
+  rellena con la función del mismo nombre en la fila de la versión
+  (`GET /admin/sql/process_definition_versions`) y en la línea (`GET /admin/sql/lineas/:id/detail`).
+  Las opciones y la frase salen de `ejesDelVinculo.js` (`emisionesPara`, `emisionInicial`).
 - Una versión que aún no declara ningún tipo de periodo admite la emisión única: lo que no podrá es
   recibir después el tipo Permanente.
 - El «Proceso por defecto» y «Memorando», los dos permanentes, son de emisión múltiple.

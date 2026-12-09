@@ -405,6 +405,9 @@ export default class ProcessGraphService {
               lin.unit_id, su.name AS unit_name, lin.unit_naturaleza,
               lin.linea_anterior_id, ant.nombre AS linea_anterior_nombre, pant.name AS linea_anterior_proceso,
               lin.effective_from::text AS effective_from, lin.effective_to::text AS effective_to,
+              -- Lo dice la funcion del esquema, la misma que usa el disparador que rechaza la
+              -- emision unica en un proceso permanente: el modal no la ofrece (F36.P8.T7).
+              proceso_es_permanente(lin.process_id) AS proceso_es_permanente,
               CURRENT_DATE::text AS hoy
          FROM lineas lin
          INNER JOIN processes p ON p.id = lin.process_id

@@ -1,5 +1,5 @@
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
-import { EMISIONES, RECORRIDOS } from "@/modules/admin/services/ejesDelVinculo";
+import { EMISIONES, RECORRIDOS, esProcesoPermanente } from "@/modules/admin/services/ejesDelVinculo";
 
 export class ProcessDefinitionAdminService {
   constructor(sqlService = adminSqlService) {
@@ -124,6 +124,17 @@ export class ProcessDefinitionAdminService {
       filter_process_definition_id: processDefinitionId,
       limit: 1
     });
+  }
+
+  // ¿El proceso de esta versión es permanente? Lo responde el servidor con la función del esquema
+  // (`proceso_es_permanente`), en la fila de la versión; aquí no se deduce de sus tipos de periodo,
+  // porque lo permanente se mira en todas las líneas del proceso (F36.P8.T7). `false` si no se pudo
+  // leer: la base sigue rechazando lo que no cabe.
+  async procesoEsPermanente(processDefinitionId) {
+    if (!processDefinitionId) return false;
+    const { data } = await this.sqlService.list("process_definition_versions", { filter_id: Number(processDefinitionId), limit: 1 });
+    const fila = (Array.isArray(data) ? data : data?.rows || data?.data || [])[0];
+    return esProcesoPermanente(fila);
   }
 
   // El estado del proceso es DERIVADO de sus vidas (`process_vigencias`): borrador, programado,

@@ -100,3 +100,32 @@ test("sin definitionId, el gate no consulta nada y no lanza", async () => {
   });
   assert.equal(consultas, 0, "una definicion vacia no debe llegar a la base");
 });
+
+// F36.P8.T7: la pantalla que elige la emision de un vinculo no ofrece «Unica» en un proceso
+// permanente, y para saberlo no copia la regla: lee este campo, que sale de la MISMA funcion del
+// esquema que usa el disparador trg_emision_unica_solo_periodico. El doble guarda el SQL emitido.
+test("la lista de versiones dice si su proceso es permanente, con la funcion del esquema", async () => {
+  const emitidas = [];
+  const conPool = new SqlAdminService({
+    query: async (sql) => {
+      emitidas.push(String(sql));
+      return [[{ id: 1, proceso_es_permanente: true }]];
+    },
+  });
+  const filas = await conPool.list("process_definition_versions", { limit: 1 });
+  assert.equal(filas[0].proceso_es_permanente, true);
+  assert.match(emitidas.join("\n"), /proceso_es_permanente\(lin_pdv\.process_id\) AS proceso_es_permanente/);
+});
+
+test("el detalle de la linea dice si su proceso es permanente, con la funcion del esquema", async () => {
+  const emitidas = [];
+  const conPool = new SqlAdminService({
+    query: async (sql) => {
+      emitidas.push(String(sql));
+      return [emitidas.length === 1 ? [{ id: 5, process_id: 2, proceso_es_permanente: true, hoy: "2026-12-08" }] : []];
+    },
+  });
+  const detalle = await conPool.getLineaDetail(5);
+  assert.equal(detalle.linea.proceso_es_permanente, true);
+  assert.match(emitidas[0], /proceso_es_permanente\(lin\.process_id\) AS proceso_es_permanente/);
+});

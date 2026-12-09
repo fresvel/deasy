@@ -141,11 +141,12 @@
       <AdminFieldGroup v-if="!draftArtifactEditId" label="Emisión" :label-for="fieldId('emision')" group-class="md:col-span-6">
         <AdminSelectField
           :id="fieldId('emision')"
-          :model-value="emisionDe(draftArtifactForm)"
+          :model-value="emisionDelFormulario"
           @update:model-value="updateField('emision', $event)"
         >
-          <option v-for="opcion in EMISIONES" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+          <option v-for="opcion in emisiones" :key="opcion.value" :value="opcion.value" :disabled="opcion.disabled">{{ opcion.label }}</option>
         </AdminSelectField>
+        <p v-if="procesoPermanente" class="mt-1 m-0 text-xs text-muted">{{ MOTIVO_SIN_EMISION_UNICA }}</p>
       </AdminFieldGroup>
       <AdminFieldGroup v-if="!draftArtifactEditId" label="Recorrido" :label-for="fieldId('recorrido')" group-class="md:col-span-6">
         <AdminSelectField
@@ -505,7 +506,16 @@
 
 <script setup>
 import { IconArrowLeft } from "@tabler/icons-vue";
-import { EMISIONES, RECORRIDOS, ayudaDeRecorrido, emisionDe, recorridoDe, esRecorridoLibre } from "@/modules/admin/services/ejesDelVinculo";
+import {
+  MOTIVO_SIN_EMISION_UNICA,
+  RECORRIDOS,
+  ayudaDeRecorrido,
+  emisionDeUnoNuevo,
+  emisionesPara,
+  esProcesoPermanente,
+  recorridoDe,
+  esRecorridoLibre
+} from "@/modules/admin/services/ejesDelVinculo";
 import AppEmpty from "@/shared/components/feedback/AppEmpty.vue";
 import AppButton from "@/shared/components/buttons/AppButton.vue";
 import AppDeleteButton from "@/shared/components/buttons/AppDeleteButton.vue";
@@ -564,6 +574,8 @@ const loadProcessDefinitionOptions = async () => {
           // SIN `v${definition_version}` (frente 25, P23): el nombre derivado YA es «línea ·
           // versión», así que la etiqueta decía la versión dos veces.
           label: `${name} (${statusText})`,
+          // Lo dice el servidor con la función del esquema; aquí sólo se lee (F36.P8.T7).
+          permanente: esProcesoPermanente(r),
         };
       });
   } catch {
@@ -798,6 +810,24 @@ const confirmNewVersion = () => {
 const updateField = (fieldName, value) => {
   emit("update:form", { ...props.draftArtifactForm, [fieldName]: value });
 };
+
+// ── La emisión, según el proceso al que va la plantilla (F36.P8.T7) ──
+// En un proceso permanente «Única» sale deshabilitada y la plantilla nace con «Múltiple». El valor
+// se escribe en el formulario, que es lo que se envía: si sólo se cambiara lo que enseña el
+// selector, guardar sin tocarlo seguiría mandando «única» y la base lo rechazaría con un 409.
+const procesoPermanente = computed(() => {
+  const elegido = String(props.draftArtifactForm.process_definition_id || "");
+  return Boolean(elegido) && processDefinitionOptions.value.some((proc) => String(proc.id) === elegido && proc.permanente);
+});
+const emisiones = computed(() => emisionesPara(procesoPermanente.value));
+const emisionDelFormulario = computed(() => emisionDeUnoNuevo(props.draftArtifactForm, procesoPermanente.value));
+watch(
+  () => [props.draftArtifactEditId, props.draftArtifactForm.emision, emisionDelFormulario.value],
+  ([editando, escrita, laQueToca]) => {
+    if (!editando && escrita !== laQueToca) updateField("emision", laQueToca);
+  },
+  { immediate: true }
+);
 
 // ── Flujo de entrega ──
 const fillSteps = computed(() => props.draftArtifactForm.fill_workflow?.steps || []);

@@ -406,6 +406,7 @@
       "linea_id",
       "linea_nombre",
       "name",
+      "proceso_es_permanente",
       "process_id",
       "status"
     ]
