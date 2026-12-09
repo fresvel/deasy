@@ -212,11 +212,23 @@ export function useAdminSubmitFlow({
       openProcessDefinitionVersioningModal();
       return;
     }
+    // EL RECHAZO SE DICE DONDE LA PERSONA ESTÁ. `modalError` es el aviso del modal «Editar registro»,
+    // y quien activa desde la fila («Activar» → «Sí, activar») no lo tiene abierto: el modal de
+    // activación ya se cerró y lo que hay delante es la tabla. Ahí el mensaje del servidor caía en un
+    // aviso que nadie veía (medido el 2026-12-08); va en un toast, como el resto de lo que se hace
+    // desde la tabla. Si la activación se pidió desde el editor, el editor sigue abierto y es su aviso.
+    const activacionDesdeLaFila = processDefinitionActivationConfirmed.value
+      && !processDefinitionActivationFromEditor.value;
     if (processDefinitionActivationConfirmed.value) {
       processDefinitionActivationConfirmed.value = false;
       processDefinitionActivationFromEditor.value = false;
     }
-    modalError.value = responseMessage || "No se pudo guardar el registro.";
+    const mensaje = responseMessage || "No se pudo guardar el registro.";
+    if (activacionDesdeLaFila) {
+      showFeedbackToast({ kind: "error", title: "No se pudo activar", message: mensaje });
+      return;
+    }
+    modalError.value = mensaje;
   };
 
   const submitForm = async ({ openProcessConfigurationAfterCreate = false } = {}) => {

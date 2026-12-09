@@ -389,6 +389,41 @@ describe("useAdminSubmitFlow / submitForm — errores", () => {
   });
 });
 
+// EL RECHAZO, DONDE LA PERSONA ESTÁ (2026-12-08). Activar desde la fila no tiene abierto el modal
+// «Editar registro»: el mensaje del servidor caía en su aviso y no se veía nada.
+describe("useAdminSubmitFlow / submitForm — el rechazo de una activación", () => {
+  const RECHAZO = "No se puede activar: la plantilla \"Acta\" debe definir al menos un paso de flujo de entrega antes de publicarse.";
+  const activando = (desdeElEditor) => {
+    const h = buildHarness({
+      props: { table: { table: "process_definition_versions" } },
+      editorMode: ref("edit"),
+      selectedRow: ref({ id: 4, status: "draft" }),
+      payload: { status: "active" },
+      modalError: ref(""),
+      processDefinitionActivationConfirmed: ref(true),
+      processDefinitionActivationFromEditor: ref(desdeElEditor)
+    });
+    h.adminSqlService.update.mockRejectedValue({ response: { data: { message: RECHAZO } } });
+    return h;
+  };
+
+  it("desde la fila va a un toast con el mensaje del servidor, no al aviso del editor cerrado", async () => {
+    const h = activando(false);
+    await h.flow.submitForm();
+    expect(h.showFeedbackToast).toHaveBeenCalledWith({ kind: "error", title: "No se pudo activar", message: RECHAZO });
+    expect(h.modalError.value).toBe("");
+    expect(h.editorInstance.hide).not.toHaveBeenCalled();
+    expect(h.processDefinitionActivationConfirmed.value).toBe(false);
+  });
+
+  it("desde el editor, que sigue abierto, va a su aviso y no hay toast", async () => {
+    const h = activando(true);
+    await h.flow.submitForm();
+    expect(h.modalError.value).toBe(RECHAZO);
+    expect(h.showFeedbackToast).not.toHaveBeenCalled();
+  });
+});
+
 describe("useAdminSubmitFlow / confirmDelete", () => {
   let harness;
 

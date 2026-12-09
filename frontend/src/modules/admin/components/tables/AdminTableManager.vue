@@ -1167,6 +1167,7 @@ import AdminFkCreateModal from "@/modules/admin/components/modals/AdminFkCreateM
 import AdminFkFilterModal from "@/modules/admin/components/modals/AdminFkFilterModal.vue";
 import AdminInputField from "@/modules/admin/components/forms/AdminInputField.vue";
 import AdminPersonAssignmentsModal from "@/modules/admin/components/modals/AdminPersonAssignmentsModal.vue";
+import { useActivarDesdeElAsistente } from "@/modules/admin/composables/processes/useActivarDesdeElAsistente.js";
 import AdminProcessDefinitionActivationModal from "@/modules/admin/components/modals/AdminProcessDefinitionActivationModal.vue";
 import ConfirmarPublicacionModal from "@/modules/admin/components/modals/ConfirmarPublicacionModal.vue";
 import AdminConfigActivationDiff from "@/modules/admin/components/modals/AdminConfigActivationDiff.vue";
@@ -3229,56 +3230,15 @@ const confirmWizardActivation = async () => {
   showWizardActivateConfirm.value = false;
   await wizardConfirmActivation();
 };
-const wizardConfirmActivation = async () => {
-  const definitionRow = processWizardDefinition.value;
-  if (!definitionRow?.id) {
-    return;
-  }
-  if (props.table?.table === "process_definition_versions") {
-    await confirmProcessDefinitionActivation();
-    closeProcessWizard();
-    await fetchRows();
-    return;
-  }
-  processDefinitionActivationChecking.value = true;
-  processWizardError.value = "";
-  try {
-    const response = await adminSqlService.update(
-      "process_definition_versions",
-      { id: Number(definitionRow.id) },
-      { status: "active" }
-    );
-    processWizardDefinition.value = {
-      ...definitionRow,
-      ...(response?.data && typeof response.data === "object" ? response.data : {}),
-      status: "active"
-    };
-    if (response?.data?.__notice) {
-      showFeedbackToast({
-        kind: "success",
-        title: "Configuracion activada",
-        message: response.data.__notice,
-        duration: 6200
-      });
-    } else {
-      showFeedbackToast({
-        kind: "success",
-        title: "Configuracion activada",
-        message: "La configuracion del proceso fue activada."
-      });
-    }
-    await handleProcessWizardClose();
-  } catch (error) {
-    processWizardError.value = error?.response?.data?.message || "No se pudo activar la configuracion.";
-    showFeedbackToast({
-      kind: "error",
-      title: "No se pudo activar",
-      message: processWizardError.value
-    });
-  } finally {
-    processDefinitionActivationChecking.value = false;
-  }
-};
+// Activar desde el asistente: un solo camino, y el rechazo se dice en el asistente, que sigue abierto.
+const { activar: wizardConfirmActivation } = useActivarDesdeElAsistente({
+  definicion: processWizardDefinition,
+  comprobando: processDefinitionActivationChecking,
+  errorDelAsistente: processWizardError,
+  adminSqlService,
+  showFeedbackToast,
+  alActivar: () => handleProcessWizardClose()
+});
 
 const handleOpenWizardFromPrompt = async () => {
   const context = definitionArtifactsPromptContext.value;
