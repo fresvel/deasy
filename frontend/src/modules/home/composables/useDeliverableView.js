@@ -653,13 +653,15 @@ export function useDeliverableView({
     item_start_date: deliverable?.item?.start_date || null,
     item_end_date: deliverable?.item?.end_date || null,
     user_started_at: deliverable?.item?.user_started_at || null,
-    task_start_date: deliverable?.task?.start_date || null,
-    task_end_date: deliverable?.task?.end_date || null,
   });
 
+  /* EL PLAZO ES EL DEL ENTREGABLE (D-52), y sólo el suyo. Aquí se caía a la fecha de fin de la TAREA
+     (`taskEndDate`) cuando el entregable no tenía: la tarjeta recibe el entregable a secas y decía
+     «Sin vencimiento», y el detalle, que recibía además la fecha de la tarea, decía «Hasta el 28 feb
+     2027» del mismo encargo (F36.P5.T13). La fecha de la tarea no viaja ya al detalle ni al sujeto. */
   const getDeliverableDueState = (payload) => {
     const subject = getDeliverableSubject(payload);
-    const dueDateValue = subject.itemEndDate || subject.taskEndDate || null;
+    const dueDateValue = subject.itemEndDate || null;
     if (!dueDateValue) {
       return { label: 'Vencimiento', value: 'Sin vencimiento', variant: 'neutral' };
     }

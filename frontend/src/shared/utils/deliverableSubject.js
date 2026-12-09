@@ -101,8 +101,6 @@ export const buildDeliverableSubject = (payload = {}) => {
       || documentPayload?.user_started_at
       || documentPayload?.userStartedAt
       || null,
-    taskStartDate: fechaReal(payload?.task_start_date || payload?.taskStartDate || documentPayload?.task_start_date || documentPayload?.taskStartDate || null),
-    taskEndDate: fechaReal(payload?.task_end_date || payload?.taskEndDate || documentPayload?.task_end_date || documentPayload?.taskEndDate || null),
     periodLabel: payload?.period_label || payload?.periodLabel || '',
     unitLabel:
       payload?.unit_label

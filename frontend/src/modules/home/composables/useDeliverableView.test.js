@@ -182,3 +182,23 @@ describe("useDeliverableView · lo cerrado va a «Terminado»", () => {
     expect(getDeliverableCardState({ ...rechazado, document: { document_id: 3, document_status: "Observado" } })).not.toBe("done");
   });
 });
+
+// F36.P5.T13: la tarjeta recibe el entregable y el detalle el payload del espacio de trabajo, que
+// llevaba además la fecha de fin de la tarea. Con el entregable sin plazo, los dos dicen lo mismo.
+describe("useDeliverableView · el plazo es el del entregable (D-52)", () => {
+  it("tarjeta y detalle dicen «Sin vencimiento» aunque la tarea tenga fecha de fin", () => {
+    const { getDeliverableDueState, getDeliverableWorkspacePayload } = vista();
+    const item = { id: 21, end_date: null };
+    const tarjeta = getDeliverableDueState(item);
+    const detalle = getDeliverableDueState(getDeliverableWorkspacePayload({ item, task: { end_date: "2027-02-28" } }));
+    expect(tarjeta.value).toBe("Sin vencimiento");
+    expect(detalle.value).toBe("Sin vencimiento");
+  });
+
+  it("con plazo propio, los dos dan la fecha del entregable y no la de la tarea", () => {
+    const { getDeliverableDueState, getDeliverableWorkspacePayload } = vista();
+    const item = { id: 22, end_date: "2999-01-15" };
+    const detalle = getDeliverableDueState(getDeliverableWorkspacePayload({ item, task: { end_date: "2999-06-30" } }));
+    expect(detalle.value).toBe(getDeliverableDueState(item).value);
+  });
+});

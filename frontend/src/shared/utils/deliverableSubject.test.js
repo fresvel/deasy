@@ -115,7 +115,8 @@ describe("buildDeliverableSubject", () => {
     const subject = buildDeliverableSubject({ item_start_date: "1900-01-01", item_end_date: "9999-12-31", task_end_date: "2026-12-20" });
     expect(subject.itemStartDate).toBeNull();
     expect(subject.itemEndDate).toBeNull();
-    expect(subject.taskEndDate).toBe("2026-12-20");
+    // La fecha de la tarea no es el plazo del entregable (D-52, F36.P5.T13): el sujeto no la lleva.
+    expect(subject).not.toHaveProperty("taskEndDate");
   });
 });
 

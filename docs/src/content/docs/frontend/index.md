@@ -192,7 +192,9 @@ una línea de datos (F36.P5.T2):
   (`getDeliverableCardState`) y la misma imagen que la cabecera de la columna, así que un rechazado
   lleva la de «Terminado». Debajo, el nombre del entregable, sin la versión del documento. Un solo
   botón de cerrar, la ✕ de la cabecera.
-- **Una línea** con el proceso, la unidad y el plazo («Hasta el …» o «Sin vencimiento»). Sustituye
+- **Una línea** con el proceso, la unidad y el plazo («Hasta el …» o «Sin vencimiento»). El plazo
+  es el del entregable (`task_items.end_date`), el mismo que dice su tarjeta: hasta F36.P5.T13 caía
+  a la fecha de fin de la tarea y un encargo sin vencimiento decía «Hasta el …» en el detalle. Sustituye
   a las tres pastillas («Acceso», «Entregable», «Documento») y a los cuatro datos con borde
   (responsable, proceso, unidad, periodo).
 
