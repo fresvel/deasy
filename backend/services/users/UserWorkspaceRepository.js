@@ -712,6 +712,54 @@ export const getEmisionesPosiblesEnPermanentes = async (pool, userId) => {
   return rows;
 };
 
+// LAS OBLIGACIONES DE EMISION MULTIPLE QUE LA PERSONA PUEDE EMITIR EN EL TABLERO (D-48, F36.P2.T3):
+// cada vinculo de emision multiple y recorrido fijo de la version activa de un proceso PERIODICO, en
+// cada tarea lanzada en una unidad donde la persona ocupa un puesto. Una fila por tarea y vinculo:
+// cada lanzamiento es su obligacion, con su periodo y su plazo, y no solo la ultima como en lo
+// permanente. `entregas` cuenta la serie igual que `serie_total` del panel (misma tarea y vinculo,
+// todas sus filas), asi que con cero entregas la obligacion sale igual: es lo que el panel no puede
+// decir, porque sin entregables no hay tarjeta. Es lo que pide el alta (`crearOtraEntrega` de
+// `GeneralTaskService`). Que la linea alcance a ese puesto lo comprueba quien llama, con el menu.
+export const getEmisionesMultiplesPeriodicas = async (pool, userId) => {
+  const [rows] = await pool.query(
+    `SELECT
+       p.id AS process_id,
+       p.name AS process_name,
+       pdv.id AS process_definition_id,
+       t.id AS source_task_id,
+       t.start_date AS start_date,
+       t.end_date AS end_date,
+       trm.name AS term_name,
+       up.unit_id AS unit_id,
+       COALESCE(u.label, u.name) AS unit_label,
+       v.id AS vinculo_id,
+       v.sort_order AS sort_order,
+       COALESCE(dl.display_name, dl.code) AS nombre,
+       (SELECT COUNT(*) FROM task_items s WHERE s.task_id = t.id AND s.vinculo_id = v.id) AS entregas
+     FROM position_assignments pa
+     INNER JOIN unit_positions up ON up.id = pa.position_id
+     INNER JOIN units u ON u.id = up.unit_id
+     INNER JOIN tasks t ON t.scope_unit_id = up.unit_id
+     INNER JOIN terms trm ON trm.id = t.term_id
+     INNER JOIN process_definition_versions pdv ON pdv.id = t.process_definition_id AND pdv.status = 'active'
+     INNER JOIN lineas lin ON lin.id = pdv.linea_id
+     INNER JOIN processes p ON p.id = lin.process_id
+     INNER JOIN vinculos v ON v.process_definition_id = pdv.id AND v.emision = 'multiple' AND v.recorrido = 'fijo'
+     LEFT JOIN ediciones ed ON ed.id = v.edicion_id
+     LEFT JOIN catalogo_documental dl ON dl.id = ed.catalogo_documental_id
+     WHERE pa.person_id = ?
+       AND pa.is_current = 1
+       AND puesto_rige(up.id)
+       AND unidad_rige(u.id)
+       AND proceso_rige(p.id)
+       AND NOT proceso_es_permanente(p.id)
+     GROUP BY p.id, p.name, pdv.id, t.id, t.start_date, t.end_date, trm.name, up.unit_id, u.label, u.name, v.id, v.sort_order, dl.display_name, dl.code
+     ORDER BY t.start_date ASC, t.id ASC, v.sort_order ASC, v.id ASC`,
+    [userId]
+  );
+  return rows;
+};
+
 export const getDocumentsForTaskItemIds = async (pool, taskItemIds) => {
   if (!taskItemIds.length) {
     return [];

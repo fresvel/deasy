@@ -178,6 +178,25 @@
         @apply inline-flex shrink-0 items-center gap-1;
     }
 
+    /* LAS OBLIGACIONES DE VARIAS ENTREGAS (F36.P2.T3), encima del tablero de «Mis procesos»: una
+       fila `.deasy-fila-imagen` por obligacion, dentro de una `deasy-card`, separadas por la linea
+       del sistema. El nombre y su cuenta van juntos; la accion no se encoge. */
+    .deasy-obligaciones {
+        @apply flex flex-col px-4;
+    }
+
+    .deasy-obligaciones__fila {
+        @apply py-3;
+    }
+
+    .deasy-obligaciones__fila + .deasy-obligaciones__fila {
+        @apply border-t border-line;
+    }
+
+    .deasy-obligaciones__titulo {
+        @apply flex min-w-0 items-center gap-2;
+    }
+
     .deasy-entregable__barra {
         background-color: var(--tarjeta-acento);
     }

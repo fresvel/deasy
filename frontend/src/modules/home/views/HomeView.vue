@@ -65,9 +65,12 @@
             <AppAlert v-if="processActionMessage" :variant="processActionMessage.type === 'error' ? 'danger' : 'success'">
               {{ processActionMessage.text }}
             </AppAlert>
-            <AppEmpty v-if="!tablero.total" class="deasy-empty--lg" :title="mensajeDeTableroVacio" />
+            <!-- LAS OBLIGACIONES DE VARIAS ENTREGAS (D-48, F36.P2.T3): las que la persona puede emitir,
+                 tengan cero o n entregas, con «Nueva entrega». Con cero es lo único que las enseña. -->
+            <ObligacionesMultiples :filas="obligacionesMultiples" @nueva="nuevaEntregaDeLaObligacion" />
+            <AppEmpty v-if="!tablero.total && !obligacionesMultiples.length" class="deasy-empty--lg" :title="mensajeDeTableroVacio" />
             <TableroDeEntregables
-              v-else
+              v-else-if="tablero.total"
               :columnas="COLUMNAS"
               :carriles="tablero.carriles"
               :por-columna="tablero.porColumna"
@@ -707,6 +710,8 @@ import PdfDropField from '@/shared/components/forms/PdfDropField.vue';
 import TableroDeEntregables from '@/modules/home/components/TableroDeEntregables.vue';
 import FiltroMultiple from '@/modules/home/components/FiltroMultiple.vue';
 import BandejasPanel from '@/modules/home/components/BandejasPanel.vue';
+import ObligacionesMultiples from '@/modules/home/components/ObligacionesMultiples.vue';
+import { filasDeObligaciones, obligacionesSinEntregas } from '@/modules/home/composables/obligacionesMultiples.js';
 import {
   accionesDeCrear, armarBandeja, bandejaDeClave, entregablesDeLaBandeja, LADOS, ladoInicial,
   procesosDeLaBandeja, recibidosQueEsperan, tarjetasDeBandejas, tituloDeLaBandeja,
@@ -756,6 +761,10 @@ const filtroCargos = ref([]);
 const carrilesDelTablero = ref('unidad');
 // Los procesos donde la persona ya tiene entregables, aunque el menú no los liste (con_entregables).
 const procesosConEntregables = ref([]);
+// Las obligaciones de emisión múltiple que la persona puede emitir en el tablero, con cero o n
+// entregas (`emisiones_multiples` del menú, F36.P2.T3). Las filas las arma obligacionesMultiples.js.
+const emisionesMultiples = ref([]);
+const obligacionesMultiples = computed(() => filasDeObligaciones(emisionesMultiples.value));
 // «BANDEJAS» (/home/bandejas, D-55): las que el menú dice que tiene la persona. La ruta decide si se
 // ve la página de tarjetas o una bandeja; el cliente no deduce nada (bandejas.js).
 const bandejasDelMenu = ref([]);
@@ -1243,6 +1252,7 @@ const homeStats = computed(() => [
 // solo proceso y se retiró con ella (F25.P10.T17, D-51). «Centro documental»
 // estaba aquí sin ser un pendiente: repetía la entrada del aside y se retiró.
 const recibidosEnBandejas = computed(() => recibidosQueEsperan(bandejasDelMenu.value));
+const obligacionesPorEmpezar = computed(() => obligacionesSinEntregas(emisionesMultiples.value));
 const homeActions = computed(() => {
   const actions = [];
   if (homeSignatureCount.value) {
@@ -1275,6 +1285,18 @@ const homeActions = computed(() => {
       description: `${recibidosEnBandejas.value} recibido(s) en tus bandejas esperan por ti.`,
       ilustracion: 'bandejas',
       badge: String(recibidosEnBandejas.value)
+    });
+  }
+  // LAS OBLIGACIONES DE VARIAS ENTREGAS QUE AÚN NO TIENEN NINGUNA (F36.P2.T3): recién lanzadas no
+  // crean entregable, así que «Entregas pendientes» no las cuenta. La cifra sale del menú.
+  if (obligacionesPorEmpezar.value) {
+    actions.push({
+      key: 'obligaciones-sin-entregas',
+      action: 'procesos',
+      title: 'Obligaciones sin entregas',
+      description: `${obligacionesPorEmpezar.value} obligación(es) de varias entregas esperan la primera.`,
+      ilustracion: 'una-de-varias',
+      badge: String(obligacionesPorEmpezar.value)
     });
   }
   if (homeDossierCompletion.value < 100) {
@@ -1671,6 +1693,10 @@ const runHomeAction = async (target) => {
     navigateTo('perfil');
     return;
   }
+  if (action === 'procesos') {
+    await abrirMisProcesos();
+    return;
+  }
   if (action === 'templates') {
     await router.push({ name: 'home-templates' });
     return;
@@ -1717,6 +1743,7 @@ const loadUserMenu = async () => {
     consolidatedCargos.value = Array.isArray(data?.consolidated) ? data.consolidated : [];
     procesosConEntregables.value = Array.isArray(data?.con_entregables) ? data.con_entregables : [];
     bandejasDelMenu.value = Array.isArray(data?.bandejas) ? data.bandejas : [];
+    emisionesMultiples.value = Array.isArray(data?.emisiones_multiples) ? data.emisiones_multiples : [];
 
     if (!unitGroups.value.length && userUnits.value.length) {
       unitGroups.value = [
@@ -1852,6 +1879,9 @@ const {
 // Crear desde una bandeja abre el mismo formulario, con el contexto que dice la acción
 // (bandejas.js): el encargo libre, o lo de un proceso permanente colgado de la tarea de la unidad.
 const crearEnLaBandeja = (accion) => openGeneralTaskModal(accion.contexto);
+// «Nueva entrega» de una obligación de varias entregas (D-48, F36.P2.T3): el mismo formulario con el
+// vínculo de recorrido fijo, que sólo pide la etiqueta. Ni plantilla, ni destinatario, ni recorrido.
+const nuevaEntregaDeLaObligacion = (fila) => openGeneralTaskModal(fila.contexto);
 
 /* UN SOLO AVISO POR ACCIÓN (F25.P12.T8): iniciar, subir y enviar o aprobar daban este modal Y la
    línea de aviso del panel con el mismo texto. El de éxito es el modal; la línea queda para errores. */

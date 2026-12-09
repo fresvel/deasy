@@ -25,7 +25,8 @@
     "source_task_id": {
       "motivo": "ENCARGO (2026-12-09, F36.P4.T1) · NO ES TABLA NI COLUMNA: es el campo de la peticion `POST /users/:id/general-tasks` (y el parametro de `GET /users/:id/plantillas-personales`) que dice de que tarea cuelga un encargo. En la base ese dato es `task_items.task_id`; la pagina cita el campo para que se pueda buscar en el codigo.",
       "paginas": [
-        "modelo/entregable-concreto.md"
+        "modelo/entregable-concreto.md",
+        "frontend/index.md"
       ]
     },
     "codigo_de_rechazo": {
@@ -1175,6 +1176,12 @@
     },
     "con_entregables": {
       "motivo": "MIS PROCESOS (2026-12-04) · NO ES TABLA NI COLUMNA: es la clave de la respuesta de `/users/:id/menu` con los procesos donde la persona ya tiene un entregable (`UserMenuService.buildUserMenu`). La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "emisiones_multiples": {
+      "motivo": "MIS PROCESOS (2026-12-09, F36.P2.T3) · NO ES TABLA NI COLUMNA: es la clave de la respuesta de `/users/:id/menu` con las obligaciones de emision multiple y recorrido fijo que la persona puede emitir en el tablero, tengan cero o n entregas (`services/users/emisionesMultiplesDeLaPersona.js`). La pagina la cita para que se pueda buscar en el codigo.",
       "paginas": [
         "frontend/index.md"
       ]

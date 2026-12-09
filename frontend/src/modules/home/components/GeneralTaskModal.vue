@@ -12,7 +12,7 @@
       {{ generalTaskForm.recorrido === 'libre'
         ? 'Crea un envío de este entregable y elige a la persona que lo recibe y firma.'
         : (generalTaskForm.recorrido === 'fijo'
-          ? 'Crea una réplica de este entregable. Hereda su recorrido de entrega y de firma; solo cambia la etiqueta.'
+          ? 'Crea otra entrega de esta obligación. La plantilla y el recorrido de entrega y de firma ya están configurados; sólo le pones una etiqueta para distinguirla.'
           : (generalTaskForm.sourceTaskItemId
             ? 'Encarga algo a otra persona desde esta tarjeta. Define quién lo elabora y quién lo firma: lo verás en «Enviados» de la bandeja «Encargo».'
             : 'Crea un documento ad-hoc y endósalo a una persona (que puede ser tú). Define quién lo elabora y quién lo firma.')) }}
@@ -20,12 +20,12 @@
 
     <div v-if="generalTaskForm.templateName" class="flex flex-wrap items-center gap-2">
       <AppTag :variant="generalTaskForm.recorrido === 'libre' ? 'info' : 'success'">{{ generalTaskForm.templateName }}</AppTag>
-      <AppTag variant="neutral">{{ generalTaskForm.recorrido === 'libre' ? 'Envío con destinatario' : 'Réplica' }}</AppTag>
+      <AppTag variant="neutral">{{ generalTaskForm.recorrido === 'libre' ? 'Envío con destinatario' : 'Una de varias entregas' }}</AppTag>
     </div>
 
     <AppAlert v-if="generalTaskError">{{ generalTaskError }}</AppAlert>
 
-    <!-- Los pasos, en secuencia. Con un solo paso (la réplica: sólo «Documento») no se pinta. -->
+    <!-- Los pasos, en secuencia. Con un solo paso (la otra entrega de una obligación: sólo «Documento») no se pinta. -->
     <AppPasos v-if="conPasos" v-model="pasoActual" :pasos="pasos" />
 
     <!-- Documento -->
@@ -225,7 +225,7 @@
         ? 'Creando…'
         : (generalTaskForm.recorrido === 'libre'
           ? 'Enviar'
-          : (generalTaskForm.recorrido === 'fijo' ? 'Agregar réplica' : 'Encargar')) }}
+          : (generalTaskForm.recorrido === 'fijo' ? 'Crear entrega' : 'Encargar')) }}
     </AppButton>
   </template>
 </AppModalShell>

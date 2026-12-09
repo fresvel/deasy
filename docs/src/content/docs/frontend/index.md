@@ -139,6 +139,39 @@ filtros y la caja «Agregar entregable» (réplicas y envíos), o un panel de en
 proceso era enrutado. Se retiraron las dos (F25.P10.T17, D-51); lo que haga falta de ellas se
 diseñará desde cero.
 
+### Las obligaciones de varias entregas
+
+Una obligación de **emisión múltiple y recorrido fijo** (D-48, D-54) es una emisión única que se
+entrega n veces: quien configura le pone su plantilla y sus pasos, y quien responde de ella envía
+tantas entregas como necesite —la coordinación de carrera, un requerimiento por docente—. Es una
+obligación del tablero, no un encargo ni una bandeja.
+
+Al lanzarse crea la tarea y **ningún entregable**, y el tablero pinta entregables. Por eso la
+obligación llega aparte, en el mismo menú (`/users/:id/menu`, clave `emisiones_multiples`,
+`services/users/emisionesMultiplesDeLaPersona.js`): una fila por tarea lanzada y vínculo, con
+`source_task_id` y `vinculo_id` —con qué se crea la entrega—, su nombre, su proceso, su unidad, el
+periodo y el plazo de la tarea (`start_date`, `end_date`) y `entregas`, cuántas lleva —contadas como
+la serie de la tarjeta: misma tarea y mismo vínculo—. Sólo trae lo de procesos periódicos, y sólo donde la línea
+alcanza a un puesto de la persona en la unidad de la tarea, el mismo criterio que `crear` en una
+bandeja. Lo permanente no entra: se emite desde su bandeja.
+
+`HomeView` las pinta encima del tablero con `ObligacionesMultiples` (filas de
+`filasDeObligaciones`, `composables/obligacionesMultiples.js`): la marca de «una de varias», el
+nombre, cuántas entregas lleva («Sin entregas», «3 entregas»), su proceso, su unidad, su periodo y
+hasta cuándo, y el botón **«Nueva entrega»**. Con cero entregas es lo único que enseña la
+obligación, y el aviso «No tienes obligaciones por ahora.» no sale; con n, cada entrega es su
+tarjeta de siempre, con la marca y «n de m», y la acción sigue a la vista.
+
+«Nueva entrega» abre el formulario de `GeneralTaskModal` con el vínculo de esa obligación
+(`recorrido: 'fijo'`): pide sólo una **etiqueta** para distinguir la entrega —el nombre del
+docente—. No se elige plantilla, destinatario ni recorrido, y las fechas son las de la tarea. Lo
+crea `crearOtraEntrega` (`services/tasks/GeneralTaskService.js`, `POST /users/:id/general-tasks` con
+`source_task_id` y `vinculo_id`), y el entregable nace en «Por iniciar», de quien lo crea.
+
+En la portada de `/home`, las obligaciones que aún no tienen ninguna entrega salen como
+«Obligaciones sin entregas», con su cifra, y llevan al tablero: «Entregas pendientes» no las puede
+contar porque todavía no hay documento.
+
 ## «Bandejas»: lo que se inicia cuando uno quiere
 
 `/home/bandejas` (D-55) reúne lo que una persona inicia cuando quiere, con una tarjeta de menú por

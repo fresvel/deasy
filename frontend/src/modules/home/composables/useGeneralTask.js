@@ -130,7 +130,7 @@ export function useGeneralTask({
   const generalTaskModalTitle = computed(() => {
     const f = generalTaskForm.value;
     if (f.recorrido === 'libre') return 'Enviar entregable';
-    if (f.recorrido === 'fijo') return 'Agregar réplica';
+    if (f.recorrido === 'fijo') return 'Nueva entrega';
     // El encargo (D-50, D-55): desde la bandeja «Encargo» o desde el detalle de una tarjeta.
     return 'Encargar';
   });
@@ -213,7 +213,7 @@ export function useGeneralTask({
       await refreshActiveProcessPanel();
       const okMsg = form.recorrido === 'libre'
         ? 'Envío creado correctamente.'
-        : (form.recorrido === 'fijo' ? 'Réplica agregada correctamente.' : 'Encargo creado correctamente.');
+        : (form.recorrido === 'fijo' ? 'Entrega creada correctamente.' : 'Encargo creado correctamente.');
       setProcessActionInfo(okMsg, 'success');
     } catch (error) {
       generalTaskError.value =

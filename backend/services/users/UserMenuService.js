@@ -19,6 +19,7 @@ import { lineaAlcanzaAlPuesto } from "../admin/processes/alcanceDeLaLinea.js";
 import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js";
 import { getEntregablesParaBandejas, getUserAccessibleTasksForDefinition } from "./UserWorkspaceRepository.js";
 import { buildBandejas, configuracionesDelTablero, getProcesoDeEncargosId } from "./bandejasDeLaPersona.js";
+import { buildEmisionesMultiples } from "./emisionesMultiplesDeLaPersona.js";
 
 // -------------------------------------------------------------------------------------------
 // Consultas
@@ -603,7 +604,8 @@ export const buildUserMenu = async (pool, userId) => {
     // Tampoco las bandejas dependen de tener puesto: quien recibe un encargo sin cargo lo ve en
     // «Recibidos» de la bandeja «Encargo» (D-55, F36.P3.T7).
     const bandejas = await buildBandejas(pool, userId, { units: [], ...destino });
-    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas };
+    // Sin puesto no hay obligación que emitir: la emisión múltiple llega por el cargo (D-48).
+    return { user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas, emisiones_multiples: [] };
   }
 
   const indexes = seedMenuIndexes(positions);
@@ -635,5 +637,13 @@ export const buildUserMenu = async (pool, userId) => {
   // porque parte de lo que el menu ya sabe —que procesos permanentes alcanzan a sus puestos—.
   const bandejas = await buildBandejas(pool, userId, { units, ...destino });
 
-  return { user_id: userId, units, unit_groups: unitGroups, consolidated, con_entregables: conEntregables, bandejas };
+  // LAS OBLIGACIONES DE EMISIÓN MÚLTIPLE del tablero (D-48, F36.P2.T3): las que la persona puede
+  // emitir en un proceso periódico, tengan cero o n entregas. Con cero no hay entregable que el
+  // panel pueda pintar, así que la obligación viaja aquí (`emisionesMultiplesDeLaPersona.js`).
+  const emisionesMultiples = await buildEmisionesMultiples(pool, userId, { units });
+
+  return {
+    user_id: userId, units, unit_groups: unitGroups, consolidated,
+    con_entregables: conEntregables, bandejas, emisiones_multiples: emisionesMultiples,
+  };
 };
