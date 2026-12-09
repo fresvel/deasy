@@ -130,8 +130,11 @@ allí. De arriba abajo:
 3. **El tablero**: cinco columnas por estado de la tarjeta (`getDeliverableCardState`: Por iniciar,
    Por entregar, En firma, En espera, Terminado) y una fila (carril) por unidad, por cargo o ninguna.
 
-   **La columna la decide de quién es el turno** (F25.P9.T42 y T43): primero «Terminado» (el
-   documento en un estado de éxito, como `Final`); después lo que te toca a ti («En firma» si te toca
+   **La columna la decide de quién es el turno** (F25.P9.T42 y T43): primero «Terminado», que es
+   lo **cerrado**: terminado o rechazado, con su estado en la tarjeta («Terminado» o «Rechazado»).
+   Lo dice el servidor en `cierre`, con la misma regla que llena el centro documental
+   (`cierreDelEntregableSql`, F36.P6.T13); antes el cliente miraba sólo el estado del documento, y un
+   rechazado —que lo deja en «Observado»— caía en «En espera» con «Responsable no resuelto». Después lo que te toca a ti («En firma» si te toca
    firmar, «Por iniciar» o «Por entregar» si te toca tu paso de entrega o aprobarlo); y todo lo que
    espera el turno de otra persona va a «En espera», que es el «Aún no te toca» de D-43. Antes bastaba
    con que existiera cualquier turno de firma para quedarse en «En firma», también al terminar.
@@ -400,7 +403,9 @@ y deje de verse en la columna «Terminado» del tablero.
   pudiera ya abrir. Ver lo de toda una unidad sería otro permiso.
 - **De dónde sale:** `GET /users/:id/document-center` (`getUserDocumentCenterRows`) devuelve sólo lo
   cerrado, cada documento con `cierre` (`terminado` o `rechazado`) y `cerrado_el`, la última vez que
-  se movió un recorrido de esa versión. Ya no da contadores de pendientes.
+  se movió un recorrido de esa versión. Qué es cerrado lo escribe una sola vez
+  `services/users/cierreDelEntregable.js`, y el panel de «Mis procesos» lo da en el mismo campo:
+  lo cerrado está aquí y, mientras dure su periodo, en la columna «Terminado» del tablero. Ya no da contadores de pendientes.
 - **La pantalla:** una tabla con las dos pestañas y su cifra (como las de «Bandejas»), la búsqueda
   y los filtros de año, tipo de periodo, unidad y proceso, y en cada fila «Ver detalle», «Ver PDF» y
   «Descargar». La cifra de cada pestaña sigue a los filtros.

@@ -2051,7 +2051,10 @@ const fraseQueTeToca = computed(() => {
     subir: 'Te toca subir el archivo de trabajo.',
   };
   if (frases[accionPrincipal.value]) return frases[accionPrincipal.value];
-  if (columnaDelDetalle.value?.clave === 'done') return 'Está terminado: no queda nada por hacer.';
+  // Lo cerrado, terminado o rechazado, comparte columna; la frase dice cuál (F36.P6.T13).
+  if (columnaDelDetalle.value?.clave === 'done') {
+    return `Está ${subject.cierre === 'rechazado' ? 'rechazado' : 'terminado'}: no queda nada por hacer.`;
+  }
   return `Ahora no te toca nada: lo tiene ${getDeliverableCurrentResponsibility(subject).name}.`;
 });
 

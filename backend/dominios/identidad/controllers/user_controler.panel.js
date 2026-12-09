@@ -317,6 +317,8 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
         end_date: taskItem?.end_date || null,
         user_started_at: taskItem?.user_started_at || null,
         document_status: item.document_status,
+        // terminado, rechazado o null: la regla del centro documental (F36.P6.T13).
+        cierre: item.cierre || null,
         document_version_id: item.document_version_id,
         document_version: item.document_version,
         working_file_path: item.working_file_path,

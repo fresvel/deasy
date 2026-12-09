@@ -148,3 +148,37 @@ describe("useDeliverableView · cambiar el archivo", () => {
     expect(vista().shouldShowUploadDeliverable(entregable({ can_return: true, can_reject: true }, 2))).toBe(false);
   });
 });
+
+// F36.P6.T13: lo cerrado lo dice el servidor (`cierre`), con la regla del centro documental. Un
+// rechazado deja el documento en «Observado» y la tarjeta caía en «En espera» con «Responsable no
+// resuelto»; ahora va a la columna de lo terminado, con su estado.
+describe("useDeliverableView · lo cerrado va a «Terminado»", () => {
+  const rechazado = {
+    id: 3,
+    assigned_person_id: 30,
+    document: { document_id: 3, document_status: "Observado", cierre: "rechazado" },
+    workflow: {
+      turnos_entrega: [{ id: 6, step_order: 2, status: "rechazado", responded_at: "2026-12-09T16:42:27Z" }],
+      recorrido_entrega: { estado: "rechazado", paso_actual: 2, pasos: [] },
+      pasos_entrega: [], turnos_firma: [], pasos_firma: [],
+    },
+  };
+
+  it("un rechazado sale en la columna «Terminado» y dice «Rechazado», no «Responsable no resuelto»", () => {
+    const { getDeliverableCardState, getDeliverableCurrentResponsibility } = vista();
+    expect(getDeliverableCardState(rechazado)).toBe("done");
+    expect(getDeliverableCurrentResponsibility(rechazado)).toEqual({ type: "done", name: "Rechazado", variant: "danger" });
+  });
+
+  it("un terminado sigue en «Terminado»", () => {
+    const { getDeliverableCardState, getDeliverableCurrentResponsibility } = vista();
+    const terminado = { ...rechazado, document: { document_id: 3, document_status: "Final", cierre: "terminado" } };
+    expect(getDeliverableCardState(terminado)).toBe("done");
+    expect(getDeliverableCurrentResponsibility(terminado)).toMatchObject({ name: "Terminado" });
+  });
+
+  it("sin cierre del servidor no está cerrado, aunque el documento esté «Observado»", () => {
+    const { getDeliverableCardState } = vista();
+    expect(getDeliverableCardState({ ...rechazado, document: { document_id: 3, document_status: "Observado" } })).not.toBe("done");
+  });
+});

@@ -67,6 +67,9 @@ export const buildDeliverableSubject = (payload = {}) => {
     bandeja: payload?.bandeja || documentPayload?.bandeja || null,
     workflow: payload?.workflow || documentPayload?.workflow || {},
     status: payload?.status || payload?.statusName || documentPayload?.status || documentPayload?.statusName || '',
+    // Si está cerrado y cómo, `terminado` o `rechazado` (D-57, F36.P6.T13). Lo decide el servidor con
+    // una sola regla, la misma que llena el centro documental: el cliente no la repite.
+    cierre: payload?.cierre || documentPayload?.cierre || null,
     documentStatus: payload?.document_status || payload?.documentStatus || documentPayload?.document_status || documentPayload?.documentStatus || '',
     pendingFillCount: payload?.pending_fill_count || payload?.pendingFillCount || documentPayload?.pending_fill_count || documentPayload?.pendingFillCount || 0,
     pendingSignatureCount: payload?.pending_signature_count || payload?.pendingSignatureCount || documentPayload?.pending_signature_count || documentPayload?.pendingSignatureCount || 0,

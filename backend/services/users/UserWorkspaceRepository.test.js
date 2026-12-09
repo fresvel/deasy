@@ -117,13 +117,14 @@ test("getUserDocumentCenterRows sólo trae lo terminado o rechazado, con su cier
   const c = conexionFalsa([[]]);
   await getUserDocumentCenterRows(c, 7);
   const { sql, params } = c.llamadas[0];
-  assert.match(sql, /WHERE \(ti\.document_status = \? OR COALESCE\(cierre\.rechazado, FALSE\)\)/);
-  assert.match(sql, /CASE WHEN ti\.document_status = \? THEN 'terminado' ELSE 'rechazado' END AS cierre/);
-  assert.match(sql, /BOOL_OR\(r\.estado = \?\) AS rechazado/);
+  // La regla de cierre es la del tablero (cierreDelEntregable.js, F36.P6.T13): la comprueba su test.
+  assert.match(sql, /THEN 'terminado' WHEN EXISTS/);
+  assert.match(sql, /END\) AS cierre/);
+  assert.match(sql, /END\) IS NOT NULL/);
   assert.match(sql, /AS cerrado_el/);
   assert.match(sql, /ORDER BY cerrado_el DESC/);
-  // El orden de los parámetros es el del SQL: el CASE, el rechazo, el WHERE y la persona.
-  assert.deepEqual(params, ["Final", "rechazado", "Final", 7]);
+  // El cierre no lleva parámetros: sólo queda la persona.
+  assert.deepEqual(params, [7]);
 });
 
 test("getUserDocumentCenterRows ya no cuenta pendientes", async () => {

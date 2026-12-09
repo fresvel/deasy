@@ -28,10 +28,7 @@ import { puestoDelTurnoOnSql, unidadQueConvocaSql } from "./unidadQueConvoca.js"
 import { destinoDelEntregable, relacionDelEntregable } from "./relacionDelEntregable.js";
 import { esperaPorLaPersonaSql } from "./esperaPorLaPersona.js";
 import { recorridoPorTrazarSql } from "../../dominios/tareas/index.js";
-import { ESTADO_RECORRIDO } from "../documents/DocumentWorkflowCatalog.js";
-
-// El estado del documento que dice «terminado» en el centro documental (D-57).
-const DOCUMENTO_TERMINADO = "Final";
+import { cierreDelEntregableSql } from "./cierreDelEntregable.js";
 
 export const getActiveUserPositions = async (pool, userId) => {
   const [rows] = await pool.query(
@@ -90,10 +87,9 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
        -- El año es el de la TAREA (D-52): el periodo es pertenencia, y en Permanente empieza en 1900.
        YEAR(t.start_date) AS term_year,
        COALESCE(tar_dl.display_name, NULLIF(ti.title, '')) AS template_artifact_name,
-       -- COMO SE CERRO (D-57, F36.P9.T2): «terminado» si el documento llego a «Final» —entregado y,
-       -- si llevaba firma, firmado: sin pasos de firma termina en «Final» al aprobarse la entrega
-       -- (F25.P9.T45)—; si no, «rechazado», que es lo unico que deja pasar el WHERE.
-       CASE WHEN ti.document_status = ? THEN 'terminado' ELSE 'rechazado' END AS cierre,
+       -- COMO SE CERRO (D-57): «terminado» o «rechazado». La regla es la del tablero, escrita una
+       -- sola vez en cierreDelEntregable.js (F36.P6.T13); el WHERE deja pasar sólo lo cerrado.
+       ${cierreDelEntregableSql("ti")} AS cierre,
        -- Cuando: la ultima vez que se movio un recorrido de esa version (trg_recorridos_set_updated_at).
        -- Un documento cerrado sin recorrido no existe: «Final» y «rechazado» los escribe un recorrido.
        COALESCE(cierre.cerrado_el, dv.created_at) AS cerrado_el
@@ -126,17 +122,16 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
      LEFT JOIN units scope_unit ON scope_unit.id = scope_position.unit_id
      -- EL CENTRO DOCUMENTAL ES EL ARCHIVO DE LO CERRADO (D-57): aqui estaban los dos
      -- contadores de pendientes, el de «te toca entregar» y el de firmas sin responder. Lo vivo se
-     -- atiende en «Mis procesos» y «Bandejas»; lo que queda es si algun recorrido de la ultima
-     -- version esta rechazado y cuando se movio por ultima vez.
+     -- atiende en «Mis procesos» y «Bandejas»; de los recorridos de la ultima version queda sólo
+     -- cuándo se movieron por última vez. Si está cerrado lo dice cierreDelEntregableSql.
      LEFT JOIN (
        SELECT
          r.document_version_id,
-         BOOL_OR(r.estado = ?) AS rechazado,
          MAX(r.updated_at) AS cerrado_el
        FROM recorridos r
        GROUP BY r.document_version_id
      ) cierre ON cierre.document_version_id = dv.id
-     WHERE (ti.document_status = ? OR COALESCE(cierre.rechazado, FALSE))
+     WHERE ${cierreDelEntregableSql("ti")} IS NOT NULL
        -- QUIEN LO VE: quien participo (lo tiene, tuvo un turno de entrega o de firma) y quien lo
        -- encargo (created_by_person_id). Es el mismo predicado que el guard del documento: el
        -- archivo no ensena nada que la persona no pudiera ya abrir.
@@ -148,9 +143,8 @@ export const getUserDocumentCenterRows = async (pool, userId) => {
        WHERE participantes.person_id = ?
      )
      ORDER BY cerrado_el DESC, p.name ASC, ti.id DESC`,
-    // En el orden en que salen: el «Final» del CASE, el rechazo del recorrido, el «Final» del WHERE y
-    // la persona del predicado de participacion (seis `userId` en uno).
-    [DOCUMENTO_TERMINADO, ESTADO_RECORRIDO.RECHAZADO, DOCUMENTO_TERMINADO, userId]
+    // La persona del predicado de participacion (seis `userId` en uno). El cierre no lleva parámetros.
+    [userId]
   );
   return rows;
 };
@@ -790,6 +784,9 @@ export const getDocumentsForTaskItemIds = async (pool, taskItemIds) => {
        dv.version_label AS document_version,
        dv.working_file_path,
        dv.final_file_path,
+       -- Si está cerrado, y cómo (F36.P6.T13): el tablero lo pone en «Terminado», también si se
+       -- rechazó. Es la misma expresión que decide qué entra en el centro documental.
+       ${cierreDelEntregableSql("ti")} AS cierre,
        COALESCE(sig.total_signature_count, 0) AS total_signature_count,
        COALESCE(sig.pending_signature_count, 0) AS pending_signature_count
      FROM task_items ti

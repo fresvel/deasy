@@ -4,7 +4,6 @@ import { canPreviewInline, getFileExtension, getFileNameFromPath } from '@/share
 import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
 import { formatearDiaDeCalendario as formatDate } from '@/shared/utils/fecha.js';
 import { getFillRequestStatusCode } from '@/modules/home/views/homeView.helpers.js';
-import { tonoFlujo } from '@/shared/utils/estadoTono.js';
 
 // VISTA del entregable: todo lo que DERIVA de un entregable para pintarlo y decidir qué se
 // puede hacer con él — su "subject" normalizado, etiquetas, tono, progreso, banderas de
@@ -451,15 +450,18 @@ export function useDeliverableView({
    * tarjeta seguía en «En firma» para el docente y para el coordinador, porque un recorrido de firma
    * terminado conserva sus turnos; y el docente veía «En firma» cuando la firma era de otro.
    *
-   * Ahora: terminado primero; después lo que TE toca (firmar, empezar, entregar o aprobar tu paso);
-   * y todo lo que espera el turno de otra persona, en «En espera» (D-43: «Aún no te toca»). */
-  const estaTerminado = (payload) => {
-    const subject = getDeliverableSubject(payload);
-    return tonoFlujo(subject.status || subject.documentStatus, 'neutral') === 'success';
-  };
+   * Ahora: cerrado primero; después lo que TE toca (firmar, empezar, entregar o aprobar tu paso);
+   * y todo lo que espera el turno de otra persona, en «En espera» (D-43: «Aún no te toca»).
+   *
+   * CERRADO ES TERMINADO O RECHAZADO (D-57, F36.P6.T13), y lo dice el servidor (`cierre`) con la
+   * misma regla que llena el centro documental. Aquí se miraba el tono del estado del documento: un
+   * rechazado lo deja en «Observado», que no es verde, y la tarjeta caía a «En espera» con
+   * «Responsable no resuelto». Lo rechazado va a la columna de lo terminado, con su estado. */
+  const estaCerrado = (payload) => Boolean(getDeliverableSubject(payload).cierre);
+  const estaRechazado = (payload) => getDeliverableSubject(payload).cierre === 'rechazado';
 
   const getDeliverableCardState = (payload) => {
-    if (estaTerminado(payload)) return 'done';
+    if (estaCerrado(payload)) return 'done';
     if (debeTrazarRecorrido(payload)) return 'start';
     if (shouldShowSign(payload)) return 'sign';
     const teTocaEntregar = currentUserCanOperateFillStep(payload) && hasPendingFillWorkflow(payload);
@@ -537,8 +539,11 @@ export function useDeliverableView({
   };
 
   const getDeliverableCurrentResponsibility = (payload) => {
-    // Terminado no tiene responsable: decía «Responsable no resuelto» (F25.P12.T6).
-    if (estaTerminado(payload)) {
+    // Lo cerrado no tiene responsable: decía «Responsable no resuelto» (F25.P12.T6, F36.P6.T13).
+    if (estaRechazado(payload)) {
+      return { type: 'done', name: 'Rechazado', variant: 'danger' };
+    }
+    if (estaCerrado(payload)) {
       return { type: 'done', name: 'Terminado', variant: 'success' };
     }
     // Sin recorrido trazado todavía, responde quien lo recibió: es quien lo traza (F36.P8.T12).
