@@ -28,9 +28,12 @@ defineProps({
     type: String,
     default: ""
   },
+  // Una variante de `AppButton`, con su nombre de hoy. Aquí seguía `outlinePrimary`, el nombre de
+  // antes del 2026-08-16: `AppButton` no lo conoce, avisaba por consola y el botón salía sin
+  // variante (F36.P6.T11). `check:variants` no lo veía porque sólo lee literales de plantilla.
   primaryVariant: {
     type: String,
-    default: "outlinePrimary"
+    default: "primary-outline"
   },
   primaryDisabled: {
     type: Boolean,

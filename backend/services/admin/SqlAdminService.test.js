@@ -129,3 +129,20 @@ test("el detalle de la linea dice si su proceso es permanente, con la funcion de
   assert.equal(detalle.linea.proceso_es_permanente, true);
   assert.match(emitidas[0], /proceso_es_permanente\(lin\.process_id\) AS proceso_es_permanente/);
 });
+
+// F36.P6.T11: la fila de una configuración trae el nombre de su proceso, derivado de su línea. La
+// pantalla lo pedía (`process_name`) y nunca llegó: el asistente decía «Proceso: 3».
+test("el listado de configuraciones proyecta el nombre del proceso, derivado de la línea", async () => {
+  const consultas = [];
+  const conPool = new SqlAdminService({
+    query: async (sql) => {
+      consultas.push(String(sql));
+      return [[]];
+    },
+  });
+  await conPool.list("process_definition_versions", {});
+  const listado = consultas.find((sql) => sql.includes("AS linea_nombre"));
+  assert.ok(listado, "no se lanzó el listado de configuraciones");
+  assert.match(listado, /lin_pdv\.process_id AS process_id/);
+  assert.match(listado, /\(SELECT p_pdv\.name FROM processes p_pdv WHERE p_pdv\.id = lin_pdv\.process_id\) AS process_name/);
+});

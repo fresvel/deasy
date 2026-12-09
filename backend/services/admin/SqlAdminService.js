@@ -420,6 +420,11 @@ export default class SqlAdminService {
       const selectFields = physicalFields.map((field) => `${columnPrefix}${field}`);
       selectFields.push("lin_pdv.process_id AS process_id");
       selectFields.push("lin_pdv.nombre AS linea_nombre");
+      // Y EL NOMBRE DE ESE PROCESO (F36.P6.T11). Tres sitios de la pantalla lo pedian como
+      // "process_name" y la fila nunca lo trajo: el paso «Activar» del asistente decia «Proceso: 3»
+      // y los otros dos caian a un «Proceso 3» de respaldo. Derivado, como el id: es el del proceso
+      // de su linea, leido, no una copia. Va como subconsulta para no tocar el FROM ni el filtro.
+      selectFields.push("(SELECT p_pdv.name FROM processes p_pdv WHERE p_pdv.id = lin_pdv.process_id) AS process_name");
       // SI EL PROCESO ES PERMANENTE, DICHO POR LA BASE (F36.P8.T7). La pantalla que elige la emision
       // de un vinculo tiene que saberlo para no ofrecer «Unica» donde el disparador
       // trg_emision_unica_solo_periodico la va a rechazar, y no puede deducirlo de los tipos de

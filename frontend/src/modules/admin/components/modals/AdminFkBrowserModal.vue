@@ -246,6 +246,15 @@
             <span v-else>—</span>
           </div>
         </template>
+        <!-- UN ESTADO ES UNA PASTILLA CON SU RÓTULO, igual que en la tabla principal
+             (`AdminMainTableSection`): la regla vivía sólo allí y este buscador pintaba el valor
+             crudo, `draft` / `published` (F36.P6.T11). Qué columna es un estado lo dice el mismo
+             censo, `esColumnaDeEstado`, con la tabla que se está buscando. -->
+        <template v-else-if="esColumnaDeEstado(fkTable?.table, field.name) && row[field.name]">
+          <AppTag :variant="tonoDeColumna(fkTable?.table, field.name, row[field.name])">
+            {{ etiquetaDeColumna(fkTable?.table, field.name, row[field.name]) }}
+          </AppTag>
+        </template>
         <template v-else>
           {{ formatFkListCell(row, field) }}
         </template>
@@ -306,6 +315,7 @@ import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 import { IconListSearch, IconPlus } from "@tabler/icons-vue";
 import SToggle from "@/shared/components/forms/SToggle.vue";
 import AppTag from "@/shared/components/data/AppTag.vue";
+import { esColumnaDeEstado, etiquetaDeColumna, tonoDeColumna } from "@/shared/utils/estadoTono.js";
 import { computed, ref } from "vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import AppDataTable from "@/shared/components/data/AppDataTable.vue";

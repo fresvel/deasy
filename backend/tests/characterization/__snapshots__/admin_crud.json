@@ -408,6 +408,7 @@
       "name",
       "proceso_es_permanente",
       "process_id",
+      "process_name",
       "status"
     ]
   },

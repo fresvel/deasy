@@ -49,7 +49,10 @@
 
         <div v-if="view === 'definition'" class="mt-3">
           <div class="grid gap-2 text-sm text-body md:grid-cols-2">
-            <div><strong>Proceso:</strong> {{ formatCell(selectedRow?.process_id, { name: 'process_id' }, selectedRow || {}) }}</div>
+            <!-- El NOMBRE del proceso, que la fila trae derivado de su línea (`process_name`). Aquí se
+                 pedía por `formatCell` con el id, que sólo traduce si la caché de claves ajenas
+                 tiene ese proceso; en el asistente no la tiene y se leía «Proceso: 3» (F36.P6.T11). -->
+            <div><strong>Proceso:</strong> {{ selectedRow?.process_name || "—" }}</div>
             <div><strong>Línea:</strong> {{ formatCell(selectedRow?.linea_id, { name: 'linea_id' }, selectedRow || {}) }}</div>
             <div><strong>Version:</strong> {{ selectedRow?.definition_version || "—" }}</div>
             <div class="md:col-span-2"><strong>Nombre:</strong> {{ selectedRow?.name || "—" }}</div>
