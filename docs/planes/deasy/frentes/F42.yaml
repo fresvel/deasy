@@ -1,0 +1,18 @@
+id: F42
+titulo: 'Las pantallas por momento del trabajo: empezar en los menús, trabajar en
+  un solo tablero, consultar en el centro documental'
+ciclo: exploratorio
+abierto: '2026-12-10'
+fases:
+  P1:
+    titulo: Dónde se ve cada cosa
+    etapa: decision
+  P2:
+    titulo: El tablero, los modales y los menús nuevos
+    etapa: cambio
+  P3:
+    titulo: Las pantallas nuevas, recorridas
+    etapa: verificacion
+  P4:
+    titulo: Lo que queda para después
+    etapa: pregunta
