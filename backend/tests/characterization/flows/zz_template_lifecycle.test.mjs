@@ -29,10 +29,38 @@ import { tokenFor } from "../lib/auth.mjs";
 import { normalize } from "../lib/normalize.mjs";
 import { matchSnapshot } from "../lib/snapshot.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
-import { cleanupDraftArtifactByCode, closeDb } from "../lib/db.mjs";
+import { cleanupDraftArtifactByCode, closeDb, query } from "../lib/db.mjs";
 import { FIXTURE } from "../config.mjs";
 
 const SUITE = "template_lifecycle";
+
+// EL CAMPO DE PRUEBAS ES PROPIO (2026-12-10). Hasta D-59 el update guiado corría sobre el Proceso
+// por defecto y su plantilla «Documento libre»; el Proceso por defecto es ahora la puerta para
+// encargar, sin plantilla que versionar, y «Documento libre» se retiró. Un proceso permanente con
+// una plantilla 1.0.0 publicada, de emisión múltiple y recorrido libre: lo mismo que aquél era.
+const CAMPO = { proceso: 9901, linea: 9901, version: 9911, formato: 9921, edicion: 9931, vinculo: 9941 };
+const ESCENARIO = `
+  INSERT INTO processes (id, name, slug, ciclo) VALUES (9901, 'Ciclo de plantillas', 'zz-char-ciclo-plantillas', 'permanente');
+  INSERT INTO formatos (id, code, display_name) VALUES (9921, 'zz-char-ciclo-plantillas', 'Plantilla del ciclo');
+  INSERT INTO ediciones_de_formato (id, formato_id, version, lifecycle_state, base_object_prefix, archivos)
+    VALUES (9931, 9921, '1.0.0', 'published', 'pruebas/ciclo-plantillas/1.0.0/', '{}');
+  INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from)
+    VALUES (9901, 9901, 'Ciclo de plantillas', 'colegiado', DATE '2020-01-01');
+  INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from)
+    VALUES (9911, 9901, '1.0.0', 'draft', DATE '2020-01-01');
+  INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido)
+    VALUES (9941, 9911, 9931, 'multiple', 'libre');
+  UPDATE ediciones_de_proceso SET status = 'active' WHERE id = 9911;
+`;
+// Lo que deja el update guiado: la versión 1.1.0 de la configuración y de la plantilla.
+const LIMPIEZA = `
+  DELETE FROM pasos_declarados WHERE edicion_id IN (SELECT id FROM ediciones_de_formato WHERE formato_id = 9921);
+  DELETE FROM ediciones_de_proceso WHERE linea_id = 9901;
+  DELETE FROM lineas WHERE id = 9901;
+  DELETE FROM ediciones_de_formato WHERE formato_id = 9921;
+  DELETE FROM formatos WHERE id = 9921;
+  DELETE FROM processes WHERE id = 9901;
+`;
 
 // Segundo entregable que se cuela en el borrador de configuración durante el update guiado (1.12).
 // El `code` es determinista: `<slugify(display_name)>` (sin `draft_` desde F25.P9.T19).
@@ -64,10 +92,13 @@ before(async () => {
   await waitForReady();
   // Idempotencia: si una corrida anterior murió a medias, los restos se limpian antes de empezar.
   await cleanupDraftArtifactByCode(COLADO.code);
+  await query(LIMPIEZA);
+  await query(ESCENARIO);
 });
 
 after(async () => {
   await cleanupDraftArtifactByCode(COLADO.code);
+  await query(LIMPIEZA);
   await closeDb();
 });
 
@@ -89,10 +120,8 @@ test("POST /admin/sql/ediciones_de_formato/use-in-config sin datos -> contrato d
 test("POST /admin/sql/ediciones_de_formato/guided-update -> crea borrador de plantilla Y de configuración", async () => {
   const token = await tokenFor("admin");
   const templates = await get("/admin/sql/vinculos", { token });
-  // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
-  // coger el primero de la lista.
-  const link = (templates.body || []).find((v) => Number(v.edicion_de_proceso_id) === Number(FIXTURE.definitionId));
-  assert.ok(link, "la fixture debe traer una plantilla vinculada");
+  const link = (templates.body || []).find((v) => Number(v.id) === CAMPO.vinculo);
+  assert.ok(link, "el campo de pruebas debe traer su plantilla vinculada");
 
   const res = await post("/admin/sql/ediciones_de_formato/guided-update", {
     token,
@@ -133,8 +162,8 @@ test("POST draft vinculado al borrador de configuración -> segundo entregable e
     form: {
       display_name: COLADO.name,
       edicion_de_proceso_id: String(guided.configDraftId),
-      // De emisión múltiple: el borrador de configuración es del Proceso por defecto, que es
-      // permanente, y la emisión única no cabe en él (F36.P1.T1). El defecto que este caso fija
+      // De emisión múltiple: el borrador de configuración es de un proceso permanente, y la
+      // emisión única con plantilla no cabe en él (D-59). El defecto que este caso fija
       // —un entregable sin publicar dentro de la configuración que se activa— no mira la emisión.
       emision: "multiple",
       fill_workflow: FILL_WORKFLOW,
@@ -190,9 +219,7 @@ test("defecto 1.12: la configuración se activa con el segundo entregable aún e
 test("tras publicar, la configuración anterior queda retirada y la nueva activa", async () => {
   const token = await tokenFor("admin");
   const res = await get("/admin/sql/ediciones_de_proceso", { token });
-  // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
-  // coger el primero de la lista.
-  const byStatus = (res.body || []).filter((row) => Number(row.process_id) === Number(FIXTURE.processId)).reduce((acc, row) => {
+  const byStatus = (res.body || []).filter((row) => Number(row.process_id) === CAMPO.proceso).reduce((acc, row) => {
     acc[row.status] = (acc[row.status] || 0) + 1;
     return acc;
   }, {});

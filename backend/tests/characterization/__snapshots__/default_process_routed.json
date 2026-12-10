@@ -314,20 +314,11 @@
       "message": "Un envío necesita su flujo: indica al menos quién elabora el entregable y quién lo firma."
     }
   },
-  "vinculo_routed": {
+  "sin_vinculo_agregable": {
     "status": 200,
     "body": {
       "definition_id": 1,
-      "formatos": [
-        {
-          "edicion_id": "<normalized>",
-          "emision": "multiple",
-          "id": "<normalized>",
-          "name": "Documento libre",
-          "recorrido": "libre",
-          "sort_order": 1
-        }
-      ],
+      "formatos": [],
       "result": "ok",
       "task_id": "<normalized>"
     }

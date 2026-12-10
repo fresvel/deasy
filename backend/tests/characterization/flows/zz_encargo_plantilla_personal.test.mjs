@@ -178,7 +178,8 @@ test("la vista sigue dando una fila por entregable, y la de los institucionales 
             (SELECT COUNT(*) FROM plantilla_del_entregable)::int AS filas,
             (SELECT COUNT(*) FROM plantilla_del_entregable pe
                INNER JOIN vinculos v ON v.id = pe.vinculo_id
-              WHERE pe.edicion_id = v.edicion_id AND pe.emision = v.emision AND pe.recorrido = v.recorrido)::int AS por_vinculo,
+              -- IS NOT DISTINCT FROM: la puerta para encargar (D-59) es un vínculo sin plantilla.
+              WHERE pe.edicion_id IS NOT DISTINCT FROM v.edicion_id AND pe.emision = v.emision AND pe.recorrido = v.recorrido)::int AS por_vinculo,
             (SELECT COUNT(*) FROM task_items WHERE vinculo_id IS NOT NULL)::int AS con_vinculo`
   );
   assert.equal(cuenta.filas, cuenta.entregables);
@@ -313,7 +314,8 @@ const otroEntregable = ({ vinculo = "NULL", edicion = "NULL", origen = "persona"
      FROM task_items WHERE id = ${estado.entregableId};`;
 
 const UN_VINCULO = "(SELECT MIN(id) FROM vinculos)";
-const EDICION_INSTITUCIONAL = "(SELECT edicion_id FROM vinculos ORDER BY id LIMIT 1)";
+// La primera que tenga plantilla: el vínculo 1 es la puerta para encargar, sin plantilla (D-59).
+const EDICION_INSTITUCIONAL = "(SELECT edicion_id FROM vinculos WHERE edicion_id IS NOT NULL ORDER BY id LIMIT 1)";
 
 test("un segundo entregable con la misma plantilla personal entra", async () => {
   const error = await errorDe(otroEntregable({ edicion: estado.edicionId }));

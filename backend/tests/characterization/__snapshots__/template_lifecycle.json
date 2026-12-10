@@ -28,8 +28,8 @@
   "estado_configuraciones_tras_publicar": {
     "status": 200,
     "byStatus": {
-      "active": 1,
-      "retired": 1
+      "retired": 1,
+      "active": 1
     }
   },
   "guided_update_finish": {

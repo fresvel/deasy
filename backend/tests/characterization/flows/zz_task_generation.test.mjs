@@ -40,7 +40,7 @@ const SUITE = "task_generation";
 // tiene periodo (D-58): hasta F39 colgaba del periodo sentinela «Permanente» (1900-9999).
 const OBJ_OPTS = { extraMask: ["launched_at", "created_at", "term_name"], maskIdKeys: true };
 
-const DEFINITION_ID = FIXTURE.definitionId; // 1 = "Proceso por defecto" (recorrido libre, permanente)
+const DEFINITION_ID = FIXTURE.definitionId; // 1 = "Proceso por defecto": la puerta para encargar (D-59)
 const TERM_ID = FIXTURE.semesterTermId;     // el semestre de ejemplo: los periódicos se lanzan en él
 const USUARIO_ID = FIXTURE.usuarioPersonId;
 
@@ -254,9 +254,12 @@ test("un usuario NO puede acceder al entregable de otro dentro de su misma tarea
   // (`afterInsertTx` -> `ensureDocumentForTaskItem`).
   const crearItem = async (responsiblePositionId, titulo, sortOrder) => {
     const [fila] = await query(
+      // Sin vínculo y con instrucciones: el vínculo 1 es desde D-59 la PUERTA PARA ENCARGAR, que no
+      // lleva documento y que el lanzamiento de arriba ya dio a cada puesto. Lo que se prueba es el
+      // acceso a un entregable ajeno de la misma tarea del sistema, no de dónde sale.
       `INSERT INTO task_items (task_id, vinculo_id, start_date, end_date, responsible_position_id,
-                               origen, sort_order, title)
-       VALUES ($1, 1, '2026-01-01', $2, $3, 'lanzamiento', $4, $5)
+                               origen, sort_order, title, instructions)
+       VALUES ($1, NULL, '2026-01-01', $2, $3, 'persona', $4, $5, 'Entregable del test de IDOR.')
        RETURNING id`,
       [tarea.id, tarea.end_date ?? null, responsiblePositionId, sortOrder, titulo]
     );

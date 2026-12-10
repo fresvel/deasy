@@ -675,21 +675,19 @@ const DEFAULT_DEFINITION_VERSION = "1.0.0";
 // sin periodo y las tareas sueltas. Se retiro con D-58 (frente 39): el Proceso por defecto declara
 // `ciclo = 'permanente'` y sus tareas no tienen periodo.
 
-// EL «DOCUMENTO LIBRE» Y SU VINCULO SE QUEDAN (F36.P4.T2 y F36.P4.T1, D-50). Ningun encargo lo
-// necesita ya: el que solo trae instrucciones no apunta a ninguna plantilla, y el alta heredada
-// desde una tarjeta --la que lo instanciaba sobre tareas de OTROS procesos-- se fundio en
-// «Encargar» (F36.P4.T1). Lo que aun lo usa, medido el 2026-12-08:
-//   - la siembra de desarrollo (`backend/scripts/seed_dev_rich.mjs`), que forkea su edicion;
-//   - el harness de caracterizacion: `setup/seed_execution.mjs` y varios flujos cuelgan sus
-//     entregables de prueba de este vinculo, y `zz_default_process_routed` lo elige como «la
-//     plantilla de un vinculo de recorrido libre del proceso» desde una tarea del Proceso por
-//     defecto (`addable-formatos`), que es el unico uso de producto que le queda y no
-//     tiene pantalla.
-// Se retira del bootstrap cuando la siembra y el harness dejen de apoyarse en el.
-const DEFAULT_TEMPLATE_CODE = "tpl_documento_libre";
-const DEFAULT_TEMPLATE_DISPLAY = "Documento libre";
-// El prefijo es obligatorio en la columna y dice donde irian sus objetos; hoy no hay ninguno.
-const DEFAULT_TEMPLATE_PREFIX = `System/${DEFAULT_TEMPLATE_CODE}/1.0.0/`;
+// EL «DOCUMENTO LIBRE» SE RETIRO con D-59 (F40.P6.T2, 2026-12-10). Era la plantilla del Proceso
+// por defecto --un documento cualquiera que se sube--, y la cubre el encargo solo con instrucciones
+// (D-50). El Proceso por defecto es ahora la PUERTA PARA ENCARGAR: un vinculo de emision unica y
+// recorrido libre SIN plantilla, con un entregable por puesto. De ese entregable solo cuelgan
+// encargos: no se entrega, no lleva documento y no sale en el tablero. El entregable de cada puesto
+// se crea cuando hace falta (`asegurarPuertaDelPuesto`), no aqui: asi alcanza tambien a los puestos
+// creados despues, y la instalacion no nace con un entregable por puesto que nadie ha usado.
+//
+// SU AYUDA VA EN LA NOTA DE LA VERSION (`ediciones_de_proceso.description`): es lo que lee quien
+// entra por la puerta.
+const AYUDA_DE_LA_PUERTA =
+  "La puerta para encargar: desde aquí pides un trabajo a otra persona sin que salga de una tarea tuya. "
+  + "Pones las instrucciones, o tu plantilla, y el recorrido. La puerta no se entrega: sólo se encarga desde ella.";
 
 // El artifact base YA NO LLEVA meta.yaml (sub-paso 7 del §0.8; ver plan-maestro-2026-08.md).
 //
@@ -765,7 +763,7 @@ export const ensureDefaultProcess = async (connection) => {
       `INSERT INTO ediciones_de_proceso
         (linea_id, version, description, status, effective_from)
        VALUES (?, ?, ?, 'draft', CURDATE())`,
-      [lineaId, DEFAULT_DEFINITION_VERSION, "Tareas libres y no clasificadas."]
+      [lineaId, DEFAULT_DEFINITION_VERSION, AYUDA_DE_LA_PUERTA]
     );
     definition = { id: r.insertId, status: "draft" };
   }
@@ -779,74 +777,24 @@ export const ensureDefaultProcess = async (connection) => {
   // dejaba caducado, porque ninguno de los tres se disparaba con eso.
   const definitionId = Number(definition.id);
 
-  // 5. entregable base (deliverable) + su versión publicada. Modelo libro/ediciones: la identidad y el
-  //    scope viven en `formatos`; la versión guarda el storage el almacén y QUIÉN la produce
-  //    (`generador_id`). A QUE LINEA SIRVE no se guarda en ninguna de las dos desde el 2026-10-04
-  //    (frente 23): lo dice su vínculo en `vinculos`, y lo impone el disparador
-  //    `trg_vinculo_formato_un_proceso`.
-  let deliverable = await fetchOne(
+  // 5. LA PUERTA (D-59): el vinculo sin plantilla, de emision unica y recorrido libre. Una por
+  //    configuracion (`uq_vinculos ... NULLS NOT DISTINCT`), y la base no deja otra combinacion sin
+  //    plantilla (`ck_vinculos_sin_plantilla_solo_la_puerta`). Aqui se sembraban el formato «Documento
+  //    libre», su edicion y un vinculo de emision multiple, mas un UPDATE que los forzaba en cada
+  //    arranque; se fueron con la plantilla.
+  const puerta = await fetchOne(
     connection,
-    "SELECT id FROM formatos WHERE code = ? LIMIT 1",
-    [DEFAULT_TEMPLATE_CODE]
+    "SELECT id FROM vinculos WHERE edicion_de_proceso_id = ? AND edicion_id IS NULL LIMIT 1",
+    [definitionId]
   );
-  if (!deliverable) {
-    const [r] = await connection.query(
-      `INSERT INTO formatos
-        (code, display_name, description, propiedad, owner_person_id)
-       VALUES (?, ?, ?, 'institucional', NULL)`,
-      [
-        DEFAULT_TEMPLATE_CODE,
-        DEFAULT_TEMPLATE_DISPLAY,
-        "Plantilla del proceso por defecto: documento libre, sin papel de partida.",
-      ]
-    );
-    deliverable = { id: r.insertId };
-  }
-  const deliverableId = Number(deliverable.id);
-
-  let artifact = await fetchOne(
-    connection,
-    "SELECT id FROM ediciones_de_formato WHERE formato_id = ? LIMIT 1",
-    [deliverableId]
-  );
-  if (!artifact) {
-    const [r] = await connection.query(
-      `INSERT INTO ediciones_de_formato
-        (formato_id, version, lifecycle_state, base_object_prefix,
-         archivos, generador_id)
-       VALUES (?, '1.0.0', 'published', ?, '{}', NULL)`,
-      [
-        deliverableId,
-        DEFAULT_TEMPLATE_PREFIX,
-      ]
-    );
-    artifact = { id: r.insertId };
-  }
-  const artifactId = Number(artifact.id);
-
-  // 5. vínculo configuración↔plantilla
-  let pdt = await fetchOne(
-    connection,
-    "SELECT id FROM vinculos WHERE edicion_de_proceso_id = ? AND edicion_id = ? LIMIT 1",
-    [definitionId, artifactId]
-  );
-  if (!pdt) {
-    const [r] = await connection.query(
+  if (!puerta) {
+    await connection.query(
       `INSERT INTO vinculos
         (edicion_de_proceso_id, edicion_id, sort_order, emision, recorrido)
-       VALUES (?, ?, 1, 'multiple', 'libre')`,
-      [definitionId, artifactId]
+       VALUES (?, NULL, 1, 'unica', 'libre')`,
+      [definitionId]
     );
-    pdt = { id: r.insertId };
   }
-  const pdtId = Number(pdt.id);
-  // Proceso por defecto = comodín de emisión múltiple y recorrido libre: cualquiera crea una tarea y la endosa a alguien
-  // (que puede ser uno mismo). Idempotente para instalaciones previas.
-  await connection.query(
-    `UPDATE vinculos SET emision = 'multiple', recorrido = 'libre'
-      WHERE id = ? AND (emision <> 'multiple' OR recorrido <> 'libre')`,
-    [pdtId]
-  );
 
   // 6. Sin flujo predefinido: el proceso por defecto es de recorrido libre → el usuario DEFINE su flujo
   // de entrega y firma AL ENVIAR (runtime, materializado por instancia con task_item_id).
@@ -862,8 +810,9 @@ export const ensureDefaultProcess = async (connection) => {
     await connection.query("UPDATE ediciones_de_proceso SET status = 'active' WHERE id = ?", [definitionId]);
   }
 
-  return { processId, definitionId, artifactId };
+  return { processId, definitionId };
 };
+
 
 // La cedula del administrador ya no es una columna de `persons`: es su documento principal, dado por
 // verificado igual que lo estaban el correo y el telefono. Ojo: pasa por el MISMO validador que la

@@ -659,11 +659,6 @@ test("ventana 7 · `meta_object_key` ya no existe como columna, así que no hay 
         AND column_name = 'meta_object_key'`,
   );
   assert.deepEqual(columnas, [], "la columna del sub-paso 7 debe estar borrada");
-
-  // Y la plantilla base sigue siendo perfectamente usable sin ella: su editor abre (lee de la base)
-  // y responde con el flujo vacío, que es la verdad. Antes esto dependía de un fichero del almacén.
-  const token = await tokenFor("admin");
-  const schema = await get(`/admin/sql/ediciones_de_formato/${ARTIFACT_BASE_ID}/schema`, { token });
-  assert.equal(schema.status, 200, `el editor de la plantilla base debe abrir: ${JSON.stringify(schema.body)}`);
-  assert.equal(schema.body?.fill_workflow?.steps?.length, 0);
+  // Aquí se comprobaba además que el editor de la plantilla base («Documento libre») abría con el
+  // flujo vacío. Esa plantilla se retiró con D-59 (2026-12-10): no queda plantilla base que abrir.
 });

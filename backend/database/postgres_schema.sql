@@ -4051,7 +4051,11 @@ SELECT ti.id AS task_item_id,
        ti.vinculo_id,
        COALESCE(ti.edicion_id, v.edicion_id) AS edicion_id,
        COALESCE(v.emision, 'multiple') AS emision,
-       COALESCE(v.recorrido, 'libre') AS recorrido
+       COALESCE(v.recorrido, 'libre') AS recorrido,
+       -- LA PUERTA PARA ENCARGAR (D-59): el entregable de un vinculo sin plantilla, que solo puede
+       -- ser S·P·L (`ck_vinculos_sin_plantilla_solo_la_puerta`). No se entrega ni lleva documento: de
+       -- el solo cuelgan encargos. Quien lista lo que espera por la persona lo deja fuera por aqui.
+       (ti.vinculo_id IS NOT NULL AND v.edicion_id IS NULL) AS es_puerta
   FROM task_items ti
   LEFT JOIN vinculos v ON v.id = ti.vinculo_id;
 

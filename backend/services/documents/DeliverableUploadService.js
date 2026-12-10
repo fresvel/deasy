@@ -88,9 +88,21 @@ export const registrarSubidaDelEntregable = async ({
 //
 // ⚠️ Importa las rutas y el bucket de `dominios/identidad/controllers/`, como `LimpiezaDeVersion.js`:
 // es la misma deuda de capas, no una nueva, y se paga moviendo esos dos módulos a `services/`.
+export const FRASE_PUERTA_SIN_SUBIDA =
+  "Es la puerta para encargar: no se entrega ni admite archivos. Desde ella encargas un trabajo a otra persona.";
+
 export const subirArchivoDelEntregable = async (pool, {
   personId, definitionId, taskItemId, documentId = null, file,
 }) => {
+  // LA PUERTA NO SE ENTREGA (D-59): no lleva documento, así que caería en el 404 de abajo con una
+  // frase que no explica nada. Se dice qué es.
+  const [puerta] = await pool.query(
+    `SELECT es_puerta FROM plantilla_del_entregable WHERE task_item_id = ? LIMIT 1`,
+    [taskItemId]
+  );
+  if (puerta?.[0]?.es_puerta) {
+    throw conCodigo(new Error(FRASE_PUERTA_SIN_SUBIDA), 409);
+  }
   const target = await getAccessibleTaskItemDocumentForUser(pool, personId, definitionId, taskItemId, { documentId });
   if (!target?.document_version_id) {
     throw conCodigo(new Error("No se encontró un documento activo para ese entregable."), 404);

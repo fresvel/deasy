@@ -474,6 +474,11 @@ export default class TaskAssignmentService {
          INNER JOIN units u ON u.id = up.unit_id
          LEFT JOIN cargos c ON c.id = up.cargo_id
         WHERE up.unit_id IN (SELECT unit_id FROM scope)
+          -- La puerta para encargar (D-59) no es trabajo que se atasque: no se entrega.
+          AND NOT EXISTS (
+            SELECT 1 FROM plantilla_del_entregable pde
+             WHERE pde.task_item_id = ti.id AND pde.es_puerta
+          )
           AND (
             ti.assigned_person_id IS NULL
             OR NOT EXISTS (

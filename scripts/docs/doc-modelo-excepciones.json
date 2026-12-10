@@ -1318,6 +1318,13 @@
       "paginas": [
         "frontend/index.md"
       ]
+    },
+    "es_puerta": {
+      "motivo": "COLUMNA DE VISTA (frente 40, D-59, 2026-12-10) · la da la vista plantilla_del_entregable, no una tabla, y la comprobacion solo recoge columnas de tabla. Marca el entregable de la puerta para encargar (vinculo sin plantilla). Si la vista deja de darla, esta excepcion deja de valer.",
+      "paginas": [
+        "datos/modos-y-plantillas.md",
+        "modelo/entregable-concreto.md"
+      ]
     }
   },
   "tablas_sin_pagina": {}

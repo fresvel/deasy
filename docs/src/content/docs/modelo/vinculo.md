@@ -61,7 +61,7 @@ casos, de los que valen cinco (D-59). La notación es la del dueño: emisión **
 | **R·C·F** | `multiple` | periódico | `fijo` | Al lanzar no nace ninguna entrega; quien responde de la obligación crea las que necesite y todas siguen el recorrido de la plantilla | «Requerimiento docente»: la coordinación de la carrera envía uno por cada docente que quiere contratar |
 | **R·P·F** | `multiple` | permanente | `fijo` | Cada emisión la crea una persona cuando la necesita y sigue el recorrido de la plantilla | Ninguno |
 | **R·P·L** | `multiple` | permanente | `libre` | Cada emisión la crea una persona cuando la necesita y le traza el recorrido | «Memorando», «Oficio» y, hasta F40.P6.T2, el «Proceso por defecto» |
-| **S·P·L** | `unica` | permanente | `libre` | La **puerta para encargar**: el vínculo no lleva plantilla, al lanzar una sola vez nace un entregable por puesto, y desde él sólo se encargan entregables hijos | El «Proceso por defecto», desde F40.P6.T2 |
+| **S·P·L** | `unica` | permanente | `libre` | La **puerta para encargar**: el vínculo no lleva plantilla, cada puesto tiene un entregable de puerta (nace la primera vez que hace falta) y desde él sólo se encargan entregables hijos; no se entrega ni lleva documento | El «Proceso por defecto», desde F40.P6.T2 |
 
 Se prohíben las otras tres, y una S·P con plantilla:
 

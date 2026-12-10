@@ -346,7 +346,7 @@ const solicitudesParaQuienSeEligio = (estado, personIds, lado) => {
 
 // --- Ciclo de vida --------------------------------------------------------------------------------
 
-const estado = { linkId: null, artifactId: null, freeTaskId: null, freeItemId: null, derivedItemId: null };
+const estado = { freeTaskId: null, freeItemId: null, derivedItemId: null };
 
 before(async () => {
   await waitForReady();
@@ -360,15 +360,16 @@ after(async () => {
 
 // --- 0) El vínculo routed del Proceso por defecto -------------------------------------------------
 
-test("el Proceso por defecto ofrece su vínculo ROUTED como entregable agregable", async () => {
+// Hasta el 2026-12-10 el Proceso por defecto ofrecía aquí su vínculo de emisión múltiple y
+// recorrido libre, con la plantilla «Documento libre», y el modo `derived` lo instanciaba. Con D-59
+// el Proceso por defecto es la PUERTA PARA ENCARGAR: un vínculo de emisión única, sin plantilla, que
+// nadie emite a mano. No queda nada agregable en él.
+test("el Proceso por defecto no ofrece nada agregable: es la puerta, y no se emite a mano", async () => {
   const token = await tokenFor("usuario");
   const res = await get(`/users/${USUARIO}/addable-formatos?definition_id=${DEFINITION_ID}`, { token });
   assert.equal(res.status, 200, `addable-formatos debe responder 200: ${JSON.stringify(res.body)}`);
-  const routed = (res.body?.formatos ?? []).filter((row) => row.emision === "multiple" && row.recorrido === "libre");
-  assert.equal(routed.length, 1, "el Proceso por defecto tiene exactamente un vínculo de emisión múltiple y recorrido libre");
-  estado.linkId = Number(routed[0].id);
-  estado.artifactId = Number(routed[0].edicion_id);
-  matchSnapshot(SUITE, "vinculo_routed", snapshotShape(res, MASK_OPTS));
+  assert.deepEqual(res.body?.formatos ?? [], [], "la puerta no es un entregable que se añada");
+  matchSnapshot(SUITE, "sin_vinculo_agregable", snapshotShape(res, MASK_OPTS));
 });
 
 // --- 1) Modo FREE: la tarea ad-hoc completa -------------------------------------------------------
@@ -472,7 +473,7 @@ test("free · un encargo SIN descripción se rechaza: sin archivo, es lo que lee
 test("free · el flujo de ENTREGA cuelga del ENTREGABLE y es el que definió el usuario", async () => {
   assert.ok(estado.freeItemId, "depende del paso anterior");
   const pasos = await readRuntimeFillFlow(estado.freeItemId);
-  cuelgaDelEntregable(pasos, { taskItemId: estado.freeItemId, linkId: estado.linkId }, "free/entrega");
+  cuelgaDelEntregable(pasos, { taskItemId: estado.freeItemId, }, "free/entrega");
   pasosDeEntregaSegunLoEnviado(pasos, FREE_ENTREGA, "free/entrega");
   personaConcretaSinAmbito(pasos, "free/entrega");
   matchSnapshot(SUITE, "free_flujo_entrega", normalize(pasos, MASK_OPTS));
@@ -481,7 +482,7 @@ test("free · el flujo de ENTREGA cuelga del ENTREGABLE y es el que definió el 
 test("free · el flujo de FIRMA cuelga del ENTREGABLE y es el que definió el usuario", async () => {
   assert.ok(estado.freeItemId, "depende del paso anterior");
   const pasos = await readRuntimeSignatureFlow(estado.freeItemId);
-  cuelgaDelEntregable(pasos, { taskItemId: estado.freeItemId, linkId: estado.linkId }, "free/firma");
+  cuelgaDelEntregable(pasos, { taskItemId: estado.freeItemId, }, "free/firma");
   assert.equal(pasos.length, FREE_FIRMA.length, "free/firma: un paso por firmante enviado");
   assert.equal(Number(pasos[0].participantes[0].persona_id), ADMIN, "free/firma: firma quien se eligió");
   assert.equal(pasos[0].participantes[0].slot, "firma_1", "free/firma: y su hueco en el papel");
@@ -566,13 +567,15 @@ const DERIVED_FIRMA = [
 
 test("derived · POST /users/:id/general-tasks añade el entregable routed a la tarea existente", async () => {
   const token = await tokenFor("usuario");
-  assert.ok(estado.freeTaskId && estado.linkId, "depende de la tarea creada en modo free");
+  assert.ok(estado.freeTaskId, "depende de la tarea creada en modo free");
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
       title: DERIVED_TITLE,
+      // Sin vínculo (D-59): el encargo que cuelga de una tarea lleva instrucciones o una plantilla
+      // personal. Hasta el 2026-12-10 instanciaba el vínculo del Proceso por defecto.
+      description: "Encargo derivado de la tarea ad-hoc, con dos firmantes en un paso.",
       source_task_id: estado.freeTaskId,
-      vinculo_id: estado.linkId,
       recipient_person_id: ADMIN,
       flow: {
         entrega: DERIVED_ENTREGA.map((personId) => ({ person_id: personId })),
@@ -581,7 +584,7 @@ test("derived · POST /users/:id/general-tasks añade el entregable routed a la 
     },
   });
   assert.equal(res.status, 200, `añadir el entregable debe responder 200: ${JSON.stringify(res.body)}`);
-  assert.equal(res.body?.recorrido, "libre", "el vínculo elegido es de recorrido libre");
+  assert.equal(res.body?.recorrido, "libre", "el encargo traza su recorrido al enviarlo");
   assert.equal(res.body?.emision, "multiple", "y de emisión múltiple");
   estado.derivedItemId = Number(res.body?.task_item_id);
   assert.ok(estado.derivedItemId, "debe devolverse el id del entregable creado");
@@ -591,7 +594,7 @@ test("derived · POST /users/:id/general-tasks añade el entregable routed a la 
 test("derived · el flujo de ENTREGA cuelga del ENTREGABLE y es el que definió el usuario", async () => {
   assert.ok(estado.derivedItemId, "depende del paso anterior");
   const pasos = await readRuntimeFillFlow(estado.derivedItemId);
-  cuelgaDelEntregable(pasos, { taskItemId: estado.derivedItemId, linkId: estado.linkId }, "derived/entrega");
+  cuelgaDelEntregable(pasos, { taskItemId: estado.derivedItemId, }, "derived/entrega");
   pasosDeEntregaSegunLoEnviado(pasos, DERIVED_ENTREGA, "derived/entrega");
   matchSnapshot(SUITE, "derived_flujo_entrega", normalize(pasos, MASK_OPTS));
 });
@@ -599,7 +602,7 @@ test("derived · el flujo de ENTREGA cuelga del ENTREGABLE y es el que definió 
 test("derived · el flujo de FIRMA conserva los DOS firmantes del paso y su modo de aprobación", async () => {
   assert.ok(estado.derivedItemId, "depende del paso anterior");
   const pasos = await readRuntimeSignatureFlow(estado.derivedItemId);
-  cuelgaDelEntregable(pasos, { taskItemId: estado.derivedItemId, linkId: estado.linkId }, "derived/firma");
+  cuelgaDelEntregable(pasos, { taskItemId: estado.derivedItemId, }, "derived/firma");
   assert.equal(pasos.length, 2, "derived/firma: dos pasos de firma");
   const [multiple, unico] = pasos;
 

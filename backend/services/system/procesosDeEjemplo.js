@@ -80,8 +80,9 @@ const ensureVersion = async (connection, { lineaId, descripcion }) => {
 
 // Una plantilla INSTITUCIONAL publicada, sin archivos: lo que se pide va en el recorrido y en las
 // instrucciones. La siembra no sube nada al almacén. Su recorrido, si lo lleva, se escribe sólo al
-// crearla (`nueva`): una edición publicada no cambia de receta.
-const ensurePlantilla = async (connection, { code, nombre, descripcion }) => {
+// crearla (`nueva`): una edición publicada no cambia de receta. La usa también la siembra de
+// desarrollo (`scripts/seed_dev_rich.mjs`), para no escribir estas tablas desde fuera.
+export const ensurePlantilla = async (connection, { code, nombre, descripcion }) => {
   let formato = await fetchOne(connection, "SELECT id FROM formatos WHERE code = ? LIMIT 1", [code]);
   if (!formato) {
     const [r] = await connection.query(

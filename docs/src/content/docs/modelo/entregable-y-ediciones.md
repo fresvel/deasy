@@ -204,11 +204,11 @@ se llama por su `destino` (nombre de cola o URL de endpoint). La tabla no lleva 
 La tuvo, con dos valores, junto a dos rutas del paquete LaTeX; las tres se retiraron el 2026-12-03
 con la semilla, porque una columna que toma el mismo valor en todas las filas no dice nada.
 
-Una edición puede además no tener archivos. La plantilla del «Proceso por defecto», «Documento
-libre», es una edición publicada con `generador_id` vacío,
-`archivos` vacío y ningún objeto en el almacén. Significa «documento libre, sin papel de
-partida». El encargo sin archivo ya no apunta a ella ni a ninguna otra (D-50, 2026-12-08): viaja
-sólo con sus instrucciones (`task_items.instructions`), obligatorias.
+Una edición puede además no tener archivos: una edición publicada con `generador_id` vacío,
+`archivos` vacío y ningún objeto en el almacén. Así era «Documento libre», la plantilla del
+«Proceso por defecto», hasta que se retiró el 2026-12-10 (D-59). El encargo sin archivo no apunta a
+ninguna (D-50, 2026-12-08): viaja sólo con sus instrucciones (`task_items.instructions`),
+obligatorias.
 Una edición sin archivos se puede leer —su lista de campos sale vacía sin ir al almacén— y
 versionar, porque no hay objetos que clonar.
 

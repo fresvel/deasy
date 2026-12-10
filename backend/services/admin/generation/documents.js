@@ -214,6 +214,16 @@ export const materializeRuntimeFlowForTaskItem = async (
   return { fillSteps: entrega.length, signatureSteps: firma.length };
 };
 export const ensureDocumentForTaskItem = async (connection, taskItem) => {
+  // LA PUERTA NO LLEVA DOCUMENTO (D-59): no se entrega, solo se encarga desde ella. Sin version
+  // no hay nada que subir, firmar ni archivar, y no aparece en el centro documental.
+  const [puerta] = await connection.query(
+    `SELECT es_puerta FROM plantilla_del_entregable WHERE task_item_id = ? LIMIT 1`,
+    [taskItem.id]
+  );
+  if (puerta?.[0]?.es_puerta) {
+    return null;
+  }
+
   const originUnitId = await resolveOriginUnitIdForTaskItem(connection, taskItem, taskItem?.assigned_person_id ?? null);
 
   // LA MESA DE EN MEDIO DESAPARECIO (2026-08-23). Aqui se buscaba —y si no, se creaba— una fila en

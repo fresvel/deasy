@@ -201,8 +201,13 @@ quien exige el flujo al enviar y quien exige paso de entrega al publicar miran s
 El editor de flujo en runtime es `useFlowBuilder.js` + `GeneralTaskModal.vue`, materializado por
 `materializeRuntimeFlowForTaskItem`. El recorrido libre no traza flujo en la plantilla.
 
-El **«Proceso por defecto»** es de emisión múltiple y recorrido libre, para tareas ad-hoc que no
-pertenecen a ningún proceso (cualquier usuario, en cualquier momento). No es «memorandums».
+El **«Proceso por defecto»** es, desde F40.P6.T2 (D-59), la **puerta para encargar**: un vínculo sin
+plantilla, de emisión única y recorrido libre (S·P·L). Cada puesto tiene un entregable de puerta,
+creado la primera vez que hace falta (`services/admin/generation/puerta.js`), del que cuelgan los
+encargos que no salen de una tarea propia. La puerta no se entrega: no lleva documento ni sale en
+panel, bandejas o panel del jefe; la vista `plantilla_del_entregable` la marca con `es_puerta`, y
+toda consulta nueva que liste entregables tiene que excluirla. No es «memorandums». «Documento
+libre» se retiró el 2026-12-10.
 
 - **Resolutores de paso:** `plantillas.participantes_declarados.resolver_type` admite cuatro, y es
   el mismo para entrega y firma: `task_assignee` («Responsable del entregable»), `cargo_in_scope`

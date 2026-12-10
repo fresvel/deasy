@@ -173,7 +173,9 @@ export const launchDefinitionInTerm = async (connection, {
   runMode = "manual",
   relaunch = false,
   createdByUserId = null,
-  reason = null
+  reason = null,
+  // Sólo estos puestos (la puerta de un puesto, D-59). Sin él, todos los que alcanza la línea.
+  soloPuestos = null
 }) => {
   const empty = {
     tasks_created: 0,
@@ -197,7 +199,11 @@ export const launchDefinitionInTerm = async (connection, {
     return { ...empty, status: "no_target_rules" };
   }
 
-  const allPositions = await getPositionsForScope(connection, scope);
+  const enAlcance = await getPositionsForScope(connection, scope);
+  const filtro = Array.isArray(soloPuestos) ? new Set(soloPuestos.map(Number)) : null;
+  const allPositions = filtro
+    ? enAlcance.filter((pos) => filtro.has(Number(pos.position_id)))
+    : enAlcance;
   if (!allPositions.length) {
     return { ...empty, status: "no_assignees" };
   }

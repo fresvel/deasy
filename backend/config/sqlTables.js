@@ -1005,7 +1005,8 @@ export const SQL_TABLES = [
     fields: [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "edicion_de_proceso_id", label: "Configuración", type: "number", required: true },
-      { name: "edicion_id", label: "Plantilla documental", type: "number", required: true },
+      // Vacía sólo en la puerta para encargar (D-59): la base lo impone con su CHECK.
+      { name: "edicion_id", label: "Plantilla documental", type: "number" },
       { name: "sort_order", label: "Orden", type: "number", defaultValue: 1 },
       {
         name: "emision",

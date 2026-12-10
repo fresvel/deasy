@@ -10,9 +10,9 @@
 // CÓMO
 // Casi todo por la API de admin (/admin/sql/...), NO con SQL directo: así pasa por
 // SqlAdminService.validateTableRules y los datos quedan válidos para el esquema de hoy.
-// El entregable se obtiene "forkeando" el que ya sembró el bootstrap (tpl_informe_general):
-// un entregable pertenece a UNA línea y no se puede prestar a otra, así que el fork crea uno
-// propio y copia sus objetos en el almacén. No hace falta subir nada a mano.
+// El formato y su edición 1.0.0, sin archivos, los crea `ensurePlantilla`, el mismo escritor que
+// siembra los procesos de ejemplo: no hay endpoint que cree una edición publicada sin PDF. Hasta el 2026-12-10 se «forkeaba» la plantilla «Documento libre»
+// del Proceso por defecto, que se retiró con D-59.
 //
 // RESULTADO
 // La persona 3 ("usuario", cédula 1122334459) pasa a ver DOS procesos en /home:
@@ -24,10 +24,8 @@
 
 import { get, patch, post, put } from "../tests/characterization/lib/http.mjs";
 import { tokenFor } from "../tests/characterization/lib/auth.mjs";
-import SqlAdminService from "../services/admin/SqlAdminService.js";
-
-let _sqlAdmin = null;
-const sqlAdmin = () => (_sqlAdmin ??= new SqlAdminService());
+import { getPostgresPool } from "../config/postgres.js";
+import { ensurePlantilla } from "../services/system/procesosDeEjemplo.js";
 
 const SLUG = "informe-gestion-docente";
 const UNIT_ID = 8;            // Tecnologías de la Información
@@ -40,8 +38,6 @@ const CARGO_COORDINADOR = 1;  // quien firma
 // «Mis procesos». Corre en el semestre que siembran los datos de ejemplo del bootstrap.
 const TERM_TYPE_SEM = 1;      // Semestre
 const SEMESTRE_DE_EJEMPLO = "Semestre 2026-2 (ejemplo)";
-// La edición que el arranque deja publicada: de ella se forkea el entregable de la línea nueva.
-const SEED_ARTIFACT_ID = 1;   // tpl_documento_libre: la plantilla sin archivos del Proceso por defecto
 
 const rowsOf = (res) => (Array.isArray(res.body) ? res.body : res.body?.data ?? res.body?.rows ?? []);
 
@@ -196,33 +192,18 @@ const main = async () => {
     is_active: 1,
   }, token);
 
-  // 5. Entregable PROPIO de esta línea, "forkeado" del que sembró el bootstrap.
-  //
-  //    REGLA DE NEGOCIO: un entregable sirve a UNA SOLA LÍNEA (proceso + variación). Por eso aquí
-  //    NO se reutiliza "tpl_documento_libre" (es del proceso por defecto) y se forkea.
-  //
-  //    Y desde el 2026-10-04 lo impide la BASE: `trg_vinculo_formato_un_proceso`. Si quitas el fork y vinculas
-  //    el artefacto del proceso por defecto, este script muere con
-  //    «El entregable "tpl_documento_libre" pertenece a otra línea...». Antes lo intentaba un
-  //    guardia de JavaScript (`assertDeliverableBelongsToConfigLine`), que este script **se
-  //    saltaba** porque no pasa por el hook de alta del CRUD.
-  //
-  //    forkDeliverableForConfig es justo la operación que la UI llama "Crear a partir de
-  //    este": crea el entregable de la línea destino, copia los objetos del almacén (aquí ninguno: el origen no trae archivos) a un
-  //    prefijo propio y publica el artefacto. Hoy no está expuesta como endpoint, así que se
-  //    invoca directamente sobre el servicio (este script corre dentro del backend).
-  //
-  //    Se llama ANTES de crear el vínculo: el fork solo hace UPDATE del enlace existente
-  //    (que aún no hay, así que no afecta a nada) y nos devuelve el artefacto nuevo, que no tiene
-  //    vínculo todavía y por tanto SÍ se puede vincular.
-  console.log("Forkeando el entregable a la nueva línea...");
-  const fork = await sqlAdmin().forkDeliverableForConfig({
-    sourceArtifactId: SEED_ARTIFACT_ID,
-    definitionId,
-    newCode: "tpl_informe_gestion_docente",
-    newDisplayName: "Informe de Gestión Docente",
+  // 5. Formato PROPIO de esta línea. Un formato sirve a UNA sola línea (lo impone la base,
+  //    `trg_vinculo_formato_un_proceso`), así que se crea uno. Hasta el 2026-12-10 se forkeaba
+  //    «Documento libre» con `forkDeliverableForConfig`; esa plantilla se retiró con D-59, y el
+  //    fork de una edición sin archivos daba lo mismo que `ensurePlantilla`.
+  console.log("Creando el formato de la línea nueva...");
+  const { edicionId } = await ensurePlantilla(getPostgresPool(), {
+    code: "tpl_informe_gestion_docente",
+    nombre: "Informe de Gestión Docente",
+    descripcion: null,
   });
-  console.log(`  ✔ entregable #${fork.formato_id}, artefacto #${fork.artifact_id} (${fork.base_object_prefix})`);
+  const fork = { artifact_id: edicionId, base_object_prefix: "System/tpl_informe_gestion_docente/1.0.0/" };
+  console.log(`  ✔ edición #${fork.artifact_id} (${fork.base_object_prefix})`);
 
   // 6. Plantilla vinculada con emisión única y recorrido fijo: 1 instancia al lanzar, con flujo predefinido.
   const pdtId = await create("vinculos", {
@@ -242,8 +223,7 @@ const main = async () => {
   //    lo vio porque este script no lo ejecuta ninguna puerta. No tiene nada que ver con el frente
   //    25; se arregla aquí porque sin seed no hay con qué probar.
   //
-  //    El fork TAMPOCO hereda recorrido: el entregable del que sale es de recorrido libre, o sea sin receta
-  //    autorada, así que no hay nada que copiar. Hay que escribirla.
+  //    La edición nace sin recorrido autorado: hay que escribirlo.
   const verRes = await post(`/admin/sql/ediciones_de_formato/${fork.artifact_id}/version`, { token, body: {} });
   if (verRes.status >= 400) {
     throw new Error(`No se pudo versionar la edicion del fork: ${verRes.status} ${JSON.stringify(verRes.body)}`);

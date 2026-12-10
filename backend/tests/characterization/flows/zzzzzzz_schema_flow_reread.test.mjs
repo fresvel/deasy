@@ -288,19 +288,7 @@ test("relectura · una VERSION recien creada hereda el flujo de su padre", async
   assert.deepEqual(hija.body?.signature_workflow, original.body?.signature_workflow, "la version hereda la firma");
 });
 
-// La otra mitad del sub-paso: la plantilla de la fixture, que NUNCA pasó por el formulario nuevo.
-// Su flujo lo sembraba el sync desde `BASE_META_YAML` sobre el VÍNCULO, y se leía por el segundo
-// escalón del lector. **El sub-paso 7 retiró ese productor y este caso cambió de valor: ESE diff es
-// su prueba.** Ahora el endpoint responde 200 con el flujo vacío, que es lo correcto —la plantilla
-// no define flujo— y no un 500 ni un `catch {}` mudo.
-//
-// El segundo escalón del lector SIGUE EXISTIENDO y se sigue ejercitando desde el caso de la
-// plantilla autorada; lo retira el sub-paso 8, y entonces esta clave vuelve a ser la que lo mida.
-test("relectura · la plantilla de la fixture ya no trae flujo sembrado por el sync", async () => {
-  const token = await tokenFor("admin");
-  const res = await get("/admin/sql/ediciones_de_formato/1/schema", { token });
-  assert.equal(res.status, 200, `schema debe responder 200: ${JSON.stringify(res.body)}`);
-  assert.equal(res.body?.fill_workflow?.steps?.length, 0, "sin `BASE_META_YAML` la fixture no define ningún paso");
-  const { fields: _fields, ...contrato } = res.body ?? {};
-  matchSnapshot(SUITE, "schema_fixture_sembrada_por_sync", contrato);
-});
+// AQUÍ VIVÍA «relectura · la plantilla de la fixture ya no trae flujo sembrado por el sync», sobre la
+// plantilla base del Proceso por defecto («Documento libre», la edición 1), que nunca pasó por el
+// formulario nuevo. Se retiró con ella (D-59, 2026-12-10): no queda plantilla sembrada por el sync
+// que releer.

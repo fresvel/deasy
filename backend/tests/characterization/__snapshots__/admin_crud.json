@@ -299,7 +299,7 @@
   "list_ediciones_de_formato": {
     "status": 200,
     "isArray": true,
-    "count": 5,
+    "count": 4,
     "itemKeys": [
       "archivos",
       "base_object_prefix",

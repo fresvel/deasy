@@ -118,20 +118,16 @@ semestre ya cerrado.
 
 3. **Le da una configuración activa** (`ediciones_de_proceso`, versión `1.0.0`, con
    `status = 'active'`), que es la versión concreta de sus reglas.
-4. **Crea el entregable y su primera edición publicada** (`formatos` + `ediciones_de_formato` con
-   `lifecycle_state = 'published'`). Aquí aparece la distinción que gobierna todo lo documental: el
-   entregable es el *título del libro*, la edición es *una impresión concreta* de ese libro. El
-   entregable se llama «Documento libre» y su edición nace sin
-   generador (`generador_id` vacío), sin archivos (`archivos` vacío) y sin objetos en el
-   almacén. Significa «documento libre, sin papel de partida». Desde el 2026-12-08 el encargo
-   sólo con instrucciones ya **no** apunta a ella (D-50), y el alta heredada desde una tarjeta, que
-   la instanciaba en tareas de otros procesos, se fundió en «Encargar». La siguen usando la siembra
-   de desarrollo (`backend/scripts/seed_dev_rich.mjs`, que forkea su edición) y el harness de
-   caracterización; como papel de un encargo sólo se alcanza por la API, eligiendo ese vínculo
-   desde una tarea del Proceso por defecto.
-5. **Vincula la configuración con esa edición** (`vinculos`) con emisión
-   `multiple` y recorrido **`libre`**: quien lo use define sobre la marcha quién entrega y quién firma. Por eso este paso
-   **no siembra ningún flujo**.
+4. **Escribe la ayuda de la puerta en la nota de la versión** (`ediciones_de_proceso.description`):
+   qué es y para qué sirve. No crea ninguna plantilla. Hasta el 2026-12-10 creaba aquí «Documento
+   libre», una edición sin generador, sin archivos y sin objetos en el almacén; se retiró con D-59,
+   porque ningún encargo apuntaba ya a ella (D-50).
+5. **Crea el vínculo de la puerta para encargar** (`vinculos`): sin plantilla (`edicion_id` vacío),
+   de emisión `unica` y recorrido **`libre`** (S·P·L, D-59). Quien encarga define sobre la marcha
+   quién entrega y quién firma, así que este paso **no siembra ningún flujo**. Tampoco crea las
+   puertas de los puestos: cada una nace la primera vez que hace falta, lanzando el Proceso por
+   defecto sólo para ese puesto (`asegurarPuertaDelPuesto`). Así alcanza a los puestos creados
+   después de la instalación, y la instalación no nace con un entregable por puesto sin usar.
 6. **No crea ningún periodo.** El proceso nace con `ciclo = 'permanente'` (D-58), así que su
    configuración no lleva tipo de periodo y sus tareas no tienen periodo; el reparto es la política
    `all_matches` de su línea —que nace sin acotar, `all_units`—, para que el proceso pueda dispararse

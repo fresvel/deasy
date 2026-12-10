@@ -479,8 +479,7 @@ export default class TemplateLifecycleService {
       `INSERT INTO formatos
          (code, display_name, description, propiedad)
        VALUES (?, ?, ?, 'institucional')`,
-      // El nombre del origen salvo que se dé otro: la siembra de desarrollo forkea «Documento libre» para
-      // su informe y la tarjeta decía «Documento libre» (F25.P12.T7).
+      // El nombre del origen salvo que se dé otro (F25.P12.T7).
       [code, newDisplayName || src.display_name, src.description]
     );
     const newDeliverableId = Number(delivIns.insertId);

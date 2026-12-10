@@ -591,6 +591,8 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
      LEFT JOIN lineas t_lin ON t_lin.id = t_pdv.linea_id
      LEFT JOIN processes proc ON proc.id = t_lin.process_id
      WHERE ti.task_id IN (${placeholders})
+       -- La puerta para encargar no es una tarjeta (D-59, D-60): no espera nada de nadie.
+       AND NOT COALESCE(pdt.es_puerta, false)
        -- El panel devolvía TODOS los task_items de la tarea. Como un proceso dirigido a un
        -- cargo crea UN task_item por persona dentro de la MISMA tarea, cada responsable
        -- recibía en el cliente los entregables de sus compañeros (nombre, estado, fechas).
@@ -668,6 +670,8 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
      INNER JOIN processes p ON p.id = lin.process_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      WHERE pdv.status = 'active'
+       -- La puerta para encargar no va a ninguna bandeja (D-59, D-60): es un menú.
+       AND NOT COALESCE(pdt.es_puerta, false)
        AND EXISTS (
          SELECT 1
          FROM (${accessSubqueryCorrelated("ti")}) participantes

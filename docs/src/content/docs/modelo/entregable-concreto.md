@@ -55,7 +55,7 @@ plantilla; si la pide igualmente, la API responde 404 y dice que el encargo no t
 
 Hasta el 2026-12-08 apuntaba a la plantilla genérica del «Proceso por defecto», el «Documento
 libre», por su vínculo: una plantilla de relleno que sólo existía para que la columna no quedara
-vacía.
+vacía. Se retiró el 2026-12-10 (D-59).
 
 - La API rechaza con 400 un encargo sin vínculo, sin plantilla propia y sin descripción. Con
   plantilla propia —un archivo que se sube o una ya creada— la descripción es opcional.
@@ -208,7 +208,8 @@ Sin vínculo tampoco hay serie: la tarjeta de un encargo sin papel no dice «n d
 
 **Nadie lee esas dos columnas para saber la plantilla.** La pregunta «qué edición, qué emisión y qué recorrido tiene
 este entregable» se contesta en un solo sitio, la vista `plantilla_del_entregable`, que da una fila
-por entregable con `task_item_id`, `vinculo_id`, `edicion_id`, `emision` y `recorrido`. Por ella pasan el
+por entregable con `task_item_id`, `vinculo_id`, `edicion_id`, `emision`, `recorrido` y `es_puerta`
+—verdadero en el entregable de la puerta para encargar, que tiene vínculo pero no plantilla (D-59)—. Por ella pasan el
 panel, las bandejas («Recibidos» y «Enviados»), la descarga de la plantilla, la apertura del recorrido
 de entrega y la del de firma. Una consulta que una `task_items` con `vinculos` por su cuenta deja
 fuera, sin error, a los entregables de plantilla personal; una prueba de

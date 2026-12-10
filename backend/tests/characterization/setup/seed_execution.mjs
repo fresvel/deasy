@@ -27,34 +27,35 @@ const { unitPositionId: UNIT_POSITION_ID, unitId: UNIT_ID } = FIXTURE;
 const { usuarioPersonId: USUARIO_PERSON_ID, adminPersonId: ADMIN_PERSON_ID } = FIXTURE;
 const { definitionId: DEFINITION_ID } = FIXTURE;
 
-// El bootstrap ya siembra la capa de plantillas (deliverable + template_artifact +
-// el link vinculos) por la lógica real de la aplicación.
-// Antes esto se inyectaba aquí escribiendo directo al pool, saltándose el guard
-// del endpoint CRUD, porque el seed baseline la dejaba vacía. Ahora solo se
-// comprueba: si falta, el fallo debe apuntar al bootstrap, no a un test.
-async function assertTemplateLayer() {
+// El bootstrap siembra el Proceso por defecto como LA PUERTA PARA ENCARGAR (D-59): un vínculo sin
+// plantilla, de emisión única y recorrido libre. Su entregable de cada puesto se crea cuando hace
+// falta, así que al instalar no hay ninguno. Hasta el 2026-12-10 aquí se comprobaba su plantilla
+// «Documento libre», que se retiró. Sólo se comprueba: si falta, el fallo debe apuntar al
+// bootstrap, no a un test.
+async function assertLaPuerta() {
   const pool = getPostgresPool();
   const [rows] = await pool.query(
-    `SELECT ta.id FROM vinculos pdt
-       JOIN ediciones_de_formato ta ON ta.id = pdt.edicion_id
-      WHERE pdt.edicion_de_proceso_id = ? LIMIT 1`,
+    `SELECT v.id
+       FROM vinculos v
+      WHERE v.edicion_de_proceso_id = ? AND v.edicion_id IS NULL
+        AND v.emision = 'unica' AND v.recorrido = 'libre'
+      LIMIT 1`,
     [DEFINITION_ID]
   );
   if (!rows.length) {
     throw new Error(
-      `La definición ${DEFINITION_ID} no tiene plantilla ligada. ` +
-        `¿Corriste setup/bootstrap_system.mjs?`
+      `La definición ${DEFINITION_ID} no es la puerta para encargar. ¿Corriste setup/bootstrap_system.mjs?`
     );
   }
-  console.log("[setup] capa de plantillas presente (artifact id=%s)", rows[0].id);
+  console.log("[setup] la puerta presente (vínculo id=%s)", rows[0].id);
 }
 
 async function main() {
   await waitForReady();
   const admin = await tokenFor("admin");
 
-  // 0) La capa de plantillas la aporta el bootstrap; aquí solo se verifica.
-  await assertTemplateLayer();
+  // 0) La puerta la aporta el bootstrap; aquí solo se verifica.
+  await assertLaPuerta();
 
   // 1) Asignar puesto vigente a la persona usuario (idempotente: el endpoint
   //    hace upsert del assignment current).

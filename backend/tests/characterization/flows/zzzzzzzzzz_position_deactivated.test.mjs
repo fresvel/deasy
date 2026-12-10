@@ -60,7 +60,14 @@ after(async () => {
 
 test("desactivar un puesto deja huérfanos SÓLO los entregables que aún no llegaron a firma", async () => {
   const origen = await query(
-    "SELECT id, task_id, vinculo_id, start_date, end_date FROM task_items WHERE responsible_position_id = $1 LIMIT 1",
+    // Cualquiera menos la puerta para encargar del puesto (D-59), que no lleva documento. Se copian
+    // su vínculo y sus instrucciones: el de la fixture es el entregable del test de IDOR, sin vínculo.
+    `SELECT ti.id, ti.task_id, ti.vinculo_id, ti.instructions, ti.start_date, ti.end_date
+       FROM task_items ti
+       JOIN plantilla_del_entregable pde ON pde.task_item_id = ti.id
+      WHERE ti.responsible_position_id = $1 AND NOT pde.es_puerta
+      ORDER BY ti.id
+      LIMIT 1`,
     [PUESTO],
   );
   assert.ok(origen.length, "la fixture debe traer algún entregable en ese puesto");
@@ -72,13 +79,13 @@ test("desactivar un puesto deja huérfanos SÓLO los entregables que aún no lle
   await query(
     // Sin `edicion_id`: retirada el 2026-10-04 (frente 23, F2.1). El vinculo la dice.
     `INSERT INTO task_items
-       (task_id, vinculo_id, origen, title,
+       (task_id, vinculo_id, instructions, origen, title,
         sort_order, created_by_person_id, responsible_position_id, assigned_person_id,
         document_status, start_date, end_date)
-     SELECT $1, $2, 'persona', 'zz char puesto desactivado (en firma)', 90, 24, $3, 3,
+     SELECT $1, $2, $6, 'persona', 'zz char puesto desactivado (en firma)', 90, 24, $3, 3,
             'Pendiente de firma', $4, $5`,
     [origen[0].task_id, origen[0].vinculo_id,
-     PUESTO, origen[0].start_date, origen[0].end_date],
+     PUESTO, origen[0].start_date, origen[0].end_date, origen[0].instructions],
   );
 
   const antes = await query(
