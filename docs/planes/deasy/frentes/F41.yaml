@@ -1,0 +1,15 @@
+id: F41
+titulo: 'Lo que se entrega una vez por un hecho: alta o cese en un puesto, ingreso
+  de una persona'
+ciclo: exploratorio
+abierto: '2026-12-10'
+fases:
+  P1:
+    titulo: Qué hechos registra ya el modelo y qué documentos reales los piden
+    etapa: medicion
+  P2:
+    titulo: Lo que decide el dueño
+    etapa: pregunta
+  P3:
+    titulo: La forma del modelo
+    etapa: decision
