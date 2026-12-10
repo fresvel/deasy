@@ -341,7 +341,7 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
     makePool({
       general: [{ id: 700, process_id: 1 }],
       paraBandejas: [
-        { id: 40, process_id: 1, edicion_de_proceso_id: 700, process_name: "El que aloja los encargos", proceso_permanente: true, recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true },
+        { id: 40, process_id: 1, edicion_de_proceso_id: 700, process_name: "El que aloja los encargos", proceso_permanente: true, recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true, source_task_item_id: 39, en_tarea_de_puerta: true },
       ],
     }),
     7
@@ -359,15 +359,15 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
 test("con_entregables no lleva al tablero una configuración donde la persona sólo tiene un encargo", async () => {
   const fila = (over) => ({
     id: 1, process_id: 2, edicion_de_proceso_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false,
-    recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true, ...over,
+    recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true, source_task_item_id: 39, ...over,
   });
   const menu = await buildUserMenu(
     makePool({
       general: [{ id: 10, process_id: 1 }],
       paraBandejas: [
         fila({ id: 1 }),
-        fila({ id: 2, process_id: 3, edicion_de_proceso_id: 30, process_name: "Memorando", process_slug: "memorando", proceso_permanente: true }),
-        fila({ id: 3, process_id: 4, edicion_de_proceso_id: 40, process_name: "Actas", process_slug: "actas", recorrido: "fijo", origen: "lanzamiento", created_by_person_id: null }),
+        fila({ id: 2, process_id: 3, edicion_de_proceso_id: 30, process_name: "Memorando", process_slug: "memorando", proceso_permanente: true, source_task_item_id: null }),
+        fila({ id: 3, process_id: 4, edicion_de_proceso_id: 40, process_name: "Actas", process_slug: "actas", recorrido: "fijo", origen: "lanzamiento", created_by_person_id: null, source_task_item_id: null }),
       ],
     }),
     7

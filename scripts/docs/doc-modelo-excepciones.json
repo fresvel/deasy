@@ -1208,6 +1208,12 @@
         "frontend/index.md"
       ]
     },
+    "en_tarea_de_puerta": {
+      "motivo": "BANDEJAS (frente 40, D-59, 2026-12-10) · NO ES COLUMNA: es el alias con que las consultas del panel y de las bandejas (`services/users/UserWorkspaceRepository.js`) dicen si el entregable vive en la tarea de una puerta, que es lo que hace libre a un encargo. No sale al cliente. La pagina la cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
     "espera_por_mi": {
       "motivo": "BANDEJAS (2026-12-08, D-55) · NO ES COLUMNA: es la clave que el panel escribe en cada entregable con si ahora le toca a la persona (`services/users/esperaPorLaPersona.js`). La pagina la cita para que se pueda buscar en el codigo.",
       "paginas": [

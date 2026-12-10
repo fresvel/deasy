@@ -83,14 +83,14 @@ El reparto lo hace el servidor en un solo sitio, `destinoDelEntregable`
 (`backend/services/users/relacionDelEntregable.js`), y no nombra ningún proceso (D-55). Mira estas
 cosas, y se queda con la primera que se cumple:
 
-1. Si el entregable es del proceso que aloja los encargos libres, va a la bandeja «Encargo».
+1. Si es un **encargo** —un entregable con padre, `source_task_item_id` (D-59)—, va a la bandeja
+   «Encargo», salga de donde salga.
 2. Si no, y su proceso es **permanente**, va a la bandeja de ese proceso.
-3. Si no, y es un **encargo** —recorrido libre y creado a mano por una persona—, va a la bandeja
-   «Encargo»: es el que sale de una tarea de un proceso periódico.
-4. Todo lo demás es del tablero.
+3. Todo lo demás es del tablero.
 
-Lo permanente se mira antes que la forma del entregable: un memorando también es de recorrido libre
-y lo crea una persona, y va a la bandeja de «Memorando», no a la de encargos. De dónde salen la
+Un memorando es de recorrido libre y lo crea una persona, como un encargo, pero no sale de ningún
+entregable: va a la bandeja de «Memorando». Hasta el 2026-12-10 el encargo se adivinaba por esa
+forma, y por eso lo permanente tenía que mirarse antes. De dónde salen la
 emisión y el recorrido está en [El vínculo](/modelo/vinculo/).
 
 En el menú lateral las dos pantallas son las dos primeras entradas de *Mi espacio*: «Mis procesos»
@@ -383,8 +383,9 @@ que aloja los encargos libres, y tampoco lo dicen la línea de su detalle (abier
 `encargo_libre` que manda el servidor (F36.P10.T2). Tampoco la columna «Proceso» del centro
 documental ni la de la lista de firmas de `/home/firmas`, con sus filtros y su búsqueda: sus filas
 llevan la misma marca `encargo_libre`. Ni el título del chat de proceso abierto desde un encargo
-libre, que el servidor escribe «Encargo libre · unidad» (F36.P10.T6). La marca sale de una sola
-función del servidor, `esDelProcesoDeEncargos`, por el id del proceso; en la pantalla la lee
+libre, que el servidor escribe «Encargo libre · unidad» (F36.P10.T6). Esas marcas hablan de un
+proceso y salen de `esDelProcesoDeEncargos`, por su id; la de la bandeja (`encargo_origen`) habla de
+un entregable y sale de la tarea de la puerta (D-59). En la pantalla las lee
 `procesoQueSeLee` (`modules/home/composables/encargoLibre.js`). Lo que sale de una tarea de otro
 proceso no es libre y sigue nombrando su proceso.
 
@@ -414,13 +415,14 @@ A qué bandeja va cada entregable lo decide el servidor en un solo sitio, `desti
 |---|---|
 | `bandeja` | `encargo`, `proceso-<id>`, o `null` si es del tablero |
 | `lado` | `enviado` si lo creó la persona, `recibido` si lo creó otra |
-| `encargo_origen` | En la bandeja «Encargo»: `libre`, o `tarea` si salió de una tarea de otro proceso |
+| `encargo_origen` | En la bandeja «Encargo»: `libre` si vive en la tarea de una puerta, o `tarea` si salió de un entregable de otro proceso |
 | `espera_por_mi` | Si ahora le toca a la persona |
 
-La regla no nombra ningún proceso (D-55): lo que pertenece a un proceso permanente va a la bandeja
-de ese proceso; todo encargo —recorrido `libre` creado a mano por una persona— va a «Encargo», sea
-el libre o el que cuelga de una tarea de un proceso periódico; el resto es del tablero. Un memorando
-también es libre y creado a mano, y no es un encargo: lo permanente se mira antes que la forma.
+La regla no nombra ningún proceso (D-55, D-59): todo encargo —un entregable con padre— va a
+«Encargo», sea el libre o el que cuelga de un entregable de otro proceso; lo demás de un proceso
+permanente va a la bandeja de ese proceso; el resto es del tablero. El encargo es `libre` si vive en
+la tarea de una puerta (la consulta lo trae como `en_tarea_de_puerta`, que no sale al cliente), y
+`tarea` si no.
 
 - La bandeja «Encargo» lleva **el origen a la vista**, en carriles: «Encargos libres» y «De una
   tarea de «…»», con el nombre del proceso de esa tarea. La de un proceso permanente no tiene carriles.

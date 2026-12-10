@@ -509,7 +509,7 @@ export const getUserAccessibleTasksForDefinition = async (pool, userId, definiti
   return rows;
 };
 
-export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeEncargosId = null } = {}) => {
+export const getTaskItemsForTaskIds = async (pool, taskIds, userId) => {
   if (!taskIds.length) {
     return [];
   }
@@ -560,6 +560,14 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
        -- sale es la decision (bandeja, lado, encargo_origen), que toma destinoDelEntregable.
        proc.id AS process_id,
        proceso_es_permanente(proc.id) AS proceso_permanente,
+       -- ¿Vive en la tarea de una PUERTA? Es lo que hace «libre» a un encargo (D-59): cada puerta
+       -- tiene su tarea, y ahí cuelgan sus encargos y los que salen de ellos.
+       EXISTS (
+         SELECT 1
+           FROM task_items puerta
+           INNER JOIN plantilla_del_entregable puerta_pde ON puerta_pde.task_item_id = puerta.id
+          WHERE puerta.task_id = ti.task_id AND puerta_pde.es_puerta
+       ) AS en_tarea_de_puerta,
        ${esperaPorLaPersonaSql("ti")} AS espera_por_mi,
        -- LA SERIE de una OBLIGACIÓN de emisión múltiple (D-48, D-54): la misma entrega repetida en
        -- la tarea. Serie = mismos tarea y vínculo; se cuenta sobre TODAS sus filas, no sólo las que
@@ -617,6 +625,7 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
     archivos: archivos,
     process_id: processId,
     proceso_permanente: procesoPermanente,
+    en_tarea_de_puerta: enTareaDePuerta,
     espera_por_mi: esperaPorMi,
     ...row
   }) => ({
@@ -624,9 +633,8 @@ export const getTaskItemsForTaskIds = async (pool, taskIds, userId, { procesoDeE
     has_template_file: hasDownloadableTemplateFile(archivos),
     relacion: relacionDelEntregable(row, userId),
     ...destinoDelEntregable(
-      { ...row, process_id: processId, proceso_permanente: procesoPermanente },
-      userId,
-      { procesoDeEncargosId }
+      { ...row, process_id: processId, proceso_permanente: procesoPermanente, en_tarea_de_puerta: enTareaDePuerta },
+      userId
     ),
     espera_por_mi: Boolean(esperaPorMi),
   }));
@@ -654,6 +662,14 @@ export const getEntregablesParaBandejas = async (pool, userId) => {
        ti.id,
        ti.origen,
        ti.created_by_person_id,
+       -- Un encargo es un entregable con padre (D-59), y es libre si vive en la tarea de una puerta.
+       ti.source_task_item_id,
+       EXISTS (
+         SELECT 1
+           FROM task_items puerta
+           INNER JOIN plantilla_del_entregable puerta_pde ON puerta_pde.task_item_id = puerta.id
+          WHERE puerta.task_id = ti.task_id AND puerta_pde.es_puerta
+       ) AS en_tarea_de_puerta,
        pdt.recorrido AS recorrido,
        pdv.id AS edicion_de_proceso_id,
        p.id AS process_id,

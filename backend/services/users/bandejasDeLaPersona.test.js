@@ -9,7 +9,8 @@ const HOST = 1;
 
 const encargoLibre = (over = {}) => ({
   id: 1, process_id: HOST, edicion_de_proceso_id: 10, process_name: "Proceso general", proceso_permanente: true,
-  recorrido: "libre", origen: "persona", created_by_person_id: OTRA, espera_por_mi: false, ...over,
+  recorrido: "libre", origen: "persona", created_by_person_id: OTRA, espera_por_mi: false,
+  source_task_item_id: 20, en_tarea_de_puerta: true, ...over,
 });
 const memorando = (over = {}) => ({
   id: 2, process_id: 3, edicion_de_proceso_id: 30, process_name: "Memorando", proceso_permanente: true,
@@ -50,7 +51,7 @@ test("la bandeja «Encargo» reúne los libres y los de una tarea periódica, y 
     personId: YO,
     entregables: [
       encargoLibre({ id: 1, espera_por_mi: true }),
-      { id: 5, process_id: 2, edicion_de_proceso_id: 20, process_name: "Informe", proceso_permanente: false, recorrido: "libre", origen: "persona", created_by_person_id: OTRA, espera_por_mi: true },
+      { id: 5, process_id: 2, edicion_de_proceso_id: 20, process_name: "Informe", proceso_permanente: false, recorrido: "libre", origen: "persona", created_by_person_id: OTRA, espera_por_mi: true, source_task_item_id: 4 },
       // Una obligación del mismo proceso periódico: es del tablero, no cuenta ni suma configuración.
       { id: 6, process_id: 4, edicion_de_proceso_id: 40, process_name: "Actas", proceso_permanente: false, recorrido: "fijo", origen: "lanzamiento", espera_por_mi: true },
     ],
@@ -137,7 +138,7 @@ test("configuracionesDelTablero: sólo las que tienen algo que es del tablero, u
       encargoLibre(),
       memorando(),
       // Un encargo salido de una tarea de «Informe»: la persona no tiene nada más ahí.
-      { id: 5, process_id: 2, edicion_de_proceso_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false, recorrido: "libre", origen: "persona", created_by_person_id: OTRA },
+      { id: 5, process_id: 2, edicion_de_proceso_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false, recorrido: "libre", origen: "persona", created_by_person_id: OTRA, source_task_item_id: 4 },
       obligacion(),
       obligacion({ id: 7 }),
       // Una emisión múltiple de recorrido fijo que la persona creó a mano: sigue siendo obligación.

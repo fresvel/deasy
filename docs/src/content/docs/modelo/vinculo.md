@@ -86,12 +86,13 @@ De los dos ejes y de la clase de proceso sale lo que la persona ve, que son tres
 | Naturaleza | Cuándo | Dónde la ve la persona |
 |---|---|---|
 | **Obligación** | El proceso es periódico y el entregable no es un encargo: recorrido fijo, lo cree el lanzamiento (emisión única) o la propia persona (emisión múltiple) | En el tablero «Mis procesos» |
-| **Encargo** | Recorrido libre y creado a mano por una persona, que pide algo a otra | En la bandeja «Encargo» de «Bandejas» |
+| **Encargo** | El entregable tiene padre (`source_task_item_id`): una persona lo pidió a otra desde un entregable o desde la puerta (D-59) | En la bandeja «Encargo» de «Bandejas» |
 | **Lo permanente** | El entregable es de un proceso permanente, sea cual sea su recorrido | En la bandeja de ese proceso, en «Bandejas» |
 
 - La emisión no decide la naturaleza: una obligación lo es se entregue una vez o varias.
 - Un memorando es de recorrido libre y lo crea una persona, igual que un encargo, y aun así no es
-  un encargo: es de su proceso. Lo permanente se mira antes que la forma del entregable.
+  un encargo: no sale de ningún entregable. Hasta el 2026-12-10 el encargo se adivinaba por esa
+  forma (F40.P6.T4).
 - El entregable de la puerta (S·P·L) no se entrega: es desde donde se encarga (D-59, F40.P6.T2).
 
 La regla está escrita una vez, en `backend/services/users/relacionDelEntregable.js`
@@ -229,7 +230,7 @@ lo permanente). El detalle de los tipos de periodo está en [El proceso](/modelo
 | El alta a mano (`GeneralTaskService`, `findAddableDeliverables`) | si la plantilla admite otra entrega | `emision` |
 | El alta a mano (`GeneralTaskService`) | si es el papel de un encargo (`libre`) u otra entrega de la obligación (`fijo`) | `recorrido` |
 | El panel (`UserWorkspaceRepository`), y con él la tarjeta y el detalle | si el entregable lleva serie: la marca de «una de varias» y «n de m»; sólo la obligación (múltiple y fija), no un memorando (F36.P10.T1) | `emision` y `recorrido` |
-| `relacionDelEntregable` | obligación o encargo | `recorrido` (y quién creó la fila) |
+| `relacionDelEntregable` | obligación o encargo | ninguno: si tiene padre (D-59), y quién creó la fila |
 | El envío (`GeneralTaskService`) | si exige y materializa el recorrido que trae quien envía | `recorrido` |
 | Publicar una edición o activar una versión | si exige paso de entrega o si exige que no haya pasos | `recorrido` |
 | Los dos disparadores de la emisión única | si el vínculo cabe en el proceso | `emision` (y la clase de proceso) |

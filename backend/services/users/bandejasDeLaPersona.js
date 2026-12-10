@@ -82,7 +82,7 @@ export const armarBandejas = ({ entregables = [], procesosDelMenu = [], emisione
 
   // Lo que ya tiene entre manos.
   entregables.forEach((fila) => {
-    const destino = destinoDelEntregable(fila, personId, { procesoDeEncargosId });
+    const destino = destinoDelEntregable(fila, personId);
     if (!destino.bandeja) return;
     const bandeja = destino.bandeja === BANDEJA_DE_ENCARGOS ? deEncargos : bandejaDeProceso(fila.process_id, fila.process_name);
     anotarDefinicion(bandeja, fila.edicion_de_proceso_id, fila.process_name);
@@ -115,10 +115,10 @@ export const armarBandejas = ({ entregables = [], procesosDelMenu = [], emisione
  * la que sólo tiene un encargo salido de una tarea no entra: ese encargo está en su bandeja. Pura;
  * que el panel de cada una abra lo comprueba quien llama.
  */
-export const configuracionesDelTablero = ({ entregables = [], procesoDeEncargosId = null, personId }) => {
+export const configuracionesDelTablero = ({ entregables = [], personId }) => {
   const porDefinicion = new Map();
   entregables.forEach((fila) => {
-    if (destinoDelEntregable(fila, personId, { procesoDeEncargosId }).bandeja) return;
+    if (destinoDelEntregable(fila, personId).bandeja) return;
     const id = Number(fila.edicion_de_proceso_id);
     if (!porDefinicion.has(id)) {
       porDefinicion.set(id, {
@@ -139,9 +139,9 @@ export const configuracionesDelTablero = ({ entregables = [], procesoDeEncargosI
  * centro documental, que contaba turnos de todos los procesos; el centro es ahora el archivo de lo
  * cerrado. Pura: cuenta lo que ya se leyó.
  */
-export const entregasPendientesDelTablero = ({ entregables = [], procesoDeEncargosId = null, personId }) =>
+export const entregasPendientesDelTablero = ({ entregables = [], personId }) =>
   entregables.filter((fila) =>
-    Boolean(fila.te_toca_entregar) && !destinoDelEntregable(fila, personId, { procesoDeEncargosId }).bandeja
+    Boolean(fila.te_toca_entregar) && !destinoDelEntregable(fila, personId).bandeja
   ).length;
 
 /**

@@ -82,14 +82,15 @@ test("findDeliverableTemplateForUser pasa los parámetros en el orden exacto", a
 test("getTaskItemsForTaskIds marca cada entregable con su bandeja, su lado y si espera por la persona", async () => {
   const fila = (over) => ({
     id: 1, task_id: 5, origen: "persona", recorrido: "libre", created_by_person_id: 24,
-    archivos: null, process_id: 1, proceso_permanente: true, espera_por_mi: 1, ...over,
+    archivos: null, process_id: 1, proceso_permanente: true, espera_por_mi: 1,
+    source_task_item_id: 20, en_tarea_de_puerta: true, ...over,
   });
   const c = conexionFalsa([[
     fila({ id: 1 }),
-    fila({ id: 2, process_id: 2, proceso_permanente: false, created_by_person_id: 7, espera_por_mi: 0 }),
-    fila({ id: 3, process_id: 2, proceso_permanente: false, origen: "lanzamiento", recorrido: "fijo", espera_por_mi: false }),
+    fila({ id: 2, process_id: 2, proceso_permanente: false, created_by_person_id: 7, espera_por_mi: 0, en_tarea_de_puerta: false }),
+    fila({ id: 3, process_id: 2, proceso_permanente: false, origen: "lanzamiento", recorrido: "fijo", espera_por_mi: false, source_task_item_id: null, en_tarea_de_puerta: false }),
   ]]);
-  const items = await getTaskItemsForTaskIds(c, [5], 7, { procesoDeEncargosId: 1 });
+  const items = await getTaskItemsForTaskIds(c, [5], 7);
   assert.deepEqual(
     items.map((i) => [i.id, i.bandeja, i.lado, i.encargo_origen, i.espera_por_mi]),
     [
@@ -98,7 +99,9 @@ test("getTaskItemsForTaskIds marca cada entregable con su bandeja, su lado y si 
       [3, null, null, null, false],
     ]
   );
-  assert.ok(!("proceso_permanente" in items[0]) && !("process_id" in items[0]), "los datos del proceso no salen al cliente");
+  assert.ok(!("proceso_permanente" in items[0]) && !("process_id" in items[0]) && !("en_tarea_de_puerta" in items[0]), "los datos con que se decide no salen al cliente");
+  // D-59: lo libre lo dice la tarea de la puerta, no el id de un proceso.
+  assert.match(c.llamadas[0].sql, /AS en_tarea_de_puerta/);
   // La persona va dos veces: «espera por mí» en el SELECT, antes de las tareas, y la participación.
   assert.deepEqual(c.llamadas[0].params, [7, 5, 7]);
   assert.match(c.llamadas[0].sql, /AS espera_por_mi/);

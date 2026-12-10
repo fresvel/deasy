@@ -37,7 +37,6 @@ import {
   getAttachmentsForDocumentVersions,
   getFillWorkflowStepsForDocumentVersions
 } from "../../../services/users/UserWorkspaceRepository.js";
-import { getProcesoDeEncargosId } from "../../../services/users/bandejasDeLaPersona.js";
 
 // ── EL OBJETO `workflow` HABLA EL VOCABULARIO DEL MODELO (frente 24, fase 4, paso 4-bis) ────────
 //
@@ -134,8 +133,7 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
   const taskIds = tasks.map((task) => task.id);
   // Cada entregable sale marcado con su destino —el tablero o una bandeja— (D-55). El proceso que
   // aloja los encargos libres se resuelve como en el menu, para que las dos lecturas coincidan.
-  const procesoDeEncargosId = taskIds.length ? await getProcesoDeEncargosId(pool) : null;
-  const taskItems = await getTaskItemsForTaskIds(pool, taskIds, userId, { procesoDeEncargosId });
+  const taskItems = await getTaskItemsForTaskIds(pool, taskIds, userId);
   const taskItemIds = taskItems.map((item) => Number(item.id || 0)).filter((id) => id > 0);
   const taskItemDocuments = await getDocumentsForTaskItemIds(pool, taskItemIds);
   const taskItemParticipation = await getUserTaskItemParticipationSummary(pool, userId, taskItemIds);
