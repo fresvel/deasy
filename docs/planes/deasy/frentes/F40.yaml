@@ -15,3 +15,7 @@ fases:
   P4:
     titulo: Permanente o periódico
     etapa: verificacion
+  P5:
+    titulo: 'Qué es un encargo: se reconoce por de dónde sale, no por la configuración
+      ni por el ciclo'
+    etapa: decision
