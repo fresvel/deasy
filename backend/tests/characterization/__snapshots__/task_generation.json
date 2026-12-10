@@ -30,27 +30,13 @@
       "definition": {
         "id": "<normalized>",
         "name": "Proceso por defecto · 1.0.0",
+        "proceso_es_permanente": true,
         "proceso_rige": true,
         "status": "active"
       },
-      "period_types": [
-        {
-          "term_type_code": "PERM",
-          "term_type_id": "<normalized>",
-          "term_type_name": "Permanente"
-        }
-      ],
+      "period_types": [],
       "runs": [],
-      "terms": [
-        {
-          "end_date": "9999-12-31T00:00:00.000Z",
-          "id": "<normalized>",
-          "launched": false,
-          "name": "Permanente",
-          "start_date": "1900-01-01T00:00:00.000Z",
-          "term_type_id": "<normalized>"
-        }
-      ]
+      "terms": []
     }
   },
   "launch_info_definicion_inexistente": {
@@ -72,10 +58,18 @@
       "term_id": "<normalized>"
     }
   },
+  "launch_permanente_con_term": {
+    "status": 400,
+    "body": {
+      "error": "El proceso es permanente: se lanza sin periodo.",
+      "message": "Error al lanzar la configuración en el periodo."
+    }
+  },
   "launch_sin_term": {
     "status": 400,
     "body": {
-      "message": "Se requiere un periodo (term_id) válido."
+      "error": "El proceso es periódico: elige el periodo en que se lanza.",
+      "message": "Error al lanzar la configuración en el periodo."
     }
   },
   "launch_sin_token": {
@@ -91,33 +85,55 @@
         {
           "active_run_id": "<normalized>",
           "definition_id": "<normalized>",
-          "launched": true,
-          "name": "Memorando · 1.0.0",
+          "launched": false,
+          "name": "Coordinación de Sistemas de Información · 1.0.0",
           "proceso_rige": true,
           "relaunched": false,
-          "run_count": 1
-        },
-        {
-          "active_run_id": "<normalized>",
-          "definition_id": "<normalized>",
-          "launched": true,
-          "name": "Oficio · 1.0.0",
-          "proceso_rige": true,
-          "relaunched": false,
-          "run_count": 1
+          "run_count": 0
         },
         {
           "active_run_id": "<normalized>",
           "definition_id": "<normalized>",
           "launched": false,
-          "name": "Proceso por defecto · 1.0.0",
+          "name": "Coordinación de Tecnologías de la Información · 1.0.0",
+          "proceso_rige": true,
+          "relaunched": false,
+          "run_count": 0
+        },
+        {
+          "active_run_id": "<normalized>",
+          "definition_id": "<normalized>",
+          "launched": false,
+          "name": "Docentes de Sistemas de Información · 1.0.0",
+          "proceso_rige": true,
+          "relaunched": false,
+          "run_count": 0
+        },
+        {
+          "active_run_id": "<normalized>",
+          "definition_id": "<normalized>",
+          "launched": false,
+          "name": "Docentes de Tecnologías de la Información · 1.0.0",
+          "proceso_rige": true,
+          "relaunched": false,
+          "run_count": 0
+        },
+        {
+          "active_run_id": "<normalized>",
+          "definition_id": "<normalized>",
+          "launched": false,
+          "name": "Proceso periódico de pruebas · 1.0.0",
           "proceso_rige": true,
           "relaunched": false,
           "run_count": 0
         }
       ],
       "pending": [
-        1
+        3,
+        2,
+        5,
+        4,
+        8801
       ],
       "term_id": "<normalized>",
       "term_type_id": "<normalized>"
@@ -126,38 +142,27 @@
   "launch_status_despues": {
     "status": 200,
     "body": {
-      "definitions": [
+      "definition": {
+        "id": "<normalized>",
+        "name": "Proceso por defecto · 1.0.0",
+        "proceso_es_permanente": true,
+        "proceso_rige": true,
+        "status": "active"
+      },
+      "period_types": [],
+      "runs": [
         {
-          "active_run_id": "<normalized>",
-          "definition_id": "<normalized>",
-          "launched": true,
-          "name": "Memorando · 1.0.0",
-          "proceso_rige": true,
-          "relaunched": false,
-          "run_count": 1
-        },
-        {
-          "active_run_id": "<normalized>",
-          "definition_id": "<normalized>",
-          "launched": true,
-          "name": "Oficio · 1.0.0",
-          "proceso_rige": true,
-          "relaunched": false,
-          "run_count": 1
-        },
-        {
-          "active_run_id": "<normalized>",
-          "definition_id": "<normalized>",
-          "launched": true,
-          "name": "Proceso por defecto · 1.0.0",
-          "proceso_rige": true,
-          "relaunched": false,
-          "run_count": 1
+          "created_at": "<normalized>",
+          "id": "<normalized>",
+          "reason": null,
+          "run_mode": "manual",
+          "source_run_id": "<normalized>",
+          "status": "active",
+          "term_id": "<normalized>",
+          "term_name": "<normalized>"
         }
       ],
-      "pending": [],
-      "term_id": "<normalized>",
-      "term_type_id": "<normalized>"
+      "terms": []
     }
   },
   "launch_status_periodo_inexistente": {

@@ -220,7 +220,7 @@ Table "tasks" {
   "id" int4 [pk, not null, increment]
   "edicion_de_proceso_id" int4 [not null]
   "process_run_id" int4
-  "term_id" int4 [not null]
+  "term_id" int4
   "scope_unit_id" int4 [not null]
   "normalized_scope_unit_id" int4 [note: "columna generada (STORED)"]
   "description" text

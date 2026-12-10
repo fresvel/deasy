@@ -98,7 +98,8 @@ export const FIXTURE = {
   periodicProcessId: Number(process.env.FIXTURE_PERIODIC_PROCESS_ID ?? 8801),
   periodicLineaId: Number(process.env.FIXTURE_PERIODIC_LINEA_ID ?? 8801),
   periodicDefinitionId: Number(process.env.FIXTURE_PERIODIC_DEFINITION_ID ?? 8801),
-  // El semestre que dejan los datos de ejemplo del bootstrap (`procesosDeEjemplo.js`). El periodo 1
-  // es el centinela Permanente. `setup/proceso_periodico.mjs` comprueba que éste sea un Semestre.
-  semesterTermId: Number(process.env.FIXTURE_SEMESTER_TERM_ID ?? 2),
+  // El semestre que dejan los datos de ejemplo del bootstrap (`procesosDeEjemplo.js`), que es el
+  // único periodo: hasta D-58 el 1 era el centinela Permanente y éste el 2. `setup/proceso_periodico.mjs`
+  // comprueba que sea un Semestre.
+  semesterTermId: Number(process.env.FIXTURE_SEMESTER_TERM_ID ?? 1),
 };

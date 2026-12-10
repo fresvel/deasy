@@ -58,8 +58,8 @@ async function main() {
   }
 
   await query(
-    `INSERT INTO processes (id, name, slug)
-       VALUES (${PROCESO}, 'Proceso periódico de pruebas', 'pruebas-periodico')
+    `INSERT INTO processes (id, name, slug, ciclo)
+       VALUES (${PROCESO}, 'Proceso periódico de pruebas', 'pruebas-periodico', 'periodico')
        ON CONFLICT (id) DO NOTHING;
      INSERT INTO process_vigencias (id, process_id, vigente_desde, inicio_origen)
        VALUES (${PROCESO}, ${PROCESO}, DATE '2020-01-01', 'carga_inicial')

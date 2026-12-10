@@ -18,7 +18,29 @@
       <div v-if="loading" class="text-sm text-muted">Cargando información de lanzamiento...</div>
 
       <template v-else>
-        <div v-if="!periodTypes.length" class="text-sm text-muted italic">
+        <!-- LO PERMANENTE SE LANZA SIN PERIODO (D-58): no hay periodo que elegir. -->
+        <div v-if="esPermanente" class="flex flex-col gap-2 deasy-card px-4 py-3">
+          <span class="text-sm" :class="corridaActiva ? 'text-warning font-medium' : 'text-muted font-medium'">
+            {{ corridaActiva ? "Este proceso permanente ya está lanzado." : "Proceso permanente: se lanza sin periodo." }}
+          </span>
+          <div v-if="corridaActiva" class="flex flex-col">
+            <label :for="fieldId('relaunchreasonperm')" class="deasy-form-label">Motivo del relanzamiento (opcional)</label>
+            <input :id="fieldId('relaunchreasonperm')" v-model="relaunchReason" type="text" class="deasy-control" placeholder="Ej. se agregaron nuevos destinatarios" />
+          </div>
+          <div class="flex justify-end">
+            <AppButton v-if="!corridaActiva" variant="success-outline" :disabled="busy" @click="launch(false)">
+              Lanzar
+            </AppButton>
+            <AppButton
+              v-else
+              variant="neutral-outline" icon-only title="Relanzar" aria-label="Relanzar"
+              :disabled="busy"
+              @click="launch(true)"
+            ><IconRotateClockwise class="h-5 w-5" /></AppButton>
+          </div>
+        </div>
+
+        <div v-else-if="!periodTypes.length" class="text-sm text-muted italic">
           Esta versión no corre en ningún tipo de periodo. Márcalos en la versión siguiente de la línea antes de lanzar.
         </div>
 
@@ -121,6 +143,9 @@ const selectedTermId = ref("");
 const relaunchReason = ref("");
 
 const selectedTerm = computed(() => terms.value.find((t) => String(t.id) === String(selectedTermId.value)) || null);
+// Lo dice el servidor con la versión (`definition.proceso_es_permanente`, D-58).
+const esPermanente = ref(false);
+const corridaActiva = computed(() => runs.value.some((run) => run.status === "active"));
 
 /* EL HISTORIAL EN ESPAÑOL (F36.P6.T15): decía «(manual)» y «active», los códigos de
    `process_runs.run_mode` y `.status`. Los rótulos son los que ya usa la tabla de corridas:
@@ -143,6 +168,7 @@ const loadInfo = async () => {
     terms.value = data.terms || [];
     runs.value = data.runs || [];
     procesoRige.value = data.definition?.proceso_rige ?? null;
+    esPermanente.value = Boolean(data.definition?.proceso_es_permanente);
     if (selectedTermId.value && !terms.value.some((t) => String(t.id) === String(selectedTermId.value))) {
       selectedTermId.value = "";
     }
@@ -156,6 +182,7 @@ const loadInfo = async () => {
     terms.value = [];
     runs.value = [];
     procesoRige.value = null;
+    esPermanente.value = false;
   } finally {
     loading.value = false;
   }
@@ -166,6 +193,7 @@ const openModal = async (definitionRow) => {
   selectedTermId.value = "";
   relaunchReason.value = "";
   procesoRige.value = null;
+  esPermanente.value = false;
   open.value = true;
   await loadInfo();
 };
@@ -176,11 +204,13 @@ const close = () => {
 };
 
 const launch = async (relaunch) => {
-  if (!definition.value?.id || !selectedTerm.value || busy.value) return;
+  if (!definition.value?.id || busy.value) return;
+  if (!esPermanente.value && !selectedTerm.value) return;
   busy.value = true;
   try {
     const response = await adminSqlService.launchProcessDefinition(definition.value.id, {
-      term_id: Number(selectedTerm.value.id),
+      // Sin periodo si el proceso es permanente (D-58).
+      term_id: esPermanente.value ? null : Number(selectedTerm.value.id),
       relaunch,
       reason: relaunch ? (relaunchReason.value || null) : null
     });

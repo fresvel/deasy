@@ -90,6 +90,8 @@ class AdminPresentationService {
     propiedad: { institucional: "Institucional", personal: "Personal" },
     emision: { unica: "Única", multiple: "Múltiple" },
     recorrido: { fijo: "Fijo", libre: "Libre" },
+    // El ciclo del proceso (D-58): lo declara al crearse.
+    ciclo: { periodico: "Periódico", permanente: "Permanente" },
     source: { manual: "Manual", derived: "Derivado" },
     position_type: { real: "Real", promocion: "Promoción", simbolico: "Simbólico" },
     /* ⚠️ SOLO LOS TRES VIVOS, Y ES DELIBERADO. Los tres retirados --`document_owner`, `position` y

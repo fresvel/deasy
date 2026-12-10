@@ -526,11 +526,11 @@ export const createUserProcessTask = async (req, res) => {
 
   // Modelo 2026-06: lanzar manualmente = misma corrida/reparto que el automático. Se delega en
   // launchProcessDefinitionInTerm (process_run + una task por unidad + task_items por destino);
-  // relanzar crea una corrida nueva superseiendo la activa (Opción X). El lanzamiento
-  // siempre es contra un periodo existente del tipo del proceso.
+  // relanzar crea una corrida nueva superseiendo la activa (Opción X). Un periódico se lanza en un
+  // periodo de su tipo; un permanente, sin periodo (D-58). Lo decide el servicio.
   const termId = req.body?.term_id ? Number(req.body.term_id) : null;
-  if (!termId || Number.isNaN(termId)) {
-    return res.status(400).json({ message: "Debes seleccionar un periodo para lanzar el proceso." });
+  if (termId !== null && Number.isNaN(termId)) {
+    return res.status(400).json({ message: "El periodo seleccionado no es válido." });
   }
   const relaunch = Boolean(req.body?.relaunch);
   const reason = req.body?.reason ? String(req.body.reason) : null;
@@ -1140,7 +1140,7 @@ export const uploadDeliverableAttachment = async (req, res) => {
         requires_document_selection: true,
       });
     }
-    if (!target.scope_unit_id || !target.process_id || !target.term_id || !target.term_type_id || !target.task_id || !target.document_id) {
+    if (!target.scope_unit_id || !target.process_id || (target.term_id && !target.term_type_id) || !target.task_id || !target.document_id) {
       return res.status(400).json({ message: "No se pudo determinar la ruta documental canónica para este entregable." });
     }
 

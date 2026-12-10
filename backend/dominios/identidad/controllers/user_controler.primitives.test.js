@@ -63,6 +63,20 @@ test("buildCanonicalDocumentVersionBasePath deriva el año y compone la ruta jer
   );
 });
 
+test("buildCanonicalDocumentVersionBasePath: sin periodo, una carpeta PERMANENTE (D-58)", () => {
+  const path = buildCanonicalDocumentVersionBasePath({
+    scope_unit_id: 5,
+    process_id: 9,
+    term_year: 2026,
+    term_type_id: null,
+    term_id: null,
+    task_id: 11,
+    document_id: 21,
+    document_version_sequence: 1
+  });
+  assert.equal(path, "5/PROCESOS/9/ANIOS/2026/PERMANENTE/TAREAS/11/Documentos/21/v0001");
+});
+
 test("buildCanonicalDocumentVersionBasePath usa term_start_date cuando falta term_year", () => {
   const path = buildCanonicalDocumentVersionBasePath({
     scope_unit_id: 1,

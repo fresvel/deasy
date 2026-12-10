@@ -39,8 +39,8 @@ const ESCENARIO = `
   SELECT 9000 + g, 'U' || g, 'ciclo-u' || g, CASE WHEN g = 7 THEN 9002 ELSE 9001 END FROM generate_series(1, 13) g;
   INSERT INTO unit_vigencias (unit_id, vigente_desde, inicio_origen)
   SELECT id, DATE '2019-01-01', 'carga_inicial' FROM units WHERE id > 9000;
-  INSERT INTO processes (id, name, slug)
-  SELECT 9000 + g, 'P' || g, 'ciclo-p' || g FROM generate_series(1, 3) g;
+  INSERT INTO processes (id, name, slug, ciclo)
+  SELECT 9000 + g, 'P' || g, 'ciclo-p' || g, 'periodico' FROM generate_series(1, 3) g;
   INSERT INTO process_vigencias (process_id, vigente_desde, inicio_origen)
   SELECT id, DATE '2019-01-01', 'carga_inicial' FROM processes WHERE id > 9000;
 `;

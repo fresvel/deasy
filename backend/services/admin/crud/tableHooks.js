@@ -832,7 +832,7 @@ export const TABLE_HOOKS = {
         ctx.payload.process_run_id = await ensureProcessRun({
           connection: ctx.connection,
           edicionDeProcesoId: Number(ctx.payload.edicion_de_proceso_id),
-          termId: Number(ctx.payload.term_id),
+          termId: ctx.payload.term_id ? Number(ctx.payload.term_id) : null,
           runMode: "manual",
           createdByUserId: ctx.payload.created_by_user_id || null,
           status: "active"
@@ -845,7 +845,8 @@ export const TABLE_HOOKS = {
         connection: ctx.connection,
         taskId: ctx.insertId,
         edicionDeProcesoId: Number(ctx.payload.edicion_de_proceso_id),
-        termId: Number(ctx.payload.term_id)
+        // Sin periodo si el proceso es permanente (D-58).
+        termId: ctx.payload.term_id ? Number(ctx.payload.term_id) : null
       });
     },
 

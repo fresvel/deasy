@@ -16,6 +16,13 @@
     "en el esquema, su excepcion deja de valer y hay que quitarla."
   ],
   "nombres": {
+    "trg_permanente_o_periodico": {
+      "motivo": "HISTORICA (frente 39, D-58, 2026-12-10) · el disparador que impedia que dos versiones de un mismo proceso se contradijeran cuando lo permanente era el tipo de periodo PERM. Se retiro al pasar el ciclo a `processes.ciclo`; las paginas lo nombran para contar por que ya no hace falta. Si reaparece en el esquema, esta excepcion deja de valer.",
+      "paginas": [
+        "modelo/proceso.md",
+        "modelo/vinculo.md"
+      ]
+    },
     "actividad_de_ejemplo": {
       "motivo": "BOOTSTRAP (2026-12-09) · NO ES TABLA NI COLUMNA: es la clave de `preconfig` en el payload de `/system/bootstrap/initialize` que pide la actividad de ejemplo (lanzamientos, entregas, encargos, documentos cerrados), y la clave homonima de su respuesta. La pagina la cita para que se pueda buscar en el codigo.",
       "paginas": [

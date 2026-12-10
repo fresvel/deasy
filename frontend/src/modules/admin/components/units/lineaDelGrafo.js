@@ -158,17 +158,20 @@ export const detalleDelEntregable = (vinculo, { conModo = true } = {}) => {
   return partes.join(" · ");
 };
 
-// QUÉ LE FALTA A UN BORRADOR PARA PODER ACTIVARSE. Son las dos condiciones que la base exige al
-// pasar una versión a vigente; decirlas antes evita descubrirlas por el error.
-export const pasosParaActivar = (version) => {
+// QUÉ LE FALTA A UN BORRADOR PARA PODER ACTIVARSE. Son las condiciones que la base exige al pasar
+// una versión a vigente; decirlas antes evita descubrirlas por el error. El tipo de periodo sólo se
+// exige a lo periódico: un proceso permanente no corre por periodos (D-58).
+export const pasosParaActivar = (version, { permanente = false } = {}) => {
   const entregables = (version?.vinculos || []).length;
   const periodos = (version?.tipos_de_periodo || []).filter((t) => Number(t.is_active) === 1).length;
   return [
     { clave: "entregables", listo: entregables > 0, texto: entregables ? `${entregables} ${entregables === 1 ? "entregable" : "entregables"}` : "Falta al menos un entregable" },
-    { clave: "periodos", listo: periodos > 0, texto: periodos ? `${periodos} ${periodos === 1 ? "tipo de periodo" : "tipos de periodo"}` : "Falta al menos un tipo de periodo" }
+    permanente
+      ? { clave: "periodos", listo: true, texto: "Permanente: sin periodo" }
+      : { clave: "periodos", listo: periodos > 0, texto: periodos ? `${periodos} ${periodos === 1 ? "tipo de periodo" : "tipos de periodo"}` : "Falta al menos un tipo de periodo" }
   ];
 };
-export const sePuedeActivar = (version) => pasosParaActivar(version).every((paso) => paso.listo);
+export const sePuedeActivar = (version, opciones) => pasosParaActivar(version, opciones).every((paso) => paso.listo);
 
 // Las versiones de una línea, repartidas en lo que el modal enseña en cada pestaña.
 export const repartirVersiones = (versiones = []) => ({

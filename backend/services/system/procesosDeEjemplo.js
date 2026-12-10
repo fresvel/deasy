@@ -31,7 +31,7 @@
 //
 // LAS FECHAS DEL SEMESTRE SON FIJAS a propósito: los goldens no enmascaran las de un periodo, y unas
 // relativas a hoy los harían cambiar cada día.
-import { launchDefinitionInTerm } from "../admin/generation/launch.js";
+import { launchDefinitionInTerm, periodoDelLanzamiento } from "../admin/generation/launch.js";
 import { reemplazarReceta } from "../../dominios/plantillas/index.js";
 
 const fetchOne = async (connection, sql, params = []) => {
@@ -41,10 +41,10 @@ const fetchOne = async (connection, sql, params = []) => {
 
 const SEMESTRE = { nombre: "Semestre 2026-2 (ejemplo)", desde: "2026-09-01", hasta: "2027-02-28" };
 
-const ensureProceso = async (connection, { slug, nombre }) => {
+const ensureProceso = async (connection, { slug, nombre, ciclo }) => {
   const existente = await fetchOne(connection, "SELECT id FROM processes WHERE slug = ? LIMIT 1", [slug]);
   if (existente) return Number(existente.id);
-  const [r] = await connection.query("INSERT INTO processes (name, slug) VALUES (?, ?)", [nombre, slug]);
+  const [r] = await connection.query("INSERT INTO processes (name, slug, ciclo) VALUES (?, ?, ?)", [nombre, slug, ciclo]);
   await connection.query(
     "INSERT INTO process_vigencias (process_id, vigente_desde, inicio_origen) VALUES (?, CURRENT_DATE, 'carga_inicial')",
     [r.insertId]
@@ -144,8 +144,9 @@ const activar = async (connection, version) => {
   }
 };
 
-const lanzarEn = async (connection, { version, termId }) => {
-  const term = await fetchOne(connection, "SELECT id, term_type_id, start_date, end_date FROM terms WHERE id = ? LIMIT 1", [termId]);
+// Sin periodo si el proceso es permanente (D-58): `periodoDelLanzamiento` lo decide por el ciclo.
+const lanzarEn = async (connection, { version, termId = null }) => {
+  const term = await periodoDelLanzamiento(connection, { edicionDeProcesoId: version.id, termId });
   return launchDefinitionInTerm(connection, {
     definition: { id: version.id, status: "active" },
     term,
@@ -173,7 +174,7 @@ const participante = (orden, datos) => ({ orden, personaId: null, cargoId: null,
  * línea por carrera, cada una con su versión, su vínculo y el tipo Semestre. Devuelve las versiones.
  */
 const sembrarPeriodico = async (connection, { proceso, plantilla, receta, lineas, emision, descripcion, semestre }) => {
-  const processId = await ensureProceso(connection, proceso);
+  const processId = await ensureProceso(connection, { ...proceso, ciclo: "periodico" });
   const edicion = await ensurePlantilla(connection, plantilla);
   if (edicion.nueva) {
     await reemplazarReceta(connection, { origen: "edicion", origenId: edicion.edicionId, accion: "entrega", pasos: receta.entrega });
@@ -195,23 +196,24 @@ const sembrarPeriodico = async (connection, { proceso, plantilla, receta, lineas
  * línea para todas las unidades y cualquier cargo, con su plantilla institucional sin receta —el
  * recorrido lo traza quien envía, cada vez—.
  */
-const sembrarPermanente = async (connection, { slug, nombre, descripcion, plantilla, permanente }) => {
-  const processId = await ensureProceso(connection, { slug, nombre });
+const sembrarPermanente = async (connection, { slug, nombre, descripcion, plantilla }) => {
+  const processId = await ensureProceso(connection, { slug, nombre, ciclo: "permanente" });
   const lineaId = await ensureLinea(connection, { processId, nombre, cargoId: null, scope: "all_units", unitId: null });
   const version = await ensureVersion(connection, { lineaId, descripcion });
   const edicion = await ensurePlantilla(connection, plantilla);
   await ensureVinculo(connection, { definitionId: version.id, edicionId: edicion.edicionId, emision: "multiple", recorrido: "libre" });
-  await ensureTipoDePeriodo(connection, { definitionId: version.id, termTypeId: permanente });
+  // Sin tipo de periodo: es permanente (D-58).
   return { processId, versiones: [version] };
 };
 
-// Pone en vigor las versiones de un proceso y, si se da un periodo, lo lanza en él.
-const ponerEnVigor = async (connection, { versiones }, termId = null) => {
+// Pone en vigor las versiones de un proceso y, si se pide, lo lanza (sin periodo: sólo se lanzan
+// aquí los permanentes).
+const ponerEnVigor = async (connection, { versiones }, lanzar = false) => {
   let tareas = 0;
   for (const version of versiones) {
     await activar(connection, version);
-    if (termId) {
-      const lanzado = await lanzarEn(connection, { version, termId });
+    if (lanzar) {
+      const lanzado = await lanzarEn(connection, { version });
       tareas += lanzado.tasks_created ?? 0;
     }
   }
@@ -221,18 +223,13 @@ const ponerEnVigor = async (connection, { versiones }, termId = null) => {
 /**
  * Siembra los cuatro procesos de ejemplo. Necesita lo que deja `seedGenericCatalog` con
  * datos de ejemplo (cargos, las dos carreras, sus puestos ocupados, la relación orgánica) y el
- * periodo Permanente de `ensureDefaultProcess`.
+ * Proceso por defecto de `ensureDefaultProcess`.
  */
 export const sembrarProcesosDeEjemplo = async (connection) => {
   const docente = await idPorCodigo(connection, "cargos", "DOCENTE");
   const coordinador = await idPorCodigo(connection, "cargos", "COORDINADOR");
   const semestre = await idPorCodigo(connection, "term_types", "SEM");
-  const permanente = await idPorCodigo(connection, "term_types", "PERM");
   const organica = await idPorCodigo(connection, "relation_unit_types", "org");
-  const periodoPermanente = await fetchOne(connection, "SELECT id FROM terms WHERE term_type_id = ? ORDER BY id LIMIT 1", [permanente]);
-  if (!periodoPermanente) {
-    throw new Error("Datos de ejemplo: falta el periodo Permanente.");
-  }
   const carreras = [];
   for (const carrera of CARRERAS) {
     const unidad = await fetchOne(connection, "SELECT id FROM units WHERE slug = ? LIMIT 1", [carrera.slug]);
@@ -296,30 +293,30 @@ export const sembrarProcesosDeEjemplo = async (connection) => {
 
   // 3 y 4. LO PERMANENTE: el memorando y el oficio, de emisión múltiple y recorrido libre.
   const memorando = await sembrarPermanente(connection, {
-    slug: "memorando", nombre: "Memorando", permanente,
+    slug: "memorando", nombre: "Memorando",
     descripcion: "Comunicación interna: quien lo escribe decide a quién va y quién firma.",
     plantilla: { code: "memorando", nombre: "Memorando", descripcion: "Memorando interno de la institución." },
   });
   const oficio = await sembrarPermanente(connection, {
-    slug: "oficio", nombre: "Oficio", permanente,
+    slug: "oficio", nombre: "Oficio",
     descripcion: "Comunicación formal hacia fuera de la unidad: quien lo escribe decide a quién va y quién firma.",
     plantilla: { code: "oficio", nombre: "Oficio", descripcion: "Oficio de la institución." },
   });
 
-  // LOS PERMANENTES SE LANZAN AQUÍ, en el periodo Permanente: lo permanente no espera a nadie. LOS
+  // LOS PERMANENTES SE LANZAN AQUÍ, sin periodo (D-58): lo permanente no espera a nadie. LOS
   // PERIÓDICOS QUEDAN VIGENTES Y SIN LANZAR: lanzar un proceso en un semestre es un acto de quien
   // gestiona (crea las obligaciones de ese periodo), y el semestre de ejemplo queda listo para eso.
   const resumen = {};
-  for (const [clave, sembrado, termId] of [
-    ["requerimiento_docente", requerimiento, null],
-    ["informe_gestion_docente", informe, null],
-    ["memorando", memorando, Number(periodoPermanente.id)],
-    ["oficio", oficio, Number(periodoPermanente.id)],
+  for (const [clave, sembrado, lanzar] of [
+    ["requerimiento_docente", requerimiento, false],
+    ["informe_gestion_docente", informe, false],
+    ["memorando", memorando, true],
+    ["oficio", oficio, true],
   ]) {
     resumen[clave] = {
       process_id: sembrado.processId,
       definition_ids: sembrado.versiones.map((version) => version.id),
-      tasks_created: await ponerEnVigor(connection, sembrado, termId),
+      tasks_created: await ponerEnVigor(connection, sembrado, lanzar),
     };
   }
   return { ...resumen, semestre: { term_id: termSemestre } };

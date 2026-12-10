@@ -29,10 +29,11 @@ export const buildCanonicalDocumentVersionBasePath = (target) => {
     String(target.process_id),
     "ANIOS",
     String(year),
-    "TIPOS_PERIODO",
-    String(target.term_type_id),
-    "PERIODOS",
-    String(target.term_id),
+    // Sin periodo, una carpeta PERMANENTE en su lugar (D-58): la tarea de un proceso permanente no
+    // tiene tipo de periodo ni periodo, y el año sale de su fecha de inicio.
+    ...(target.term_id
+      ? ["TIPOS_PERIODO", String(target.term_type_id), "PERIODOS", String(target.term_id)]
+      : ["PERMANENTE"]),
     "TAREAS",
     String(target.task_id),
     "Documentos",

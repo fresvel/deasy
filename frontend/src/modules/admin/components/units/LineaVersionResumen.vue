@@ -29,7 +29,9 @@
 
     <section class="flex flex-col gap-2">
       <p class="deasy-overline m-0">Cuándo</p>
-      <p class="m-0 text-sm text-body">{{ periodos.length ? periodos.map((t) => t.name).join(" · ") : "En ningún periodo." }}</p>
+      <!-- Lo permanente no corre por periodos (D-58): no es «ningún periodo», es que no los tiene. -->
+      <p v-if="permanente" class="m-0 text-sm text-body">Proceso permanente: sin periodo, siempre disponible.</p>
+      <p v-else class="m-0 text-sm text-body">{{ periodos.length ? periodos.map((t) => t.name).join(" · ") : "En ningún periodo." }}</p>
     </section>
 
     <section v-if="version.description" class="flex flex-col gap-2">
@@ -45,7 +47,8 @@ import { ilustracionDe } from "@/shared/components/ilustraciones/index.js";
 import { detalleDelEntregable } from "./lineaDelGrafo.js";
 
 const props = defineProps({
-  version: { type: Object, required: true }
+  version: { type: Object, required: true },
+  permanente: { type: Boolean, default: false }
 });
 defineEmits(["abrir-entregable"]);
 

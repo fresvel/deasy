@@ -36,12 +36,12 @@ import { ensureDocumentForTaskItem } from "../../../services/admin/generation/do
 
 const SUITE = "task_generation";
 
-// Los ids de la capa de ejecución derivan entre reseeds; las fechas del term sentinela
-// (1900-01-01 / 9999-12-31) son estables y sí forman parte del contrato.
+// Los ids de la capa de ejecución derivan entre reseeds. Lo que se lanza aquí es permanente y no
+// tiene periodo (D-58): hasta F39 colgaba del periodo sentinela «Permanente» (1900-9999).
 const OBJ_OPTS = { extraMask: ["launched_at", "created_at", "term_name"], maskIdKeys: true };
 
-const DEFINITION_ID = FIXTURE.definitionId; // 1 = "Proceso por defecto" (routed, Permanente)
-const TERM_ID = 1;                          // term sentinela "Permanente"
+const DEFINITION_ID = FIXTURE.definitionId; // 1 = "Proceso por defecto" (recorrido libre, permanente)
+const TERM_ID = FIXTURE.semesterTermId;     // el semestre de ejemplo: los periódicos se lanzan en él
 const USUARIO_ID = FIXTURE.usuarioPersonId;
 
 before(async () => {
@@ -55,14 +55,13 @@ after(async () => {
 
 // ─── 1. Estado ANTES de lanzar (getTermLaunchStatus / getDefinitionLaunchInfo) ───
 
-test("GET /admin/terms/:termId/launch-status (sin lanzar) -> pendiente", async () => {
+test("GET /admin/terms/:termId/launch-status -> sólo lo periódico corre en un periodo", async () => {
   const token = await tokenFor("admin");
   const res = await get(`/admin/terms/${TERM_ID}/launch-status`, { token });
   assert.equal(res.status, 200);
-  // Desde F25.P10.T11 los datos de ejemplo traen más procesos: se busca el de la fixture en vez de
-  // coger el primero de la lista.
+  // Lo permanente no corre en ningún periodo (D-58): el Proceso por defecto no sale en la lista.
   const nuestra = (res.body?.definitions || []).find((d) => Number(d.definition_id) === Number(DEFINITION_ID));
-  assert.equal(nuestra?.launched, false, "la definición aún no debe estar lanzada");
+  assert.equal(nuestra, undefined, "un proceso permanente no se lanza en un periodo");
   matchSnapshot(SUITE, "launch_status_antes", snapshotShape(res, OBJ_OPTS));
 });
 
@@ -72,6 +71,9 @@ test("GET /admin/process-definitions/:id/launch-info (sin lanzar) -> términos d
   assert.equal(res.status, 200);
   // El modal del cohete avisa si el proceso no rige, con el mismo dato que el de periodos (F36.P6.T7).
   assert.equal(res.body?.definition?.proceso_rige, true, "el proceso de la fixture está en vigor");
+  // Permanente (D-58): se lanza sin periodo, así que no ofrece tipos ni periodos.
+  assert.equal(res.body?.definition?.proceso_es_permanente, true);
+  assert.deepEqual(res.body?.terms, [], "un permanente no ofrece periodos");
   matchSnapshot(SUITE, "launch_info_antes", snapshotShape(res, OBJ_OPTS));
 });
 
@@ -93,14 +95,24 @@ test("GET /admin/process-definitions/:id/launch-info inexistente -> 404", async 
 
 test("POST /admin/process-definitions/:id/launch inexistente -> 404", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/process-definitions/999999/launch", { token, body: { term_id: TERM_ID } });
+  const res = await post("/admin/process-definitions/999999/launch", { token, body: {} });
   assert.equal(res.status, 404, "coherente con los GET: definicion inexistente = 404 (antes daba 400)");
   matchSnapshot(SUITE, "launch_definicion_inexistente", snapshotShape(res, OBJ_OPTS));
 });
 
-test("POST /admin/process-definitions/:id/launch sin term_id -> 400", async () => {
+test("POST /admin/process-definitions/:id/launch de un permanente con term_id -> 400", async () => {
   const token = await tokenFor("admin");
-  const res = await post(`/admin/process-definitions/${DEFINITION_ID}/launch`, { token, body: {} });
+  const res = await post(`/admin/process-definitions/${DEFINITION_ID}/launch`, { token, body: { term_id: TERM_ID } });
+  assert.equal(res.status, 400);
+  assert.match(res.body?.error ?? "", /El proceso es permanente: se lanza sin periodo/);
+  matchSnapshot(SUITE, "launch_permanente_con_term", snapshotShape(res, OBJ_OPTS));
+});
+
+test("POST /admin/process-definitions/:id/launch de un periódico sin term_id -> 400", async () => {
+  const token = await tokenFor("admin");
+  const res = await post(`/admin/process-definitions/${FIXTURE.periodicDefinitionId}/launch`, { token, body: {} });
+  assert.equal(res.status, 400);
+  assert.match(res.body?.error ?? "", /El proceso es periódico: elige el periodo/);
   matchSnapshot(SUITE, "launch_sin_term", snapshotShape(res, OBJ_OPTS));
 });
 
@@ -115,30 +127,38 @@ test("POST /admin/terms/:termId/generate-tasks con periodo inexistente -> 404", 
 // desde F33.P2.T2 sólo tienen Procesos y Administrador (decisión 1 de F33.P1.T6): el
 // "usuario" ya no lanza. Su 403 por permiso se fija en rbac.test.mjs.
 test("POST /admin/process-definitions/:id/launch sin token -> 401", async () => {
-  const res = await post(`/admin/process-definitions/${DEFINITION_ID}/launch`, { body: { term_id: TERM_ID } });
+  const res = await post(`/admin/process-definitions/${DEFINITION_ID}/launch`, { body: {} });
   assert.equal(res.status, 401, `debería exigir token, devolvió ${res.status}`);
   matchSnapshot(SUITE, "launch_sin_token", snapshotShape(res, OBJ_OPTS));
 });
 
 // ─── 3. Lanzamiento real (MUTA) — el camino que estaba a ciegas ───
 
-test("POST /admin/process-definitions/:id/launch -> lanza la definicion en el periodo", async () => {
+test("POST /admin/process-definitions/:id/launch -> lanza el permanente sin periodo", async () => {
   const token = await tokenFor("admin");
-  const res = await post(`/admin/process-definitions/${DEFINITION_ID}/launch`, {
-    token,
-    body: { term_id: TERM_ID },
-  });
+  const res = await post(`/admin/process-definitions/${DEFINITION_ID}/launch`, { token, body: {} });
   assert.equal(res.status, 200, `el lanzamiento debe funcionar: ${JSON.stringify(res.body)}`);
+  assert.equal(res.body?.term_id, null, "lo permanente se lanza sin periodo (D-58)");
   matchSnapshot(SUITE, "launch_ok", snapshotShape(res, OBJ_OPTS));
+  // Sus tareas tampoco tienen periodo, y empiezan el día del lanzamiento sin fecha de fin.
+  const tareas = await query(
+    `SELECT t.term_id, t.start_date = CURRENT_DATE AS hoy, t.end_date
+       FROM tasks t WHERE t.process_run_id = $1`,
+    [res.body.process_run_id],
+  );
+  assert.ok(tareas.length > 0, "el lanzamiento crea tareas");
+  for (const tarea of tareas) {
+    assert.deepEqual(tarea, { term_id: null, hoy: true, end_date: null });
+  }
 });
 
-test("GET /admin/terms/:termId/launch-status (tras lanzar) -> launched=true y run activo", async () => {
+test("GET /admin/process-definitions/:id/launch-info (tras lanzar) -> una corrida activa sin periodo", async () => {
   const token = await tokenFor("admin");
-  const res = await get(`/admin/terms/${TERM_ID}/launch-status`, { token });
+  const res = await get(`/admin/process-definitions/${DEFINITION_ID}/launch-info`, { token });
   assert.equal(res.status, 200);
-  const def = (res.body?.definitions || []).find((d) => Number(d.definition_id) === Number(DEFINITION_ID));
-  assert.equal(def?.launched, true, "tras lanzar, launched debe ser true");
-  assert.ok(def?.run_count >= 1, "debe haber al menos una corrida");
+  const activas = (res.body?.runs || []).filter((r) => r.status === "active");
+  assert.equal(activas.length, 1, "tras lanzar hay una corrida activa");
+  assert.equal(activas[0].term_id, null);
   matchSnapshot(SUITE, "launch_status_despues", snapshotShape(res, OBJ_OPTS));
 });
 

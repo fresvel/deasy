@@ -85,6 +85,43 @@ export const ensureProcessRun = async ({
 
   return Number(insertResult.insertId);
 };
+/**
+ * EL PERIODO DE UN LANZAMIENTO (D-58, frente 39). Un proceso periódico se lanza en un periodo de
+ * uno de los tipos en que corre su edición; uno permanente, sin periodo: sus tareas empiezan el día
+ * del lanzamiento y no tienen fin. Devuelve la forma de `getTermById`, con `id` NULL si no hay
+ * periodo, para que el resto del lanzamiento no distinga los dos casos.
+ */
+export const periodoDelLanzamiento = async (connection, { edicionDeProcesoId, termId = null }) => {
+  const [[fila]] = await connection.query(
+    `SELECT proceso_es_permanente(lin.process_id) AS permanente, CURRENT_DATE AS hoy
+       FROM ediciones_de_proceso pdv
+       INNER JOIN lineas lin ON lin.id = pdv.linea_id
+      WHERE pdv.id = ?
+      LIMIT 1`,
+    [edicionDeProcesoId]
+  );
+  if (!fila) throw notFound("La configuración de proceso no existe.");
+  const conPeriodo = termId !== null && termId !== undefined && termId !== "";
+  if (fila.permanente) {
+    if (conPeriodo) throw new Error("El proceso es permanente: se lanza sin periodo.");
+    return { id: null, term_type_id: null, start_date: fila.hoy, end_date: null };
+  }
+  if (!conPeriodo) throw new Error("El proceso es periódico: elige el periodo en que se lanza.");
+  const term = await getTermById(connection, termId);
+  if (!term) throw notFound("Periodo no encontrado.");
+  // La configuración debe correr en el tipo de periodo del term elegido.
+  const [periodTypeRows] = await connection.query(
+    `SELECT id FROM periodos_de_edicion
+     WHERE edicion_de_proceso_id = ? AND term_type_id = ? AND is_active = 1
+     LIMIT 1`,
+    [edicionDeProcesoId, term.term_type_id]
+  );
+  if (!periodTypeRows?.length) {
+    throw new Error("La configuración no corre en el tipo de periodo seleccionado (revisa Periodos del proceso).");
+  }
+  return term;
+};
+
 export const hydrateTaskFromDefinition = async ({
   connection,
   taskId,
@@ -93,8 +130,8 @@ export const hydrateTaskFromDefinition = async ({
   executableTemplatesMap = null,
   targetRulesMap = null
 }) => {
-  const term = await getTermById(connection, termId);
-  if (!term) {
+  // Sin periodo es una tarea de un proceso permanente (D-58); con el, tiene que existir.
+  if (termId && !(await getTermById(connection, termId))) {
     throw notFound("Periodo no encontrado.");
   }
 
@@ -187,7 +224,7 @@ export const launchDefinitionInTerm = async (connection, {
     relaunched = true;
     // Opción X: conserva las tasks existentes y las repunta a la nueva corrida.
     await connection.query(
-      "UPDATE tasks SET process_run_id = ? WHERE edicion_de_proceso_id = ? AND term_id = ? AND process_run_id IS NOT NULL",
+      "UPDATE tasks SET process_run_id = ? WHERE edicion_de_proceso_id = ? AND term_id <=> ? AND process_run_id IS NOT NULL",
       [processRunId, definition.id, term.id]
     );
   } else {
@@ -303,7 +340,7 @@ export const generateTasksForTerm = async (termId) => {
     connection.release();
   }
 };
-export const launchProcessDefinitionInTerm = async (definitionId, termId, {
+export const launchProcessDefinitionInTerm = async (definitionId, termId = null, {
   createdByUserId = null,
   relaunch = false,
   reason = null
@@ -314,9 +351,6 @@ export const launchProcessDefinitionInTerm = async (definitionId, termId, {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-
-    const term = await getTermById(connection, termId);
-    if (!term) throw notFound("Periodo no encontrado.");
 
     const [defRows] = await connection.query(
       `SELECT pdv.id, pdv.status
@@ -331,16 +365,7 @@ export const launchProcessDefinitionInTerm = async (definitionId, termId, {
       throw new Error("Solo se pueden lanzar configuraciones activas.");
     }
 
-    // La configuración debe correr en el tipo de periodo del term elegido.
-    const [periodTypeRows] = await connection.query(
-      `SELECT id FROM periodos_de_edicion
-       WHERE edicion_de_proceso_id = ? AND term_type_id = ? AND is_active = 1
-       LIMIT 1`,
-      [definitionId, term.term_type_id]
-    );
-    if (!periodTypeRows?.length) {
-      throw new Error("La configuración no corre en el tipo de periodo seleccionado (revisa Periodos del proceso).");
-    }
+    const term = await periodoDelLanzamiento(connection, { edicionDeProcesoId: definitionId, termId });
 
     const result = await launchDefinitionInTerm(connection, {
       definition,
@@ -435,7 +460,8 @@ export const getDefinitionLaunchInfo = async (definitionId) => {
       // "proceso_rige" sale de la misma funcion que en "getTermLaunchStatus": los dos modales de
       // lanzar avisan de lo mismo y el del cohete no lo recibia (F36.P6.T7).
       `SELECT pdv.id, nombre_configuracion(lin.nombre, pdv.version) AS name, pdv.status,
-              proceso_rige(lin.process_id) AS proceso_rige
+              proceso_rige(lin.process_id) AS proceso_rige,
+              proceso_es_permanente(lin.process_id) AS proceso_es_permanente
          FROM ediciones_de_proceso pdv
          INNER JOIN lineas lin ON lin.id = pdv.linea_id
         WHERE pdv.id = ? LIMIT 1`,
@@ -443,6 +469,8 @@ export const getDefinitionLaunchInfo = async (definitionId) => {
     );
     if (!definition) throw notFound("La configuración de proceso no existe.");
     definition.proceso_rige = Boolean(definition.proceso_rige);
+    // Un permanente se lanza sin periodo (D-58): no tiene tipos ni periodos que ofrecer.
+    definition.proceso_es_permanente = Boolean(definition.proceso_es_permanente);
 
     const [periodTypes] = await connection.query(
       `SELECT pdp.term_type_id, tt.code AS term_type_code, tt.name AS term_type_name

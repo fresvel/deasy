@@ -1095,6 +1095,7 @@ Table "processes" {
   "id" int4 [pk, not null, increment]
   "name" varchar(180) [not null]
   "slug" varchar(180) [unique, not null]
+  "ciclo" text [not null, check: `ciclo = ANY (ARRAY['periodico'::text, 'permanente'::text])`]
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Note: '''Serie → regla → flujo. La SERIE nombra el proceso, la REGLA reparte su alcance (a qué unidades/cargos llega) y el FLUJO reparte los pasos. Los tres ejes son independientes.'''
@@ -1297,7 +1298,7 @@ Table "tasks" {
   "id" int4 [pk, not null, increment]
   "edicion_de_proceso_id" int4 [not null]
   "process_run_id" int4
-  "term_id" int4 [not null]
+  "term_id" int4
   "scope_unit_id" int4 [not null]
   "normalized_scope_unit_id" int4 [note: "columna generada (STORED)"]
   "description" text
@@ -1737,7 +1738,7 @@ Ref "fk_task_items_vinculo":"vinculos"."id" ?<? "task_items"."vinculo_id"
 Ref "fk_tasks_edicion_de_proceso":"ediciones_de_proceso"."id" <? "tasks"."edicion_de_proceso_id"
 Ref "fk_tasks_process_run":"process_runs"."id" ?<? "tasks"."process_run_id"
 Ref "fk_tasks_scope_unit":"units"."id" <? "tasks"."scope_unit_id"
-Ref "fk_tasks_term":"terms"."id" <? "tasks"."term_id"
+Ref "fk_tasks_term":"terms"."id" ?<? "tasks"."term_id"
 Ref "fk_telefono_canales_canal":"canales_mensajeria"."id" <? "telefono_canales"."canal_id"
 Ref "fk_telefono_canales_telefono":"telefonos"."id" <? "telefono_canales"."telefono_id" [delete: cascade]
 Ref "fk_telefonos_pais":"paises"."id" ?<? "telefonos"."pais_id"

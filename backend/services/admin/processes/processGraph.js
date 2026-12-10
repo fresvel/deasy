@@ -15,6 +15,9 @@ import { conSusSucesores } from "../../estructura/sucesores.js";
 import { conSusActosSinDocumento, listarActosDelNodo } from "../../../dominios/organizacion/index.js";
 import { conSusVersiones, motivoDeNoRetirar, repartirPorVersion, retiroEsFuturo, siguienteVersion, ventanaDeRetiro } from "./versionesDeLaLinea.js";
 
+// Los dos ciclos de un proceso (D-58), los mismos que admite el CHECK de `processes.ciclo`.
+export const CICLOS = Object.freeze(["periodico", "permanente"]);
+
 export default class ProcessGraphService {
   constructor(pool, { getByKeys } = {}) {
     this.pool = pool;
@@ -123,11 +126,16 @@ export default class ProcessGraphService {
     };
   }
 
-  async createProcessWithParent({ name, slug, parent_id = null } = {}) {
+  async createProcessWithParent({ name, slug, parent_id = null, ciclo } = {}) {
     this.ensurePool();
     const cleanName = String(name || "").trim();
     if (!cleanName) {
       throw new Error("El nombre del proceso es obligatorio.");
+    }
+    // EL CICLO SE DECLARA AL CREAR (D-58) y no tiene valor por defecto: quien crea el proceso dice
+    // si corre por periodos o es permanente.
+    if (!CICLOS.includes(ciclo)) {
+      throw new Error("Declara si el proceso es periódico o permanente.");
     }
     const cleanSlug = slugify(slug || cleanName);
     if (!cleanSlug) {
@@ -146,8 +154,8 @@ export default class ProcessGraphService {
         const [r] = await conexion.query(
           // NACE EN BORRADOR (frente 27, D-03): sin fecha de inicio. Ponerlo en vigor es un paso aparte,
           // que pide la fecha, su origen y --si es una reorganizacion-- el acto que lo ordena.
-          `INSERT INTO processes (name, slug) VALUES (?, ?)`,
-          [cleanName, cleanSlug]
+          `INSERT INTO processes (name, slug, ciclo) VALUES (?, ?, ?)`,
+          [cleanName, cleanSlug, ciclo]
         );
         const id = Number(r.insertId);
         if (parentId) {

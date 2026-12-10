@@ -144,7 +144,8 @@ const main = async () => {
   const processId = await create("processes", {
     name: "Informe de Gestión Docente",
     slug: SLUG,
-    is_active: 1,
+    // Un informe de gestión es periódico (D-58: el ciclo se declara al crear).
+    ciclo: "periodico",
   }, token);
   // EN VIGOR DESDE HOY. Un proceso nace en borrador, sin vida, y el menú sólo lista los que rigen:
   // sin esta fila el proceso se lanzaba pero no salía en el menú de nadie (F25.P9.T9).

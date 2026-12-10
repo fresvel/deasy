@@ -38,7 +38,7 @@ const PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Typ
   + "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
 
 const ESCENARIO = `
-  INSERT INTO processes (id, name, slug) VALUES (9701, 'Trazar al iniciar', 'zz-char-trazar-al-iniciar')
+  INSERT INTO processes (id, name, slug, ciclo) VALUES (9701, 'Trazar al iniciar', 'zz-char-trazar-al-iniciar', 'periodico')
     ON CONFLICT (id) DO NOTHING;
   INSERT INTO process_vigencias (id, process_id, vigente_desde, inicio_origen)
     VALUES (9701, 9701, DATE '2020-01-01', 'carga_inicial')

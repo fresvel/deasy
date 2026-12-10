@@ -8,7 +8,9 @@ sidebar:
 
 Hasta aquí no ha pasado nada: todo lo anterior son reglas esperando. El disparo es el instante en que
 el sistema toma una configuración activa, la cruza con un periodo, aplica sus reglas de reparto y
-**materializa trabajo con nombre y apellido**.
+**materializa trabajo con nombre y apellido**. Un proceso **permanente** se dispara sin periodo
+(D-58): su corrida y sus tareas tienen `term_id` vacío, y sus tareas empiezan el día del lanzamiento
+y no tienen fin. Lanzar un periódico sin periodo, o un permanente con uno, se rechaza.
 
 Produce tres cosas encadenadas:
 
@@ -36,9 +38,10 @@ para que ese índice funcione. Hoy es casi redundante: `scope_unit_id` pasó a `
 siempre.
 
 El índice sólo cuenta las tareas **con corrida** (`WHERE process_run_id IS NOT NULL`), que son las
-que crea un lanzamiento. El encargo libre no nace de ninguna corrida: pertenece al periodo
-Permanente con sus propias fechas y no crea ningún periodo (D-52), de modo que varios encargos de la
-misma unidad comparten configuración, periodo y unidad. Por lo mismo, un lanzamiento del Proceso por
+que crea un lanzamiento. El encargo libre no nace de ninguna corrida: no tiene periodo y lleva sus
+propias fechas (D-52, D-58), de modo que varios encargos de la misma unidad comparten configuración y
+unidad. Un permanente lanzado tampoco tiene periodo, y el índice compara el periodo vacío como igual
+(`NULLS NOT DISTINCT`): lanzarlo dos veces sigue sin duplicar tareas. Por lo mismo, un lanzamiento del Proceso por
 defecto no adopta esas tareas: busca las existentes entre las que tienen corrida.
 
 :::note[Relanzar no repite: crea una corrida nueva]
@@ -121,7 +124,7 @@ erDiagram
     int id PK "LA TAREA"
     int edicion_de_proceso_id FK
     int process_run_id FK
-    int term_id FK
+    int term_id FK "vacio si el proceso es permanente"
     int scope_unit_id FK "unidad destino, NOT NULL"
     int normalized_scope_unit_id "generada, sostiene el indice unico"
     text description

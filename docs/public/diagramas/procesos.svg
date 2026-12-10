@@ -447,7 +447,7 @@
 <g id="processes" class="node">
 <title>processes</title>
 <g id="a_processes"><a xlink:title="processes&#10;Serie → regla → flujo. La SERIE nombra el proceso, la REGLA reparte su alcance (a qué unidades/cargos llega) y el FLUJO reparte los pasos. Los tres ejes son independientes.">
-<ellipse fill="none" stroke="black" stroke-width="0" cx="281.43" cy="-2861.8" rx="281.36" ry="214.92"/>
+<ellipse fill="none" stroke="black" stroke-width="0" cx="281.43" cy="-2831.8" rx="281.36" ry="257.27"/>
 <polygon fill="#1d71b8" stroke="transparent" points="84.43,-2951.8 84.43,-3011.8 478.43,-3011.8 478.43,-2951.8 84.43,-2951.8"/>
 <polygon fill="none" stroke="#29235c" points="84.43,-2951.8 84.43,-3011.8 478.43,-3011.8 478.43,-2951.8 84.43,-2951.8"/>
 <text text-anchor="start" x="146.27" y="-2973" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#ffffff"> &#160;&#160;&#160;&#160;&#160;&#160;processes &#160;&#160;&#160;&#160;&#160;&#160;</text>
@@ -472,11 +472,17 @@
 <text text-anchor="start" x="437.23" y="-2793" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
 <polygon fill="#e7e2dd" stroke="transparent" points="84.43,-2711.8 84.43,-2771.8 478.43,-2771.8 478.43,-2711.8 84.43,-2711.8"/>
 <polygon fill="none" stroke="#29235c" points="84.43,-2711.8 84.43,-2771.8 478.43,-2771.8 478.43,-2711.8 84.43,-2711.8"/>
-<text text-anchor="start" x="95.06" y="-2732" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">created_at &#160;&#160;&#160;</text>
-<text text-anchor="start" x="281.1" y="-2733" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
-<text text-anchor="start" x="428.66" y="-2733" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
-<text text-anchor="start" x="437.55" y="-2733" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
-<polygon fill="none" stroke="#29235c" stroke-width="2" points="83.43,-2710.8 83.43,-3012.8 479.43,-3012.8 479.43,-2710.8 83.43,-2710.8"/>
+<text text-anchor="start" x="95.43" y="-2732" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">ciclo &#160;&#160;&#160;</text>
+<text text-anchor="start" x="376.76" y="-2733" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">text</text>
+<text text-anchor="start" x="428.34" y="-2733" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
+<text text-anchor="start" x="437.23" y="-2733" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
+<polygon fill="#e7e2dd" stroke="transparent" points="84.43,-2651.8 84.43,-2711.8 478.43,-2711.8 478.43,-2651.8 84.43,-2651.8"/>
+<polygon fill="none" stroke="#29235c" points="84.43,-2651.8 84.43,-2711.8 478.43,-2711.8 478.43,-2651.8 84.43,-2651.8"/>
+<text text-anchor="start" x="95.06" y="-2672" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c">created_at &#160;&#160;&#160;</text>
+<text text-anchor="start" x="281.1" y="-2673" font-family="Helvetica,sans-Serif" font-style="italic" font-size="32.00" fill="#29235c">timestamp</text>
+<text text-anchor="start" x="428.66" y="-2673" font-family="Helvetica,sans-Serif" font-size="32.00" fill="#29235c"> </text>
+<text text-anchor="start" x="437.55" y="-2673" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="32.00" fill="#29235c">(!)</text>
+<polygon fill="none" stroke="#29235c" stroke-width="2" points="83.43,-2650.8 83.43,-3012.8 479.43,-3012.8 479.43,-2650.8 83.43,-2650.8"/>
 </a>
 </g>
 </g>

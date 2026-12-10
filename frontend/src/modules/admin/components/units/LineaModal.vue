@@ -96,7 +96,7 @@
                   <span class="ml-auto text-theme-xs text-muted">{{ fecha(version.effective_from) }} → {{ fecha(version.effective_to) }}</span>
                 </summary>
                 <div class="mt-3 border-t border-line pt-3">
-                  <LineaVersionResumen :version="version" @abrir-entregable="abrirEntregable" />
+                  <LineaVersionResumen :version="version" :permanente="procesoPermanente" @abrir-entregable="abrirEntregable" />
                 </div>
               </details>
             </li>
@@ -105,7 +105,7 @@
 
         <!-- ── LO QUE ENTREGA HOY ───────────────────────────────────────────────────────── -->
         <div v-else-if="modo === 'ver'" class="flex flex-col gap-6">
-          <LineaVersionResumen v-if="partes.vigente" :version="partes.vigente" @abrir-entregable="abrirEntregable" />
+          <LineaVersionResumen v-if="partes.vigente" :version="partes.vigente" :permanente="procesoPermanente" @abrir-entregable="abrirEntregable" />
           <AppEmpty v-else :icon="false">
             <template v-if="retirada">Esta línea está retirada y ya no entrega nada.</template>
             <template v-else>Esta línea todavía no entrega nada: nadie recibe una tarea por ella.</template>
@@ -169,7 +169,9 @@
 
           <section class="flex flex-col gap-2">
             <p class="deasy-overline m-0">Cuándo</p>
-            <div class="flex flex-wrap gap-x-4 gap-y-2">
+            <!-- Lo permanente no corre por periodos (D-58): lo declara el proceso al crearse. -->
+            <p v-if="procesoPermanente" class="m-0 text-sm text-muted">Proceso permanente: sin periodo, siempre disponible.</p>
+            <div v-else class="flex flex-wrap gap-x-4 gap-y-2">
               <label v-for="tipo in detalle.tipos_de_periodo" :key="tipo.id" class="deasy-check-menu__item">
                 <input type="checkbox" :checked="periodoMarcado(tipo)" :disabled="!editable || ocupado" @change="alternarPeriodo(tipo)" />
                 <span>{{ tipo.name }}</span>
@@ -319,11 +321,10 @@ const retirada = computed(() => lineaRetirada({ ...linea.value, vigente: partes.
 const quien = computed(() => rotuloDeQuien(linea.value));
 const donde = computed(() => rotuloDeDonde(linea.value));
 const nombreCambiado = computed(() => Boolean(nombre.value.trim()) && nombre.value.trim() !== linea.value?.nombre);
-const activable = computed(() => sePuedeActivar(partes.value.borrador));
-// En un proceso permanente «Única» sale deshabilitada y lo que se agrega nace múltiple (F36.P8.T7).
-// Lo dice el servidor en la línea, que se vuelve a leer tras cada escritura: marcar el tipo de
-// periodo Permanente en este mismo modal lo cambia al momento.
+// En un proceso permanente «Única» sale deshabilitada y lo que se agrega nace múltiple (F36.P8.T7), y
+// no se le pide tipo de periodo. Lo dice el servidor en la línea, con lo que el proceso declara (D-58).
 const procesoPermanente = computed(() => esProcesoPermanente(linea.value));
+const activable = computed(() => sePuedeActivar(partes.value.borrador, { permanente: procesoPermanente.value }));
 const emisiones = computed(() => emisionesPara(procesoPermanente.value));
 
 const pestanas = computed(() => [

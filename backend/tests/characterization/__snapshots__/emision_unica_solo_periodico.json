@@ -11,6 +11,12 @@
       "message": "El proceso es permanente: un entregable de emisión única se entrega una sola vez, en un periodo, y no cabe en él. Dale emisión múltiple."
     }
   },
+  "tipo_de_periodo_en_permanente": {
+    "status": 409,
+    "body": {
+      "message": "El proceso es permanente: no corre por periodos y no admite un tipo de periodo."
+    }
+  },
   "vinculo_a_emision_unica_en_permanente": {
     "status": 409,
     "body": {

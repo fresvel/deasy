@@ -26,8 +26,8 @@ import { closePostgresPool, conTransaccion } from "../../../config/postgres.js";
 import { retirarVersionesVencidas } from "../../../services/admin/processes/VencimientosDeVersiones.js";
 
 const SUITE = "retirar_linea";
+// El Proceso por defecto, que es permanente (D-58): sus versiones no llevan tipo de periodo.
 const PROCESO = "(SELECT id FROM processes ORDER BY id LIMIT 1)";
-const PERMANENTE = "(SELECT id FROM term_types WHERE code = 'PERM')";
 const LIMPIEZA = `
   DELETE FROM ediciones_de_proceso WHERE linea_id IN (9401, 9402);
   DELETE FROM lineas WHERE id IN (9401, 9402);
@@ -43,8 +43,6 @@ const ESCENARIO = `
   INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES
     (9431, 9401, '1.0.0', 'draft', DATE '2020-01-01'),
     (9432, 9401, '1.1.0', 'draft', DATE '2020-01-01');
-  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
-  SELECT id, ${PERMANENTE} FROM ediciones_de_proceso WHERE id IN (9431, 9432);
   INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9441, 9431, 9411, 'multiple', 'libre'),
     (9442, 9432, 9411, 'multiple', 'libre');
@@ -54,8 +52,6 @@ const ESCENARIO = `
   INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES
     (9433, 9402, '1.0.0', 'draft', DATE '2020-01-01'),
     (9434, 9402, '1.1.0', 'draft', DATE '2020-01-01');
-  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
-  SELECT id, ${PERMANENTE} FROM ediciones_de_proceso WHERE id IN (9433, 9434);
   INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9443, 9433, 9411, 'multiple', 'libre'),
     (9444, 9434, 9411, 'multiple', 'libre');

@@ -543,6 +543,8 @@ export const SQL_TABLES = [
       { name: "id", label: "ID", type: "number", readOnly: true },
       { name: "name", label: "Nombre", type: "text", required: true },
       { name: "slug", label: "Slug", type: "text", required: true },
+      // EL CICLO (D-58): se declara al crear y no cambia una vez lanzado (lo impone la base).
+      { name: "ciclo", label: "Ciclo", type: "select", options: ["periodico", "permanente"], required: true },
       // EL ESTADO, en vez de `is_active` (frente 27, D-03). DERIVADO, no columna: sale de las vidas
       // del proceso (`process_vigencias`, la tabla de abajo) y depende del dia en que se pregunta.
       // Se puede filtrar por el.

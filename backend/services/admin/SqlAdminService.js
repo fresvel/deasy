@@ -666,16 +666,22 @@ export default class SqlAdminService {
       return;
     }
 
+    // Sólo a lo periódico (D-58): un proceso permanente no tiene tipos de periodo. Es la misma regla
+    // que `trg_pdv_before_update_fn` en la base; aquí se dice antes y con el nombre de la pantalla.
     const [rows] = await connection.query(
-      `SELECT COUNT(*) AS total
-       FROM periodos_de_edicion
-       WHERE edicion_de_proceso_id = ?
-         AND is_active = 1`,
+      `SELECT proceso_es_permanente(lin.process_id) AS permanente,
+              (SELECT COUNT(*)
+                 FROM periodos_de_edicion pde
+                WHERE pde.edicion_de_proceso_id = pdv.id
+                  AND pde.is_active = 1) AS total
+       FROM ediciones_de_proceso pdv
+       INNER JOIN lineas lin ON lin.id = pdv.linea_id
+       WHERE pdv.id = ?`,
       [normalizedDefinitionId]
     );
 
     const total = Number(rows?.[0]?.total || 0);
-    if (total < 1) {
+    if (!rows?.[0]?.permanente && total < 1) {
       throw new Error(
         "No se puede activar una configuración si no tiene al menos un tipo de periodo activo en Periodos del proceso."
       );

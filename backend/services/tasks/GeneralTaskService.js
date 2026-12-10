@@ -49,21 +49,9 @@ const GENERAL_PROCESS_SLUG = "default";
 // uso exclusivo de createGeneralTask).
 // ---------------------------------------------------------------------------------------------
 
-/**
- * El periodo Permanente: al que pertenece todo encargo libre (D-52). El periodo es sólo
- * pertenencia; las fechas del encargo viven en su tarea y en su entregable. Lo crea el bootstrap.
- */
-export const getPermanentTermId = async (connection) => {
-  const [rows] = await connection.query(
-    `SELECT trm.id
-     FROM terms trm
-     INNER JOIN term_types tt ON tt.id = trm.term_type_id
-     WHERE tt.code = 'PERM'
-     ORDER BY trm.id ASC
-     LIMIT 1`
-  );
-  return rows?.[0]?.id ? Number(rows[0].id) : null;
-};
+// `getPermanentTermId` VIVIO AQUI hasta F39: buscaba el periodo sentinela «Permanente» al que
+// pertenecia todo encargo libre. Con D-58 el Proceso por defecto es permanente y su tarea no tiene
+// periodo: las fechas del encargo viven en su tarea y en su entregable.
 
 /** Configuración activa del proceso "por defecto" (el comodín de recorrido libre de las tareas ad-hoc). */
 export const getActiveGeneralDefinition = async (conn) => {
@@ -245,11 +233,8 @@ const resolverAncla = async (connection, { authenticatedUserId, input }) => {
   if (!responsiblePositionId) {
     throw new Error("No tienes una posición vigente en la unidad indicada para crear esta tarea.");
   }
-  // El encargo libre pertenece al periodo Permanente y no crea ninguno (D-52).
-  const termId = await getPermanentTermId(connection);
-  if (!termId) {
-    throw new Error("No existe el periodo Permanente.");
-  }
+  // El encargo libre no tiene periodo (D-52, D-58): el Proceso por defecto es permanente.
+  const termId = null;
   return {
     tareaNueva: true,
     taskId: null,

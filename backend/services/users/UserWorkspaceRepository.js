@@ -241,6 +241,8 @@ export const getDefinitionContext = async (pool, definitionId) => {
        pdv.effective_to,
        p.name AS process_name,
        p.slug AS process_slug,
+       -- Lo que el proceso declara (D-58): un permanente se lanza sin periodo.
+       p.ciclo AS process_ciclo,
        lin.unit_scope_type,
        CASE
          WHEN lin.unit_scope_type = 'unit_type' THEN ut.name
@@ -443,8 +445,8 @@ export const getUserAccessibleTasksForDefinition = async (pool, userId, definiti
        t.scope_unit_id AS responsible_unit_id,
        COALESCE(ru.label, ru.name) AS responsible_unit_label
      FROM tasks t
-     INNER JOIN terms trm ON trm.id = t.term_id
-     INNER JOIN term_types tt ON tt.id = trm.term_type_id
+     LEFT JOIN terms trm ON trm.id = t.term_id
+     LEFT JOIN term_types tt ON tt.id = trm.term_type_id
      LEFT JOIN units ru ON ru.id = t.scope_unit_id
      WHERE t.edicion_de_proceso_id = ?
        ${unitFilter}
@@ -751,7 +753,7 @@ export const getEmisionesMultiplesPeriodicas = async (pool, userId) => {
      INNER JOIN unit_positions up ON up.id = pa.position_id
      INNER JOIN units u ON u.id = up.unit_id
      INNER JOIN tasks t ON t.scope_unit_id = up.unit_id
-     INNER JOIN terms trm ON trm.id = t.term_id
+     LEFT JOIN terms trm ON trm.id = t.term_id
      INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id AND pdv.status = 'active'
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
      INNER JOIN processes p ON p.id = lin.process_id
@@ -899,7 +901,7 @@ export const getAccessibleTaskItemForUser = async (pool, userId, definitionId, t
      INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
      -- el proceso sale de la LINEA desde P22; linea_id es NOT NULL, asi que el JOIN es INNER
      INNER JOIN lineas lin ON lin.id = pdv.linea_id
-     INNER JOIN terms trm ON trm.id = t.term_id
+     LEFT JOIN terms trm ON trm.id = t.term_id
      LEFT JOIN plantilla_del_entregable pdt ON pdt.task_item_id = ti.id
      LEFT JOIN ediciones_de_formato tar ON tar.id = pdt.edicion_id
      LEFT JOIN formatos tar_dl ON tar_dl.id = tar.formato_id

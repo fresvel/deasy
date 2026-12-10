@@ -122,10 +122,19 @@
           Identificador (slug) <span class="font-normal text-muted">(opcional)</span>
           <input v-model="createForm.slug" type="text" class="deasy-control" placeholder="se deriva del nombre" />
         </label>
+        <!-- EL CICLO SE DECLARA AL CREAR (D-58), sin valor por defecto, y no cambia una vez lanzado. -->
+        <label class="deasy-form-label">
+          Ciclo
+          <select v-model="createForm.ciclo" class="deasy-control deasy-control--select">
+            <option value="" disabled>Elige si corre por periodos o es permanente</option>
+            <option value="periodico">Periódico: se lanza en cada periodo</option>
+            <option value="permanente">Permanente: sin periodo, siempre disponible</option>
+          </select>
+        </label>
       </div>
       <template #footer>
         <AppButton variant="danger-outline" @click="createContext = null">Cancelar</AppButton>
-        <AppButton variant="primary-outline" :disabled="!createForm.name.trim()" @click="confirmCreateProcess">Crear</AppButton>
+        <AppButton variant="primary-outline" :disabled="!createForm.name.trim() || !createForm.ciclo" @click="confirmCreateProcess">Crear</AppButton>
       </template>
     </AppModalShell>
 
@@ -461,7 +470,7 @@ const alternarLoQueSeVe = (valor) => {
 };
 const selectedEdge = ref(null);
 const createContext = ref(null);
-const createForm = ref({ name: "", slug: "" });
+const createForm = ref({ name: "", slug: "", ciclo: "" });
 const highlightId = ref("");
 const collapsedIds = ref(new Set());
 const exporting = ref(false);
@@ -1268,7 +1277,7 @@ const detachChild = async (childId) => {
 
 const openCreateProcess = (mode, parentProcessId, anchorName) => {
   if (!props.editable) return;
-  createForm.value = { name: "", slug: "" };
+  createForm.value = { name: "", slug: "", ciclo: "" };
   createContext.value = { mode, parentProcessId: parentProcessId || null, anchorName: anchorName || "" };
 };
 const onAddChild = (processId) => {
@@ -1285,12 +1294,13 @@ const createDialogHint = computed(() => {
 const confirmCreateProcess = async () => {
   const ctx = createContext.value;
   const form = createForm.value;
-  if (!ctx || !form.name.trim()) return;
+  if (!ctx || !form.name.trim() || !form.ciclo) return;
   try {
     await adminSqlService.createProcessWithParent({
       name: form.name.trim(),
       slug: form.slug.trim() || undefined,
-      parent_id: ctx.parentProcessId || null
+      parent_id: ctx.parentProcessId || null,
+      ciclo: form.ciclo
     });
     createContext.value = null;
     setFeedback("success", "Proceso creado.");

@@ -207,58 +207,59 @@ su listado en la administración.
 
 ## El tiempo: periodos y tipos de periodo
 
-Los procesos ocurren dentro de un **periodo** (`terms`): «Semestre 2026-1». Cada periodo es de un
-**tipo** (`term_types`), y una configuración declara en qué tipos de periodo corre
-(`periodos_de_edicion`, una fila por tipo).
+**Un proceso declara su ciclo al crearse** (`processes.ciclo`, D-58): **periódico**, si corre por
+periodos, o **permanente**, si está siempre disponible y no espera a que empiece un periodo. No tiene
+valor por defecto: quien crea el proceso lo elige, y un proceso no puede quedar permanente por olvido.
+Una vez lanzado, el ciclo **no cambia** (`trg_ciclo_del_proceso`): si cambia el ritmo, es otro
+proceso.
 
-El esquema siembra cuatro tipos de periodo, y no son los que se supondrían:
+Lo periódico ocurre dentro de un **periodo** (`terms`): «Semestre 2026-1». Cada periodo es de un
+**tipo** (`term_types`), y una versión de un proceso periódico declara en qué tipos de periodo corre
+(`periodos_de_edicion`, una fila por tipo). El esquema siembra tres tipos:
 
 | Código | Nombre | Para qué |
 |---|---|---|
 | `SEM` | Semestre | Periodo académico semestral |
 | `TRI` | Trimestre | Periodo académico trimestral |
 | `INT` | Intensivo | Periodo académico intensivo |
-| `PERM` | Permanente | Periodo **centinela** de todos los tiempos |
 
-**Un proceso es permanente o periódico, nunca las dos cosas** (D-47). Si alguna versión de alguna
-de sus líneas corre en `PERM`, ninguna puede correr en un tipo periódico, y al revés: lo impone el
-disparador `trg_permanente_o_periodico`, y el asistente sólo ofrece los tipos compatibles con los
-que la versión ya tiene. Lo permanente es así una propiedad del **proceso**, y se pregunta en un solo
-sitio, `proceso_es_permanente(proceso)`: de eso depende que lo suyo vaya al tablero de «Mis
-procesos» o a su bandeja en «Bandejas» (`/home/bandejas`); la regla, con sus dos frases, está en
+**Lo permanente no tiene periodo.** Sus versiones no llevan tipo de periodo —la base rechaza uno con
+`trg_periodos_solo_periodico`— y sus tareas y corridas tienen `term_id` vacío; las de un proceso
+periódico, en cambio, lo llevan siempre. Las dos mitades las imponen `trg_tasks_periodo_segun_ciclo`
+y `trg_process_runs_periodo_segun_ciclo`. Que un proceso sea permanente se pregunta en un solo sitio,
+`proceso_es_permanente(proceso)`, que lee `ciclo`: de eso depende que lo suyo vaya al tablero de «Mis
+procesos» o a su bandeja en «Bandejas» (`/home/bandejas`); la regla está en
 [El vínculo](/modelo/vinculo/#un-proceso-es-permanente-o-periódico-nunca-las-dos-cosas) y las
 pantallas en [el frontend](/frontend/#lo-que-una-persona-tiene-entre-manos-tres-naturalezas-dos-pantallas).
 
 Lo permanente limita además la **emisión** de sus plantillas: un proceso permanente no admite
-vínculos de emisión única, y a un proceso que tiene alguno no se le puede dar el tipo Permanente.
-El mismo disparador lo rechaza por este lado y `trg_emision_unica_solo_periodico` por el del
-vínculo; está contado en [El vínculo](/modelo/vinculo/#la-emisión-única-sólo-cabe-en-un-proceso-periódico).
+vínculos de emisión única, y un proceso que tiene alguno no puede declararse permanente.
+`trg_ciclo_del_proceso` lo rechaza por el lado del proceso y `trg_emision_unica_solo_periodico` por
+el del vínculo; está contado en [El vínculo](/modelo/vinculo/#la-emisión-única-sólo-cabe-en-un-proceso-periódico).
 
 **El periodo es pertenencia, no la fuente de las fechas** (D-52): dice a qué ciclo pertenece una
 tarea, y sus fechas son las de la tarea y las de cada entregable (`tasks.start_date`, `end_date`;
-`task_items.start_date`, `end_date`). Lo permanente y el encargo libre pertenecen al periodo
-Permanente y llevan las fechas de cada envío. Al encargar se eligen las dos: la de inicio, que por
-defecto es hoy, y la de vencimiento, que es opcional y no puede ser anterior a la de inicio. Sin
-vencimiento el encargo queda sin fecha de fin (`end_date` vacío en la tarea y en el entregable): no
-vence nunca, que no es lo mismo que vencer el día en que empieza.
+`task_items.start_date`, `end_date`). Lo permanente y el encargo libre no tienen periodo y llevan las
+fechas de cada envío: un permanente lanzado empieza el día del lanzamiento y no tiene fin. Al
+encargar se eligen las dos: la de inicio, que por defecto es hoy, y la de vencimiento, que es opcional
+y no puede ser anterior a la de inicio. Sin vencimiento el encargo queda sin fecha de fin (`end_date`
+vacío en la tarea y en el entregable): no vence nunca, que no es lo mismo que vencer el día en que
+empieza.
 
-:::note[Corrección respecto al borrador de este artículo]
+:::note[Lo que hubo antes]
 
-El borrador hablaba de tipos «semestral, anual, permanente» y ponía «Año 2026» como ejemplo de
-periodo. **No existe un tipo anual**: los cuatro son los de la tabla de arriba, sembrados con `id` fijo
-por `postgres_schema.sql`. Tampoco existe ya el tipo «Custom» (`CUS`): era el periodo que cada
-encargo libre se inventaba para tener fechas, y se retiró cuando las fechas pasaron a ser de la
-tarea (D-52).
+Hasta el frente 39 (D-58) lo permanente era un **cuarto tipo de periodo**, `PERM`, con un periodo
+«Permanente» de 1900 a 9999 que existía sólo para que una tarea permanente tuviera a qué pertenecer.
+Se ponía en cada versión, así que una propiedad del proceso se repetía por versión y hacía falta un
+disparador (`trg_permanente_o_periodico`) para que dos versiones no se contradijeran. Se retiraron
+los tres. Tampoco existe ya el tipo «Custom» (`CUS`): era el periodo que cada encargo libre se
+inventaba para tener fechas, y se retiró cuando las fechas pasaron a ser de la tarea (D-52). No existe
+un tipo anual.
 
 :::
 
-El tipo **`PERM`** merece mención aparte: sobre él cuelga el periodo «Permanente» que crea el
-arranque, y es lo que permite que existan tareas sueltas que no esperan a que empiece un semestre. El
-bootstrap **falla en voz alta** si no encuentra ese tipo.
-
 Un detalle del esquema que sorprende al consultarlo: `terms.name` es **único** y `end_date` es
-**obligatoria**. No hay periodos sin final; el «Permanente» lo resuelve con una fecha lejana, no con
-un `NULL`.
+**obligatoria**. No hay periodos sin final; lo que no termina no tiene periodo.
 
 ## Un proceso no está «activo»: tiene vidas
 
@@ -384,6 +385,7 @@ erDiagram
     int id PK
     varchar name "Evaluacion docente"
     varchar slug "unico"
+    text ciclo "periodico, permanente"
     timestamp created_at
   }
   process_relations {
@@ -452,8 +454,8 @@ erDiagram
   }
   term_types {
     int id PK
-    varchar code "SEM, TRI, INT, PERM"
-    varchar name "Semestre, Trimestre, Intensivo, Permanente"
+    varchar code "SEM, TRI, INT"
+    varchar name "Semestre, Trimestre, Intensivo"
     varchar description
     smallint is_active
     timestamp created_at

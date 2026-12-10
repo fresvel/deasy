@@ -419,6 +419,7 @@
     "itemKeys": [
       "active_definition_status",
       "active_version",
+      "ciclo",
       "created_at",
       "estado",
       "id",
@@ -526,7 +527,7 @@
   "list_term_types": {
     "status": 200,
     "isArray": true,
-    "count": 4,
+    "count": 3,
     "itemKeys": [
       "code",
       "created_at",
@@ -540,7 +541,7 @@
   "list_terms": {
     "status": 200,
     "isArray": true,
-    "count": 2,
+    "count": 1,
     "itemKeys": [
       "end_date",
       "id",

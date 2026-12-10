@@ -671,12 +671,9 @@ const DEFAULT_PROCESS_NAME = "Proceso por defecto";
 // fila del sistema con la copia desincronizada de su origen — y medido el 2026-10-11, con los
 // datos de una base sembrada, lo eran LAS DOS que existian: el 100 %. Se va con la columna.
 const DEFAULT_DEFINITION_VERSION = "1.0.0";
-// Periodo sentinela "de todos los tiempos": ancla los procesos sin ciclo de periodo
-// (p. ej. memorandos) y las tareas sueltas. Obligatorio: se crea en el bootstrap.
-const PERMANENT_TERM_TYPE_CODE = "PERM";
-const PERMANENT_TERM_NAME = "Permanente";
-const PERMANENT_TERM_START = "1900-01-01";
-const PERMANENT_TERM_END = "9999-12-31";
+// AQUI VIVIA EL PERIODO SENTINELA «Permanente» (tipo PERM, 1900-9999), que anclaba los procesos
+// sin periodo y las tareas sueltas. Se retiro con D-58 (frente 39): el Proceso por defecto declara
+// `ciclo = 'permanente'` y sus tareas no tienen periodo.
 
 // EL «DOCUMENTO LIBRE» Y SU VINCULO SE QUEDAN (F36.P4.T2 y F36.P4.T1, D-50). Ningun encargo lo
 // necesita ya: el que solo trae instrucciones no apunta a ninguna plantilla, y el alta heredada
@@ -714,7 +711,7 @@ export const ensureDefaultProcess = async (connection) => {
   let process = await fetchOne(connection, "SELECT id FROM processes WHERE slug = ? LIMIT 1", [DEFAULT_PROCESS_SLUG]);
   if (!process) {
     const [r] = await connection.query(
-      "INSERT INTO processes (name, slug) VALUES (?, ?)",
+      "INSERT INTO processes (name, slug, ciclo) VALUES (?, ?, 'permanente')",
       [DEFAULT_PROCESS_NAME, DEFAULT_PROCESS_SLUG]
     );
     process = { id: r.insertId };
@@ -855,40 +852,8 @@ export const ensureDefaultProcess = async (connection) => {
   // de entrega y firma AL ENVIAR (runtime, materializado por instancia con task_item_id).
   // Antes se sembraba un paso de entrega `document_owner` (atajo deprecado); retirado (P1.4).
 
-  // 7. periodo sentinela "Permanente" + vínculo de tipo de periodo (corre en Permanente) + regla all_units
-  const permanentTermType = await fetchOne(
-    connection,
-    "SELECT id FROM term_types WHERE code = ? LIMIT 1",
-    [PERMANENT_TERM_TYPE_CODE]
-  );
-  if (!permanentTermType) {
-    throw new Error("No existe el tipo de periodo 'Permanente' (PERM). Revisa el schema/seed de term_types.");
-  }
-  const permanentTermTypeId = Number(permanentTermType.id);
-  let permanentTerm = await fetchOne(
-    connection,
-    "SELECT id FROM terms WHERE term_type_id = ? AND name = ? LIMIT 1",
-    [permanentTermTypeId, PERMANENT_TERM_NAME]
-  );
-  if (!permanentTerm) {
-    const [r] = await connection.query(
-      "INSERT INTO terms (name, term_type_id, start_date, end_date, is_active) VALUES (?, ?, ?, ?, 1)",
-      [PERMANENT_TERM_NAME, permanentTermTypeId, PERMANENT_TERM_START, PERMANENT_TERM_END]
-    );
-    permanentTerm = { id: r.insertId };
-  }
-
-  const periodType = await fetchOne(
-    connection,
-    "SELECT id FROM periodos_de_edicion WHERE edicion_de_proceso_id = ? AND term_type_id = ? LIMIT 1",
-    [definitionId, permanentTermTypeId]
-  );
-  if (!periodType) {
-    await connection.query(
-      "INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id, is_active) VALUES (?, ?, 1)",
-      [definitionId, permanentTermTypeId]
-    );
-  }
+  // 7. SIN PERIODO (D-58): el Proceso por defecto es permanente, asi que ni tipo de periodo en su
+  // edicion ni periodo para sus tareas. Hasta F39 aqui se creaban el periodo sentinela y su vinculo.
   // AQUI SE SEMBRABA LA REGLA DE REPARTO, y la tabla se retiro (frente 25, P26). No hay nada que
   // poner en su lugar: el afinado es `lineas.recipient_policy`, que nace en `all_matches` por
   // defecto con la linea que este mismo arranque siembra sin acotar.

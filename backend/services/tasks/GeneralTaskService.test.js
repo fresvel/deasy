@@ -276,32 +276,11 @@ test("en el encargo libre, sin unidad no hay posición y la tarea no se crea", a
   assert.deepEqual(connection.calls, ["begin", "rollback", "release"]);
 });
 
-test("en el encargo libre, sin el periodo Permanente la tarea no se crea", async () => {
-  const connection = makeConnection((sql) => {
-    if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
-    if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-    if (sql.includes("FROM terms trm")) return [[]];
-    throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
-  });
-
-  await assert.rejects(
-    () => createGeneralTaskForUser(makePool(connection), {
-      authenticatedUserId: 7,
-      input: parseGeneralTaskInput({ title: "Algo", unit_id: 100 }),
-    }),
-    /No existe el periodo Permanente/
-  );
-});
-
-// D-52 (F36.P3.T2): el periodo es pertenencia. El encargo libre cuelga del Permanente y las fechas
-// que trae son las de su tarea; no se inserta ningún periodo.
+// D-52 (F36.P3.T2) y D-58: el encargo libre no tiene periodo —el Proceso por defecto es permanente—
+// y las fechas que trae son las de su tarea; no se busca ni se inserta ningún periodo.
 const conexionHastaLaTarea = (tareas) => makeConnection((sql, params) => {
   if (sql.includes("WHERE p.slug = ?")) return [[{ id: 42 }]];
   if (sql.includes("FROM position_assignments pa")) return [[{ id: 55 }]];
-  if (sql.includes("FROM terms trm")) {
-    assert.match(sql, /tt\.code = 'PERM'/, "el periodo se busca por su tipo, Permanente");
-    return [[{ id: 1 }]];
-  }
   if (sql.includes("INSERT INTO tasks")) {
     tareas.push(params);
     throw new Error("corte de la prueba");
@@ -309,7 +288,7 @@ const conexionHastaLaTarea = (tareas) => makeConnection((sql, params) => {
   throw new Error(`consulta inesperada: ${sql.slice(0, 60)}`);
 });
 
-test("el encargo libre pertenece al periodo Permanente y lleva sus propias fechas", async () => {
+test("el encargo libre no tiene periodo y lleva sus propias fechas", async () => {
   const tareas = [];
   await assert.rejects(
     () => createGeneralTaskForUser(makePool(conexionHastaLaTarea(tareas)), {
@@ -321,7 +300,7 @@ test("el encargo libre pertenece al periodo Permanente y lleva sus propias fecha
     }),
     /corte de la prueba/
   );
-  assert.deepEqual(tareas, [[42, 1, 100, "Algo", "2026-12-10", "2026-12-20"]]);
+  assert.deepEqual(tareas, [[42, null, 100, "Algo", "2026-12-10", "2026-12-20"]]);
 });
 
 test("sin fechas, el encargo libre empieza hoy y queda sin vencimiento", async () => {

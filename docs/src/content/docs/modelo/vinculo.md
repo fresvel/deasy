@@ -165,8 +165,7 @@ edición nueva.
 ## La emisión única sólo cabe en un proceso periódico
 
 Un entregable de emisión única lo crea el lanzamiento, **una vez por periodo**. Un proceso
-permanente no tiene periodos que lo repitan —se lanza una sola vez, en el periodo «Permanente»—,
-así que en él una emisión única se entregaría una vez en toda la vida del proceso. Por eso las
+permanente no tiene periodos que lo repitan —se lanza una sola vez, sin periodo—, así que en él una emisión única se entregaría una vez en toda la vida del proceso. Por eso las
 cuatro combinaciones valen en un proceso **periódico** y en uno **permanente** sólo las dos de
 emisión múltiple.
 
@@ -176,7 +175,7 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
 | Qué se intenta | Quién lo rechaza | Frase |
 |---|---|---|
 | Enlazar una plantilla con emisión única a una versión de un proceso permanente, pasar a única un vínculo suyo o mover a él uno de emisión única | `trg_emision_unica_solo_periodico`, en `vinculos` (`BEFORE INSERT OR UPDATE OF emision, edicion_de_proceso_id`) | «El proceso es permanente: un entregable de emisión única se entrega una sola vez, en un periodo, y no cabe en él. Dale emisión múltiple.» |
-| Dar el tipo de periodo Permanente a un proceso que tiene algún vínculo de emisión única, en cualquier versión de cualquier línea | `trg_permanente_o_periodico`, en `periodos_de_edicion` | «El proceso tiene entregables de emisión única: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emisión múltiple.» |
+| Declarar permanente un proceso que tiene algún vínculo de emisión única, en cualquier versión de cualquier línea | `trg_ciclo_del_proceso`, en `processes` (`BEFORE UPDATE OF ciclo`) | «El proceso tiene entregables de emisión única: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emisión múltiple.» |
 
 - Es regla del eje **`emision`** y no mira `recorrido`: el recorrido no limita el periodo.
 - Los dos disparadores lanzan `restrict_violation`, y por HTTP salen como **409** con esa frase: el
@@ -191,8 +190,11 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
   rellena con la función del mismo nombre en la fila de la versión
   (`GET /admin/sql/ediciones_de_proceso`) y en la línea (`GET /admin/sql/lineas/:id/detail`).
   Las opciones y la frase salen de `ejesDelVinculo.js` (`emisionesPara`, `emisionInicial`).
-- Una versión que aún no declara ningún tipo de periodo admite la emisión única: lo que no podrá es
-  recibir después el tipo Permanente.
+- Un proceso periódico admite la emisión única aunque sus versiones aún no declaren tipo de periodo:
+  lo que no podrá, mientras la tenga, es declararse permanente.
+- Que la emisión única no quepa en lo permanente se decidió otra vez en F39.P1.T2: lo que en la vida
+  real se entrega «una sola vez» —el acta de entrega-recepción, la declaración patrimonial al iniciar
+  o dejar un cargo— se entrega una vez **por un hecho**, no para siempre, y es el frente 41.
 - El «Proceso por defecto», «Memorando» y «Oficio», los tres procesos permanentes de la siembra,
   son de emisión múltiple.
 - En las pruebas, el campo de pruebas de la emisión única es el **proceso periódico de pruebas**
@@ -202,20 +204,24 @@ llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única preg
 ## Un proceso es permanente o periódico, nunca las dos cosas
 
 La regla anterior se apoya en otra, que es del proceso y no del vínculo: **un proceso es permanente
-o es periódico** (D-47). Un proceso **periódico** se repite por ciclos —se lanza en cada semestre,
-trimestre o intensivo— y lo suyo termina con el periodo. Uno **permanente** se lanza una vez, en el
-periodo «Permanente», y queda abierto: no pide nada por sí solo, y cada persona emite en él cuando
-lo necesita.
+o es periódico** (D-47), y lo **declara** al crearse en `processes.ciclo` (D-58). Un proceso
+**periódico** se repite por ciclos —se lanza en cada semestre, trimestre o intensivo— y lo suyo
+termina con el periodo. Uno **permanente** se lanza una vez, sin periodo, y queda abierto: no pide
+nada por sí solo, y cada persona emite en él cuando lo necesita.
 
-Qué es cada proceso lo dicen los tipos de periodo que declaran sus versiones
-(`periodos_de_edicion`). La base no deja mezclarlos: si alguna versión de alguna línea
-del proceso corre en el tipo Permanente (`PERM`), ninguna puede correr en un tipo periódico, y al
-revés. Lo impone `trg_permanente_o_periodico`, con una frase por sentido:
+Como el ciclo está en una sola fila, no hay dos versiones que puedan contradecirse. Lo que la base
+vigila es lo que cuelga de él:
 
-| Qué se intenta | Frase |
-|---|---|
-| Dar Permanente a un proceso que ya tiene tipos periódicos | «El proceso ya tiene tipos de periodo periódicos: no puede ser también permanente.» |
-| Dar un tipo periódico a un proceso permanente | «El proceso es permanente: no admite un tipo de periodo periódico.» |
+| Qué se intenta | Quién lo rechaza | Frase |
+|---|---|---|
+| Dar un tipo de periodo a una versión de un proceso permanente | `trg_periodos_solo_periodico`, en `periodos_de_edicion` | «El proceso es permanente: no corre por periodos y no admite un tipo de periodo.» |
+| Declarar permanente un proceso cuyas versiones tienen tipos de periodo | `trg_ciclo_del_proceso`, en `processes` | «El proceso tiene tipos de periodo: quítaselos antes de hacerlo permanente.» |
+| Cambiar el ciclo de un proceso que ya se lanzó (F39.P1.T3) | `trg_ciclo_del_proceso` | «El proceso ya se lanzó: su ciclo no cambia. Si cambia el ritmo, es otro proceso.» |
+| Una tarea o una corrida sin periodo en un proceso periódico, o con periodo en uno permanente | `trg_tasks_periodo_segun_ciclo` y `trg_process_runs_periodo_segun_ciclo` | «El proceso es periódico: lo que se lanza en él tiene periodo.» / «El proceso es permanente: lo que se lanza en él no tiene periodo.» |
+
+Hasta el frente 39 lo permanente era el tipo de periodo `PERM`, puesto en cada versión, y
+`trg_permanente_o_periodico` impedía que las versiones de un mismo proceso se contradijeran; se
+retiraron con D-58.
 
 De esa propiedad del proceso cuelgan dos cosas de esta página: qué emisión admiten sus vínculos
 (la sección anterior) y dónde ve la persona lo suyo (el tablero para lo periódico, «Bandejas» para

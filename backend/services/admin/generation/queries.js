@@ -122,8 +122,8 @@ export const getExistingAutomaticTasksMap = async (connection, termId) => {
     `SELECT t.id, t.edicion_de_proceso_id, t.process_run_id,
             t.scope_unit_id AS responsible_unit_id
      FROM tasks t
-     -- Solo las tareas LANZADAS: el encargo libre vive en el periodo Permanente sin corrida
-     -- (D-52) y un lanzamiento no lo adopta.
+     -- Solo las tareas LANZADAS de ese periodo. Lo lanza el periodo entero, asi que solo ve
+     -- procesos periodicos; el encargo libre, sin periodo ni corrida (D-52, D-58), no entra.
      WHERE t.term_id = ? AND t.process_run_id IS NOT NULL`,
     [termId]
   );
@@ -152,7 +152,8 @@ export const getExistingTasksByUnitForDefinition = async (connection, definition
             t.scope_unit_id AS responsible_unit_id
      FROM tasks t
      -- Solo las tareas LANZADAS: ver getExistingAutomaticTasksMap.
-     WHERE t.edicion_de_proceso_id = ? AND t.term_id = ? AND t.process_run_id IS NOT NULL`,
+     -- <=>: un permanente lanzado no tiene periodo (D-58) y sus tareas tambien se encuentran.
+     WHERE t.edicion_de_proceso_id = ? AND t.term_id <=> ? AND t.process_run_id IS NOT NULL`,
     [definitionId, termId]
   );
   const byUnit = new Map();

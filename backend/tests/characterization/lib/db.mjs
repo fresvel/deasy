@@ -225,8 +225,7 @@ export async function cleanupGeneralTaskGraphByItemTitlePrefix(prefix) {
     await query("DELETE FROM task_items WHERE id = ANY($1::int[])", [itemIds]);
   }
 
-  // El periodo NO se toca: el encargo libre pertenece al Permanente (D-52, F36.P3.T2) y ya no
-  // crea ninguno.
+  // No hay periodo que tocar: el encargo libre no tiene (D-52, D-58) y no crea ninguno.
   await query("DELETE FROM tasks WHERE id = ANY($1::int[])", [taskIds]);
 }
 

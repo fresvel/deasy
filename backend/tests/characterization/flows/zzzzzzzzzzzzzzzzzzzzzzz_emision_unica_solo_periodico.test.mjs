@@ -6,20 +6,23 @@
 //
 //   · desde el VÍNCULO  — enlazar o dejar en emisión única una plantilla de un proceso que ya es
 //                         permanente (`trg_emision_unica_solo_periodico`);
-//   · desde el PERIODO  — dar el tipo Permanente a un proceso que ya tiene, en cualquier versión de
-//                         cualquier línea, un vínculo de emisión única (`trg_permanente_o_periodico`).
+//   · desde el PROCESO  — declarar permanente un proceso que ya tiene, en cualquier versión de
+//                         cualquier línea, un vínculo de emisión única (`trg_ciclo_del_proceso`). Hasta
+//                         F39 era darle el tipo de periodo Permanente; con D-58 lo permanente es
+//                         `processes.ciclo` y un tipo de periodo ya no cabe en él (`trg_periodos_solo_periodico`).
 //
 // Es regla del eje `emision` y no mira `recorrido`.
 //
 // Lo que se fija por HTTP es el contrato que ve la pantalla de quien configura: 409 y la frase del
-// esquema, por las tres rutas que escriben (el CRUD de vínculos, el de tipos de periodo y el
-// guardado de una plantilla nueva). Lo que no pasa por un servicio —mover un vínculo de versión—
+// esquema, por las rutas que escriben (el CRUD de vínculos, el de procesos, el de tipos de periodo y
+// el guardado de una plantilla nueva). Lo que no pasa por un servicio —mover un vínculo de versión—
 // se comprueba contra la base, que es donde vive la regla (misma excepción que `dos_versiones` y
 // `grafos_sin_ciclo`: cada sentencia corre en una transacción que termina en error y no deja filas).
 //
-//   proceso 9601  PERMANENTE     línea 9601 · versión 9611 (borrador, tipo Permanente)
+//   proceso 9601  PERMANENTE     línea 9601 · versión 9611 (borrador)
 //                                  vínculo 9641 -> edición 9631, emisión múltiple, recorrido fijo
-//   proceso 9602  SIN TIPO AÚN   línea 9602 · versión 9612 (borrador) -> vínculo 9642, emisión ÚNICA
+//   proceso 9602  PERIÓDICO, SIN TIPO AÚN, NUNCA LANZADO
+//                                línea 9602 · versión 9612 (borrador) -> vínculo 9642, emisión ÚNICA
 //                                línea 9603 · versión 9613 (borrador), sin vínculos
 
 import { test, before, after } from "node:test";
@@ -39,12 +42,13 @@ const SIN_TIPO = { proceso: 9602, version: 9612, otraVersion: 9613, vinculo: 964
 const PLANTILLA = { nombre: "zz char emision unica en permanente", code: "zz-char-emision-unica-en-permanente" };
 
 const FRASE_DEL_VINCULO = /^El proceso es permanente: un entregable de emisión única .* Dale emisión múltiple\.$/;
-const FRASE_DEL_PERIODO = /^El proceso tiene entregables de emisión única: .* Dales emisión múltiple\.$/;
+const FRASE_DEL_CICLO = /^El proceso tiene entregables de emisión única: .* Dales emisión múltiple\.$/;
+const FRASE_DEL_TIPO = /^El proceso es permanente: no corre por periodos y no admite un tipo de periodo\.$/;
 
 const ESCENARIO = `
-  INSERT INTO processes (id, name, slug) VALUES
-    (9601, 'Emisión única · permanente', 'zz-char-emision-permanente'),
-    (9602, 'Emisión única · sin tipo de periodo', 'zz-char-emision-sin-tipo');
+  INSERT INTO processes (id, name, slug, ciclo) VALUES
+    (9601, 'Emisión única · permanente', 'zz-char-emision-permanente', 'permanente'),
+    (9602, 'Emisión única · sin tipo de periodo', 'zz-char-emision-sin-tipo', 'periodico');
   INSERT INTO formatos (id, code, display_name) VALUES
     (9621, 'zz-char-emision-informe', 'Informe de prueba'),
     (9622, 'zz-char-emision-acta', 'Acta de prueba');
@@ -59,8 +63,6 @@ const ESCENARIO = `
     (9611, 9601, '1.0.0', 'draft', DATE '2020-01-01'),
     (9612, 9602, '1.0.0', 'draft', DATE '2020-01-01'),
     (9613, 9603, '1.0.0', 'draft', DATE '2020-01-01');
-  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
-    VALUES (9611, (SELECT id FROM term_types WHERE code = 'PERM'));
   INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9641, 9611, 9631, 'multiple', 'fijo'),
     (9642, 9612, 9632, 'unica', 'fijo');
@@ -112,6 +114,7 @@ const tiposDe = async (procesoId) =>
       ORDER BY tt.code`,
     [procesoId],
   )).map((fila) => fila.code);
+const cicloDe = async (procesoId) => (await query("SELECT ciclo FROM processes WHERE id = $1", [procesoId]))[0]?.ciclo ?? null;
 const tipoDePeriodo = async (code) => Number((await query("SELECT id FROM term_types WHERE code = $1", [code]))[0].id);
 
 before(async () => {
@@ -200,37 +203,50 @@ test("mover un vínculo de emisión única a la versión de un proceso permanent
   await rechaza(FRASE_DEL_VINCULO, `UPDATE vinculos SET edicion_de_proceso_id = ${PERMANENTE.version} WHERE id = ${SIN_TIPO.vinculo};`);
 });
 
-// ── Desde el tipo de periodo: el proceso ya tiene un vínculo de emisión única ──────────────────
+// ── Desde el proceso: ya tiene un vínculo de emisión única ─────────────────────────────────────
 
-test("dar Permanente a un proceso con un vínculo de emisión única -> 409 con la frase de la regla", async () => {
+test("declarar permanente un proceso con un vínculo de emisión única -> 409 con la frase de la regla", async () => {
   const token = await tokenFor("admin");
-  const res = await post("/admin/sql/periodos_de_edicion", {
+  const res = await put("/admin/sql/processes", {
     token,
-    body: { edicion_de_proceso_id: SIN_TIPO.version, term_type_id: await tipoDePeriodo("PERM") },
+    body: { keys: { id: SIN_TIPO.proceso }, data: { ciclo: "permanente" } },
   });
   matchSnapshot(SUITE, "permanente_con_vinculo_de_emision_unica", { status: res.status, body: normalize(res.body) });
   assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
-  assert.match(String(res.body?.message || ""), FRASE_DEL_PERIODO);
-  assert.deepEqual(await tiposDe(SIN_TIPO.proceso), [], "lo rechazado no se escribe");
+  assert.match(String(res.body?.message || ""), FRASE_DEL_CICLO);
+  assert.equal(await cicloDe(SIN_TIPO.proceso), "periodico", "lo rechazado no se escribe");
 });
 
-test("vale para cualquier versión del proceso: tampoco en la línea que no tiene el vínculo", async () => {
+test("un tipo de periodo no entra en un proceso permanente -> 409", async () => {
   const token = await tokenFor("admin");
   const res = await post("/admin/sql/periodos_de_edicion", {
     token,
-    body: { edicion_de_proceso_id: SIN_TIPO.otraVersion, term_type_id: await tipoDePeriodo("PERM") },
+    body: { edicion_de_proceso_id: PERMANENTE.version, term_type_id: await tipoDePeriodo("SEM") },
   });
+  matchSnapshot(SUITE, "tipo_de_periodo_en_permanente", { status: res.status, body: normalize(res.body) });
   assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
-  assert.match(String(res.body?.message || ""), FRASE_DEL_PERIODO);
-  assert.deepEqual(await tiposDe(SIN_TIPO.proceso), []);
+  assert.match(String(res.body?.message || ""), FRASE_DEL_TIPO);
+  assert.deepEqual(await tiposDe(PERMANENTE.proceso), []);
 });
 
 test("con el vínculo en emisión múltiple, el mismo proceso sí puede ser permanente", async () => {
-  const permanente = await tipoDePeriodo("PERM");
   await entra(`
     UPDATE vinculos SET emision = 'multiple' WHERE id = ${SIN_TIPO.vinculo};
-    INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id) VALUES (${SIN_TIPO.version}, ${permanente});
+    UPDATE processes SET ciclo = 'permanente' WHERE id = ${SIN_TIPO.proceso};
   `);
+});
+
+test("un proceso con tipos de periodo no pasa a permanente: primero se le quitan", async () => {
+  await rechaza(/^El proceso tiene tipos de periodo: quítaselos antes de hacerlo permanente\.$/, `
+    UPDATE vinculos SET emision = 'multiple' WHERE id = ${SIN_TIPO.vinculo};
+    INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id) VALUES (${SIN_TIPO.version}, ${await tipoDePeriodo("SEM")});
+    UPDATE processes SET ciclo = 'permanente' WHERE id = ${SIN_TIPO.proceso};
+  `);
+});
+
+test("el ciclo de un proceso ya lanzado no cambia (F39.P1.T3)", async () => {
+  // El memorando de los datos de ejemplo: permanente y lanzado en el bootstrap.
+  await rechaza(/^El proceso ya se lanzó: su ciclo no cambia\./, `UPDATE processes SET ciclo = 'periodico' WHERE slug = 'memorando';`);
 });
 
 test("y un tipo periódico entra sin tocar el vínculo: la emisión única es lo propio de lo periódico", async () => {

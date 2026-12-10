@@ -505,7 +505,8 @@
         "linea_id": "<normalized>",
         "linea_nombre": "Proceso por defecto",
         "name": "Proceso por defecto · 1.0.0",
-        "period_types_count": 1,
+        "period_types_count": 0,
+        "process_ciclo": "permanente",
         "process_id": "<normalized>",
         "process_name": "Proceso por defecto",
         "process_slug": "default",
@@ -515,15 +516,7 @@
         "version": "1.0.0"
       },
       "dependencies": {
-        "period_types": [
-          {
-            "id": "<normalized>",
-            "is_active": 1,
-            "term_type_code": "PERM",
-            "term_type_id": "<normalized>",
-            "term_type_name": "Permanente"
-          }
-        ],
+        "period_types": [],
         "rules": [
           {
             "cargo_name": null,
@@ -1098,8 +1091,8 @@
           "task_item_count": 1,
           "term_id": "<normalized>",
           "term_name": "<normalized>",
-          "term_type_code": "PERM",
-          "term_type_name": "Permanente"
+          "term_type_code": null,
+          "term_type_name": null
         }
       ],
       "turnos_entrega_pendientes": [

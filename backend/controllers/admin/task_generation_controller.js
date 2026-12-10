@@ -25,12 +25,15 @@ export const generateTasksForTermController = async (req, res) => {
 export const launchProcessDefinitionController = async (req, res) => {
   try {
     const definitionId = Number(req.params.definitionId);
-    const termId = Number(req.body?.term_id ?? req.params.termId);
+    // Sin periodo es un lanzamiento de un proceso permanente (D-58); si el proceso es periódico, el
+    // servicio lo rechaza.
+    const crudo = req.body?.term_id ?? req.params.termId;
+    const termId = crudo === undefined || crudo === null || crudo === "" ? null : Number(crudo);
     if (!definitionId || Number.isNaN(definitionId)) {
       return res.status(400).json({ message: "definitionId inválido." });
     }
-    if (!termId || Number.isNaN(termId)) {
-      return res.status(400).json({ message: "Se requiere un periodo (term_id) válido." });
+    if (termId !== null && (!termId || Number.isNaN(termId))) {
+      return res.status(400).json({ message: "El periodo (term_id) no es válido." });
     }
     const relaunch = Boolean(req.body?.relaunch);
     const reason = req.body?.reason ? String(req.body.reason) : null;

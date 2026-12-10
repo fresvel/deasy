@@ -88,7 +88,7 @@ before(async () => {
   estado.plantillaId = Number(plantilla.id);
   estado.edicionId = Number(edicion.id);
 
-  // La tarea, en la configuración vigente del Proceso por defecto y en el periodo Permanente (D-52).
+  // La tarea, en la configuración vigente del Proceso por defecto y sin periodo (D-52, D-58).
   const [definicion] = await query(
     `SELECT pdv.id
        FROM ediciones_de_proceso pdv
@@ -107,17 +107,11 @@ before(async () => {
     [USUARIO, UNIT_ID]
   );
   assert.ok(puesto, "la fixture debe dar al usuario un puesto vigente en su unidad");
-  const [periodo] = await query(
-    `SELECT trm.id FROM terms trm
-       INNER JOIN term_types tt ON tt.id = trm.term_type_id
-      WHERE tt.code = 'PERM' ORDER BY trm.id LIMIT 1`
-  );
-  assert.ok(periodo, "la fixture debe traer el periodo Permanente");
   const [tarea] = await query(
     `INSERT INTO tasks (edicion_de_proceso_id, term_id, scope_unit_id, start_date)
      VALUES ($1, $2, $3, CURRENT_DATE)
      RETURNING id`,
-    [estado.definicionId, periodo.id, UNIT_ID]
+    [estado.definicionId, null, UNIT_ID]
   );
 
   // EL ENTREGABLE: sin vínculo, con la edición de la plantilla personal.
@@ -366,7 +360,7 @@ test("una plantilla institucional no se usa directamente: va por su vínculo", a
 
 test("una plantilla personal de OTRO proceso no sirve para esta tarea", async () => {
   const error = await errorDe(
-    `INSERT INTO processes (id, name, slug) VALUES (9451, 'Otro proceso', 'char-otro-proceso');
+    `INSERT INTO processes (id, name, slug, ciclo) VALUES (9451, 'Otro proceso', 'char-otro-proceso', 'periodico');
      INSERT INTO formatos (id, code, display_name, propiedad, owner_person_id, owner_process_id)
      VALUES (9452, 'char-personal-de-otro', 'De otro proceso', 'personal', ${USUARIO}, 9451);
      INSERT INTO ediciones_de_formato (id, formato_id, version, base_object_prefix, archivos)
@@ -378,7 +372,7 @@ test("una plantilla personal de OTRO proceso no sirve para esta tarea", async ()
 
 test("una plantilla personal en uso no cambia de proceso", async () => {
   const error = await errorDe(
-    `INSERT INTO processes (id, name, slug) VALUES (9451, 'Otro proceso', 'char-otro-proceso');
+    `INSERT INTO processes (id, name, slug, ciclo) VALUES (9451, 'Otro proceso', 'char-otro-proceso', 'periodico');
      UPDATE formatos SET owner_process_id = 9451 WHERE id = ${estado.plantillaId};`
   );
   assert.match(error.message, /ya se usó en 1 entregable\(s\)/);

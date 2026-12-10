@@ -292,7 +292,7 @@ cambia es **de qué tarea cuelga**:
 
 | Petición | De qué cuelga | Periodo y unidad |
 |---|---|---|
-| Sin `source_task_id` | De una tarea nueva del Proceso por defecto: el encargo libre | Periodo Permanente; la unidad que se pide, donde quien encarga ocupa un puesto |
+| Sin `source_task_id` | De una tarea nueva del Proceso por defecto: el encargo libre | Sin periodo (el proceso es permanente, D-58); la unidad que se pide, donde quien encarga ocupa un puesto |
 | Con `source_task_id` (y `source_task_item_id`) | De esa tarea, enlazado al entregable del que sale | Los de la tarea; quien encarga tiene que ocupar un puesto en su unidad |
 
 Todo lo demás es igual en los dos: el destinatario se comprueba, las fechas son las que trae la

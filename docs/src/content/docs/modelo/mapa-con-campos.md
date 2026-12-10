@@ -15,7 +15,7 @@ la siguiente regeneración.
 cambia aquí. **Los campos y las relaciones salen del esquema, sin elegir**: están todos.
 :::
 
-**43 tablas · 395 columnas · 110 claves ajenas · 10 diagramas.**
+**43 tablas · 396 columnas · 110 claves ajenas · 10 diagramas.**
 
 ## Cómo leerla
 
@@ -264,7 +264,7 @@ erDiagram
 
 ## Lo que se declara (1 de 2)
 
-**6 tablas** · 51 columnas · 16 claves ajenas propias. Apunta a `actos`, `cargos`, `persons`, `unit_types`, `units`, que salen como caja vacía.
+**6 tablas** · 52 columnas · 16 claves ajenas propias. Apunta a `actos`, `cargos`, `persons`, `unit_types`, `units`, que salen como caja vacía.
 
 ```mermaid
 erDiagram
@@ -273,6 +273,7 @@ erDiagram
     int id PK
     varchar name
     varchar slug UK
+    text ciclo
     timestamp created_at
   }
   ediciones_de_proceso {
@@ -486,7 +487,7 @@ erDiagram
   ediciones_de_proceso ||--o{ tasks : "edicion_de_proceso_id"
   process_runs |o--o{ tasks : "process_run_id"
   units ||--o{ tasks : "scope_unit_id"
-  terms ||--o{ tasks : "term_id"
+  terms |o--o{ tasks : "term_id"
   term_types ||--o{ terms : "term_type_id"
 ```
 

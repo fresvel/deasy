@@ -446,11 +446,13 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
     };
   });
 
-  // En el modelo nuevo "poder lanzar" = la configuracion corre en al menos un tipo de periodo.
-  // Las fechas de vencimiento viven en la tarea y en los entregables, no en un periodo propio.
+  // "Poder lanzar" = la configuracion corre en al menos un tipo de periodo o, si el proceso es
+  // permanente, se lanza sin periodo (D-58). Las fechas de vencimiento viven en la tarea y en los
+  // entregables, no en un periodo propio.
   // Y que la persona ocupe un puesto: lanzar reparte por regla, y hasta F36.P4.T3 a quien no tiene
   // cargo lo paraba el «sin puestos, no hay panel» de arriba. Se conserva aqui, donde se decide.
-  const canLaunch = periodTypes.length > 0 && positions.length > 0;
+  const esPermanente = definition.process_ciclo === "permanente";
+  const canLaunch = (esPermanente || periodTypes.length > 0) && positions.length > 0;
 
   return {
     definition: {

@@ -178,8 +178,15 @@ base y en pantalla:
 
 Las cuatro combinaciones valen en un proceso periódico. En uno **permanente** sólo las dos de emisión
 múltiple: la base rechaza un vínculo de emisión única en un proceso permanente
-(`trg_emision_unica_solo_periodico`) y dar Permanente a un proceso que tiene alguno
-(`trg_permanente_o_periodico`), con `restrict_violation` y su frase (F36.P1.T1). Es regla de
+(`trg_emision_unica_solo_periodico`) y declarar permanente un proceso que tiene alguno
+(`trg_ciclo_del_proceso`), con `restrict_violation` y su frase (F36.P1.T1).
+
+**Permanente o periódico lo declara el proceso** (`processes.ciclo`, D-58, frente 39), sin valor
+por defecto y fijo desde su primer lanzamiento. Lo permanente **no tiene periodo**: ni tipo de
+periodo en sus versiones (`trg_periodos_solo_periodico`) ni `term_id` en sus tareas y corridas
+(`trg_*_periodo_segun_ciclo`); se lanza sin periodo y sus tareas empiezan el día del lanzamiento.
+No existe el tipo `PERM` ni el periodo «Permanente». Una lectura que una `tasks` con `terms` va con
+`LEFT JOIN`, o pierde las tareas permanentes sin error. Es regla de
 `emision`; no mira `recorrido`. En el harness, el campo de pruebas de la emisión única es el proceso
 periódico de pruebas (`FIXTURE.periodicProcessId`), no el «Proceso por defecto».
 

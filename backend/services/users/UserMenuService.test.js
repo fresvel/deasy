@@ -25,7 +25,8 @@ const makePool = ({ org = [{ id: 1 }], positions = [], orgTree = [], rules = [],
     if (sql.includes("AS entregas")) return [emisionesMultiples];
     if (sql.includes("AS source_task_id")) return [emisiones];
     // Las tareas que el panel deja ver, la misma consulta que usa el panel.
-    if (sql.includes("INNER JOIN terms trm")) return [tareasVisibles];
+    // LEFT desde D-58: una tarea de un proceso permanente no tiene periodo.
+    if (sql.includes("LEFT JOIN terms trm ON trm.id = t.term_id") && sql.includes("tt.code AS term_type_code")) return [tareasVisibles];
     if (sql.includes("relation_unit_types WHERE code = 'org'")) return [org];
     if (sql.includes("operational.source_unit_type_id")) return [operational];
     if (sql.includes("FROM position_assignments pa")) return [positions];

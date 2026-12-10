@@ -1,7 +1,6 @@
 import { processDefinitionAdminService } from "@/modules/admin/services/ProcessDefinitionAdminService";
-import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import { emisionInicial, esProcesoPermanente } from "@/modules/admin/services/ejesDelVinculo";
-import { motivoDeRechazo, naturalezaDe } from "@/modules/admin/composables/processes/naturalezaDelProceso.js";
+import { motivoDeRechazo } from "@/modules/admin/composables/processes/naturalezaDelProceso.js";
 
 export function useProcessDefinitionManager({
   props,
@@ -184,25 +183,14 @@ export function useProcessDefinitionManager({
   // El proceso siempre corre en un tipo de periodo; ya no hay "modo de disparo" que limpiar.
   const handleDefinitionTriggerModeChange = () => {};
 
-  // LOS CÓDIGOS DE LOS TIPOS DE PERIODO, para la exclusividad de D-47: las filas de la versión traen
-  // sólo `term_type_id`. Se leen una vez.
-  let codigosDeTipo = null;
-  const codigoDeTipo = async (id) => {
-    if (!codigosDeTipo) {
-      const { data } = await adminSqlService.list("term_types", { limit: 100 });
-      const filas = Array.isArray(data) ? data : data?.rows || data?.data || [];
-      codigosDeTipo = new Map(filas.map((f) => [String(f.id), String(f.code || "")]));
-    }
-    return codigosDeTipo.get(String(id)) || "";
-  };
-  const naturalezaDeLaVersion = async () =>
-    naturalezaDe(await Promise.all((definitionTriggersRows.value || [])
-      .filter((r) => String(r.id) !== String(definitionTriggersEditId.value || ""))
-      .map((r) => codigoDeTipo(r.term_type_id))));
+  // ¿EL PROCESO DE ESTA VERSIÓN ES PERMANENTE? (D-58). Lo dice el servidor con lo que el proceso
+  // declara; a un permanente no se le ofrece ningún tipo de periodo.
+  const permanenteDeLaVersion = () =>
+    processDefinitionAdminService.procesoEsPermanente(definitionTriggersContext.value?.id);
 
   const openDefinitionTriggerFkSearch = () => {
     openFkSearch({ name: "term_type_id" }, async (row) => {
-      const motivo = motivoDeRechazo(await naturalezaDeLaVersion(), row?.code);
+      const motivo = motivoDeRechazo(await permanenteDeLaVersion());
       if (motivo) {
         definitionTriggersError.value = motivo;
         return;
@@ -223,9 +211,9 @@ export function useProcessDefinitionManager({
   // headless y el mismo formateador de etiqueta que el modal.
   const definitionTriggerSuggestProvider = async (searchText) => {
     const { rows } = await resolveFkSuggestions("term_type_id", { q: searchText });
-    // Sólo los compatibles con lo que la versión ya tiene (D-47).
-    const naturaleza = await naturalezaDeLaVersion();
-    return (rows || []).filter((row) => !motivoDeRechazo(naturaleza, row?.code)).map((row) => ({
+    // Ninguno si el proceso es permanente (D-58).
+    if (motivoDeRechazo(await permanenteDeLaVersion())) return [];
+    return (rows || []).map((row) => ({
       id: row?.id ?? "",
       label: formatFkOptionLabel("term_types", row),
       row

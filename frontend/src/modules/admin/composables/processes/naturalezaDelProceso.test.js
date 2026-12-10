@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { motivoDeRechazo, naturalezaDe } from './naturalezaDelProceso.js';
+import { motivoDeRechazo } from './naturalezaDelProceso.js';
 
-describe('permanente o periódico (D-47)', () => {
-  it('la naturaleza sale de los tipos que ya tiene', () => {
-    expect(naturalezaDe([])).toBe(null);
-    expect(naturalezaDe(['PERM'])).toBe('permanente');
-    expect(naturalezaDe(['SEM', 'TRI'])).toBe('periodico');
+describe('un tipo de periodo sólo cabe en lo periódico (D-58)', () => {
+  it('a un proceso periódico le cabe cualquier tipo', () => {
+    expect(motivoDeRechazo(false)).toBe('');
   });
-  it('sólo admite los del mismo lado', () => {
-    expect(motivoDeRechazo(null, 'PERM')).toBe('');
-    expect(motivoDeRechazo('periodico', 'SEM')).toBe('');
-    expect(motivoDeRechazo('periodico', 'PERM')).toMatch(/periódico/);
-    expect(motivoDeRechazo('permanente', 'CUS')).toMatch(/permanente/);
+  it('a uno permanente, ninguno, con la frase de la base', () => {
+    expect(motivoDeRechazo(true)).toBe('El proceso es permanente: no corre por periodos y no admite un tipo de periodo.');
   });
 });

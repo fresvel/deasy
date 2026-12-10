@@ -159,6 +159,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `id` | int | sí | — | — |
 | `name` | varchar(180) | sí | — | — |
 | `slug` | varchar(180) | sí | — | — |
+| `ciclo` | text | sí | — | `periodico` · `permanente` |
 | `created_at` | timestamp | sí | — | — |
 
 ### `lineas`
@@ -305,7 +306,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `id` | int | sí | — | — |
 | `edicion_de_proceso_id` | int | sí | `ediciones_de_proceso.id` · impide borrar | — |
 | `process_run_id` | int | no | `process_runs.id` · impide borrar | — |
-| `term_id` | int | sí | `terms.id` · impide borrar | — |
+| `term_id` | int | no | `terms.id` · impide borrar | — |
 | `scope_unit_id` | int | sí | `units.id` · impide borrar | — |
 | `normalized_scope_unit_id` | int | no | — | — |
 | `description` | text | no | — | — |
@@ -516,4 +517,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 311 columnas · 81 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 312 columnas · 81 referencias.** Leídas del catálogo de PostgreSQL.

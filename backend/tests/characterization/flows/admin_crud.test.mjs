@@ -805,7 +805,7 @@ test("cadena de configuración -> grafts de process_definition_* sobre un borrad
 
   const proceso = await post("/admin/sql/processes", {
     token,
-    body: { name: "Proceso cadena caracterización", slug: "proceso-cadena-caract", is_active: 1 },
+    body: { name: "Proceso cadena caracterización", slug: "proceso-cadena-caract", ciclo: "periodico" },
   });
   const procesoId = proceso.body?.id;
   assert.ok(procesoId, "processes create debe devolver id");
@@ -981,7 +981,7 @@ test("POST/PATCH /admin/sql/processes -> crear con padre, reasignar y rechazar c
 
   const hijo = await post("/admin/sql/processes/with-parent", {
     token,
-    body: { name: "Proceso hijo caracterización", parent_id: FIXTURE.processId },
+    body: { name: "Proceso hijo caracterización", parent_id: FIXTURE.processId, ciclo: "periodico" },
   });
   matchSnapshot(SUITE, "process_with_parent_create", {
     status: hijo.status,
@@ -993,7 +993,7 @@ test("POST/PATCH /admin/sql/processes -> crear con padre, reasignar y rechazar c
   // El slug se deriva del nombre, así que repetir el nombre choca con la unicidad.
   const duplicado = await post("/admin/sql/processes/with-parent", {
     token,
-    body: { name: "Proceso hijo caracterización", parent_id: FIXTURE.processId },
+    body: { name: "Proceso hijo caracterización", parent_id: FIXTURE.processId, ciclo: "periodico" },
   });
   matchSnapshot(SUITE, "process_with_parent_slug_duplicado", {
     status: duplicado.status,
@@ -1002,7 +1002,7 @@ test("POST/PATCH /admin/sql/processes -> crear con padre, reasignar y rechazar c
 
   const nieto = await post("/admin/sql/processes/with-parent", {
     token,
-    body: { name: "Proceso nieto caracterización", parent_id: hijoId },
+    body: { name: "Proceso nieto caracterización", parent_id: hijoId, ciclo: "periodico" },
   });
   const nietoId = nieto.body?.id;
   assert.ok(nietoId, "el nieto debe crearse");
@@ -1146,7 +1146,7 @@ test("POST /admin/sql/vinculos de otro proceso -> lo rechaza el disparador", asy
 
   const proceso = await post("/admin/sql/processes", {
     token,
-    body: { name: "Proceso ajeno caracterización pertenencia", slug: "proceso-ajeno-pertenencia", is_active: 1 },
+    body: { name: "Proceso ajeno caracterización pertenencia", slug: "proceso-ajeno-pertenencia", ciclo: "periodico" },
   });
   const procesoId = proceso.body?.id;
   assert.ok(procesoId, `el proceso ajeno debe crearse: ${JSON.stringify(proceso.body)}`);
@@ -1248,7 +1248,7 @@ test("PUT /admin/sql/processes -> graft: renombrar refresca los nombres de confi
   const token = await tokenFor("admin");
   const created = await post("/admin/sql/processes", {
     token,
-    body: { name: "Proceso caracterización", slug: "proceso-caracterizacion", is_active: 1 },
+    body: { name: "Proceso caracterización", slug: "proceso-caracterizacion", ciclo: "periodico" },
   });
   const id = created.body?.id;
   assert.ok(id, "processes create debe devolver id");

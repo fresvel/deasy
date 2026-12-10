@@ -1170,25 +1170,40 @@ test("las plantillas personales se leen por su dueño con indice", () => {
   assert.match(SCHEMA, /CREATE INDEX IF NOT EXISTS idx_formatos_owner_process ON formatos \(owner_process_id\)/);
 });
 
-// F36.P3.T2 (D-52): el encargo libre pertenece al periodo Permanente y no nace de una corrida, así
-// que varios comparten configuración, periodo y unidad. La unicidad es sólo de lo lanzado.
+// F36.P3.T2 (D-52, D-58): el encargo libre no nace de una corrida, así que varios comparten
+// configuración y unidad. La unicidad es sólo de lo lanzado, y vale también sin periodo (un permanente
+// lanzado): por eso `NULLS NOT DISTINCT`.
 test("la tarea es única por configuración, periodo y unidad sólo entre las lanzadas", () => {
   assert.match(
     SCHEMA,
-    /CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_definition_term_scope ON tasks \(edicion_de_proceso_id, term_id, normalized_scope_unit_id\) WHERE process_run_id IS NOT NULL;/
+    /CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_definition_term_scope ON tasks \(edicion_de_proceso_id, term_id, normalized_scope_unit_id\) NULLS NOT DISTINCT WHERE process_run_id IS NOT NULL;/
   );
 });
 
-// F25.P10.T5 (D-47): permanente o periódico, nunca las dos, y una sola función que lo pregunta.
-test("un proceso es permanente o periódico: la función y el disparador existen", () => {
+// D-58 (frente 39): el ciclo lo declara el proceso, sin valor por defecto, y una sola función lo pregunta.
+test("un proceso declara su ciclo y proceso_es_permanente lo lee", () => {
+  assert.match(SCHEMA, /ciclo TEXT NOT NULL CHECK \(ciclo IN \('periodico', 'permanente'\)\),/);
   assert.match(SCHEMA, /CREATE OR REPLACE FUNCTION public\.proceso_es_permanente\(proceso INT\) RETURNS BOOLEAN/);
-  assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_permanente_o_periodico\s+BEFORE INSERT OR UPDATE OF term_type_id, edicion_de_proceso_id ON periodos_de_edicion/);
-  assert.match(SCHEMA, /no admite un tipo de periodo periódico[\s\S]{0,80}restrict_violation/);
+  assert.match(SCHEMA, /SELECT COALESCE\(\(SELECT p\.ciclo = 'permanente' FROM processes p WHERE p\.id = proceso\), FALSE\);/);
+  assert.doesNotMatch(SCHEMA, /'PERM'/, "el tipo de periodo sentinela ya no existe");
+  assert.doesNotMatch(SCHEMA, /CREATE OR REPLACE TRIGGER trg_permanente_o_periodico\b/);
 });
 
-// F36.P1.T1 (D-52, D-54): la emisión única no cabe en un proceso permanente. Dos mitades de la misma
-// regla, una por cada lado desde el que se puede llegar a la combinación; las dos sobre el eje
-// `emision` y ninguna mira `recorrido`. Lo que hacen contra una base lo fija
+test("un tipo de periodo sólo cabe en un proceso periódico", () => {
+  assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_periodos_solo_periodico\s+BEFORE INSERT OR UPDATE OF term_type_id, edicion_de_proceso_id ON periodos_de_edicion/);
+  assert.match(SCHEMA, /no corre por periodos y no admite un tipo de periodo\.'\s+USING ERRCODE = 'restrict_violation'/);
+});
+
+test("la tarea y la corrida tienen periodo si y sólo si el proceso es periódico", () => {
+  assert.match(SCHEMA, /term_id INT NULL,\n  -- La unidad de la tarea\./);
+  for (const tabla of ["tasks", "process_runs"]) {
+    assert.match(SCHEMA, new RegExp(`CREATE OR REPLACE TRIGGER trg_${tabla}_periodo_segun_ciclo\\s+BEFORE INSERT OR UPDATE OF term_id, edicion_de_proceso_id ON ${tabla}`));
+  }
+});
+
+// F36.P1.T1 (D-52, D-54) y F39.P1.T2: la emisión única no cabe en un proceso permanente. Dos mitades
+// de la misma regla, una por cada lado desde el que se puede llegar a la combinación; las dos sobre el
+// eje `emision` y ninguna mira `recorrido`. Lo que hacen contra una base lo fija
 // `tests/characterization/flows/…_emision_unica_solo_periodico.test.mjs`.
 const cuerpoDe = (funcion) => {
   const desde = SCHEMA.indexOf(`CREATE OR REPLACE FUNCTION public.${funcion}()`);
@@ -1196,13 +1211,12 @@ const cuerpoDe = (funcion) => {
   return SCHEMA.slice(desde, SCHEMA.indexOf("$$ LANGUAGE plpgsql;", desde));
 };
 
-test("emisión única sólo en lo periódico: dar Permanente a un proceso que tiene alguna se rechaza", () => {
-  const cuerpo = cuerpoDe("trg_permanente_o_periodico_fn");
-  assert.match(cuerpo, /IF nuevo_es_perm AND EXISTS \([\s\S]*?JOIN vinculos v ON v\.edicion_de_proceso_id = pdv\.id[\s\S]*?WHERE lin\.process_id = proceso AND v\.emision = 'unica'/);
+test("el ciclo no cambia una vez lanzado, y no pasa a permanente con lo que sólo cabe en lo periódico", () => {
+  assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_ciclo_del_proceso\s+BEFORE UPDATE OF ciclo ON processes/);
+  const cuerpo = cuerpoDe("trg_ciclo_del_proceso_fn");
+  assert.match(cuerpo, /El proceso ya se lanzó: su ciclo no cambia\./);
+  assert.match(cuerpo, /JOIN vinculos v ON v\.edicion_de_proceso_id = pdv\.id[\s\S]*?WHERE lin\.process_id = NEW\.id AND v\.emision = 'unica'/);
   assert.match(cuerpo, /El proceso tiene entregables de emisión única: [^']*emisión múltiple\.'\s+USING ERRCODE = 'restrict_violation'/);
-  // Va ANTES de la exclusividad: a un proceso periódico con entregables de emisión única se le
-  // dice primero lo que no tiene arreglo quitando tipos de periodo.
-  assert.ok(cuerpo.indexOf("entregables de emisión única") < cuerpo.indexOf("IF choca > 0"));
   assert.doesNotMatch(cuerpo, /v\.recorrido/);
 });
 
@@ -1219,7 +1233,7 @@ test("emisión única sólo en lo periódico: el vínculo no entra en un proceso
 });
 
 test("las frases de la regla nombran los ejes de D-54, no los tres modos retirados", () => {
-  for (const funcion of ["trg_permanente_o_periodico_fn", "trg_emision_unica_solo_periodico_fn"]) {
+  for (const funcion of ["trg_ciclo_del_proceso_fn", "trg_emision_unica_solo_periodico_fn"]) {
     assert.doesNotMatch(cuerpoDe(funcion), /single|replicated|routed|item_mode/);
   }
 });

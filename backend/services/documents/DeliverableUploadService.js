@@ -101,7 +101,7 @@ export const subirArchivoDelEntregable = async (pool, {
     throw error;
   }
   // usage_role deprecado: todo entregable de proceso (siempre 'primary') admite carga manual.
-  if (!target.scope_unit_id || !target.process_id || !target.term_id || !target.term_type_id || !target.task_id || !target.document_id) {
+  if (!target.scope_unit_id || !target.process_id || (target.term_id && !target.term_type_id) || !target.task_id || !target.document_id) {
     throw conCodigo(new Error("No se pudo determinar la ruta documental canónica para este entregable."), 400);
   }
 

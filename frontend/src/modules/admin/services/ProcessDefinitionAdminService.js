@@ -157,13 +157,15 @@ export class ProcessDefinitionAdminService {
     // DOS COMPROBACIONES, Y ERAN TRES (frente 25, P26): la de las reglas contaba filas de una tabla
     // retirada, y lo que contaba no era si alguien recibia el trabajo sino si alguien habia pulsado
     // «Agregar regla».
-    const [triggersResponse, artifactsResponse] = await Promise.all([
+    const [triggersResponse, artifactsResponse, permanente] = await Promise.all([
       this.hasActiveTriggers(edicionDeProcesoId),
-      this.hasArtifacts(edicionDeProcesoId)
+      this.hasArtifacts(edicionDeProcesoId),
+      this.procesoEsPermanente(edicionDeProcesoId)
     ]);
 
     return {
-      triggers: Array.isArray(triggersResponse.data) && triggersResponse.data.length > 0,
+      // Un proceso permanente no corre por periodos (D-58): no le falta ningún tipo.
+      triggers: permanente || (Array.isArray(triggersResponse.data) && triggersResponse.data.length > 0),
       artifacts: Array.isArray(artifactsResponse.data) && artifactsResponse.data.length > 0
     };
   }

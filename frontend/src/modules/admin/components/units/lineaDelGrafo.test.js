@@ -137,6 +137,9 @@ describe("preparar y activar la versión siguiente", () => {
   it("un tipo de periodo apagado no cuenta", () => {
     expect(sePuedeActivar({ vinculos: [{ id: 1 }], tipos_de_periodo: [{ is_active: 0 }] })).toBe(false);
     expect(sePuedeActivar({ vinculos: [{ id: 1 }], tipos_de_periodo: [{ is_active: 1 }] })).toBe(true);
+    // Un proceso permanente no corre por periodos (D-58): no le falta ningún tipo.
+    expect(sePuedeActivar({ vinculos: [{ id: 1 }], tipos_de_periodo: [] }, { permanente: true })).toBe(true);
+    expect(sePuedeActivar({ vinculos: [], tipos_de_periodo: [] }, { permanente: true })).toBe(false);
   });
 
   it("reparte las versiones en vigente, borrador y retiradas", () => {

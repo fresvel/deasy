@@ -44,8 +44,8 @@
 //
 // La ventana es `user_workspace` < **ESTE** < `zz_task_generation` < `zz_template_lifecycle`
 // ('d' < 'ta' < 'te'), y sirve porque los dos `zz_*` siguientes no leen nada de lo que esta prueba
-// escribe: lanzan la definición en el término sentinela, y un lanzamiento sólo mira las tareas que
-// tienen corrida — el encargo libre pertenece al mismo periodo Permanente, sin corrida (D-52).
+// escribe: lanzan la definición sin periodo, y un lanzamiento sólo mira las tareas que tienen
+// corrida — el encargo libre tampoco tiene periodo, pero no tiene corrida (D-52, D-58).
 //
 // Es autolimpiante: `cleanupGeneralTaskGraphByItemTitlePrefix` borra el grafo completo en el
 // `after`, y también en el `before` por si una corrida anterior murió a medias. Por eso los flows
@@ -405,24 +405,16 @@ test("free · POST /users/:id/general-tasks crea la tarea ad-hoc con su flujo de
   assert.ok(estado.freeTaskId && estado.freeItemId, "deben devolverse los ids de la tarea y del entregable");
   matchSnapshot(SUITE, "free_respuesta", snapshotShape(res, MASK_OPTS));
 
-  // D-52 (F36.P3.T2): el encargo libre pertenece al periodo Permanente y no crea ninguno.
+  // D-52 (F36.P3.T2) y D-58: el encargo libre no tiene periodo —el Proceso por defecto es
+  // permanente— y no crea ninguno.
   const [tarea] = await query(
-    `SELECT tt.code, t.process_run_id, t.start_date, t.end_date
-       FROM tasks t
-       INNER JOIN terms trm ON trm.id = t.term_id
-       INNER JOIN term_types tt ON tt.id = trm.term_type_id
-      WHERE t.id = $1`,
+    `SELECT t.term_id, t.process_run_id, t.start_date, t.end_date FROM tasks t WHERE t.id = $1`,
     [estado.freeTaskId],
   );
-  assert.equal(tarea.code, "PERM", "la tarea del encargo cuelga del periodo Permanente");
+  assert.equal(tarea.term_id, null, "la tarea del encargo no tiene periodo");
   assert.equal(tarea.process_run_id, null, "y no nace de ninguna corrida");
   assert.ok(tarea.start_date, "con su propia fecha de inicio");
   assert.equal(tarea.end_date, null, "y, sin vencimiento pedido, sin fecha de fin (F36.P3.T9)");
-  const [permanentes] = await query(
-    `SELECT COUNT(*)::int AS n FROM terms trm
-       INNER JOIN term_types tt ON tt.id = trm.term_type_id WHERE tt.code = 'PERM'`,
-  );
-  assert.equal(permanentes.n, 1, "ningún encargo crea un periodo: sigue habiendo un solo Permanente");
 });
 
 // ─── El camino LEGACY, cerrado el 2026-08-23 ───────────────────────────────────────────────

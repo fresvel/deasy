@@ -25,8 +25,8 @@ Con los datos de ejemplo se siembran además **cuatro procesos, uno por caso**, 
 |---|---|---|---|---|---|
 | «Requerimiento docente» | periódico (Semestre) | una por carrera, para su coordinación: «Coordinación de Tecnologías de la Información» y «Coordinación de Sistemas de Información» | emisión `multiple` y recorrido `fijo`, plantilla «Requerimiento docente» | entrega la coordinación de la carrera; revisa la dirección de la unidad de arriba (la jefatura un nivel arriba, por la relación orgánica); firman las dos, coordinación y dirección | no en la siembra; sí en la actividad de ejemplo, en el semestre de ejemplo |
 | «Informe de gestión docente» | periódico (Semestre) | una por carrera, para sus docentes: «Docentes de Tecnologías de la Información» y «Docentes de Sistemas de Información» | emisión `unica` y recorrido `fijo`, plantilla «Informe de gestión docente» | entrega el docente; revisa la coordinación de su carrera; firman los dos, docente y coordinación | no en la siembra; sí en la actividad de ejemplo, en el semestre de ejemplo |
-| «Memorando» | permanente | una, para cualquier cargo en todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Memorando» | lo traza quien envía, cada vez | sí, en Permanente |
-| «Oficio» | permanente | una, para cualquier cargo en todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Oficio» | lo traza quien envía, cada vez | sí, en Permanente |
+| «Memorando» | permanente | una, para cualquier cargo en todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Memorando» | lo traza quien envía, cada vez | sí, sin periodo |
+| «Oficio» | permanente | una, para cualquier cargo en todas las unidades | emisión `multiple` y recorrido `libre`, plantilla «Oficio» | lo traza quien envía, cada vez | sí, sin periodo |
 
 El «Requerimiento docente» es el ejemplo de la emisión múltiple de recorrido fijo: la obligación
 llega a la coordinación de la carrera, que envía un requerimiento por cada docente que quiere
@@ -132,10 +132,11 @@ semestre ya cerrado.
 5. **Vincula la configuración con esa edición** (`vinculos`) con emisión
    `multiple` y recorrido **`libre`**: quien lo use define sobre la marcha quién entrega y quién firma. Por eso este paso
    **no siembra ningún flujo**.
-6. **Crea el periodo «Permanente»** (`terms`, del tipo `PERM`), lo declara como tipo de periodo de la
-   configuración (`periodos_de_edicion`) y añade una regla de reparto
-   con la política `all_matches` de su línea —que nace sin acotar, `all_units`—, para que el proceso
-   pueda dispararse en cualquier momento y para cualquiera.
+6. **No crea ningún periodo.** El proceso nace con `ciclo = 'permanente'` (D-58), así que su
+   configuración no lleva tipo de periodo y sus tareas no tienen periodo; el reparto es la política
+   `all_matches` de su línea —que nace sin acotar, `all_units`—, para que el proceso pueda dispararse
+   en cualquier momento y para cualquiera. Hasta el frente 39 este paso creaba el periodo
+   «Permanente» (tipo `PERM`) y se lo daba como tipo de periodo.
 
 Si esos seis pasos te resultan claros, el resto de estas páginas es el detalle de cada uno.
 
