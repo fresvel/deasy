@@ -35,7 +35,18 @@
         "status": "active"
       },
       "period_types": [],
-      "runs": [],
+      "runs": [
+        {
+          "created_at": "<normalized>",
+          "id": "<normalized>",
+          "reason": null,
+          "run_mode": "manual",
+          "source_run_id": "<normalized>",
+          "status": "active",
+          "term_id": "<normalized>",
+          "term_name": "<normalized>"
+        }
+      ],
       "terms": []
     }
   },
@@ -53,8 +64,8 @@
       "process_run_id": "<normalized>",
       "relaunched": false,
       "status": "ok",
-      "task_items_created": 40,
-      "tasks_created": 12,
+      "task_items_created": 39,
+      "tasks_created": 11,
       "term_id": "<normalized>"
     }
   },

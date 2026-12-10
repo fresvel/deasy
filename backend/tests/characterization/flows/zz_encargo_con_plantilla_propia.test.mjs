@@ -58,7 +58,6 @@ const archivo = (filename = `${NOMBRE}.pdf`, contentType = "application/pdf") =>
 // Un encargo con archivo viaja en multipart, donde todo campo es texto: el flujo va serializado.
 const encargoConArchivo = (extra = {}) => ({
   title: TITULO,
-  unit_id: UNIT_ID,
   recipient_person_id: GESTOR,
   flow: JSON.stringify(FLUJO),
   plantilla_file: archivo(),
@@ -349,31 +348,40 @@ test("subir un archivo Y elegir una propia a la vez se rechaza: son dos caminos"
 // F36.P4.T1 (D-50): el papel se elige igual cuelgue de donde cuelgue el encargo, así que una
 // plantilla propia ya no es «sólo del encargo libre». Lo que sigue en pie es que es de su dueño y
 // de UN proceso (D-40): colgado de una tarea de otro proceso, la de éste no vale.
-test("colgado de una tarea de otro proceso, la plantilla propia de éste no vale", async () => {
-  const [ajena] = await query(
-    `SELECT t.id
-       FROM tasks t
-       INNER JOIN ediciones_de_proceso pdv ON pdv.id = t.edicion_de_proceso_id
-       INNER JOIN lineas lin ON lin.id = pdv.linea_id
-       INNER JOIN processes p ON p.id = lin.process_id
-      WHERE p.slug <> 'default' AND t.scope_unit_id = $1
-      ORDER BY t.id ASC LIMIT 1`,
-    [UNIT_ID],
+// D-59 (F40.P6.T3): el encargo cuelga de un entregable, en su tarea. Para el caso hace falta uno del
+// usuario en OTRO proceso: se crea en el periódico de pruebas y se retira al acabar.
+test("colgado de un entregable de otro proceso, la plantilla propia de éste no vale", async () => {
+  const [tarea] = await query(
+    `INSERT INTO tasks (edicion_de_proceso_id, term_id, scope_unit_id, description, start_date, status)
+     VALUES ($1, $2, $3, 'zz otra tarea (plantilla propia)', DATE '2026-01-01', 'pendiente')
+     RETURNING id`,
+    [FIXTURE.periodicDefinitionId, FIXTURE.semesterTermId, UNIT_ID],
   );
-  assert.ok(ajena, "el fixture no tiene una tarea de otro proceso en la unidad del usuario");
-  const token = await tokenFor("usuario");
-  const res = await post(`/users/${USUARIO}/general-tasks`, {
-    token,
-    body: {
-      title: `${TITULO} (otra tarea)`,
-      source_task_id: Number(ajena.id),
-      plantilla_edicion_id: estado.edicionId,
-      recipient_person_id: GESTOR,
-      flow: FLUJO,
-    },
-  });
-  assert.equal(res.status, 400);
-  assert.equal(res.body?.message, "La plantilla elegida no es tuya, está retirada o no pertenece a este proceso.");
+  const [padre] = await query(
+    `INSERT INTO task_items (task_id, origen, title, instructions, responsible_position_id, start_date)
+     VALUES ($1, 'persona', 'zz entregable de otro proceso', 'Del usuario.', $2, DATE '2026-01-01')
+     RETURNING id`,
+    [tarea.id, FIXTURE.unitPositionId],
+  );
+  try {
+    const token = await tokenFor("usuario");
+    const res = await post(`/users/${USUARIO}/general-tasks`, {
+      token,
+      body: {
+        title: `${TITULO} (otra tarea)`,
+        source_task_item_id: Number(padre.id),
+        plantilla_edicion_id: estado.edicionId,
+        recipient_person_id: GESTOR,
+        flow: FLUJO,
+      },
+    });
+    assert.equal(res.status, 400, JSON.stringify(res.body));
+    assert.equal(res.body?.message, "La plantilla elegida no es tuya, está retirada o no pertenece a este proceso.");
+  } finally {
+    await query(`DELETE FROM task_item_tenures WHERE task_item_id = $1`, [padre.id]);
+    await query(`DELETE FROM task_items WHERE id = $1`, [padre.id]);
+    await query(`DELETE FROM tasks WHERE id = $1`, [tarea.id]);
+  }
 });
 
 test("una plantilla propia y la de un vínculo del proceso, a la vez, se rechazan", async () => {
@@ -396,13 +404,13 @@ test("una plantilla propia y la de un vínculo del proceso, a la vez, se rechaza
 test("si el encargo falla después de subir el archivo, no queda ni plantilla ni objeto", async () => {
   const antes = await objetosDe(USUARIO);
   const token = await tokenFor("usuario");
-  // Sin unidad no hay puesto desde el que encargar: el rechazo llega con el archivo ya subido.
+  // Un puesto de origen que no es suyo: el rechazo llega con el archivo ya subido.
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
-    form: encargoConArchivo({ title: `${TITULO} (sin unidad)`, unit_id: undefined }),
+    form: encargoConArchivo({ title: `${TITULO} (puesto ajeno)`, origen_position_id: "999999" }),
   });
   assert.equal(res.status, 400);
-  assert.match(res.body?.message ?? "", /No tienes una posición vigente en la unidad indicada/);
+  assert.match(res.body?.message ?? "", /no es uno de tus puestos vigentes/);
 
   assert.equal((await plantillasDe(USUARIO)).length, 1, "la transacción deshizo el catálogo y la edición");
   assert.deepEqual(await objetosDe(USUARIO), antes, "lo subido al almacén se retiró");

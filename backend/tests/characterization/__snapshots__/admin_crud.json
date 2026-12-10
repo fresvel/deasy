@@ -469,7 +469,7 @@
   "list_task_item_tenures": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 2,
     "itemKeys": [
       "created_at",
       "ended_at",
@@ -486,7 +486,7 @@
   "list_task_items": {
     "status": 200,
     "isArray": true,
-    "count": 1,
+    "count": 2,
     "itemKeys": [
       "assigned_person_id",
       "created_at",

@@ -91,6 +91,9 @@ export const FIXTURE = {
   unitPositionCargoCode: process.env.FIXTURE_UNIT_POSITION_CARGO ?? "DOCENTE",
   processId: Number(process.env.FIXTURE_PROCESS_ID ?? 1),
   definitionId: Number(process.env.FIXTURE_DEFINITION_ID ?? 1),
+  // El encargo de la fixture (`setup/seed_execution.mjs`). Es el 2 desde D-59 (2026-12-10): al
+  // encargar sin entregable de origen se crea antes la PUERTA del puesto del usuario, que es el 1.
+  taskItemId: Number(process.env.FIXTURE_TASK_ITEM_ID ?? 2),
   // EL PROCESO PERIÓDICO DE PRUEBAS (F36.P1.T1), que siembra `setup/proceso_periodico.mjs`. El
   // «Proceso por defecto» de arriba es PERMANENTE y no admite vínculos de emisión única: una prueba
   // que necesite uno —una plantilla nueva con su recorrido, una línea armada por SQL con su tarea—

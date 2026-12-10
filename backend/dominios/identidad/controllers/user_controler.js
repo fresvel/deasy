@@ -1423,10 +1423,14 @@ export const createGeneralTask = async (req, res) => {
   if (!input.title) {
     return res.status(400).json({ message: "Debes indicar un título para la tarea." });
   }
-  // De qué cuelga lo dice `source_task_id` (D-50, F36.P4.T1): con él, de esa tarea; sin él, de una
-  // tarea nueva del Proceso por defecto. Un id que no es un número no es ninguna de las dos cosas.
+  // De qué cuelga lo dicen `source_task_item_id` y `vinculo_id` (D-59): de ese entregable, de la
+  // puerta del puesto de origen, o —con vínculo— de la tarea de su proceso. Un id que no es un número
+  // no es nada de eso.
   if (Number.isNaN(input.sourceTaskId) || Number.isNaN(input.sourceTaskItemId)) {
     return res.status(400).json({ message: "La tarea de origen no es válida." });
+  }
+  if (Number.isNaN(input.origenPositionId)) {
+    return res.status(400).json({ message: "El puesto desde el que encargas no es válido." });
   }
   // La plantilla personal del encargo (D-40, F25.P3.T10): un archivo que se sube ahora, o una propia
   // ya creada. Son dos caminos excluyentes entre sí y con el vínculo del proceso: el papel es uno.

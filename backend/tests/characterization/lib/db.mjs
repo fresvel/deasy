@@ -171,15 +171,22 @@ export async function cleanupDraftArtifactByCode(code) {
 // que el `DELETE` de `task_items` llegue a ejecutarse, y ese es justo el que revienta si algo quedó
 // colgando.
 export async function cleanupGeneralTaskGraphByItemTitlePrefix(prefix) {
-  const taskRows = await query(
-    "SELECT DISTINCT task_id AS id FROM task_items WHERE title LIKE $1",
+  // LOS ENTREGABLES DEL PREFIJO Y SUS DESCENDIENTES, no la tarea entera (D-59, 2026-12-10). Hasta
+  // entonces cada encargo libre tenía su tarea propia y se borraba completa; hoy un encargo cuelga de
+  // su padre, en la tarea del padre, y la del encargo libre es la de la PUERTA del puesto, que
+  // comparte con la fixture. Borrar la tarea se llevaba la fixture por delante.
+  const itemRows = await query(
+    `WITH RECURSIVE arbol AS (
+       SELECT id, task_id FROM task_items WHERE title LIKE $1
+       UNION
+       SELECT hijo.id, hijo.task_id FROM task_items hijo JOIN arbol ON hijo.source_task_item_id = arbol.id
+     )
+     SELECT id, task_id FROM arbol`,
     [`${prefix}%`],
   );
-  const taskIds = taskRows.map((row) => Number(row.id));
-  if (!taskIds.length) return;
-
-  const itemRows = await query("SELECT id FROM task_items WHERE task_id = ANY($1::int[])", [taskIds]);
+  if (!itemRows.length) return;
   const itemIds = itemRows.map((row) => Number(row.id));
+  const taskIds = [...new Set(itemRows.map((row) => Number(row.task_id)))];
 
   // `documents` desaparecio el 2026-08-23: las versiones cuelgan del ENTREGABLE. Antes habia que
   // dar el rodeo por ella para llegar a las versiones; ahora se leen directas.
@@ -225,8 +232,14 @@ export async function cleanupGeneralTaskGraphByItemTitlePrefix(prefix) {
     await query("DELETE FROM task_items WHERE id = ANY($1::int[])", [itemIds]);
   }
 
-  // No hay periodo que tocar: el encargo libre no tiene (D-52, D-58) y no crea ninguno.
-  await query("DELETE FROM tasks WHERE id = ANY($1::int[])", [taskIds]);
+  // Sólo las tareas que se quedaron vacías: la de la puerta conserva la puerta. No hay periodo que
+  // tocar: el encargo libre no tiene (D-52, D-58) y no crea ninguno.
+  await query(
+    `DELETE FROM tasks t
+      WHERE t.id = ANY($1::int[])
+        AND NOT EXISTS (SELECT 1 FROM task_items ti WHERE ti.task_id = t.id)`,
+    [taskIds],
+  );
 }
 
 // ¿Sobrevive una fila `formatos` con este `code`? Se usa para FIJAR el defecto de

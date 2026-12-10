@@ -4,24 +4,24 @@
 // Fase D del plan de calidad. Los controllers son transporte: aquí viven la transacción, la
 // resolución del papel, la emisión y el recorrido (D-54) y la materialización del flujo de runtime.
 //
-// UN SOLO CAMINO PARA ENCARGAR (D-50, F36.P4.T1). Pedir algo a otra persona es siempre lo mismo:
-// mismo destinatario, mismo papel, mismo recorrido trazado al enviar, mismas fechas. Lo único que
-// cambia es DE QUÉ TAREA CUELGA, y eso lo resuelve `resolverAncla`:
-//   - sin `source_task_id`: de una tarea NUEVA del «Proceso por defecto», en el periodo Permanente
-//     (D-52). Es el encargo libre, el de la bandeja «Encargo».
-//   - con `source_task_id`: de esa tarea, enlazado al entregable del que sale por
-//     `source_task_item_id`. Es el «Encargar» del detalle de una tarjeta, y también lo que una
-//     persona emite en un proceso permanente de recorrido libre (un memorando).
-// El papel se elige igual en los dos (`resolverPapel`): sólo instrucciones —no apunta a ninguna
-// plantilla—, una plantilla personal (D-40), o la plantilla de un vínculo de recorrido libre del
-// proceso de la tarea, si lo hay.
+// UN ENCARGO ES UN ENTREGABLE CON PADRE (D-59, F40.P6.T3). Pedir algo a otra persona es siempre lo
+// mismo —destinatario, papel, recorrido trazado al enviar y fechas—, y el encargo vive en la tarea de
+// su padre, sin vínculo: lleva instrucciones o una plantilla personal. Lo único que cambia es DE QUÉ
+// ENTREGABLE CUELGA, y eso lo resuelve `resolverAncla`:
+//   - con `source_task_item_id`: de ese entregable, en su tarea. Es el «Encargar» del detalle de una
+//     tarjeta, y también el de un encargo recibido (se anidan).
+//   - sin él: de la PUERTA PARA ENCARGAR del puesto desde el que se encarga —el principal de la
+//     persona, u otro de sus puestos si lo elige (`origen_position_id`)—. La puerta es el entregable
+//     del Proceso por defecto de ese puesto, y se crea la primera vez que hace falta.
+// Hasta D-59 el encargo sin tarea de origen creaba una tarea NUEVA del Proceso por defecto (D-52),
+// con un entregable huérfano; y uno desde una tarjeta podía llevar la plantilla de un vínculo de
+// recorrido libre del proceso. Las dos cosas se fueron: un encargo no tiene vínculo.
 //
-// Hasta F36.P4.T1 eran dos modos (`free` y `derived`) con dos funciones, y el derivado sin vínculo
-// era un camino heredado: creaba con recorrido fijo, asignado a quien lo pulsaba, sobre el vínculo
-// del «Documento libre» del Proceso por defecto. Ese camino ya no existe.
+// LO QUE NO ES UN ENCARGO, aunque entre por el mismo endpoint con un `vinculo_id`: una EMISIÓN de
+// un vínculo de emisión múltiple, en la tarea de su proceso y sin padre. Si su recorrido es libre
+// quien la emite lo traza (el memorando, el oficio); si es fijo, es otra entrega de la obligación.
 //
-// LO QUE NO ES UN ENCARGO: la «otra entrega» de una obligación de emisión múltiple y recorrido
-// FIJO (D-48). No elige destinatario, papel ni recorrido —los trazó quien configura—, así que tiene
+// La «otra entrega» de una obligación de emisión múltiple y recorrido FIJO (D-48). No elige destinatario, papel ni recorrido —los trazó quien configura—, así que tiene
 // su función, `crearOtraEntrega`. Entra por el mismo endpoint porque es la misma petición con el
 // vínculo de esa obligación; lo que la distingue es el `recorrido` del vínculo, un dato declarado.
 //
@@ -41,6 +41,8 @@ import {
   subirPlantillaPersonal,
 } from "../admin/templates/plantillaPersonal.js";
 import { laLineaLeReparte } from "../users/UserMenuService.js";
+import { participaEnElEntregable } from "../documents/DeliverableAccessService.js";
+import { asegurarPuertaDelPuesto } from "../admin/generation/puerta.js";
 
 const GENERAL_PROCESS_SLUG = "default";
 
@@ -134,6 +136,8 @@ export const parseGeneralTaskInput = (body) => {
       ? Number(source.source_task_id)
       : (source.parent_task_id ? Number(source.parent_task_id) : null),
     sourceTaskItemId: source.source_task_item_id ? Number(source.source_task_item_id) : null,
+    // Desde qué puesto se encarga (D-59). Sin él, el principal de la persona.
+    origenPositionId: source.origen_position_id ? Number(source.origen_position_id) : null,
     requestedUnitId: source.unit_id ? Number(source.unit_id) : null,
     // El vínculo de emisión múltiple a instanciar: de recorrido libre (papel de un encargo) o fijo
     // (otra entrega de esa obligación). Sin él, el encargo lleva plantilla personal o ninguna.
@@ -172,94 +176,157 @@ const cargarTareaDeOrigen = async (connection, sourceTaskId) => {
   return sourceRows?.[0] || null;
 };
 
-/** El entregable del que sale el encargo tiene que ser de la tarea de la que cuelga. */
-const assertEntregableDeLaTarea = async (connection, { sourceTaskItemId, taskId }) => {
+const conCodigo = (mensaje, statusCode) => Object.assign(new Error(mensaje), { statusCode });
+
+/** El puesto vigente de la persona con ese id, con su unidad; `null` si no es suyo o no rige. */
+const puestoVigenteDe = async (connection, personId, positionId) => {
   const [rows] = await connection.query(
-    `SELECT ti.id FROM task_items ti WHERE ti.id = ? AND ti.task_id = ? LIMIT 1`,
-    [sourceTaskItemId, taskId]
+    `SELECT up.id, up.unit_id
+       FROM position_assignments pa
+       JOIN unit_positions up ON up.id = pa.position_id
+      WHERE pa.person_id = ? AND pa.position_id = ? AND pa.is_current = 1 AND puesto_rige(up.id)
+      LIMIT 1`,
+    [personId, positionId]
   );
-  if (!rows?.length) {
-    throw new Error("El entregable de origen no pertenece a la tarea indicada.");
+  return rows?.[0] ? { id: Number(rows[0].id), unitId: Number(rows[0].unit_id) } : null;
+};
+
+/** El puesto principal de la persona (D-59): la marca de su ocupación. `null` si no ocupa ninguno. */
+const puestoPrincipalDe = async (connection, personId) => {
+  const [rows] = await connection.query(
+    `SELECT up.id, up.unit_id
+       FROM position_assignments pa
+       JOIN unit_positions up ON up.id = pa.position_id
+      WHERE pa.person_id = ? AND pa.is_current = 1 AND puesto_rige(up.id)
+      ORDER BY pa.principal DESC, pa.start_date, pa.id
+      LIMIT 1`,
+    [personId]
+  );
+  return rows?.[0] ? { id: Number(rows[0].id), unitId: Number(rows[0].unit_id) } : null;
+};
+
+/** El puesto elegido como origen, que tiene que ser de quien encarga; sin elección, el principal. */
+const puestoDeOrigen = async (connection, { authenticatedUserId, input, preferidoEnUnidad = null }) => {
+  if (input.origenPositionId) {
+    const elegido = await puestoVigenteDe(connection, authenticatedUserId, input.origenPositionId);
+    if (!elegido) throw new Error("El puesto desde el que encargas no es uno de tus puestos vigentes.");
+    return elegido;
   }
+  if (preferidoEnUnidad) {
+    const id = await resolveUserPositionInUnit(connection, authenticatedUserId, preferidoEnUnidad);
+    if (id) return { id, unitId: Number(preferidoEnUnidad) };
+  }
+  return puestoPrincipalDe(connection, authenticatedUserId);
+};
+
+/** El entregable padre con su tarea. */
+const cargarPadre = async (connection, taskItemId) => {
+  const [rows] = await connection.query(
+    `SELECT ti.id, ti.task_id, t.edicion_de_proceso_id, t.term_id, t.scope_unit_id,
+            t.start_date, t.end_date
+       FROM task_items ti
+       JOIN tasks t ON t.id = ti.task_id
+      WHERE ti.id = ?
+      LIMIT 1`,
+    [taskItemId]
+  );
+  return rows?.[0] || null;
 };
 
 /**
- * DE QUÉ CUELGA LO QUE SE CREA — lo único que distingue un encargo de otro (D-50).
- *
- * Con tarea de origen: esa tarea, su configuración, su periodo y su unidad; quien encarga tiene
- * que ocupar un puesto vigente en esa unidad. Sin ella: una tarea NUEVA del «Proceso por defecto»,
- * en el periodo Permanente y en la unidad desde la que la persona emite; esa tarea se inserta
- * después, cuando todo lo demás ya se comprobó (`crearTareaDelAncla`).
- *
- * Devuelve siempre la misma forma: `taskId` es NULL mientras la tarea no exista.
+ * LA EMISIÓN de un vínculo de emisión múltiple: en la tarea de su proceso, sin padre. Quien la emite
+ * tiene que ocupar un puesto vigente en la unidad de esa tarea.
  */
-const resolverAncla = async (connection, { authenticatedUserId, input }) => {
-  if (input.sourceTaskId) {
-    const sourceTask = await cargarTareaDeOrigen(connection, input.sourceTaskId);
-    if (!sourceTask) {
-      throw new Error("La tarea de origen no existe.");
-    }
-    const unitId = sourceTask.scope_unit_id || input.requestedUnitId || null;
-    const responsiblePositionId = await resolveUserPositionInUnit(connection, authenticatedUserId, unitId);
-    if (!responsiblePositionId) {
-      throw new Error("No tienes una posición vigente en la unidad de la tarea origen.");
-    }
-    if (input.sourceTaskItemId) {
-      await assertEntregableDeLaTarea(connection, {
-        sourceTaskItemId: input.sourceTaskItemId,
-        taskId: Number(sourceTask.id),
-      });
-    }
-    return {
-      tareaNueva: false,
-      taskId: Number(sourceTask.id),
-      definitionId: Number(sourceTask.edicion_de_proceso_id),
-      termId: sourceTask.term_id ? Number(sourceTask.term_id) : null,
-      unitId: unitId ? Number(unitId) : null,
-      responsiblePositionId,
-      sourceTaskItemId: input.sourceTaskItemId || null,
-      sourceTask,
-      // Lo añadido a una tarea que ya tiene los suyos va al final.
-      sortOrder: 999,
-    };
+const anclaDeLaEmision = async (connection, { authenticatedUserId, input }) => {
+  if (!input.sourceTaskId) {
+    throw new Error("Una emisión se crea en la tarea de su proceso: indica cuál.");
   }
-
-  const definitionId = await getActiveGeneralDefinition(connection);
-  if (!definitionId) {
-    throw new Error("El proceso General no está disponible. Ejecuta el seed correspondiente.");
+  if (input.sourceTaskItemId) {
+    throw new Error("Una emisión no cuelga de otro entregable: lo que cuelga de uno es un encargo, sin vínculo.");
   }
-  const unitId = input.requestedUnitId;
+  const sourceTask = await cargarTareaDeOrigen(connection, input.sourceTaskId);
+  if (!sourceTask) {
+    throw new Error("La tarea de origen no existe.");
+  }
+  const unitId = sourceTask.scope_unit_id || input.requestedUnitId || null;
   const responsiblePositionId = await resolveUserPositionInUnit(connection, authenticatedUserId, unitId);
   if (!responsiblePositionId) {
-    throw new Error("No tienes una posición vigente en la unidad indicada para crear esta tarea.");
+    throw new Error("No tienes una posición vigente en la unidad de la tarea origen.");
   }
-  // El encargo libre no tiene periodo (D-52, D-58): el Proceso por defecto es permanente.
-  const termId = null;
   return {
-    tareaNueva: true,
-    taskId: null,
-    definitionId,
-    termId,
-    unitId,
+    taskId: Number(sourceTask.id),
+    definitionId: Number(sourceTask.edicion_de_proceso_id),
+    termId: sourceTask.term_id ? Number(sourceTask.term_id) : null,
+    unitId: unitId ? Number(unitId) : null,
     responsiblePositionId,
     sourceTaskItemId: null,
-    sourceTask: null,
-    sortOrder: 1,
+    sourceTask,
+    sortOrder: 999,
   };
 };
 
-/** La tarea del encargo libre. Se inserta cuando ya no queda nada por comprobar. */
-const crearTareaDelAncla = async (connection, ancla, { input, startDate, endDate }) => {
-  if (!ancla.tareaNueva) return ancla.taskId;
-  const composedTitle = input.description ? `${input.title}\n\n${input.description}` : input.title;
-  const [taskResult] = await connection.query(
-    `INSERT INTO tasks (
-       edicion_de_proceso_id, term_id, scope_unit_id,
-       description, start_date, end_date, status
-     ) VALUES (?, ?, ?, ?, ?, ?, 'pendiente')`,
-    [ancla.definitionId, ancla.termId, ancla.unitId, composedTitle, startDate, endDate]
-  );
-  return Number(taskResult.insertId);
+/** Desde el padre ya resuelto y el puesto de origen, la forma común del ancla de un encargo. */
+const anclaDelEncargo = (padre, puesto) => ({
+  taskId: Number(padre.task_id),
+  definitionId: Number(padre.edicion_de_proceso_id),
+  termId: padre.term_id ? Number(padre.term_id) : null,
+  // La unidad de partida del recorrido: la de la tarea si la tiene, si no la del puesto de origen.
+  unitId: Number(padre.scope_unit_id || puesto.unitId),
+  responsiblePositionId: puesto.id,
+  sourceTaskItemId: Number(padre.id),
+  sourceTask: padre,
+  sortOrder: 999,
+});
+
+/**
+ * EL ENCARGO DESDE UN ENTREGABLE: cuelga de él, en su tarea. Sólo encarga desde un entregable quien
+ * participa en él (la misma regla que deja verlo); a quien no, se le contesta como si no existiera.
+ */
+const anclaDelPadre = async (connection, { authenticatedUserId, input }) => {
+  const padre = await cargarPadre(connection, input.sourceTaskItemId);
+  const participa = padre
+    && await participaEnElEntregable(connection, { taskItemId: Number(padre.id), personId: authenticatedUserId });
+  if (!participa) {
+    throw conCodigo("El entregable del que quieres encargar no existe.", 404);
+  }
+  if (input.sourceTaskId && Number(input.sourceTaskId) !== Number(padre.task_id)) {
+    throw new Error("El entregable de origen no pertenece a la tarea indicada.");
+  }
+  const puesto = await puestoDeOrigen(connection, {
+    authenticatedUserId, input, preferidoEnUnidad: padre.scope_unit_id,
+  });
+  if (!puesto) {
+    throw new Error("No ocupas ningún cargo: no tienes un puesto desde el que encargar.");
+  }
+  return anclaDelEncargo(padre, puesto);
+};
+
+/** EL ENCARGO DESDE LA PUERTA del puesto de origen: el principal, u otro de la persona. */
+const anclaDeLaPuerta = async (connection, { authenticatedUserId, input }) => {
+  const puesto = await puestoDeOrigen(connection, { authenticatedUserId, input });
+  if (!puesto) {
+    // D-44: quien no ocupa ningún cargo no tiene puerta; por ahora sólo recibe encargos.
+    throw new Error("No ocupas ningún cargo: no tienes un puesto desde el que encargar.");
+  }
+  const puertaId = await asegurarPuertaDelPuesto(connection, puesto.id);
+  if (!puertaId) {
+    throw new Error("La puerta para encargar no está disponible: el Proceso por defecto no tiene una versión activa.");
+  }
+  return anclaDelEncargo(await cargarPadre(connection, puertaId), puesto);
+};
+
+/**
+ * DE QUÉ CUELGA LO QUE SE CREA (D-59). Con vínculo es una emisión, en la tarea de su proceso; sin él
+ * es un encargo, que cuelga de un entregable —el que se indica, o la puerta del puesto de origen—.
+ * Una tarea de origen sin entregable ni vínculo no dice de qué cuelga.
+ */
+const resolverAncla = async (connection, { authenticatedUserId, input }) => {
+  if (input.processDefinitionTemplateId) return anclaDeLaEmision(connection, { authenticatedUserId, input });
+  if (input.sourceTaskItemId) return anclaDelPadre(connection, { authenticatedUserId, input });
+  if (input.sourceTaskId) {
+    throw new Error("Un encargo sale de un entregable: indica de cuál.");
+  }
+  return anclaDeLaPuerta(connection, { authenticatedUserId, input });
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -269,8 +336,9 @@ const crearTareaDelAncla = async (connection, ancla, { input, startDate, endDate
 /**
  * A QUÉ PLANTILLA LLEGA EL ENTREGABLE. Se resuelve igual cuelgue de donde cuelgue (D-50), contra
  * el proceso del ancla. Cuatro casos, excluyentes:
- *   - un vínculo           → el de emisión múltiple de ESE proceso. Si su recorrido es `libre` es el
- *     papel de un encargo; si es `fijo`, lo que se pide es otra entrega de esa obligación. La
+ *   - un vínculo           → el de emisión múltiple de ESE proceso: no es un encargo, es una emisión.
+ *     Si su recorrido es `libre` la traza quien la emite (el memorando); si es `fijo`, es otra
+ *     entrega de esa obligación. La
  *     emisión `unica` se rechaza: la crea el lanzamiento y no admite más entregas.
  *   - se subió un archivo  → nace la plantilla personal, de quien encarga y de ese proceso;
  *   - se eligió una propia → se comprueba que es suya y de ese proceso;
@@ -451,7 +519,7 @@ const encargar = async (connection, { authenticatedUserId, input, ancla, papel }
     throw error;
   }
 
-  const taskId = await crearTareaDelAncla(connection, ancla, { input, startDate, endDate });
+  const taskId = ancla.taskId;
   const taskItemId = await insertarEntregable(connection, {
     taskId, papel, ancla, input, authenticatedUserId, startDate, endDate,
   });
@@ -466,7 +534,7 @@ const encargar = async (connection, { authenticatedUserId, input, ancla, papel }
     recorrido: papel.recorrido,
     task_id: taskId,
     task_item_id: taskItemId,
-    // De qué entregable sale: sólo cuando cuelga de la tarea de una tarjeta.
+    // De qué entregable sale: el de la tarjeta, o la puerta del puesto de origen.
     source_task_item_id: ancla.sourceTaskItemId,
     term_id: ancla.termId,
     definition_id: ancla.definitionId,
@@ -495,9 +563,6 @@ const encargar = async (connection, { authenticatedUserId, input, ancla, papel }
  * tienen y el requerimiento es del coordinador.
  */
 const crearOtraEntrega = async (connection, { authenticatedUserId, input, ancla, papel, leReparte }) => {
-  if (ancla.tareaNueva) {
-    throw new Error("Otra entrega de una obligación se agrega en la tarea de esa obligación.");
-  }
   const leToca = await leReparte(connection, authenticatedUserId, {
     definitionId: ancla.definitionId,
     unitId: ancla.unitId,

@@ -194,7 +194,7 @@
       "origen": "persona",
       "origin_unit_id": 8,
       "responsible_position_id": 25,
-      "sort_order": 1,
+      "sort_order": 999,
       "source_task_item_id": "<normalized>",
       "start_date": "<normalized>",
       "target_unit_id": 8,

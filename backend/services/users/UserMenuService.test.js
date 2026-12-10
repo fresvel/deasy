@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { buildUserMenu, laLineaLeReparte } from "./UserMenuService.js";
+import { buildUserMenu, laLineaLeReparte, puestosParaEncargar } from "./UserMenuService.js";
 
 // El servicio solo lee: se le puede dar un pool falso que despacha por el SQL que recibe.
 // El orden de las comprobaciones importa — la consulta operativa lleva dentro subconsultas
@@ -105,7 +105,7 @@ test("sin la relación 'org' lanza un error de configuración con statusCode 500
 
 test("sin puestos vigentes devuelve la forma corta, SIN unit_groups", async () => {
   const menu = await buildUserMenu(makePool({ positions: [] }), 7);
-  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [], bandejas: [], emisiones_multiples: [], entregas_pendientes: 0 });
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: [], bandejas: [], emisiones_multiples: [], entregas_pendientes: 0, puestos: [] });
   assert.equal("unit_groups" in menu, false);
 });
 
@@ -286,7 +286,7 @@ test("con_entregables no anuncia un proceso cuyo panel no abre: el encargo aún 
 test("con_entregables llega también a quien no tiene puesto vigente, si su panel abre", async () => {
   const conEntregables = [{ edicion_de_proceso_id: 1, process_id: 1, name: "Informe", slug: "informe" }];
   const menu = await buildUserMenu(makePool({ conEntregables }), 7);
-  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables, bandejas: [], emisiones_multiples: [], entregas_pendientes: 0 });
+  assert.deepEqual(menu, { user_id: 7, units: [], consolidated: [], con_entregables: conEntregables, bandejas: [], emisiones_multiples: [], entregas_pendientes: 0, puestos: [] });
 });
 
 test("sin puesto y sin una tarea que ver, con_entregables sigue vacío", async () => {
@@ -413,4 +413,16 @@ test("laLineaLeReparte: sí a quien la línea reparte la configuración en esa u
   assert.equal(await laLineaLeReparte(porTurno, 8, { definitionId: 700, unitId: 100 }), false);
 
   assert.equal(await laLineaLeReparte(makePool(), 9, { definitionId: 700, unitId: 100 }), false, "sin puesto, no");
+});
+
+// D-59 (F40.P6.T3): desde qué puestos encarga la persona, el principal primero.
+test("puestosParaEncargar pone el principal primero y dice cargo y unidad", () => {
+  const puestos = puestosParaEncargar([
+    { position_id: "41", unit_id: "9", unit_name: "SI", unit_label: null, cargo_name: "Docente", principal: 0 },
+    { position_id: "25", unit_id: "8", unit_name: "TI", unit_label: "Tecnologías", cargo_name: "Docente", principal: 1 },
+  ]);
+  assert.deepEqual(puestos, [
+    { position_id: 25, unit_id: 8, unit_name: "Tecnologías", cargo_name: "Docente", principal: true },
+    { position_id: 41, unit_id: 9, unit_name: "SI", cargo_name: "Docente", principal: false },
+  ]);
 });

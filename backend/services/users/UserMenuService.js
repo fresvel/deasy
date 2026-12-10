@@ -43,6 +43,19 @@ const assertOrgRelationTypeExists = async (pool) => {
   }
 };
 
+// DESDE QUÉ PUESTO SE ENCARGA (D-59, F40.P6.T3): los puestos vigentes de la persona, el principal
+// primero. El formulario del encargo los ofrece; sin elección, el servidor usa el principal.
+export const puestosParaEncargar = (positions = []) =>
+  positions
+    .map((p) => ({
+      position_id: Number(p.position_id),
+      unit_id: Number(p.unit_id),
+      unit_name: p.unit_label || p.unit_name || null,
+      cargo_name: p.cargo_name || null,
+      principal: Number(p.principal) === 1,
+    }))
+    .sort((a, b) => Number(b.principal) - Number(a.principal));
+
 const getUserPositions = async (pool, userId) => {
   const [positions] = await pool.query(
     `SELECT DISTINCT
@@ -57,7 +70,8 @@ const getUserPositions = async (pool, userId) => {
        gu.name AS group_unit_name,
        gu.label AS group_unit_label,
        c.id AS cargo_id,
-       c.name AS cargo_name
+       c.name AS cargo_name,
+       pa.principal
      FROM position_assignments pa
      INNER JOIN unit_positions up ON up.id = pa.position_id
      INNER JOIN units u ON u.id = up.unit_id
@@ -654,7 +668,7 @@ export const buildUserMenu = async (pool, userId) => {
     // Sin puesto no hay obligación que emitir: la emisión múltiple llega por el cargo (D-48).
     return {
       user_id: userId, units: [], consolidated: [], con_entregables: conEntregables, bandejas, emisiones_multiples: [],
-      entregas_pendientes: entregasPendientes,
+      entregas_pendientes: entregasPendientes, puestos: [],
     };
   }
 
@@ -672,6 +686,6 @@ export const buildUserMenu = async (pool, userId) => {
   return {
     user_id: userId, units, unit_groups: unitGroups, consolidated,
     con_entregables: conEntregables, bandejas, emisiones_multiples: emisionesMultiples,
-    entregas_pendientes: entregasPendientes,
+    entregas_pendientes: entregasPendientes, puestos: puestosParaEncargar(positions),
   };
 };

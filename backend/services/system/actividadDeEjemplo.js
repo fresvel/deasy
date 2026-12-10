@@ -304,12 +304,12 @@ export const sembrarActividadDeEjemplo = async (pool) => {
     await revisar(pool, coordinador, informe04);
     anotar("informe de docente.ti04: revisado y aprobado; pasa a firma");
 
-    // 4. LOS ENCARGOS de coordinador.ti (bandeja «Encargo»).
+    // 4. LOS ENCARGOS de coordinador.ti (bandeja «Encargo»). Sin entregable de origen salen de la
+    //    puerta de su puesto principal (D-59); el segundo cuelga del informe de docente.ti02.
     const recorridoDe = (...personas) => ({ entrega: personas.map((p) => ({ person_id: p.id })), firma: [] });
     await crear(pool, coordinador, {
       title: "Actualizar el sílabo de Redes de Computadoras",
       description: "Sube el sílabo con la bibliografía actualizada para el próximo semestre.",
-      unit_id: ti,
       recipient_person_id: docente["02"].id,
       flow: recorridoDe(docente["02"], coordinador),
     });
@@ -318,7 +318,6 @@ export const sembrarActividadDeEjemplo = async (pool) => {
     await crear(pool, coordinador, {
       title: "Evidencias de tutorías",
       description: "Adjunta las actas de tutoría que respaldan tu informe de gestión.",
-      source_task_id: tareaInforme,
       source_task_item_id: informe02.taskItemId,
       recipient_person_id: docente["02"].id,
       flow: recorridoDe(docente["02"], coordinador),
@@ -328,7 +327,6 @@ export const sembrarActividadDeEjemplo = async (pool) => {
     const acta = await crear(pool, coordinador, {
       title: "Acta de la reunión de área",
       description: "Redacta el acta de la reunión de área del 2 de diciembre.",
-      unit_id: ti,
       recipient_person_id: docente["05"].id,
       flow: recorridoDe(docente["05"], coordinador),
     });

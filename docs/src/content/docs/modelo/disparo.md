@@ -34,13 +34,12 @@ El disparo es idempotente en los tres niveles, y cada uno lo consigue de una man
 
 `normalized_scope_unit_id` es una columna **generada** (`COALESCE(scope_unit_id, 0)`) que existe solo
 para que ese índice funcione. Hoy es casi redundante: `scope_unit_id` pasó a `NOT NULL` el
-2026-08-23, porque los dos escritores de tareas —el lanzamiento y el encargo libre— la rellenan
-siempre.
+2026-08-23, porque sus escritores la rellenan siempre. Desde D-59 (F40.P6.T3) el único es el
+lanzamiento: el encargo libre ya no crea tarea, cuelga de la puerta del puesto.
 
 El índice sólo cuenta las tareas **con corrida** (`WHERE process_run_id IS NOT NULL`), que son las
-que crea un lanzamiento. El encargo libre no nace de ninguna corrida: no tiene periodo y lleva sus
-propias fechas (D-52, D-58), de modo que varios encargos de la misma unidad comparten configuración y
-unidad. Un permanente lanzado tampoco tiene periodo, y el índice compara el periodo vacío como igual
+que crea un lanzamiento. Las tareas sin corrida eran las del encargo libre hasta D-59, cuando dejó de
+crearlas; el índice conserva la condición. Un permanente lanzado no tiene periodo, y el índice compara el periodo vacío como igual
 (`NULLS NOT DISTINCT`): lanzarlo dos veces sigue sin duplicar tareas. Por lo mismo, un lanzamiento del Proceso por
 defecto no adopta esas tareas: busca las existentes entre las que tienen corrida.
 
@@ -87,7 +86,7 @@ Tres columnas murieron el 2026-08-23 y conviene saberlo porque aparecen en docum
 :::caution[`tasks.status` existe, pero no avanza]
 
 Es `VARCHAR(30) NOT NULL DEFAULT 'pendiente'` y **no tiene catálogo declarado en la base**: ningún
-`CHECK` la cubre. Sus dos escritores —el lanzamiento y el encargo libre— la insertan literalmente como
+`CHECK` la cubre. Su escritor —el lanzamiento; hasta D-59 también el encargo libre— la inserta literalmente como
 `'pendiente'`, y **no hay un solo `UPDATE` en el backend que la mueva**. Lo que de verdad avanza es
 el estado del documento, en `task_items.document_status`.
 

@@ -27,7 +27,7 @@ before(async () => {
 
 test("reset · nace una versión NUEVA y la anterior se conserva", async () => {
   const token = await tokenFor("usuario");
-  const itemId = 1;
+  const itemId = FIXTURE.taskItemId;
 
   const antes = await query(
     "SELECT id, version, status FROM document_versions WHERE task_item_id = $1 ORDER BY version",
@@ -41,7 +41,7 @@ test("reset · nace una versión NUEVA y la anterior se conserva", async () => {
   );
 
   // ⚠️ SE ACEPTAN DOS RESPUESTAS, y no es laxitud: el reset sólo lo puede pedir el responsable del
-  // paso ACTUAL, y para cuando este flow corre —va el último— el flujo del entregable 1 ya ha
+  // paso ACTUAL, y para cuando este flow corre —va el último— el flujo del entregable de la fixture ya ha
   // avanzado y ese paso puede ser de otra persona. Depender del estado del flujo haría la prueba
   // frágil por un motivo que no es el que vigila.
   //

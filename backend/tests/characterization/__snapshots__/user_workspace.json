@@ -265,6 +265,15 @@
       ],
       "emisiones_multiples": [],
       "entregas_pendientes": 0,
+      "puestos": [
+        {
+          "cargo_name": "Docente",
+          "position_id": "<normalized>",
+          "principal": true,
+          "unit_id": "<normalized>",
+          "unit_name": "Carrera de Tecnologías de la Información"
+        }
+      ],
       "unit_groups": [
         {
           "id": "<normalized>",
@@ -667,7 +676,7 @@
       "tasks": [
         {
           "created_at": "<normalized>",
-          "description": "Informe de evento (characterization seed)\n\nTarea ad-hoc determinista para golden-master.",
+          "description": null,
           "end_date": "<normalized>",
           "id": "<normalized>",
           "items": [
@@ -977,7 +986,7 @@
               "responsible_unit_label": "Carrera de Tecnologías de la Información",
               "serie_posicion": null,
               "serie_total": null,
-              "sort_order": 1,
+              "sort_order": 999,
               "source_task_item_id": "<normalized>",
               "start_date": "<normalized>",
               "target_unit_id": "<normalized>",

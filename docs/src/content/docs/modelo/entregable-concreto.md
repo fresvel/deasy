@@ -289,24 +289,29 @@ vínculo del proceso: el papel es uno.
 
 `POST /users/:id/general-tasks` atiende todo lo que una persona crea a mano
 (`backend/services/tasks/GeneralTaskService.js`). El encargo tiene un solo camino, y lo único que
-cambia es **de qué tarea cuelga**:
+cambia es **de qué entregable cuelga** (D-59, F40.P6.T3). Un encargo es un entregable con padre
+(`source_task_item_id`): vive en la tarea del padre y no tiene vínculo. Encargar ya no crea tareas.
 
-| Petición | De qué cuelga | Periodo y unidad |
+| Petición | De qué cuelga | Periodo y puesto |
 |---|---|---|
-| Sin `source_task_id` | De una tarea nueva del Proceso por defecto: el encargo libre | Sin periodo (el proceso es permanente, D-58); la unidad que se pide, donde quien encarga ocupa un puesto |
-| Con `source_task_id` (y `source_task_item_id`) | De esa tarea, enlazado al entregable del que sale | Los de la tarea; quien encarga tiene que ocupar un puesto en su unidad |
+| Sin `source_task_item_id` | De la **puerta** del puesto desde el que se encarga (`origen_position_id`; sin él, el principal de la persona). Si ese puesto aún no tiene puerta, se crea en ese momento lanzando el Proceso por defecto sólo para él (`asegurarPuertaDelPuesto`, `services/admin/generation/puerta.js`): es el encargo libre | Sin periodo (D-58); el puesto tiene que ser de quien encarga y estar vigente |
+| Con `source_task_item_id` | De ese entregable, en su tarea | Los de la tarea; quien encarga tiene que participar en el entregable (si no, 404) y el encargo se ancla a su puesto en la unidad de la tarea o, si no tiene, a su principal |
+
+`source_task_id` sin entregable de origen se rechaza («Un encargo sale de un entregable: indica de
+cuál.»); con él, tiene que ser la tarea del entregable. El campo `unit_id` ya no se lee: la unidad
+es la del puesto de origen o la de la tarea del padre.
 
 Todo lo demás es igual en los dos: el destinatario se comprueba, las fechas son las que trae la
 petición (sin inicio, hoy; sin vencimiento, queda sin fecha de fin), el recorrido que se trazó al
 enviar es obligatorio y se materializa sobre el entregable, y el papel es uno de tres: ninguno
-(sólo instrucciones, y entonces el entregable no apunta a ninguna plantilla), una plantilla
-personal, o `vinculo_id` con un vínculo de emisión múltiple y **recorrido libre** del proceso de la
-tarea. El entregable de origen tiene que ser de la tarea indicada. La respuesta trae
-`source_task_item_id` y `term_id` en los dos casos, y ya no trae `mode`: el campo `mode` que
+(sólo instrucciones, y entonces el entregable no apunta a ninguna plantilla) o una plantilla
+personal. La respuesta trae `source_task_item_id` y `term_id` en los dos casos, y ya no trae `mode`: el campo `mode` que
 mandaban los clientes se ignora.
 
-Si el `vinculo_id` es de **recorrido fijo**, lo que se pide no es un encargo sino otra entrega de
-esa obligación (D-48): exige la tarea de origen, no pide recorrido ni destinatario, hereda las
+Con `vinculo_id` lo que se pide no es un encargo sino una **emisión** del proceso de la tarea
+(`source_task_id`, sin entregable de origen): con un vínculo de **recorrido libre** —un memorando,
+un oficio—, el entregable lleva ese vínculo y el recorrido que se trazó al enviar; con uno de
+**recorrido fijo**, es otra entrega de esa obligación (D-48): exige la tarea de origen, no pide recorrido ni destinatario, hereda las
 fechas de la tarea y el entregable es de quien lo crea. Un vínculo de emisión única se rechaza.
 
 Sólo la agrega quien tiene la obligación: la persona a cuyo puesto en la unidad de la tarea la línea

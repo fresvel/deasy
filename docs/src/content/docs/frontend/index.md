@@ -358,16 +358,18 @@ formulario y llegan al mismo camino del servidor:
 
 | Desde | De qué cuelga el encargo | Dónde se ve |
 |---|---|---|
-| La bandeja «Encargo», botón **«Encargar»** | De una tarea nueva del proceso que aloja los encargos libres | «Enviados» de «Encargo», carril «Encargos libres» |
-| El detalle de una tarjeta del tablero, botón **«Encargar»** | De la tarea de esa tarjeta, enlazado a su entregable (`source_task_item_id`) | «Enviados» de «Encargo», carril «De una tarea de «proceso»» |
+| La bandeja «Encargo», botón **«Encargar»** | De la puerta del puesto desde el que se encarga (D-59) | «Enviados» de «Encargo», carril «Encargos libres» |
+| El detalle de una tarjeta del tablero, botón **«Encargar»** | Del entregable de esa tarjeta (`source_task_item_id`), en su tarea | «Enviados» de «Encargo», carril «De una tarea de «proceso»» |
 
 En los dos casos quien lo recibe lo ve en «Recibidos» de su bandeja «Encargo». El formulario pide
 lo mismo en tres pasos: el **documento** (título y papel: sólo instrucciones, un archivo que se
-sube y queda como plantilla propia, una plantilla propia ya subida o, colgado de una tarea, una
-plantilla de recorrido libre de su proceso si la hay), el **recorrido** (quién elabora y quién
-firma) y el **destino y plazo** (las dos fechas; la unidad emisora sólo se elige en el encargo
-libre, porque colgado de una tarea es la de la tarea). El cliente no manda ningún modo: de qué
-cuelga lo dice la tarea de origen.
+sube y queda como plantilla propia o una plantilla propia ya subida), el **recorrido** (quién
+elabora y quién firma) y el **destino y plazo** (las dos fechas). En el encargo libre el último paso
+dice además **desde qué puesto** se encarga: «Se encarga desde Coordinador · Carrera de …
+(principal).» Si la persona ocupa más de un puesto, un selector «Desde el puesto» lo deja cambiar,
+con el principal elegido de entrada; el menú trae la lista en `puestos`
+(`puestosParaEncargar`, `services/users/UserMenuService.js`), el principal primero. El cliente no
+manda ningún modo: de qué cuelga lo dice el entregable de origen o, sin él, el puesto.
 
 El botón «Encargar» del detalle sólo sale en una tarjeta del tablero. Lo que ya está en una bandeja
 —un encargo, o lo de un proceso permanente— no lo ofrece. Hasta el 2026-12-08 ese botón se llamaba

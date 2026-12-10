@@ -40,9 +40,8 @@
         <span class="deasy-form-label">{{ generalTaskForm.recorrido ? 'Etiqueta *' : 'Título *' }}</span>
         <input v-model="generalTaskForm.title" type="text" maxlength="180" :placeholder="generalTaskForm.recorrido === 'fijo' ? 'Ej. Requerimiento docente — Prof. Pérez' : (generalTaskForm.recorrido === 'libre' ? 'Ej. Préstamo del laboratorio para el lunes' : 'Ej. Informe del evento de bienvenida')" class="deasy-control" />
       </label>
-      <!-- La plantilla del encargo (F25.P3.T10, D-50): ninguna, un archivo que se sube ahora —de él
-           nace una plantilla propia—, una de las que la persona ya subió o, colgado de una tarea, una
-           de recorrido libre de su proceso. Caminos excluyentes. -->
+      <!-- La plantilla del encargo (F25.P3.T10, D-50, D-59): ninguna, un archivo que se sube ahora —de
+           él nace una plantilla propia— o una de las que la persona ya subió. Caminos excluyentes. -->
       <div v-if="ofrecePlantilla" class="flex flex-col gap-2">
         <span class="deasy-form-label">Plantilla</span>
         <div class="deasy-section-nav-group self-start">
@@ -74,15 +73,6 @@
         >
           <option :value="null" disabled>Elige una de tus plantillas…</option>
           <option v-for="plantilla in misPlantillas" :key="plantilla.edicion_id" :value="plantilla.edicion_id">{{ rotulosDeMisPlantillas.get(plantilla.edicion_id) }}</option>
-        </select>
-        <select
-          v-else-if="generalTaskForm.plantillaModo === 'proceso'"
-          v-model="generalTaskForm.plantillaVinculoId"
-          aria-label="Plantilla del proceso"
-          class="deasy-control deasy-control--select"
-        >
-          <option :value="null" disabled>Elige una plantilla del proceso…</option>
-          <option v-for="plantilla in plantillasDelProceso" :key="plantilla.vinculo_id" :value="plantilla.vinculo_id">{{ plantilla.nombre }}</option>
         </select>
         <span v-if="plantillaError" class="text-theme-xs font-medium text-danger">{{ plantillaError }}</span>
         <span v-else class="text-theme-xs text-muted">{{ ayudaDePlantilla }}</span>
@@ -187,12 +177,12 @@
         <span class="deasy-icon-box deasy-icon-box--sm deasy-icon-box--primary"><IconBuildingMonument class="h-4 w-4" /></span>
         <h6 class="deasy-title deasy-title--section">Destino y plazo</h6>
       </div>
-      <!-- Unidad emisora: solo se elige cuando el usuario pertenece a más de una. -->
-      <label v-if="showSenderUnitSelect" class="flex flex-col gap-2">
-        <span class="deasy-form-label">Unidad emisora *</span>
-        <select v-model="generalTaskForm.unitId" class="deasy-control deasy-control--select">
-          <option :value="null" disabled>Selecciona una unidad</option>
-          <option v-for="unit in senderUnits" :key="unit.id" :value="unit.id">{{ unit.name }}</option>
+      <!-- Desde qué puesto (D-59): sólo en el encargo que sale de la puerta y si la persona ocupa más
+           de uno. Por defecto, el principal. -->
+      <label v-if="showOrigenSelect" class="flex flex-col gap-2">
+        <span class="deasy-form-label">Desde el puesto *</span>
+        <select v-model="generalTaskForm.origenPositionId" class="deasy-control deasy-control--select">
+          <option v-for="puesto in puestosDeOrigen" :key="puesto.position_id" :value="puesto.position_id">{{ rotuloDelPuesto(puesto) }}</option>
         </select>
       </label>
       <!-- Las dos fechas del encargo (F36.P3.T9), en un mismo bloque: son suyas, no de un periodo. -->
@@ -214,7 +204,7 @@
       </div>
       <p v-if="fechasError" class="m-0 text-theme-xs font-medium text-danger">{{ fechasError }}</p>
       <p v-else class="m-0 text-theme-xs font-medium text-muted">
-        Se emite<template v-if="senderUnitName"> desde <strong class="font-semibold text-muted">{{ senderUnitName }}</strong></template>. El vencimiento es opcional: sin él, queda sin fecha límite.
+        <template v-if="origenLabel">Se encarga desde <strong class="font-semibold text-muted">{{ origenLabel }}</strong>. </template>El vencimiento es opcional: sin él, queda sin fecha límite.
       </p>
     </section>
   </div>
@@ -262,6 +252,7 @@ import {
   tienePlantilla,
 } from '@/modules/home/composables/plantillaDelEncargo.js';
 import { errorDeFechas } from '@/modules/home/composables/fechasDelEncargo.js';
+import { rotuloDelPuesto } from '@/modules/home/composables/useGeneralTask.js';
 
 const recipientQuery = defineModel('recipientQuery', { type: String, default: '' });
 const flowPickerMode = defineModel('flowPickerMode', { type: String, default: 'person' });
@@ -274,17 +265,16 @@ const props = defineProps({
   generalTaskSubmitting: { type: Boolean, default: false },
   // Las plantillas propias que el encargo ofrece reutilizar: [{ edicion_id, nombre, archivos, creada_en }]
   misPlantillas: { type: Array, default: () => [] },
-  // Las de recorrido libre del proceso de la tarea de la que cuelga: [{ vinculo_id, nombre }]
-  plantillasDelProceso: { type: Array, default: () => [] },
   flowEntrega: { type: Array, default: () => [] },
   flowFirma: { type: Array, default: () => [] },
   flowPickerTarget: { type: [String, null], default: null },
   flowCatalog: { type: Object, default: () => ({ units: [], cargos: [] }) },
   recipientResults: { type: Array, default: () => [] },
   recipientSearching: { type: Boolean, default: false },
-  senderUnits: { type: Array, default: () => [] },
-  showSenderUnitSelect: { type: Boolean, default: false },
-  senderUnitName: { type: String, default: '' },
+  // Los puestos desde los que la persona puede encargar: [{ position_id, cargo_name, unit_name, principal }]
+  puestosDeOrigen: { type: Array, default: () => [] },
+  showOrigenSelect: { type: Boolean, default: false },
+  origenLabel: { type: String, default: '' },
   isSendFlowModal: { type: Boolean, default: false },
   openFlowPicker: { type: Function, required: true },
   addFlowPerson: { type: Function, required: true },
@@ -306,8 +296,8 @@ defineEmits(['submit']);
 const pasoActual = ref('documento');
 
 // LA PLANTILLA DEL ENCARGO. Se ofrece siempre que el formulario no llegue ya con su vínculo
-// (`recorrido`): el papel se elige igual cuelgue de donde cuelgue. «Una de las mías» y «Una del
-// proceso» aparecen cuando hay alguna.
+// (`recorrido`): el papel se elige igual cuelgue de donde cuelgue. «Una de las mías» aparece cuando
+// hay alguna.
 const ofrecePlantilla = computed(() => !generalTaskForm.value?.recorrido);
 const rotulosDeMisPlantillas = computed(() => rotulosDePlantillas(props.misPlantillas));
 const conPlantilla = computed(() => ofrecePlantilla.value && tienePlantilla(generalTaskForm.value));
@@ -315,13 +305,11 @@ const caminosDePlantilla = computed(() => [
   { key: 'ninguna', label: 'Sin plantilla' },
   { key: 'subir', label: 'Subir un archivo' },
   ...(props.misPlantillas.length ? [{ key: 'propia', label: 'Una de las mías' }] : []),
-  ...(props.plantillasDelProceso.length ? [{ key: 'proceso', label: 'Una del proceso' }] : []),
 ]);
 const AYUDA_DE_PLANTILLA = {
   ninguna: 'Sin plantilla, quien reciba el encargo parte de tus instrucciones.',
   subir: 'El archivo queda guardado como plantilla tuya, para volver a usarla.',
   propia: 'Las que subiste en encargos anteriores.',
-  proceso: 'Las plantillas de recorrido libre del proceso de esta tarea.',
 };
 const ayudaDePlantilla = computed(() => AYUDA_DE_PLANTILLA[generalTaskForm.value?.plantillaModo] || AYUDA_DE_PLANTILLA.ninguna);
 const plantillaError = ref('');

@@ -207,7 +207,9 @@ creado la primera vez que hace falta (`services/admin/generation/puerta.js`), de
 encargos que no salen de una tarea propia. La puerta no se entrega: no lleva documento ni sale en
 panel, bandejas o panel del jefe; la vista `plantilla_del_entregable` la marca con `es_puerta`, y
 toda consulta nueva que liste entregables tiene que excluirla. No es «memorandums». «Documento
-libre» se retiró el 2026-12-10.
+libre» se retiró el 2026-12-10. Un encargo es un entregable con padre (`source_task_item_id`) que vive en la
+tarea de su padre: encargar no crea tareas (F40.P6.T3). Sin padre, cuelga de la puerta del puesto
+desde el que se encarga (`origen_position_id`; por defecto, el principal).
 
 - **Resolutores de paso:** `plantillas.participantes_declarados.resolver_type` admite cuatro, y es
   el mismo para entrega y firma: `task_assignee` («Responsable del entregable»), `cargo_in_scope`

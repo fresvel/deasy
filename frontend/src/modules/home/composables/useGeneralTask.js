@@ -30,11 +30,15 @@ export const tituloDelFormulario = (form = {}) => {
 // flowEntrega/flowFirma, primaryRecipientFromFlow), la búsqueda (clearRecipientSearch), la
 // recarga del menú y del tablero y el mensaje de acción. De ahí su gran superficie de inyección
 // (12 deps): consolidarlo aquí es lo que permite que el modal quede presentacional (paso 2).
+/** «Docente · Tecnologías de la Información (principal)»: cómo se lee un puesto de origen. */
+export const rotuloDelPuesto = (puesto = {}) =>
+  `${[puesto.cargo_name, puesto.unit_name].filter(Boolean).join(' · ')}${puesto.principal ? ' (principal)' : ''}`;
+
 export function useGeneralTask({
   currentUserId,
   processPanelService,
-  unitsPanelData,
-  activeConsolidatedUnitTab,
+  // Los puestos vigentes de la persona, el principal primero (el menú, `puestos`; D-59).
+  puestosParaEncargar,
   loadUserMenu,
   setProcessActionInfo,
   refreshActiveProcessPanel,
@@ -51,7 +55,11 @@ export function useGeneralTask({
   const generalTaskForm = ref({
     title: '',
     description: '',
+    // La unidad de la tarea de una emisión (lo de una bandeja de proceso).
     unitId: null,
+    // Desde qué puesto se encarga cuando el encargo sale de la puerta (D-59): el principal por
+    // defecto, u otro de los puestos de la persona.
+    origenPositionId: null,
     // De qué cuelga: la tarea de origen y, si se encarga desde una tarjeta, su entregable.
     sourceTaskId: null,
     sourceTaskItemId: null,
@@ -72,14 +80,13 @@ export function useGeneralTask({
     trazarDefinitionId: null,
     ...plantillaVacia(),
   });
-  // Las plantillas que el encargo ofrece: las propias —del proceso del que cuelga— y, colgado de una
-  // tarea, las de recorrido libre de su proceso, si las hay. Se piden al abrir el modal: si la
-  // lectura falla, el encargo sigue pudiéndose hacer sin plantilla o subiendo un archivo.
+  // Las plantillas que el encargo ofrece: las propias, del proceso del que cuelga. Se piden al abrir
+  // el modal: si la lectura falla, el encargo sigue pudiéndose hacer sin plantilla o subiendo un
+  // archivo. Hasta D-59 ofrecía además las de recorrido libre del proceso de la tarea; un encargo ya
+  // no tiene vínculo.
   const misPlantillas = ref([]);
-  const plantillasDelProceso = ref([]);
   const loadPlantillas = async (sourceTaskId) => {
     misPlantillas.value = [];
-    plantillasDelProceso.value = [];
     const sigueAbierto = () => String(generalTaskForm.value.sourceTaskId || '') === String(sourceTaskId || '');
     try {
       const data = await processPanelService.listPersonalTemplates(currentUserId.value, { sourceTaskId });
@@ -87,18 +94,12 @@ export function useGeneralTask({
     } catch {
       misPlantillas.value = [];
     }
-    if (!sourceTaskId) return;
-    try {
-      const data = await processPanelService.listAddableDeliverables(currentUserId.value, { taskId: sourceTaskId });
-      if (sigueAbierto()) {
-        plantillasDelProceso.value = (Array.isArray(data?.formatos) ? data.formatos : [])
-          .filter((vinculo) => vinculo.recorrido === 'libre')
-          .map((vinculo) => ({ vinculo_id: vinculo.id, nombre: vinculo.name || '' }));
-      }
-    } catch {
-      plantillasDelProceso.value = [];
-    }
   };
+
+  // El encargo sale de la puerta cuando no cuelga de un entregable ni es una emisión (D-59).
+  const esDesdeLaPuerta = (form) =>
+    !form.sourceTaskItemId && !form.sourceTaskId && !form.processDefinitionTemplateId && !form.trazarTaskItemId;
+  const puestosDeOrigen = computed(() => puestosParaEncargar?.value || []);
 
   const openGeneralTaskModal = (context = {}) => {
     // Hoy en la fecha LOCAL: con `toISOString` (UTC) el formulario abría «mañana» por la tarde.
@@ -109,11 +110,8 @@ export function useGeneralTask({
       // Al iniciar un entregable que ya existe, su título es el suyo y no se edita (F36.P8.T12).
       title: context.trazarTaskItemId ? (context.title || '') : '',
       description: '',
-      // Colgado de una tarea, la unidad es la de esa tarea; el encargo libre se emite desde una de
-      // las unidades de la persona.
-      unitId: context.sourceTaskId
-        ? (context.unitId || null)
-        : (activeConsolidatedUnitTab.value || unitsPanelData.value[0]?.id || null),
+      unitId: context.unitId || null,
+      origenPositionId: null,
       sourceTaskId: context.sourceTaskId || null,
       sourceTaskItemId: context.sourceTaskItemId || null,
       startDate: today,
@@ -127,6 +125,9 @@ export function useGeneralTask({
       trazarDefinitionId: context.trazarDefinitionId || null,
       ...plantillaVacia(),
     };
+    if (esDesdeLaPuerta(generalTaskForm.value)) {
+      generalTaskForm.value.origenPositionId = puestosDeOrigen.value[0]?.position_id || null;
+    }
     if (!context.recorrido) loadPlantillas(context.sourceTaskId || null);
     // Todo lo que no es otra entrega de recorrido fijo traza su recorrido al enviar. Entrega arranca con "Tú".
     resetFlowBuilder(context.recorrido !== 'fijo');
@@ -136,14 +137,13 @@ export function useGeneralTask({
 
   // Traza recorrido y lleva fechas propias todo lo que no es otra entrega de recorrido fijo.
   const isSendFlowModal = computed(() => generalTaskForm.value.recorrido !== 'fijo');
-  // Unidad emisora del encargo libre: con una sola unidad se auto-usa (preseleccionada en openGeneralTaskModal) y se
-  // oculta el selector; con varias se muestra para elegir en representación de cuál se emite.
-  // Colgado de una tarea no se elige: es la de la tarea.
-  const senderUnits = computed(() => unitsPanelData.value || []);
-  const showSenderUnitSelect = computed(() => !generalTaskForm.value.sourceTaskId && senderUnits.value.length > 1);
-  const senderUnitName = computed(() => {
-    const id = generalTaskForm.value.unitId;
-    return senderUnits.value.find((u) => String(u.id) === String(id))?.name || '';
+  // Desde qué puesto: sólo en el encargo que sale de la puerta, y sólo se pregunta si la persona
+  // tiene más de uno. Colgado de un entregable, el servidor lo resuelve.
+  const showOrigenSelect = computed(() => esDesdeLaPuerta(generalTaskForm.value) && puestosDeOrigen.value.length > 1);
+  const origenLabel = computed(() => {
+    if (!esDesdeLaPuerta(generalTaskForm.value)) return '';
+    const puesto = puestosDeOrigen.value.find((p) => Number(p.position_id) === Number(generalTaskForm.value.origenPositionId));
+    return puesto ? rotuloDelPuesto(puesto) : '';
   });
   const generalTaskModalTitle = computed(() => tituloDelFormulario(generalTaskForm.value));
 
@@ -203,8 +203,8 @@ export function useGeneralTask({
       generalTaskError.value = 'Describe lo que pides: es lo que leerá quien reciba el encargo.';
       return;
     }
-    if (!form.sourceTaskId && !form.unitId) {
-      generalTaskError.value = 'Debes seleccionar una unidad.';
+    if (esDesdeLaPuerta(form) && !form.origenPositionId) {
+      generalTaskError.value = 'No ocupas ningún cargo: no tienes un puesto desde el que encargar.';
       return;
     }
     const usesRuntimeFlow = form.recorrido !== 'fijo';
@@ -232,13 +232,12 @@ export function useGeneralTask({
         title: form.title.trim(),
         description: form.description.trim() || null,
         unit_id: form.unitId || null,
-        // De qué cuelga: sin tarea de origen, de una tarea nueva del encargo libre.
+        // De qué cuelga (D-59): del entregable de la tarjeta, o —sin él— de la puerta del puesto de
+        // origen. Con vínculo es una emisión en la tarea de su proceso.
         source_task_id: form.sourceTaskId || null,
         source_task_item_id: form.sourceTaskItemId || null,
-        // El vínculo con el que se abrió (lo de un proceso permanente, otra entrega) o la plantilla
-        // del proceso elegida como papel del encargo.
-        vinculo_id: form.processDefinitionTemplateId
-          || (conPlantilla && form.plantillaModo === 'proceso' ? form.plantillaVinculoId : null),
+        origen_position_id: esDesdeLaPuerta(form) ? form.origenPositionId : null,
+        vinculo_id: form.processDefinitionTemplateId || null,
         // Destinatario principal (owner / "Para:") derivado del flujo; el flujo completo va en `flow`.
         recipient_person_id: primaryRecipient,
         flow: usesRuntimeFlow ? flowDelFormulario() : null,
@@ -272,11 +271,10 @@ export function useGeneralTask({
     generalTaskSubmitting,
     generalTaskError,
     misPlantillas,
-    plantillasDelProceso,
     isSendFlowModal,
-    senderUnits,
-    showSenderUnitSelect,
-    senderUnitName,
+    puestosDeOrigen,
+    showOrigenSelect,
+    origenLabel,
     generalTaskModalTitle,
     openGeneralTaskModal,
     submitGeneralTask,

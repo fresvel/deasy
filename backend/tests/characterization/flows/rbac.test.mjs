@@ -282,7 +282,7 @@ test("gestor -> GET /admin/sql/meta: sólo las tablas que puede leer", async () 
 // (`mis_tareas.crear` / `mis_tareas.editar`) ya no tienen equivalente ajeno en `PERMISO_SOBRE_OTRO`.
 // Se fija el status; de las respuestas con «puedo operar» se fija además que salen cerradas.
 const USUARIO_ID = PERSONA.usuario;
-const ENTREGABLE = `/users/${USUARIO_ID}/process-definitions/${FIXTURE.definitionId}/task-items/1`;
+const ENTREGABLE = `/users/${USUARIO_ID}/process-definitions/${FIXTURE.definitionId}/task-items/${FIXTURE.taskItemId}`;
 const LECTURAS_T6 = [
   ["document_center", `/users/${USUARIO_ID}/document-center`],
   ["signature_center", `/users/${USUARIO_ID}/signature-center`],

@@ -406,7 +406,6 @@
       :general-task-error="generalTaskError"
       :general-task-submitting="generalTaskSubmitting"
       :mis-plantillas="misPlantillas"
-      :plantillas-del-proceso="plantillasDelProceso"
       :flow-entrega="flowEntrega"
       :flow-firma="flowFirma"
       :flow-picker-target="flowPickerTarget"
@@ -414,9 +413,9 @@
       v-model:flow-cargo-form="flowCargoForm"
       :recipient-results="recipientResults"
       :recipient-searching="recipientSearching"
-      :sender-units="senderUnits"
-      :show-sender-unit-select="showSenderUnitSelect"
-      :sender-unit-name="senderUnitName"
+      :puestos-de-origen="puestosDeOrigen"
+      :show-origen-select="showOrigenSelect"
+      :origen-label="origenLabel"
       :is-send-flow-modal="isSendFlowModal"
       :open-flow-picker="openFlowPicker"
       :add-flow-person="addFlowPerson"
@@ -728,6 +727,8 @@ const bandejasDelMenu = ref([]);
 // «ENTREGAS PENDIENTES» (D-57, F36.P9.T4): lo del tablero de «Mis procesos» en que te toca entregar.
 // La cifra la da el menú (`entregas_pendientes`); hasta D-57 salía del centro documental.
 const entregasPendientes = ref(0);
+// Desde qué puestos puede encargar la persona, el principal primero (D-59).
+const puestosParaEncargar = ref([]);
 const showBandejas = computed(() => route.name === 'home-bandejas');
 const hayPanelesAbiertos = computed(() => showProcessesPanel.value || Boolean(bandejaAbierta.value));
 const claveDeBandejaPedida = computed(() => (showBandejas.value ? String(route.params.bandeja || '') : ''));
@@ -1700,6 +1701,7 @@ const loadUserMenu = async () => {
     bandejasDelMenu.value = Array.isArray(data?.bandejas) ? data.bandejas : [];
     emisionesMultiples.value = Array.isArray(data?.emisiones_multiples) ? data.emisiones_multiples : [];
     entregasPendientes.value = Number(data?.entregas_pendientes || 0);
+    puestosParaEncargar.value = Array.isArray(data?.puestos) ? data.puestos : [];
 
     if (!unitGroups.value.length && userUnits.value.length) {
       unitGroups.value = [
@@ -1809,19 +1811,17 @@ const {
   generalTaskSubmitting,
   generalTaskError,
   isSendFlowModal,
-  senderUnits,
-  showSenderUnitSelect,
-  senderUnitName,
+  puestosDeOrigen,
+  showOrigenSelect,
+  origenLabel,
   generalTaskModalTitle,
   misPlantillas,
-  plantillasDelProceso,
   openGeneralTaskModal,
   submitGeneralTask,
 } = useGeneralTask({
   currentUserId,
   processPanelService,
-  unitsPanelData,
-  activeConsolidatedUnitTab,
+  puestosParaEncargar,
   loadUserMenu,
   setProcessActionInfo,
   refreshActiveProcessPanel: refrescarLoAbierto,

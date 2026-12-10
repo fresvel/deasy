@@ -22,7 +22,7 @@ describe('la plantilla de un encargo libre', () => {
   });
 
   it('nace sin plantilla', () => {
-    expect(plantillaVacia()).toEqual({ plantillaModo: 'ninguna', plantillaArchivo: null, plantillaEdicionId: null, plantillaVinculoId: null });
+    expect(plantillaVacia()).toEqual({ plantillaModo: 'ninguna', plantillaArchivo: null, plantillaEdicionId: null });
     expect(tienePlantilla(plantillaVacia())).toBe(false);
   });
 
@@ -32,8 +32,8 @@ describe('la plantilla de un encargo libre', () => {
     expect(tienePlantilla({ plantillaModo: 'subir', plantillaArchivo: null, plantillaEdicionId: 7 })).toBe(false);
     expect(tienePlantilla({ plantillaModo: 'propia', plantillaEdicionId: 7 })).toBe(true);
     expect(tienePlantilla({ plantillaModo: 'propia', plantillaArchivo: archivo })).toBe(false);
-    expect(tienePlantilla({ plantillaModo: 'proceso', plantillaVinculoId: 30 })).toBe(true);
-    expect(tienePlantilla({ plantillaModo: 'proceso', plantillaEdicionId: 7 })).toBe(false);
+    // «La del proceso» se fue con D-59: un encargo no tiene vínculo.
+    expect(tienePlantilla({ plantillaModo: 'proceso', plantillaVinculoId: 30 })).toBe(false);
     // Volver a «Sin plantilla» la descarta aunque el archivo siga en el formulario.
     expect(tienePlantilla({ plantillaModo: 'ninguna', plantillaArchivo: archivo, plantillaEdicionId: 7 })).toBe(false);
     expect(tienePlantilla(undefined)).toBe(false);

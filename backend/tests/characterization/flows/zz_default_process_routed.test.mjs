@@ -390,7 +390,7 @@ test("free · POST /users/:id/general-tasks crea la tarea ad-hoc con su flujo de
     body: {
       title: FREE_TITLE,
       description: FREE_DESCRIPTION,
-      unit_id: UNIT_ID,
+      // Sin entregable de origen: sale de la puerta del puesto principal (D-59).
       // El destinatario es el GESTOR, no el creador: así el dueño del documento y el autor son
       // personas distintas y el golden no puede confundirlos.
       recipient_person_id: GESTOR,
@@ -406,16 +406,26 @@ test("free · POST /users/:id/general-tasks crea la tarea ad-hoc con su flujo de
   assert.ok(estado.freeTaskId && estado.freeItemId, "deben devolverse los ids de la tarea y del entregable");
   matchSnapshot(SUITE, "free_respuesta", snapshotShape(res, MASK_OPTS));
 
-  // D-52 (F36.P3.T2) y D-58: el encargo libre no tiene periodo —el Proceso por defecto es
-  // permanente— y no crea ninguno.
-  const [tarea] = await query(
-    `SELECT t.term_id, t.process_run_id, t.start_date, t.end_date FROM tasks t WHERE t.id = $1`,
-    [estado.freeTaskId],
+  // D-59 (F40.P6.T3): el encargo libre ya no crea una tarea. Cuelga de la PUERTA del puesto desde
+  // el que se encarga —el principal del usuario—, en la tarea de la puerta, que no tiene periodo
+  // (D-58). Las fechas son del entregable.
+  const [fila] = await query(
+    `SELECT t.term_id, ti.start_date, ti.end_date, padre.responsible_position_id AS puesto_de_la_puerta,
+            pde.es_puerta AS padre_es_puerta, padre.task_id AS tarea_del_padre
+       FROM task_items ti
+       JOIN tasks t ON t.id = ti.task_id
+       JOIN task_items padre ON padre.id = ti.source_task_item_id
+       JOIN plantilla_del_entregable pde ON pde.task_item_id = padre.id
+      WHERE ti.id = $1`,
+    [estado.freeItemId],
   );
-  assert.equal(tarea.term_id, null, "la tarea del encargo no tiene periodo");
-  assert.equal(tarea.process_run_id, null, "y no nace de ninguna corrida");
-  assert.ok(tarea.start_date, "con su propia fecha de inicio");
-  assert.equal(tarea.end_date, null, "y, sin vencimiento pedido, sin fecha de fin (F36.P3.T9)");
+  assert.ok(fila, "el encargo libre tiene padre");
+  assert.equal(fila.padre_es_puerta, true, "y su padre es la puerta para encargar");
+  assert.equal(Number(fila.tarea_del_padre), estado.freeTaskId, "en la tarea de la puerta");
+  assert.equal(Number(fila.puesto_de_la_puerta), FIXTURE.unitPositionId, "la del puesto principal del usuario");
+  assert.equal(fila.term_id, null, "que no tiene periodo");
+  assert.ok(fila.start_date, "con su propia fecha de inicio");
+  assert.equal(fila.end_date, null, "y, sin vencimiento pedido, sin fecha de fin (F36.P3.T9)");
 });
 
 // ─── El camino LEGACY, cerrado el 2026-08-23 ───────────────────────────────────────────────
@@ -567,15 +577,16 @@ const DERIVED_FIRMA = [
 
 test("derived · POST /users/:id/general-tasks añade el entregable routed a la tarea existente", async () => {
   const token = await tokenFor("usuario");
-  assert.ok(estado.freeTaskId, "depende de la tarea creada en modo free");
+  assert.ok(estado.freeItemId, "depende del encargo creado en modo free");
   const res = await post(`/users/${USUARIO}/general-tasks`, {
     token,
     body: {
       title: DERIVED_TITLE,
-      // Sin vínculo (D-59): el encargo que cuelga de una tarea lleva instrucciones o una plantilla
-      // personal. Hasta el 2026-12-10 instanciaba el vínculo del Proceso por defecto.
+      // Sin vínculo (D-59): el encargo lleva instrucciones o una plantilla personal, y cuelga de su
+      // padre —aquí, el encargo anterior: se anidan—. Hasta el 2026-12-10 instanciaba el vínculo
+      // del Proceso por defecto en la tarea del encargo libre.
       description: "Encargo derivado de la tarea ad-hoc, con dos firmantes en un paso.",
-      source_task_id: estado.freeTaskId,
+      source_task_item_id: estado.freeItemId,
       recipient_person_id: ADMIN,
       flow: {
         entrega: DERIVED_ENTREGA.map((personId) => ({ person_id: personId })),
@@ -587,6 +598,8 @@ test("derived · POST /users/:id/general-tasks añade el entregable routed a la 
   assert.equal(res.body?.recorrido, "libre", "el encargo traza su recorrido al enviarlo");
   assert.equal(res.body?.emision, "multiple", "y de emisión múltiple");
   estado.derivedItemId = Number(res.body?.task_item_id);
+  assert.equal(Number(res.body?.source_task_item_id), estado.freeItemId, "cuelga del encargo anterior");
+  assert.equal(Number(res.body?.task_id), estado.freeTaskId, "en la tarea de su padre");
   assert.ok(estado.derivedItemId, "debe devolverse el id del entregable creado");
   matchSnapshot(SUITE, "derived_respuesta", snapshotShape(res, MASK_OPTS));
 });
