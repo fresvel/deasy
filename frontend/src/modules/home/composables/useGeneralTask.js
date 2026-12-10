@@ -9,7 +9,6 @@ import { resolveApiErrorMessage } from "@/shared/utils/apiError.js";
 // y en el detalle de una tarjeta; «Nuevo: <plantilla>» en la bandeja de un proceso permanente
 // (`accionesDeCrear`, bandejas.js); «Nueva entrega» en la tira de obligaciones del tablero.
 export const tituloDelFormulario = (form = {}) => {
-  if (form.trazarTaskItemId) return `Iniciar: ${form.title}`;
   if (form.recorrido === 'fijo') return 'Nueva entrega';
   if (form.recorrido === 'libre' && form.templateName) return `Nuevo: ${form.templateName}`;
   return 'Encargar';
@@ -73,11 +72,6 @@ export function useGeneralTask({
     templateName: '',
     recipientPersonId: null,
     recipientLabel: '',
-    // «Iniciar» un entregable de recorrido libre que nadie ha trazado (F36.P8.T12): el formulario
-    // sólo traza su recorrido. Es el mismo paso «Recorrido» que el del encargo, sobre un entregable
-    // que ya existe.
-    trazarTaskItemId: null,
-    trazarDefinitionId: null,
     ...plantillaVacia(),
   });
   // Las plantillas que el encargo ofrece: las propias, del proceso del que cuelga. Se piden al abrir
@@ -98,7 +92,7 @@ export function useGeneralTask({
 
   // El encargo sale de la puerta cuando no cuelga de un entregable ni es una emisión (D-59).
   const esDesdeLaPuerta = (form) =>
-    !form.sourceTaskItemId && !form.sourceTaskId && !form.processDefinitionTemplateId && !form.trazarTaskItemId;
+    !form.sourceTaskItemId && !form.sourceTaskId && !form.processDefinitionTemplateId;
   const puestosDeOrigen = computed(() => puestosParaEncargar?.value || []);
 
   const openGeneralTaskModal = (context = {}) => {
@@ -107,8 +101,7 @@ export function useGeneralTask({
     generalTaskError.value = '';
     clearRecipientSearch();
     generalTaskForm.value = {
-      // Al iniciar un entregable que ya existe, su título es el suyo y no se edita (F36.P8.T12).
-      title: context.trazarTaskItemId ? (context.title || '') : '',
+      title: '',
       description: '',
       unitId: context.unitId || null,
       origenPositionId: null,
@@ -121,8 +114,6 @@ export function useGeneralTask({
       templateName: context.templateName || '',
       recipientPersonId: null,
       recipientLabel: '',
-      trazarTaskItemId: context.trazarTaskItemId || null,
-      trazarDefinitionId: context.trazarDefinitionId || null,
       ...plantillaVacia(),
     };
     if (esDesdeLaPuerta(generalTaskForm.value)) {
@@ -159,38 +150,9 @@ export function useGeneralTask({
       .map((s) => ({ signers: s.signers.map(mapSigner) })),
   });
 
-  // «Iniciar» trazando el recorrido: el servidor lo escribe sobre el entregable e inicia el turno.
-  const trazarRecorrido = async (form) => {
-    if (!flowEntrega.value.length) {
-      generalTaskError.value = 'Indica al menos quién elabora el entregable.';
-      return;
-    }
-    generalTaskSubmitting.value = true;
-    generalTaskError.value = '';
-    try {
-      await processPanelService.trazarRecorrido(
-        currentUserId.value,
-        form.trazarDefinitionId,
-        form.trazarTaskItemId,
-        flowDelFormulario()
-      );
-      generalTaskModalInstance?.hide();
-      await refreshActiveProcessPanel();
-      setProcessActionInfo(`El entregable ${form.title} quedó iniciado con su recorrido.`, 'success');
-    } catch (error) {
-      generalTaskError.value = resolveApiErrorMessage(error, 'No se pudo iniciar el entregable.');
-    } finally {
-      generalTaskSubmitting.value = false;
-    }
-  };
-
   const submitGeneralTask = async () => {
     const form = generalTaskForm.value;
     const userId = currentUserId.value;
-    if (form.trazarTaskItemId) {
-      await trazarRecorrido(form);
-      return;
-    }
     if (!form.title.trim()) {
       generalTaskError.value = 'Debes indicar un título.';
       return;

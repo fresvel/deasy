@@ -1264,13 +1264,13 @@
       ]
     },
     "can_trace_route": {
-      "motivo": "TRAZAR AL INICIAR (2026-12-09, F36.P8.T12) · NO ES COLUMNA: es la accion que el panel da al entregable de recorrido libre sin trazar cuando la persona es quien responde de el (`puedeTrazarElRecorrido`, `user_controler.primitives.js`). La pagina la cita para que se pueda buscar en el codigo.",
+      "motivo": "HISTORICA (retirada en F40.P6.T5, 2026-12-10) · NO ES COLUMNA: era la accion que el panel daba al entregable de recorrido libre sin trazar (F36.P8.T12). La pagina la nombra al contar lo que se retiro.",
       "paginas": [
-        "frontend/index.md"
+        "modelo/vinculo.md"
       ]
     },
     "recorrido_por_trazar": {
-      "motivo": "TRAZAR AL INICIAR (2026-12-09, F36.P8.T12) · NO ES COLUMNA: es la clave que el panel escribe en cada entregable con si es de recorrido libre y aun no tiene pasos propios (`recorridoPorTrazarSql`, `dominios/tareas/datos/consulta/recorridoPorTrazar.js`). La pagina la cita para que se pueda buscar en el codigo.",
+      "motivo": "HISTORICA (retirada en F40.P6.T5, 2026-12-10) · NO ES COLUMNA: era la clave con que el panel marcaba el entregable de recorrido libre sin pasos propios (F36.P8.T12). La pagina la nombra al contar lo que se retiro.",
       "paginas": [
         "modelo/vinculo.md"
       ]

@@ -62,46 +62,6 @@ describe("useDeliverableView · lo que es del entregable sale del entregable", (
   });
 });
 
-// F36.P8.T12: un entregable de recorrido libre que nadie ha trazado no tiene turnos. Caía en «En
-// espera» con «Responsable no resuelto»; es de quien lo recibe, que lo traza al pulsar «Iniciar».
-describe("useDeliverableView · recorrido libre por trazar", () => {
-  const porTrazar = (extra = {}) => ({
-    id: 16,
-    document_id: 16,
-    document_status: "Borrador",
-    recorrido: "libre",
-    recorrido_por_trazar: true,
-    assigned_person_id: 1,
-    assigned_person_name: "Ana Pérez",
-    actions: { can_trace_route: true },
-    workflow: { turnos_entrega: [], pasos_entrega: [], turnos_firma: [], pasos_firma: [] },
-    ...extra,
-  });
-
-  it("a quien lo recibe le toca iniciarlo: columna «Por iniciar» y botón activo", () => {
-    const { getDeliverableCardState, shouldShowStartDeliverable, canStartDeliverableAction, debeTrazarRecorrido } = vista();
-    const item = porTrazar();
-    expect(debeTrazarRecorrido(item)).toBe(true);
-    expect(getDeliverableCardState(item)).toBe("start");
-    expect(shouldShowStartDeliverable(item)).toBe(true);
-    expect(canStartDeliverableAction(item)).toBe(true);
-  });
-
-  it("el responsable es quien lo recibió, no «no resuelto»", () => {
-    const { getDeliverableCurrentResponsibility } = vista();
-    expect(getDeliverableCurrentResponsibility(porTrazar())).toMatchObject({ type: "fill", name: "Ana" });
-    expect(getDeliverableCurrentResponsibility(porTrazar({ assigned_person_id: 9, actions: {} })))
-      .toMatchObject({ type: "fill", name: "Ana Pérez" });
-  });
-
-  it("a quien no lo recibe no se le ofrece: el servidor no le da la acción", () => {
-    const { getDeliverableCardState, shouldShowStartDeliverable } = vista();
-    const ajeno = porTrazar({ assigned_person_id: 9, actions: {} });
-    expect(getDeliverableCardState(ajeno)).toBe("idle");
-    expect(shouldShowStartDeliverable(ajeno)).toBe(false);
-  });
-});
-
 // D-56 (F36.P5.T11): Devolver, Rechazar y el rótulo «Aprobar»/«Enviar» leen el dato del servidor.
 // Antes decidía la clase de resolutor del paso, y a quien recibe un encargo (`specific_person` en el
 // paso 1) le salían los dos botones.

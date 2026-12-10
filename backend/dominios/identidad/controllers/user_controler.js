@@ -16,7 +16,6 @@ import { getProcesoDeEncargosId } from "../../../services/users/bandejasDeLaPers
 import { esDelProcesoDeEncargos } from "../../../services/users/relacionDelEntregable.js";
 import { registrarObservacionDelEntregable } from "../../../services/documents/DocumentObservationService.js";
 import { rehacerFlujoDelEntregable } from "../../../flujos/rehacerDocumento.js";
-import { trazarRecorridoAlIniciar } from "../../../services/tasks/trazarRecorrido.js";
 import { subirArchivoDelEntregable } from "../../../services/documents/DeliverableUploadService.js";
 import {
   findAddableDeliverables,
@@ -920,35 +919,6 @@ export const resetDeliverableWorkflow = async (req, res) => {
     console.error("Error reseteando el flujo del entregable:", error);
     return res.status(statusCode).json({
       message: error?.message || "No se pudo resetear el flujo del entregable.",
-    });
-  }
-};
-
-// «INICIAR» UN ENTREGABLE DE RECORRIDO LIBRE QUE NADIE HA TRAZADO (F36.P8.T12): quien lo recibe
-// dice quién lo elabora y quién lo firma, y el turno arranca. Las reglas y su orden viven en el
-// servicio; aquí sólo se lee la petición y se traduce el código.
-export const trazarRecorridoDelEntregable = async (req, res) => {
-  const authenticatedUserId = getAuthenticatedUserId(req);
-  const routeUserId = getNumericUserId(req);
-  const definitionId = Number(req.params?.definitionId);
-  const taskItemId = Number(req.params?.taskItemId);
-
-  if (!authenticatedUserId || !routeUserId || authenticatedUserId !== routeUserId) {
-    return res.status(403).json({ message: "Sólo quien responde de este entregable traza su recorrido." });
-  }
-  if (!definitionId || Number.isNaN(definitionId) || !taskItemId || Number.isNaN(taskItemId)) {
-    return res.status(400).json({ message: "Se requieren la configuración y el entregable." });
-  }
-  const flow = req.body?.flow && typeof req.body.flow === "object" ? req.body.flow : null;
-
-  try {
-    const result = await trazarRecorridoAlIniciar({ userId: authenticatedUserId, definitionId, taskItemId, flow });
-    return res.json({ message: "El recorrido quedó trazado y el entregable, iniciado.", ...result });
-  } catch (error) {
-    const statusCode = Number(error?.statusCode || 500);
-    if (statusCode >= 500) console.error("Error trazando el recorrido del entregable:", error);
-    return res.status(statusCode).json({
-      message: error?.message || "No se pudo trazar el recorrido del entregable.",
     });
   }
 };

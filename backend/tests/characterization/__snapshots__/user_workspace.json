@@ -544,7 +544,6 @@
             "can_return": false,
             "can_review_signature_flow": true,
             "can_sign": false,
-            "can_trace_route": false,
             "can_upload_deliverable": true,
             "implemented": {
               "download_template": false,
@@ -572,7 +571,6 @@
           "pending_signature_count": "0",
           "recipient_name": null,
           "recorrido": "libre",
-          "recorrido_por_trazar": false,
           "start_date": "<normalized>",
           "task_id": "<normalized>",
           "task_item_id": "<normalized>",
@@ -690,7 +688,6 @@
                 "can_return": false,
                 "can_review_signature_flow": true,
                 "can_sign": false,
-                "can_trace_route": false,
                 "can_upload_deliverable": true,
                 "implemented": {
                   "download_template": false,
@@ -719,7 +716,6 @@
                   "can_return": false,
                   "can_review_signature_flow": true,
                   "can_sign": false,
-                  "can_trace_route": false,
                   "can_upload_deliverable": true,
                   "implemented": {
                     "download_template": false,
@@ -747,7 +743,6 @@
                 "pending_signature_count": "0",
                 "recipient_name": null,
                 "recorrido": "libre",
-                "recorrido_por_trazar": false,
                 "start_date": "<normalized>",
                 "task_id": "<normalized>",
                 "task_item_id": "<normalized>",
@@ -844,7 +839,6 @@
                     "can_return": false,
                     "can_review_signature_flow": true,
                     "can_sign": false,
-                    "can_trace_route": false,
                     "can_upload_deliverable": true,
                     "implemented": {
                       "download_template": false,
@@ -872,7 +866,6 @@
                   "pending_signature_count": "0",
                   "recipient_name": null,
                   "recorrido": "libre",
-                  "recorrido_por_trazar": false,
                   "start_date": "<normalized>",
                   "task_id": "<normalized>",
                   "task_item_id": "<normalized>",
@@ -977,7 +970,6 @@
               "pending_fill_count": 1,
               "process_name": "Proceso por defecto",
               "recorrido": "libre",
-              "recorrido_por_trazar": false,
               "relacion": "encargo_enviado",
               "responsible_cargo_name": "Docente",
               "responsible_position_id": "<normalized>",

@@ -40,7 +40,6 @@ export {
   turnoAbiertoDelUsuarioEnPasoActual
 } from "./datos/consulta/turnosConSuPaso.js";
 // Un entregable de recorrido libre que aún no tiene el suyo (F36.P8.T12).
-export { leerEntregableParaTrazar, recorridoPorTrazarSql } from "./datos/consulta/recorridoPorTrazar.js";
 
 // El documento firmado de un acto (frente 27): el enlace vive aquí porque apunta a una versión de
 // documento; lo pide el dominio de la organización, que es el dueño del acto.

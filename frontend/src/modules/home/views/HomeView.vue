@@ -1446,7 +1446,6 @@ const {
   getDeliverablePeriodLabel,
   getDeliverableProcessLabel,
   getDeliverableProgress,
-  debeTrazarRecorrido,
   getDeliverableSubject,
   getDeliverableUnitLabel,
   getDeliverableWorkspacePayload,
@@ -2252,18 +2251,6 @@ const handleDeliverableFutureAction = (action, payload) => {
 
 const startDeliverableFlow = async (payload) => {
   const subject = getDeliverableSubject(payload);
-  // Recorrido libre que nadie ha trazado (F36.P8.T12): «Iniciar» abre el paso «Recorrido» del mismo
-  // formulario del encargo, con «Tú» como primer elaborador. El servidor lo traza e inicia el turno.
-  if (debeTrazarRecorrido(payload)) {
-    openGeneralTaskModal({
-      trazarTaskItemId: subject.itemId,
-      trazarDefinitionId: subject.edicionDeProcesoId,
-      title: subject.title,
-      recorrido: 'libre',
-      templateName: subject.templateArtifactName,
-    });
-    return;
-  }
   const request = getCurrentFillWorkflowRequest(payload);
   const requestId = getFillRequestId(request);
   if (!requestId) {

@@ -68,7 +68,6 @@ const deYPara = (item, yo, { sinQuienEnvia = false } = {}) => {
   let destino = 'Sin dato';
   if (para.length) destino = para.join(', ');
   else if (sinQuienEnvia && firmantes.length) destino = firmantes.join(', ');
-  else if (item?.recorrido_por_trazar) destino = 'recorrido por trazar';
   return `De: ${quienEs(item?.created_by_person_id, item?.created_by_person_name, yo)} · Para: ${destino}`;
 };
 

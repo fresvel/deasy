@@ -247,9 +247,9 @@ export const assertFillActionAllowed = ({
 };
 
 // LA ACCIÓN SOBRE UN TURNO, dentro de una transacción que abre quien llama. Es el cuerpo de
-// `updateFillRequestStatus`, separado para que «trazar el recorrido al iniciar» (F36.P8.T12) inicie
-// el primer turno con las mismas reglas y en la misma transacción que lo materializa: un solo sitio
-// decide qué es iniciar un turno.
+// `updateFillRequestStatus`. Se separó para «trazar el recorrido al iniciar» (F36.P8.T12), que se
+// retiró con la emisión única y libre (F40.P6.T5); queda como el sitio que decide qué es operar un
+// turno.
 export const operarTurnoDeEntrega = async (connection, { user, turnoId, action, nextStatus, note = null }) => {
   const context = await getFillRequestContext(connection, turnoId);
   if (!context) {

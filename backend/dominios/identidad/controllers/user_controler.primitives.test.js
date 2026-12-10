@@ -333,11 +333,3 @@ test("canCurrentUserResetWorkflow: cae a firmas cuando no hay paso de llenado y 
 });
 
 // F36.P8.T12: «Iniciar» trazando el recorrido sólo se ofrece a quien responde del entregable.
-test("puedeTrazarElRecorrido: le falta el recorrido y es quien responde", async () => {
-  const { puedeTrazarElRecorrido } = await import("./user_controler.primitives.js");
-  assert.equal(puedeTrazarElRecorrido({ recorrido_por_trazar: true, assigned_person_id: 29 }, 29), true);
-  assert.equal(puedeTrazarElRecorrido({ recorrido_por_trazar: true, assigned_person_id: 29 }, 30), false);
-  assert.equal(puedeTrazarElRecorrido({ recorrido_por_trazar: false, assigned_person_id: 29 }, 29), false);
-  assert.equal(puedeTrazarElRecorrido({ recorrido_por_trazar: true, assigned_person_id: null }, 0), false);
-  assert.equal(puedeTrazarElRecorrido(null, 29), false);
-});

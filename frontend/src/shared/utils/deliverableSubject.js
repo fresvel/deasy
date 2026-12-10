@@ -60,8 +60,6 @@ export const buildDeliverableSubject = (payload = {}) => {
     title: payload?.title || payload?.template_artifact_name || documentPayload?.title || documentPayload?.template_artifact_name || `Entregable #${payload?.id || documentPayload?.document_id || 's/n'}`,
     templateArtifactName: payload?.template_artifact_name || payload?.templateArtifactName || documentPayload?.template_artifact_name || documentPayload?.templateArtifactName || '',
     actions: payload?.actions || documentPayload?.actions || {},
-    // Recorrido libre que nadie ha trazado (F36.P8.T12): lo traza quien lo recibe al iniciarlo.
-    recorridoPorTrazar: Boolean(payload?.recorrido_por_trazar || documentPayload?.recorrido_por_trazar),
     // A qué bandeja lo manda el servidor (D-55), o null si es del tablero. Sin esta clave el detalle
     // no sabía que venía de una bandeja y ofrecía «Encargar» también allí (F36.P5.T3).
     bandeja: payload?.bandeja || documentPayload?.bandeja || null,

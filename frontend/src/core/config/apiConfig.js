@@ -52,9 +52,6 @@ export const API_ROUTES = {
     `${API_PREFIX}/users/${userId}/process-definitions/${definitionId}/task-items/${taskItemId}/file`,
   USERS_PROCESS_DEFINITION_TASK_ITEM_RESET_WORKFLOW: (userId, definitionId, taskItemId) =>
     `${API_PREFIX}/users/${userId}/process-definitions/${definitionId}/task-items/${taskItemId}/reset-workflow`,
-  // Trazar el recorrido de un entregable de recorrido libre al iniciarlo (F36.P8.T12).
-  USERS_PROCESS_DEFINITION_TASK_ITEM_RECORRIDO: (userId, definitionId, taskItemId) =>
-    `${API_PREFIX}/users/${userId}/process-definitions/${definitionId}/task-items/${taskItemId}/recorrido`,
   USERS_GENERAL_TASKS: (userId) => `${API_PREFIX}/users/${userId}/general-tasks`,
   USERS_PLANTILLAS_PERSONALES: (userId) => `${API_PREFIX}/users/${userId}/plantillas-personales`,
   USERS_ADDABLE_DELIVERABLES: (userId) => `${API_PREFIX}/users/${userId}/addable-formatos`,

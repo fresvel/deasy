@@ -45,14 +45,9 @@ test("el resto de acciones sale como salía", () => {
     {
       can_upload_deliverable: true, can_download_template: true, can_manage_fill: true,
       can_review_signature_flow: false, can_sign: false, can_reset_workflow: false,
-      can_return: false, can_reject: false, can_trace_route: false, can_open_process_chat: true,
+      can_return: false, can_reject: false, can_open_process_chat: true,
       implemented: undefined,
     },
   );
 });
 
-// F36.P8.T12 viaja por la misma función: sin entregable no hay recorrido que trazar.
-test("trazar el recorrido sólo se ofrece con el entregable y a quien responde de él", () => {
-  const sinEntregable = construirAcciones({ ...base, userId: 9, fillWorkflow: { paso_actual: null, pasos: [] } });
-  assert.equal(sinEntregable.can_trace_route, false);
-});

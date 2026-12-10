@@ -247,12 +247,3 @@ export const canCurrentUserResetWorkflow = ({ userId, fillWorkflow, signatureReq
   );
 };
 
-/* ¿PUEDE ESTA PERSONA TRAZAR EL RECORRIDO DE ESTE ENTREGABLE? (F36.P8.T12) Si le falta (recorrido
-   libre sin pasos propios: `recorrido_por_trazar`, que calcula la base) y es quien responde de él.
-   Es la misma regla que aplica `comprobarQuePuedeTrazar` al trazarlo: aquí sólo decide si la
-   pantalla le ofrece «Iniciar». */
-export const puedeTrazarElRecorrido = (item, userId) => Boolean(
-  item?.recorrido_por_trazar
-  && Number(userId) > 0
-  && Number(item?.assigned_person_id || 0) === Number(userId)
-);

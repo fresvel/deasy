@@ -138,11 +138,6 @@ allí. De arriba abajo:
    lo que te toca a ti («En firma» si te toca firmar, «Por iniciar» o «Por entregar» si te toca tu paso de entrega o aprobarlo); y todo lo que
    espera el turno de otra persona va a «En espera», que es el «Aún no te toca» de D-43. Antes bastaba
    con que existiera cualquier turno de firma para quedarse en «En firma», también al terminar.
-   Un entregable de recorrido libre que nadie ha trazado (emisión única, lo crea el lanzamiento) no
-   tiene turnos todavía: va a «Por iniciar» de quien lo recibe, porque el servidor le da la acción
-   `can_trace_route`, y su «Iniciar» abre el paso «Recorrido» del formulario de encargar
-   (`GeneralTaskModal` con `trazarTaskItemId`, título «Iniciar: …»), con «Tú» como primer elaborador.
-   Al confirmar, el servidor traza el recorrido e inicia el turno ([el vínculo](/modelo/vinculo/)).
    Cada tarjeta dice debajo del nombre de qué proceso es y, si no es tuya, de quién (F25.P12.T7).
 
 **El tablero es de lo periódico** (D-55). Ni lo de un proceso permanente —un memorando, una sesión—
@@ -210,10 +205,7 @@ pasos o turnos, o uno de firma.
   recorrido. Si no te toca nada, la frase dice quién lo tiene; si está cerrado, «Está terminado» o
   «Está rechazado: no queda nada por hacer.».
   - **Iniciar sólo se ofrece a quien tiene el turno**, y sólo como acción principal: a quien no lo
-    tiene no le sale ni aquí ni en la tarjeta (F36.P6.T12). En un entregable de recorrido libre que
-    nadie ha trazado, Iniciar no inicia todavía: abre el paso «Recorrido» del formulario de
-    encargar, como en la tarjeta, y el servidor traza el recorrido e inicia el turno al confirmar
-    (F36.P8.T12).
+    tiene no le sale ni aquí ni en la tarjeta (F36.P6.T12).
 - **Lo que hace distinto su naturaleza** (F36.P5.T8), en un bloque con filas de imagen de 40 px y
   texto en dos líneas (`DeliverableNaturaleza`, armado por `naturalezaDelEntregable.js`). Qué es
   cada entregable no lo decide la pantalla: lo marca el servidor (D-48, D-54, D-55).

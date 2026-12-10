@@ -73,11 +73,11 @@ Se prohíben las otras tres, y una S·P con plantilla:
 ### Única y libre en un proceso periódico (retirada)
 
 Hasta el 2026-12-10 la combinación S·C·L valía: el lanzamiento creaba el entregable **por trazar** y
-lo trazaba quien lo recibía al pulsar «Iniciar» (F36.P8.T12, con
-`backend/dominios/tareas/datos/consulta/recorridoPorTrazar.js` y
-`POST /users/:id/process-definitions/:definitionId/task-items/:taskItemId/recorrido`). D-59 la
-prohíbe, y la base ya no deja configurarla. El camino de «trazar al iniciar» queda sin entregables que
-lo usen y se retira en F40.P6.T5.
+lo trazaba quien lo recibía al pulsar «Iniciar» (F36.P8.T12, con una consulta `recorridoPorTrazar`
+y la ruta `POST /users/:id/process-definitions/:definitionId/task-items/:taskItemId/recorrido`).
+D-59 la prohíbe y la base ya no deja configurarla (F40.P6.T1). El camino de «trazar al iniciar» se
+retiró entero en F40.P6.T5: la consulta, la ruta, su servicio, las marcas `recorrido_por_trazar` y
+`can_trace_route` del panel, y el modo «Iniciar: …» del formulario de encargar.
 
 ### Qué es cada entrega para la persona: obligación, encargo o lo permanente
 

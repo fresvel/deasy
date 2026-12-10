@@ -235,7 +235,8 @@ test("un entregable avanzado pero ANTES de la firma SÍ vuelve a su ocupante", a
   // EL BORDE LO PONE ESTA PRUEBA (F36.P8.T12). Hasta el 2026-12-09 lo dejaba la fixture sin
   // quererlo: los dos entregables «test IDOR» de `zz_task_generation` cuelgan de un vínculo de
   // recorrido libre y nadie les traza recorrido, y abrir su versión los daba por «Listo para firma»
-  // —el defecto que dejaba atascada la emisión única y libre—. Hoy nacen «por trazar», en Borrador.
+  // —el defecto que dejaba atascada la emisión única y libre—. Entre F36.P8.T12 y F40.P6.T5 nacían
+  // «por trazar», en Borrador; el borde lo sigue poniendo esta prueba para no depender de eso.
   // Se lleva al borde el del usuario, que tiene el puesto ocupado: el mismo estado que tenía antes.
   await query(
     `WITH mio AS (SELECT id FROM task_items WHERE title = 'Mi entregable (test IDOR)')

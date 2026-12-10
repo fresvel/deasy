@@ -232,14 +232,7 @@ export function useDeliverableView({
     return ['en_progreso', 'completado', 'devuelto', 'rechazado', 'cancelado'].includes(code);
   };
 
-  /* «INICIAR» TRAZANDO EL RECORRIDO (F36.P8.T12). Un entregable de recorrido libre que nadie ha
-     trazado —el de una emisión única, que crea el lanzamiento— no tiene turnos: no hay paso que
-     iniciar hasta que quien lo recibe dice quién lo elabora y quién lo firma. Si se lo ofrece lo
-     decide el servidor (`can_trace_route`: le falta el recorrido y eres quien responde de él). */
-  const debeTrazarRecorrido = (payload) => Boolean(getDeliverableSubject(payload).actions?.can_trace_route);
-
   const shouldShowStartDeliverable = (payload) => {
-    if (debeTrazarRecorrido(payload)) return true;
     const subject = getDeliverableSubject(payload);
     const request = getCurrentFillWorkflowRequest(payload);
     const code = getFillRequestStatusCode(request);
@@ -252,7 +245,6 @@ export function useDeliverableView({
   };
 
   const canStartDeliverableAction = (payload) => {
-    if (debeTrazarRecorrido(payload)) return true;
     const subject = getDeliverableSubject(payload);
     if (subject.itemId && startedDeliverableIds.value.has(Number(subject.itemId))) return false;
     if (subjectHasWorkingArtifact(payload)) return false;
@@ -468,7 +460,6 @@ export function useDeliverableView({
 
   const getDeliverableCardState = (payload) => {
     if (estaCerrado(payload)) return 'done';
-    if (debeTrazarRecorrido(payload)) return 'start';
     if (shouldShowSign(payload)) return 'sign';
     const teTocaEntregar = currentUserCanOperateFillStep(payload) && hasPendingFillWorkflow(payload);
     if (teTocaEntregar && shouldShowStartDeliverable(payload)) return 'start';
@@ -551,15 +542,6 @@ export function useDeliverableView({
     }
     if (estaCerrado(payload)) {
       return { type: 'done', name: 'Terminado', variant: 'success' };
-    }
-    // Sin recorrido trazado todavía, responde quien lo recibió: es quien lo traza (F36.P8.T12).
-    if (getDeliverableSubject(payload).recorridoPorTrazar) {
-      const esMio = Number(payload?.assigned_person_id || 0) === Number(currentUserId.value || 0);
-      return {
-        type: 'fill',
-        name: (esMio ? userFullName.value : '') || payload?.assigned_person_name || 'Responsable no resuelto',
-        variant: 'info'
-      };
     }
     if (isSignaturePhaseDocumentStatus(payload) && (shouldShowSign(payload) || hasSignatureWorkflowActivity(payload))) {
       return {
@@ -763,7 +745,6 @@ export function useDeliverableView({
     shouldShowResetWorkflow,
     shouldShowSign,
     shouldShowSignatureFlow,
-    debeTrazarRecorrido,
     shouldShowStartDeliverable,
     shouldShowUploadDeliverable,
     subjectHasWorkingArtifact,

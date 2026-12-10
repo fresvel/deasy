@@ -451,20 +451,6 @@ class ProcessDefinitionPanelService {
     return data;
   }
 
-  // Traza el recorrido de un entregable de recorrido libre que nadie ha trazado y lo inicia
-  // (F36.P8.T12). `flow` tiene la forma del encargo: { entrega: [...], firma: [{ signers: [...] }] }.
-  async trazarRecorrido(userId, edicionDeProcesoId, taskItemId, flow) {
-    if (!userId || !edicionDeProcesoId || !taskItemId) {
-      throw new Error("Se requiere usuario, configuración y entregable.");
-    }
-    const { data } = await axios.post(
-      API_ROUTES.USERS_PROCESS_DEFINITION_TASK_ITEM_RECORRIDO(userId, edicionDeProcesoId, taskItemId),
-      { flow },
-      { headers: { ...this.getAuthHeaders() } }
-    );
-    return data;
-  }
-
   async getProcessThread(processId, scopeUnitId = null) {
     if (!processId) {
       throw new Error("Se requiere processId.");
