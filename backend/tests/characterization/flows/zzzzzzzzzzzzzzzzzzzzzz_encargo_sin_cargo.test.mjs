@@ -88,17 +88,17 @@ test("sin cargo · alguien con cargo le encarga algo al gestor", async () => {
   assert.ok(estado.itemId && estado.definitionId, "deben devolverse el entregable y su configuración");
 });
 
-test("sin cargo · el menú responde sin unidades y no lleva el encargo libre al tablero", async () => {
-  // El encargo libre vive en el «Proceso por defecto», que es permanente: desde F36.P3.T3 lo
-  // permanente no va en `con_entregables` (D-48). Que el menú anuncie a quien no tiene puesto un
-  // proceso PERIÓDICO donde ya tiene entregables lo fija el unitario de `buildUserMenu`.
+test("sin cargo · el menú responde sin unidades y lleva el encargo recibido al tablero", async () => {
+  // El encargo libre vive en el «Proceso por defecto», que es permanente. Hasta F42.P2.T1 lo
+  // permanente no iba en `con_entregables` (D-55); desde D-60 el tablero tiene todo lo vivo que espera
+  // por la persona, y el encargo recibido lo es, tenga cargo o no.
   assert.ok(estado.definitionId, "depende del paso anterior");
   const res = await get(`/users/${GESTOR}/menu`, { token: await tokenFor("gestor") });
   assert.equal(res.status, 200);
   assert.deepEqual(res.body?.units, [], "sin puesto no hay unidades en el menú");
   assert.ok(
-    !(res.body?.con_entregables || []).some((p) => Number(p.edicion_de_proceso_id) === estado.definitionId),
-    "🔴 lo de un proceso permanente volvió al tablero de «Mis procesos»"
+    (res.body?.con_entregables || []).some((p) => Number(p.edicion_de_proceso_id) === estado.definitionId),
+    "🔴 el encargo recibido no llega al tablero de «Mis procesos» de quien no tiene cargo"
   );
   // Y lo ve en «Bandejas» (D-55, F36.P3.T7): la bandeja «Encargo» carga la configuración del
   // encargo y cuenta lo recibido que espera por él, aunque no tenga puesto.

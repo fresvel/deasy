@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarTablero, entregablesDelTableroPeriodico, origenDe, procesosDelTablero, tareasDeLosPaneles } from './tableroMisProcesos.js';
+import { armarTablero, DIAS_EN_TERMINADO, entregablesAlTablero, lugarEnElTablero, MOTIVOS_DE_ESPERA, origenDe, procesosDelTablero, tareasDeLosPaneles } from './tableroMisProcesos.js';
 import { buildDeliverableSubject } from '@/shared/utils/deliverableSubject.js';
 
 const entregable = (id, item) => ({ key: `t-${id}`, task: { id: 1 }, item: { id, ...item } });
@@ -14,20 +14,56 @@ const ti = (id, extra = {}) => entregable(id, {
 
 const estadoDe = (item) => item.estado;
 
-describe('entregablesDelTableroPeriodico y origenDe', () => {
-  // D-55, F36.P3.T3: el tablero es de lo periódico. El destino lo marca el servidor en `bandeja`.
-  it('lo que el servidor mandó a una bandeja no es del tablero: ni lo permanente ni ningún encargo', () => {
-    const todos = [
-      ti(1, { bandeja: null }),
-      ti(2),
-      ti(3, { bandeja: 'encargo', relacion: 'encargo_recibido' }),
-      ti(4, { bandeja: 'encargo', relacion: 'encargo_enviado' }),
-      ti(5, { bandeja: 'proceso-3' }),
-    ];
-    expect(entregablesDelTableroPeriodico(todos).map((e) => e.item.id)).toEqual([1, 2]);
-    expect(entregablesDelTableroPeriodico()).toEqual([]);
+describe('lugarEnElTablero (D-60, F42.P2.T1)', () => {
+  const YO = 7;
+  const AHORA = Date.parse('2026-12-10T12:00:00Z');
+  const lugar = (item, columna) => lugarEnElTablero(item, columna, { yo: YO, ahora: AHORA });
+  const haceDias = (dias) => new Date(AHORA - dias * 24 * 60 * 60 * 1000).toISOString();
+
+  it('lo que le toca ahora entra siempre, sea obligación, memorando enviado o encargo', () => {
+    expect(lugar({ assigned_person_id: 24 }, 'sign')).toEqual({ columna: 'sign', motivo: '' });
+    expect(lugar({ bandeja: 'proceso-3', lado: 'enviado', assigned_person_id: YO }, 'upload')).toEqual({ columna: 'upload', motivo: '' });
+    expect(lugar({ bandeja: 'encargo', lado: 'recibido', assigned_person_id: YO }, 'start')).toEqual({ columna: 'start', motivo: '' });
   });
 
+  it('en espera: lo suyo que espera a otro, y lo que le llegará después, cada uno con su motivo', () => {
+    expect(lugar({ assigned_person_id: YO }, 'idle').motivo).toBe(MOTIVOS_DE_ESPERA.tuyo);
+    // En un encargo el responsable es quien lo pide: quien lo recibe lo debe igual.
+    expect(lugar({ bandeja: 'encargo', lado: 'recibido', assigned_person_id: 24 }, 'idle').motivo).toBe(MOTIVOS_DE_ESPERA.tuyo);
+    expect(lugar({ assigned_person_id: 24, participation: { has_future_fill: true } }, 'idle').motivo).toBe(MOTIVOS_DE_ESPERA.entrega);
+    expect(lugar({ assigned_person_id: 24, participation: { has_future_signature: true } }, 'idle').motivo).toBe(MOTIVOS_DE_ESPERA.firma);
+  });
+
+  it('fuera: lo que envió y espera a otros, y lo ajeno donde ya hizo su parte', () => {
+    expect(lugar({ bandeja: 'proceso-3', lado: 'enviado', assigned_person_id: YO }, 'idle')).toBeNull();
+    // Un encargo que hizo y que revisará en el paso 2: tampoco mientras espera a quien lo recibió.
+    expect(lugar({ bandeja: 'encargo', lado: 'enviado', assigned_person_id: YO, participation: { has_future_fill: true } }, 'idle')).toBeNull();
+    expect(lugar({ assigned_person_id: 24, participation: { has_past_signature: true } }, 'idle')).toBeNull();
+  });
+
+  it('terminado: lo suyo o en lo que participó, cerrado hace como mucho los días de la ventana', () => {
+    const cerrado = (dias, extra = {}) => ({ assigned_person_id: YO, document: { cerrado_el: haceDias(dias) }, ...extra });
+    expect(lugar(cerrado(3), 'done')).toEqual({ columna: 'done', motivo: '' });
+    expect(lugar(cerrado(DIAS_EN_TERMINADO), 'done')).not.toBeNull();
+    expect(lugar(cerrado(DIAS_EN_TERMINADO + 1), 'done')).toBeNull();
+    expect(lugar(cerrado(1, { assigned_person_id: 24, participation: { has_past_fill: true } }), 'done')).not.toBeNull();
+    expect(lugar(cerrado(1, { assigned_person_id: 24 }), 'done')).toBeNull();
+    expect(lugar(cerrado(1, { bandeja: 'proceso-3', lado: 'enviado' }), 'done')).toBeNull();
+    expect(lugar({ assigned_person_id: YO }, 'done')).toBeNull();
+  });
+
+  it('entregablesAlTablero anota columna y motivo y deja fuera lo que no entra', () => {
+    const lista = entregablesAlTablero([
+      ti(1, { assigned_person_id: YO, estado: 'idle' }),
+      ti(2, { assigned_person_id: 24, estado: 'idle' }),
+      ti(3, { assigned_person_id: 24, estado: 'sign' }),
+    ], { estadoDe, yo: YO });
+    expect(lista.map((e) => [e.item.id, e.columna, e.motivo])).toEqual([[1, 'idle', MOTIVOS_DE_ESPERA.tuyo], [3, 'sign', '']]);
+    expect(entregablesAlTablero()).toEqual([]);
+  });
+});
+
+describe('origenDe', () => {
   it('sin puesto responsable, el origen cae a la unidad de origen y a «Sin cargo»', () => {
     expect(origenDe({ origin_unit_id: 9, origin_unit_label: 'Carrera de SI' }))
       .toEqual({ unidadId: '9', unidad: 'Carrera de SI', cargo: 'Sin cargo' });
@@ -152,8 +188,9 @@ describe('procesosDelTablero', () => {
   const memorando = { id: 3, edicion_de_proceso_id: 30, name: 'Memorando', permanente: true };
   const actas = { process_id: 4, edicion_de_proceso_id: 40, name: 'Actas' };
 
-  it('lo que el servidor marca como permanente no se carga en el tablero', () => {
+  it('un permanente del menú no se carga; uno con entregables para el tablero, sí (D-60)', () => {
     expect(procesosDelTablero([informe, memorando], [actas])).toEqual([informe, actas]);
+    expect(procesosDelTablero([informe], [memorando])).toEqual([informe, memorando]);
   });
 
   it('una configuración que llega por el menú y por sus entregables se carga una vez', () => {

@@ -193,7 +193,14 @@
           "recibidos_pendientes": 0
         }
       ],
-      "con_entregables": [],
+      "con_entregables": [
+        {
+          "edicion_de_proceso_id": "<normalized>",
+          "name": "Proceso por defecto",
+          "process_id": "<normalized>",
+          "slug": "default"
+        }
+      ],
       "consolidated": [
         {
           "id": "<normalized>",
@@ -557,6 +564,7 @@
           },
           "attachment_count": 0,
           "attachments": [],
+          "cerrado_el": null,
           "cierre": null,
           "document_id": "<normalized>",
           "document_status": "Pendiente de llenado",
@@ -729,6 +737,7 @@
                 },
                 "attachment_count": 0,
                 "attachments": [],
+                "cerrado_el": null,
                 "cierre": null,
                 "document_id": "<normalized>",
                 "document_status": "Pendiente de llenado",
@@ -852,6 +861,7 @@
                   },
                   "attachment_count": 0,
                   "attachments": [],
+                  "cerrado_el": null,
                   "cierre": null,
                   "document_id": "<normalized>",
                   "document_status": "Pendiente de llenado",
@@ -964,6 +974,8 @@
               "origen": "persona",
               "origin_unit_id": "<normalized>",
               "participation": {
+                "has_future_fill": false,
+                "has_future_signature": false,
                 "has_past_fill": false,
                 "has_past_signature": false
               },

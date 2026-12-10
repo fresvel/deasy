@@ -356,7 +356,8 @@ test("sin puesto, quien recibió un encargo tiene la bandeja «Encargo» con lo 
 
 // F36.P3.T3 (D-55): el tablero es sólo de lo periódico. `con_entregables` sale del mismo reparto que
 // las bandejas, así que ni lo permanente ni un encargo salido de una tarea periódica lo alimentan.
-test("con_entregables no lleva al tablero una configuración donde la persona sólo tiene un encargo", async () => {
+// D-60 (F42.P2.T1): el tablero tiene también lo recibido, sea encargo o de un permanente.
+test("con_entregables lleva al tablero también las configuraciones de lo recibido: un encargo y un memorando", async () => {
   const fila = (over) => ({
     id: 1, process_id: 2, edicion_de_proceso_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false,
     recorrido: "libre", origen: "persona", created_by_person_id: 24, espera_por_mi: true, source_task_item_id: 39, ...over,
@@ -372,7 +373,7 @@ test("con_entregables no lleva al tablero una configuración donde la persona s�
     }),
     7
   );
-  assert.deepEqual(menu.con_entregables, [{ edicion_de_proceso_id: 40, process_id: 4, name: "Actas", slug: "actas" }]);
+  assert.deepEqual(menu.con_entregables.map((c) => c.edicion_de_proceso_id), [20, 30, 40]);
   assert.deepEqual(menu.bandejas.map((b) => [b.clave, b.recibidos_pendientes]), [["encargo", 1], ["proceso-3", 1]]);
 });
 

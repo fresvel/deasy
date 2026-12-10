@@ -673,7 +673,7 @@ import {
   accionesDeCrear, armarBandeja, bandejaDeClave, entregablesDeLaBandeja, LADOS, ladoInicial,
   procesosDeLaBandeja, recibidosQueEsperan, tarjetasDeBandejas, tituloDeLaBandeja,
 } from '@/modules/home/composables/bandejas.js';
-import { armarTablero, CARRILES, COLUMNAS, entregablesDelTableroPeriodico, procesosDelTablero, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
+import { armarTablero, CARRILES, COLUMNAS, entregablesAlTablero, procesosDelTablero, tareasDeLosPaneles } from '@/modules/home/composables/tableroMisProcesos.js';
 import { useRecipientSearch } from '@/modules/home/composables/useRecipientSearch.js';
 import { useProcessPanels } from '@/modules/home/composables/useProcessPanels.js';
 import { useFlowBuilder } from '@/modules/home/composables/useFlowBuilder.js';
@@ -1066,8 +1066,8 @@ const unitsPanelData = computed(() => {
 });
 
 // LOS PROCESOS QUE CARGA EL TABLERO: los de todos los cargos y unidades de la persona, más los que
-// ya tienen entregables suyos aunque el menú no los liste (`con_entregables`), sin los permanentes
-// (procesosDelTablero). Se cargan todos de una vez; el filtro de unidad y el de cargo actúan después,
+// ya tienen entregables suyos aunque el menú no los liste (`con_entregables`, que trae también los
+// permanentes con algo para el tablero, D-60; procesosDelTablero). Se cargan todos de una vez; el filtro de unidad y el de cargo actúan después,
 // sobre los entregables. El nombre se conserva porque useProcessPanels lo lee para cargar y refrescar.
 // En «Bandejas» lo que se carga son las configuraciones de la bandeja abierta, que dice el servidor.
 const consolidatedCargoProcesses = computed(() => (showBandejas.value
@@ -1564,8 +1564,11 @@ const mensajeDeBandejaVacia = computed(() => (ladoElegido.value === 'enviado'
   ? 'No has enviado nada por aquí todavía.'
   : 'No has recibido nada por aquí todavía.'));
 
-// Al tablero sólo va lo periódico: lo que el servidor no mandó a ninguna bandeja (D-55).
-const tablero = computed(() => armarTablero(entregablesDelTableroPeriodico(entregablesDelTablero.value), {
+// Al tablero va lo vivo que espera por la persona y lo cerrado hace poco (D-60, lugarEnElTablero).
+const tablero = computed(() => armarTablero(entregablesAlTablero(entregablesDelTablero.value, {
+  estadoDe: getDeliverableCardState,
+  yo: currentUserId.value,
+}), {
   estadoDe: getDeliverableCardState,
   unidades: filtroUnidades.value,
   cargos: filtroCargos.value,

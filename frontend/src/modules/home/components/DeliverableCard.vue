@@ -97,6 +97,8 @@ const onCardClick = (event) => {
       @keydown.space.prevent="emit('open', deliverable)"
     >{{ nombre }}</h4>
     <p v-if="identidad" class="deasy-entregable__identidad" :title="identidad">{{ identidad }}</p>
+    <!-- Por qué está «En espera» (D-60, F42.P2.T1): es tuyo y le toca a otro, o te llega después. -->
+    <p v-if="deliverable.motivo" class="deasy-entregable__motivo" :title="deliverable.motivo">{{ deliverable.motivo }}</p>
 
     <div v-show="!h.isDeliverableCollapsed(item)" class="deasy-entregable__cuerpo">
       <div v-if="progreso" class="deasy-entregable__estado">

@@ -147,6 +147,8 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
       {
         has_past_fill: Number(item.has_past_fill || 0) === 1,
         has_past_signature: Number(item.has_past_signature || 0) === 1,
+        has_future_fill: Number(item.has_future_fill || 0) === 1,
+        has_future_signature: Number(item.has_future_signature || 0) === 1,
       }
     ])
   );
@@ -315,6 +317,7 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
         document_status: item.document_status,
         // terminado, rechazado o null: la regla del centro documental (F36.P6.T13).
         cierre: item.cierre || null,
+        cerrado_el: item.cerrado_el || null,
         document_version_id: item.document_version_id,
         document_version: item.document_version,
         working_file_path: item.working_file_path,
@@ -410,6 +413,8 @@ export const buildUserProcessDefinitionPanel = async (pool, userId, definitionId
         participation: participationByTaskItemId.get(Number(item.id)) || {
           has_past_fill: false,
           has_past_signature: false,
+          has_future_fill: false,
+          has_future_signature: false,
         },
         pending_fill_count: relatedDocument?.pending_fill_count ?? relatedFillRequests.filter((request) => !request.responded_at).length,
         total_fill_count: relatedDocument?.total_fill_count ?? relatedFillRequests.length,

@@ -151,6 +151,12 @@
         @apply -mt-1 mb-0 truncate text-theme-xs text-muted;
     }
 
+    /* El motivo de «En espera» (F42.P2.T1): una línea, en el gris de la identidad, en cursiva para
+       que no se lea como un dato del entregable. */
+    .deasy-entregable__motivo {
+        @apply -mt-1 mb-0 truncate text-theme-xs italic text-muted;
+    }
+
     .deasy-entregable__titulo:focus-visible {
         box-shadow: var(--focus-ring);
     }

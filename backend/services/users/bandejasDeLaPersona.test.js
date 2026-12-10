@@ -125,30 +125,29 @@ test("un proceso que sólo llega por un paso abierto tiene bandeja, pero no ofre
   assert.deepEqual(bandejas[1].crear, []);
 });
 
-// F36.P3.T3: `con_entregables` es la otra mitad del mismo reparto.
-test("configuracionesDelTablero: sólo las que tienen algo que es del tablero, una vez cada una", () => {
+// F36.P3.T3, F42.P2.T1: `con_entregables` carga lo que puede ir al tablero, sea del ciclo que sea (D-60).
+test("configuracionesDelTablero: lo recibido y lo propio de cualquier ciclo; lo enviado sólo si espera por mí", () => {
   const obligacion = (over = {}) => ({
     id: 6, process_id: 4, edicion_de_proceso_id: 40, process_name: "Actas", process_slug: "actas", proceso_permanente: false,
     recorrido: "fijo", origen: "lanzamiento", ...over,
   });
   const lista = configuracionesDelTablero({
-    procesoDeEncargosId: HOST,
     personId: YO,
     entregables: [
       encargoLibre(),
-      memorando(),
-      // Un encargo salido de una tarea de «Informe»: la persona no tiene nada más ahí.
+      memorando({ process_slug: "memorando" }),
+      // Un encargo salido de una tarea de «Informe», recibido.
       { id: 5, process_id: 2, edicion_de_proceso_id: 20, process_name: "Informe", process_slug: "informe", proceso_permanente: false, recorrido: "libre", origen: "persona", created_by_person_id: OTRA, source_task_item_id: 4 },
       obligacion(),
       obligacion({ id: 7 }),
-      // Una emisión múltiple de recorrido fijo que la persona creó a mano: sigue siendo obligación.
-      obligacion({ id: 8, process_id: 9, edicion_de_proceso_id: 90, process_name: "Requerimientos", process_slug: "req", origen: "persona", created_by_person_id: YO }),
+      // Un oficio que envié y espera a otros: se sigue en «Enviados», no en el tablero.
+      memorando({ id: 11, process_id: 5, edicion_de_proceso_id: 50, process_name: "Oficio", created_by_person_id: YO }),
+      // Otro que envié y ahora espera por mí (lo estoy redactando): sí.
+      memorando({ id: 12, process_id: 6, edicion_de_proceso_id: 60, process_name: "Acta", process_slug: "acta", created_by_person_id: YO, espera_por_mi: true }),
     ],
   });
-  assert.deepEqual(lista, [
-    { edicion_de_proceso_id: 40, process_id: 4, name: "Actas", slug: "actas" },
-    { edicion_de_proceso_id: 90, process_id: 9, name: "Requerimientos", slug: "req" },
-  ]);
+  assert.deepEqual(lista.map((c) => c.edicion_de_proceso_id), [10, 30, 20, 40, 60]);
+  assert.deepEqual(lista[1], { edicion_de_proceso_id: 30, process_id: 3, name: "Memorando", slug: "memorando" });
   assert.deepEqual(configuracionesDelTablero({ personId: YO }), []);
 });
 

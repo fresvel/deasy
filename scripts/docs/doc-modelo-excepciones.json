@@ -1331,6 +1331,18 @@
         "datos/modos-y-plantillas.md",
         "modelo/entregable-concreto.md"
       ]
+    },
+    "has_future_fill": {
+      "motivo": "TABLERO (frente 42, D-60, 2026-12-10) · NO ES COLUMNA: es el campo que el panel de un proceso da en `participation` de cada entregable (`getUserTaskItemParticipationSummary`, `services/users/UserWorkspaceRepository.js`): la persona tiene un turno sin responder, en un recorrido vivo, de un paso posterior al actual. El tablero lo usa para «En espera». La pagina lo cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
+    },
+    "has_future_signature": {
+      "motivo": "TABLERO (frente 42, D-60, 2026-12-10) · NO ES COLUMNA: es el campo que el panel de un proceso da en `participation` de cada entregable (`getUserTaskItemParticipationSummary`, `services/users/UserWorkspaceRepository.js`): la persona tiene un turno sin responder, en un recorrido vivo, de un paso posterior al actual. El tablero lo usa para «En espera». La pagina lo cita para que se pueda buscar en el codigo.",
+      "paginas": [
+        "frontend/index.md"
+      ]
     }
   },
   "tablas_sin_pagina": {}

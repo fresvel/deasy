@@ -107,19 +107,20 @@ con su cifra, y sólo cuando la hay:
 
 ## «Mis procesos»: el tablero de la persona
 
-`/home/procesos` reúne en una sola pantalla los entregables **periódicos** en los que participa la
-persona —lo que tiene periodo y termina—, de todos sus procesos, unidades y cargos. La pinta
+`/home/procesos` reúne en una sola pantalla **lo vivo que espera por la persona** (D-60), de todos
+sus procesos, unidades y cargos y sea del ciclo que sea: la obligación del periodo, la emisión de un
+proceso permanente que le toca llenar o firmar y el encargo que recibió; y, unos días, lo que se le
+cerró. La pinta
 `HomeView`, porque las acciones de cada tarjeta (iniciar, subir, enviar a firma, el chat) viven
 allí. De arriba abajo:
 
-1. **Sin pestañas ni botón de crear** (D-55). Todo lo que hay en el tablero es obligación, así que
-   no hay nada que repartir por pestañas, y lo que se crea a mano se crea en otro sitio: un encargo,
+1. **Sin pestañas ni botón de crear** (D-55). Lo que se crea a mano se crea en otro sitio: un encargo,
    en [«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere) o desde el detalle de una tarjeta;
    otra entrega de una obligación, en [la tira de arriba](#las-obligaciones-de-varias-entregas).
    El campo `relacion` de cada entregable del panel (`relacionDelEntregable`: `obligacion`,
-   `encargo_recibido`, `encargo_enviado`) sigue viajando, pero el tablero no reparte por él: aparta
-   lo que el servidor mandó a una bandeja (`bandeja` no nulo) y pinta el resto.
-   `assigned_person_id` no decide nada: en un encargo es el del dueño, que es quien lo crea.
+   `encargo_recibido`, `encargo_enviado`) sigue viajando, pero el tablero no reparte por él: qué
+   entra lo decide `lugarEnElTablero` (abajo). En un encargo `assigned_person_id` es el de quien lo
+   pide, así que el encargo que la persona recibió cuenta como suyo por su lado (`lado: recibido`).
 
    Hasta el 2026-12-08 el tablero tenía tres pestañas —Obligaciones, Encargos recibidos, Encargos
    enviados— y el botón «Nueva tarea».
@@ -140,28 +141,42 @@ allí. De arriba abajo:
    con que existiera cualquier turno de firma para quedarse en «En firma», también al terminar.
    Cada tarjeta dice debajo del nombre de qué proceso es y, si no es tuya, de quién (F25.P12.T7).
 
-**El tablero es de lo periódico** (D-55). Ni lo de un proceso permanente —un memorando, una sesión—
-ni ningún encargo —el libre, o el que sale de una tarea de un proceso periódico— salen en él ni
-cuentan en sus columnas: están en [«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere). El
-reparto lo hace el servidor en un solo sitio, `destinoDelEntregable`:
+   **Qué entra en cada columna** (D-60, F42.P2.T1; `lugarEnElTablero` en
+   `frontend/src/modules/home/composables/tableroMisProcesos.js`):
 
-- el menú marca cada proceso (`permanente`, de `proceso_es_permanente(proceso)`: el tipo de periodo
-  del proceso, no la emisión del vínculo) y el tablero no pide el panel de los marcados
-  (`procesosDelTablero`);
-- `con_entregables` sólo trae las configuraciones donde la persona tiene algún entregable que es del
-  tablero: una en la que sólo tiene un encargo no hace cargar su panel;
-- y de un panel periódico que traiga además un encargo salido de una de sus tareas, el tablero
-  aparta lo marcado (`entregablesDelTableroPeriodico`).
+   | Columna | Qué tiene |
+   |---|---|
+   | Por iniciar · Por entregar · En firma | lo que le toca a la persona **ahora**, sea lo que sea |
+   | En espera | lo suyo que ahora le toca a otra persona —lo que tiene a su cargo y el encargo que recibió—, con la línea «Es tuyo: ahora le toca a otra persona»; y lo que le llegará después, porque tiene un turno en un paso que aún no llega: «Te llega después, en un paso de entrega» (o «de firma») |
+   | Terminado | lo cerrado en los últimos 14 días (`DIAS_EN_TERMINADO`) que era suyo o en lo que participó; lo anterior está sólo en el centro documental |
+   | Fuera del tablero | lo ajeno donde ya hizo su parte, y lo que la persona **envió** —un memorando suyo, un encargo que hizo— mientras espera a otros, aunque vuelva a ella en un paso posterior. Lo encargado desde una obligación se sigue en el modal de esa obligación, y lo enviado desde un menú, en su «Enviados» |
 
-Encargar desde el detalle de una tarjeta del tablero sigue existiendo. La cifra «Procesos» de la
-pestaña Resumen de `/home` cuenta también sólo lo periódico. El panel de un proceso permanente sigue
-respondiendo a quien lo pida: es el que carga su bandeja.
+   Los datos los da el panel en cada entregable: `participation.has_future_fill` y
+   `has_future_signature` (un turno de la persona, sin responder, en un recorrido vivo y de un paso
+   posterior al actual) y `document.cerrado_el`, con la regla del centro documental. Los turnos de
+   firma se crean al pasar a firma, así que antes de eso quien sólo firma no ve aún que le llegará.
+
+**El tablero ya no es sólo de lo periódico** (D-60, que revisa D-55). Hasta el 2026-12-10 ni lo de
+un proceso permanente ni ningún encargo salían en él: estaban sólo en
+[«Bandejas»](#bandejas-lo-que-se-inicia-cuando-uno-quiere). Ahora el servidor sigue marcando cada
+entregable con `destinoDelEntregable` (`bandeja`, `lado`), pero esa marca ya no aparta nada del
+tablero: sólo dice qué envió la persona. Lo que carga:
+
+- de lo que reparte el menú, los procesos periódicos; un permanente del menú no se carga, porque
+  sin entregables suyos no tiene nada que enseñar (`procesosDelTablero`);
+- y `con_entregables`, que trae también las configuraciones permanentes y las de los encargos: todas
+  aquellas donde la persona tiene algo que puede ir al tablero. Una en la que sólo tiene lo que envió
+  y espera a otros no entra (`configuracionesDelTablero`).
+
+Encargar desde el detalle de una tarjeta del tablero sigue existiendo, sólo en una que no esté en
+una bandeja. La cifra «Procesos» de la pestaña Resumen de `/home` cuenta sólo lo periódico.
+Mientras F42.P2.T4 no retire «Recibidos» de las bandejas, lo recibido sale también allí.
 
 Qué procesos carga el tablero es la unión de los del menú (`/users/:id/menu`, por las reglas de
 `lineas`) y de `con_entregables`, la lista que el mismo menú devuelve con los procesos donde la
 persona ya tiene un entregable y cuyo panel puede abrir (una tarea que pueda ver). Tener un puesto
 vigente no es condición: quien no tiene cargo y participa en un entregable periódico lo ve en el
-tablero y lo trabaja (D-44), y quien recibe un encargo sin tener cargo lo ve en su bandeja; lo único
+tablero y lo trabaja (D-44), y quien recibe un encargo sin tener cargo también lo ve ahí; lo único
 que el panel le niega es lanzar el proceso. Sin la segunda, un proceso que la regla no alcanza pero que sí le dejó un entregable no salía
 en ninguna parte. El filtro importa: quien recibe un encargo figura en él antes de que quien lo pide
 lo inicie, pero no tiene turno ni tarea hasta entonces, y su panel responde 404. Si aun así falla
@@ -430,8 +445,8 @@ la tarea de una puerta (la consulta lo trae como `en_tarea_de_puerta`, que no sa
 
 `/home/documentos` (D-57) es el **archivo** de la persona: los documentos que ya se cerraron. Lo vivo
 no sale aquí: se atiende en «Mis procesos» y «Bandejas», y lo que espera una firma, en «Firmas».
-Así cada documento en curso tiene una sola entrada, y lo cerrado tiene sitio aunque cambie el periodo
-y deje de verse en la columna «Terminado» del tablero.
+Así cada documento en curso tiene una sola entrada, y lo cerrado tiene sitio cuando deja de verse en
+la columna «Terminado» del tablero, a los 14 días.
 
 | Pestaña | Qué hay |
 |---|---|
@@ -446,7 +461,7 @@ y deje de verse en la columna «Terminado» del tablero.
   cerrado, cada documento con `cierre` (`terminado` o `rechazado`) y `cerrado_el`, la última vez que
   se movió un recorrido de esa versión. Qué es cerrado lo escribe una sola vez
   `services/users/cierreDelEntregable.js`, y el panel de «Mis procesos» lo da en el mismo campo:
-  lo cerrado está aquí y, mientras dure su periodo, en la columna «Terminado» del tablero. Ya no da
+  lo cerrado está aquí y, sus primeros 14 días, también en la columna «Terminado» del tablero. Ya no da
   contadores de pendientes.
 - **La pantalla:** una tabla con las dos pestañas y su cifra (como las de «Bandejas»), la búsqueda
   y los filtros de año, tipo de periodo, unidad y proceso, y en cada fila «Ver detalle», «Ver PDF» y

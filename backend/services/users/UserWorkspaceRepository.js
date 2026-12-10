@@ -810,6 +810,11 @@ export const getDocumentsForTaskItemIds = async (pool, taskItemIds) => {
        -- Si está cerrado, y cómo (F36.P6.T13): el tablero lo pone en «Terminado», también si se
        -- rechazó. Es la misma expresión que decide qué entra en el centro documental.
        ${cierreDelEntregableSql("ti")} AS cierre,
+       -- Cuándo, con la regla del centro documental: la última vez que se movió un recorrido de la
+       -- versión. El tablero deja lo cerrado en «Terminado» unos días y después sólo en el archivo
+       -- (F42.P2.T1).
+       CASE WHEN ${cierreDelEntregableSql("ti")} IS NOT NULL
+            THEN COALESCE(cierre.cerrado_el, dv.created_at) END AS cerrado_el,
        COALESCE(sig.total_signature_count, 0) AS total_signature_count,
        COALESCE(sig.pending_signature_count, 0) AS pending_signature_count
      FROM task_items ti
@@ -843,12 +848,23 @@ export const getDocumentsForTaskItemIds = async (pool, taskItemIds) => {
        )
        GROUP BY sfi.document_version_id
      ) sig ON sig.document_version_id = dv.id
+     LEFT JOIN (
+       SELECT r.document_version_id, MAX(r.updated_at) AS cerrado_el
+       FROM recorridos r
+       GROUP BY r.document_version_id
+     ) cierre ON cierre.document_version_id = dv.id
      WHERE ti.id IN (${placeholders})
      ORDER BY dv.task_item_id ASC, dv.id DESC`,
     taskItemIds
   );
   return rows;
 };
+
+// EL TURNO QUE AÚN NO LLEGA: sin responder, en un recorrido vivo, y de un paso posterior al actual.
+const turnoPorLlegarSql = (turno, recorrido, paso) => `(${turno}.respondido IS NULL
+         AND ${turno}.estado IN ('pendiente', 'en_progreso')
+         AND ${recorrido}.estado IN ('pendiente', 'en_progreso')
+         AND ${paso}.orden > COALESCE(${recorrido}.paso_actual, 0))`;
 
 export const getUserTaskItemParticipationSummary = async (pool, userId, taskItemIds) => {
   if (!taskItemIds.length) {
@@ -859,15 +875,24 @@ export const getUserTaskItemParticipationSummary = async (pool, userId, taskItem
     `SELECT
        participation.task_item_id,
        MAX(participation.has_past_fill) AS has_past_fill,
-       MAX(participation.has_past_signature) AS has_past_signature
+       MAX(participation.has_past_signature) AS has_past_signature,
+       MAX(participation.has_future_fill) AS has_future_fill,
+       MAX(participation.has_future_signature) AS has_future_signature
      FROM (
+       -- Un turno de la persona en un recorrido vivo cuyo paso aún no llega es lo que le llegará
+       -- después (F42.P2.T1): el tablero lo pone en «En espera» con su motivo. Los turnos de
+       -- entrega se crean todos al abrir el documento; los de firma, al pasar a firma.
        SELECT
          dv.task_item_id,
          CASE WHEN tu.respondido IS NOT NULL THEN 1 ELSE 0 END AS has_past_fill,
-         0 AS has_past_signature
+         0 AS has_past_signature,
+         CASE WHEN ${turnoPorLlegarSql("tu", "r", "pd")} THEN 1 ELSE 0 END AS has_future_fill,
+         0 AS has_future_signature
        FROM document_versions dv
        INNER JOIN recorridos r ON r.document_version_id = dv.id AND r.accion = 'entrega'
        INNER JOIN turnos tu ON tu.recorrido_id = r.id
+       INNER JOIN participantes_declarados pa ON pa.id = tu.participante_id
+       INNER JOIN pasos_declarados pd ON pd.id = pa.paso_id
        WHERE dv.task_item_id IN (${placeholders})
          AND tu.persona_id = ?
 
@@ -876,10 +901,14 @@ export const getUserTaskItemParticipationSummary = async (pool, userId, taskItem
        SELECT
          dv.task_item_id,
          0 AS has_past_fill,
-         CASE WHEN sr.respondido IS NOT NULL THEN 1 ELSE 0 END AS has_past_signature
+         CASE WHEN sr.respondido IS NOT NULL THEN 1 ELSE 0 END AS has_past_signature,
+         0 AS has_future_fill,
+         CASE WHEN ${turnoPorLlegarSql("sr", "sfi", "pd")} THEN 1 ELSE 0 END AS has_future_signature
        FROM document_versions dv
        INNER JOIN recorridos sfi ON sfi.document_version_id = dv.id AND sfi.accion = 'firma'
        INNER JOIN turnos sr ON sr.recorrido_id = sfi.id
+       INNER JOIN participantes_declarados pa ON pa.id = sr.participante_id
+       INNER JOIN pasos_declarados pd ON pd.id = pa.paso_id
        WHERE dv.task_item_id IN (${placeholders})
          AND sr.persona_id = ?
      ) participation

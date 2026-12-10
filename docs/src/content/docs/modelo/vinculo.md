@@ -86,8 +86,12 @@ De los dos ejes y de la clase de proceso sale lo que la persona ve, que son tres
 | Naturaleza | Cuándo | Dónde la ve la persona |
 |---|---|---|
 | **Obligación** | El proceso es periódico y el entregable no es un encargo: recorrido fijo, lo cree el lanzamiento (emisión única) o la propia persona (emisión múltiple) | En el tablero «Mis procesos» |
-| **Encargo** | El entregable tiene padre (`source_task_item_id`): una persona lo pidió a otra desde un entregable o desde la puerta (D-59) | En la bandeja «Encargo» de «Bandejas» |
-| **Lo permanente** | El entregable es de un proceso permanente, sea cual sea su recorrido | En la bandeja de ese proceso, en «Bandejas» |
+| **Encargo** | El entregable tiene padre (`source_task_item_id`): una persona lo pidió a otra desde un entregable o desde la puerta (D-59) | Quien lo recibe, en el tablero; quien lo pidió, en el modal del entregable del que cuelga o en la bandeja «Encargo» |
+| **Lo permanente** | El entregable es de un proceso permanente, sea cual sea su recorrido | Mientras le toca a la persona, en el tablero; lo que envió, en la bandeja de ese proceso, en «Bandejas» |
+
+Desde D-60 (F42.P2.T1) el tablero tiene todo lo vivo que espera por la persona, sea de la naturaleza
+que sea; las bandejas quedan para crear y seguir lo enviado. El detalle de qué entra en cada columna
+está en [«Mis procesos»](/frontend/#mis-procesos-el-tablero-de-la-persona).
 
 - La emisión no decide la naturaleza: una obligación lo es se entregue una vez o varias.
 - Un memorando es de recorrido libre y lo crea una persona, igual que un encargo, y aun así no es
@@ -219,8 +223,8 @@ Hasta el frente 39 lo permanente era el tipo de periodo `PERM`, puesto en cada v
 retiraron con D-58.
 
 De esa propiedad del proceso cuelgan dos cosas de esta página: qué emisión admiten sus vínculos
-(la sección anterior) y dónde ve la persona lo suyo (el tablero para lo periódico, «Bandejas» para
-lo permanente). El detalle de los tipos de periodo está en [El proceso](/modelo/proceso/).
+(la sección anterior) y desde dónde se crea lo suyo (el lanzamiento para lo periódico, el menú de
+«Bandejas» para lo permanente). El detalle de los tipos de periodo está en [El proceso](/modelo/proceso/).
 
 ## Quién mira cada eje
 

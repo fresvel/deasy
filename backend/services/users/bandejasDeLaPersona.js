@@ -110,15 +110,19 @@ export const armarBandejas = ({ entregables = [], procesosDelMenu = [], emisione
 };
 
 /**
- * LAS CONFIGURACIONES QUE CARGA EL TABLERO POR SUS ENTREGABLES (`con_entregables`, F36.P3.T3): las
- * que tienen al menos un entregable de la persona que es DEL TABLERO. Una configuración periódica en
- * la que sólo tiene un encargo salido de una tarea no entra: ese encargo está en su bandeja. Pura;
- * que el panel de cada una abra lo comprueba quien llama.
+ * LAS CONFIGURACIONES QUE CARGA EL TABLERO POR SUS ENTREGABLES (`con_entregables`, F36.P3.T3, D-60):
+ * las que tienen al menos un entregable de la persona que puede ir al tablero, sea del ciclo que sea
+ * (F42.P2.T1). Puede ir todo lo que no envió ella —lo de una tarea suya, lo que recibió— y, de lo que
+ * envió, lo que ahora espera por ella. Una configuración en la que sólo tiene lo que envió y espera a
+ * otros no entra: eso se sigue en el «Enviados» de su menú. Qué tarjeta entra y en qué columna lo
+ * decide el cliente (`lugarEnElTablero`), que sabe de quién es el turno. Pura; que el panel de cada
+ * una abra lo comprueba quien llama.
  */
 export const configuracionesDelTablero = ({ entregables = [], personId }) => {
   const porDefinicion = new Map();
   entregables.forEach((fila) => {
-    if (destinoDelEntregable(fila, personId).bandeja) return;
+    const destino = destinoDelEntregable(fila, personId);
+    if (destino.lado === LADOS.ENVIADO && !fila.espera_por_mi) return;
     const id = Number(fila.edicion_de_proceso_id);
     if (!porDefinicion.has(id)) {
       porDefinicion.set(id, {
@@ -131,7 +135,6 @@ export const configuracionesDelTablero = ({ entregables = [], personId }) => {
   });
   return Array.from(porDefinicion.values());
 };
-
 /**
  * «ENTREGAS PENDIENTES» DE INICIO (D-57, F36.P9.T2): los entregables DEL TABLERO de «Mis procesos»
  * en los que le toca entregar a la persona, que es adonde lleva el aviso. Lo de las bandejas tiene su

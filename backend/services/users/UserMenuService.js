@@ -587,8 +587,8 @@ const projectMenu = ({ unitsMap, cargoMapByUnit, groupMap, consolidatedMap }) =>
  * Lanza `HttpError(500)` si falta la relación `org`.
  */
 // Lo que el tablero de «Mis procesos» carga además de lo que dice el menú: los procesos donde ya hay
-// entregables de esta persona que son DEL TABLERO (`configuracionesDelTablero`: ni lo de un proceso
-// permanente ni ningún encargo, D-55), quedándose sólo con los que su panel abre. El panel exige una tarea que la persona pueda ver
+// entregables de esta persona que pueden ir AL TABLERO (`configuracionesDelTablero`: también lo de un
+// proceso permanente y lo encargado, salvo lo que la persona envió y espera a otros, D-60), quedándose sólo con los que su panel abre. El panel exige una tarea que la persona pueda ver
 // (`getUserAccessibleTasksForDefinition`), y la participación en un entregable es más ancha: quien
 // recibe un encargo figura en él antes de que quien lo pide lo inicie, pero no tiene turno ni tarea
 // hasta entonces. Sin este filtro el menú anunciaba un proceso que el panel rechazaba con 404 y el
