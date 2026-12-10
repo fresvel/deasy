@@ -1,0 +1,32 @@
+{
+  "libre_en_periodico": {
+    "status": 409,
+    "body": {
+      "message": "El proceso es periódico: lo que se entrega por periodo sigue el recorrido que traza quien configura. Dale recorrido fijo."
+    }
+  },
+  "permanente_con_vinculo_unico_fijo": {
+    "status": 409,
+    "body": {
+      "message": "El proceso es permanente: la emisión única en él es la puerta para encargar, y su recorrido lo traza quien encarga. Dale recorrido libre, o emisión múltiple."
+    }
+  },
+  "plantilla_nueva_unica_en_permanente": {
+    "status": 409,
+    "body": {
+      "message": "El proceso es permanente: la emisión única en él es la puerta para encargar, y su recorrido lo traza quien encarga. Dale recorrido libre, o emisión múltiple."
+    }
+  },
+  "tipo_de_periodo_en_permanente": {
+    "status": 409,
+    "body": {
+      "message": "El proceso es permanente: no corre por periodos y no admite un tipo de periodo."
+    }
+  },
+  "unica_fija_en_permanente": {
+    "status": 409,
+    "body": {
+      "message": "El proceso es permanente: la emisión única en él es la puerta para encargar, y su recorrido lo traza quien encarga. Dale recorrido libre, o emisión múltiple."
+    }
+  }
+}

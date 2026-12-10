@@ -427,8 +427,8 @@ export default class SqlAdminService {
       // de su linea, leido, no una copia. Va como subconsulta para no tocar el FROM ni el filtro.
       selectFields.push("(SELECT p_pdv.name FROM processes p_pdv WHERE p_pdv.id = lin_pdv.process_id) AS process_name");
       // SI EL PROCESO ES PERMANENTE, DICHO POR LA BASE (F36.P8.T7). La pantalla que elige la emision
-      // de un vinculo tiene que saberlo para no ofrecer «Unica» donde el disparador
-      // trg_emision_unica_solo_periodico la va a rechazar, y no puede deducirlo de los tipos de
+      // de un vinculo tiene que saberlo para no ofrecer una combinacion que el disparador
+      // trg_combinacion_del_vinculo va a rechazar (D-59), y no puede deducirlo de los tipos de
       // periodo de ESTA version: lo permanente es del proceso y se mira en todas sus lineas. Asi que
       // se pregunta con la misma funcion que usa el disparador, no con una copia de su regla.
       selectFields.push("proceso_es_permanente(lin_pdv.process_id) AS proceso_es_permanente");

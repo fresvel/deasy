@@ -24,18 +24,21 @@ import { put } from "../lib/http.mjs";
 import { tokenFor } from "../lib/auth.mjs";
 import { waitForReady } from "../lib/readiness.mjs";
 import { query, closeDb } from "../lib/db.mjs";
-import { FIXTURE } from "../config.mjs";
 
-const PROCESO = String(FIXTURE.periodicProcessId);
-const SEMESTRE = "(SELECT id FROM term_types WHERE code = 'SEM')";
+// UN PROCESO PERMANENTE PROPIO (D-59): la regla que se prueba mezcla recorrido fijo y libre, y el
+// libre sólo cabe en lo permanente. Todos sus vínculos son de emisión múltiple (R·P·F y R·P·L).
+// Hasta el 2026-12-10 colgaba del proceso periódico de pruebas, con el tipo Semestre.
+const PROCESO = "9500";
 const LIMPIEZA = `
   DELETE FROM ediciones_de_proceso WHERE linea_id IN (9501, 9502, 9503);
   DELETE FROM lineas WHERE id IN (9501, 9502, 9503);
   DELETE FROM pasos_declarados WHERE edicion_id IN (9511, 9521);
   DELETE FROM ediciones_de_formato WHERE formato_id IN (9510, 9520);
   DELETE FROM formatos WHERE id IN (9510, 9520);
+  DELETE FROM processes WHERE id = 9500;
 `;
 const ESCENARIO = `
+  INSERT INTO processes (id, name, slug, ciclo) VALUES (9500, 'Recorrido al activar', 'zz-char-recorrido-al-activar', 'permanente');
   INSERT INTO formatos (id, code, display_name) VALUES
     (9510, 'recorrido-al-activar-informe', 'Informe con pasos'),
     (9520, 'recorrido-al-activar-nota', 'Nota sin pasos');
@@ -58,8 +61,6 @@ const ESCENARIO = `
     (9532, 9501, '1.1.0', 'draft', DATE '2020-01-01'),
     (9533, 9502, '1.0.0', 'draft', DATE '2020-01-01'),
     (9534, 9503, '1.0.0', 'draft', DATE '2020-01-01');
-  INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
-  SELECT id, ${SEMESTRE} FROM ediciones_de_proceso WHERE id IN (9531, 9532, 9533, 9534);
   INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
     (9541, 9531, 9511, 'multiple', 'fijo'),
     (9542, 9532, 9511, 'multiple', 'fijo'),

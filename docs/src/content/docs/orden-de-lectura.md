@@ -192,7 +192,7 @@ era «la serie», que admitía un eje **o** el otro; la línea lleva los dos.
 - **Recorrido**: *fijo* (quién lo llena y quién lo firma viene decidido en la plantilla) o *libre*
   (la plantilla **no** trae recorrido; lo decide quien envía, cada vez).
 
-Son independientes: las cuatro combinaciones valen.
+Son independientes, pero con el ciclo del proceso valen cinco de las ocho combinaciones (D-59): lo periódico va por recorrido fijo, y la emisión única en lo permanente es la puerta para encargar.
 :::
 
 ---

@@ -1571,7 +1571,7 @@ Table "vacancy_visibility" {
 Table "vinculos" {
   "id" int4 [pk, not null, increment]
   "edicion_de_proceso_id" int4 [not null]
-  "edicion_id" int4 [not null]
+  "edicion_id" int4
   "sort_order" int4 [not null, default: 1]
   "emision" text [not null, check: `emision = ANY (ARRAY['unica'::text, 'multiple'::text])`, default: 'unica', note: '''Cuántas veces se entrega (D-54). `unica`: una entrega, creada al lanzar. `multiple`: las que la persona quiera, creadas a mano.''']
   "recorrido" text [not null, check: `recorrido = ANY (ARRAY['fijo'::text, 'libre'::text])`, default: 'fijo', note: '''Quién traza el recorrido de entrega y de firma (D-54). `fijo`: quien configura, en la plantilla. `libre`: quien envía, cada vez.''']
@@ -1771,7 +1771,7 @@ Ref "fk_vacancy_visibility_role":"roles"."id" ?<? "vacancy_visibility"."role_id"
 Ref "fk_vacancy_visibility_unit":"units"."id" ?<? "vacancy_visibility"."unit_id"
 Ref "fk_vacancy_visibility_vacancy":"vacancies"."id" <? "vacancy_visibility"."vacancy_id"
 Ref "fk_vinculos_definicion":"ediciones_de_proceso"."id" <? "vinculos"."edicion_de_proceso_id" [delete: cascade]
-Ref "fk_vinculos_edicion":"ediciones_de_formato"."id" <? "vinculos"."edicion_id"
+Ref "fk_vinculos_edicion":"ediciones_de_formato"."id" ?<? "vinculos"."edicion_id"
 Ref "instituciones_pais_id_fkey":"paises"."id" <? "instituciones"."pais_id"
 Ref "signature_batch_jobs_user_id_fkey":"persons"."id" ?<? "signature_batch_jobs"."user_id"
 Ref "task_item_tenures_performed_by_person_id_fkey":"persons"."id" ?<? "task_item_tenures"."performed_by_person_id"

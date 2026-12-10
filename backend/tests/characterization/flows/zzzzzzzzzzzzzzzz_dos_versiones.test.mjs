@@ -42,6 +42,10 @@ const ESCENARIO = `
     (9311, 9310, '1.0.0', 'published', 'pruebas/dos-versiones/1.0.0/', '{}'),
     (9312, 9310, '2.0.0', 'draft',     'pruebas/dos-versiones/2.0.0/', '{}'),
     (9321, 9320, '1.0.0', 'published', 'pruebas/dos-versiones-acta/1.0.0/', '{}');
+  -- Recorrido fijo (D-59: lo periódico no admite el libre), así que la edición que se publica
+  -- declara su paso de entrega.
+  INSERT INTO pasos_declarados (id, accion, edicion_id, orden) VALUES (9351, 'entrega', 9312, 1);
+  INSERT INTO participantes_declarados (paso_id, orden, resolver_type) VALUES (9351, 1, 'task_assignee');
   INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from) VALUES
     (9301, ${PROCESO}, 'Dos versiones · A', 'jerarquica', DATE '2020-01-01'),
     (9302, ${PROCESO}, 'Dos versiones · B', 'colegiado',  DATE '2020-01-01');
@@ -52,9 +56,9 @@ const ESCENARIO = `
   INSERT INTO periodos_de_edicion (edicion_de_proceso_id, term_type_id)
   SELECT id, ${SEMESTRE} FROM ediciones_de_proceso WHERE id IN (9331, 9332, 9333);
   INSERT INTO vinculos (id, edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES
-    (9341, 9331, 9311, 'multiple', 'libre'),
-    (9342, 9332, 9312, 'multiple', 'libre'),
-    (9343, 9333, 9311, 'multiple', 'libre');
+    (9341, 9331, 9311, 'multiple', 'fijo'),
+    (9342, 9332, 9312, 'multiple', 'fijo'),
+    (9343, 9333, 9311, 'multiple', 'fijo');
   UPDATE ediciones_de_proceso SET status = 'active' WHERE id IN (9331, 9333);
 `;
 // Lo que el escenario y el arrastre dejan, en el orden que las claves ajenas piden. Los vínculos
@@ -62,6 +66,7 @@ const ESCENARIO = `
 const LIMPIEZA = `
   DELETE FROM ediciones_de_proceso WHERE linea_id IN (9301, 9302);
   DELETE FROM lineas WHERE id IN (9301, 9302);
+  DELETE FROM pasos_declarados WHERE edicion_id IN (9311, 9312, 9321);
   DELETE FROM ediciones_de_formato WHERE formato_id IN (9310, 9320);
   DELETE FROM formatos WHERE id IN (9310, 9320);
 `;
@@ -109,7 +114,7 @@ test("no se agrega un entregable a una versión vigente", async () => {
 
 test("no se cambia la edición ni el modo de un entregable de una versión vigente", async () => {
   await rechaza(/ya no es un borrador/, "UPDATE vinculos SET edicion_id = 9312 WHERE id = 9341;");
-  await rechaza(/ya no es un borrador/, "UPDATE vinculos SET recorrido = 'fijo' WHERE id = 9341;");
+  await rechaza(/ya no es un borrador/, "UPDATE vinculos SET emision = 'unica' WHERE id = 9341;");
 });
 
 test("no se quita un entregable de una versión vigente, ni de una retirada", async () => {

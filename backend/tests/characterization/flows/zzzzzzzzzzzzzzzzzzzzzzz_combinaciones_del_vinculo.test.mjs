@@ -1,28 +1,27 @@
-// LA EMISIÓN ÚNICA SÓLO CABE EN UN PROCESO PERIÓDICO (F36.P1.T1, D-52 y D-54).
+// LAS CINCO COMBINACIONES DEL VÍNCULO (D-59, F40.P6.T1).
 //
-// Un entregable de emisión única lo crea el lanzamiento, una vez por periodo; un proceso permanente
-// no tiene periodos que lo repitan. La regla vive en la base, en dos disparadores, porque a la
-// combinación se llega por dos lados y por más de una vía:
+// Emisión S (única) o R (múltiple) · ciclo C (periódico) o P (permanente) · recorrido F (fijo) o L
+// (libre). Valen S·C·F, S·P·L (la puerta para encargar, sin plantilla), R·C·F, R·P·F y R·P·L. Se
+// prohíben S·C·L, R·C·L y S·P·F, y una S·P con plantilla. La regla vive en la base, en una función
+// (`combinacion_prohibida`) que usan los dos lados desde los que se llega a una combinación:
 //
-//   · desde el VÍNCULO  — enlazar o dejar en emisión única una plantilla de un proceso que ya es
-//                         permanente (`trg_emision_unica_solo_periodico`);
-//   · desde el PROCESO  — declarar permanente un proceso que ya tiene, en cualquier versión de
-//                         cualquier línea, un vínculo de emisión única (`trg_ciclo_del_proceso`). Hasta
-//                         F39 era darle el tipo de periodo Permanente; con D-58 lo permanente es
-//                         `processes.ciclo` y un tipo de periodo ya no cabe en él (`trg_periodos_solo_periodico`).
+//   · desde el VÍNCULO  — enlazar, cambiar los ejes o la plantilla, o mover un vínculo de versión
+//                         (`trg_combinacion_del_vinculo`);
+//   · desde el PROCESO  — cambiar el ciclo de un proceso aún no lanzado (`trg_ciclo_del_proceso`).
 //
-// Es regla del eje `emision` y no mira `recorrido`.
+// Hasta el 2026-12-10 este fichero era `…_emision_unica_solo_periodico`: la regla era «la emisión
+// única sólo en lo periódico» y no miraba el recorrido.
 //
 // Lo que se fija por HTTP es el contrato que ve la pantalla de quien configura: 409 y la frase del
 // esquema, por las rutas que escriben (el CRUD de vínculos, el de procesos, el de tipos de periodo y
-// el guardado de una plantilla nueva). Lo que no pasa por un servicio —mover un vínculo de versión—
-// se comprueba contra la base, que es donde vive la regla (misma excepción que `dos_versiones` y
-// `grafos_sin_ciclo`: cada sentencia corre en una transacción que termina en error y no deja filas).
+// el guardado de una plantilla nueva). Lo que no pasa por un servicio se comprueba contra la base,
+// que es donde vive la regla (misma excepción que `dos_versiones` y `grafos_sin_ciclo`: cada
+// sentencia corre en una transacción que termina en error y no deja filas).
 //
 //   proceso 9601  PERMANENTE     línea 9601 · versión 9611 (borrador)
 //                                  vínculo 9641 -> edición 9631, emisión múltiple, recorrido fijo
 //   proceso 9602  PERIÓDICO, SIN TIPO AÚN, NUNCA LANZADO
-//                                línea 9602 · versión 9612 (borrador) -> vínculo 9642, emisión ÚNICA
+//                                línea 9602 · versión 9612 (borrador) -> vínculo 9642, emisión única, fijo
 //                                línea 9603 · versión 9613 (borrador), sin vínculos
 
 import { test, before, after } from "node:test";
@@ -34,15 +33,16 @@ import { matchSnapshot } from "../lib/snapshot.mjs";
 import { normalize } from "../lib/normalize.mjs";
 import { query, closeDb, cleanupDraftArtifactByCode } from "../lib/db.mjs";
 
-const SUITE = "emision_unica_solo_periodico";
+const SUITE = "combinaciones_del_vinculo";
 
 const PERMANENTE = { proceso: 9601, version: 9611, vinculo: 9641 };
 const SIN_TIPO = { proceso: 9602, version: 9612, otraVersion: 9613, vinculo: 9642 };
 // El código que el servidor da a la plantilla del caso que la guarda: sale de su nombre.
 const PLANTILLA = { nombre: "zz char emision unica en permanente", code: "zz-char-emision-unica-en-permanente" };
 
-const FRASE_DEL_VINCULO = /^El proceso es permanente: un entregable de emisión única .* Dale emisión múltiple\.$/;
-const FRASE_DEL_CICLO = /^El proceso tiene entregables de emisión única: .* Dales emisión múltiple\.$/;
+const FRASE_PERIODICO_LIBRE = /^El proceso es periódico: lo que se entrega por periodo sigue el recorrido que traza quien configura\. Dale recorrido fijo\.$/;
+const FRASE_UNICA_FIJA = /^El proceso es permanente: la emisión única en él es la puerta para encargar, y su recorrido lo traza quien encarga\. Dale recorrido libre, o emisión múltiple\.$/;
+const FRASE_PUERTA_CON_PLANTILLA = /^El proceso es permanente: la emisión única en él es la puerta para encargar y no lleva plantilla; quien encarga pone la suya\. Quítale la plantilla, o dale emisión múltiple\.$/;
 const FRASE_DEL_TIPO = /^El proceso es permanente: no corre por periodos y no admite un tipo de periodo\.$/;
 
 const ESCENARIO = `
@@ -127,21 +127,21 @@ after(async () => {
   await closeDb();
 });
 
-// ── Desde el vínculo: el proceso ya es permanente ──────────────────────────────────────────────
+// ── Desde el vínculo, en un proceso permanente ─────────────────────────────────────────────
 
-test("pasar a emisión única el vínculo de un proceso permanente -> 409 con la frase de la regla", async () => {
+test("S·P·F: pasar a emisión única un vínculo fijo de un proceso permanente -> 409 con la frase", async () => {
   const token = await tokenFor("admin");
   const res = await put("/admin/sql/vinculos", {
     token,
     body: { keys: { id: PERMANENTE.vinculo }, data: { emision: "unica" } },
   });
-  matchSnapshot(SUITE, "vinculo_a_emision_unica_en_permanente", { status: res.status, body: normalize(res.body) });
+  matchSnapshot(SUITE, "unica_fija_en_permanente", { status: res.status, body: normalize(res.body) });
   assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
-  assert.match(String(res.body?.message || ""), FRASE_DEL_VINCULO);
+  assert.match(String(res.body?.message || ""), FRASE_UNICA_FIJA);
   assert.equal(await emisionDe(PERMANENTE.vinculo), "multiple", "lo rechazado no se escribe");
 });
 
-test("el recorrido no cuenta: en lo permanente la emisión múltiple admite fijo y libre", async () => {
+test("R·P·F y R·P·L: en lo permanente la emisión múltiple admite los dos recorridos", async () => {
   const token = await tokenFor("admin");
   for (const recorrido of ["libre", "fijo"]) {
     const res = await put("/admin/sql/vinculos", {
@@ -150,20 +150,38 @@ test("el recorrido no cuenta: en lo permanente la emisión múltiple admite fijo
     });
     assert.equal(res.status, 200, `recorrido ${recorrido} debe entrar: ${JSON.stringify(res.body)}`);
   }
-  // Y la emisión única no entra con ninguno de los dos.
-  for (const recorrido of ["fijo", "libre"]) {
-    await rechaza(FRASE_DEL_VINCULO, `UPDATE vinculos SET emision = 'unica', recorrido = '${recorrido}' WHERE id = ${PERMANENTE.vinculo};`);
-  }
 });
 
-test("guardar una plantilla nueva de emisión única en un proceso permanente -> 409, y no queda nada", async () => {
+test("S·P·L con plantilla no entra: la puerta no lleva plantilla", async () => {
+  await rechaza(FRASE_PUERTA_CON_PLANTILLA, `UPDATE vinculos SET emision = 'unica', recorrido = 'libre' WHERE id = ${PERMANENTE.vinculo};`);
+});
+
+test("S·P·L sin plantilla entra: es la puerta para encargar", async () => {
+  await entra(`UPDATE vinculos SET emision = 'unica', recorrido = 'libre', edicion_id = NULL WHERE id = ${PERMANENTE.vinculo};`);
+});
+
+test("sin plantilla sólo la puerta: un vínculo de emisión múltiple sin plantilla lo rechaza la base", async () => {
+  const error = await errorDe(`UPDATE vinculos SET edicion_id = NULL WHERE id = ${PERMANENTE.vinculo};`);
+  assert.equal(error.code, "23514", `se esperaba el CHECK y llegó: ${error.message}`);
+  assert.match(error.message, /ck_vinculos_sin_plantilla_solo_la_puerta/);
+});
+
+test("una configuración tiene una puerta como mucho", async () => {
+  const error = await errorDe(`
+    UPDATE vinculos SET emision = 'unica', recorrido = 'libre', edicion_id = NULL WHERE id = ${PERMANENTE.vinculo};
+    INSERT INTO vinculos (edicion_de_proceso_id, edicion_id, emision, recorrido) VALUES (${PERMANENTE.version}, NULL, 'unica', 'libre');
+  `);
+  assert.equal(error.code, "23505", `se esperaba el único y llegó: ${error.message}`);
+});
+
+test("guardar una plantilla nueva sin decir la emisión en un proceso permanente -> 409 (nace S·P·F), y no queda nada", async () => {
   const token = await tokenFor("admin");
   const res = await post("/admin/sql/ediciones_de_formato/draft", {
     token,
     form: {
       display_name: PLANTILLA.nombre,
       edicion_de_proceso_id: String(PERMANENTE.version),
-      // Sin `emision`: la pantalla y el servidor la dan por única.
+      // Sin `emision`: la pantalla y el servidor la dan por única, y el recorrido por fijo.
       fill_workflow: JSON.stringify({ steps: [{ order: 1, resolver_type: "task_assignee", selection_mode: "auto_one" }] }),
       pdf_file: {
         filename: "referencia.pdf",
@@ -172,9 +190,9 @@ test("guardar una plantilla nueva de emisión única en un proceso permanente ->
       },
     },
   });
-  matchSnapshot(SUITE, "plantilla_nueva_de_emision_unica_en_permanente", { status: res.status, body: normalize(res.body) });
+  matchSnapshot(SUITE, "plantilla_nueva_unica_en_permanente", { status: res.status, body: normalize(res.body) });
   assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
-  assert.match(String(res.body?.message || ""), FRASE_DEL_VINCULO);
+  assert.match(String(res.body?.message || ""), FRASE_UNICA_FIJA);
   const restos = await query("SELECT id FROM formatos WHERE code = $1", [PLANTILLA.code]);
   assert.equal(restos.length, 0, "la plantilla rechazada no debe quedar a medias");
 });
@@ -199,22 +217,47 @@ test("la misma plantilla, declarada de emisión múltiple, sí entra en el proce
   assert.equal(res.body?.template_code, PLANTILLA.code);
 });
 
-test("mover un vínculo de emisión única a la versión de un proceso permanente lo rechaza la base", async () => {
-  await rechaza(FRASE_DEL_VINCULO, `UPDATE vinculos SET edicion_de_proceso_id = ${PERMANENTE.version} WHERE id = ${SIN_TIPO.vinculo};`);
+test("mover un vínculo S·C·F a la versión de un proceso permanente lo rechaza la base", async () => {
+  await rechaza(FRASE_UNICA_FIJA, `UPDATE vinculos SET edicion_de_proceso_id = ${PERMANENTE.version} WHERE id = ${SIN_TIPO.vinculo};`);
 });
 
-// ── Desde el proceso: ya tiene un vínculo de emisión única ─────────────────────────────────────
+// ── Desde el vínculo, en un proceso periódico ──────────────────────────────────────────────
 
-test("declarar permanente un proceso con un vínculo de emisión única -> 409 con la frase de la regla", async () => {
+test("S·C·L: dar recorrido libre a un vínculo de un proceso periódico -> 409 con la frase", async () => {
+  const token = await tokenFor("admin");
+  const res = await put("/admin/sql/vinculos", {
+    token,
+    body: { keys: { id: SIN_TIPO.vinculo }, data: { recorrido: "libre" } },
+  });
+  matchSnapshot(SUITE, "libre_en_periodico", { status: res.status, body: normalize(res.body) });
+  assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
+  assert.match(String(res.body?.message || ""), FRASE_PERIODICO_LIBRE);
+});
+
+test("R·C·L tampoco entra, y R·C·F sí", async () => {
+  await rechaza(FRASE_PERIODICO_LIBRE, `UPDATE vinculos SET emision = 'multiple', recorrido = 'libre' WHERE id = ${SIN_TIPO.vinculo};`);
+  await entra(`UPDATE vinculos SET emision = 'multiple' WHERE id = ${SIN_TIPO.vinculo};`);
+});
+
+// ── Desde el proceso: el ciclo cambia antes de lanzar ──────────────────────────────────────
+
+test("declarar permanente un proceso con un vínculo S·C·F -> 409: quedaría S·P·F", async () => {
   const token = await tokenFor("admin");
   const res = await put("/admin/sql/processes", {
     token,
     body: { keys: { id: SIN_TIPO.proceso }, data: { ciclo: "permanente" } },
   });
-  matchSnapshot(SUITE, "permanente_con_vinculo_de_emision_unica", { status: res.status, body: normalize(res.body) });
+  matchSnapshot(SUITE, "permanente_con_vinculo_unico_fijo", { status: res.status, body: normalize(res.body) });
   assert.equal(res.status, 409, `la base debe rechazarlo: ${JSON.stringify(res.body)}`);
-  assert.match(String(res.body?.message || ""), FRASE_DEL_CICLO);
+  assert.match(String(res.body?.message || ""), FRASE_UNICA_FIJA);
   assert.equal(await cicloDe(SIN_TIPO.proceso), "periodico", "lo rechazado no se escribe");
+});
+
+test("declarar periódico un proceso con un vínculo de recorrido libre lo rechaza la base", async () => {
+  await rechaza(FRASE_PERIODICO_LIBRE, `
+    UPDATE vinculos SET recorrido = 'libre' WHERE id = ${PERMANENTE.vinculo};
+    UPDATE processes SET ciclo = 'periodico' WHERE id = ${PERMANENTE.proceso};
+  `);
 });
 
 test("un tipo de periodo no entra en un proceso permanente -> 409", async () => {
@@ -229,7 +272,7 @@ test("un tipo de periodo no entra en un proceso permanente -> 409", async () => 
   assert.deepEqual(await tiposDe(PERMANENTE.proceso), []);
 });
 
-test("con el vínculo en emisión múltiple, el mismo proceso sí puede ser permanente", async () => {
+test("con el vínculo en emisión múltiple y fijo, el mismo proceso sí puede ser permanente (R·P·F)", async () => {
   await entra(`
     UPDATE vinculos SET emision = 'multiple' WHERE id = ${SIN_TIPO.vinculo};
     UPDATE processes SET ciclo = 'permanente' WHERE id = ${SIN_TIPO.proceso};
@@ -249,7 +292,7 @@ test("el ciclo de un proceso ya lanzado no cambia (F39.P1.T3)", async () => {
   await rechaza(/^El proceso ya se lanzó: su ciclo no cambia\./, `UPDATE processes SET ciclo = 'periodico' WHERE slug = 'memorando';`);
 });
 
-test("y un tipo periódico entra sin tocar el vínculo: la emisión única es lo propio de lo periódico", async () => {
+test("y un tipo periódico entra sin tocar el vínculo S·C·F", async () => {
   const token = await tokenFor("admin");
   const res = await post("/admin/sql/periodos_de_edicion", {
     token,

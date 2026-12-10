@@ -142,13 +142,13 @@
                   :disabled="!editable || ocupado"
                   @change="cambiarEjes(vinculo, { recorrido: $event.target.value })"
                 >
-                  <option v-for="opcion in RECORRIDOS" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+                  <option v-for="opcion in recorridos" :key="opcion.value" :value="opcion.value" :disabled="opcion.disabled">{{ opcion.label }}</option>
                 </select>
                 <AppBotonImagen v-if="editable" :imagen="ilustracionDe('eliminar')" :label="`Quitar ${vinculo.display_name}`" tono="peligro" :disabled="ocupado" @click="quitarEntregable(vinculo)" />
               </li>
             </ul>
             <p v-else class="m-0 text-sm text-muted">Todavía no entrega nada.</p>
-            <p v-if="procesoPermanente && partes.borrador.vinculos.length" class="m-0 px-2 text-theme-xs text-muted">{{ MOTIVO_SIN_EMISION_UNICA }}</p>
+            <p v-if="partes.borrador.vinculos.length" class="m-0 px-2 text-theme-xs text-muted">{{ motivoDeLosEjes(procesoPermanente) }}</p>
             <div v-if="editable" ref="zonaDeAgregar" class="mt-1 px-2">
               <AdminLookupField
                 :model-value="''"
@@ -267,8 +267,8 @@ import LineaRetirarModal from "./LineaRetirarModal.vue";
 import AdminConfigActivationDiff from "@/modules/admin/components/modals/AdminConfigActivationDiff.vue";
 import { adminSqlService } from "@/modules/admin/services/AdminSqlService";
 import {
-  MOTIVO_SIN_EMISION_UNICA,
-  RECORRIDOS,
+  motivoDeLosEjes,
+  recorridosPara,
   emisionDe,
   emisionInicial,
   emisionesPara,
@@ -326,6 +326,7 @@ const nombreCambiado = computed(() => Boolean(nombre.value.trim()) && nombre.val
 const procesoPermanente = computed(() => esProcesoPermanente(linea.value));
 const activable = computed(() => sePuedeActivar(partes.value.borrador, { permanente: procesoPermanente.value }));
 const emisiones = computed(() => emisionesPara(procesoPermanente.value));
+const recorridos = computed(() => recorridosPara(procesoPermanente.value));
 
 const pestanas = computed(() => [
   { id: "entrega", rotulo: "Qué entrega", icono: IconFileCheck, marca: "" },

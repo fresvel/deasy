@@ -85,6 +85,20 @@ const DRAFT_OPTS = { extraMask: ["id"] };
 // servidor cuelga la plantilla de su borrador de trabajo (ver `versionVigenteDeLaLinea`).
 let destino = String(FIXTURE.periodicDefinitionId);
 
+// EL RECORRIDO LIBRE SÓLO CABE EN LO PERMANENTE (D-59): los casos de recorrido libre cuelgan de un
+// proceso permanente propio, con una línea y una versión en borrador, que la prueba siembra y borra.
+const PERMANENTE = { proceso: 9801, linea: 9801, version: 9811 };
+const ESCENARIO_PERMANENTE = `
+  INSERT INTO processes (id, name, slug, ciclo) VALUES (9801, 'Borrador libre', 'zzz-char-borrador-libre', 'permanente');
+  INSERT INTO lineas (id, process_id, nombre, unit_naturaleza, effective_from) VALUES (9801, 9801, 'Borrador libre', 'jerarquica', DATE '2020-01-01');
+  INSERT INTO ediciones_de_proceso (id, linea_id, version, status, effective_from) VALUES (9811, 9801, '1.0.0', 'draft', DATE '2020-01-01');
+`;
+const LIMPIEZA_PERMANENTE = `
+  DELETE FROM ediciones_de_proceso WHERE linea_id = 9801;
+  DELETE FROM lineas WHERE id = 9801;
+  DELETE FROM processes WHERE id = 9801;
+`;
+
 const draftForm = (overrides = {}) => ({
   display_name: NAMES.happy,
   edicion_de_proceso_id: destino,
@@ -100,12 +114,15 @@ before(async () => {
   for (const code of Object.values(CODES)) {
     await cleanupDraftArtifactByCode(code);
   }
+  await query(LIMPIEZA_PERMANENTE);
+  await query(ESCENARIO_PERMANENTE);
 });
 
 after(async () => {
   for (const code of Object.values(CODES)) {
     await cleanupDraftArtifactByCode(code);
   }
+  await query(LIMPIEZA_PERMANENTE);
   await closeDb();
 });
 
@@ -252,7 +269,7 @@ test("POST draft con recorrido=libre y SIN flujo -> se permite (el flujo es de r
   const token = await tokenFor("admin");
   const res = await post(DRAFT_PATH, {
     token,
-    form: draftForm({ display_name: NAMES.routed, emision: "multiple", recorrido: "libre", fill_workflow: undefined }),
+    form: draftForm({ display_name: NAMES.routed, edicion_de_proceso_id: String(PERMANENTE.version), emision: "multiple", recorrido: "libre", fill_workflow: undefined }),
   });
   matchSnapshot(SUITE, "routed_sin_flujo_ok", { status: res.status, body: normalize(res.body, DRAFT_OPTS) });
   assert.equal(res.status, 200, `routed sin flujo debe responder 200: ${JSON.stringify(res.body)}`);
@@ -271,7 +288,7 @@ test("PUT draft de un borrador de recorrido libre -> sus pasos se retiran, y se 
   // Sin pasos en la petición, que es lo que manda el editor con recorrido libre: se retiran sin aviso.
   const sinPasos = await put(`${DRAFT_PATH}/${libre.id}`, {
     token,
-    form: draftForm({ display_name: NAMES.routed, fill_workflow: undefined }),
+    form: draftForm({ display_name: NAMES.routed, edicion_de_proceso_id: String(PERMANENTE.version), fill_workflow: undefined }),
   });
   assert.equal(sinPasos.status, 200, JSON.stringify(sinPasos.body));
   assert.deepEqual(await pasosDe(libre.id), { entrega: 0, firma: 0 });
@@ -280,7 +297,7 @@ test("PUT draft de un borrador de recorrido libre -> sus pasos se retiran, y se 
   // Con pasos en la petición: no se guardan, y la respuesta lo avisa.
   const conPasos = await put(`${DRAFT_PATH}/${libre.id}`, {
     token,
-    form: draftForm({ display_name: NAMES.routed, signature_workflow: SIGNATURE_WORKFLOW }),
+    form: draftForm({ display_name: NAMES.routed, edicion_de_proceso_id: String(PERMANENTE.version), signature_workflow: SIGNATURE_WORKFLOW }),
   });
   assert.equal(conPasos.status, 200, JSON.stringify(conPasos.body));
   assert.deepEqual(await pasosDe(libre.id), { entrega: 0, firma: 0 });
@@ -293,7 +310,7 @@ test("POST draft con recorrido=libre y CON flujo de entrega -> contrato de error
   const token = await tokenFor("admin");
   const res = await post(DRAFT_PATH, {
     token,
-    form: draftForm({ emision: "multiple", recorrido: "libre" }),
+    form: draftForm({ edicion_de_proceso_id: String(PERMANENTE.version), emision: "multiple", recorrido: "libre" }),
   });
   matchSnapshot(SUITE, "error_libre_con_pasos", { status: res.status, body: normalize(res.body) });
   assert.equal(res.status, 400, `libre con pasos debe rechazarse: ${JSON.stringify(res.body)}`);

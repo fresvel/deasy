@@ -74,7 +74,7 @@ Hoy `recipient_policy` es una columna de **`lineas`**, al lado del cargo con el 
 
 ### `vinculos` — el paquete de entregables.
 
-Vincula configuración con plantilla: `edicion_de_proceso_id` + `edicion_id`, mas `sort_order` y, sobre todo, `emision` y `recorrido`. Desde el 2026-10-04 es además la **única** fuente de «qué edición de plantilla se usa»: `task_items` guardaba una copia de `edicion_id` y se retiró.
+Vincula configuración con plantilla: `edicion_de_proceso_id` + `edicion_id`, mas `sort_order` y, sobre todo, `emision` y `recorrido`. Desde el 2026-10-04 es además la **única** fuente de «qué edición de plantilla se usa»: `task_items` guardaba una copia de `edicion_id` y se retiró. `edicion_id` va vacía sólo en la puerta para encargar (emisión única, recorrido libre, proceso permanente; D-59), y con el ciclo del proceso valen cinco combinaciones: [El vínculo](/modelo/vinculo/#las-cinco-combinaciones).
 
 ### `process_runs` — la corrida.
 

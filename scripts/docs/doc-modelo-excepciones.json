@@ -16,6 +16,12 @@
     "en el esquema, su excepcion deja de valer y hay que quitarla."
   ],
   "nombres": {
+    "trg_emision_unica_solo_periodico": {
+      "motivo": "HISTORICA (frente 40, D-59, 2026-12-10) · el disparador que impedia la emision unica en lo permanente sin mirar el recorrido; lo sustituyo trg_combinacion_del_vinculo con las cinco combinaciones. La pagina lo nombra para contar el cambio. Si reaparece en el esquema, esta excepcion deja de valer.",
+      "paginas": [
+        "modelo/vinculo.md"
+      ]
+    },
     "trg_permanente_o_periodico": {
       "motivo": "HISTORICA (frente 39, D-58, 2026-12-10) · el disparador que impedia que dos versiones de un mismo proceso se contradijeran cuando lo permanente era el tipo de periodo PERM. Se retiro al pasar el ciclo a `processes.ciclo`; las paginas lo nombran para contar por que ya no hace falta. Si reaparece en el esquema, esta excepcion deja de valer.",
       "paginas": [
@@ -1254,8 +1260,7 @@
     "can_trace_route": {
       "motivo": "TRAZAR AL INICIAR (2026-12-09, F36.P8.T12) · NO ES COLUMNA: es la accion que el panel da al entregable de recorrido libre sin trazar cuando la persona es quien responde de el (`puedeTrazarElRecorrido`, `user_controler.primitives.js`). La pagina la cita para que se pueda buscar en el codigo.",
       "paginas": [
-        "frontend/index.md",
-        "modelo/vinculo.md"
+        "frontend/index.md"
       ]
     },
     "recorrido_por_trazar": {

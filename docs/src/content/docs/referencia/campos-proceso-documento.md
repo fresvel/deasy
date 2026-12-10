@@ -276,7 +276,7 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 |---|---|---|---|---|
 | `id` | int | sí | — | — |
 | `edicion_de_proceso_id` | int | sí | `ediciones_de_proceso.id` · se va con el | — |
-| `edicion_id` | int | sí | `ediciones_de_formato.id` · impide borrar | — |
+| `edicion_id` | int | no | `ediciones_de_formato.id` · impide borrar | `unica` · `libre` |
 | `sort_order` | int | sí | — | — |
 | `emision` | text | sí | — | `unica` · `multiple` |
 | `recorrido` | text | sí | — | `fijo` · `libre` |

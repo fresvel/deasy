@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   EMISIONES,
   MOTIVO_SIN_EMISION_UNICA,
+  MOTIVO_SIN_RECORRIDO_LIBRE,
   RECORRIDOS,
   ayudaDeRecorrido,
   emisionDe,
   emisionDeUnoNuevo,
   emisionInicial,
   emisionesPara,
+  motivoDeLosEjes,
+  recorridosPara,
   esProcesoPermanente,
   esRecorridoLibre,
   avisoDePasosQueSeRetiran,
@@ -64,6 +67,13 @@ describe("los dos ejes del vínculo (D-54)", () => {
         .toEqual([["unica", "Única", true], ["multiple", "Múltiple", false]]);
       expect(emisionesPara(false).map((o) => [o.value, o.disabled])).toEqual([["unica", false], ["multiple", false]]);
       expect(MOTIVO_SIN_EMISION_UNICA).toBe("En un proceso permanente sólo cabe la emisión múltiple.");
+    });
+
+    it("en uno periódico «Libre» sigue en la lista, deshabilitado; en uno permanente caben los dos (D-59)", () => {
+      expect(recorridosPara(false).map((o) => [o.value, o.disabled])).toEqual([["fijo", false], ["libre", true]]);
+      expect(recorridosPara(true).map((o) => [o.value, o.disabled])).toEqual([["fijo", false], ["libre", false]]);
+      expect(MOTIVO_SIN_RECORRIDO_LIBRE).toBe("En un proceso periódico el recorrido lo traza quien configura.");
+      expect([motivoDeLosEjes(true), motivoDeLosEjes(false)]).toEqual([MOTIVO_SIN_EMISION_UNICA, MOTIVO_SIN_RECORRIDO_LIBRE]);
     });
 
     it("lo que se agrega nace múltiple en un proceso permanente, y como siempre en uno periódico", () => {

@@ -154,9 +154,10 @@
           :model-value="recorridoDe(draftArtifactForm)"
           @update:model-value="updateField('recorrido', $event)"
         >
-          <option v-for="opcion in RECORRIDOS" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+          <option v-for="opcion in recorridos" :key="opcion.value" :value="opcion.value" :disabled="opcion.disabled">{{ opcion.label }}</option>
         </AdminSelectField>
         <p class="mt-1 m-0 text-xs text-muted">{{ ayudaDeRecorrido(draftArtifactForm) }}</p>
+        <p v-if="!procesoPermanente" class="mt-1 m-0 text-xs text-muted">{{ MOTIVO_SIN_RECORRIDO_LIBRE }}</p>
       </AdminFieldGroup>
       <!-- Con recorrido libre las pestañas Entrega y Firmas no se enseñan: si la plantilla traía pasos,
            se dice aquí que guardar los retira (F36.P8.T11). Una publicada no se guarda: no se avisa. -->
@@ -511,7 +512,8 @@
 import { IconArrowLeft } from "@tabler/icons-vue";
 import {
   MOTIVO_SIN_EMISION_UNICA,
-  RECORRIDOS,
+  MOTIVO_SIN_RECORRIDO_LIBRE,
+  recorridosPara,
   ayudaDeRecorrido,
   emisionDeUnoNuevo,
   emisionesPara,
@@ -825,6 +827,7 @@ const procesoPermanente = computed(() => {
   return Boolean(elegido) && processDefinitionOptions.value.some((proc) => String(proc.id) === elegido && proc.permanente);
 });
 const emisiones = computed(() => emisionesPara(procesoPermanente.value));
+const recorridos = computed(() => recorridosPara(procesoPermanente.value));
 const emisionDelFormulario = computed(() => emisionDeUnoNuevo(props.draftArtifactForm, procesoPermanente.value));
 watch(
   () => [props.draftArtifactEditId, props.draftArtifactForm.emision, emisionDelFormulario.value],

@@ -49,38 +49,35 @@ otra ni de los pasos que tenga la edición (decisión D-54).
   Es lo que permite «hazme el informe de este evento y que lo firme el decano» sin que nadie haya
   configurado nada antes.
 
-### Las cuatro combinaciones
+### Las cinco combinaciones
 
-Dos preguntas de dos respuestas dan cuatro casos. Los datos de ejemplo siembran un proceso por cada
-uno de los tres primeros ([La siembra](/modelo/siembra/)):
+Con el ciclo del proceso ([El proceso](/modelo/proceso/)) son tres preguntas de dos respuestas: ocho
+casos, de los que valen cinco (D-59). La notación es la del dueño: emisión **S** (única) o **R**
+(múltiple) · ciclo **C** (periódico) o **P** (permanente) · recorrido **F** (fijo) o **L** (libre).
 
-| Emisión | Recorrido | Qué pasa | Ejemplo de la siembra |
-|---|---|---|---|
-| `unica` | `fijo` | Al lanzar nace una entrega por puesto, con el recorrido de la plantilla | «Informe de gestión docente»: cada docente entrega el suyo una vez por semestre; lo revisa la coordinación y firman los dos |
-| `multiple` | `fijo` | Al lanzar no nace ninguna entrega; quien responde de la obligación crea las que necesite y todas siguen el recorrido de la plantilla | «Requerimiento docente»: la coordinación de la carrera envía uno por cada docente que quiere contratar |
-| `multiple` | `libre` | Las entregas se crean a mano y cada una lleva el recorrido que le da quien la envía | «Memorando» y «Oficio», y el «Proceso por defecto» que aloja los encargos libres |
-| `unica` | `libre` | Al lanzar nace una entrega por puesto, sin recorrido escrito: lo traza quien la recibe al pulsar «Iniciar» | Ninguno |
+| | Emisión | Ciclo | Recorrido | Qué pasa | Ejemplo de la siembra |
+|---|---|---|---|---|---|
+| **S·C·F** | `unica` | periódico | `fijo` | Al lanzar en un periodo nace una entrega por puesto, con el recorrido de la plantilla | «Informe de gestión docente»: cada docente entrega el suyo una vez por semestre; lo revisa la coordinación y firman los dos |
+| **R·C·F** | `multiple` | periódico | `fijo` | Al lanzar no nace ninguna entrega; quien responde de la obligación crea las que necesite y todas siguen el recorrido de la plantilla | «Requerimiento docente»: la coordinación de la carrera envía uno por cada docente que quiere contratar |
+| **R·P·F** | `multiple` | permanente | `fijo` | Cada emisión la crea una persona cuando la necesita y sigue el recorrido de la plantilla | Ninguno |
+| **R·P·L** | `multiple` | permanente | `libre` | Cada emisión la crea una persona cuando la necesita y le traza el recorrido | «Memorando», «Oficio» y, hasta F40.P6.T2, el «Proceso por defecto» |
+| **S·P·L** | `unica` | permanente | `libre` | La **puerta para encargar**: el vínculo no lleva plantilla, al lanzar una sola vez nace un entregable por puesto, y desde él sólo se encargan entregables hijos | El «Proceso por defecto», desde F40.P6.T2 |
 
-### Única y libre: quien lo recibe traza el recorrido al iniciarlo
+Se prohíben las otras tres, y una S·P con plantilla:
 
-La cuarta combinación vale en un proceso periódico, y la plantilla se publica sin pasos (con
-recorrido libre no debe declarar ninguno). Al lanzar, el entregable nace **por trazar**: sin
-recorrido, en «Borrador» y de quien lo recibe. Lo traza esa persona al pulsar **«Iniciar»**, con el
-mismo paso «Recorrido» del formulario de encargar —ella misma como primera en elaborar, por
-defecto— (F36.P8.T12, respuesta del dueño en F36.P8.T9).
+- **S·C·L y R·C·L.** Lo que se entrega por periodo va por el recorrido que traza quien configura. Un
+  firmante que cambia según la persona lo resuelve el recorrido fijo, que busca por cargo o por la
+  jefatura de la unidad.
+- **S·P·F.** En lo permanente la emisión única es la puerta, y la puerta la traza quien encarga.
 
-- **Qué es «por trazar».** Recorrido `libre` y ningún paso propio en
-  `pasos_declarados.task_item_id`. La pregunta está escrita una vez
-  (`backend/dominios/tareas/datos/consulta/recorridoPorTrazar.js`) y la hacen tres sitios: abrir el
-  recorrido de la versión, que no lo da por «Listo para firma»; el panel de la persona, que manda
-  `recorrido_por_trazar` y la acción `can_trace_route`; y el servicio que lo traza.
-- **El camino es el del encargo.** `POST /users/:id/process-definitions/:definitionId/task-items/:taskItemId/recorrido`
-  con `{ flow }` (`services/tasks/trazarRecorrido.js`) escribe el recorrido sobre el entregable con
-  `materializeRuntimeFlowForTaskItem`, lo abre y, si el primer paso es de quien lo traza, inicia su
-  turno. Todo en una transacción. Después avanza como cualquier otro: sube el archivo, lo entrega y
-  se abre la firma.
-- **Lo que rechaza.** Que lo trace quien no responde de él (403), iniciarlo sin decir quién lo
-  elabora (400) y rehacer por esta vía un recorrido que ya existe, trazado o fijo (409).
+### Única y libre en un proceso periódico (retirada)
+
+Hasta el 2026-12-10 la combinación S·C·L valía: el lanzamiento creaba el entregable **por trazar** y
+lo trazaba quien lo recibía al pulsar «Iniciar» (F36.P8.T12, con
+`backend/dominios/tareas/datos/consulta/recorridoPorTrazar.js` y
+`POST /users/:id/process-definitions/:definitionId/task-items/:taskItemId/recorrido`). D-59 la
+prohíbe, y la base ya no deja configurarla. El camino de «trazar al iniciar» queda sin entregables que
+lo usen y se retira en F40.P6.T5.
 
 ### Qué es cada entrega para la persona: obligación, encargo o lo permanente
 
@@ -95,8 +92,7 @@ De los dos ejes y de la clase de proceso sale lo que la persona ve, que son tres
 - La emisión no decide la naturaleza: una obligación lo es se entregue una vez o varias.
 - Un memorando es de recorrido libre y lo crea una persona, igual que un encargo, y aun así no es
   un encargo: es de su proceso. Lo permanente se mira antes que la forma del entregable.
-- Un entregable de recorrido libre que creó el lanzamiento (la cuarta combinación) cuenta como
-  obligación.
+- El entregable de la puerta (S·P·L) no se entrega: es desde donde se encarga (D-59, F40.P6.T2).
 
 La regla está escrita una vez, en `backend/services/users/relacionDelEntregable.js`
 (`relacionDelEntregable` y `destinoDelEntregable`), y las pantallas están contadas en
@@ -162,44 +158,42 @@ pasos la respuesta lo dice en su aviso. Con vínculos de las dos clases la regla
 lo que llega. Una edición publicada no se guarda: es inmutable, y sus pasos sólo cambian en una
 edición nueva.
 
-## La emisión única sólo cabe en un proceso periódico
+## La base no deja llegar a una combinación prohibida
 
-Un entregable de emisión única lo crea el lanzamiento, **una vez por periodo**. Un proceso
-permanente no tiene periodos que lo repitan —se lanza una sola vez, sin periodo—, así que en él una emisión única se entregaría una vez en toda la vida del proceso. Por eso las
-cuatro combinaciones valen en un proceso **periódico** y en uno **permanente** sólo las dos de
-emisión múltiple.
-
-La base no deja llegar a la combinación prohibida, y la vigila por los dos lados desde los que se
-llega, con [`proceso_es_permanente(proceso)`](/modelo/proceso/) como única pregunta:
+La regla está escrita **una vez**, en la función `combinacion_prohibida(ciclo, emision, recorrido,
+edicion_id)`, que devuelve la frase de la combinación prohibida o nada. La usan los dos lados desde
+los que se llega a una combinación (D-59, F40.P6.T1):
 
 | Qué se intenta | Quién lo rechaza | Frase |
 |---|---|---|
-| Enlazar una plantilla con emisión única a una versión de un proceso permanente, pasar a única un vínculo suyo o mover a él uno de emisión única | `trg_emision_unica_solo_periodico`, en `vinculos` (`BEFORE INSERT OR UPDATE OF emision, edicion_de_proceso_id`) | «El proceso es permanente: un entregable de emisión única se entrega una sola vez, en un periodo, y no cabe en él. Dale emisión múltiple.» |
-| Declarar permanente un proceso que tiene algún vínculo de emisión única, en cualquier versión de cualquier línea | `trg_ciclo_del_proceso`, en `processes` (`BEFORE UPDATE OF ciclo`) | «El proceso tiene entregables de emisión única: se entregan una sola vez, en un periodo, y no caben en un proceso permanente. Dales emisión múltiple.» |
+| Dar recorrido libre a un vínculo de un proceso periódico, o enlazar o mover a él uno libre (S·C·L, R·C·L) | `trg_combinacion_del_vinculo`, en `vinculos` (`BEFORE INSERT OR UPDATE OF emision, recorrido, edicion_id, edicion_de_proceso_id`) | «El proceso es periódico: lo que se entrega por periodo sigue el recorrido que traza quien configura. Dale recorrido fijo.» |
+| Dar emisión única y recorrido fijo a un vínculo de un proceso permanente (S·P·F) | el mismo | «El proceso es permanente: la emisión única en él es la puerta para encargar, y su recorrido lo traza quien encarga. Dale recorrido libre, o emisión múltiple.» |
+| Una S·P·L con plantilla | el mismo | «El proceso es permanente: la emisión única en él es la puerta para encargar y no lleva plantilla; quien encarga pone la suya. Quítale la plantilla, o dale emisión múltiple.» |
+| Cambiar el ciclo de un proceso aún no lanzado dejando un vínculo en una combinación prohibida | `trg_ciclo_del_proceso`, en `processes` (`BEFORE UPDATE OF ciclo`) | La del vínculo que quedaría prohibido |
 
-- Es regla del eje **`emision`** y no mira `recorrido`: el recorrido no limita el periodo.
-- Los dos disparadores lanzan `restrict_violation`, y por HTTP salen como **409** con esa frase: el
-  CRUD de `/admin` los traduce con `translateConstraintError`, y el guardado de una plantilla nueva
-  (`POST /admin/sql/ediciones_de_formato/draft`), en `_vincularEnBorrador`. Las tres pantallas que eligen la
-  emisión (el modal de la plantilla, el panel de plantillas de una versión y el modal de la línea)
-  enseñan el mensaje del servidor.
-- **La pantalla no deja llegar al 409.** En un proceso permanente esas tres pantallas enseñan
-  «Única» **deshabilitada**, con la línea «En un proceso permanente sólo cabe la emisión múltiple.»
-  al lado, y lo que se agrega ahí —una plantilla nueva o una ya publicada— nace con «Múltiple». No
-  calculan si el proceso es permanente: lo leen del campo `proceso_es_permanente`, que el servidor
-  rellena con la función del mismo nombre en la fila de la versión
-  (`GET /admin/sql/ediciones_de_proceso`) y en la línea (`GET /admin/sql/lineas/:id/detail`).
-  Las opciones y la frase salen de `ejesDelVinculo.js` (`emisionesPara`, `emisionInicial`).
-- Un proceso periódico admite la emisión única aunque sus versiones aún no declaren tipo de periodo:
-  lo que no podrá, mientras la tenga, es declararse permanente.
-- Que la emisión única no quepa en lo permanente se decidió otra vez en F39.P1.T2: lo que en la vida
-  real se entrega «una sola vez» —el acta de entrega-recepción, la declaración patrimonial al iniciar
-  o dejar un cargo— se entrega una vez **por un hecho**, no para siempre, y es el frente 41.
-- El «Proceso por defecto», «Memorando» y «Oficio», los tres procesos permanentes de la siembra,
-  son de emisión múltiple.
+- **Sin plantilla, sólo la puerta.** `vinculos.edicion_id` admite vacío, y el CHECK
+  `ck_vinculos_sin_plantilla_solo_la_puerta` lo deja sólo con emisión única y recorrido libre; con
+  el disparador, eso es sólo en lo permanente. El único `uq_vinculos` es `NULLS NOT DISTINCT`: una
+  configuración tiene una puerta como mucho.
+- Los disparadores lanzan `restrict_violation`, y por HTTP salen como **409** con esa frase: el CRUD
+  de `/admin` los traduce con `translateConstraintError`, y el guardado de una plantilla nueva
+  (`POST /admin/sql/ediciones_de_formato/draft`), en `_vincularEnBorrador`.
+- **La pantalla no deja llegar al 409.** Las tres pantallas que eligen los ejes (el modal de la
+  plantilla, el panel de plantillas de una versión y el modal de la línea) agregan plantillas, así
+  que nunca crean una puerta: en un proceso permanente enseñan «Única» **deshabilitada** con «En un
+  proceso permanente sólo cabe la emisión múltiple.», y en uno periódico «Libre» deshabilitado con
+  «En un proceso periódico el recorrido lo traza quien configura.». No calculan el ciclo: lo leen
+  del campo `proceso_es_permanente`, que el servidor rellena en la fila de la versión
+  (`GET /admin/sql/ediciones_de_proceso`) y en la línea (`GET /admin/sql/lineas/:id/detail`). Las
+  opciones y las frases salen de `ejesDelVinculo.js` (`emisionesPara`, `recorridosPara`,
+  `motivoDeLosEjes`).
+- Hasta el 2026-12-10 la regla era «la emisión única sólo en lo periódico»
+  (`trg_emision_unica_solo_periodico`, F36.P1.T1, reafirmada en F39.P1.T2) y no miraba el
+  recorrido. D-59 la revierte en parte: la emisión única vuelve a valer en lo permanente, como puerta.
+  Lo que se entrega «una sola vez» por un hecho —alta o cese en un puesto— es el frente 41.
 - En las pruebas, el campo de pruebas de la emisión única es el **proceso periódico de pruebas**
-  del harness (`setup/proceso_periodico.mjs`), no el «Proceso por defecto»; la regla la fija
-  `…_emision_unica_solo_periodico.test.mjs`.
+  del harness (`setup/proceso_periodico.mjs`); la regla la fija
+  `…_combinaciones_del_vinculo.test.mjs`.
 
 ## Un proceso es permanente o periódico, nunca las dos cosas
 

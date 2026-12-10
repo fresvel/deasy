@@ -50,11 +50,11 @@
             <option v-for="opcion in emisiones" :key="opcion.value" :value="opcion.value" :disabled="opcion.disabled">{{ opcion.label }}</option>
           </select>
           <span v-else class="text-xs font-semibold text-icon">{{ rotuloDeEmision(row) }}</span>
-          <p v-if="canManage && procesoPermanente" class="mt-1 m-0 text-theme-xs leading-tight text-muted">{{ MOTIVO_SIN_EMISION_UNICA }}</p>
+          <p v-if="canManage" class="mt-1 m-0 text-theme-xs leading-tight text-muted">{{ motivoDeLosEjes(procesoPermanente) }}</p>
         </template>
         <template v-else-if="field.name === 'recorrido'">
           <select v-if="canManage" aria-label="Recorrido de la plantilla" :value="recorridoDe(row)" class="deasy-control deasy-control--select" @change="$emit('set-ejes', { row, ejes: { recorrido: $event.target.value } })">
-            <option v-for="opcion in RECORRIDOS" :key="opcion.value" :value="opcion.value">{{ opcion.label }}</option>
+            <option v-for="opcion in recorridos" :key="opcion.value" :value="opcion.value" :disabled="opcion.disabled">{{ opcion.label }}</option>
           </select>
           <span v-else class="text-xs font-semibold text-icon">{{ rotuloDeRecorrido(row) }}</span>
           <p class="mt-1 m-0 text-theme-xs leading-tight text-muted">{{ ayudaDeRecorrido(row) }}</p>
@@ -85,8 +85,8 @@ import AppDataTable from "@/shared/components/data/AppDataTable.vue";
 import AdminTableActions from "@/modules/admin/components/tables/AdminTableActions.vue";
 import AdminButton from "@/shared/components/buttons/AppButton.vue";
 import {
-  MOTIVO_SIN_EMISION_UNICA,
-  RECORRIDOS,
+  motivoDeLosEjes,
+  recorridosPara,
   ayudaDeRecorrido,
   emisionDe,
   emisionesPara,
@@ -113,6 +113,7 @@ defineEmits(["open-fk-search", "view-row", "edit-row", "delete-row", "set-ejes"]
 // versión que se está configurando, releída cada vez que se cargan sus plantillas.
 const procesoPermanente = computed(() => esProcesoPermanente(props.context));
 const emisiones = computed(() => emisionesPara(procesoPermanente.value));
+const recorridos = computed(() => recorridosPara(procesoPermanente.value));
 
 // El orden (sort_order) es interno y creates_task es siempre "sí"; no se muestran como columnas.
 const HIDDEN_ARTIFACT_COLUMNS = new Set(["creates_task", "sort_order"]);

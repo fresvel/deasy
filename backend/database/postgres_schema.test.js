@@ -430,7 +430,8 @@ test("la simetria: la OBLIGACION no apunta al papel", () => {
 
 test("el puente une VERSION con VERSION, no identidad con identidad", () => {
   const create = bloqueRecorrido("vinculos");
-  assert.match(create, /edicion_id INT NOT NULL/);
+  // La edición falta sólo en la puerta para encargar (D-59), que no lleva plantilla.
+  assert.match(create, /edicion_id INT NULL/);
   assert.match(create, /edicion_de_proceso_id INT NOT NULL/);
   // Y lo contrario: si algun dia apunta a la identidad, la correccion del dueño del 2026-10-09
   // --«una edicion sirve a una VERSION de variacion, no a una variacion»-- se habria perdido.
@@ -1201,39 +1202,38 @@ test("la tarea y la corrida tienen periodo si y sólo si el proceso es periódic
   }
 });
 
-// F36.P1.T1 (D-52, D-54) y F39.P1.T2: la emisión única no cabe en un proceso permanente. Dos mitades
-// de la misma regla, una por cada lado desde el que se puede llegar a la combinación; las dos sobre el
-// eje `emision` y ninguna mira `recorrido`. Lo que hacen contra una base lo fija
-// `tests/characterization/flows/…_emision_unica_solo_periodico.test.mjs`.
+// D-59 (F40.P6.T1): las cinco combinaciones del vínculo. Una función con la regla y dos lados que la
+// usan: el vínculo y el ciclo del proceso. Lo que hacen contra una base lo fija
+// `tests/characterization/flows/…_combinaciones_del_vinculo.test.mjs`.
 const cuerpoDe = (funcion) => {
-  const desde = SCHEMA.indexOf(`CREATE OR REPLACE FUNCTION public.${funcion}()`);
+  const desde = SCHEMA.indexOf(`CREATE OR REPLACE FUNCTION public.${funcion}(`);
   assert.notEqual(desde, -1, `falta la función ${funcion}`);
-  return SCHEMA.slice(desde, SCHEMA.indexOf("$$ LANGUAGE plpgsql;", desde));
+  const abre = SCHEMA.indexOf("AS $$", desde) + 5;
+  return SCHEMA.slice(desde, SCHEMA.indexOf("$$", abre) + 2);
 };
 
-test("el ciclo no cambia una vez lanzado, y no pasa a permanente con lo que sólo cabe en lo periódico", () => {
-  assert.match(SCHEMA, /CREATE OR REPLACE TRIGGER trg_ciclo_del_proceso\s+BEFORE UPDATE OF ciclo ON processes/);
-  const cuerpo = cuerpoDe("trg_ciclo_del_proceso_fn");
-  assert.match(cuerpo, /El proceso ya se lanzó: su ciclo no cambia\./);
-  assert.match(cuerpo, /JOIN vinculos v ON v\.edicion_de_proceso_id = pdv\.id[\s\S]*?WHERE lin\.process_id = NEW\.id AND v\.emision = 'unica'/);
-  assert.match(cuerpo, /El proceso tiene entregables de emisión única: [^']*emisión múltiple\.'\s+USING ERRCODE = 'restrict_violation'/);
-  assert.doesNotMatch(cuerpo, /v\.recorrido/);
+test("la regla de las combinaciones vive en una función, con una frase por cada una de las tres prohibidas", () => {
+  const cuerpo = cuerpoDe("combinacion_prohibida");
+  assert.match(cuerpo, /WHEN ciclo = 'periodico' AND recorrido = 'libre' THEN/);
+  assert.match(cuerpo, /WHEN ciclo = 'permanente' AND emision = 'unica' AND recorrido = 'fijo' THEN/);
+  assert.match(cuerpo, /WHEN ciclo = 'permanente' AND emision = 'unica' AND edicion_id IS NOT NULL THEN/);
+  assert.doesNotMatch(cuerpo, /single|replicated|routed|item_mode/);
 });
 
-test("emisión única sólo en lo periódico: el vínculo no entra en un proceso permanente", () => {
+test("el vínculo y el ciclo del proceso preguntan a la misma función", () => {
   assert.match(
     SCHEMA,
-    /CREATE OR REPLACE TRIGGER trg_emision_unica_solo_periodico\s+BEFORE INSERT OR UPDATE OF emision, edicion_de_proceso_id ON vinculos\s+FOR EACH ROW EXECUTE FUNCTION trg_emision_unica_solo_periodico_fn\(\);/
+    /CREATE OR REPLACE TRIGGER trg_combinacion_del_vinculo\s+BEFORE INSERT OR UPDATE OF emision, recorrido, edicion_id, edicion_de_proceso_id ON vinculos/
   );
-  const cuerpo = cuerpoDe("trg_emision_unica_solo_periodico_fn");
-  assert.match(cuerpo, /IF NEW\.emision IS DISTINCT FROM 'unica' THEN\s+RETURN NEW;/);
-  assert.match(cuerpo, /proceso_es_permanente\(proceso\)/);
-  assert.match(cuerpo, /El proceso es permanente: un entregable de emisión única [^']*emisión múltiple\.'\s+USING ERRCODE = 'restrict_violation'/);
-  assert.doesNotMatch(cuerpo, /NEW\.recorrido/);
+  assert.match(cuerpoDe("trg_combinacion_del_vinculo_fn"), /combinacion_prohibida\(ciclo_del_proceso, NEW\.emision, NEW\.recorrido, NEW\.edicion_id\)/);
+  const ciclo = cuerpoDe("trg_ciclo_del_proceso_fn");
+  assert.match(ciclo, /El proceso ya se lanzó: su ciclo no cambia\./);
+  assert.match(ciclo, /combinacion_prohibida\(NEW\.ciclo, v\.emision, v\.recorrido, v\.edicion_id\)/);
+  assert.doesNotMatch(SCHEMA, /CREATE OR REPLACE TRIGGER trg_emision_unica_solo_periodico/);
 });
 
-test("las frases de la regla nombran los ejes de D-54, no los tres modos retirados", () => {
-  for (const funcion of ["trg_ciclo_del_proceso_fn", "trg_emision_unica_solo_periodico_fn"]) {
-    assert.doesNotMatch(cuerpoDe(funcion), /single|replicated|routed|item_mode/);
-  }
+test("sólo la puerta va sin plantilla, y una configuración tiene una puerta como mucho", () => {
+  assert.match(SCHEMA, /edicion_id INT NULL,\n  sort_order INT NOT NULL DEFAULT 1,\n  -- LOS DOS EJES DEL VINCULO/);
+  assert.match(SCHEMA, /CONSTRAINT ck_vinculos_sin_plantilla_solo_la_puerta CHECK \(\s+edicion_id IS NOT NULL OR \(emision = 'unica' AND recorrido = 'libre'\)\s+\)/);
+  assert.match(SCHEMA, /uq_vinculos ON vinculos \(edicion_de_proceso_id, edicion_id\) NULLS NOT DISTINCT;/);
 });

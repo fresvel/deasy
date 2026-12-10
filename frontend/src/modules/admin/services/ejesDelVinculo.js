@@ -6,11 +6,11 @@
 //   recorrido  quién traza la entrega y la firma: fijo (quien configura, en la plantilla) o libre
 //              (quien envía, cada vez).
 //
-// Los dos se declaran y ninguno se deduce del otro. Las cuatro combinaciones valen en un proceso
-// periódico; en uno permanente sólo las dos de emisión múltiple, porque una emisión única la crea el
-// lanzamiento una vez por periodo y lo permanente no tiene periodos que lo repitan (D-52, D-54). La
-// base lo impone (`trg_emision_unica_solo_periodico`) y aquí se deja de ofrecer: ver
-// `emisionesPara`. Es el único sitio del frontend que enumera los valores; el panel de plantillas,
+// Los dos se declaran y ninguno se deduce del otro, pero con el ciclo del proceso no valen todas las
+// combinaciones (D-59): lo periódico va por el recorrido fijo, y en lo permanente la emisión única es
+// la puerta para encargar, que no lleva plantilla, así que una plantilla de un proceso permanente es
+// de emisión múltiple. La base lo impone (`trg_combinacion_del_vinculo`) y aquí se deja de ofrecer:
+// ver `emisionesPara` y `recorridosPara`. Es el único sitio del frontend que enumera los valores; el panel de plantillas,
 // el modal de plantilla y el modal de la línea leen de aquí.
 export const EMISIONES = [
   { value: "unica", label: "Única" },
@@ -33,6 +33,15 @@ export const RECORRIDO_POR_DEFECTO = "fijo";
 // y admite las dos, igual que en la base.
 export const MOTIVO_SIN_EMISION_UNICA = "En un proceso permanente sólo cabe la emisión múltiple.";
 
+// EL RECORRIDO LIBRE NO SE OFRECE EN UN PROCESO PERIÓDICO (D-59, F40.P6.T1): lo que se entrega por
+// periodo sigue el recorrido que traza quien configura. El ciclo es dato del proceso (D-58), así que
+// no permanente es periódico.
+export const MOTIVO_SIN_RECORRIDO_LIBRE = "En un proceso periódico el recorrido lo traza quien configura.";
+
+// La línea que acompaña a los dos selectores: por qué una opción sale deshabilitada.
+export const motivoDeLosEjes = (procesoPermanente) =>
+  (procesoPermanente ? MOTIVO_SIN_EMISION_UNICA : MOTIVO_SIN_RECORRIDO_LIBRE);
+
 // El campo llega como booleano por JSON; `1`/`"true"` por si pasa por un formulario.
 export const esProcesoPermanente = (fuente) =>
   [true, 1, "1", "true"].includes(fuente?.proceso_es_permanente);
@@ -41,6 +50,10 @@ export const esProcesoPermanente = (fuente) =>
 // ve que existe y, en la ayuda de al lado, por qué no puede elegirla.
 export const emisionesPara = (procesoPermanente) =>
   EMISIONES.map((opcion) => ({ ...opcion, disabled: Boolean(procesoPermanente) && opcion.value === "unica" }));
+
+// Las opciones del selector de recorrido, con «Libre» deshabilitado en un proceso periódico.
+export const recorridosPara = (procesoPermanente) =>
+  RECORRIDOS.map((opcion) => ({ ...opcion, disabled: !procesoPermanente && opcion.value === "libre" }));
 
 // La emisión con la que nace un vínculo: la de siempre, salvo en un proceso permanente.
 export const emisionInicial = (procesoPermanente) => (procesoPermanente ? "multiple" : EMISION_POR_DEFECTO);

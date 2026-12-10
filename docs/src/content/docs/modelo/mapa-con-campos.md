@@ -430,7 +430,7 @@ erDiagram
   ediciones_de_proceso ||--o{ periodos_de_edicion : "edicion_de_proceso_id"
   term_types ||--o{ periodos_de_edicion : "term_type_id"
   ediciones_de_proceso ||--o{ vinculos : "edicion_de_proceso_id"
-  ediciones_de_formato ||--o{ vinculos : "edicion_id"
+  ediciones_de_formato |o--o{ vinculos : "edicion_id"
 ```
 
 <details>

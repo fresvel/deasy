@@ -103,7 +103,7 @@ test("sin definitionId, el gate no consulta nada y no lanza", async () => {
 
 // F36.P8.T7: la pantalla que elige la emision de un vinculo no ofrece «Unica» en un proceso
 // permanente, y para saberlo no copia la regla: lee este campo, que sale de la MISMA funcion del
-// esquema que usa el disparador trg_emision_unica_solo_periodico. El doble guarda el SQL emitido.
+// esquema que lee el disparador trg_combinacion_del_vinculo (D-59). El doble guarda el SQL emitido.
 test("la lista de versiones dice si su proceso es permanente, con la funcion del esquema", async () => {
   const emitidas = [];
   const conPool = new SqlAdminService({

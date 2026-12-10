@@ -232,10 +232,11 @@ procesos» o a su bandeja en «Bandejas» (`/home/bandejas`); la regla está en
 [El vínculo](/modelo/vinculo/#un-proceso-es-permanente-o-periódico-nunca-las-dos-cosas) y las
 pantallas en [el frontend](/frontend/#lo-que-una-persona-tiene-entre-manos-tres-naturalezas-dos-pantallas).
 
-Lo permanente limita además la **emisión** de sus plantillas: un proceso permanente no admite
-vínculos de emisión única, y un proceso que tiene alguno no puede declararse permanente.
-`trg_ciclo_del_proceso` lo rechaza por el lado del proceso y `trg_emision_unica_solo_periodico` por
-el del vínculo; está contado en [El vínculo](/modelo/vinculo/#la-emisión-única-sólo-cabe-en-un-proceso-periódico).
+El ciclo limita además los **ejes** de sus vínculos (D-59): en un proceso periódico el recorrido es
+fijo, y en uno permanente la emisión única es la puerta para encargar, libre y sin plantilla. Valen
+cinco combinaciones. `trg_ciclo_del_proceso` lo rechaza por el lado del proceso y
+`trg_combinacion_del_vinculo` por el del vínculo, con la misma función `combinacion_prohibida`; está
+contado en [El vínculo](/modelo/vinculo/#la-base-no-deja-llegar-a-una-combinación-prohibida).
 
 **El periodo es pertenencia, no la fuente de las fechas** (D-52): dice a qué ciclo pertenece una
 tarea, y sus fechas son las de la tarea y las de cada entregable (`tasks.start_date`, `end_date`;
