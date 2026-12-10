@@ -13,11 +13,12 @@
   plan decision nueva D-04 --titulo "..." [--dijo "..."]
   plan cerrar F25.P1.T1 --evidencia "..." [--fecha AAAA-MM-DD]
   plan estado [F25]                 (con varios proyectos: plan --proyecto SLUG estado)
-  plan retomar [F25]                por dónde ibas: en curso con su nota, bloqueadas, listas
+  plan retomar [F25] [--json]       por dónde ibas: en curso con su nota, bloqueadas, listas (--json para otros programas)
   plan verificar
   plan indice
   plan heredado registrar RUTA --titulo "..." [--estado encurso]
   plan heredado fechar AAAA-MM-DD      pone fecha de registro a los heredados que no la tienen
+  plan registro                     quién usa el skill: cada raíz, sus proyectos, su versión y su último uso
   plan migrar RUTA.md --frente F25 [--aplicar]
 
 El identificador es una RUTA: F25.P3.T2 (frente, fase, tarea), con S para el
@@ -62,6 +63,75 @@ def muere_temprano(msg):
 
 
 VOCAB = yaml.safe_load(ruta_vocabulario().read_text())
+
+# ¿Soy el programa del skill o la copia de un proyecto? El del skill tiene SKILL.md
+# al lado de scripts/. Solo él lleva el registro de quién usa el skill.
+SOY_EL_SKILL = (AQUI.parent / "SKILL.md").is_file()
+REGISTRO = AQUI.parent / "registro.yaml"
+
+
+def registrar_uso(raiz, alta=False):
+    """El contrato: cada raíz que usa el skill queda anotada en registro.yaml con
+    sus proyectos, la versión de su copia y su último uso. Lo escribe el `plan`
+    del skill antes de delegar en la copia, así que las copias no saben nada de
+    esto y en CI (sin skill) no pasa nada. Una vez al día, y NUNCA rompe el
+    comando del usuario si no se puede escribir."""
+    if not SOY_EL_SKILL or os.environ.get("PLAN_SIN_REGISTRO"):
+        return
+    try:
+        reg = yaml.safe_load(REGISTRO.read_text()) if REGISTRO.is_file() else None
+        reg = reg or {"raices": []}
+        ruta = str(raiz)
+        slugs = sorted(d.name for d in raiz.iterdir()
+                       if d.is_dir() and (d / "proyecto.yaml").is_file())
+        copia = raiz / HERRAMIENTA / "plan"
+        v = version_de(copia) if copia.is_file() else None
+        for e in reg["raices"]:
+            if e.get("raiz") == ruta:
+                cambia = (e.get("ultimo_uso") != HOY or e.get("proyectos") != slugs
+                          or e.get("herramienta") != v)
+                if not cambia:
+                    return
+                e.update({"ultimo_uso": HOY, "proyectos": slugs, "herramienta": v})
+                break
+        else:
+            reg["raices"].append({"raiz": ruta, "alta": HOY, "proyectos": slugs,
+                                  "herramienta": v, "ultimo_uso": HOY})
+        REGISTRO.write_text(yaml.safe_dump(reg, allow_unicode=True, sort_keys=False))
+    except Exception:
+        pass
+
+
+def cmd_registro(a):
+    if not SOY_EL_SKILL:
+        muere("el registro lo lleva el `plan` del skill, no la copia de un proyecto")
+    reg = yaml.safe_load(REGISTRO.read_text()) if REGISTRO.is_file() else None
+    raices = (reg or {}).get("raices") or []
+    if not raices:
+        print("nadie ha usado el skill desde esta máquina todavía")
+        return
+    print(f"## Quién usa plan-trabajo — herramienta del skill v{VERSION}")
+    print()
+    print("| Raíz | Proyectos | Alta | Último uso | Copia |")
+    print("|---|---|---|---|---|")
+    for e in sorted(raices, key=lambda e: str(e.get("ultimo_uso")), reverse=True):
+        raiz = Path(e["raiz"])
+        existe = raiz.is_dir()
+        v = e.get("herramienta")
+        if not existe:
+            copia = "⚠️ la raíz ya no existe"
+        elif v is None:
+            copia = "⚠️ sin copia: `plan actualizar --aplicar`"
+        elif v < VERSION:
+            copia = f"v{v} ⚠️ atrasada"
+        elif not misma_herramienta(raiz / HERRAMIENTA):
+            copia = f"v{v} · con correcciones pendientes"
+        else:
+            copia = f"v{v} ✅"
+        casa = str(Path.home())
+        corta = e["raiz"].replace(casa, "~")
+        print(f"| {corta} | {', '.join(e.get('proyectos') or []) or '—'} | {e.get('alta','')} | "
+              f"{e.get('ultimo_uso','')} | {copia} |")
 
 
 def campos_del_vocabulario(vocab=None):
@@ -211,7 +281,20 @@ def guardar_config(raiz, cfg):
 
 # --- frontmatter -------------------------------------------------------------
 ORDEN_CAMPOS = ["id", "tipo", "estado", "entrega", "evidencia", "fecha", "depende_de",
-                *campos_del_vocabulario(), "revision_pendiente"]
+                *campos_del_vocabulario(), "sesion", "sesion_carpeta", "revision_pendiente"]
+
+
+def anotar_sesion(meta):
+    """La sesión de Claude Code que tocó la tarea, para reabrirla con todo su contexto
+    (`cd carpeta && claude --resume id`). La variable la pone Claude Code en el entorno de
+    cada comando; desde una terminal normal no está y no se anota nada. Es la costura
+    con `tareas-seguimiento`, que usa la misma variable (aprendió el 25/10/2026 que
+    adivinar la sesión por carpeta falla)."""
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if sid:
+        meta["sesion"] = sid
+        meta["sesion_carpeta"] = os.getcwd()
+    return meta
 
 
 def leer_md(path):
@@ -529,6 +612,7 @@ def cmd_tarea_nueva(a):
         meta["depende_de"] = a.depende_de
     for campo in p.vocab["tipos"][a.tipo].get("exige", []):
         meta[campo] = getattr(a, campo, None) or ""
+    anotar_sesion(meta)
     escribir_md(p.dir / "tareas" / f"{a.id}.md", meta, a.nota or "")
     exige = p.vocab["tipos"][a.tipo].get("exige", [])
     print(f"✅ {a.id} · tipo {a.tipo} ({p.vocab['tipos'][a.tipo]['nombre']})")
@@ -646,6 +730,7 @@ def cmd_tarea_editar(a):
 
     if not cambios:
         muere("no has dicho que cambiar")
+    anotar_sesion(meta)
 
     p.tareas[a.id] = {**meta, "_fichero": t["_fichero"], "_cuerpo": cuerpo}
     puerta_previa(p, [a.id], f"{a.id} no se puede editar asi")
@@ -683,6 +768,7 @@ def cmd_tarea_mover(a):
     # La nueva hereda todo —tipo, estado, entrega, nota— y dice de donde viene.
     meta_nueva = dict(meta)
     meta_nueva["id"] = nuevo
+    anotar_sesion(meta_nueva)
     cuerpo_nuevo = (f"Movida desde **{a.id}** el {HOY}.\n\n" + cuerpo).strip("\n")
 
     # La vieja queda como ➡️ movida, terminal, y dice a donde. Es el rastro que
@@ -758,6 +844,7 @@ def cmd_cerrar(a):
     if a.nota:
         cuerpo = (cuerpo.rstrip("\n") + "\n\n" + a.nota).strip("\n")
     meta.pop("revision_pendiente", None)
+    anotar_sesion(meta)
 
     # La puerta corre ANTES de escribir, sobre la tarea tal y como quedaria. La
     # regla 4 dice que cerrar y registrar van en el mismo commit; si el cierre
@@ -1049,7 +1136,10 @@ def imprimir_estado(p, ambito=None):
             celda = " · ".join(
                 f"{k.rsplit('.',1)[1]} {glifo(v.get('estado'))}"
                 for k, v in sorted(tf.items(), key=lambda kv: clave_orden(kv[0])))
-            if en_curso is None:
+            # La fase en curso es la primera con trabajo vivo sin hacer. Una fase con todas sus
+            # tareas fuera (movidas, descartadas, sin objeto) no se ataca: se desglosa en el mapa
+            # pero no se detalla (2026-12-10: el detalle enseñaba P1, toda fuera, con P6 en curso).
+            if en_curso is None and rf["hechas"] < rf["vivas"]:
                 en_curso = fid
         print(f"| **{corto}** · {fases[fid].get('titulo','')} | "
               f"{fases[fid].get('etapa','')} | {celda} | {marca_fase(tf)} |")
@@ -1082,6 +1172,51 @@ def primer_parrafo(cuerpo, ancho=220):
         if linea:
             return linea if len(linea) <= ancho else linea[:ancho - 1] + "…"
     return ""
+
+
+def resumen_tarea(t):
+    d = {"id": t["id"], "tipo": t.get("tipo"), "estado": t.get("estado"), "entrega": t.get("entrega", "")}
+    nota = primer_parrafo(t["_cuerpo"])
+    if nota:
+        d["nota"] = nota
+    if t.get("sesion"):
+        d["sesion"] = t["sesion"]
+        d["retomar"] = f'cd "{t.get("sesion_carpeta", "")}" && claude --resume {t["sesion"]}'
+    return d
+
+
+def datos_retomar(p, ambito=None):
+    """Lo mismo que enseña `retomar`, como datos: para `tareas-seguimiento` y cualquier
+    otro programa. Es una vista calculada, nunca una segunda lista."""
+    ts = p.tareas_de(ambito) if ambito else p.tareas
+    orden = sorted(ts, key=clave_orden)
+
+    def vivas_de(k):
+        return [d for d in deps_de(ts[k]) if d in p.tareas and p.tareas[d].get("estado") not in TERMINALES]
+
+    r = recuento(ts)
+    pend = [k for k in orden if ts[k].get("estado") == "pendiente"]
+    out = {
+        "proyecto": p.slug, "titulo": p.meta.get("titulo", p.slug), "raiz": str(p.dir.parent),
+        "frente": ambito, "hechas": r["hechas"], "vivas": r["vivas"], "total": r["total"], "fuera": r["fuera"],
+        "en_curso": [resumen_tarea(ts[k]) for k in orden if ts[k].get("estado") == "encurso"],
+        "bloqueadas": [{**resumen_tarea(ts[k]), "espera_a": vivas_de(k)} for k in orden if ts[k].get("estado") == "bloqueada"],
+        "listas": [resumen_tarea(ts[k]) for k in pend if not vivas_de(k)],
+        "esperan": [k for k in pend if vivas_de(k)],
+        "preguntas": [resumen_tarea(ts[k]) for k in pend if not vivas_de(k)
+                      and p.vocab["tipos"].get(ts[k].get("tipo"), {}).get("nombre") == "pregunta"],
+    }
+    cerradas = [k for k in orden if ts[k].get("estado") == "cerrada" and ts[k].get("fecha")]
+    if cerradas:
+        u = max(cerradas, key=lambda k: (str(ts[k]["fecha"]), clave_orden(k)))
+        out["ultimo_cierre"] = {"id": u, "fecha": str(ts[u]["fecha"]), "evidencia": primer_parrafo(str(ts[u].get("evidencia", "")), 160)}
+    if ambito is None:
+        her, vivos = avisos_heredados(cargar_config(p.dir.parent))
+        out["heredados"] = {"vivos": vivos, "vencidos": sum(1 for l in her if "sin convertir" in l),
+                            "sin_fecha": sum(1 for l in her if "sin fecha" in l)}
+    fallos, avisos = verificar_proyecto(p)
+    out["puerta"] = {"fallos": len(fallos), "avisos": len(avisos)}
+    return out
 
 
 def imprimir_retomar(p, ambito=None):
@@ -1119,6 +1254,8 @@ def imprimir_retomar(p, ambito=None):
         print(f"- **{k}** [{t.get('tipo','')}] · {t.get('entrega','')}")
         nota = primer_parrafo(t["_cuerpo"])
         print(f"  ↳ {nota}" if nota else "  ↳ ⚠️ sin nota de dónde te quedaste")
+        if t.get("sesion"):
+            print(f'  ↳ sesión: `cd "{t.get("sesion_carpeta", "")}" && claude --resume {t["sesion"]}`')
 
     print()
     print(f"### ⛔ Bloqueadas ({len(bloqueadas)})")
@@ -1176,7 +1313,13 @@ def imprimir_retomar(p, ambito=None):
 
 
 def cmd_retomar(a):
-    p = un_proyecto(raiz_o_muere(), a.proyecto)
+    raiz = raiz_o_muere()
+    if a.json:
+        import json
+        ps = [un_proyecto(raiz, a.proyecto)] if (a.proyecto or len(proyectos(raiz)) == 1) else proyectos(raiz)
+        print(json.dumps([datos_retomar(p, a.frente) for p in ps], ensure_ascii=False, indent=1))
+        return
+    p = un_proyecto(raiz, a.proyecto)
     imprimir_retomar(p, a.frente)
 
 
@@ -1359,7 +1502,7 @@ def main():
     ap = argparse.ArgumentParser(
         prog="plan", description=__doc__.splitlines()[0],
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
-    ap.add_argument("--proyecto", help="slug del proyecto, si hay varios")
+    ap.add_argument("--proyecto", metavar="SLUG", help="el proyecto, si la raíz tiene varios (vale aquí o tras el subcomando)")
     sp = ap.add_subparsers(dest="cmd", required=True)
 
     p = sp.add_parser("init", help="crea la raíz del plan y copia la herramienta")
@@ -1370,8 +1513,8 @@ def main():
     q.add_argument("--aplicar", action="store_true", help="sin esto, solo enseña qué cambiaría")
     q.set_defaults(fn=cmd_actualizar)
 
-    pr = sp.add_parser("proyecto").add_subparsers(dest="sub", required=True)
-    q = pr.add_parser("nuevo")
+    pr = sp.add_parser("proyecto", help="los proyectos de la raíz").add_subparsers(dest="sub", required=True)
+    q = pr.add_parser("nuevo", help="abre un proyecto: proyecto.yaml y sus carpetas")
     q.add_argument("slug")
     q.add_argument("--titulo", required=True)
     q.set_defaults(fn=cmd_proyecto_nuevo)
@@ -1380,28 +1523,29 @@ def main():
         # Las opciones --realiza, --dijo, --ficha, --vigila… salen del vocabulario:
         # un campo nuevo en `exige` aparece aquí solo, sin tocar el programa.
         for campo in campos_del_vocabulario():
-            parser.add_argument(f"--{campo.replace('_', '-')}", dest=campo,
-                                help=f"campo que exige algún tipo (ver vocabulario)")
+            quien = [f"{k} ({v['nombre']})" for k, v in VOCAB["tipos"].items() if campo in v.get("exige", [])]
+            parser.add_argument(f"--{campo.replace('_', '-')}", dest=campo, metavar="TEXTO",
+                                help="lo exige el tipo " + " y ".join(quien))
 
-    fr = sp.add_parser("frente").add_subparsers(dest="sub", required=True)
-    q = fr.add_parser("nuevo")
+    fr = sp.add_parser("frente", help="los frentes de un proyecto").add_subparsers(dest="sub", required=True)
+    q = fr.add_parser("nuevo", help="abre un frente con su ciclo de vida")
     q.add_argument("id")
-    q.add_argument("--titulo", required=True)
-    q.add_argument("--ciclo", required=True)
+    q.add_argument("--titulo", required=True, metavar="TEXTO")
+    q.add_argument("--ciclo", required=True, metavar="CICLO", help="uno de: " + ", ".join(VOCAB["ciclos"]))
     q.set_defaults(fn=cmd_frente_nuevo)
 
-    fa = sp.add_parser("fase").add_subparsers(dest="sub", required=True)
-    q = fa.add_parser("nueva")
+    fa = sp.add_parser("fase", help="las fases de un frente").add_subparsers(dest="sub", required=True)
+    q = fa.add_parser("nueva", help="abre una fase; la etapa es opcional")
     q.add_argument("id")
     q.add_argument("--titulo", required=True)
     q.add_argument("--etapa", help="opcional: a qué etapa del ciclo pertenece")
     q.set_defaults(fn=cmd_fase_nueva)
 
-    ta = sp.add_parser("tarea").add_subparsers(dest="sub", required=True)
-    q = ta.add_parser("nueva")
+    ta = sp.add_parser("tarea", help="las tareas: nueva, editar, mover").add_subparsers(dest="sub", required=True)
+    q = ta.add_parser("nueva", help="abre una tarea con su tipo y qué entrega")
     q.add_argument("id")
-    q.add_argument("--tipo", required=True)
-    q.add_argument("--entrega", required=True, help="resultado OBSERVABLE, no actividad")
+    q.add_argument("--tipo", required=True, metavar="SIGLA", help="una de: " + " ".join(f"{k}={v['nombre']}" for k, v in VOCAB["tipos"].items()))
+    q.add_argument("--entrega", required=True, metavar="TEXTO", help="resultado OBSERVABLE, no actividad")
     q.add_argument("--depende-de", nargs="*", dest="depende_de")
     opciones_del_tipo(q)
     q.add_argument("--nota", help="cuerpo en prosa")
@@ -1423,8 +1567,8 @@ def main():
     q.add_argument("--como", help="identificador exacto en el destino; por defecto el siguiente libre")
     q.set_defaults(fn=cmd_tarea_mover)
 
-    de = sp.add_parser("decision").add_subparsers(dest="sub", required=True)
-    q = de.add_parser("nueva")
+    de = sp.add_parser("decision", help="las fichas de decisión").add_subparsers(dest="sub", required=True)
+    q = de.add_parser("nueva", help="abre la ficha rica de una decisión")
     q.add_argument("id")
     q.add_argument("--titulo", required=True)
     q.add_argument("--dijo", help="la frase literal del dueño")
@@ -1432,13 +1576,13 @@ def main():
     q.add_argument("--fecha")
     q.set_defaults(fn=cmd_decision_nueva)
 
-    q = sp.add_parser("cerrar", help="cambia el estado de una tarea")
-    q.add_argument("id")
-    q.add_argument("--estado", default="cerrada", choices=list(ESTADOS))
-    q.add_argument("--evidencia")
-    q.add_argument("--fecha")
+    q = sp.add_parser("cerrar", help="cambia el estado de una tarea; la puerta corre antes de escribir")
+    q.add_argument("id", help="la tarea, p. ej. F25.P1.T2")
+    q.add_argument("--estado", default="cerrada", choices=list(ESTADOS), help="el desenlace")
+    q.add_argument("--evidencia", metavar="TEXTO", help="qué prueba que está hecha (o la razón de un descarte)")
+    q.add_argument("--fecha", metavar="AAAA-MM-DD", help="absoluta; hoy si no se da")
     opciones_del_tipo(q)
-    q.add_argument("--nota")
+    q.add_argument("--nota", metavar="TEXTO", help="dónde te quedaste (obligatoria en encurso y bloqueada sin dependencias)")
     q.set_defaults(fn=cmd_cerrar)
 
     q = sp.add_parser("estado", help="las dos tablas, recontadas")
@@ -1447,7 +1591,11 @@ def main():
 
     q = sp.add_parser("retomar", help="por dónde ibas: en curso, bloqueadas, listas")
     q.add_argument("frente", nargs="?")
+    q.add_argument("--json", action="store_true", help="como datos, para otros programas (todos los proyectos si no se dice cuál)")
     q.set_defaults(fn=cmd_retomar)
+
+    q = sp.add_parser("registro", help="quién usa el skill: raíces, proyectos, versión de su copia, último uso")
+    q.set_defaults(fn=cmd_registro)
 
     q = sp.add_parser("verificar", help="la puerta")
     q.set_defaults(fn=cmd_verificar)
@@ -1455,8 +1603,8 @@ def main():
     q = sp.add_parser("indice", help="regenera INDICE.md")
     q.set_defaults(fn=cmd_indice)
 
-    he = sp.add_parser("heredado").add_subparsers(dest="sub", required=True)
-    q = he.add_parser("registrar")
+    he = sp.add_parser("heredado", help="los planes antiguos registrados sin convertir").add_subparsers(dest="sub", required=True)
+    q = he.add_parser("registrar", help="anota un plan antiguo en el índice, sin abrirlo")
     q.add_argument("ruta")
     q.add_argument("--titulo", required=True)
     q.add_argument("--estado", default="encurso")
@@ -1475,15 +1623,50 @@ def main():
     q.add_argument("--aplicar", action="store_true")
     q.set_defaults(fn=cmd_migrar)
 
+    # `--proyecto` vale en cualquier posición: global y en cada subcomando hoja.
+    # SUPPRESS evita que el valor por defecto de la hoja pise al global.
+    for hoja in hojas(ap):
+        hoja.add_argument("--proyecto", default=argparse.SUPPRESS, metavar="SLUG",
+                          help="el proyecto, si la raíz tiene varios")
+
+    sys.path.insert(0, str(Path.home() / ".local/lib/ehic-cli"))
     try:
-        import argcomplete
-        argcomplete.autocomplete(ap)
+        import ehic_cli
+        ehic_cli.ejemplos(ap,
+            ("plan retomar", "por dónde iba: en curso con nota, bloqueadas, listas"),
+            ("plan tarea nueva F1.P1.T2 --tipo C --entrega 'El botón deja de dar 404' --realiza D-01", "una tarea de cambio con su origen"),
+            ("plan cerrar F1.P1.T2 --evidencia 'commit abc' --fecha 2026-10-26", "cerrar: la puerta corre antes de escribir"),
+            ("plan cerrar F1.P1.T3 --estado encurso --nota 'dónde me quedé'", "dejar una tarea a medias con su nota"),
+            ("plan actualizar", "qué diría la puerta nueva antes de fijar la copia"))
+        ehic_cli.preparar(ap, __doc__)
     except ImportError:
-        pass
+        try:
+            import argcomplete
+            argcomplete.autocomplete(ap)
+        except ImportError:
+            pass
     a = ap.parse_args()
-    if a.cmd not in ("init", "actualizar"):
+    if a.cmd not in ("init", "actualizar", "registro"):
+        r = buscar_raiz()
+        if r is not None:
+            registrar_uso(r)
         delegar_a_la_copia(a)
     a.fn(a)
+    if a.cmd in ("init", "actualizar"):
+        r = buscar_raiz()
+        if r is not None:
+            registrar_uso(r)
+
+
+def hojas(parser):
+    """Los subparsers sin hijos, recursivamente."""
+    out = []
+    for acc in parser._actions:
+        if isinstance(acc, argparse._SubParsersAction):
+            for sub in acc.choices.values():
+                hijos = hojas(sub)
+                out += hijos or [sub]
+    return out
 
 
 SIN_COPIA_AVISADO = "PLAN_SIN_DELEGAR"
