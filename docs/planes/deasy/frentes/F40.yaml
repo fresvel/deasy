@@ -19,3 +19,12 @@ fases:
     titulo: 'Qué es un encargo: se reconoce por de dónde sale, no por la configuración
       ni por el ciclo'
     etapa: decision
+  P6:
+    titulo: 'El encargo cuelga de su padre y la puerta es S·P·L: los cambios'
+    etapa: cambio
+  P7:
+    titulo: Las cinco combinaciones y el encargo, en pantalla
+    etapa: verificacion
+  P8:
+    titulo: Validación del dueño
+    etapa: pregunta
