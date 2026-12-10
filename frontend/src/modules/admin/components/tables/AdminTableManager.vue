@@ -1449,7 +1449,8 @@ const personCargoForm = ref({
   position_id: "",
   start_date: "",
   end_date: "",
-  is_current: "1"
+  is_current: "1",
+  principal: "0"
 });
 const personCargoEditId = ref("");
 const personCargoLabels = ref({

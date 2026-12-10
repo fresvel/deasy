@@ -344,7 +344,8 @@ export function usePersonAssignmentsManager({
       position_id: row.position_id ? String(row.position_id) : "",
       start_date: toDateInputValue(row.start_date),
       end_date: toDateInputValue(row.end_date),
-      is_current: Number(row.is_current) === 1 ? "1" : "0"
+      is_current: Number(row.is_current) === 1 ? "1" : "0",
+      principal: Number(row.principal) === 1 ? "1" : "0"
     };
     const labelValue = formatCell(row.position_id, { name: "position_id" });
     personCargoLabels.value = {

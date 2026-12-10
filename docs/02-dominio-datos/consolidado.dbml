@@ -980,10 +980,13 @@ Table "position_assignments" {
   "end_date" date
   "is_current" int2 [not null, default: 1]
   "current_flag" int2 [note: "columna generada (STORED)"]
+  "principal" int2 [not null, default: 0]
+  "principal_flag" int2 [note: "columna generada (STORED)"]
   "created_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
   "updated_at" timestamp [not null, default: `CURRENT_TIMESTAMP`]
 
   Indexes {
+    (person_id, principal_flag) [type: btree, unique, name: "uq_position_assignments_principal"]
     (position_id, current_flag) [type: btree, unique, name: "uq_position_current"]
     (person_id, is_current) [type: btree, name: "idx_assignments_person_current"]
   }

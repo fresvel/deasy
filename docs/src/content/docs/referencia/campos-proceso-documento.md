@@ -147,6 +147,8 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 | `end_date` | date | no | — | — |
 | `is_current` | smallint | sí | — | — |
 | `current_flag` | smallint | no | — | — |
+| `principal` | smallint | sí | — | — |
+| `principal_flag` | smallint | no | — | — |
 | `created_at` | timestamp | sí | — | — |
 | `updated_at` | timestamp | sí | — | — |
 
@@ -517,4 +519,4 @@ con lo que ocurre al borrar el destino; **Admite** son los únicos valores que l
 
 ---
 
-**32 tablas · 312 columnas · 81 referencias.** Leídas del catálogo de PostgreSQL.
+**32 tablas · 314 columnas · 81 referencias.** Leídas del catálogo de PostgreSQL.

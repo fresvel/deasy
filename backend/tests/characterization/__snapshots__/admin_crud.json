@@ -408,6 +408,7 @@
       "is_current",
       "person_id",
       "position_id",
+      "principal",
       "start_date",
       "updated_at"
     ]

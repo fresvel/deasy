@@ -1460,6 +1460,7 @@ export const SQL_TABLES = [
       { name: "end_date", label: "Fin", type: "date" },
       { name: "is_current", label: "Actual", type: "boolean", defaultValue: 1 },
       { name: "current_flag", label: "Marca actual", type: "boolean", readOnly: true },
+      { name: "principal", label: "Principal", type: "boolean", defaultValue: 0 },
       { name: "created_at", label: "Creado", type: "datetime", readOnly: true },
       { name: "updated_at", label: "Actualizado", type: "datetime", readOnly: true }
     ],

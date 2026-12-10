@@ -10,7 +10,8 @@ export class PersonAssignmentsAdminService {
       position_id: "",
       start_date: "",
       end_date: "",
-      is_current: "1"
+      is_current: "1",
+      principal: "0"
     };
   }
 
@@ -107,7 +108,9 @@ export class PersonAssignmentsAdminService {
       position_id: form.position_id ? Number(form.position_id) : null,
       start_date: form.start_date,
       end_date: form.end_date || null,
-      is_current: Number(form.is_current) === 1 ? 1 : 0
+      is_current: Number(form.is_current) === 1 ? 1 : 0,
+      // El puesto principal (D-59): una ocupación cerrada no lo es; la base lo impone igual.
+      principal: Number(form.is_current) === 1 && Number(form.principal) === 1 ? 1 : 0
     };
 
     if (!payload.position_id) {

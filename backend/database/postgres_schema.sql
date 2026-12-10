@@ -1254,13 +1254,22 @@ CREATE TABLE IF NOT EXISTS organizacion.position_assignments (
   end_date DATE NULL,
   is_current SMALLINT NOT NULL DEFAULT 1,
   current_flag SMALLINT GENERATED ALWAYS AS (CASE WHEN is_current = 1 THEN 1 ELSE NULL END) STORED,
+  -- EL PUESTO PRINCIPAL DE LA PERSONA (D-59): una ocupacion vigente por persona, la que marca Talento
+  -- Humano. Con dos contratos los dos puestos son reales, asi que no se deduce. De aqui sale el
+  -- puesto por defecto desde el que la persona encarga. Lo mantienen los disparadores
+  -- `trg_position_assignments_principal_*`: marcar una desmarca la otra, la que se cierra la suelta y,
+  -- si la persona se queda sin ninguna, la base marca la vigente real mas antigua.
+  principal SMALLINT NOT NULL DEFAULT 0,
+  principal_flag SMALLINT GENERATED ALWAYS AS (CASE WHEN principal = 1 THEN 1 ELSE NULL END) STORED,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT ck_position_assignments_principal_vigente CHECK (principal = 0 OR is_current = 1),
   CONSTRAINT fk_position_assignments_position FOREIGN KEY (position_id) REFERENCES unit_positions(id),
   CONSTRAINT fk_position_assignments_person FOREIGN KEY (person_id) REFERENCES persons(id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_position_current ON position_assignments (position_id, current_flag);
 CREATE INDEX IF NOT EXISTS idx_assignments_person_current ON position_assignments (person_id, is_current);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_position_assignments_principal ON position_assignments (person_id, principal_flag);
 CREATE OR REPLACE TRIGGER trg_position_assignments_set_updated_at BEFORE UPDATE ON position_assignments FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 
@@ -5922,6 +5931,78 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+-- EL PUESTO PRINCIPAL (D-59): la misma idea que el correo principal, con dos cosas mas, porque
+-- una ocupacion se cierra y la persona tiene que seguir teniendo un puesto desde el que encargar.
+--
+-- ANTES (BEFORE): una ocupacion que no esta vigente no es principal, y marcar una desmarca la otra
+-- de la persona. El desmarcado avisa con `deasy.cambiando_principal` para que la reposicion de
+-- abajo no vuelva a marcar la vieja antes de que la nueva este escrita.
+--
+-- DESPUES (AFTER): si la persona tiene ocupaciones vigentes y ninguna principal --la primera que
+-- recibe, la principal que se cerro, la que se borro--, se marca la vigente real mas antigua, y si
+-- no le queda ninguna real, la vigente mas antigua de las otras (dueño, 2026-12-10).
+CREATE OR REPLACE FUNCTION public.trg_position_assignments_principal_unico_fn() RETURNS trigger
+  -- Un disparador no puede depender del search_path de quien lo dispara.
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  marca_previa TEXT := current_setting('deasy.cambiando_principal', true);
+BEGIN
+  IF NEW.is_current IS DISTINCT FROM 1 THEN
+    NEW.principal := 0;
+  END IF;
+  IF NEW.principal IS DISTINCT FROM 1 THEN
+    RETURN NEW;
+  END IF;
+  PERFORM set_config('deasy.cambiando_principal', '1', true);
+  UPDATE position_assignments SET principal = 0
+   WHERE person_id = NEW.person_id AND principal = 1 AND id IS DISTINCT FROM NEW.id;
+  PERFORM set_config('deasy.cambiando_principal', COALESCE(marca_previa, ''), true);
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_position_assignments_principal_unico
+BEFORE INSERT OR UPDATE ON position_assignments
+FOR EACH ROW EXECUTE FUNCTION trg_position_assignments_principal_unico_fn();
+
+CREATE OR REPLACE FUNCTION public.trg_position_assignments_principal_repone_fn() RETURNS trigger
+  SET search_path = identidad, organizacion, procesos, plantillas, tareas, firmas, chat, empleo, public
+AS $$
+DECLARE
+  persona INT;
+BEGIN
+  IF current_setting('deasy.cambiando_principal', true) = '1' THEN
+    RETURN NULL;
+  END IF;
+  FOR persona IN
+    SELECT DISTINCT p FROM unnest(ARRAY[
+      CASE WHEN TG_OP <> 'INSERT' THEN OLD.person_id END,
+      CASE WHEN TG_OP <> 'DELETE' THEN NEW.person_id END
+    ]) AS p WHERE p IS NOT NULL
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM position_assignments pa WHERE pa.person_id = persona AND pa.principal = 1
+    ) THEN
+      UPDATE position_assignments SET principal = 1
+       WHERE id = (
+         SELECT pa.id
+           FROM position_assignments pa
+           JOIN unit_positions up ON up.id = pa.position_id
+          WHERE pa.person_id = persona AND pa.is_current = 1
+          ORDER BY (up.position_type = 'real') DESC, pa.start_date, pa.id
+          LIMIT 1
+       );
+    END IF;
+  END LOOP;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_position_assignments_principal_repone
+AFTER INSERT OR DELETE OR UPDATE OF is_current, principal, person_id ON position_assignments
+FOR EACH ROW EXECUTE FUNCTION trg_position_assignments_principal_repone_fn();
 
 CREATE OR REPLACE TRIGGER trg_emails_principal_unico
 BEFORE INSERT OR UPDATE ON emails

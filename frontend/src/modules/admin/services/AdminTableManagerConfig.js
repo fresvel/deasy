@@ -54,7 +54,8 @@ export const personCargoTableFields = [
   { name: "unit_label", label: "Unidad" },
   { name: "start_date", label: "Inicio" },
   { name: "end_date", label: "Fin" },
-  { name: "is_current", label: "Actual" }
+  { name: "is_current", label: "Actual" },
+  { name: "principal", label: "Principal" }
 ];
 
 export const personRoleTableFields = [

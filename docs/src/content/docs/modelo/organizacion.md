@@ -92,18 +92,38 @@ Deasy repite un mismo idioma: una **columna generada** que vale algo solo en un 
 resto, más un índice único sobre ella. Como los `NULL` no chocan entre sí en un índice único, el
 índice restringe *solo* el caso que interesa.
 
-En esta página el idioma aparece dos veces:
+En esta página el idioma aparece tres veces:
 
 - `unit_positions.head_flag` + `uq_unit_head` — **un solo jefe por unidad**.
 - `position_assignments.current_flag` + `uq_position_current` — **una sola ocupación vigente por
   silla**.
+- `position_assignments.principal_flag` + `uq_position_assignments_principal` — **un solo puesto
+  principal por persona**.
+
+### El puesto principal de una persona
+
+Una persona puede ocupar varios puestos a la vez, y con dos contratos los dos son reales. Uno de ellos
+es su **puesto principal**: desde él encarga por defecto (D-59), aunque al encargar puede elegir
+otro de sus puestos. No se deduce de las fechas ni del tipo de puesto, porque ninguno de los dos sabe
+cuál de dos contratos pesa más: es una marca en la ocupación (`principal`), y la pone Talento
+Humano en la pestaña Ocupaciones de la persona.
+
+La base mantiene que haya uno, y sólo uno, mientras la persona tenga alguna ocupación vigente
+(`trg_position_assignments_principal_unico` y `trg_position_assignments_principal_repone`):
+
+- La primera ocupación de una persona nace marcada.
+- Marcar otra desmarca la anterior.
+- Si la principal se cierra o se borra, la marca pasa sola a la ocupación vigente **real** más
+  antigua; si no le queda ninguna real, a la vigente más antigua de las otras.
+- Desmarcarla sin marcar otra no deja a la persona sin principal: se repone.
+- Una ocupación cerrada no es principal (`ck_position_assignments_principal_vigente`).
 
 :::tip[El idioma se usa doce veces]
 
 Medido contra el catálogo el **2026-08-27**: hay **catorce** índices únicos apoyados en una columna
 generada, y son de **dos variantes distintas** que conviene no mezclar.
 
-**Doce de la variante bandera** (`CASE WHEN … THEN 1 ELSE NULL END`): los dos de esta página, más una
+**Doce de la variante bandera** (`CASE WHEN … THEN 1 ELSE NULL END`): las dos primeras de esta página, más una
 vacante abierta por puesto, un seleccionado por vacante, una oferta enviada por postulación, una
 asignación de rol vigente por `(persona, rol, unidad, origen)`, una configuración activa por
 `(proceso, variación)`, un solo turno abierto por entregable (`uq_task_item_tenure_current`) y las
@@ -1391,6 +1411,8 @@ erDiagram
     date end_date "vacia mientras siga vigente"
     smallint is_current
     smallint current_flag "generada, garantiza una sola vigente"
+    smallint principal "el puesto principal de la persona"
+    smallint principal_flag "generada, garantiza un solo principal por persona"
     timestamp created_at
     timestamp updated_at
   }

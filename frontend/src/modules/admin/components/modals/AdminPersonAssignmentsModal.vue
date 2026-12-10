@@ -65,6 +65,19 @@
                 <AdminFieldGroup label="Actual" :label-for="fieldId('cargo-is-current')" group-class="md:col-span-4">
                   <SToggle :id="fieldId('cargo-is-current')" :model-value="Number(personCargoForm.is_current) === 1" label-position="end" field-aligned @change="(value) => updateCargoField('is_current', value ? '1' : '0')" />
                 </AdminFieldGroup>
+                <AdminFieldGroup label="Principal" :label-for="fieldId('cargo-principal')" group-class="md:col-span-4">
+                  <SToggle
+                    :id="fieldId('cargo-principal')"
+                    :model-value="Number(personCargoForm.is_current) === 1 && Number(personCargoForm.principal) === 1"
+                    :disabled="Number(personCargoForm.is_current) !== 1"
+                    label-position="end"
+                    field-aligned
+                    @change="(value) => updateCargoField('principal', value ? '1' : '0')"
+                  />
+                </AdminFieldGroup>
+                <p class="mb-0 text-sm text-muted md:col-span-12">
+                  El puesto principal es desde el que la persona encarga por defecto. Hay uno por persona: marcar otro desmarca el anterior, y si se cierra, pasa al puesto real vigente más antiguo.
+                </p>
               </div>
               <AdminFormActions
                 :primary-label="personCargoEditId ? 'Guardar ocupación' : 'Agregar ocupación'"
@@ -92,6 +105,10 @@
                   </template>
                   <template v-else-if="field.name === 'is_current'">
                     {{ Number(row.is_current) === 1 ? "Si" : "No" }}
+                  </template>
+                  <template v-else-if="field.name === 'principal'">
+                    <AppTag v-if="Number(row.principal) === 1" variant="success">Principal</AppTag>
+                    <span v-else>—</span>
                   </template>
                   <template v-else>
                     {{ row[field.name] ?? "—" }}
@@ -268,6 +285,7 @@
 </template>
 
 <script setup>
+import AppTag from "@/shared/components/data/AppTag.vue";
 import AppCloseButton from "@/shared/components/buttons/AppCloseButton.vue";
 
 import { ref, useId } from "vue";
