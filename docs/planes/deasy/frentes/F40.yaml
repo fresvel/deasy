@@ -1,0 +1,17 @@
+id: F40
+titulo: La tabla de verdad del vínculo, eje por eje, validada por el dueño en pantalla
+ciclo: exploratorio
+abierto: '2026-12-09'
+fases:
+  P1:
+    titulo: Emisión única (antes single)
+    etapa: verificacion
+  P2:
+    titulo: Emisión múltiple con recorrido fijo (antes replicated)
+    etapa: verificacion
+  P3:
+    titulo: Recorrido libre con emisión múltiple (antes routed)
+    etapa: verificacion
+  P4:
+    titulo: Permanente o periódico
+    etapa: verificacion

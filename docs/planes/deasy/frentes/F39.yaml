@@ -1,0 +1,14 @@
+id: F39
+titulo: Lo permanente se declara en el proceso y deja de ser un periodo (D-58)
+ciclo: incremental
+abierto: '2026-12-09'
+fases:
+  P1:
+    titulo: Lo que decide el dueño
+    etapa: decision
+  P2:
+    titulo: El esquema y el código sin periodo para lo permanente
+    etapa: cambio
+  P3:
+    titulo: Verificación en pantalla y el sitio
+    etapa: verificacion
